@@ -7,6 +7,7 @@ import Icon from "../components/Icon.astro";
 import Arrow from "../components/Arrow.astro";
 import Follow from "../components/Follow.astro";
 import Consent from "../components/Consent.astro";
+import AfewDock from "../components/AfewDock.astro";
 import markFile from "../data/mark.svg?raw";
 const { title, description, og = "/og.jpg", top = "#091026" } = Astro.props;
 const path = Astro.url.pathname, sections = SECTIONS[path] ?? [];
@@ -46,6 +47,22 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   <link rel="preload" href="/fonts/ubuntu-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/ubuntu-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script type="speculationrules" set:html={JSON.stringify({ prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }] })} />
+  {/* The publithon dock (AfewDock.astro): set before the first frame. */}
+  <script is:inline>{
+    /* The dock comes in once a visit and stays put after that, unless it was hidden. */
+    const visit = () => { try { if (sessionStorage.getItem("afew-dock-seen")) document.documentElement.classList.add("dock-seen"); if (sessionStorage.getItem("afew-dock") === "hidden") document.documentElement.classList.add("dock-hidden"); } catch {} };
+    /* Again whenever the page is shown: one the browser kept, or prerendered, may be older than the choice. */
+    visit(); addEventListener("pageshow", visit); addEventListener("pagereveal", visit);
+    /* Publithon times in the reader's own clock: every [data-lt] not yet done, from its data-at (the first session
+       when it has none). Each component calls this right after its markup, so the first frame is already local. */
+    const hm = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    window.afewLocal = () => { for (const el of document.querySelectorAll("[data-lt]:not([data-lt-done])")) {
+      const at = new Date(el.dataset.at || "2026-11-30T12:00:00Z"), k = el.dataset.lt;
+      el.textContent = k === "range" ? `${hm(at)} to ${hm(new Date(+at + 36e5))}` : k === "start" ? hm(at) : k === "zone" ? "your time"
+        : k === "day" ? at.toLocaleDateString("en-GB", { weekday: "short" }) : k === "wdate" ? at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "") : k === "dnum" ? at.toLocaleDateString("en-GB", { day: "numeric" })
+        : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.to).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
+      el.dataset.ltDone = "";
+    } }; }</script>
   <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}
@@ -130,6 +147,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
     <div class="stand" aria-hidden="true"><div class="word">{[..."Openscholar"].map((l, i) => <span style={`--i:${i}`}>{l}</span>)}</div><i class="veil"></i><div class="word edge2">{[..."Openscholar"].map((l, i) => <span style={`--i:${i}`}>{l}</span>)}</div></div>
   </footer>
   <Consent />
+  <AfewDock />
   <script src="../scripts/fx.js"></script>
   <script src="../scripts/analytics.ts"></script>
 </body>
@@ -165,6 +183,8 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   .menu { display: none; position: relative; } .menu summary { list-style: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgb(255 255 255 / .1); cursor: pointer; } .menu summary::-webkit-details-marker { display: none; }
   .sheet { position: absolute; right: 0; top: 56px; width: min(340px, calc(100vw - 2 * var(--gap) - 20px)); padding: 8px; border-radius: 18px; background: #10141f; color: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 30px 60px -20px rgb(4 7 16 / .8); display: grid; } .sheet a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 10px 12px; border-radius: 12px; text-align: left; font-size: 17px; } .sheet a:hover { background: rgb(255 255 255 / .08); } .sheet :global(svg) { flex: none; }
   .scrim { position: fixed; inset: 0; z-index: 40; background: rgb(7 11 26 / .28); opacity: 0; pointer-events: none; transition: opacity .25s var(--ease); } .top:has(.mega[data-open]) ~ .scrim { opacity: 1; }
+  /* The same dimming under the publithon dock while it's open; a click on it only closes the dock. */
+  :global(body:has(.dock[data-open])) .scrim { z-index: 51; opacity: 1; pointer-events: auto; background: rgb(2 4 10 / .8); }
   /* One panel that changes shape between menus. */
   .mega { position: absolute; top: 72px; left: var(--gap); width: var(--w, 800px); height: var(--h, 320px); transform: translateX(var(--x, 0)); border-radius: 22px; background: #10141f; box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .08), 0 50px 90px -30px rgb(4 7 16 / .75); opacity: 0; visibility: hidden; color: #fff; overflow: hidden; }
   .top:has(.mega[data-open])::after { content: ""; position: absolute; left: 0; right: 0; top: 64px; height: 10px; }
