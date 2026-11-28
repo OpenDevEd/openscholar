@@ -81,7 +81,7 @@ it("leaves a private collection's source failed, saying the library refused it",
   expect(await t.run((ctx) => ctx.db.query("screeningResults").collect())).toEqual([]);
 });
 
-it("asks for a source past one window of keys a window at a time", { tags: ["size"] }, async () => {
+it("asks for a source past one window of keys a window at a time", { tags: ["size"], timeout: 600_000 }, async () => {
   const { t, screen } = await library("libwindows");
   const held = Array.from({ length: 6_200 }, (_, i) => `K${String(i).padStart(7, "0")}`);
   const windows: Array<[number, number]> = [];
@@ -98,4 +98,4 @@ it("asks for a source past one window of keys a window at a time", { tags: ["siz
   await runAll(t, vi.runAllTimers);
   // A window at a time, each as wide as one: the screening learns where the source ends from what a window gives back.
   expect(windows.slice(0, 2)).toEqual([[1, 5_000], [5_001, 10_000]]);
-}, 600_000);
+});
