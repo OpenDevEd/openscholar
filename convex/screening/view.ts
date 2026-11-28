@@ -109,10 +109,17 @@ type Counts = NonNullable<Doc<"screeningJobProgress">["reviewers"]>[Id<"screenin
 export async function keepsVotes(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, reviewer: Doc<"screeningReviewers"> | null, reviewers: Iterable<Doc<"screeningReviewers">>) {
   const all = [...reviewers];
   if (!job.rule || job.finishedAt !== undefined || !reviewer) return false;
-  const has = async (id: Id<"screeningReviewers">, status: "waiting" | "cast") => (await ctx.db.query("screeningVotes").withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", id).eq("status", status)).first()) !== null;
+  // A vote on a paper whose source was taken out counts for nothing (discarded): it is no vote here.
+  const has = async (id: Id<"screeningReviewers">, status: "waiting" | "cast") => (await ctx.db.query("screeningVotes").withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", id).eq("status", status)).filter((q) => q.neq(q.field("counted.status"), "discarded")).first()) !== null;
   if (!(await has(reviewer._id, "waiting"))) return false;
-  const voted = new Set(await Promise.all(all.filter((one) => one.left !== undefined && one.discarded === undefined).map(async (one) => ((await has(one._id, "cast")) ? one._id : null))));
-  return keeps(job, true, (id) => voted.has(id), all, (await invitationsTo(ctx, job._id)).length);
+  const invited = (await invitationsTo(ctx, job._id)).length;
+  // Whether the reviewers taken off voted matters only where it changes the answer: more readers only ever hide more (lib/screening/rules.ts `hidesVotes`), so
+  // where none and all of them give the same answer, theirs are never read. A list of many screenings stays within a query's reads.
+  const left = all.filter((one) => one.left !== undefined && one.discarded === undefined);
+  const without = keeps(job, true, () => false, all, invited);
+  if (!left.length || without === keeps(job, true, () => true, all, invited)) return without;
+  const voted = new Set(await Promise.all(left.map(async (one) => ((await has(one._id, "cast")) ? one._id : null))));
+  return keeps(job, true, (id) => voted.has(id), all, invited);
 }
 
 function keeps(job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">, waiting: boolean, voted: (id: Id<"screeningReviewers">) => boolean, reviewers: Iterable<Doc<"screeningReviewers">>, invited: number) {
