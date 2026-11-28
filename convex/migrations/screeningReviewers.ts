@@ -39,7 +39,7 @@ const KEPT = { included: "include", unclear: "maybe", excluded: "exclude" } as c
 const answerOf = (value: boolean | null): Answer => (value === true ? "yes" : value === false ? "no" : "unclear");
 
 /** A source whose reading the retired engine hadn't finished: it offers Read again, which goes on from where it stopped. */
-const cutShort = (read: number) => ({ state: "failed" as const, failure: "Reading this source stopped part way. Read it again to go on from where it stopped.", read, taken: read });
+const cutShort = (read: number) => ({ state: "failed" as const, failure: "Reading this source stopped part way. Read it again to go on from where it stopped.", failureCode: "stopped" as const, read, taken: read });
 
 /** The screening itself: its criteria, its rule, its one reviewer, its source and the look that brought its papers. Its papers follow a step at a time. */
 async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
