@@ -257,8 +257,8 @@ export function useOpenScreening(id: string) {
     canChange: view.member,
     /** The person's place on it where they are a guest. */
     guest: view.guest ?? null,
-    /** Its papers are still being fetched from its sources: how many are in, of how many its sources promise where every one of them has been counted. */
-    gathering: view.gathering?.first ? { done: view.gathering.done, of: Math.max(view.gathering.done, screening.sources.reduce((sum, source) => sum + (source.read?.state === "done" ? keptOf(source) : baseTaken(source)), 0)) } : null,
+    /** Its papers are still being fetched from its sources: how many are in, of how many its sources promise where every one of them has been counted, up to the most its plan gives one screening. */
+    gathering: view.gathering?.first ? { done: view.gathering.done, of: Math.max(view.gathering.done, Math.min(view.most, screening.sources.reduce((sum, source) => sum + (source.read?.state === "done" ? keptOf(source) : baseTaken(source)), 0))) } : null,
     /** The screening whose models read before this one's, and how far they have read. */
     waitingFor: view.models === "waiting" && view.ahead ? view.ahead : null,
     /** The last check that brought papers: how many, and how many of them wait for the person looking. */

@@ -429,6 +429,8 @@ export const getAction = defineUserQuery({
       destination: v.object({ kind: v.union(v.literal("none"), v.literal("new"), v.literal("collection"), v.literal("community")), name: v.optional(v.string()), collectionId: v.optional(v.id("collections")), libraryId: v.optional(v.id("evidenceLibraries")), libraryCollection: v.optional(v.string()), prune: v.boolean(), problem: v.optional(libraryWriteProblemValidator), pruneProblem: v.optional(libraryWriteProblemValidator) }),
       // The papers its workspace's models read at once, as its plan gives.
       atOnce: v.number(),
+      // The most papers its workspace's plan gives one screening: its reading stops there, whatever its sources hold.
+      most: v.number(),
       // Whether it emails the person looking: new papers to vote on, conflicts to settle, a colleague's reminder. Theirs to turn off (./notices.ts `setEmails`).
       emails: v.boolean(),
       // Whether its workspace is out of credits for its models, and what the workspace has, for someone who may see that.
@@ -470,6 +472,7 @@ export const getAction = defineUserQuery({
     return {
       ...summary,
       atOnce: await paperLimit(ctx, job.workspaceId),
+      most: await papersLimit(ctx, job.workspaceId),
       emails: !(await noticeOf(ctx, jobId, actor.userId))?.off,
       ...(job.question ? { question: job.question } : {}),
       criteria: job.criteria ?? [],
