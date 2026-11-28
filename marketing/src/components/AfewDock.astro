@@ -7,12 +7,14 @@ import AfewForm from "./AfewForm.astro";
 import { AFEW, DAYS, GMT } from "../data/afew.mjs";
 // The five panes' centres in art-afew-week, measured.
 const PANES = [15.6, 32.8, 50, 67.2, 84.4];
+// Each pane's own glow, as the art lights them.
+const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
 ---
 <aside class="dock" data-dock aria-label="Publithon at Africa Evidence Week">
   <div class="dk-sheet" id="dock-sheet" inert>
     <a class="dk-week" href={AFEW.schedule} target="_blank" rel="noopener" aria-label="The Africa Evidence Week programme">
       <img src="/img/art-afew-week-960.avif" width="960" height="540" alt="" loading="lazy" decoding="async" />
-      {DAYS.map((d, i) => <span class="pane" style={`--x:${PANES[i]}%;--i:${i}`}><b>{d.date.split(" ")[0]}</b><span>{d.day}</span></span>)}
+      {DAYS.map((d, i) => <><i class="flare" aria-hidden="true" style={`--x:${PANES[i]}%;--t:${(PANES[i] / 100 * .82).toFixed(2)}s;--c:${COLORS[i]}`}></i><span class="pane" style={`--x:${PANES[i]}%;--i:${i};--t:${(PANES[i] / 100 * .82).toFixed(2)}s`}><b>{d.date.split(" ")[0]}</b><span>{d.day}</span></span></>)}
     </a>
     <div class="dk-copy">
       <h2>Publish your research live at Africa Evidence Week</h2>
@@ -51,10 +53,11 @@ const PANES = [15.6, 32.8, 50, 67.2, 84.4];
   html:not([data-banner="dock"]) .dock { display: none; }
   .dock { position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: 720px; max-width: calc(100vw - 2 * var(--gap)); color: #fff; animation: dk-in .8s var(--ease) .6s both; pointer-events: none; }
   @keyframes dk-in { from { opacity: 0; translate: -50% 24px; } }
-  .dock[data-hidden] { display: none; }
+  .dock[data-hidden] { display: none; } .dock[data-open] { z-index: 52; }
   /* One dark glass shape, the header's, that grows upward from the capsule into the panel. */
   .dk-sheet, .dk-bar { pointer-events: auto; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
-  .dk-bar { position: relative; display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px 0 10px; border-radius: 20px; }
+  .dk-bar { position: relative; display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px 0 10px; border-radius: 20px; transition: border-radius .3s var(--ease) .12s; }
+  .dock[data-open] .dk-bar { transition-delay: 0s; }
   .dock[data-open] .dk-bar { border-radius: 0 0 22px 22px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / .08), inset 1px 0 0 rgb(255 255 255 / .08), inset -1px 0 0 rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
   .dk-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 6px 0 4px; border-radius: 14px; text-align: left; }
   .dk-map { flex: none; width: 50px; height: 40px; object-fit: cover; object-position: 100% 30%; }
@@ -66,11 +69,24 @@ const PANES = [15.6, 32.8, 50, 67.2, 84.4];
   .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
 
   /* The panel: laid out at its full size all along and uncovered from the capsule up, so nothing in it moves. */
-  .dk-sheet { position: absolute; left: 0; right: 0; bottom: 64px; border-radius: 22px 22px 0 0; overflow: clip; clip-path: inset(100% 0 0 0 round 22px 22px 0 0); opacity: 0; visibility: hidden; transition: clip-path .45s var(--ease), opacity .2s var(--ease), visibility 0s .45s; }
-  .dock[data-open] .dk-sheet { clip-path: inset(0 0 0 0 round 22px 22px 0 0); opacity: 1; visibility: visible; transition: clip-path .5s var(--ease), opacity .15s var(--ease); }
+  /* Opening, on the iOS sheet curve: the panel grows up out of the capsule, a little narrower at first so it reads as
+     the capsule widening, and settles as it reaches its height. Closing is quicker and plain. */
+  .dk-sheet { --sheet: cubic-bezier(.32, .72, 0, 1); position: absolute; left: 0; right: 0; bottom: 64px; border-radius: 22px 22px 0 0; overflow: clip; transform-origin: 50% 100%; clip-path: inset(100% 5% 0 5% round 22px 22px 0 0); translate: 0 14px; scale: .97; opacity: 0; visibility: hidden; transition: clip-path .3s cubic-bezier(.4, 0, 1, 1), translate .3s cubic-bezier(.4, 0, 1, 1), scale .3s cubic-bezier(.4, 0, 1, 1), opacity .2s var(--ease) .1s, visibility 0s .3s; }
+  .dock[data-open] .dk-sheet { clip-path: inset(0 0 0 0 round 22px 22px 0 0); translate: 0 0; scale: 1; opacity: 1; visibility: visible; transition: clip-path .62s var(--sheet), translate .7s var(--sheet), scale .7s var(--sheet), opacity .14s var(--ease); }
   .dk-week { position: relative; display: block; aspect-ratio: 720 / 236; overflow: clip; } .dk-week img { position: absolute; left: 0; top: -15%; width: 100%; height: auto; } .dk-week::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, #141927); }
   .pane { position: absolute; left: var(--x); top: 24%; translate: -50% 0; display: grid; justify-items: center; line-height: 1.05; text-shadow: 0 1px 12px rgb(0 0 0 / .6); } .pane b { font-weight: 500; font-size: 38px; letter-spacing: -.03em; } .pane span { font-size: 14px; color: rgb(255 255 255 / .85); }
-  .dock[data-open] .pane { animation: dk-pane .6s var(--ease) calc(.15s + var(--i) * .07s) both; } @keyframes dk-pane { from { opacity: 0; translate: -50% 12px; } }
+  /* The glass comes on from dark, a light runs along the thread from Monday to Friday, and each date lands as the
+     light reaches its pane, with the pane flaring in its own colour. */
+  .dk-week::before { content: ""; position: absolute; z-index: 1; left: 0; top: calc(60% - 30px); width: 160px; height: 60px; translate: -100% 0; background: radial-gradient(closest-side, rgb(255 236 200 / .95), rgb(255 190 90 / .35) 45%, transparent); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
+  .flare { position: absolute; left: var(--x); top: 18%; width: 130px; height: 210px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); mix-blend-mode: screen; opacity: 0; }
+  .dock[data-open] .dk-week img { animation: dk-glass 1.1s var(--sheet) both; } @keyframes dk-glass { from { scale: 1.1; filter: brightness(.25) saturate(.4); } 40% { filter: brightness(.8) saturate(.9); } }
+  .dock[data-open] .dk-week::before { animation: dk-sweep 1s cubic-bezier(.45, .05, .55, .95) .22s both; } @keyframes dk-sweep { 0% { left: 0; opacity: 0; } 10% { opacity: 1; } 88% { opacity: 1; } 100% { left: calc(100% + 160px); opacity: 0; } }
+  .dock[data-open] .pane { animation: dk-pane .7s cubic-bezier(.34, 1.56, .64, 1) calc(.22s + var(--t)) both; } @keyframes dk-pane { from { opacity: 0; translate: -50% 16px; scale: .7; filter: blur(4px); } }
+  .dock[data-open] .flare { animation: dk-flare .9s var(--ease) calc(.22s + var(--t)) both; } @keyframes dk-flare { 0% { opacity: 0; scale: .4; } 30% { opacity: .75; scale: 1.1; } 100% { opacity: 0; scale: 1.3; } }
+  /* The words follow, one after another, rising a little. */
+  .dock[data-open] .dk-copy > :global(*) { animation: dk-rise .6s var(--sheet) calc(.2s + var(--k, 0) * .06s) both; } @keyframes dk-rise { from { opacity: 0; translate: 0 14px; } }
+  .dk-copy > :global(:nth-child(2)) { --k: 1; } .dk-copy > :global(:nth-child(3)) { --k: 2; } .dk-copy > :global(:nth-child(4)) { --k: 3; }
+
   .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.025em; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .76); }
   .dk-copy :global(.af) { max-width: none; }
   .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
