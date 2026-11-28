@@ -108,6 +108,11 @@ describe("intakeAt with daily hours", () => {
     expect(night).toEqual({ start: at("2027-10-30T23:30Z"), end: at("2027-10-31T00:15Z") });
   });
 
+  it("keeps open what is left of hours that start in the hour the clocks skip", () => {
+    // New York, 14 March 2027: 02:00 jumps to 03:00 EDT, at 07:00 UTC. 02:30 to 03:30 opens at the jump.
+    expect(hoursAt({ from: 150, to: 210, days: [0] }, at("2027-03-14T05:00Z"), "America/New_York")).toEqual({ start: at("2027-03-14T07:00Z"), end: at("2027-03-14T07:30Z") });
+  });
+
   it("draws a day as open only within the dates, so the first day's hours start no sooner than the opening", () => {
     const days = hoursBetween(week.hours!, at("2026-11-30T12:30Z"), at("2026-12-01T12:15Z"), "UTC");
     expect(days.map((day) => [day.start, day.end, day.open])).toEqual([

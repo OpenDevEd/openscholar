@@ -35,6 +35,9 @@ describe("starting a report", () => {
   });
 
   it("is refused while new reports are closed, though publishing is on, and starts once they open", async () => {
+    // A Monday at noon, UTC, well inside the hours below whatever time the suite runs at.
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 30, 12) });
+    onTestFinished(() => void vi.useRealTimers());
     const world = await setup();
     const intake = (patch: Partial<Parameters<typeof world.reviewer.mutation<typeof api.reports.intake.save>>[1]>) => world.reviewer.mutation(api.reports.intake.save, { mode: "on", opensAt: null, closesAt: null, timezone: "UTC", limits: [], ...patch });
     const closed = { data: expect.objectContaining({ code: "FEATURE_DISABLED", reason: "intake" }) };

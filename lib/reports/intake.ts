@@ -152,6 +152,20 @@ export type IntakeState =
 function onClock(year: number, month: number, day: number, minutes: number, timeZone: string) {
   const at = zoned(year, month, day, Math.floor(minutes / 60), minutes % 60, timeZone);
   const shown = wall(at, timeZone);
+  // A time the clocks skip (02:30 when they go from 02:00 to 03:00) is the moment they jump: what's left of the
+  // hours after it stays open. Found by halving the hours before, on the offset changing.
+  if (shown.hour * 60 + shown.minute !== minutes) {
+    const after = offsetAt(at, timeZone);
+    let low = at - 3 * 3_600_000;
+    let high = at;
+    while (high - low > 1000) {
+      const mid = Math.floor((low + high) / 2);
+      if (offsetAt(mid, timeZone) === after) high = mid;
+      else low = mid;
+    }
+    // Clocks change on the minute: the second found is just after it.
+    return Math.floor(high / 60_000) * 60_000;
+  }
   const hourBefore = wall(at - 3_600_000, timeZone);
   // ponytail: one-hour repeats only; Lord Howe's half-hour one is read the second time round.
   return hourBefore.day === shown.day && hourBefore.hour === shown.hour && hourBefore.minute === shown.minute ? at - 3_600_000 : at;

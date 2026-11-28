@@ -30,6 +30,13 @@ const DRAWN_DAYS = 14;
 /** The hours a new daily window starts with: the hour after midday, Monday to Friday. */
 const HOURS_FIRST: Hours = { from: 12 * 60, to: 13 * 60, days: [1, 2, 3, 4, 5] };
 
+/** Every calendar day the dates touch, when they are few enough to draw one by one; null when they aren't. */
+function drawnDays(hours: Hours, start: number, end: number, timeZone: string) {
+  if (end <= start) return null;
+  const days = hoursBetween(hours, start, end, timeZone, DRAWN_DAYS + 1);
+  return days.length <= DRAWN_DAYS ? days : null;
+}
+
 /** Minutes after midnight as a `time` box's value, and back. */
 const toTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const fromTime = (value: string) => {
@@ -204,7 +211,7 @@ function DatesRow({ intake, now, onChange }: { intake: Intake; now: number; onCh
   const start = intake.opensAt ?? intake.openedAt ?? now;
   const end = intake.closesAt;
   // With daily hours over two weeks or less, their own row draws the days instead (HoursRow).
-  const span = end !== null && end > start && !(intake.hours && end - start <= DRAWN_DAYS * DAY) ? end - start : null;
+  const span = end !== null && end > start && !(intake.hours && drawnDays(intake.hours, start, end, timezone)) ? end - start : null;
   const through = span === null ? 0 : Math.min(1, Math.max(0, (now - start) / span));
   return (
     <li className="space-y-3 px-4 py-3.5">
@@ -471,8 +478,8 @@ function HoursRow({ intake, now, onChange }: { intake: Intake; now: number; onCh
 function Days({ hours, start, end, now, timeZone }: { hours: Hours; start: number; end: number; now: number; timeZone: string }) {
   const t = useTranslations("publishReports.settings.intake.hours");
   const format = useFormatter();
-  if (end <= start || end - start > DRAWN_DAYS * DAY) return null;
-  const days = hoursBetween(hours, start, end, timeZone, DRAWN_DAYS);
+  const days = drawnDays(hours, start, end, timeZone);
+  if (!days) return null;
   const sessions = days.filter((day) => day.open);
   const left = sessions.filter((day) => day.end > now).length;
   const time = (at: number, zone = false) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? "short" : undefined });
