@@ -8,7 +8,7 @@
 import Icon from "./Icon.astro";
 import Arrow from "./Arrow.astro";
 import AfewForm from "./AfewForm.astro";
-import { AFEW, DAYS, CITIES, GMT } from "../data/afew.mjs";
+import { AFEW, DAYS, RANGE } from "../data/afew.mjs";
 import { LOGOS } from "../data/logos.mjs";
 import markFile from "../data/mark.svg?raw";
 const MARK = markFile.replace(/<\/?svg[^>]*>/g, "");
@@ -37,7 +37,7 @@ const zoom = LOGOS.zoom;
 
       <div class="aw-copy">
         <h2 id={`afew-h-${kind}`}>Publish your research live at Africa Evidence Week</h2>
-        <p class="lead">At a publithon, researchers publish their own work together, each piece with its own DOI. Drop in on any day of the week with a finished report or paper, and leave with it live under your name.</p>
+        <p class="lead">At a publithon, researchers publish their own work together, <b>each piece with its own DOI</b>. Drop in <b>any day, <span data-lt="range">{RANGE}</span> <span data-lt="zone">GMT</span></b>, with <b>a finished report or paper</b>, and leave with it live under your name.</p>
         <ul class="gets">{GETS.map(([icon, t, d]) => <li><i><Icon name={icon} size={18} /></i><b>{t}</b></li>)}</ul>
         {kind === "week" && <AfewForm id="afew-email-week" />}
       </div>
@@ -48,14 +48,14 @@ const zoom = LOGOS.zoom;
           {DAYS.map((d, i) => <li style={`--i:${i};--c:${COLORS[i]}`} data-at={d.at}>
             <a href={d.href} target="_blank" rel="noopener">
               <span class="node" aria-hidden="true"></span>
-              <span class="d-day">{d.day}</span>
-              <b class="d-date">{d.date}</b>
-              <span class="d-time">{GMT}</span>
+              <span class="d-day" data-lt="day" data-at={d.at}>{d.day}</span>
+              <b class="d-date" data-lt="date" data-at={d.at}>{d.date}</b>
+              <span class="d-time" data-lt="range" data-at={d.at}>{RANGE}</span>
               <span class="d-state"><span data-st="next">Next session</span><span data-st="live">On now</span><span data-st="done"><Icon name="check" size={16} />Done</span><span data-st="open">Open the programme<Arrow /></span></span>
             </a>
           </li>)}
         </ol>
-        <p class="cities">{CITIES.map((c) => <span><img src={`/img/flags/${c.flag}.svg`} width="20" height="15" alt="" />{c.time} in {c.city}</span>)}<a href={AFEW.schedule} target="_blank" rel="noopener">The whole week's programme<Arrow /></a></p>
+        <p class="cities"><span><Icon name="globe" size={18} />Times for <b data-lt="place">GMT</b></span><a href={AFEW.schedule} target="_blank" rel="noopener">The whole week's programme<Arrow /></a></p>
       </div>}
 
       {kind === "pass" && <div class="pass-wrap">
@@ -65,8 +65,8 @@ const zoom = LOGOS.zoom;
             <span class="p-from"><b>Openscholar</b><span class="p-to"><label for="afew-email-pass">to</label><input id="afew-email-pass" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="your email" aria-describedby="afew-pass-note" /></span></span>
           </div>
           <p class="p-subj">Your link to the publithon at Africa Evidence Week</p>
-          <p class="p-body">Join us on any day, Monday 30 November to Friday 4 December, {GMT}. Bring a finished report or paper as a PDF.</p>
-          <ol class="p-days">{DAYS.map((d, i) => <li style={`--c:${COLORS[i]}`}><span>{d.day}</span><b>{d.date.split(" ")[0]}</b></li>)}</ol>
+          <p class="p-body">Join us on <b>any day</b>, Monday 30 November to Friday 4 December, <b><span data-lt="range">{RANGE}</span> <span data-lt="zone">GMT</span></b>. Bring <b>a finished report or paper</b> as a PDF.</p>
+          <ol class="p-days">{DAYS.map((d, i) => <li style={`--c:${COLORS[i]}`}><span data-lt="day" data-at={d.at}>{d.day}</span><b data-lt="dnum" data-at={d.at}>{d.date.split(" ")[0]}</b></li>)}</ol>
           <div class="p-rows">
             <span class="p-row"><svg class="p-zoom" viewBox={zoom.box} width="44" height="44" aria-hidden="true" set:html={zoom.body} /><span><b>Join on Zoom</b><em class="sealed" aria-hidden="true">zoom.us/j/84213379021</em></span></span>
             <span class="p-row"><i class="p-key"><Icon name="key" size={18} /></i><span><b>Your publithon code</b><em class="sealed code" aria-hidden="true">AFEW26-K7Q2</em></span></span>
@@ -82,6 +82,7 @@ const zoom = LOGOS.zoom;
     </div>
   </div>
 </section>
+<script is:inline>afewLocal()</script>
 <script>
   // Which session is next, on now or done, from the visitor's clock; only colours and one word change.
   const HOUR = 36e5;
@@ -126,7 +127,7 @@ const zoom = LOGOS.zoom;
 
   .aw-copy { display: grid; gap: 20px; justify-items: start; align-content: start; }
   .aw-copy h2 { font-size: clamp(32px, 3.5vw, 50px); line-height: 1.04; letter-spacing: -.033em; max-width: 13em; }
-  .aw-copy .lead { max-width: 33em; color: rgb(255 255 255 / .8); }
+  .aw-copy .lead { max-width: 33em; color: rgb(255 255 255 / .66); } .aw-copy .lead b { font-weight: 500; color: #fff; }
   .gets { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 28px; width: 100%; max-width: 600px; margin-block: 4px 6px; }
   .gets li { display: flex; gap: 10px; align-items: center; } .gets i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; color: #ffc27a; }
   .gets b { font-weight: 500; font-size: 15px; line-height: 1.3; }
@@ -150,7 +151,7 @@ const zoom = LOGOS.zoom;
   li[data-state="done"] .node { background: rgb(255 255 255 / .3); box-shadow: 0 0 0 4px #030916; } li[data-state="done"] .d-date { color: rgb(255 255 255 / .6); }
   /* The next session's node keeps calling, a ring going out from it. */
   li:is([data-state="next"], [data-state="live"]) .node { position: relative; } li:is([data-state="next"], [data-state="live"]) .node::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--c); animation: aw-call 2.4s var(--ease) infinite; } @keyframes aw-call { from { opacity: .9; scale: 1; } to { opacity: 0; scale: 2.6; } } .afew.away .node::after { animation-play-state: paused; }
-  .cities { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding-inline: 16px; font-size: 14px; color: rgb(255 255 255 / .72); font-variant-numeric: tabular-nums; } .cities > span { display: inline-flex; align-items: center; gap: 8px; } .cities img { width: 20px; height: 15px; border-radius: 3px; box-shadow: 0 0 0 1px rgb(255 255 255 / .2); }
+  .cities { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding-inline: 16px; font-size: 14px; color: rgb(255 255 255 / .72); font-variant-numeric: tabular-nums; } .cities > span { display: inline-flex; align-items: center; gap: 8px; } .cities b { font-weight: 500; color: #fff; }
   .cities a, .p-prog { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: #fff; font-weight: 500; } .cities a :global(i), .p-prog :global(i) { width: 28px; height: 28px; transition: translate .25s var(--ease); } .cities a:hover :global(i), .p-prog:hover :global(i) { translate: 3px 0; }
   /* Arriving: the thread lights from Monday to Friday, each node coming on as the light passes it. */
   :global(.js) .afew:not(.play) .d-thread > i { transform: scaleX(0); } :global(.js) .afew:not(.play) .node { scale: .3; opacity: .3; }
@@ -174,7 +175,7 @@ const zoom = LOGOS.zoom;
   .pass[data-s="bad"] .p-to input { box-shadow: inset 0 0 0 2px #d9381e; }
   .pass[data-s="done"] .p-to input { background: transparent; box-shadow: none; color: var(--ink); font-weight: 500; }
   .p-subj { font-weight: 500; font-size: clamp(20px, 1.9vw, 25px); line-height: 1.2; letter-spacing: -.02em; }
-  .p-body { font-size: 15px; line-height: 1.5; color: var(--t2); }
+  .p-body { font-size: 15px; line-height: 1.5; color: var(--t3); } .p-body b { font-weight: 500; color: var(--ink); }
   .p-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .p-days li { display: grid; justify-items: center; padding: 8px 0 7px; border-radius: 12px; background: color-mix(in srgb, var(--c) 14%, #fff); box-shadow: inset 0 3px 0 var(--c); } .p-days span { font-size: 13px; color: var(--t3); } .p-days b { font-weight: 500; font-size: 20px; line-height: 1.1; }
   .p-rows { display: grid; gap: 8px; } .p-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--soft); } .p-row > span { display: grid; min-width: 0; } .p-row b { font-weight: 500; font-size: 15px; } .p-zoom { flex: none; color: #0b5cff; margin-block: -10px; } .p-key { flex: none; color: var(--brand-ink); display: grid; place-items: center; width: 44px; }
   /* What only the email holds stays unreadable here, sent or not. */

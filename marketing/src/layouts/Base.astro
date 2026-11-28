@@ -49,7 +49,19 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   <link rel="preload" href="/fonts/ubuntu-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script type="speculationrules" set:html={JSON.stringify({ prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }] })} />
   {/* MOCK: which version of the Africa Evidence Week banner shows (AfewSwitch.astro), set before the first frame. */}
-  <script is:inline>{ let k = new URLSearchParams(location.search).get("banner"); try { if (k) sessionStorage.setItem("afew-banner", k); else k = sessionStorage.getItem("afew-banner"); } catch {} document.documentElement.dataset.banner = ["week", "pass", "dock"].includes(k) ? k : "week"; }</script>
+  <script is:inline>{ let k = new URLSearchParams(location.search).get("banner"); try { if (k) sessionStorage.setItem("afew-banner", k); else k = sessionStorage.getItem("afew-banner"); } catch {} document.documentElement.dataset.banner = ["week", "pass", "dock"].includes(k) ? k : "week";
+    /* The dock comes in once a visit and stays put after that, unless it was hidden. */
+    try { if (sessionStorage.getItem("afew-dock-seen")) document.documentElement.classList.add("dock-seen"); if (sessionStorage.getItem("afew-dock") === "hidden") document.documentElement.classList.add("dock-hidden"); } catch {}
+    /* Publithon times in the reader's own clock: every [data-lt] not yet done, from its data-at (the first session
+       when it has none). Each component calls this right after its markup, so the first frame is already local. */
+    const hm = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    window.afewLocal = () => { for (const el of document.querySelectorAll("[data-lt]:not([data-lt-done])")) {
+      const at = new Date(el.dataset.at || "2026-11-30T12:00:00Z"), k = el.dataset.lt;
+      el.textContent = k === "range" ? `${hm(at)} to ${hm(new Date(+at + 36e5))}` : k === "start" ? hm(at) : k === "zone" ? "your time"
+        : k === "day" ? at.toLocaleDateString("en-GB", { weekday: "short" }) : k === "date" ? at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+        : k === "dnum" ? at.toLocaleDateString("en-GB", { day: "numeric" }) : k === "place" ? (Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop() || "").replace(/_/g, " ") || el.textContent : el.textContent;
+      el.dataset.ltDone = "";
+    } }; }</script>
   <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}

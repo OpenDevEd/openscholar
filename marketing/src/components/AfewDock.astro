@@ -4,7 +4,7 @@
 // email field at its foot. Closing it for good keeps it closed for the visit.
 import Icon from "./Icon.astro";
 import AfewForm from "./AfewForm.astro";
-import { AFEW, DAYS, GMT } from "../data/afew.mjs";
+import { AFEW, DAYS, START, RANGE } from "../data/afew.mjs";
 // The five panes' centres in art-afew-week, measured.
 const PANES = [15.6, 32.8, 50, 67.2, 84.4];
 // Each pane's own glow, as the art lights them.
@@ -14,11 +14,12 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   <div class="dk-sheet" id="dock-sheet" inert>
     <a class="dk-week" href={AFEW.schedule} target="_blank" rel="noopener" aria-label="The Africa Evidence Week programme">
       <img src="/img/art-afew-week-960.avif" width="960" height="540" alt="" loading="lazy" decoding="async" />
-      {DAYS.map((d, i) => <><i class="flare" aria-hidden="true" style={`--x:${PANES[i]}%;--t:${(PANES[i] / 100 * .82).toFixed(2)}s;--c:${COLORS[i]}`}></i><span class="pane" style={`--x:${PANES[i]}%;--i:${i};--t:${(PANES[i] / 100 * .82).toFixed(2)}s`}><b>{d.date.split(" ")[0]}</b><span>{d.day}</span></span></>)}
+      {DAYS.map((d, i) => <><i class="flare" aria-hidden="true" style={`--x:${PANES[i]}%;--t:${(PANES[i] / 100 * .82).toFixed(2)}s;--c:${COLORS[i]}`}></i><span class="pane" style={`--x:${PANES[i]}%;--i:${i};--t:${(PANES[i] / 100 * .82).toFixed(2)}s`}><b data-lt="dnum" data-at={d.at}>{d.date.split(" ")[0]}</b><span data-lt="day" data-at={d.at}>{d.day}</span></span></>)}
     </a>
     <div class="dk-copy">
       <h2>Publish your research live at Africa Evidence Week</h2>
-      <p>At a publithon, researchers publish their own work together, each piece with its own DOI. Drop in any day, {GMT}, with a finished report or paper, and leave with it live under your name. Our team is there to help, and your code covers the DOI.</p>
+      <p class="dk-what">At a publithon, researchers publish their own work together, <b>each piece with its own DOI</b>, and leave with it live under their name.</p>
+      <p>Drop in <b>any day, <span data-lt="range">{RANGE}</span> <span data-lt="zone">GMT</span></b>, with <b>a finished report or paper</b> as a PDF. Our team is there to help, and <b>your code covers the DOI</b>.</p>
       <AfewForm id="afew-email-dock" />
       <a class="dk-aen" href={AFEW.site} target="_blank" rel="noopener"><img src="/img/aen-on-dark.png" width="271" height="204" alt="" />Part of Africa Evidence Week 2026, run by the Africa Evidence Network</a>
     </div>
@@ -26,22 +27,22 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   <div class="dk-bar">
     <button class="dk-open" type="button" aria-expanded="false" aria-controls="dock-sheet" data-dock-open>
       <img class="dk-map" src="/img/aen-on-dark.png" width="271" height="204" alt="" />
-      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, daily at {GMT.split(" ")[0]} GMT</em></span>
+      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, daily at <span data-lt="start">{START}</span> <span data-lt="zone">GMT</span></em></span>
       <span class="dk-days" aria-hidden="true">{DAYS.map((d, i) => <i style={`--i:${i}`} data-at={d.at}>{d.day[0]}</i>)}</span>
       <span class="dk-go"><span class="roll" data-t="Get the link"><span>Get the link</span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5" /></svg></span>
     </button>
     <button class="dk-x" type="button" aria-label="Hide" data-dock-hide><Icon name="cross" size={20} /></button>
   </div>
 </aside>
+<script is:inline>afewLocal()</script>
 <script>
   const dock = document.querySelector<HTMLElement>("[data-dock]");
   if (dock) {
     const sheet = dock.querySelector<HTMLElement>(".dk-sheet")!, open = dock.querySelector<HTMLButtonElement>("[data-dock-open]")!;
-    let hidden = false; try { hidden = sessionStorage.getItem("afew-dock") === "hidden"; } catch {}
-    if (hidden) dock.dataset.hidden = "";
+    try { sessionStorage.setItem("afew-dock-seen", "1"); } catch {}
     const set = (on: boolean) => { dock.toggleAttribute("data-open", on); sheet.inert = !on; open.setAttribute("aria-expanded", String(on)); if (on) sheet.querySelector("input")?.focus({ preventScroll: true }); };
     open.addEventListener("click", () => set(!dock.hasAttribute("data-open")));
-    dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); dock.dataset.hidden = ""; try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
+    dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); document.documentElement.classList.add("dock-hidden"); try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && dock.hasAttribute("data-open")) { set(false); open.focus(); } });
     addEventListener("pointerdown", (e) => { if (dock.hasAttribute("data-open") && !dock.contains(e.target as Node)) set(false); });
     // Today's session, or the next one, is the lit letter.
@@ -53,7 +54,9 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   html:not([data-banner="dock"]) .dock { display: none; }
   .dock { position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: 720px; max-width: calc(100vw - 2 * var(--gap)); color: #fff; animation: dk-in .8s var(--ease) .6s both; pointer-events: none; }
   @keyframes dk-in { from { opacity: 0; translate: -50% 24px; } }
-  .dock[data-hidden] { display: none; } .dock[data-open] { z-index: 52; }
+  /* It stays where it is as pages change: the browser keeps it out of the cross-fade (global.css, afew-dock), and it
+     comes in only on the first page of a visit. */
+  .dock { view-transition-name: afew-dock; } :global(html.dock-seen) .dock { animation: none; } :global(html.dock-hidden) .dock { display: none; } .dock[data-open] { z-index: 52; }
   /* One dark glass shape, the header's, that grows upward from the capsule into the panel. */
   .dk-sheet, .dk-bar { pointer-events: auto; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
   .dk-bar { position: relative; display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px 0 10px; border-radius: 20px; transition: border-radius .3s var(--ease) .12s; }
@@ -85,9 +88,9 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dock[data-open] .flare { animation: dk-flare .9s var(--ease) calc(.22s + var(--t)) both; } @keyframes dk-flare { 0% { opacity: 0; scale: .4; } 30% { opacity: .75; scale: 1.1; } 100% { opacity: 0; scale: 1.3; } }
   /* The words follow, one after another, rising a little. */
   .dock[data-open] .dk-copy > :global(*) { animation: dk-rise .6s var(--sheet) calc(.2s + var(--k, 0) * .06s) both; } @keyframes dk-rise { from { opacity: 0; translate: 0 14px; } }
-  .dk-copy > :global(:nth-child(2)) { --k: 1; } .dk-copy > :global(:nth-child(3)) { --k: 2; } .dk-copy > :global(:nth-child(4)) { --k: 3; }
+  .dk-copy > :global(:nth-child(2)) { --k: 1; } .dk-copy > :global(:nth-child(3)) { --k: 2; } .dk-copy > :global(:nth-child(4)) { --k: 3; } .dk-copy > :global(:nth-child(5)) { --k: 4; }
 
-  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.025em; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .76); }
+  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.025em; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .62); } .dk-copy p b { font-weight: 500; color: #fff; } .dk-copy .dk-what { font-size: 17px; line-height: 1.45; color: rgb(255 255 255 / .78); margin-bottom: -6px; }
   .dk-copy :global(.af) { max-width: none; }
   .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
 
