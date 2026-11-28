@@ -1,6 +1,5 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { ConvexError } from "convex/values";
 import { api } from "../_generated/api";
 import schema from "../schema";
 import { collectionSortName } from "./collections";

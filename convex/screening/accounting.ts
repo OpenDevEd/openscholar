@@ -66,15 +66,6 @@ export async function shown(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">
   return job.questions.map(({ key }) => ({ key, answer: counted[key] ?? null, changed: changed.has(key), ...(model?.confidences[key] === undefined ? {} : { confidence: model.confidences[key] }) }));
 }
 
-/**
- * What the job answered for a paper, by question key: a result whose answers haven't moved
- * yet, waiting or from before #334, still holds them; a moved one reads the model's answers
- * from its screening's history as of the move, whatever a person or a later run changed since.
- */
-export async function jobAnswers(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, result: Doc<"screeningResults">) {
-  return (await jobModel(ctx, job, result))?.answers;
-}
-
 /** The model values from this run's saved version, never another run's current answer. */
 export async function jobModel(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, result: Doc<"screeningResults">) {
   const screeningId = job.screeningId;

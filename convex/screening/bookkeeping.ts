@@ -28,7 +28,6 @@ import { type Move } from "./accounting";
 import { readStartFacts, startWaitingVotes } from "./slots";
 import { settlePapers } from "./settling";
 import { startFactsValidator } from "./validators";
-import { noteActivity } from "../activity/notes";
 import { forgetMissing, queueLibraryWrite } from "../evidenceLibraries/writes";
 
 /** Papers per batch: each moves its answers and may save a library item, a few dozen reads. */
@@ -150,7 +149,7 @@ export async function withCollection(ctx: MutationCtx, job: Doc<"screeningJobs">
  * left out (excluded, or failed) leaves that collection, and comes back if a changed answer
  * includes it after all; an unclear one stays.
  */
-export async function shelve(ctx: MutationCtx, job: Doc<"screeningJobs">, result: Doc<"screeningResults">, { becameIncluded, left }: Move, sets: Array<{ set: Doc<"screeningJobs">["set"] | Doc<"screeningSources">["set"]; /** The record of the paper that collection holds, where it isn't the paper's own. */ paperKey?: string }> = [{ set: job.set }], { met = false }: { /** The paper was just met in these sources, already excluded: it leaves them though it left others before. */ met?: boolean } = {}) {
+export async function shelve(ctx: MutationCtx, job: Doc<"screeningJobs">, result: Doc<"screeningResults">, { becameIncluded, left }: Move, sets: Array<{ set: Doc<"screeningSources">["set"]; /** The record of the paper that collection holds, where it isn't the paper's own. */ paperKey?: string }>, { met = false }: { /** The paper was just met in these sources, already excluded: it leaves them though it left others before. */ met?: boolean } = {}) {
   const moved = { saved: 0, removed: 0 };
   if (becameIncluded && !job.unsaved) {
     moved.saved = result.savedToLibrary ? 0 : 1;
@@ -165,12 +164,12 @@ export async function shelve(ctx: MutationCtx, job: Doc<"screeningJobs">, result
   let back = false;
   const wasPruned = Boolean(result.pruned);
   for (const { set, paperKey } of sets) {
-    if (set?.kind === "evidenceLibrary") {
+    if (set.kind === "evidenceLibrary") {
       // Each community collection is written to on its own: one taken out of before never keeps another from being.
       await pruneLibraryCollection(ctx, job, result, { becameIncluded, left }, moved, set, met || !wasPruned);
       continue;
     }
-    if (set?.kind !== "collection") continue;
+    if (set.kind !== "collection") continue;
     const collectionId = set.collectionId;
     // A screening moved to another workspace (#654) leaves the collection it read alone.
     const collection = await ctx.db.get("collections", collectionId);
@@ -221,25 +220,6 @@ export const withMoved = (progress: Pick<Doc<"screeningJobProgress">, "saved" | 
   ...(moved.saved ? { saved: (progress.saved ?? 0) + moved.saved } : {}),
   ...(moved.removed ? { removed: Math.max(0, (progress.removed ?? 0) + moved.removed) } : {}),
 });
-
-/**
- * Notes in their Activity (#656) what a job did once it ends or is stopped, as whoever ran it: the
- * papers it screened, on it and on the search or collection it read; those it saved to its
- * collection; and those it took out of the collection it read. A failed job screened none. A paper
- * an answer moves after the job ended moves without a note; the screening's own Activity has the answer.
- */
-export async function noteEnded(ctx: MutationCtx, job: Doc<"screeningJobs">, progress?: Doc<"screeningJobProgress"> | null) {
-  const { completed, saved, removed } = progress ?? (await progressRow(ctx, job._id)) ?? {};
-  const pruned = job.prune && job.set?.kind === "collection" ? job.set.collectionId : undefined;
-  const read = job.set?.kind === "search" ? { kind: "search" as const, id: job.set.searchId } : job.set?.kind === "collection" ? { kind: "collection" as const, id: job.set.collectionId } : null;
-  const detail = job.name ?? job.label;
-  const about = detail ? { detail } : {};
-  await noteActivity(ctx, { workspaceId: job.workspaceId, by: job.createdBy, viaAssistant: false }, [
-    ...(completed ? [{ kind: "screening" as const, id: job._id, happened: "screened" as const, count: completed }, ...(read ? [{ ...read, happened: "screened" as const, count: completed, ...about }] : [])] : []),
-    ...(job.targetCollectionId && saved ? [{ kind: "collection" as const, id: job.targetCollectionId, happened: "added" as const, count: saved, ...about }] : []),
-    ...(pruned && removed ? [{ kind: "collection" as const, id: pruned, happened: "removed" as const, count: removed, ...about }] : []),
-  ]);
-}
 
 /**
  * One screening's share of a batch, in a transaction of its own inside the batch's: where it throws, nothing it wrote
