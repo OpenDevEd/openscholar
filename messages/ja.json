@@ -6674,7 +6674,54 @@
           "opens": "{date}に開始",
           "ended": "{date}に終了",
           "full": "満員",
-          "fullUntil": "{date}まで満員"
+          "fullUntil": "{date}まで満員",
+          "between": "{date}に開始"
+        },
+        "hours": {
+          "title": "毎日の受付時間",
+          "hintAll": "期間中は毎日、終日受け付けます。",
+          "hintSet": "選んだ曜日のこの時間だけ受け付けます。",
+          "all": "終日",
+          "set": "時間を指定",
+          "from": "開始",
+          "to": "終了",
+          "days": "曜日",
+          "timeWrong": "12:00 のように時刻を入力してください。",
+          "endBeforeStart": "開始より後の終了時刻を選んでください。",
+          "noDays": "少なくとも1日選んでください。",
+          "dayLive": "受付中",
+          "dayDone": "終了",
+          "dayClosed": "休み",
+          "range": "{from}〜{to}",
+          "sessions": "{count}日",
+          "sessionsLeft": "{count}日中残り{left}日"
+        },
+        "meeting": {
+          "title": "ライブセッション",
+          "label": "セッションのリンク",
+          "hint": "任意。著者には公開ページに表示されます。",
+          "url": "リンク",
+          "urlHint": "Zoom、Google Meet、Teams などの通話、またはその登録ページ",
+          "urlWrong": "https:// で始まるリンクを入力してください。",
+          "name": "名前",
+          "namePlaceholder": "相談会",
+          "nameHint": "ボタンの横に表示されます",
+          "service": {
+            "zoom": "Zoom ミーティング",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会議",
+            "other": "ビデオ通話",
+            "zoomSignUp": "Zoom の登録ページ"
+          },
+          "kindLabel": "リンクの開き先",
+          "kind": {
+            "join": "通話",
+            "register": "登録ページ"
+          },
+          "kindHint": {
+            "join": "新しいレポートの受付中に参加できます。",
+            "register": "いつでも登録でき、参加用のリンクはサービスから届きます。"
+          }
         }
       }
     },
@@ -7167,7 +7214,8 @@
           "off": "新しいレポートの受付は停止中です",
           "notYet": "新しいレポートの受付は{date}に始まります",
           "next": "次の期間は{date}に始まります",
-          "over": "この期間は終了しました"
+          "over": "この期間は終了しました",
+          "between": "新しいレポートの受付は{date}に始まります"
         },
         "off": {
           "title": "新しいレポートの受付は停止中です",
@@ -7189,7 +7237,28 @@
         },
         "opens": "{date}に開始",
         "closed": "{date}に終了",
-        "next": "次の期間 {date}"
+        "next": "次の期間 {date}",
+        "between": {
+          "title": "新しいレポートは決まった時間に受け付けます",
+          "everyDay": "毎日{from}〜{to}に受け付けます。始めたレポートはそれまでここで待機します。",
+          "someDays": "{days}の{from}〜{to}に受け付けます。始めたレポートはそれまでここで待機します。"
+        },
+        "meeting": {
+          "join": "ミーティングに参加",
+          "opensAt": "ミーティングは{date}に始まります",
+          "on": "受付中",
+          "onUntil": "{time}まで受付中",
+          "service": {
+            "zoom": "Zoom ミーティング",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会議",
+            "other": "ビデオ通話"
+          },
+          "signUp": "登録する",
+          "signUpOn": "{service}で登録",
+          "emailed": "参加用のリンクは{service}からメールで届きます。",
+          "emailedAny": "登録すると参加用のリンクが届きます。"
+        }
       }
     },
     "meta": {

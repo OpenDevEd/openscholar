@@ -6675,7 +6675,54 @@
           "opens": "Inafunguliwa {date}",
           "ended": "Iliisha {date}",
           "full": "Imejaa",
-          "fullUntil": "Imejaa hadi {date}"
+          "fullUntil": "Imejaa hadi {date}",
+          "between": "Itafunguliwa {date}"
+        },
+        "hours": {
+          "title": "Saa za kila siku",
+          "hintAll": "Wazi mchana kutwa, kila siku kati ya tarehe hizi.",
+          "hintSet": "Wazi tu katika saa hizi, kwenye siku zilizochaguliwa.",
+          "all": "Mchana kutwa",
+          "set": "Weka saa",
+          "from": "Kuanzia",
+          "to": "Hadi",
+          "days": "Siku",
+          "timeWrong": "Andika saa, kama 12:00.",
+          "endBeforeStart": "Chagua mwisho baada ya mwanzo.",
+          "noDays": "Chagua angalau siku moja.",
+          "dayLive": "Wazi sasa",
+          "dayDone": "Imekwisha",
+          "dayClosed": "Imefungwa",
+          "range": "{from} hadi {to}",
+          "sessions": "{count, plural, one {siku #} other {siku #}}",
+          "sessionsLeft": "Zimebaki siku {left} kati ya {count}"
+        },
+        "meeting": {
+          "title": "Kipindi cha moja kwa moja",
+          "label": "Kiungo cha kipindi",
+          "hint": "Si lazima. Waandishi wanakiona kwenye ukurasa wa Chapisha.",
+          "url": "Kiungo",
+          "urlHint": "Simu, au ukurasa wake wa kujisajili, kwenye Zoom, Google Meet, Teams au huduma nyingine",
+          "urlWrong": "Andika kiungo kinachoanza na https://.",
+          "name": "Jina",
+          "namePlaceholder": "Msaada wa papo kwa papo",
+          "nameHint": "Huonyeshwa kando ya kitufe",
+          "service": {
+            "zoom": "Mkutano wa Zoom",
+            "meet": "Google Meet",
+            "teams": "Mkutano wa Microsoft Teams",
+            "other": "Simu ya video",
+            "zoomSignUp": "Ukurasa wa kujisajili wa Zoom"
+          },
+          "kindLabel": "Kiungo kinafungua nini",
+          "kind": {
+            "join": "Simu yenyewe",
+            "register": "Ukurasa wa kujisajili"
+          },
+          "kindHint": {
+            "join": "Waandishi wanaweza kujiunga wakati ripoti mpya ziko wazi.",
+            "register": "Waandishi wanaweza kujisajili wakati wowote, na huduma huwatumia kiungo cha kujiunga."
+          }
         }
       }
     },
@@ -7168,7 +7215,8 @@
           "off": "Ripoti mpya zimefungwa",
           "notYet": "Ripoti mpya zitafunguliwa {date}",
           "next": "Kipindi kijacho kinaanza {date}",
-          "over": "Kipindi hiki kimekwisha"
+          "over": "Kipindi hiki kimekwisha",
+          "between": "Ripoti mpya zitafunguliwa {date}"
         },
         "off": {
           "title": "Ripoti mpya zimefungwa",
@@ -7190,7 +7238,28 @@
         },
         "opens": "Inafunguliwa {date}",
         "closed": "Ilifungwa {date}",
-        "next": "Kipindi kijacho {date}"
+        "next": "Kipindi kijacho {date}",
+        "between": {
+          "title": "Ripoti mpya hufunguliwa saa maalum",
+          "everyDay": "Hufunguliwa kila siku kuanzia {from} hadi {to}. Ripoti ulizoanza zinasubiri hapa hadi wakati huo.",
+          "someDays": "Hufunguliwa kuanzia {from} hadi {to} siku za {days}. Ripoti ulizoanza zinasubiri hapa hadi wakati huo."
+        },
+        "meeting": {
+          "join": "Jiunge na mkutano",
+          "opensAt": "Mkutano utafunguliwa {date}",
+          "on": "Wazi sasa",
+          "onUntil": "Wazi sasa hadi {time}",
+          "service": {
+            "zoom": "Mkutano wa Zoom",
+            "meet": "Google Meet",
+            "teams": "Mkutano wa Microsoft Teams",
+            "other": "Simu ya video"
+          },
+          "signUp": "Jisajili",
+          "signUpOn": "Jisajili kwenye {service}",
+          "emailed": "{service} itakutumia kiungo cha kujiunga kwa barua pepe.",
+          "emailedAny": "Ukishajisajili, utapata kiungo cha kujiunga."
+        }
       }
     },
     "meta": {

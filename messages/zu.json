@@ -6674,7 +6674,54 @@
           "opens": "Kuvuleka {date}",
           "ended": "Kuphele {date}",
           "full": "Kugcwele",
-          "fullUntil": "Kugcwele kuze kube ngu-{date}"
+          "fullUntil": "Kugcwele kuze kube ngu-{date}",
+          "between": "Kuvuleka {date}"
+        },
+        "hours": {
+          "title": "Amahora ansuku zonke",
+          "hintAll": "Kuvuliwe usuku lonke, nsuku zonke phakathi kwezinsuku.",
+          "hintSet": "Kuvuliwe kuphela ngalawa mahora, ngezinsuku ezikhethiwe.",
+          "all": "Usuku lonke",
+          "set": "Setha amahora",
+          "from": "Kusukela",
+          "to": "Kuze kube",
+          "days": "Izinsuku",
+          "timeWrong": "Faka isikhathi, njenge-12:00.",
+          "endBeforeStart": "Khetha isiphetho ngemva kokuqala.",
+          "noDays": "Khetha okungenani usuku olulodwa.",
+          "dayLive": "Kuvuliwe manje",
+          "dayDone": "Kuqediwe",
+          "dayClosed": "Kuvaliwe",
+          "range": "{from} kuya ku-{to}",
+          "sessions": "{count, plural, one {usuku olu-#} other {izinsuku ezi-#}}",
+          "sessionsLeft": "Kusele izinsuku ezi-{left} kwezi-{count}"
+        },
+        "meeting": {
+          "title": "Iseshini ebukhoma",
+          "label": "Isixhumanisi seseshini",
+          "hint": "Akuphoqelekile. Ababhali basibona ekhasini elithi Shicilela.",
+          "url": "Isixhumanisi",
+          "urlHint": "Ikholi, noma ikhasi layo lokubhalisa, ku-Zoom, Google Meet, Teams noma kwenye indawo",
+          "urlWrong": "Faka isixhumanisi esiqala ngo-https://.",
+          "name": "Igama",
+          "namePlaceholder": "Usizo lokungena",
+          "nameHint": "Kuboniswa eduze kwenkinobho",
+          "service": {
+            "zoom": "Umhlangano we-Zoom",
+            "meet": "Google Meet",
+            "teams": "Umhlangano we-Microsoft Teams",
+            "other": "Ikholi yevidiyo",
+            "zoomSignUp": "Ikhasi lokubhalisa le-Zoom"
+          },
+          "kindLabel": "Okuvulwa yisixhumanisi",
+          "kind": {
+            "join": "Ikholi",
+            "register": "Ikhasi lokubhalisa"
+          },
+          "kindHint": {
+            "join": "Ababhali bangajoyina ngesikhathi imibiko emisha ivuliwe.",
+            "register": "Ababhali bangabhalisa noma nini, futhi isevisi ibathumelela isixhumanisi sokujoyina."
+          }
         }
       }
     },
@@ -7167,7 +7214,8 @@
           "off": "Imibiko emisha ivaliwe",
           "notYet": "Imibiko emisha ivuleka {date}",
           "next": "Isikhathi esilandelayo siqala {date}",
-          "over": "Lesi sikhathi siphelile"
+          "over": "Lesi sikhathi siphelile",
+          "between": "Imibiko emisha ivuleka {date}"
         },
         "off": {
           "title": "Imibiko emisha ivaliwe",
@@ -7189,7 +7237,28 @@
         },
         "opens": "Iyavuleka {date}",
         "closed": "Ivaliwe {date}",
-        "next": "Isikhathi esilandelayo {date}"
+        "next": "Isikhathi esilandelayo {date}",
+        "between": {
+          "title": "Imibiko emisha ivuleka ngamahora asethiwe",
+          "everyDay": "Ivuleka nsuku zonke kusukela ku-{from} kuya ku-{to}. Imibiko oyiqalile ilinde lapha kuze kube yileso sikhathi.",
+          "someDays": "Ivuleka kusukela ku-{from} kuya ku-{to} ngo-{days}. Imibiko oyiqalile ilinde lapha kuze kube yileso sikhathi."
+        },
+        "meeting": {
+          "join": "Joyina umhlangano",
+          "opensAt": "Umhlangano uvuleka {date}",
+          "on": "Kuvuliwe manje",
+          "onUntil": "Kuvuliwe kuze kube ngu-{time}",
+          "service": {
+            "zoom": "Umhlangano we-Zoom",
+            "meet": "Google Meet",
+            "teams": "Umhlangano we-Microsoft Teams",
+            "other": "Ikholi yevidiyo"
+          },
+          "signUp": "Bhalisa",
+          "signUpOn": "Bhalisa ku-{service}",
+          "emailed": "I-{service} ikuthumelela isixhumanisi sokujoyina nge-imeyili.",
+          "emailedAny": "Uma usubhalisile, uthola isixhumanisi sokujoyina."
+        }
       }
     },
     "meta": {
