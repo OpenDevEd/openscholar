@@ -576,10 +576,10 @@ export function PublishFlow() {
     >
       {listing ? (
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
-          <WaitingElsewhere waiting={waiting?.first ?? null} className="px-4 pt-4 sm:px-6" />
-          <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4 sm:px-6"><IntakeNotice /></div> : null}</AutoHeight>
-          <AutoHeight>{basics.open && intake.open && mocked?.meeting ? <div className="px-4 pt-4 sm:px-6"><MeetingBar /></div> : null}</AutoHeight>
-          <Problem className="px-4 pt-4 sm:px-6">{trouble.problem}</Problem>
+          <WaitingElsewhere waiting={waiting?.first ?? null} className="px-4 pt-4" />
+          <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
+          <AutoHeight>{basics.open && intake.open && mocked?.meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
+          <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           <YourReports
             list={(list ?? lastList)!}
             humanReview={basics.humanReview}
