@@ -8385,7 +8385,16 @@
         "mergedGone": "Iphepha elalifana nalo seliphumile ekuskrinini",
         "firstPapers": "Amaphepha okuqala alolu hla",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {nokunye okungu-#}}"
+        "andMore": "{count, plural, other {nokunye okungu-#}}",
+        "failed": {
+          "zotero": "I-akhawunti yakho ye-Zotero ayisaxhunyiwe. Yixhume futhi, bese ufunda umthombo futhi.",
+          "provider": "Isevisi lo mthombo oqhamuka kuyo ayiphendulanga. Wufunde futhi emva kwesikhashana.",
+          "gone": "Lokho lo mthombo okufundayo akusekho.",
+          "noAccess": "Lowo owengeze lo mthombo akasakwazi ukuwufunda. Wengeze futhi wena.",
+          "stopped": "Ukufunda lo mthombo kume phakathi nendawo. Wufunde futhi ukuze uqhubeke lapho kume khona.",
+          "unread": "Lo mthombo awukwazanga ukufundwa. Wufunde futhi.",
+          "zoteroTheirs": "I-akhawunti ye-Zotero yalowo owengeze lo mthombo ayisaxhunyiwe. Uma eseyixhume futhi, funda umthombo futhi."
+        }
       },
       "living": {
         "title": "Ukuskrini okuqhubekayo",

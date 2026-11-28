@@ -70,7 +70,7 @@ export const readSourceAgain = workspaceMutation({
     if (source.state !== "failed") return null;
     // One that failed before its reading began begins again; one that failed part way goes on from its place. A community's records are listed again first: the list a look keeps is dropped when it ends.
     const begun = source.set.kind !== "evidenceLibrary" && (source.snapshot || source.total !== undefined || source.read);
-    await ctx.db.patch("screeningSources", sourceId, { state: begun ? "reading" : "waiting", failure: undefined });
+    await ctx.db.patch("screeningSources", sourceId, { state: begun ? "reading" : "waiting", failure: undefined, failureCode: undefined });
     await readInTurn(ctx, job, actor.userId);
     return null;
   },

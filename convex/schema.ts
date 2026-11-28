@@ -9,7 +9,7 @@ import {
   MAX_AUTHORS, MAX_COUNT_BUCKETS, MAX_LIST_CAP, MAX_METADATA_FIELDS, MAX_QUESTIONS, MAX_STARS,
   MAX_TOPIC_KEYWORDS, capped,
 } from "./lib/listCaps";
-import { MAX_SOURCE_ROWS, RETIRED_CRITERIA, unreadSourcesValidator, answerValidator, criterionValidator, retiredCriterionValidator, decisionValidator, everyValidator, leftOutWhyValidator, libraryDestinationValidator, libraryWriteProblemValidator, libraryWriteValidator, paperResultValidator, reviewerCountsValidator, ruleValidator, screeningAnswersValidator, screeningDecisionSourcesValidator, paperSetValidator, pdfStateValidator, screeningAuthorsValidator, screeningOutcomeValidator, screeningQuestionsValidator, screeningScoringConfigValidator, screeningTalliesValidator, sourceFactsValidator, sourceSetValidator, voteStatusValidator } from "./screening/validators";
+import { MAX_SOURCE_ROWS, RETIRED_CRITERIA, sourceFailureValidator, unreadSourcesValidator, answerValidator, criterionValidator, retiredCriterionValidator, decisionValidator, everyValidator, leftOutWhyValidator, libraryDestinationValidator, libraryWriteProblemValidator, libraryWriteValidator, paperResultValidator, reviewerCountsValidator, ruleValidator, screeningAnswersValidator, screeningDecisionSourcesValidator, paperSetValidator, pdfStateValidator, screeningAuthorsValidator, screeningOutcomeValidator, screeningQuestionsValidator, screeningScoringConfigValidator, screeningTalliesValidator, sourceFactsValidator, sourceSetValidator, voteStatusValidator } from "./screening/validators";
 import { searchSnapshotValidator } from "./paperSets/openalex";
 import { activityFields } from "./activity/validators";
 import { appKindValidator, redirectUrisValidator } from "./developerApps/validators";
@@ -1673,6 +1673,8 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
     state: v.union(v.literal("waiting"), v.literal("reading"), v.literal("done"), v.literal("failed")),
     failure: v.optional(v.string()),
+    // Why, as the page says it in the reader's language (./screening/validators.ts `SOURCE_FAILURES`).
+    failureCode: v.optional(sourceFailureValidator),
     // How far its reading is: the set's papers passed, and where the set goes on.
     read: v.number(),
     resume: v.optional(v.string()),

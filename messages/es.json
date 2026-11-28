@@ -8386,7 +8386,16 @@
         "mergedGone": "El artículo con el que coincidía ha salido del cribado",
         "firstPapers": "Los primeros artículos de este intervalo",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {y # más}}"
+        "andMore": "{count, plural, other {y # más}}",
+        "failed": {
+          "zotero": "Tu cuenta de Zotero ya no está conectada. Vuelve a conectarla y lee la fuente de nuevo.",
+          "provider": "El servicio del que viene esta fuente no respondió. Vuelve a leerla en un momento.",
+          "gone": "Lo que lee esta fuente ya no existe.",
+          "noAccess": "Quien añadió esta fuente ya no puede leerla. Añádela tú de nuevo.",
+          "stopped": "La lectura de esta fuente se detuvo a mitad. Vuelve a leerla para seguir donde se detuvo.",
+          "unread": "No se pudo leer esta fuente. Vuelve a leerla.",
+          "zoteroTheirs": "La cuenta de Zotero de quien añadió esta fuente ya no está conectada. Cuando vuelva a conectarla, lee la fuente de nuevo."
+        }
       },
       "living": {
         "title": "Cribado vivo",

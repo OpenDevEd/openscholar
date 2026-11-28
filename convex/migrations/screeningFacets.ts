@@ -29,15 +29,7 @@ export const papers = migrations.define({
   },
 });
 
-export const votes = migrations.define({
-  table: "screeningVotes",
-  batchSize: 200,
-  migrateOne: async (ctx, vote) => {
-    await countEntries(ctx, voteEntries(vote, await ctx.db.get("screeningResults", vote.resultId)));
-  },
-});
-
-/** Votes left counted as waiting by a model's reading that came back through the pool without the triggers (#1618), whatever they have done since: counted again as they stand. */
+/** Every vote counted as it stands, with the waiting entries a model's reading that came back through the pool without the triggers left (#1618) taken out: one pass, each entry queued once. */
 export const readVotes = migrations.define({
   table: "screeningVotes",
   batchSize: 200,
@@ -54,7 +46,7 @@ export const progressCopies = migrations.define({
 });
 export const clearCopies = migrations.runner([internal.migrations.screeningFacets.progressCopies]);
 
-export const run = migrations.runner([internal.migrations.screeningFacets.papers, internal.migrations.screeningFacets.votes, internal.migrations.screeningFacets.readVotes]);
+export const run = migrations.runner([internal.migrations.screeningFacets.papers, internal.migrations.screeningFacets.readVotes]);
 
 const tableValidator = v.union(v.literal("screeningResults"), v.literal("screeningVotes"));
 

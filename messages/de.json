@@ -8386,7 +8386,16 @@
         "mergedGone": "Der Artikel, mit dem er übereinstimmte, hat das Screening verlassen",
         "firstPapers": "Die ersten Artikel dieses Bereichs",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {und # weitere}}"
+        "andMore": "{count, plural, other {und # weitere}}",
+        "failed": {
+          "zotero": "Dein Zotero-Konto ist nicht mehr verbunden. Verbinde es erneut und lies die Quelle dann noch einmal.",
+          "provider": "Der Dienst, aus dem diese Quelle stammt, hat nicht geantwortet. Lies sie gleich noch einmal.",
+          "gone": "Was diese Quelle liest, gibt es nicht mehr.",
+          "noAccess": "Wer diese Quelle hinzugefügt hat, kann sie nicht mehr lesen. Füge sie selbst erneut hinzu.",
+          "stopped": "Das Lesen dieser Quelle hat mittendrin aufgehört. Lies sie erneut, um dort weiterzumachen.",
+          "unread": "Diese Quelle konnte nicht gelesen werden. Lies sie erneut.",
+          "zoteroTheirs": "Das Zotero-Konto der Person, die diese Quelle hinzugefügt hat, ist nicht mehr verbunden. Sobald sie es wieder verbindet, lies die Quelle noch einmal."
+        }
       },
       "living": {
         "title": "Fortlaufendes Screening",

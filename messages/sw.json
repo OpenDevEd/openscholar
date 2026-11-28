@@ -8386,7 +8386,16 @@
         "mergedGone": "Makala iliyofanana nayo imeondoka kwenye uchujaji",
         "firstPapers": "Makala za kwanza za kiwango hiki",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {na # zaidi}}"
+        "andMore": "{count, plural, other {na # zaidi}}",
+        "failed": {
+          "zotero": "Akaunti yako ya Zotero haijaunganishwa tena. Iunganishe upya, kisha soma chanzo tena.",
+          "provider": "Huduma ambayo chanzo hiki kinatoka haikujibu. Kisome tena baada ya muda mfupi.",
+          "gone": "Kile chanzo hiki kinasoma hakipo tena.",
+          "noAccess": "Aliyeongeza chanzo hiki hawezi kukisoma tena. Kiongeze tena wewe mwenyewe.",
+          "stopped": "Kusoma chanzo hiki kulisimama katikati. Kisome tena ili kuendelea pale kilipoishia.",
+          "unread": "Chanzo hiki hakikuweza kusomwa. Kisome tena.",
+          "zoteroTheirs": "Akaunti ya Zotero ya aliyeongeza chanzo hiki haijaunganishwa tena. Akiiunganisha upya, soma chanzo tena."
+        }
       },
       "living": {
         "title": "Uchujaji endelevu",

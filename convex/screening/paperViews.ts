@@ -18,7 +18,7 @@ import { askedOf, reviewersOf, seesPaper, viewId, votesOf } from "./dealing";
 import { placeOf } from "./settling";
 import { decisionValidator, paperResultValidator, paperViewValidator, voteViewValidator } from "./validators";
 import { keepsVotesNow } from "./view";
-import { tallyForReason, tallyForReasonUnder, tallyOfReviewer, tallyOfReviewerForReason, tallyUnder, type Way } from "./facets";
+import { tallyOfReviewer, tallyUnder, type Way } from "./facets";
 
 type Paper = Doc<"screeningResults">;
 type Vote = Doc<"screeningVotes">;
@@ -179,15 +179,10 @@ export const pdf = workspaceQuery({
   },
 });
 
-/** Papers one count looks through: more than any plan gives one screening. Past it, no count is given. */
-const COUNTED = 8_192;
-/** A reviewer's votes one count reads whole, notes and answers with them: 1,500 of the longest fit in what one query reads. ponytail: past it a count narrowed three ways with a reviewer is not given; facets for those triples if people miss it. */
-const VOTES_COUNTED = 1_500;
-
 /**
  * How many of a screening's papers stand each way under what the Papers page is narrowed to: a source, a check, a
- * reason, or the papers one reviewer is on or voted one way. Counted from the papers' cards (./cards.ts) in one read,
- * so the page's tabs say how many each holds before any is opened. Null where it can't be said: the papers someone
+ * reason, or the papers one reviewer is on or voted one way, any of them at once. Kept counts (./facets.ts), a few reads
+ * whatever the screening's size, so the page's tabs say how many each holds before any is opened. Null where it can't be said: the papers someone
  * else voted one way, for a person from whom votes are still kept.
  */
 export const counts = workspaceQuery({
@@ -210,44 +205,12 @@ export const counts = workspaceQuery({
     // Which way someone else voted is kept from a reviewer who still has papers to vote on (./view.ts `keepsVotes`): so is how many they voted each way.
     const others = row && voted && voted !== "none" && voted !== "failed" && row._id !== looking.reviewer?._id;
     if (others && !showsEarly(looking.job.rule!, row.kind) && (await keepsVotesNow(ctx, looking.job, looking.reviewer, looking.reviewers.values()))) return null;
-    // Narrowed one way or two, the counts are kept already (./facets.ts): a few counted reads, whatever the screening's size.
-    const narrowed = [source, check, reason, row].filter(Boolean).length;
+    // However it is narrowed, the count is kept already (./facets.ts): a few counted reads, whatever the screening's size.
     const ways: Way[] = voted === "none" ? ["waiting"] : voted === "failed" ? ["failed"] : voted ? [voted] : ["include", "maybe", "exclude", "cast"];
-    if (narrowed === 1) {
-      if (row) return await tallyOfReviewer(ctx, row._id, ways);
-      if (source) return await tallyUnder(ctx, jobId, { source });
-      if (check) return await tallyUnder(ctx, jobId, { check });
-      return await tallyForReason(ctx, jobId, reason!);
-    }
-    if (narrowed === 2) {
-      if (row && reason) return await tallyOfReviewerForReason(ctx, row._id, ways, reason);
-      if (row) return await tallyOfReviewer(ctx, row._id, ways, source ? { source } : { check: check! });
-      if (source && check) return await tallyUnder(ctx, jobId, { source, check });
-      return await tallyForReasonUnder(ctx, jobId, reason!, source ? { source } : { check: check! });
-    }
-    // Narrowed three ways at once, the cards of the narrower way are counted one by one: a reviewer's votes, or the papers of one reason, check or source.
-    const keeps = (card: Doc<"screeningCards">) => !card.withdrawn && (!source || card.sourceId === source) && (!check || card.checkId === check) && (!reason || (card.result === "exclude" && (card.reason ?? NO_REASON) === reason));
-    const tally = { include: 0, maybe: 0, exclude: 0, conflict: 0, waiting: 0 };
-    if (!row) {
-      const cards = await cardsOf(ctx, jobId, { reason, check, source }).take(COUNTED + 1);
-      if (cards.length > COUNTED) return null;
-      for (const card of cards) if (keeps(card)) tally[card.result]++;
-      return tally;
-    }
-    const votes = ctx.db.query("screeningVotes");
-    const theirs = await (voted === "none" || voted === "failed"
-      ? votes.withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", row._id).eq("status", voted === "none" ? "waiting" : "failed"))
-      : voted
-        ? votes.withIndex("by_reviewer_and_status_and_decision_and_at", (q) => q.eq("reviewerId", row._id).eq("status", "cast").eq("decision", voted))
-        : votes.withIndex("by_reviewer_and_status_and_at", (q) => q.eq("reviewerId", row._id).eq("status", "cast"))
-    ).take(VOTES_COUNTED + 1);
-    if (theirs.length > VOTES_COUNTED) return null;
-    // Their votes are matched to the cards of the other narrowing, read in one range: one read a vote would pass a transaction's index ranges on a large screening.
-    const cards = await cardsOf(ctx, jobId, { reason, check, source }).take(COUNTED + 1);
-    if (cards.length > COUNTED) return null;
-    const cardOn = new Map(cards.map((card) => [card.resultId, card]));
-    for (const vote of theirs) { const card = cardOn.get(vote.resultId); if (card && keeps(card)) tally[card.result]++; }
-    return tally;
+    const narrow = { ...(source ? { source } : {}), ...(check ? { check } : {}) };
+    // Narrowed no way at all, the screening's own counts say it (./view.ts).
+    if (!row && !source && !check && reason === undefined) return null;
+    return row ? await tallyOfReviewer(ctx, row._id, ways, narrow, reason) : await tallyUnder(ctx, jobId, narrow, reason);
   },
 });
 

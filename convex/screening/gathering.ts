@@ -34,7 +34,9 @@ import { handedPapers, handedStart, withAbstracts, type LeftOut } from "./held";
 import { searchTextOf } from "./mutations";
 import { doiKeyOf, nextPlace, QUIET_MS, titleKeyOf } from "./checks";
 import { papersLimit, startWaitingVotes } from "./slots";
-import { leftOutWhyValidator, MAX_SOURCE_ROWS, SCREENING_TEXT, screeningPaperInputValidator, sourceSetValidator } from "./validators";
+import { leftOutWhyValidator, MAX_SOURCE_ROWS, SCREENING_TEXT, screeningPaperInputValidator, sourceFailureValidator, sourceSetValidator, type SOURCE_FAILURES } from "./validators";
+
+type SourceFailure = (typeof SOURCE_FAILURES)[number];
 
 type SourceSet = Infer<typeof sourceSetValidator>;
 type Why = Infer<typeof leftOutWhyValidator>;
@@ -100,17 +102,30 @@ export const begin = internalMutation({
   },
 });
 
+/** Why a source couldn't be read, by what stopped it: the page says it in the reader's language (./validators.ts `SOURCE_FAILURES`). */
+function failureOf(error: unknown): SourceFailure {
+  const data = readConvexErrorData(error);
+  const code = data?.code;
+  if (code === "ZOTERO_NOT_CONNECTED") return "zotero";
+  if (code === "ZOTERO_API_ERROR" || code === "ZOTERO_INVALID_RESPONSE" || code === "EXTERNAL_SERVICE_ERROR" || code === "EVIDENCE_LIBRARY_RUNTIME_ERROR") return "provider";
+  if (code === "NOT_FOUND") return "gone";
+  if (code === "FORBIDDEN" || code === "UNAUTHENTICATED") return "noAccess";
+  // The services a search reads say they didn't answer in words: that is one of them down a while, not the source.
+  if (/didn.t (answer|return)|in time|try again in a moment/i.test(data?.message ?? "")) return "provider";
+  return "unread";
+}
+
 /** A source that couldn't be read is left as failed, with why in words for the person where it is something they can act on, and the check goes on to the next. The check counts it as one of its own it couldn't read. */
 export const fail = internalMutation({
-  args: { checkId: v.id("screeningChecks"), sourceId: v.id("screeningSources"), pass: v.number(), run: v.optional(v.number()), /** How far into the source the failed step began. */ from: v.optional(v.number()), reason: v.optional(v.string()) },
+  args: { checkId: v.id("screeningChecks"), sourceId: v.id("screeningSources"), pass: v.number(), run: v.optional(v.number()), /** How far into the source the failed step began. */ from: v.optional(v.number()), reason: v.optional(v.string()), code: sourceFailureValidator },
   returns: v.null(),
-  handler: async (ctx, { checkId, sourceId, pass, run, from, reason }) => {
+  handler: async (ctx, { checkId, sourceId, pass, run, from, reason, code }) => {
     // Only the reading going on now fails the source: never one from before it was changed (it is being read again), a reader the check has moved past, one
     // of a check that has ended, or a second reader of a step the first has taken in since.
     const [source, check] = await Promise.all([ctx.db.get("screeningSources", sourceId), ctx.db.get("screeningChecks", checkId)]);
     if (!source || !check || check.state !== "running" || (source.pass ?? 0) !== pass || (source.state !== "waiting" && source.state !== "reading")) return null;
     if ((run !== undefined && (check.run ?? 0) !== run) || (from !== undefined && source.read !== from)) return null;
-    await ctx.db.patch("screeningSources", sourceId, { state: "failed", failure: reason?.slice(0, FAILURE_SHOWN) });
+    await ctx.db.patch("screeningSources", sourceId, { state: "failed", failure: reason?.slice(0, FAILURE_SHOWN), failureCode: code });
     if (!check.unread?.includes(sourceId)) await ctx.db.patch("screeningChecks", checkId, { unread: [...(check.unread ?? []), sourceId].slice(-MAX_SOURCE_ROWS) });
     return null;
   },
@@ -147,7 +162,7 @@ export const gather = internalAction({
         }
       } catch (error) {
         console.error(`[screening] Source ${source.sourceId} couldn't be read`, error);
-        await ctx.runMutation(internal.screening.gathering.fail, { checkId, sourceId: source.sourceId, pass: source.pass, run: source.run, from: source.read, ...(readConvexErrorData(error)?.message ? { reason: readConvexErrorData(error)!.message } : {}) });
+        await ctx.runMutation(internal.screening.gathering.fail, { checkId, sourceId: source.sourceId, pass: source.pass, run: source.run, from: source.read, code: failureOf(error), ...(readConvexErrorData(error)?.message ? { reason: readConvexErrorData(error)!.message } : {}) });
       }
     }
   },
@@ -529,7 +544,7 @@ export const watch = internalMutation({
     if (restarts >= RESTARTS) {
       // Its sources left part read fail with it, so each offers Read again: none waits on a look that has stopped.
       const stuck = (await sourcesOf(ctx, check.jobId)).filter((source) => source.removedAt === undefined && (source.state === "waiting" || source.state === "reading"));
-      for (const source of stuck) await ctx.db.patch("screeningSources", source._id, { state: "failed", failure: "Reading this source stopped part way. Read it again to go on from where it stopped." });
+      for (const source of stuck) await ctx.db.patch("screeningSources", source._id, { state: "failed", failure: "Reading this source stopped part way. Read it again to go on from where it stopped.", failureCode: "stopped" });
       await ctx.db.patch("screeningChecks", checkId, { state: "failed", endedAt: Date.now(), unread: [...new Set([...(check.unread ?? []), ...stuck.map((source) => source._id)])].slice(-MAX_SOURCE_ROWS) });
       await ctx.db.patch("screeningJobs", check.jobId, { reading: undefined, ...touched() });
       return null;

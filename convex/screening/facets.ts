@@ -34,17 +34,22 @@ export type Tally = Record<Result, number>;
  */
 export type Way = "include" | "maybe" | "exclude" | "cast" | "waiting" | "failed";
 
-const sourceOf = (jobId: Id<"screeningJobs">, sourceId: Id<"screeningSources">) => `${jobId}:source:${sourceId}`;
-const checkOf = (jobId: Id<"screeningJobs">, checkId: Id<"screeningChecks">) => `${jobId}:check:${checkId}`;
-const reasonsOf = (jobId: Id<"screeningJobs">) => `${jobId}:reason`;
 const reviewerOf = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}`;
 const castOf = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}:at`;
-// Two narrowings at once, as Papers offers them: a reviewer with a source, a check or a reason, and a source, a check and a reason with each other.
-type Under = { source: Id<"screeningSources"> } | { check: Id<"screeningChecks"> };
-const reviewerUnder = (reviewerId: Id<"screeningReviewers">, under: Under) => ("source" in under ? `${reviewerId}:source:${under.source}` : `${reviewerId}:check:${under.check}`);
-const reviewerReasons = (reviewerId: Id<"screeningReviewers">) => `${reviewerId}:reason`;
-const sourceAndCheck = (jobId: Id<"screeningJobs">, sourceId: Id<"screeningSources">, checkId: Id<"screeningChecks">) => `${jobId}:source:${sourceId}:check:${checkId}`;
-const reasonsUnder = (jobId: Id<"screeningJobs">, under: Under) => ("source" in under ? `${jobId}:source:${under.source}:reason` : `${jobId}:check:${under.check}:reason`);
+/**
+ * What a count is narrowed to beside its screening or its reviewer: a source, a check, both, or neither. Every one
+ * of them is counted, with and without a reason to exclude, so Papers narrowed any way at all reads a few counts.
+ */
+export type Narrow = { source?: Id<"screeningSources">; check?: Id<"screeningChecks"> };
+/** The counts of a screening (`base` its ID) or of one reviewer (their ID) under a narrowing: `<base>`, `<base>:source:<id>`, `<base>:check:<id>`, `<base>:source:<id>:check:<id>`, each with `:reason` for the excluded by why. */
+const under = (base: string, narrow: Narrow) => `${base}${narrow.source ? `:source:${narrow.source}` : ""}${narrow.check ? `:check:${narrow.check}` : ""}`;
+/** Each narrowing a paper is counted under: none, its source, its check, and both, where it has them. */
+const narrowingsOf = (paper: Pick<Paper, "sourceId" | "checkId">): Narrow[] => [
+  {},
+  ...(paper.sourceId ? [{ source: paper.sourceId }] : []),
+  ...(paper.checkId ? [{ check: paper.checkId }] : []),
+  ...(paper.sourceId && paper.checkId ? [{ source: paper.sourceId, check: paper.checkId }] : []),
+];
 
 type Entry = { namespace: string; key: Key; id: string };
 type Paper = Pick<Doc<"screeningResults">, "_id" | "jobId" | "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason">;
@@ -61,31 +66,29 @@ async function move(ctx: QueueingCtx, was: Entry[], now: Entry[]) {
   ]);
 }
 
-/** A paper's entries: where it stands under its source and its check, and why it is excluded. */
+/** A paper's entries: where it stands under its source, its check and both, and why it is excluded, under each of them and none. The screening's own totals are its progress row's. */
 export function paperEntries(paper: Paper | null): Entry[] {
   if (!paper || !counted(paper)) return [];
   const result = resultOf(paper);
-  return [
-    ...(paper.sourceId ? [{ namespace: sourceOf(paper.jobId, paper.sourceId), key: result, id: paper._id }] : []),
-    ...(paper.checkId ? [{ namespace: checkOf(paper.jobId, paper.checkId), key: result, id: paper._id }] : []),
-    ...(result === "exclude" ? [{ namespace: reasonsOf(paper.jobId), key: paper.reason ?? NO_REASON, id: paper._id }] : []),
-    ...(paper.sourceId && paper.checkId ? [{ namespace: sourceAndCheck(paper.jobId, paper.sourceId, paper.checkId), key: result, id: paper._id }] : []),
-    ...(result === "exclude" && paper.sourceId ? [{ namespace: reasonsUnder(paper.jobId, { source: paper.sourceId }), key: paper.reason ?? NO_REASON, id: paper._id }] : []),
-    ...(result === "exclude" && paper.checkId ? [{ namespace: reasonsUnder(paper.jobId, { check: paper.checkId }), key: paper.reason ?? NO_REASON, id: paper._id }] : []),
-  ];
+  return narrowingsOf(paper).flatMap((narrow) => [
+    ...(narrow.source || narrow.check ? [{ namespace: under(paper.jobId, narrow), key: result, id: paper._id }] : []),
+    ...(result === "exclude" ? [{ namespace: `${under(paper.jobId, narrow)}:reason`, key: paper.reason ?? NO_REASON, id: paper._id }] : []),
+  ]);
 }
 
 type Vote = Pick<Doc<"screeningVotes">, "_id" | "reviewerId" | "status" | "decision" | "at">;
 /** A vote's entries: how its reviewer stands on its paper with where the paper stands, and, cast, when it was. */
 export function voteEntries(vote: Vote | null, paper: Pick<Paper, "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason"> | null): Entry[] {
   if (!vote) return [];
-  const way = vote.status === "cast" ? (vote.decision ?? "cast") : vote.status;
+  // A place nobody will vote from (closed) or one that counts for nothing (discarded) is no way any count reads (`Way`).
+  const way = vote.status === "cast" ? (vote.decision ?? "cast") : vote.status === "closed" || vote.status === "discarded" ? null : vote.status;
   const on = way && counted(paper) ? `${way}|${resultOf(paper)}` : null;
   return [
-    ...(on ? [{ namespace: reviewerOf(vote.reviewerId), key: on, id: vote._id }] : []),
-    ...(on && paper!.sourceId ? [{ namespace: reviewerUnder(vote.reviewerId, { source: paper!.sourceId }), key: on, id: vote._id }] : []),
-    ...(on && paper!.checkId ? [{ namespace: reviewerUnder(vote.reviewerId, { check: paper!.checkId }), key: on, id: vote._id }] : []),
-    ...(on && resultOf(paper!) === "exclude" ? [{ namespace: reviewerReasons(vote.reviewerId), key: `${way}|${paper!.reason ?? NO_REASON}`, id: vote._id }] : []),
+    // How they stand on it, under each narrowing of the paper, and why it is excluded under each.
+    ...(on ? narrowingsOf(paper!).flatMap((narrow) => [
+      { namespace: under(reviewerOf(vote.reviewerId), narrow), key: on, id: vote._id },
+      ...(resultOf(paper!) === "exclude" ? [{ namespace: `${under(reviewerOf(vote.reviewerId), narrow)}:reason`, key: `${way}|${paper!.reason ?? NO_REASON}`, id: vote._id }] : []),
+    ]) : []),
     ...(vote.status === "cast" && vote.at !== undefined ? [{ namespace: castOf(vote.reviewerId), key: vote.at, id: vote._id }] : []),
   ];
 }
@@ -143,8 +146,13 @@ export const countEntries = (ctx: QueueingCtx, entries: Entry[]) => move(ctx, []
  * its paper stood then, whatever the vote has done since, waited again included.
  */
 export const staleWaiting = (vote: Vote, paper: Pick<Paper, "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason"> | null): Entry[] => {
-  const kept = voteEntries(vote, paper).find((entry) => entry.namespace === reviewerOf(vote.reviewerId))?.key;
-  return RESULTS.map((result) => `waiting|${result}`).filter((key) => key !== kept).map((key) => ({ namespace: reviewerOf(vote.reviewerId), key, id: vote._id }));
+  const kept = new Set(voteEntries(vote, paper).map((entry) => `${entry.namespace}\n${entry.key}`));
+  // Under every narrowing of its paper, its reasons included: the reading counted it under all of them.
+  const spaces = counted(paper) ? narrowingsOf(paper as Paper).map((narrow) => under(reviewerOf(vote.reviewerId), narrow)) : [reviewerOf(vote.reviewerId)];
+  return spaces
+    .flatMap((namespace) => [...RESULTS.map((result) => ({ namespace, key: `waiting|${result}` })), { namespace: `${namespace}:reason`, key: `waiting|${paper?.reason ?? NO_REASON}` }])
+    .filter((entry) => !kept.has(`${entry.namespace}\n${entry.key}`))
+    .map((entry) => ({ ...entry, id: vote._id }));
 };
 
 /** Takes out a vote's stale waiting entries, and counts it as it stands. */
@@ -158,27 +166,31 @@ const none = (): Tally => ({ include: 0, maybe: 0, exclude: 0, conflict: 0, wait
 const countEach = (ctx: QueryCtx, namespace: string, keys: Key[]) =>
   screeningCounts.countBatch(ctx, keys.map((key) => ({ namespace, bounds: { eq: key } })) as never, { stale: true });
 
-/** How many of a screening's papers stand each way under one source, or one check. */
-export async function tallyUnder(ctx: QueryCtx, jobId: Id<"screeningJobs">, under: Under | { source: Id<"screeningSources">; check: Id<"screeningChecks"> }): Promise<Tally> {
-  const counts = await countEach(ctx, "source" in under && "check" in under ? sourceAndCheck(jobId, under.source, under.check) : "source" in under ? sourceOf(jobId, under.source) : checkOf(jobId, under.check), [...RESULTS]);
+/**
+ * How many of a screening's papers stand each way under a narrowing (a source, a check or both), or, with `reason`,
+ * how many are excluded for it, narrowed or not: they are the only ones that stand that way.
+ */
+export async function tallyUnder(ctx: QueryCtx, jobId: Id<"screeningJobs">, narrow: Narrow, reason?: string): Promise<Tally> {
+  if (reason !== undefined) return { ...none(), exclude: (await countEach(ctx, `${under(jobId, narrow)}:reason`, [reason]))[0]! };
+  const counts = await countEach(ctx, under(jobId, narrow), [...RESULTS]);
   return Object.fromEntries(RESULTS.map((result, at) => [result, counts[at]!])) as Tally;
 }
 
 /** How many of a screening's papers are excluded for each of `reasons`, those with none left out. */
 export async function excludedFor(ctx: QueryCtx, jobId: Id<"screeningJobs">, reasons: string[]): Promise<Record<string, number>> {
-  const counts = await countEach(ctx, reasonsOf(jobId), reasons);
+  const counts = await countEach(ctx, `${jobId}:reason`, reasons);
   return Object.fromEntries(reasons.flatMap((reason, at) => (counts[at] ? [[reason, counts[at]!]] : [])));
 }
 
-/** How many of a screening's papers are excluded for `reason`: they are the only ones that stand that way. */
-export async function tallyForReason(ctx: QueryCtx, jobId: Id<"screeningJobs">, reason: string): Promise<Tally> {
-  return { ...none(), exclude: (await excludedFor(ctx, jobId, [reason]))[reason] ?? 0 };
-}
-
-/** How many of the papers a reviewer stands one of `ways` on stand each way: all of them, or those one source or one check brought. */
-export async function tallyOfReviewer(ctx: QueryCtx, reviewerId: Id<"screeningReviewers">, ways: Way[], under?: Under): Promise<Tally> {
+/**
+ * How many of the papers a reviewer stands one of `ways` on stand each way: all of them, or those under a narrowing (a
+ * source, a check or both), or, with `reason`, how many of those are excluded for it.
+ */
+export async function tallyOfReviewer(ctx: QueryCtx, reviewerId: Id<"screeningReviewers">, ways: Way[], narrow: Narrow = {}, reason?: string): Promise<Tally> {
+  const base = under(reviewerOf(reviewerId), narrow);
+  if (reason !== undefined) return { ...none(), exclude: (await countEach(ctx, `${base}:reason`, ways.map((way) => `${way}|${reason}`))).reduce((sum, n) => sum + n, 0) };
   const keys = ways.flatMap((way) => RESULTS.map((result) => `${way}|${result}`));
-  const counts = await countEach(ctx, under ? reviewerUnder(reviewerId, under) : reviewerOf(reviewerId), keys);
+  const counts = await countEach(ctx, base, keys);
   const tally = none();
   keys.forEach((key, at) => (tally[key.split("|")[1] as Result] += counts[at]!));
   return tally;
@@ -187,15 +199,3 @@ export async function tallyOfReviewer(ctx: QueryCtx, reviewerId: Id<"screeningRe
 /** How many votes a reviewer cast from `since` on. */
 export const castSince = (ctx: QueryCtx, reviewerId: Id<"screeningReviewers">, since: number) =>
   screeningCounts.count(ctx, { namespace: castOf(reviewerId), bounds: { lower: { key: since, inclusive: true } }, stale: true });
-
-/** How many of the papers a reviewer stands one of `ways` on are excluded for `reason`. */
-export async function tallyOfReviewerForReason(ctx: QueryCtx, reviewerId: Id<"screeningReviewers">, ways: Way[], reason: string): Promise<Tally> {
-  const counts = await countEach(ctx, reviewerReasons(reviewerId), ways.map((way) => `${way}|${reason}`));
-  return { ...none(), exclude: counts.reduce((sum, n) => sum + n, 0) };
-}
-
-/** How many of the papers one source or one check brought are excluded for `reason`. */
-export async function tallyForReasonUnder(ctx: QueryCtx, jobId: Id<"screeningJobs">, reason: string, under: Under): Promise<Tally> {
-  const [excluded] = await countEach(ctx, reasonsUnder(jobId, under), [reason]);
-  return { ...none(), exclude: excluded! };
-}
