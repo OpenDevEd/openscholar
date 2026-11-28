@@ -30,14 +30,23 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   <div class="dk-bar">
     <button class="dk-open" type="button" aria-expanded="false" aria-controls="dock-sheet" data-dock-open>
       <img class="dk-map" src="/img/aen-on-dark.png" width="271" height="204" alt="" />
-      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, daily at <span data-lt="start">{START}</span> <span data-lt="zone">GMT</span></em></span>
-      <span class="dk-days" aria-hidden="true">{DAYS.map((d, i) => <i style={`--i:${i}`} data-at={d.at}>{d.day[0]}</i>)}</span>
+      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, one hour a day</em></span>
+      {/* The session to come, or the one on now, in the reader's own time: picked by the script just below, before the first frame. */}
+      <span class="dk-next" data-next data-days={JSON.stringify(DAYS.map((d) => d.at))}><em data-next-label>Next session</em><b><span data-lt="wdate" data-at={DAYS[0].at}>{DAYS[0].day} {DAYS[0].date}</span>, <span data-lt="start" data-at={DAYS[0].at}>{START}</span></b></span>
       <span class="dk-go"><span class="roll" data-t="Sign up"><span>Sign up</span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5" /></svg></span>
     </button>
     <button class="dk-x" type="button" aria-label="Hide" data-dock-hide><Icon name="cross" size={20} /></button>
   </div>
 </aside>
-<script is:inline>afewLocal()</script>
+<script is:inline>{
+  // The first session that hasn't ended: "On now" during its hour. Once the last has ended, the dock and its glow go.
+  const next = document.querySelector("[data-next]"), days = JSON.parse(next.dataset.days), now = Date.now(), HOUR = 36e5;
+  const at = days.find((d) => now < Date.parse(d) + HOUR) ?? days.at(-1);
+  if (now >= Date.parse(days.at(-1)) + HOUR) document.documentElement.classList.add("dock-hidden");
+  if (now >= Date.parse(at) && now < Date.parse(at) + HOUR) next.querySelector("[data-next-label]").textContent = "On now";
+  for (const el of next.querySelectorAll("[data-at]")) el.dataset.at = at;
+  afewLocal();
+}</script>
 <script>
   const dock = document.querySelector<HTMLElement>("[data-dock]");
   if (dock) {
@@ -63,9 +72,6 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
     dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); document.documentElement.classList.add("dock-hidden"); try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
     addEventListener("keydown", (e) => { if (e.key === "Escape" && dock.hasAttribute("data-open")) { set(false); open.focus(); } });
     addEventListener("pointerdown", (e) => { if (dock.hasAttribute("data-open") && !dock.contains(e.target as Node)) set(false); });
-    // Today's session, or the next one, is the lit letter.
-    const days = [...dock.querySelectorAll<HTMLElement>(".dk-days i")], now = Date.now();
-    (days.find((d) => now < Date.parse(d.dataset.at!) + 36e5) ?? days.at(-1))?.classList.add("on");
   }
 </script>
 <style>
@@ -87,8 +93,7 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dk-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 6px 0 4px; border-radius: 14px; text-align: left; }
   .dk-map { flex: none; width: 50px; height: 40px; object-fit: cover; object-position: 100% 30%; }
   .dk-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; } .dk-t b { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dk-t em { font-style: normal; font-size: 13px; color: rgb(255 255 255 / .66); white-space: nowrap; }
-  .dk-days { display: flex; gap: 3px; } .dk-days i { display: grid; place-items: center; width: 22px; height: 26px; border-radius: 7px; font-style: normal; font-size: 12px; font-weight: 500; color: rgb(255 255 255 / .55); background: rgb(255 255 255 / .07); }
-  .dk-days i:global(.on) { background: var(--brand-bright); color: var(--brand-on); }
+  .dk-next { flex: none; display: grid; justify-items: end; line-height: 1.25; padding-right: 6px; text-align: right; } .dk-next em { font-style: normal; font-size: 13px; color: rgb(255 255 255 / .66); } .dk-next b { font-weight: 500; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .dk-go { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; } .dk-go svg { transition: rotate .35s var(--ease); } .dock[data-open] .dk-go svg { rotate: 180deg; }
   .dk-open:hover .roll > span, .dk-open:hover .roll::after { transform: translateY(-100%); }
   /* The glow at the foot of the screen, which shows where the dock is: five soft lights in the days' colours drift
@@ -159,7 +164,7 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   @media (max-width: 700px) {
     .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } :global(html.ask) .dock { translate: 0 24px; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
     /* A phone keeps the mark and the name, the name on two lines where it needs them; the days and the dates wait in the panel. */
-    .dk-days, .dk-t em { display: none; } .dk-bar { gap: 4px; padding-inline: 8px 6px; } .dk-open { gap: 10px; }
+    .dk-next, .dk-t em { display: none; } .dk-bar { gap: 4px; padding-inline: 8px 6px; } .dk-open { gap: 10px; }
     .dk-map { width: 40px; height: 32px; } .dk-t b { font-size: 15px; line-height: 1.25; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .dk-go { padding: 0 10px 0 14px; } .dk-x { width: 36px; }
     .dk-sheet { max-height: calc(100svh - 120px); overflow-y: auto; } .pane b { font-size: 24px; } .pane span { font-size: 12px; }
