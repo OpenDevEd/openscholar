@@ -20,7 +20,7 @@ const GETS = [
   ["thread", "A DOI of your own", "A permanent link that anyone can cite"],
   ["spark", "Details read from your PDF", "Check them, change anything, and go live"],
   ["team", "Help from our team, live", "Questions answered as you publish"],
-  ["key", "No cost with your code", "It comes in the same email as the link"],
+  ["key", "One report free with a voucher code", "It comes in the same email as the link"],
 ];
 const zoom = LOGOS.zoom;
 ---
@@ -69,11 +69,11 @@ const zoom = LOGOS.zoom;
           <ol class="p-days">{DAYS.map((d, i) => <li style={`--c:${COLORS[i]}`}><span data-lt="day" data-at={d.at}>{d.day}</span><b data-lt="dnum" data-at={d.at}>{d.date.split(" ")[0]}</b></li>)}</ol>
           <div class="p-rows">
             <span class="p-row"><svg class="p-zoom" viewBox={zoom.box} width="44" height="44" aria-hidden="true" set:html={zoom.body} /><span><b>Join on Zoom</b><em class="sealed" aria-hidden="true">zoom.us/j/84213379021</em></span></span>
-            <span class="p-row"><i class="p-key"><Icon name="key" size={18} /></i><span><b>Your publithon code</b><em class="sealed code" aria-hidden="true">AFEW26-K7Q2</em></span></span>
+            <span class="p-row"><i class="p-key"><Icon name="key" size={18} /></i><span><b>Voucher code for one free report</b><em class="sealed code" aria-hidden="true">AFEW26-K7Q2</em></span></span>
           </div>
           <div class="p-foot">
             <button class="btn brand p-go" type="submit"><span class="af-l"><span data-l="idle">Send it to me</span><span data-l="busy" aria-hidden="true">Sending</span><span data-l="done" aria-hidden="true">Sent</span></span><Arrow /></button>
-            <p class="p-note" id="afew-pass-note" aria-live="polite"><span data-n="idle">The link and code stay in your inbox.</span><span data-n="bad">Check the address on the to line</span><span data-n="done">Sent to <b data-sent-to></b></span></p>
+            <p class="p-note" id="afew-pass-note" aria-live="polite"><span data-n="idle">The link and voucher code stay in your inbox.</span><span data-n="bad">Check the address on the to line</span><span data-n="done">Sent to <b data-sent-to></b></span></p>
           </div>
           <i class="p-stamp" aria-hidden="true"><Icon name="check" size={22} />Sent</i>
         </form>

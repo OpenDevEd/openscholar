@@ -11,7 +11,7 @@ const { id, label = "Send me the link" } = Astro.props;
     <button class="btn brand af-go" type="submit"><span class="af-l"><span data-l="idle">{label}</span><span data-l="busy" aria-hidden="true">Sending</span><span data-l="done" aria-hidden="true">Sent</span></span><Arrow /></button>
   </div>
   <p class="af-note" id={`${id}-note`} aria-live="polite">
-    <span data-n="idle">We'll email you the Zoom link and your publithon code.</span>
+    <span data-n="idle">We'll email you the Zoom link and a voucher code for one free report.</span>
     <span data-n="bad">Check this address</span>
     <span data-n="done">Sent to <b data-sent-to></b>. Check your inbox, and your spam folder if it isn't there.</span>
   </p>
