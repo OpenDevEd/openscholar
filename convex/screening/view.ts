@@ -103,13 +103,10 @@ type Counts = NonNullable<Doc<"screeningJobProgress">["reviewers"]>[Id<"screenin
  * reviewer who still has papers to vote on sees how far the others are, and not how they voted or how far they
  * agree. A count of someone's votes by how they went moves when they vote, which would tell their vote on a paper
  * the person has yet to vote on. A finished screening keeps nothing: no vote can be cast in it any more. One
- * function, for every figure a page or a file shows of the others.
+ * function, for every figure a page or a file shows of the others. Read from the votes themselves, so every page
+ * says the same the moment a vote is cast, whatever the bookkeeping has counted yet.
  */
-export const keepsVotes = (job: Pick<Doc<"screeningJobs">, "rule" | "finishedAt">, reviewer: Doc<"screeningReviewers"> | null, counts: Record<string, Counts> | undefined, reviewers: Iterable<Doc<"screeningReviewers">>, /** People invited who haven't answered: they count among its readers, as do people taken off whose votes stay, as its pages count them (components/screening/data.ts `hidingReaders`). */ invited: number) =>
-  keeps(job, reviewer !== null && waitingOf(reviewer, counts?.[reviewer._id]) > 0, (id) => (counts?.[id]?.cast ?? 0) > 0, reviewers, invited);
-
-/** `keepsVotes` from the votes themselves, for a read that would otherwise run again whenever anyone's counts move: whether the person looking still has a paper to vote on, and whether each reviewer taken off voted. */
-export async function keepsVotesNow(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, reviewer: Doc<"screeningReviewers"> | null, reviewers: Iterable<Doc<"screeningReviewers">>) {
+export async function keepsVotes(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">, reviewer: Doc<"screeningReviewers"> | null, reviewers: Iterable<Doc<"screeningReviewers">>) {
   const all = [...reviewers];
   if (!job.rule || job.finishedAt !== undefined || !reviewer) return false;
   const has = async (id: Id<"screeningReviewers">, status: "waiting" | "cast") => (await ctx.db.query("screeningVotes").withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", id).eq("status", status)).first()) !== null;
@@ -195,7 +192,7 @@ export async function summaryOf(ctx: Pick<QueryCtx, "db">, actor: InWorkspace, {
     job.rule ? ctx.db.get("users", job.rule.resolver) : null,
   ]);
   const members = new Map<Id<"users">, boolean>();
-  const keeps = keepsVotes(job, reviewer, progress?.reviewers, rows, (await invitationsTo(ctx, job._id)).length);
+  const keeps = await keepsVotes(ctx, job, reviewer, rows);
   const viewed = await Promise.all(rows.map((row) => reviewerView(ctx, job, row, progress?.reviewers?.[row._id], members, keeps && row._id !== reviewer?._id && !showsEarly(job.rule!, row.kind))));
   // One model put on it at two efforts is two reviewers: each then says its effort, so a filter, a row or a vote names the one it means.
   const reviewers = twinsNamed(viewed, (model) => model.modelId);
@@ -521,8 +518,7 @@ export const figuresAction = defineUserQuery({
   run: async (ctx, actor, { jobId, since }) => {
     const standing = await standingOn(ctx, actor, jobId);
     if (!standing || standing.job.shape !== 2) return null;
-    const [progress, reviewers, pairs, checks, saves] = await Promise.all([
-      progressRow(ctx as QueryCtx, jobId),
+    const [reviewers, pairs, checks, saves] = await Promise.all([
       reviewersOf(ctx, jobId),
       ctx.db.query("screeningAgreement").withIndex("by_job_and_a_and_b", (q) => q.eq("jobId", jobId)).take(PAIRS_MAX),
       ctx.db.query("screeningChecks").withIndex("by_job", (q) => q.eq("jobId", jobId)).take(CHECKS_COUNTED),
@@ -539,7 +535,7 @@ export const figuresAction = defineUserQuery({
       reasons: await excludedFor(ctx as QueryCtx, jobId, [...(job.criteria ?? []).map((one) => one.key), ...(job.retiredCriteria ?? []).map((one) => one.key), ...NAMED_REASONS]),
       included: Object.fromEntries(await Promise.all(sources.map(async (source) => [source._id, (await tallyUnder(ctx as QueryCtx, jobId, { source: source._id })).include] as const))),
       // How far two reviewers agree is how they voted, for someone who still has papers to vote on.
-      pairs: keepsVotes(standing.job, standing.reviewer, progress?.reviewers, reviewers, (await invitationsTo(ctx, jobId)).length) ? [] : pairs.flatMap((pair) => (idOf.has(pair.a) && idOf.has(pair.b) ? [{ a: idOf.get(pair.a)!, b: idOf.get(pair.b)!, matrix: pair.matrix }] : [])),
+      pairs: (await keepsVotes(ctx, standing.job, standing.reviewer, reviewers)) ? [] : pairs.flatMap((pair) => (idOf.has(pair.a) && idOf.has(pair.b) ? [{ a: idOf.get(pair.a)!, b: idOf.get(pair.b)!, matrix: pair.matrix }] : [])),
       recent: Object.fromEntries(recent),
       startedWith: checks[0]?.added ?? 0,
       // The sources it started with, those taken out since among them: what "at the start" says it read.
