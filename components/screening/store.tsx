@@ -20,6 +20,7 @@ import { showStyledToast } from "@/components/ui/sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { DAY, GROWS, baseTaken, keptOf, modelsOf, paperTotal, peopleOf, refOf, type Criterion, type Decision, type Person, type Result, type Reviewer, type Screening, type Source, type Tally, type Workspace } from "./data";
 import { useWords, type Words } from "./words";
+import FILE_EFFORTS from "@/messages/screening-fragments/efforts.json";
 
 type View = NonNullable<FunctionReturnType<typeof api.screening.view.get>>;
 export type Summary = FunctionReturnType<typeof api.screening.view.list>["page"][number];
@@ -140,7 +141,7 @@ function toSource(source: View["sources"][number], noQuery: string): Source {
 }
 
 /** Reviewers as a file names them, in English: someone whose account is gone as the server says it, and one model at two efforts by each effort. */
-const FILE_NAMES: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string } = { person: (name) => name, modelAtEffort: (name, effort) => `${name}, ${effort} effort`, noQuery: "No query" };
+const FILE_NAMES: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string } = { person: (name) => name, modelAtEffort: (name, effort) => `${name}, ${(FILE_EFFORTS[effort as keyof typeof FILE_EFFORTS] ?? effort).toLocaleLowerCase()} effort`, noQuery: "No query" };
 
 /** The screening in the shape its pages share. */
 function toScreening(view: View, words: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string }): Screening {
