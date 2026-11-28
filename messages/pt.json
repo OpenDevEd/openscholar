@@ -8317,7 +8317,15 @@
         "mergedGone": "O artigo com que coincidia saiu da triagem",
         "firstPapers": "Os primeiros artigos deste intervalo",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {e mais #}}"
+        "andMore": "{count, plural, other {e mais #}}",
+        "failed": {
+          "zotero": "Sua conta do Zotero não está mais conectada. Conecte-a de novo e leia a fonte outra vez.",
+          "provider": "O serviço de onde vem esta fonte não respondeu. Leia-a de novo daqui a pouco.",
+          "gone": "O que esta fonte lê não existe mais.",
+          "noAccess": "Quem adicionou esta fonte não pode mais lê-la. Adicione-a você mesmo.",
+          "stopped": "A leitura desta fonte parou no meio. Leia-a de novo para continuar de onde parou.",
+          "unread": "Não foi possível ler esta fonte. Leia-a de novo."
+        }
       },
       "living": {
         "title": "Triagem viva",

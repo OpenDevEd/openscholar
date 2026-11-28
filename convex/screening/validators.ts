@@ -322,6 +322,13 @@ export const reviewerCountsValidator = v.object({ cast: v.number(), include: v.n
  */
 export const MAX_REVIEWERS = 45;
 export const MAX_SOURCE_ROWS = 100;
+/**
+ * Why a source couldn't be read, as the page says it in the reader's language (the English the error gave stays with
+ * it, for the files): its Zotero is no longer connected, the service it is read from didn't answer, what it reads is
+ * gone, whoever added it can no longer read it, its reading stopped part way, or anything else.
+ */
+export const SOURCE_FAILURES = ["zotero", "provider", "gone", "noAccess", "stopped", "unread"] as const;
+export const sourceFailureValidator = v.union(...SOURCE_FAILURES.map((code) => v.literal(code)));
 /** The sources one check couldn't read. */
 export const unreadSourcesValidator = capped(v.optional(v.array(v.id("screeningSources"))), MAX_SOURCE_ROWS);
 
@@ -394,6 +401,7 @@ export const sourceViewValidator = v.object({
   removedAt: v.optional(v.number()),
   state: v.union(v.literal("waiting"), v.literal("reading"), v.literal("done"), v.literal("failed")),
   failure: v.optional(v.string()),
+  failureCode: v.optional(sourceFailureValidator),
   // What it holds, how many of its papers were read, and of those the ones taken, merged with another source's and left out.
   total: v.optional(v.number()),
   read: v.number(),

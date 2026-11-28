@@ -8316,7 +8316,15 @@
         "mergedGone": "与之匹配的论文已离开筛选",
         "firstPapers": "此范围的前几篇论文",
         "titleYear": "{title}（{year}）",
-        "andMore": "{count, plural, other {另外 # 篇}}"
+        "andMore": "{count, plural, other {另外 # 篇}}",
+        "failed": {
+          "zotero": "你的 Zotero 账户已断开连接。请重新连接，然后再次读取该来源。",
+          "provider": "该来源所在的服务没有响应。请稍后再次读取。",
+          "gone": "该来源读取的内容已不存在。",
+          "noAccess": "添加该来源的人已无法读取它。请自己重新添加。",
+          "stopped": "该来源读取到一半停止了。再次读取即可从停止处继续。",
+          "unread": "无法读取该来源。请再次读取。"
+        }
       },
       "living": {
         "title": "持续更新的筛选",

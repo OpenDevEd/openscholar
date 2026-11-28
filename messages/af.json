@@ -8317,7 +8317,15 @@
         "mergedGone": "Die artikel waarmee dit ooreengestem het, het die siftering verlaat",
         "firstPapers": "Die eerste artikels van hierdie reeks",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {en nog #}}"
+        "andMore": "{count, plural, other {en nog #}}",
+        "failed": {
+          "zotero": "Jou Zotero-rekening is nie meer gekoppel nie. Koppel dit weer en lees dan die bron weer.",
+          "provider": "Die diens waarvandaan hierdie bron kom, het nie geantwoord nie. Lees dit oor 'n oomblik weer.",
+          "gone": "Wat hierdie bron lees, is nie meer daar nie.",
+          "noAccess": "Wie hierdie bron bygevoeg het, kan dit nie meer lees nie. Voeg dit self weer by.",
+          "stopped": "Die lees van hierdie bron het halfpad gestop. Lees dit weer om voort te gaan waar dit gestop het.",
+          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer."
+        }
       },
       "living": {
         "title": "Lewende siftering",

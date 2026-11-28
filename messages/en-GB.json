@@ -8316,7 +8316,15 @@
         "mergedGone": "The paper it matched has left the screening",
         "firstPapers": "The first papers of this range",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {and # more}}"
+        "andMore": "{count, plural, other {and # more}}",
+        "failed": {
+          "zotero": "Your Zotero account is no longer connected. Connect it again, then read the source again.",
+          "provider": "The service this source comes from didn't answer. Read it again in a moment.",
+          "gone": "What this source reads is no longer there.",
+          "noAccess": "Whoever added this source can no longer read it. Add it again yourself.",
+          "stopped": "Reading this source stopped part way. Read it again to go on from where it stopped.",
+          "unread": "This source couldn't be read. Read it again."
+        }
       },
       "living": {
         "title": "Living screening",

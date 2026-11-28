@@ -8316,7 +8316,15 @@
         "mergedGone": "L'article auquel il correspondait a quitté le criblage",
         "firstPapers": "Les premiers articles de cette plage",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, one {et # autre} other {et # autres}}"
+        "andMore": "{count, plural, one {et # autre} other {et # autres}}",
+        "failed": {
+          "zotero": "Votre compte Zotero n'est plus connecté. Reconnectez-le, puis relisez la source.",
+          "provider": "Le service dont vient cette source n'a pas répondu. Relisez-la dans un instant.",
+          "gone": "Ce que lit cette source n'existe plus.",
+          "noAccess": "La personne qui a ajouté cette source ne peut plus la lire. Ajoutez-la vous-même.",
+          "stopped": "La lecture de cette source s'est arrêtée en cours de route. Relisez-la pour reprendre là où elle s'est arrêtée.",
+          "unread": "Cette source n'a pas pu être lue. Relisez-la."
+        }
       },
       "living": {
         "title": "Criblage vivant",

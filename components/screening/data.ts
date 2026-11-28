@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { MapModel } from "@/components/settings/model-map";
 import type { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import type { SOURCE_FAILURES } from "@/convex/screening/validators";
 import { DECISIONS, NAMED_REASONS as OTHER_KEYS, RESULTS, advisory, canConflict, hidesVotes, gotThrough, isFinal, SHORT_NAME_LENGTH, SOMEONE, defaultStars, hash, kappa, modelKey as reviewerKey, nextResolver, readersFor, scoreOf, shortOf, twinsNamed, type Criterion as SharedCriterion, type Decision, type Result, type Rule as SharedRule } from "@/lib/screening/rules";
 // The English a file is written in, apart from the pages' messages so a file doesn't load them all: it names the results, decisions and reasons as the English pages do (messages/en-US.json `screening.words`).
 import FILE_WORDS from "@/messages/screening-fragments/words.json";
@@ -103,7 +104,7 @@ export const refOf = (set: SourceSet) =>
   : set.kind === "saved" ? "saved"
   : undefined;
 /** How a source's reading stands on the server, once the screening exists: what was read of it, taken, merged with another source's and left out. */
-export type SourceRead = { state: "waiting" | "reading" | "done" | "failed"; failure?: string; read: number; taken: number; duplicates: number; left: number; /** Of the ones left out, how many for having no abstract. */ bare: number; /** Of the ones taken, how many are screened as their own PDF, and the pages those have. */ filed: number; filePages: number; /** Those by length (lib/pricing/estimate.ts `Pdfs`). */ fileSpread?: Record<string, { papers: number; pages: number; most?: number }>; checkedAt?: number; /** Its reading stopped at the most papers the workspace's plan gives one screening. */ capped?: boolean };
+export type SourceRead = { state: "waiting" | "reading" | "done" | "failed"; failure?: string; /** Why, as the page says it (convex/screening/validators.ts `SOURCE_FAILURES`). */ failureCode?: (typeof SOURCE_FAILURES)[number]; read: number; taken: number; duplicates: number; left: number; /** Of the ones left out, how many for having no abstract. */ bare: number; /** Of the ones taken, how many are screened as their own PDF, and the pages those have. */ filed: number; filePages: number; /** Those by length (lib/pricing/estimate.ts `Pdfs`). */ fileSpread?: Record<string, { papers: number; pages: number; most?: number }>; checkedAt?: number; /** Its reading stopped at the most papers the workspace's plan gives one screening. */ capped?: boolean };
 /** Papers from one place. `total` is what it holds, `range` the ones taken, `duplicates` how many of those another source already brought. */
 export type Source = {
   id: string;
