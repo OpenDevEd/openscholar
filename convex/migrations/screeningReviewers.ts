@@ -15,8 +15,10 @@ import { doiKeyOf, titleKeyOf } from "../screening/checks";
  * that ran each becomes its one reviewer, with a vote on every paper it read that holds its answers, and each paper
  * keeps the result it had (`kept`, which the bookkeeping worker reads until someone votes on the paper or asks for
  * its settled papers to be checked again). Its questions become its criteria, with their points and stars, and the
- * set it read its one source. It is finished, as it was, and can be reopened. One still running is left for a later
- * run. Safe to run again: a screening that has reviewers is passed over.
+ * set it read its one source. It is finished, as it was, and can be reopened. One still running stops where it got
+ * to: the engine that ran it is gone, so the credits held for the rest are let go, its chat no longer docks it, and
+ * the papers it hadn't read wait for its model, which reads them once someone reopens it. Safe to run again: a
+ * screening that has reviewers is passed over.
  *
  *   npx convex run migrations/screeningReviewers:run '{"dryRun": true}'
  *   npx convex run migrations/screeningReviewers:run
@@ -25,6 +27,10 @@ const migrations = new Migrations<DataModel>(components.migrations, { internalMu
 
 /** Papers one step brings over: each is a vote made and a paper patched. */
 const STEP = 100;
+/** How long a running screening's hold waits before it is settled, for the spending its last readings recorded to reach it, as its engine waited. */
+const SETTLE_AFTER_MS = 30_000;
+/** The most chat rows docking one screening: the chat that started it has one. */
+const DOCKED = 10;
 const KEPT = { included: "include", unclear: "maybe", excluded: "exclude" } as const;
 const answerOf = (value: boolean | null): Answer => (value === true ? "yes" : value === false ? "no" : "unclear");
 
@@ -56,6 +62,10 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
     activeAt: job.updatedAt,
     reading: undefined,
   });
+  if (job.status === "processing") {
+    if (job.spendHold) await ctx.scheduler.runAfter(0, internal.billing.charge.laterSpent, { chargeId: job.spendHold, attempt: 0, delay: SETTLE_AFTER_MS });
+    for (const row of await ctx.db.query("assistantJobs").withIndex("by_job", (q) => q.eq("jobId", job._id)).take(DOCKED)) await ctx.db.delete("assistantJobs", row._id);
+  }
   await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0 });
 }
 
@@ -92,6 +102,8 @@ export const papers = internalMutation({
         // Section headings an index ran into the sentence after them are set apart, as they are for a paper that arrives now.
         ...(paper.abstract && unglued(paper.abstract) !== paper.abstract ? { abstract: unglued(paper.abstract) } : {}),
         ...(doiKeyOf(paper.doi) ? { doiKey: doiKeyOf(paper.doi) } : {}),
+        // One still waiting for its engine to read it waits for its model's vote now.
+        ...(paper.waitingSince !== undefined || paper.waitingWorkspace !== undefined ? { waitingSince: undefined, waitingWorkspace: undefined } : {}),
         // Stamped for the bookkeeping worker, which counts it where it stands.
         doneAt: ctx.db.vars.commitTs,
       });
@@ -107,7 +119,7 @@ export const papers = internalMutation({
 export const screenings = migrations.define({
   table: "screeningJobs",
   migrateOne: async (ctx, job) => {
-    if (job.shape === 2 || job.status === "processing") return;
+    if (job.shape === 2) return;
     await bring(ctx, job);
   },
 });
@@ -119,7 +131,7 @@ export const one = internalMutation({
   returns: v.null(),
   handler: async (ctx, { jobId }) => {
     const job = await ctx.db.get("screeningJobs", jobId);
-    if (job && job.shape !== 2 && job.status !== "processing") await bring(ctx, job);
+    if (job && job.shape !== 2) await bring(ctx, job);
     return null;
   },
 });
