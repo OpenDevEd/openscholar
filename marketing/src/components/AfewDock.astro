@@ -11,6 +11,8 @@ const PANES = [15.6, 32.8, 50, 67.2, 84.4];
 const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
 ---
 {/* The glow the dock stands in: the five days' colours along the foot of the screen, drifting, with a lit edge. */}
+{/* Under it, the page blurs more the nearer it is to the screen's foot. */}
+<div class="dk-veil" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="dk-aura" aria-hidden="true">{COLORS.map((c, i) => <i style={`--c:${c};--i:${i}`}></i>)}</div>
 <aside class="dock" data-dock aria-label="Publithon at Africa Evidence Week">
   <div class="dk-sheet" id="dock-sheet" inert>
@@ -78,16 +80,28 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   /* The glow at the foot of the screen, which shows where the dock is: five soft lights in the days' colours drift
      slowly behind it (transforms only, so a phone keeps up), and the screen's edge is lit in the same colours. It never
      catches a click, fades while the panel is open, and goes with the dock. */
-  .dk-aura { position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 200px; overflow: clip; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 75%); mask-image: linear-gradient(transparent, #000 75%); transition: opacity .4s var(--ease); animation: dk-aura-in 1.6s var(--ease) .9s both; }
+  .dk-aura { position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 260px; overflow: clip; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); transition: opacity .4s var(--ease); animation: dk-aura-in 1.6s var(--ease) .9s both; }
   @keyframes dk-aura-in { from { opacity: 0; } }
   :global(html.dock-seen) .dk-aura { animation: none; }
   .dk-aura i { position: absolute; bottom: -90px; left: calc(50% - 470px + var(--i) * 190px); width: 380px; height: 220px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), transparent); animation: dk-drift calc(9s + var(--i) * 1.7s) ease-in-out calc(var(--i) * -2.3s) infinite alternate; }
   @keyframes dk-drift { from { transform: translateX(-60px) scale(.85); opacity: .6; } to { transform: translateX(60px) scale(1.15); opacity: 1; } }
+  /* Under the lights, the night rises from the screen's foot, so the dock stands on dark over any page. */
+  .dk-aura::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 5 12 / .9), rgb(3 5 12 / .8) 14%, rgb(3 5 12 / .62) 30%, rgb(3 5 12 / .42) 46%, rgb(3 5 12 / .22) 62%, rgb(3 5 12 / .08) 78%, transparent); }
+  /* The page behind the foot blurs by degrees, four layers each stronger and lower (a progressive blur, as under iOS's
+     bars). They sit apart from the glow, whose mask would leave them nothing to blur. A phone draws no blur at all
+     (global.css), so there the night's gradient does the work alone. */
+  .dk-veil { position: fixed; z-index: 43; left: 0; right: 0; bottom: 0; height: 260px; pointer-events: none; transition: opacity .4s var(--ease); }
+  .dk-veil i { position: absolute; inset: 0; }
+  .dk-veil i:nth-child(1) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(transparent, #000 35%); mask-image: linear-gradient(transparent, #000 35%); }
+  .dk-veil i:nth-child(2) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask-image: linear-gradient(transparent 25%, #000 60%); mask-image: linear-gradient(transparent 25%, #000 60%); }
+  .dk-veil i:nth-child(3) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(transparent 50%, #000 80%); mask-image: linear-gradient(transparent 50%, #000 80%); }
+  .dk-veil i:nth-child(4) { -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(transparent 70%, #000); mask-image: linear-gradient(transparent 70%, #000); }
+  :global(html.dock-hidden) .dk-veil { display: none; } :global(body:has(.dock[data-open])) .dk-veil { opacity: 0; } @media (max-width: 1139px) { :global(html.ask) .dk-veil { opacity: 0; } }
   .dk-aura::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #3b9bff 18%, #2fd6e8 34%, #34d35f 50%, #f2c80f 66%, #ff8a1c 82%, transparent); box-shadow: 0 0 18px 2px rgb(255 190 110 / .35); }
   :global(html.dock-hidden) .dk-aura { display: none; }
   :global(body:has(.dock[data-open])) .dk-aura { opacity: 0; }
   @media (max-width: 1139px) { :global(html.ask) .dk-aura { opacity: 0; } }
-  @media (max-width: 700px) { .dk-aura { height: 150px; } .dk-aura i { width: 240px; height: 160px; bottom: -70px; left: calc(50% - 280px + var(--i) * 140px); } }
+  @media (max-width: 700px) { .dk-aura { height: 190px; } .dk-aura i { width: 240px; height: 160px; bottom: -70px; left: calc(50% - 280px + var(--i) * 140px); } }
   /* A light runs round the bar's edge in the same colours. */
   .dk-bar::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--a), transparent 0 58%, #3b9bff 66%, #2fd6e8 71%, #34d35f 76%, #f2c80f 81%, #ff8a1c 86%, transparent 93%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; animation: orbit 5s linear infinite; }
   .dock[data-open] .dk-bar::before { opacity: 0; }
