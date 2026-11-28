@@ -72,16 +72,23 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
   // Its hold is settled whatever it came to: one that ended just before its engine went had its settling scheduled there, and a hold settled already is gone.
   if (job.spendHold) await ctx.scheduler.runAfter(0, internal.billing.charge.laterSpent, { chargeId: job.spendHold, attempt: 0, delay: SETTLE_AFTER_MS });
   if (job.status === "processing") {
+    // The slots its readings held in the workspace are let go: the engine that would have freed them is gone, and they would hold back every other screening's models.
+    const progress = await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", job._id)).unique();
+    if (progress?.running) {
+      const slots = await ctx.db.query("screeningSlots").withIndex("by_workspace", (q) => q.eq("workspaceId", job.workspaceId)).unique();
+      if (slots) await ctx.db.patch("screeningSlots", slots._id, { running: Math.max(0, slots.running - progress.running) });
+      await ctx.db.patch("screeningJobProgress", progress._id, { running: 0 });
+    }
     for (const row of await ctx.db.query("assistantJobs").withIndex("by_job", (q) => q.eq("jobId", job._id)).take(DOCKED)) await ctx.db.delete("assistantJobs", row._id);
   }
-  await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0 });
+  await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0, ...(job.reading ? { partial: true as const } : {}) });
 }
 
 /** A step of a screening's papers: each gets its place, its source and the result it keeps, and the model's vote on it. */
 export const papers = internalMutation({
-  args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers"), checkId: v.id("screeningChecks"), sourceId: v.optional(v.id("screeningSources")), cursor: v.union(v.string(), v.null()), place: v.number() },
+  args: { jobId: v.id("screeningJobs"), reviewerId: v.id("screeningReviewers"), checkId: v.id("screeningChecks"), sourceId: v.optional(v.id("screeningSources")), cursor: v.union(v.string(), v.null()), place: v.number(), /** Its reading was cut short: it holds the papers it took, not the number it asked for. */ partial: v.optional(v.literal(true)) },
   returns: v.null(),
-  handler: async (ctx, { jobId, reviewerId, checkId, sourceId, cursor, place }) => {
+  handler: async (ctx, { jobId, reviewerId, checkId, sourceId, cursor, place, partial }) => {
     const page = await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ cursor, numItems: STEP });
     const job = (await ctx.db.get("screeningJobs", jobId))!;
     const counts = { ...NO_RESULTS };
@@ -132,7 +139,13 @@ export const papers = internalMutation({
     const reviewer = await ctx.db.get("screeningReviewers", reviewerId);
     if (reviewer && made) await ctx.db.patch("screeningReviewers", reviewerId, { dealt: reviewer.dealt + made });
     if (made) await bookkeepLater(ctx);
-    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: page.continueCursor, place: place + page.page.length });
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: page.continueCursor, place: place + page.page.length, ...(partial ? { partial } : {}) });
+    else if (partial) {
+      // All its papers are counted: the screening and its source hold those, and its source reads on from where it stopped.
+      const held = place + page.page.length;
+      await ctx.db.patch("screeningJobs", jobId, { totalPapers: held });
+      if (sourceId) await ctx.db.patch("screeningSources", sourceId, { taken: held });
+    }
     return null;
   },
 });

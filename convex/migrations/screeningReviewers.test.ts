@@ -72,14 +72,16 @@ describe("a screening from before screenings had reviewers", () => {
     const { jobId, modelId } = await made.t.run(async (ctx) => {
       const modelId = await ctx.db.insert("models", { modelId: "test/reader", name: "Test: Reader", provider: "openrouter", inputPricePerMillion: 1, outputPricePerMillion: 2, costMarkup: 1, contextLength: 200_000, supportedParameters: ["tools"], isServed: true, sortOrder: 0, syncedAt: 1, createdAt: 1, updatedAt: 1 });
       const jobId = await ctx.db.insert("screeningJobs", {
-        workspaceId, createdBy: ann, status: "processing", totalPapers: 2, spendHold: "hold_running",
+        workspaceId, createdBy: ann, status: "processing", totalPapers: 5000, reading: true, readPlace: { read: 2, papers: 2 }, spendHold: "hold_running",
         questions: [{ key: "q1", question: "Is it about tutoring?" }],
         scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [1, 1, 1, 1, 1].map((minScore, at) => ({ minScore, stars: at + 1 })) },
         set: { kind: "saved" }, label: "Saved papers", screeningId: await ctx.db.insert("screenings", { workspaceId, version: 0, createdAt: 1 }), serverModelId: modelId, createdAt: 1, updatedAt: 5,
       });
       await ctx.db.insert("screeningResults", { jobId, paperKey: "openalex:W1", ref: { source: "openalex", work: "W1" }, title: "Paper 1", abstract: "Found something.", status: "completed", answers: { q1: true }, outcome: "included", qualified: true, createdAt: 1 } as never);
       await ctx.db.insert("screeningResults", { jobId, paperKey: "openalex:W2", ref: { source: "openalex", work: "W2" }, title: "Paper 2", abstract: "Found more.", status: "processing", waitingWorkspace: workspaceId, waitingSince: 2, createdAt: 1 } as never);
-      await ctx.db.insert("screeningJobProgress", { jobId, completed: 1, skipped: 0, failed: 0, qualified: 1 });
+      await ctx.db.insert("screeningJobProgress", { jobId, completed: 1, skipped: 0, failed: 0, qualified: 1, running: 2 });
+      // Its workspace has three readings running: two of them this screening's, which its engine will never free.
+      await ctx.db.insert("screeningSlots", { workspaceId, running: 3 });
       const threadId = await ctx.db.insert("assistantThreads", { workspaceId, createdBy: ann, title: "Screen", agentThreadId: "screen", lastMessageAt: 1, createdAt: 1, updatedAt: 1 } as never);
       const stepId = await ctx.db.insert("assistantSteps", { threadId, order: 0, userId: ann, workspaceId, toolCallId: "screen", path: "screening/start:screen", input: "{}", status: "done", startedAt: 1 } as never);
       await ctx.db.insert("assistantJobs", { threadId, stepId, userId: ann, kind: "screening", jobId });
@@ -98,8 +100,10 @@ describe("a screening from before screenings had reviewers", () => {
       docked: await ctx.db.query("assistantJobs").collect(),
       settled: (await ctx.db.system.query("_scheduled_functions").collect()).filter((fn) => fn.name.includes("laterSpent")).map((fn) => fn.args[0]),
     }));
-    expect(rows.job).toMatchObject({ shape: 2, status: "completed", finishedAt: 5 });
+    expect(rows.job).toMatchObject({ shape: 2, status: "completed", finishedAt: 5, totalPapers: 2 });
     expect(rows).toMatchObject({ waiting: [], docked: [], settled: [{ chargeId: "hold_running" }] });
+    // Its slots are let go, and its source holds the papers it took and offers to read on.
+    expect(await made.t.run(async (ctx) => ({ slots: (await ctx.db.query("screeningSlots").collect())[0]?.running, source: (await ctx.db.query("screeningSources").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique()) }))).toMatchObject({ slots: 1, source: { state: "failed", failureCode: "stopped", read: 2, taken: 2 } });
   });
   it("counts each paper where it stood without saving it anywhere again, keeps an extraction's revision, and takes answers kept only in the search's history", async () => {
     const made = await team(["ann"]);
