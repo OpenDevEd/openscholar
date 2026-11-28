@@ -467,17 +467,18 @@ function Days({ hours, start, end, now, timeZone }: { hours: Hours; start: numbe
       <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
         {days.map((day) => {
           const live = day.open && now >= day.start && now < day.end;
-          const through = !day.open ? 0 : now >= day.end ? 1 : now <= day.start ? 0 : (now - day.start) / (day.end - day.start);
+          const done = day.open && now >= day.end;
           return (
             <li
               key={day.day}
-              aria-label={`${format.dateTime(day.day, { weekday: "long", day: "numeric", month: "long", timeZone })}, ${day.open ? t(live ? "dayLive" : now >= day.end ? "dayDone" : "dayOpen") : t("dayClosed")}`}
               className={cn("min-w-0 space-y-1.5 rounded-xl px-1.5 py-2 text-center", live ? "bg-primary/10 ring-1 ring-primary/40" : "bg-inset", !day.open && "opacity-50")}
             >
               <span className={cn("block truncate text-[0.6875rem] leading-none", live ? "text-primary" : "text-muted-foreground")}>{format.dateTime(day.day, { weekday: "short", timeZone })}</span>
               <span className={cn("block text-sm font-semibold tabular-nums leading-none", live && "text-primary")}>{format.dateTime(day.day, { day: "numeric", timeZone })}</span>
-              <span className="block h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                {day.open ? <span className="block h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${through * 100}%` }} /> : null}
+              {/* Where the day stands: over, on now, when it opens, or not a day it opens. */}
+              <span className={cn("flex items-center justify-center gap-1 truncate text-[0.6875rem] font-medium leading-4", done ? "ink-success" : live ? "text-primary" : "text-muted-foreground")}>
+                {done ? <CircleCheck className="size-3 shrink-0" /> : null}
+                {!day.open ? t("dayClosed") : done ? t("dayDone") : live ? t("dayLive") : time(day.start)}
               </span>
             </li>
           );

@@ -6689,10 +6689,9 @@
           "timeWrong": "Enter a time, such as 12:00.",
           "endBeforeStart": "Pick an end time after the start.",
           "noDays": "Pick at least one day.",
-          "dayLive": "open now",
-          "dayDone": "done",
-          "dayOpen": "opens",
-          "dayClosed": "closed",
+          "dayLive": "Open now",
+          "dayDone": "Done",
+          "dayClosed": "Closed",
           "range": "{from} to {to}",
           "sessions": "{count, plural, one {# day} other {# days}}",
           "sessionsLeft": "{left} of {count} days left"
