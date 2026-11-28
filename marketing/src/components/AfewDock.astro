@@ -11,7 +11,7 @@ const PANES = [15.6, 32.8, 50, 67.2, 84.4];
 const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
 ---
 {/* The glow the dock stands in: the five days' colours along the foot of the screen, drifting, with a lit edge. */}
-<div class="dk-aura" aria-hidden="true">{COLORS.map((c, i) => <i style={`--c:${c};--i:${i}`}></i>)}</div>
+<div class="dk-aura" aria-hidden="true">{COLORS.map((c, i) => <i style={`--c:${c};--i:${i}`}></i>)}<b></b></div>
 <aside class="dock" data-dock aria-label="Publithon at Africa Evidence Week">
   <div class="dk-sheet" id="dock-sheet" inert>
     <a class="dk-week" href={AFEW.schedule} target="_blank" rel="noopener" aria-label="The Africa Evidence Week programme">
@@ -81,8 +81,14 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dk-aura { position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 320px; overflow: clip; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 40%); mask-image: linear-gradient(transparent, #000 40%); transition: opacity .4s var(--ease); animation: dk-aura-in 1.6s var(--ease) .9s both; }
   @keyframes dk-aura-in { from { opacity: 0; } }
   :global(html.dock-seen) .dk-aura { animation: none; }
-  .dk-aura i { position: absolute; bottom: -90px; left: calc(50% - 470px + var(--i) * 190px); width: 380px; height: 220px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, transparent), transparent); animation: dk-drift calc(9s + var(--i) * 1.7s) ease-in-out calc(var(--i) * -2.3s) infinite alternate; }
-  @keyframes dk-drift { from { transform: translateX(-60px) scale(.85); opacity: .6; } to { transform: translateX(60px) scale(1.15); opacity: 1; } }
+  /* Each light drifts on its own (the light itself), and swells as the wave along the edge passes it (its ::before). */
+  .dk-aura i { position: absolute; bottom: -90px; left: calc(50% - 470px + var(--i) * 190px); width: 380px; height: 220px; translate: -50% 0; animation: dk-drift calc(4.2s + var(--i) * .9s) ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+  .dk-aura i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent); opacity: .62; animation: dk-swell 4s ease-out calc(.37s + var(--i) * .17s) infinite; }
+  @keyframes dk-drift { 0% { transform: translate(-130px, 6px) scale(.85); } 50% { transform: translate(10px, -18px) scale(1.2); } 100% { transform: translate(130px, 4px) scale(.95); } }
+  @keyframes dk-swell { 0%, 40%, 100% { opacity: .62; transform: none; } 10% { opacity: 1; transform: scale(1.3, 1.45); } }
+  /* The wave: a light that runs along the lit edge from left to right every 4 s. */
+  .dk-aura b { position: absolute; left: 0; bottom: -22px; width: 340px; height: 48px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 246 230 / .95), rgb(255 200 120 / .45) 45%, transparent); animation: dk-wave 4s cubic-bezier(.45, .05, .55, .95) infinite; }
+  @keyframes dk-wave { 0% { transform: translateX(-280px); opacity: 0; } 4% { opacity: 1; } 36% { opacity: 1; } 40%, 100% { transform: translateX(calc(100vw + 20px)); opacity: 0; } }
   /* Under the lights, the night rises from the screen's foot, so the dock stands on dark over any page. */
   .dk-aura::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 5 12 / .78), rgb(3 5 12 / .7) 10%, rgb(3 5 12 / .57) 22%, rgb(3 5 12 / .43) 35%, rgb(3 5 12 / .29) 48%, rgb(3 5 12 / .17) 62%, rgb(3 5 12 / .08) 76%, rgb(3 5 12 / .02) 90%, transparent); }
   .dk-aura::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #3b9bff 18%, #2fd6e8 34%, #34d35f 50%, #f2c80f 66%, #ff8a1c 82%, transparent); box-shadow: 0 0 18px 2px rgb(255 190 110 / .35); }
