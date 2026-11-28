@@ -181,11 +181,17 @@ export function MeetingBar({ className }: { className?: string }) {
   const service = serviceOf(meeting.url);
   const until = state.until == null ? null : format.dateTime(state.until, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: OFFSET });
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-4 py-3", className)}>
+    // As far from the side as from the top: the mark sits 14px in both ways (the text, 40px, is 4px taller than it).
+    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-3.5 py-3", className)}>
       <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background">
-          <MeetingMark url={meeting.url} className={cn(service === "zoom" ? "size-6" : "size-5", service === "other" || service === "teams" ? "text-primary" : undefined)} />
-        </span>
+        {/* Zoom's mark is a tile of its own; the others get one the same size. */}
+        {service === "zoom" ? (
+          <MeetingMark url={meeting.url} className="size-9 shrink-0" />
+        ) : (
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background">
+            <MeetingMark url={meeting.url} className={cn("size-5", service !== "meet" && "text-primary")} />
+          </span>
+        )}
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{meeting.name || t(`service.${service}`)}</span>
           <span className="block text-sm text-muted-foreground">
