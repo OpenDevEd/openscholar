@@ -9,12 +9,16 @@ import { defaultStars, shortOf, type Answer } from "../../lib/screening/rules";
 import { unglued } from "../../lib/papers/abstract-sections";
 import { bookkeepLater } from "../screening/bookkeeping";
 import { doiKeyOf, titleKeyOf } from "../screening/checks";
+import { jobModel } from "../screening/accounting";
+import { moveResultAnswers } from "../screening/drain";
+import { NO_RESULTS } from "../screening/settling";
 
 /**
  * Brings the screenings from before a screening had reviewers into that shape (plans/screening-reviewers): the model
  * that ran each becomes its one reviewer, with a vote on every paper it read that holds its answers, and each paper
  * keeps the result it had (`kept`, which the bookkeeping worker reads until someone votes on the paper or asks for
- * its settled papers to be checked again). Its questions become its criteria, with their points and stars, and the
+ * its settled papers to be checked again). The result is written and counted here, so settling sees no paper move:
+ * nothing is saved to a collection again, and an extraction from it keeps its revision. Its questions become its criteria, with their points and stars, and the
  * set it read its one source. It is finished, as it was, and can be reopened. One still running stops where it got
  * to: the engine that ran it is gone, so the credits held for the rest are let go, its chat no longer docks it, and
  * the papers it hadn't read wait for its model, which reads them once someone reopens it. Safe to run again: a
@@ -34,6 +38,9 @@ const DOCKED = 10;
 const KEPT = { included: "include", unclear: "maybe", excluded: "exclude" } as const;
 const answerOf = (value: boolean | null): Answer => (value === true ? "yes" : value === false ? "no" : "unclear");
 
+/** A source whose reading the retired engine hadn't finished: it offers Read again, which goes on from where it stopped. */
+const cutShort = (read: number) => ({ state: "failed" as const, failure: "Reading this source stopped part way. Read it again to go on from where it stopped.", read, taken: read });
+
 /** The screening itself: its criteria, its rule, its one reviewer, its source and the look that brought its papers. Its papers follow a step at a time. */
 async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
   const rules = new Map(job.scoringConfig.rules.map((rule) => [rule.questionKey, rule]));
@@ -47,7 +54,7 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
   const model = job.serverModelId ? await ctx.db.get("models", job.serverModelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
   const reviewerId = await ctx.db.insert("screeningReviewers", { jobId: job._id, kind: "model", ...(model ? { modelId: model._id } : {}), ...(job.serverEffort ? { effort: job.serverEffort } : {}), addedAt: job.createdAt, addedBy: job.createdBy, dealt: 0 });
   const sourceId = job.set
-    ? await ctx.db.insert("screeningSources", { jobId: job._id, set: job.set, name: job.label ?? job.name ?? "Papers", ...(job.first === undefined ? {} : { first: job.first }), ...(job.last === undefined ? {} : { last: job.last }), addedAt: job.createdAt, addedBy: job.createdBy, state: "done", read: job.totalPapers, taken: job.totalPapers, duplicates: 0, left: 0, total: job.totalPapers, checkedAt: ended })
+    ? await ctx.db.insert("screeningSources", { jobId: job._id, set: job.set, name: job.label ?? job.name ?? "Papers", ...(job.first === undefined ? {} : { first: job.first }), ...(job.last === undefined ? {} : { last: job.last }), addedAt: job.createdAt, addedBy: job.createdBy, ...(job.reading ? cutShort(job.readPlace?.read ?? 0) : { state: "done" as const, read: job.totalPapers, taken: job.totalPapers }), duplicates: 0, left: 0, total: job.totalPapers, checkedAt: ended })
     : undefined;
   const checkId = await ctx.db.insert("screeningChecks", { jobId: job._id, at: job.createdAt, by: job.createdBy, state: "done", from: 0, found: job.totalPapers, added: job.totalPapers, beat: ended, endedAt: ended });
   await ctx.db.patch("screeningJobs", job._id, {
@@ -62,8 +69,9 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
     activeAt: job.updatedAt,
     reading: undefined,
   });
+  // Its hold is settled whatever it came to: one that ended just before its engine went had its settling scheduled there, and a hold settled already is gone.
+  if (job.spendHold) await ctx.scheduler.runAfter(0, internal.billing.charge.laterSpent, { chargeId: job.spendHold, attempt: 0, delay: SETTLE_AFTER_MS });
   if (job.status === "processing") {
-    if (job.spendHold) await ctx.scheduler.runAfter(0, internal.billing.charge.laterSpent, { chargeId: job.spendHold, attempt: 0, delay: SETTLE_AFTER_MS });
     for (const row of await ctx.db.query("assistantJobs").withIndex("by_job", (q) => q.eq("jobId", job._id)).take(DOCKED)) await ctx.db.delete("assistantJobs", row._id);
   }
   await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0 });
@@ -75,12 +83,17 @@ export const papers = internalMutation({
   returns: v.null(),
   handler: async (ctx, { jobId, reviewerId, checkId, sourceId, cursor, place }) => {
     const page = await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ cursor, numItems: STEP });
+    const job = (await ctx.db.get("screeningJobs", jobId))!;
+    const counts = { ...NO_RESULTS };
     let made = 0;
     for (const [at, paper] of page.page.entries()) {
       // A step run twice, after a retry, passes over what it brought the first time.
       if (paper.place !== undefined) continue;
       // What it was scored on: the model's answers, with whatever a person or the assistant changed among them.
-      const given = paper.counted?.answers ?? paper.answers;
+      // Answers kept only in the screening of the search the job read are taken from there, as of its version.
+      const held = paper.counted?.answers ?? paper.answers ? undefined : await jobModel(ctx, job, paper);
+      const given = paper.counted?.answers ?? paper.answers ?? held?.answers;
+      const confidences = paper.confidences ?? held?.confidences;
       const read = paper.status === "completed" && given !== undefined;
       const kept = paper.outcome && paper.outcome !== "failed" ? KEPT[paper.outcome] : undefined;
       await ctx.db.insert("screeningVotes", {
@@ -89,7 +102,7 @@ export const papers = internalMutation({
         reviewerId,
         place: place + at,
         status: read ? "cast" : paper.status === "failed" ? "failed" : "waiting",
-        ...(read ? { answers: Object.fromEntries(Object.entries(given).map(([key, value]) => [key, answerOf(value)])), ...(paper.confidences ? { confidences: paper.confidences } : {}), at: paper.completedAt ?? paper.createdAt } : {}),
+        ...(read ? { answers: Object.fromEntries(Object.entries(given).map(([key, value]) => [key, answerOf(value)])), ...(confidences ? { confidences } : {}), at: paper.completedAt ?? paper.createdAt } : {}),
         ...(paper.creditsUsed ? { credits: paper.creditsUsed } : {}),
       });
       made++;
@@ -97,7 +110,7 @@ export const papers = internalMutation({
         place: place + at,
         checkId,
         ...(sourceId ? { sourceId } : {}),
-        ...(kept ? { kept } : {}),
+        ...(kept ? { kept, result: kept } : {}),
         titleKey: titleKeyOf(paper.title, paper.publicationYear),
         // Section headings an index ran into the sentence after them are set apart, as they are for a paper that arrives now.
         ...(paper.abstract && unglued(paper.abstract) !== paper.abstract ? { abstract: unglued(paper.abstract) } : {}),
@@ -107,6 +120,14 @@ export const papers = internalMutation({
         // Stamped for the bookkeeping worker, which counts it where it stands.
         doneAt: ctx.db.vars.commitTs,
       });
+      if (kept) counts[kept]++;
+      // Answers a reading left on the paper for the search's screening, which the retired engine moved there, reach it now.
+      if (paper.pendingAnswers) await moveResultAnswers(ctx, (await ctx.db.get("screeningResults", paper._id))!);
+    }
+    const progress = await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique();
+    if (progress && made) {
+      const was = progress.counts ?? NO_RESULTS;
+      await ctx.db.patch("screeningJobProgress", progress._id, { counts: { include: was.include + counts.include, maybe: was.maybe + counts.maybe, exclude: was.exclude + counts.exclude, conflict: was.conflict } });
     }
     const reviewer = await ctx.db.get("screeningReviewers", reviewerId);
     if (reviewer && made) await ctx.db.patch("screeningReviewers", reviewerId, { dealt: reviewer.dealt + made });

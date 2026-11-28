@@ -358,6 +358,8 @@ export const fill = internalMutation({
     // A source taken out while its reading was out takes nothing in: its papers would arrive after it left. Nor does an earlier reading of one changed since.
     const job = check?.state === "running" && source?.state === "reading" && source.removedAt === undefined && (source.pass ?? 0) === reading && source.read === from && (run === undefined || (check.run ?? 0) === run) ? await ctx.db.get("screeningJobs", check.jobId) : null;
     if (!check || !source || !job) return null;
+    // Whoever added it was suspended while its papers were read: none is taken in, and the reading's next step says why (`next`).
+    if ((await ctx.db.get("users", source.addedBy))?.state !== "active") return null;
     const reviewers = await reviewersOf(ctx, job._id);
     const reads = await readsOf(ctx, reviewers);
     const dealt = new Map<Id<"screeningReviewers">, number>();

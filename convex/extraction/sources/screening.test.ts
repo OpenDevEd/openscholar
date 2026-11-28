@@ -38,12 +38,16 @@ describe("extraction from Included screening papers", () => {
   });
 
   it("rejects same-count edits between selection, pagination and capture before saving any papers", async () => {
-    const { t, userId, jobId, revision, start, snapshot, papers, decide } = await screeningInputs(101);
+    const { t, userId, jobId, revision, start, snapshot, papers, decide } = await screeningInputs(102);
+    // 101 included, one out: a page of 100 and one more.
+    await decide(101, "exclude");
     const decided = await revision();
     const created = await start();
     const first = await t.query(internal.paperSets.held.page, { userId, set: { kind: "screening", jobId }, revision: decided, cursor: null, numItems: 100 });
     expect(first.page).toHaveLength(100);
+    // One paper out and another in: as many included as before, and other papers.
     await decide(0, "exclude");
+    await decide(101, "include");
     await expect(t.query(internal.paperSets.held.page, { userId, set: { kind: "screening", jobId }, revision: decided, cursor: first.continueCursor, numItems: 100 })).rejects.toThrow(/decisions changed/);
     await expect(snapshot(created.jobId)).rejects.toThrow(/decisions changed/);
     expect(await papers(created.jobId)).toEqual([]);

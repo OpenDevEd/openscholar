@@ -101,4 +101,43 @@ describe("a screening from before screenings had reviewers", () => {
     expect(rows.job).toMatchObject({ shape: 2, status: "completed", finishedAt: 5 });
     expect(rows).toMatchObject({ waiting: [], docked: [], settled: [{ chargeId: "hold_running" }] });
   });
+  it("counts each paper where it stood without saving it anywhere again, keeps an extraction's revision, and takes answers kept only in the search's history", async () => {
+    const made = await team(["ann"]);
+    const { workspaceId } = made;
+    const ann = made.ids.ann!;
+    const { id: collectionId } = await made.as.ann!.mutation(api.library.collections.createCollection, { workspaceId, name: "Included" });
+    const { jobId, modelId } = await made.t.run(async (ctx) => {
+      const modelId = await ctx.db.insert("models", { modelId: "test/reader", name: "Test: Reader", provider: "openrouter", inputPricePerMillion: 1, outputPricePerMillion: 2, costMarkup: 1, contextLength: 200_000, supportedParameters: ["tools"], isServed: true, sortOrder: 0, syncedAt: 1, createdAt: 1, updatedAt: 1 });
+      const screeningId = await ctx.db.insert("screenings", { workspaceId, version: 1, createdAt: 1 });
+      const jobId = await ctx.db.insert("screeningJobs", {
+        workspaceId, createdBy: ann, status: "completed", totalPapers: 2, targetCollectionId: collectionId,
+        questions: [{ key: "q1", question: "Is it about tutoring?" }],
+        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [1, 1, 1, 1, 1].map((minScore, at) => ({ minScore, stars: at + 1 })) },
+        set: { kind: "saved" }, label: "Saved papers", screeningId, serverModelId: modelId, createdAt: 1, updatedAt: 5, completedAt: 5,
+      });
+      // Saved to the collection when it was included, and taken out of it by hand since.
+      await ctx.db.insert("screeningResults", { jobId, paperKey: "openalex:W1", ref: { source: "openalex", work: "W1" }, title: "Paper 1", abstract: "Found something.", status: "completed", answers: { q1: true }, outcome: "included", qualified: true, savedToLibrary: true, createdAt: 1 } as never);
+      // Its answers live in the search's screening, as of version 1.
+      await ctx.db.insert("screeningResults", { jobId, paperKey: "openalex:W2", ref: { source: "openalex", work: "W2" }, title: "Paper 2", abstract: "Found more.", status: "completed", answersVersion: 1, outcome: "excluded", qualified: false, createdAt: 1 } as never);
+      await ctx.db.insert("screeningAnswerHistory", { screeningId, paperId: "https://openalex.org/W2", version: 1, at: 1, answers: [{ question: "Is it about tutoring?", answer: false, setBy: "model", updatedAt: 1, model: { answer: false, confidence: 0.8, at: 1 } }] } as never);
+      await ctx.db.insert("screeningJobProgress", { jobId, completed: 2, skipped: 0, failed: 0, qualified: 1, exportRevision: 3 });
+      return { jobId, modelId };
+    });
+
+    await made.t.mutation(internal.migrations.screeningReviewers.one, { jobId });
+    await runAll(made.t, vi.runAllTimers);
+
+    const after = await standingOf(made.t, jobId);
+    expect(after.papers.map((one) => one.result)).toEqual(["include", "exclude"]);
+    expect(after.counts).toEqual({ include: 1, maybe: 0, exclude: 1, conflict: 0 });
+    expect(after.reviewers[`model:${modelId}`]).toMatchObject({ dealt: 2, cast: 2 });
+    const rows = await made.t.run(async (ctx) => ({
+      members: await ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collectionId)).collect(),
+      revision: (await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique())!.exportRevision,
+      second: (await ctx.db.query("screeningVotes").withIndex("by_job_and_place", (q) => q.eq("jobId", jobId).eq("place", 1)).collect())[0],
+    }));
+    expect(rows.members).toEqual([]);
+    expect(rows.revision).toBe(3);
+    expect(rows.second).toMatchObject({ status: "cast", answers: { q1: "no" }, confidences: { q1: 0.8 } });
+  });
 });

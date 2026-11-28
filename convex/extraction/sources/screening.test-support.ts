@@ -6,6 +6,7 @@ import { seedCreditsForTest } from "../../billing/billing.test-support";
 import { screeningRevision } from "../../screening/accounting";
 import { personalWorkspaceOf } from "../../workspaces/personal";
 import { setupScreeningWorkpool } from "../../screening/workpool.test-support";
+import { settleAll } from "../../screening/reviewers.test-support";
 import type { FunctionArgs } from "convex/server";
 import type { Id } from "../../_generated/dataModel";
 import { setupExtractionPaperWorkpool } from "../queue/workpool.test-support";
@@ -36,14 +37,11 @@ export async function screeningInputs(count = 2) {
     await ctx.db.patch("screeningJobProgress", progress._id, { counts: { ...progress.counts!, include, exclude }, exportRevision: (progress.exportRevision ?? 0) + 1 });
   });
   await counts(count, 0);
-  /** Moves the `n`th paper as settling a vote does: its result, the counts, and the revision an extraction checks. */
-  const decide = async (n: number, result: "include" | "exclude") => {
-    await t.run(async ctx => {
-      const paper = (await ctx.db.query("screeningResults").withIndex("by_job_and_result", q => q.eq("jobId", jobId).eq("result", result === "include" ? "exclude" : "include")).collect()).find(one => one.title === `Study ${n}`)!;
-      await ctx.db.patch("screeningResults", paper._id, { result });
-    });
-    const included = await t.run(async ctx => (await ctx.db.query("screeningResults").withIndex("by_job_and_result", q => q.eq("jobId", jobId).eq("result", "include")).collect()).length);
-    await counts(included, count - included);
+  /** The owner votes the `n`th paper in or out, and settling moves it: its result, the counts, and the revision an extraction checks. */
+  const decide = async (n: number, decision: "include" | "exclude") => {
+    const paper = (await t.run(async ctx => (await ctx.db.query("screeningResults").withIndex("by_job", q => q.eq("jobId", jobId)).collect()).find(one => one.title === `Study ${n}`)))!;
+    await as.mutation(api.screening.voting.vote, { workspaceId, jobId, paperId: paper._id, decision });
+    await settleAll(t);
   };
   // The screening as an extraction's pick: all its included papers as they are when the job starts.
   const selection = (): Pick => ({ set: { kind: "screening", jobId }, first: 1, last: 1_000_000 });
