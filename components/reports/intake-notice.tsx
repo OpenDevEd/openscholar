@@ -11,7 +11,7 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { WEEK, type IntakeState, type Meeting } from "@/lib/reports/intake";
+import { WEEK, zoned, type IntakeState, type Meeting } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
 type Closed = Exclude<IntakeState, { open: true }>;
@@ -41,14 +41,23 @@ export const IntakeMeeting = createContext<Meeting | null>(null);
 /** The timezone the admin set new reports' dates and calendar periods in (Settings > Admin > Publications). */
 export const IntakeClock = createContext("UTC");
 
+// The reader's own timezone, from their browser. None on the server, where the admin's stands in until the page is here.
+const noSubscribe = () => () => {};
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The timezone times are shown in on the Publish page: the reader's own, or the admin's before the browser says. */
+function useReaderZone(given?: string) {
+  const read = useContext(IntakeClock);
+  return useSyncExternalStore(noSubscribe, browserZone, () => null) ?? given ?? read;
+}
+
 /**
- * A date on that clock, with its name: the time the admin set, the same for every author wherever they are. Left to
- * itself the formatter reads the server's clock, and says nothing of it.
+ * A date in the reader's own time, with the zone's name, so it reads right wherever they are. Left to itself the
+ * formatter reads the server's clock, and says nothing of it.
  */
 const useWhen = (given?: string) => {
   const format = useFormatter();
-  const read = useContext(IntakeClock);
-  const timeZone = given ?? read;
+  const timeZone = useReaderZone(given);
   return (at: number) => format.dateTime(at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: "short" });
 };
 
@@ -71,13 +80,17 @@ function useIntakeWords(state: Closed) {
   const t = useTranslations("publishReports.flow.intake");
   const when = useWhen();
   const format = useFormatter();
-  const timeZone = useContext(IntakeClock);
+  const admin = useContext(IntakeClock);
+  const timeZone = useReaderZone();
   if (state.why === "between") {
     const time = (at: number, zone: boolean) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? "short" : undefined });
     const to = state.at + (state.hours.to - state.hours.from) * 60_000;
-    // The days by name, Monday first, unless it is every day.
-    const monday = Date.UTC(2026, 10, 30, 12);
-    const days = WEEK.flatMap((day, index) => (state.hours.days.includes(day) ? [format.dateTime(monday + index * 86_400_000, { weekday: "long", timeZone: "UTC" })] : []));
+    // The days by name in the reader's time, Monday first, unless it is every day: hours near midnight on the admin's
+    // clock can fall on the next or the day before on theirs.
+    const { from } = state.hours;
+    const weekday = (at: number) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(at));
+    const starts = WEEK.flatMap((day, index) => (state.hours.days.includes(day) ? [zoned(2026, 10, 30 + index, Math.floor(from / 60), from % 60, admin)] : [])).sort((a, b) => weekday(a) - weekday(b));
+    const days = starts.map((at) => format.dateTime(at, { weekday: "long", timeZone }));
     const words = { from: time(state.at, false), to: time(to, true), days: format.list(days) };
     return { icon: Clock3, title: t("between.title"), body: t(days.length === 7 ? "between.everyDay" : "between.someDays", words), chip: t("opens", { date: when(state.at) }) };
   }
@@ -140,7 +153,7 @@ export function MeetingBar({ className }: { className?: string }) {
   const state = useContext(IntakeOpen);
   const meeting = useContext(IntakeMeeting);
   const format = useFormatter();
-  const timeZone = useContext(IntakeClock);
+  const timeZone = useReaderZone();
   if (!meeting || !state.open) return null;
   const service = serviceOf(meeting.url);
   const until = state.until == null ? null : format.dateTime(state.until, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: "short" });
