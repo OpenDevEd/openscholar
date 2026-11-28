@@ -1,0 +1,199 @@
+---
+// The publithon at Africa Evidence Week as a capsule floating at the foot of every page, in the header's dark
+// glass. It opens upward into a panel headed by the five glass days of the week, each named on its own pane, with the
+// sign-up on Zoom at its foot, which emails the link to join. Closing it for good keeps it closed for the visit.
+import Icon from "./Icon.astro";
+import Arrow from "./Arrow.astro";
+import { AFEW, DAYS, START, RANGE } from "../data/afew.mjs";
+// The five panes' centres in art-afew-week, measured.
+const PANES = [15.6, 32.8, 50, 67.2, 84.4];
+// Each pane's own glow, as the art lights them.
+const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
+// How long each light takes to cross, one way. There and back divides 2 minutes, as the glow's clock needs.
+const DRIFT = [5, 6, 7.5, 10, 12];
+---
+{/* The glow the dock stands in: the five days' colours along the foot of the screen, drifting, with a lit edge. Each
+    light is the day of its colour: opening the dock, it flies up into that day's pane. */}
+<div class="dk-aura" aria-hidden="true">{COLORS.map((c, i) => <span class="dk-fly" style={`--c:${c};--i:${i};--dd:${DRIFT[i]}s`}><i></i></span>)}<b></b></div>
+<aside class="dock" data-dock aria-label="Publithon at Africa Evidence Week">
+  <div class="dk-sheet" id="dock-sheet" inert>
+    <a class="dk-week" href={AFEW.schedule} target="_blank" rel="noopener" aria-label="The Africa Evidence Week programme">
+      <img src="/img/art-afew-week-960.avif" width="960" height="540" alt="" loading="lazy" decoding="async" />
+      {DAYS.map((d, i) => <><i class="flare" aria-hidden="true" style={`--x:${PANES[i]}%;--t:${(i * .045).toFixed(3)}s;--c:${COLORS[i]}`}></i><span class="pane" style={`--x:${PANES[i]}%;--i:${i};--t:${(i * .045).toFixed(3)}s`}><b data-lt="dnum" data-at={d.at}>{d.date.split(" ")[0]}</b><span data-lt="day" data-at={d.at}>{d.day}</span></span></>)}
+    </a>
+    <div class="dk-copy">
+      <p class="dk-h">Publish your research live at Africa Evidence Week</p>
+      <p class="dk-what">At a publithon, researchers publish their own work together, <b>each piece with its own DOI</b>, and leave with it live under their name.</p>
+      <p>Drop in <b>any day, <span data-lt="range">{RANGE}</span> <span data-lt="zone">GMT</span></b>, with <b>a finished report or paper</b> as a PDF. Our team is there to help, and <b>gives you a voucher code in the session that makes one report free</b>.</p>
+      <div class="dk-act"><a class="btn brand" href={AFEW.signup} target="_blank" rel="noopener">Sign up on Zoom<Arrow /></a><span>Zoom emails you the link to join.</span></div>
+      <a class="dk-aen" href={AFEW.site} target="_blank" rel="noopener"><img src="/img/aen-on-dark.avif" width="136" height="102" alt="" />Part of Africa Evidence Week 2026, run by the Africa Evidence Network</a>
+    </div>
+  </div>
+  <div class="dk-bar">
+    <i class="dk-ring" aria-hidden="true"><i></i></i>
+    <button class="dk-open" type="button" aria-expanded="false" aria-controls="dock-sheet" data-dock-open>
+      <img class="dk-map" src="/img/aen-on-dark.avif" width="136" height="102" alt="" />
+      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em><span data-lt="span" data-at={DAYS[0].at} data-to={DAYS.at(-1)!.at}>{DAYS[0].date} to {DAYS.at(-1)!.date}</span>, one hour a day</em></span>
+      {/* The session to come, or the one on now, in the reader's own time: picked by the script just below, before the first frame. */}
+      <span class="dk-next" data-next data-days={JSON.stringify(DAYS.map((d) => d.at))}><em data-next-label>Next session</em><b><span data-lt="wdate" data-at={DAYS[0].at}>{DAYS[0].day} {DAYS[0].date}</span>, <span data-lt="start" data-at={DAYS[0].at}>{START}</span></b></span>
+      <span class="dk-go"><span class="roll" data-t="Sign up"><span>Sign up</span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5" /></svg></span>
+    </button>
+    <button class="dk-x" type="button" aria-label="Hide" data-dock-hide><Icon name="cross" size={20} /></button>
+  </div>
+</aside>
+<script is:inline>{
+  // The glow keeps moving from page to page: each of its endless animations is set to where the clock says it is, here,
+  // before the page is first drawn (asking for the animations makes the browser create them). Every period in it
+  // divides 2 minutes. On closing the panel the script calls this again.
+  const NAMES = ["dk-drift", "dk-swell", "dk-wave", "dk-spin"];
+  window.afewClock = () => { const now = Date.now() % 120000; for (const el of document.querySelectorAll(".dk-aura, .dk-bar")) for (const a of el.getAnimations({ subtree: true })) if (NAMES.includes(a.animationName)) a.currentTime = now; };
+  afewClock(); requestAnimationFrame(afewClock);
+  // The first session that hasn't ended: "On now" during its hour. Once the last has ended, the dock and its glow go.
+  // Picked again as each session starts and ends, and when the browser brings back a page it kept.
+  const next = document.querySelector("[data-next]"), days = JSON.parse(next.dataset.days), HOUR = 36e5;
+  let timer;
+  const pick = () => {
+    const now = Date.now(), at = days.find((d) => now < Date.parse(d) + HOUR) ?? days.at(-1), start = Date.parse(at);
+    // Gone at the end of the week, even open: the dock's script closes it first, so the page behind comes back.
+    if (now >= Date.parse(days.at(-1)) + HOUR) { dispatchEvent(new Event("afew:over")); document.documentElement.classList.add("dock-hidden"); }
+    next.querySelector("[data-next-label]").textContent = now >= start && now < start + HOUR ? "On now" : "Next session";
+    for (const el of next.querySelectorAll("[data-at]")) { el.dataset.at = at; delete el.dataset.ltDone; }
+    afewLocal();
+    clearTimeout(timer); const wait = (now < start ? start : start + HOUR) - now;
+    if (wait > 0 && wait < 2 ** 31) timer = setTimeout(pick, wait + 1000);
+  };
+  pick(); addEventListener("pageshow", (e) => { if (e.persisted) pick(); });
+}</script>
+<script>
+  const dock = document.querySelector<HTMLElement>("[data-dock]");
+  if (dock) {
+    const sheet = dock.querySelector<HTMLElement>(".dk-sheet")!, open = dock.querySelector<HTMLButtonElement>("[data-dock-open]")!;
+    try { sessionStorage.setItem("afew-dock-seen", "1"); } catch {}
+    // Where each light flies to: the centre and size its day's pane will have once the panel is open. The panel is laid
+    // out all along, so it is read with its closed offset taken off for this one read, never shown that way.
+    const flies = [...document.querySelectorAll<HTMLElement>(".dk-fly")], flares = [...sheet.querySelectorAll<HTMLElement>(".flare")];
+    const aim = () => {
+      sheet.style.transition = "none"; sheet.style.translate = "0 0"; sheet.style.scale = "1";
+      const to = flares.map((flare) => flare.getBoundingClientRect());
+      sheet.style.translate = sheet.style.scale = ""; void sheet.offsetWidth; sheet.style.transition = "";
+      flies.forEach((fly, i) => {
+        const from = fly.firstElementChild!.getBoundingClientRect(), at = to[i];
+        if (!at) return;
+        fly.style.setProperty("--fx", `${at.left + at.width / 2 - (from.left + from.width / 2)}px`);
+        fly.style.setProperty("--fy", `${at.top + at.height / 2 - (from.top + from.height / 2)}px`);
+        fly.style.setProperty("--sx", `${at.width / from.width}`); fly.style.setProperty("--sy", `${at.height / from.height}`);
+      });
+    };
+    // While the panel is open, everything behind it is out of reach of the keyboard and screen readers.
+    const behind = () => [...document.body.children].filter((el) => el !== dock && !el.matches(".dk-aura, .scrim, script, style")) as HTMLElement[];
+    const set = (on: boolean) => { if (on) aim(); for (const el of behind()) el.inert = on; dock.toggleAttribute("data-open", on); sheet.inert = !on; open.setAttribute("aria-expanded", String(on)); if (on) sheet.querySelector<HTMLElement>(".dk-act a")?.focus({ preventScroll: true }); };
+    // Paused while the panel was open, the lights fell behind the clock: they go back on it as it closes, out of sight.
+    const close = () => { set(false); (window as unknown as { afewClock: () => void }).afewClock(); };
+    open.addEventListener("click", () => dock.hasAttribute("data-open") ? close() : set(true));
+    dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); document.documentElement.classList.add("dock-hidden"); try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
+    addEventListener("afew:over", () => set(false));
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && dock.hasAttribute("data-open")) { close(); open.focus(); } });
+    addEventListener("pointerdown", (e) => { if (dock.hasAttribute("data-open") && !dock.contains(e.target as Node)) close(); });
+  }
+</script>
+<style>
+  .dock { position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: 720px; max-width: calc(100vw - 2 * var(--gap)); color: #fff; animation: dk-in .8s var(--ease) .6s both; pointer-events: none; }
+  @keyframes dk-in { from { opacity: 0; translate: -50% 24px; } }
+  /* While the cookie choice is asked (html.ask, Consent.astro: a 372 px panel at the foot's right), the dock makes room:
+     beside the panel where the screen fits both, otherwise below the screen's edge, rising once the choice is made. */
+  .dock { transition: left .45s var(--ease), opacity .3s var(--ease), translate .45s var(--ease), visibility 0s; }
+  @media (min-width: 1140px) { :global(html.ask) .dock { left: calc(50% - (372px + var(--gap)) / 2); } }
+  @media (max-width: 1139px) { :global(html.ask) .dock { opacity: 0; translate: -50% 24px; visibility: hidden; transition: opacity .3s var(--ease), translate .45s var(--ease), visibility 0s .45s; } }
+  /* It stays where it is as pages change: the browser keeps it out of the cross-fade (global.css, afew-dock), and it
+     comes in only on the first page of a visit. */
+  .dock { view-transition-name: afew-dock; } :global(html.dock-seen) .dock { animation: none; } :global(html.dock-hidden) .dock { display: none; } .dock[data-open] { z-index: 52; }
+  /* One dark glass shape, the header's, that grows upward from the capsule into the panel. */
+  .dk-sheet, .dk-bar { pointer-events: auto; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
+  .dk-bar { position: relative; display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px 0 10px; border-radius: 20px; transition: border-radius .3s var(--ease) .12s; }
+  .dock[data-open] .dk-bar { transition-delay: 0s; }
+  .dock[data-open] .dk-bar { border-radius: 0 0 22px 22px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / .08), inset 1px 0 0 rgb(255 255 255 / .08), inset -1px 0 0 rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
+  .dk-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 6px 0 4px; border-radius: 14px; text-align: left; }
+  .dk-map { flex: none; width: 50px; height: 40px; object-fit: cover; object-position: 100% 30%; }
+  .dk-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; } .dk-t b { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dk-t em { font-style: normal; font-size: 13px; color: rgb(255 255 255 / .66); white-space: nowrap; }
+  .dk-next { flex: none; display: grid; justify-items: end; line-height: 1.25; padding-right: 6px; text-align: right; } .dk-next em { font-style: normal; font-size: 13px; color: rgb(255 255 255 / .66); } .dk-next b { font-weight: 500; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dk-go { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; } .dk-go svg { transition: rotate .35s var(--ease); } .dock[data-open] .dk-go svg { rotate: 180deg; }
+  .dk-open:hover .roll > span, .dk-open:hover .roll::after { transform: translateY(-100%); }
+  /* The glow at the foot of the screen, which shows where the dock is: five soft lights in the days' colours drift
+     slowly behind it (transforms only, so a phone keeps up), and the screen's edge is lit in the same colours. It never
+     catches a click, fades while the panel is open, and goes with the dock. */
+  .dk-aura { view-transition-name: afew-aura; position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 320px; pointer-events: none; transition: opacity .4s var(--ease); animation: dk-aura-in 1.6s var(--ease) .9s backwards; }
+  @keyframes dk-aura-in { from { opacity: 0; } }
+  :global(html.dock-seen) .dk-aura { animation: none; }
+  /* A light: its wrapper flies, the light inside drifts on its own, and its ::before swells as the wave passes. */
+  .dk-fly { position: absolute; bottom: -90px; left: calc(50% - 470px + var(--i) * 190px); width: 380px; height: 220px; margin-left: -190px; transition: transform .55s cubic-bezier(.32, .72, 0, 1) calc((4 - var(--i)) * 35ms), opacity .6s cubic-bezier(.4, 0, .2, 1) calc(.12s + (4 - var(--i)) * 35ms); }
+  .dk-fly i { position: absolute; inset: 0; animation: dk-drift var(--dd) ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+  .dk-fly i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent); opacity: .62; animation: dk-swell 4s ease-out calc(.37s + var(--i) * .17s) infinite; }
+  @keyframes dk-drift { 0% { transform: translate(-130px, 6px) scale(.85); } 50% { transform: translate(10px, -18px) scale(1.2); } 100% { transform: translate(130px, 4px) scale(.95); } }
+  @keyframes dk-swell { 0%, 40%, 100% { opacity: .62; transform: none; } 10% { opacity: 1; transform: scale(1.3, 1.45); } }
+  /* The wave: a light that runs along the lit edge from left to right every 4 s. */
+  .dk-aura b { position: absolute; left: 0; bottom: -22px; width: 340px; height: 48px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 246 230 / .95), rgb(255 200 120 / .45) 45%, transparent); animation: dk-wave 4s cubic-bezier(.45, .05, .55, .95) infinite; transition: filter .8s cubic-bezier(.4, 0, .2, 1) .45s; }
+  @keyframes dk-wave { 0% { transform: translateX(-280px); opacity: 0; } 4% { opacity: 1; } 36% { opacity: 1; } 40%, 100% { transform: translateX(calc(100vw + 20px)); opacity: 0; } }
+  /* Under the lights, the night rises from the screen's foot, so the dock stands on dark over any page. */
+  .dk-aura::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 5 12 / .78), rgb(3 5 12 / .7) 10%, rgb(3 5 12 / .57) 22%, rgb(3 5 12 / .43) 35%, rgb(3 5 12 / .29) 48%, rgb(3 5 12 / .17) 62%, rgb(3 5 12 / .08) 76%, rgb(3 5 12 / .02) 90%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 40%); mask-image: linear-gradient(transparent, #000 40%); transition: opacity .9s cubic-bezier(.4, 0, .2, 1) .2s; }
+  .dk-aura::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #3b9bff 18%, #2fd6e8 34%, #34d35f 50%, #f2c80f 66%, #ff8a1c 82%, transparent); box-shadow: 0 0 18px 2px rgb(255 190 110 / .35); transition: opacity .9s cubic-bezier(.4, 0, .2, 1) .35s; }
+  :global(html.dock-hidden) .dk-aura { display: none; }
+  /* Opening: the glow rises over the panel, and each light flies up into its own day's pane, narrowing to the pane's
+     shape (aimed by the script), one after another from Monday; as it lands the pane flares and its date drops in, and
+     the light gives way to the glass. The shade, the lit edge and the wave go with them. Closing, the lights leave
+     the panes and fall back to the foot, Friday first, and the glow drops behind the dock once they are home. */
+  :global(body:has(.dock[data-open])) .dk-aura { z-index: 53; transition: opacity .4s var(--ease); }
+  :global(body:has(.dock[data-open])) .dk-fly { transform: translate(var(--fx, 0), var(--fy, 0)) scale(var(--sx, 1), var(--sy, 1)); opacity: 0; transition: transform .5s cubic-bezier(.32, .72, 0, 1) calc(var(--i) * 45ms), opacity .14s linear calc(.45s + var(--i) * 45ms); }
+  /* In flight a light swells to full strength, so it reaches its pane at the strength the pane's own glow takes over at. */
+  :global(body:has(.dock[data-open])) .dk-fly i::before { opacity: 1; transform: none; transition: opacity .3s var(--ease) calc(var(--i) * 45ms); }
+  :global(body:has(.dock[data-open])) .dk-fly i, :global(body:has(.dock[data-open])) .dk-fly i::before { animation-play-state: paused; }
+
+  :global(body:has(.dock[data-open])) .dk-aura::before, :global(body:has(.dock[data-open])) .dk-aura::after { opacity: 0; transition: opacity .3s var(--ease); }
+  /* The wave's own animation sets its opacity, so it is put out with a filter, which fades on its own. */
+  :global(body:has(.dock[data-open])) .dk-aura b { filter: opacity(0); transition: filter .3s var(--ease); }
+  @media (max-width: 1139px) { :global(html.ask) .dk-aura { opacity: 0; } }
+  @media (max-width: 700px) { .dk-aura { height: 230px; } .dk-fly { width: 240px; height: 160px; bottom: -70px; margin-left: -120px; left: calc(50% - 280px + var(--i) * 140px); } }
+  /* A light runs round the bar's edge in the same colours: a ring that shows only the edge, and inside it the light
+     painted once and turned, which the graphics card does without repainting anything. */
+  .dk-ring { position: absolute; inset: 0; z-index: 1; overflow: clip; border-radius: inherit; padding: 1.5px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; transition: opacity .8s cubic-bezier(.4, 0, .2, 1) .3s; }
+  .dk-ring i { position: absolute; left: 50%; top: 50%; width: 800px; height: 800px; margin: -400px 0 0 -400px; background: conic-gradient(transparent 0 58%, #3b9bff 66%, #2fd6e8 71%, #34d35f 76%, #f2c80f 81%, #ff8a1c 86%, transparent 93%); animation: dk-spin 5s linear infinite; }
+  @keyframes dk-spin { to { transform: rotate(360deg); } }
+  .dock[data-open] .dk-ring { opacity: 0; transition: opacity .25s var(--ease); }
+  /* The header's white ring, as on every dark control (global.css); orange is for focus on white. */
+  .dock :focus-visible { outline-color: #fff; }
+  .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
+
+  /* The panel: laid out at its full size all along and uncovered from the capsule up, so nothing in it moves. */
+  /* Opening, on the iOS sheet curve: the panel grows up out of the capsule, a little narrower at first so it reads as
+     the capsule widening, and settles as it reaches its height. Closing is quicker and plain. */
+  .dk-sheet { --sheet: cubic-bezier(.32, .72, 0, 1); position: absolute; left: 0; right: 0; bottom: 64px; max-height: calc(100svh - 64px - 2 * max(16px, env(safe-area-inset-bottom)) - 8px); overflow: clip auto; overscroll-behavior: contain; border-radius: 22px 22px 0 0; transform-origin: 50% 100%; clip-path: inset(100% 5% 0 5% round 22px 22px 0 0); translate: 0 14px; scale: .97; opacity: 0; visibility: hidden; transition: clip-path .3s cubic-bezier(.4, 0, 1, 1), translate .3s cubic-bezier(.4, 0, 1, 1), scale .3s cubic-bezier(.4, 0, 1, 1), opacity .2s var(--ease) .1s, visibility 0s .3s; }
+  .dock[data-open] .dk-sheet { clip-path: inset(0 0 0 0 round 22px 22px 0 0); translate: 0 0; scale: 1; opacity: 1; visibility: visible; transition: clip-path .62s var(--sheet), translate .7s var(--sheet), scale .7s var(--sheet), opacity .14s var(--ease); }
+  .dk-week { position: relative; display: block; aspect-ratio: 720 / 236; overflow: clip; } .dk-week img { position: absolute; left: 0; top: -15%; width: 100%; height: auto; } .dk-week::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, #141927); }
+  .pane { position: absolute; left: var(--x); top: 24%; translate: -50% 0; display: grid; justify-items: center; line-height: 1.05; text-shadow: 0 1px 12px rgb(0 0 0 / .6); } .pane b { font-weight: 500; font-size: 38px; letter-spacing: -.03em; } .pane span { font-size: 14px; color: rgb(255 255 255 / .85); }
+  /* The glass comes on from dark; each pane flares in its own colour and its date lands as that day's light arrives
+     from the foot of the screen, and then a light runs along the thread from Monday to Friday. */
+  .dk-week::before { content: ""; position: absolute; z-index: 1; left: 0; top: calc(60% - 30px); width: 160px; height: 60px; translate: -100% 0; background: radial-gradient(closest-side, rgb(255 236 200 / .95), rgb(255 190 90 / .35) 45%, transparent); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
+  .flare { position: absolute; left: var(--x); top: 18%; width: 130px; height: 210px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent); mix-blend-mode: screen; opacity: 0; }
+  .dock[data-open] .dk-week img { animation: dk-glass 1.1s var(--sheet) both; } @keyframes dk-glass { from { scale: 1.1; filter: brightness(.25) saturate(.4); } 40% { filter: brightness(.8) saturate(.9); } }
+  .dock[data-open] .dk-week::before { animation: dk-sweep 1s cubic-bezier(.45, .05, .55, .95) .6s both; } @keyframes dk-sweep { 0% { left: 0; opacity: 0; } 10% { opacity: 1; } 88% { opacity: 1; } 100% { left: calc(100% + 160px); opacity: 0; } }
+  .dock[data-open] .pane { animation: dk-pane .7s cubic-bezier(.34, 1.56, .64, 1) calc(.34s + var(--t)) both; } @keyframes dk-pane { from { opacity: 0; translate: -50% 16px; scale: .7; filter: blur(4px); } }
+  /* The handover: the pane's glow reaches full as its light lands (.45 s after its start) and the light goes, then it
+     sinks into the glass, slowest at the end, so the pane is left lit by its own colour. */
+  .dock[data-open] .flare { animation: dk-flare 1.5s calc(.3s + var(--t)) both; } @keyframes dk-flare { 0% { opacity: 0; animation-timing-function: linear; } 10% { opacity: 1; animation-timing-function: cubic-bezier(.25, .1, .25, 1); } 100% { opacity: 0; scale: 1.12 1.05; } }
+  /* The words follow, one after another, rising a little. */
+  .dock[data-open] .dk-copy > :global(*) { animation: dk-rise .6s var(--sheet) calc(.2s + var(--k, 0) * .06s) both; } @keyframes dk-rise { from { opacity: 0; translate: 0 14px; } }
+  .dk-copy > :global(:nth-child(2)) { --k: 1; } .dk-copy > :global(:nth-child(3)) { --k: 2; } .dk-copy > :global(:nth-child(4)) { --k: 3; } .dk-copy > :global(:nth-child(5)) { --k: 4; }
+
+  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy .dk-h { font-weight: 500; font-size: 26px; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; color: #fff; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .62); } .dk-copy p b { font-weight: 500; color: #fff; } .dk-copy .dk-what { font-size: 17px; line-height: 1.45; color: rgb(255 255 255 / .78); margin-bottom: -6px; }
+  .dk-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 2px; } .dk-act span { font-size: 14px; color: rgb(255 255 255 / .62); }
+  .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
+
+  @media (max-width: 700px) {
+    .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } :global(html.ask) .dock { translate: 0 24px; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
+    /* A phone keeps the mark and the name, the name on two lines where it needs them; the days and the dates wait in the panel. */
+    .dk-next, .dk-t em { display: none; } .dk-bar { gap: 4px; padding-inline: 8px 6px; } .dk-open { gap: 10px; }
+    .dk-map { width: 40px; height: 32px; } .dk-t b { font-size: 15px; line-height: 1.25; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .dk-go { padding: 0 10px 0 14px; } .dk-x { width: 36px; }
+    .pane b { font-size: 24px; } .pane span { font-size: 12px; }
+  }
+  @media (max-width: 360px) { .dk-map { display: none; } }
+</style>

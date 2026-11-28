@@ -177,7 +177,7 @@ export async function waitsOn(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs
  * beside the figures it has (`next`), which stand until this reading is whole (./gathering.ts `fill`). The papers
  * it brought stay its papers, and so do the ones read as their PDF among them.
  */
-export const readAgain = (source: Pick<Doc<"screeningSources">, "pass" | "next">) => ({ state: "waiting" as const, read: 0, resume: undefined, snapshot: undefined, failure: undefined, capped: undefined, pass: (source.pass ?? 0) + 1, next: { from: source.next?.from ?? source.pass ?? 0, duplicates: 0, left: 0, bare: 0 } });
+export const readAgain = (source: Pick<Doc<"screeningSources">, "pass" | "next">) => ({ state: "waiting" as const, read: 0, resume: undefined, snapshot: undefined, failure: undefined, failureCode: undefined, capped: undefined, pass: (source.pass ?? 0) + 1, next: { from: source.next?.from ?? source.pass ?? 0, duplicates: 0, left: 0, bare: 0 } });
 
 /** What marks a screening as just changed: when it was, for its row and for the order of the list. */
 export const touched = (now = Date.now()) => ({ updatedAt: now, activeAt: now });

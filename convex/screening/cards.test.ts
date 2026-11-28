@@ -36,6 +36,14 @@ it("counts a source's papers and a reviewer's by where they stand, follows a pap
   expect(await counts("ben", { reviewer: made.ids.ann })).toEqual({ include: 1, maybe: 0, exclude: 0, conflict: 1, waiting: 1 });
   // Ann has none left, and sees how many Ben voted each way.
   expect(await counts("ann", { reviewer: made.ids.ben, voted: "exclude" })).toEqual({ include: 0, maybe: 0, exclude: 0, conflict: 1, waiting: 0 });
+  // Narrowed every way at once: a reviewer, the source, the check and a reason, and a reviewer with the source and the check, each counted as it is kept.
+  // Ben excludes the third as Ann did, so one paper stands excluded for that reason.
+  await vote("ben", papers[2]!._id, "exclude");
+  await settleAll(made.t);
+  const check = papers[0]!.checkId!;
+  expect(await counts("ann", { reviewer: made.ids.ann, source, check, reason: "other" })).toEqual({ include: 0, maybe: 0, exclude: 1, conflict: 0, waiting: 0 });
+  expect(await counts("ann", { reviewer: made.ids.ann, voted: "include", source, check })).toEqual({ include: 1, maybe: 0, exclude: 0, conflict: 1, waiting: 0 });
+  expect(await counts("ann", { source, check, reason: "other" })).toEqual({ include: 0, maybe: 0, exclude: 1, conflict: 0, waiting: 0 });
 
   // Its source taken out: its papers nobody settled leave the counts.
   await made.as.ann!.mutation(api.screening.settings.save, { workspaceId, jobId, change: { addSources: [{ set: { kind: "search", searchId: "another" }, name: "Another search" }], removeSources: [source] } });

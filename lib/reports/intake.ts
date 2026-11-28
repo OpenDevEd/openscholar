@@ -14,8 +14,20 @@ export type Reset = (typeof RESETS)[number];
 /** The most limits, and the most activations one counts: the latest that many are read each time one is checked. */
 export const LIMITS_MAX = 50;
 export const LIMIT_COUNT_MAX = 5000;
+/** The longest session link and name: a link with its tracking, and a name that fits beside its button. */
+export const MEETING_URL_MAX = 2000;
+export const MEETING_NAME_MAX = 60;
 
 export type Limit = { id: string; count: number; period: Period; reset: Reset };
+/** With `dates`: open only from `from` to `to` (minutes after midnight) on the weekdays in `days` (0 is Sunday). */
+export type Hours = { from: number; to: number; days: number[] };
+/**
+ * A live session for authors, shown on the Publish page: the call itself, joined while new reports are open, or a
+ * sign-up page (Zoom's registration, say), open at any time, after which the service sends each person their link.
+ */
+export type Meeting = { url: string; name: string; kind: "join" | "register" };
+/** Weekdays as a week reads, Monday first. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
 export type Intake = {
   mode: (typeof INTAKE_MODES)[number];
   /** With `dates`: when new reports open (none is from `openedAt`) and close (none is never). */
@@ -24,6 +36,9 @@ export type Intake = {
   /** Where the dates and calendar periods are read. */
   timezone: string;
   limits: Limit[];
+  /** With `dates`: the hours they open each day; none is all day. */
+  hours?: Hours | null;
+  meeting?: Meeting | null;
   /** When new reports were last switched on: where "in total" counts from when no opening date is set. */
   openedAt: number | null;
 };
@@ -123,24 +138,98 @@ export function limitAt(limit: Limit, intake: Intake, nth: number | null, now: n
 }
 
 export type IntakeState =
-  | { open: true }
+  | { open: true; /** When they close next: the day's hours end, or the closing date. */ until?: number | null }
   | { open: false; why: "off" }
   | { open: false; why: "notYet"; at: number }
   | { open: false; why: "ended"; at: number }
+  | { open: false; why: "between"; /** The next day's hours start. */ at: number; hours: Hours }
   | { open: false; why: "full"; /** When a place opens again; null when none will before new reports close, or ever. */ reopensAt: number | null };
+
+/**
+ * The first instant a day's clock reads `minutes` after midnight, in a timezone: a time a clock change repeats counts
+ * the first time round, so hours on the night clocks go back are no longer than on any other.
+ */
+function onClock(year: number, month: number, day: number, minutes: number, timeZone: string) {
+  const at = zoned(year, month, day, Math.floor(minutes / 60), minutes % 60, timeZone);
+  const shown = wall(at, timeZone);
+  // A time the clocks skip (02:30 when they go from 02:00 to 03:00) is the moment they jump: what's left of the
+  // hours after it stays open. Found by halving the hours before, on the offset changing.
+  if (shown.hour * 60 + shown.minute !== minutes) {
+    const after = offsetAt(at, timeZone);
+    let low = at - 3 * 3_600_000;
+    let high = at;
+    while (high - low > 1000) {
+      const mid = Math.floor((low + high) / 2);
+      if (offsetAt(mid, timeZone) === after) high = mid;
+      else low = mid;
+    }
+    // Clocks change on the minute: the second found is just after it.
+    return Math.floor(high / 60_000) * 60_000;
+  }
+  const hourBefore = wall(at - 3_600_000, timeZone);
+  // ponytail: one-hour repeats only; Lord Howe's half-hour one is read the second time round.
+  return hourBefore.day === shown.day && hourBefore.hour === shown.hour && hourBefore.minute === shown.minute ? at - 3_600_000 : at;
+}
+
+/** A day's hours, `ahead` days after the day `at` is in, read in a timezone, with that day's midnight. */
+function dayHours(hours: Hours, at: number, ahead: number, timeZone: string) {
+  const { year, month, day } = wall(at, timeZone);
+  const midnight = zoned(year, month - 1, day + ahead, 0, 0, timeZone);
+  return { midnight, start: onClock(year, month - 1, day + ahead, hours.from, timeZone), end: onClock(year, month - 1, day + ahead, hours.to, timeZone), picked: hours.days.includes(wall(midnight, timeZone).weekday) };
+}
+
+/** The day's hours `at` is in, or the next to start, read in a timezone; null when none starts in the next week. */
+export function hoursAt(hours: Hours, at: number, timeZone: string): { start: number; end: number } | null {
+  for (let ahead = 0; ahead <= 7; ahead++) {
+    const { start, end, picked } = dayHours(hours, at, ahead, timeZone);
+    if (picked && end > at) return { start, end };
+  }
+  return null;
+}
+
+/** Every day from one instant to another, for drawing them, with its hours cut to the two: at most `most` days. */
+export function hoursBetween(hours: Hours, from: number, to: number, timeZone: string, most = 31) {
+  const days: { day: number; start: number; end: number; open: boolean }[] = [];
+  for (let ahead = 0; days.length < most; ahead++) {
+    const { midnight, start, end, picked } = dayHours(hours, from, ahead, timeZone);
+    if (midnight >= to) break;
+    const opens = Math.max(start, from);
+    const closes = Math.min(end, to);
+    days.push({ day: midnight, start: opens, end: closes, open: picked && closes > opens });
+  }
+  return days;
+}
 
 /** Whether a new report can start and a draft go on at `now`, and why not. `nths` is each limit's `nth`, by its id. */
 export function intakeAt(intake: Intake, nths: Record<string, number | null>, now: number): IntakeState {
   if (intake.mode === "off") return { open: false, why: "off" };
+  const hours = intake.mode === "dates" ? (intake.hours ?? null) : null;
+  const closes = intake.mode === "dates" ? intake.closesAt : null;
+  let until: number | null = closes;
+  // Waiting for today's hours or the next day's: said only once no limit is full, which says more.
+  let between: IntakeState | null = null;
   if (intake.mode === "dates") {
-    if (intake.opensAt !== null && now < intake.opensAt) return { open: false, why: "notYet", at: intake.opensAt };
-    if (intake.closesAt !== null && now >= intake.closesAt) return { open: false, why: "ended", at: intake.closesAt };
+    if (closes !== null && now >= closes) return { open: false, why: "ended", at: closes };
+    const opens = intake.opensAt;
+    if (hours) {
+      // The first hours from now, or from the opening date: none before they close is the same as closed.
+      const next = hoursAt(hours, Math.max(now, opens ?? now), intake.timezone);
+      if (!next || (closes !== null && next.start >= closes)) return opens !== null && now < opens ? { open: false, why: "notYet", at: opens } : { open: false, why: "ended", at: closes ?? now };
+      const start = Math.max(next.start, opens ?? next.start);
+      if (opens !== null && now < opens) return { open: false, why: "notYet", at: start };
+      if (now < start) between = { open: false, why: "between", at: start, hours };
+      until = closes === null ? next.end : Math.min(next.end, closes);
+    } else if (opens !== null && now < opens) return { open: false, why: "notYet", at: opens };
   }
   const full = intake.limits.map((limit) => limitAt(limit, intake, nths[limit.id] ?? null, now)).filter((limit) => limit.full);
-  if (!full.length) return { open: true };
+  if (!full.length) return between ?? { open: true, until };
   // Every full limit has to have a place again before a report can go on: the latest of them, or never.
-  const reopensAt = full.some((limit) => limit.startsAgain === null) ? null : Math.max(...full.map((limit) => limit.startsAgain!));
-  const closes = intake.mode === "dates" ? intake.closesAt : null;
+  let reopensAt = full.some((limit) => limit.startsAgain === null) ? null : Math.max(...full.map((limit) => limit.startsAgain!));
+  // With daily hours, a place that frees outside them is taken up when they next start.
+  if (reopensAt !== null && hours) {
+    const next = hoursAt(hours, reopensAt, intake.timezone);
+    reopensAt = next ? Math.max(next.start, reopensAt) : null;
+  }
   return { open: false, why: "full", reopensAt: reopensAt !== null && closes !== null && reopensAt >= closes ? null : reopensAt };
 }
 
@@ -162,6 +251,18 @@ export function intakeProblem(intake: Intake, now: number, saved: Intake): strin
   if (intake.limits.some((limit) => !Number.isInteger(limit.count) || limit.count < 1 || limit.count > LIMIT_COUNT_MAX)) return `A limit is a whole number of activations, from 1 to ${LIMIT_COUNT_MAX.toLocaleString("en")}.`;
   if (new Set(intake.limits.map((limit) => limit.id)).size !== intake.limits.length) return "Each limit needs its own id.";
   if (intake.opensAt !== null && intake.closesAt !== null && intake.closesAt <= intake.opensAt) return "Pick a closing time after they open.";
+  const { hours, meeting } = intake;
+  if (hours) {
+    const minute = (at: number) => Number.isInteger(at) && at >= 0 && at < 24 * 60;
+    if (!minute(hours.from) || !minute(hours.to)) return "Enter the hours as times of day, such as 12:00.";
+    if (hours.to <= hours.from) return "Pick an end time after the start.";
+    if (!hours.days.length) return "Pick at least one day.";
+    if (hours.days.some((day) => !Number.isInteger(day) || day < 0 || day > 6) || new Set(hours.days).size !== hours.days.length) return "Pick each day once.";
+  }
+  if (meeting) {
+    if (!/^https:\/\/\S+$/.test(meeting.url) || meeting.url.length > MEETING_URL_MAX) return "Enter a session link that starts with https://.";
+    if (meeting.name.length > MEETING_NAME_MAX) return `Keep the session's name to ${MEETING_NAME_MAX} characters.`;
+  }
   // A closing time already past is kept as it was saved, but a new one has to be still to come.
   if (intake.closesAt !== null && intake.closesAt !== saved.closesAt && intake.closesAt <= now) return "Pick a closing time still to come.";
   return null;

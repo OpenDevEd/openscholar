@@ -6674,7 +6674,54 @@
           "opens": "{date}开放",
           "ended": "已于 {date}结束",
           "full": "已满",
-          "fullUntil": "已满，至 {date}"
+          "fullUntil": "已满，至 {date}",
+          "between": "{date}开放"
+        },
+        "hours": {
+          "title": "每日时段",
+          "hintAll": "在日期范围内每天全天开放。",
+          "hintSet": "只在这些时段、所选的日子开放。",
+          "all": "全天",
+          "set": "设置时段",
+          "from": "从",
+          "to": "到",
+          "days": "日期",
+          "timeWrong": "请输入时间，例如 12:00。",
+          "endBeforeStart": "请选择晚于开始的结束时间。",
+          "noDays": "请至少选择一天。",
+          "dayLive": "正在开放",
+          "dayDone": "已结束",
+          "dayClosed": "不开放",
+          "range": "{from}至{to}",
+          "sessions": "{count} 天",
+          "sessionsLeft": "共 {count} 天，还剩 {left} 天"
+        },
+        "meeting": {
+          "title": "线上会议",
+          "label": "会议链接",
+          "hint": "可选。作者会在发布页面看到它。",
+          "url": "链接",
+          "urlHint": "Zoom、Google Meet、Teams 或其他服务上的通话，或其报名页面",
+          "urlWrong": "请输入以 https:// 开头的链接。",
+          "name": "名称",
+          "namePlaceholder": "答疑时间",
+          "nameHint": "显示在按钮旁",
+          "service": {
+            "zoom": "Zoom 会议",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会议",
+            "other": "视频通话",
+            "zoomSignUp": "Zoom 报名页面"
+          },
+          "kindLabel": "链接打开的是",
+          "kind": {
+            "join": "通话本身",
+            "register": "报名页面"
+          },
+          "kindHint": {
+            "join": "新报告开放期间，作者可以加入。",
+            "register": "作者随时可以报名，服务会把加入链接发给他们。"
+          }
         }
       }
     },
@@ -7167,7 +7214,8 @@
           "off": "新报告已关闭",
           "notYet": "新报告于 {date}开放",
           "next": "下一个周期于 {date}开始",
-          "over": "本周期已结束"
+          "over": "本周期已结束",
+          "between": "新报告于 {date}开放"
         },
         "off": {
           "title": "新报告已关闭",
@@ -7189,7 +7237,28 @@
         },
         "opens": "{date}开放",
         "closed": "已于 {date}关闭",
-        "next": "下一个周期 {date}"
+        "next": "下一个周期 {date}",
+        "between": {
+          "title": "新报告在固定时段开放",
+          "everyDay": "每天{from}至{to}开放。你已开始的报告会在这里等到那时。",
+          "someDays": "{days}的{from}至{to}开放。你已开始的报告会在这里等到那时。"
+        },
+        "meeting": {
+          "join": "加入会议",
+          "opensAt": "会议于{date}开始",
+          "on": "正在开放",
+          "onUntil": "开放至{time}",
+          "service": {
+            "zoom": "Zoom 会议",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会议",
+            "other": "视频通话"
+          },
+          "signUp": "报名",
+          "signUpOn": "在 {service} 报名",
+          "emailed": "{service} 会通过邮件发送加入链接。",
+          "emailedAny": "报名后，你会收到加入链接。"
+        }
       }
     },
     "meta": {
@@ -8316,7 +8385,16 @@
         "mergedGone": "与之匹配的论文已离开筛选",
         "firstPapers": "此范围的前几篇论文",
         "titleYear": "{title}（{year}）",
-        "andMore": "{count, plural, other {另外 # 篇}}"
+        "andMore": "{count, plural, other {另外 # 篇}}",
+        "failed": {
+          "zotero": "你的 Zotero 账户已断开连接。请重新连接，然后再次读取该来源。",
+          "provider": "该来源所在的服务没有响应。请稍后再次读取。",
+          "gone": "该来源读取的内容已不存在。",
+          "noAccess": "添加该来源的人已无法读取它。请自己重新添加。",
+          "stopped": "该来源读取到一半停止了。再次读取即可从停止处继续。",
+          "unread": "无法读取该来源。请再次读取。",
+          "zoteroTheirs": "添加该来源的人的 Zotero 账户已断开连接。对方重新连接后，请再次读取该来源。"
+        }
       },
       "living": {
         "title": "持续更新的筛选",

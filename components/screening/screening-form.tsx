@@ -1239,7 +1239,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                                   </>
                                 )}
                                 {/* Why, on its own line: what the person can do about it, or that it went wrong in Openscholar. */}
-                                {stopped && !gone ? <p className="text-xs text-destructive">{source.read!.failure ?? t("papers.notSaved")}</p> : null}
+                                {stopped && !gone ? <p className="text-xs text-destructive">{t(`papers.failed.${source.read!.failureCode ?? "unread"}`)}</p> : null}
                               </div>
                               {gone ? (
                                 <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => keepSource(source)}><Undo2 />{t("papers.keep")}</Button>

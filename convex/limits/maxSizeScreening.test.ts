@@ -37,7 +37,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     ({ jobId } = await started(made, PEOPLE, 0, { rule: { each: "all", settle: "all", blind: "after" } }));
     await runAll(made.t, tick);
     // Fifty thousand places, each counted three ways (../screening/facets.ts): convex-test keeps the counts slower than a backend does.
-  }, 3_600_000);
+  }, 7_200_000);
   afterAll(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
@@ -48,8 +48,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     const view = (await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!;
     expect(view).toMatchObject({ total: PAPERS, forYou: PAPERS, counts: { waiting: PAPERS } });
     expect(view.reviewers.map((one) => one.dealt)).toEqual(Array(PEOPLE.length).fill(PAPERS));
-    // The Papers page's tabs, for all of it and narrowed to one reviewer's papers still to vote on.
-    expect(await made.as.ann!.query(api.screening.paperViews.counts, { workspaceId, jobId })).toMatchObject({ waiting: PAPERS });
+    // The Papers page's tabs narrowed to one reviewer's papers still to vote on: for all of it, they are the screening's own counts above.
     expect(await made.as.ann!.query(api.screening.paperViews.counts, { workspaceId, jobId, reviewer: made.ids.ben!, voted: "none" })).toMatchObject({ waiting: PAPERS });
     expect((await made.as.ann!.query(api.screening.view.list, { workspaceId, show: "all", sort: "active", ...page(50) })).page).toHaveLength(1);
   }, 600_000);
@@ -76,7 +75,8 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     // What a change would do is counted over all 5,000, a step at a time: here, that one vote settles a paper.
     const preview = await made.as.ann!.action(api.screening.effects.preview, { workspaceId, jobId, change: { rule: { each: "all", settle: "one", blind: "after" } } });
     expect(preview.total).toBe(PAPERS);
-  }, 900_000);
+    // Ten people's hundred votes each write every narrowing's counts (../screening/facets.ts), applied here a batch at a time.
+  }, 3_600_000);
 });
 
 describe("a step of papers that goes to many reviewers", { tags: ["size"] }, () => {

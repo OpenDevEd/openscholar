@@ -6675,7 +6675,54 @@
           "opens": "Abre {date}",
           "ended": "Terminó {date}",
           "full": "Completo",
-          "fullUntil": "Completo hasta {date}"
+          "fullUntil": "Completo hasta {date}",
+          "between": "Abre el {date}"
+        },
+        "hours": {
+          "title": "Horario diario",
+          "hintAll": "Abierto todo el día, cada día entre las fechas.",
+          "hintSet": "Abierto solo en este horario, los días elegidos.",
+          "all": "Todo el día",
+          "set": "Fijar horario",
+          "from": "Desde",
+          "to": "Hasta",
+          "days": "Días",
+          "timeWrong": "Escribe una hora, como 12:00.",
+          "endBeforeStart": "Elige un final posterior al inicio.",
+          "noDays": "Elige al menos un día.",
+          "dayLive": "Abierto ahora",
+          "dayDone": "Terminado",
+          "dayClosed": "Cerrado",
+          "range": "{from} a {to}",
+          "sessions": "{count, plural, one {# día} other {# días}}",
+          "sessionsLeft": "Quedan {left} de {count} días"
+        },
+        "meeting": {
+          "title": "Sesión en directo",
+          "label": "Enlace de la sesión",
+          "hint": "Opcional. Los autores lo ven en la página Publicar.",
+          "url": "Enlace",
+          "urlHint": "Una llamada, o su página de inscripción, en Zoom, Google Meet, Teams u otro servicio",
+          "urlWrong": "Escribe un enlace que empiece por https://.",
+          "name": "Nombre",
+          "namePlaceholder": "Ayuda abierta",
+          "nameHint": "Se muestra junto al botón",
+          "service": {
+            "zoom": "Reunión de Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunión de Microsoft Teams",
+            "other": "Videollamada",
+            "zoomSignUp": "Página de inscripción de Zoom"
+          },
+          "kindLabel": "Qué abre el enlace",
+          "kind": {
+            "join": "La llamada",
+            "register": "Una página de inscripción"
+          },
+          "kindHint": {
+            "join": "Los autores pueden unirse mientras los informes nuevos estén abiertos.",
+            "register": "Los autores pueden inscribirse en cualquier momento, y el servicio les envía el enlace para unirse."
+          }
         }
       }
     },
@@ -7168,7 +7215,8 @@
           "off": "Los informes nuevos están cerrados",
           "notYet": "Los informes nuevos abren {date}",
           "next": "El próximo periodo empieza {date}",
-          "over": "Este periodo ha terminado"
+          "over": "Este periodo ha terminado",
+          "between": "Los informes nuevos abren el {date}"
         },
         "off": {
           "title": "Los informes nuevos están cerrados",
@@ -7190,7 +7238,28 @@
         },
         "opens": "Abre {date}",
         "closed": "Cerró {date}",
-        "next": "Próximo periodo {date}"
+        "next": "Próximo periodo {date}",
+        "between": {
+          "title": "Los informes nuevos abren en horario fijo",
+          "everyDay": "Abren cada día de {from} a {to}. Los informes que empezaste esperan aquí hasta entonces.",
+          "someDays": "Abren de {from} a {to} los {days}. Los informes que empezaste esperan aquí hasta entonces."
+        },
+        "meeting": {
+          "join": "Unirse a la reunión",
+          "opensAt": "La reunión abre el {date}",
+          "on": "Abierto ahora",
+          "onUntil": "Abierto hasta las {time}",
+          "service": {
+            "zoom": "Reunión de Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunión de Microsoft Teams",
+            "other": "Videollamada"
+          },
+          "signUp": "Inscribirse",
+          "signUpOn": "Inscribirse en {service}",
+          "emailed": "{service} te envía por correo el enlace para unirte.",
+          "emailedAny": "Al inscribirte, recibes el enlace para unirte."
+        }
       }
     },
     "meta": {
@@ -8317,7 +8386,16 @@
         "mergedGone": "El artículo con el que coincidía ha salido del cribado",
         "firstPapers": "Los primeros artículos de este intervalo",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {y # más}}"
+        "andMore": "{count, plural, other {y # más}}",
+        "failed": {
+          "zotero": "Tu cuenta de Zotero ya no está conectada. Vuelve a conectarla y lee la fuente de nuevo.",
+          "provider": "El servicio del que viene esta fuente no respondió. Vuelve a leerla en un momento.",
+          "gone": "Lo que lee esta fuente ya no existe.",
+          "noAccess": "Quien añadió esta fuente ya no puede leerla. Añádela tú de nuevo.",
+          "stopped": "La lectura de esta fuente se detuvo a mitad. Vuelve a leerla para seguir donde se detuvo.",
+          "unread": "No se pudo leer esta fuente. Vuelve a leerla.",
+          "zoteroTheirs": "La cuenta de Zotero de quien añadió esta fuente ya no está conectada. Cuando vuelva a conectarla, lee la fuente de nuevo."
+        }
       },
       "living": {
         "title": "Cribado vivo",

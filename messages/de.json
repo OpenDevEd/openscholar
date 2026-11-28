@@ -6675,7 +6675,54 @@
           "opens": "Öffnet {date}",
           "ended": "Beendet {date}",
           "full": "Voll",
-          "fullUntil": "Voll bis {date}"
+          "fullUntil": "Voll bis {date}",
+          "between": "Öffnet {date}"
+        },
+        "hours": {
+          "title": "Tägliche Zeiten",
+          "hintAll": "Ganztägig geöffnet, jeden Tag zwischen den Daten.",
+          "hintSet": "Nur zu diesen Zeiten geöffnet, an den gewählten Tagen.",
+          "all": "Ganztägig",
+          "set": "Zeiten festlegen",
+          "from": "Von",
+          "to": "Bis",
+          "days": "Tage",
+          "timeWrong": "Gib eine Uhrzeit ein, etwa 12:00.",
+          "endBeforeStart": "Wähle ein Ende nach dem Beginn.",
+          "noDays": "Wähle mindestens einen Tag.",
+          "dayLive": "Jetzt offen",
+          "dayDone": "Vorbei",
+          "dayClosed": "Geschlossen",
+          "range": "{from} bis {to}",
+          "sessions": "{count, plural, one {# Tag} other {# Tage}}",
+          "sessionsLeft": "Noch {left} von {count} Tagen"
+        },
+        "meeting": {
+          "title": "Live-Sitzung",
+          "label": "Sitzungslink",
+          "hint": "Optional. Autorinnen und Autoren sehen ihn auf der Seite Veröffentlichen.",
+          "url": "Link",
+          "urlHint": "Ein Anruf oder seine Anmeldeseite, bei Zoom, Google Meet, Teams oder anderswo",
+          "urlWrong": "Gib einen Link ein, der mit https:// beginnt.",
+          "name": "Name",
+          "namePlaceholder": "Offene Sprechstunde",
+          "nameHint": "Steht neben dem Button",
+          "service": {
+            "zoom": "Zoom-Meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft-Teams-Meeting",
+            "other": "Videoanruf",
+            "zoomSignUp": "Zoom-Anmeldeseite"
+          },
+          "kindLabel": "Was der Link öffnet",
+          "kind": {
+            "join": "Den Anruf",
+            "register": "Eine Anmeldeseite"
+          },
+          "kindHint": {
+            "join": "Autorinnen und Autoren können teilnehmen, solange neue Berichte offen sind.",
+            "register": "Autorinnen und Autoren können sich jederzeit anmelden, und der Dienst schickt ihnen den Link zur Teilnahme."
+          }
         }
       }
     },
@@ -7168,7 +7215,8 @@
           "off": "Neue Berichte sind geschlossen",
           "notYet": "Neue Berichte öffnen {date}",
           "next": "Der nächste Zeitraum beginnt {date}",
-          "over": "Dieser Zeitraum ist vorbei"
+          "over": "Dieser Zeitraum ist vorbei",
+          "between": "Neue Berichte öffnen {date}"
         },
         "off": {
           "title": "Neue Berichte sind geschlossen",
@@ -7190,7 +7238,28 @@
         },
         "opens": "Öffnet {date}",
         "closed": "Geschlossen {date}",
-        "next": "Nächster Zeitraum {date}"
+        "next": "Nächster Zeitraum {date}",
+        "between": {
+          "title": "Neue Berichte öffnen zu festen Zeiten",
+          "everyDay": "Sie öffnen jeden Tag von {from} bis {to}. Begonnene Berichte warten hier bis dahin.",
+          "someDays": "Sie öffnen von {from} bis {to} am {days}. Begonnene Berichte warten hier bis dahin."
+        },
+        "meeting": {
+          "join": "Am Meeting teilnehmen",
+          "opensAt": "Das Meeting öffnet {date}",
+          "on": "Jetzt offen",
+          "onUntil": "Jetzt offen bis {time}",
+          "service": {
+            "zoom": "Zoom-Meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft-Teams-Meeting",
+            "other": "Videoanruf"
+          },
+          "signUp": "Anmelden",
+          "signUpOn": "Bei {service} anmelden",
+          "emailed": "{service} schickt dir den Link zur Teilnahme per E-Mail.",
+          "emailedAny": "Nach der Anmeldung bekommst du den Link zur Teilnahme."
+        }
       }
     },
     "meta": {
@@ -8317,7 +8386,16 @@
         "mergedGone": "Der Artikel, mit dem er übereinstimmte, hat das Screening verlassen",
         "firstPapers": "Die ersten Artikel dieses Bereichs",
         "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {und # weitere}}"
+        "andMore": "{count, plural, other {und # weitere}}",
+        "failed": {
+          "zotero": "Dein Zotero-Konto ist nicht mehr verbunden. Verbinde es erneut und lies die Quelle dann noch einmal.",
+          "provider": "Der Dienst, aus dem diese Quelle stammt, hat nicht geantwortet. Lies sie gleich noch einmal.",
+          "gone": "Was diese Quelle liest, gibt es nicht mehr.",
+          "noAccess": "Wer diese Quelle hinzugefügt hat, kann sie nicht mehr lesen. Füge sie selbst erneut hinzu.",
+          "stopped": "Das Lesen dieser Quelle hat mittendrin aufgehört. Lies sie erneut, um dort weiterzumachen.",
+          "unread": "Diese Quelle konnte nicht gelesen werden. Lies sie erneut.",
+          "zoteroTheirs": "Das Zotero-Konto der Person, die diese Quelle hinzugefügt hat, ist nicht mehr verbunden. Sobald sie es wieder verbindet, lies die Quelle noch einmal."
+        }
       },
       "living": {
         "title": "Fortlaufendes Screening",
