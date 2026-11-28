@@ -4,6 +4,8 @@
 export const AFEW = {
   site: "https://africaevidenceweek.org/",
   schedule: "https://africaevidenceweek.org/schedule",
+  // Zoom's registration for the sessions: it emails each person the link to join.
+  signup: "https://us06web.zoom.us/meeting/register/vq6_b8mVTXuKLRbABIF2vA",
   start: "2026-11-30T12:00:00Z",
   hours: 1,
 };
