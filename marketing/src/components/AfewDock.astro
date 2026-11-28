@@ -78,7 +78,7 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   /* The glow at the foot of the screen, which shows where the dock is: five soft lights in the days' colours drift
      slowly behind it (transforms only, so a phone keeps up), and the screen's edge is lit in the same colours. It never
      catches a click, fades while the panel is open, and goes with the dock. */
-  .dk-aura { position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 320px; overflow: clip; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 40%); mask-image: linear-gradient(transparent, #000 40%); transition: opacity .4s var(--ease); animation: dk-aura-in 1.6s var(--ease) .9s both; }
+  .dk-aura { position: fixed; z-index: 44; left: 0; right: 0; bottom: 0; height: 320px; overflow: clip; pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 40%); mask-image: linear-gradient(transparent, #000 40%); transform-origin: 50% 100%; transition: opacity .45s var(--ease) .2s, transform .7s cubic-bezier(.32, .72, 0, 1) .12s; animation: dk-aura-in 1.6s var(--ease) .9s backwards; }
   @keyframes dk-aura-in { from { opacity: 0; } }
   :global(html.dock-seen) .dk-aura { animation: none; }
   /* Each light drifts on its own (the light itself), and swells as the wave along the edge passes it (its ::before). */
@@ -93,12 +93,14 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dk-aura::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(3 5 12 / .78), rgb(3 5 12 / .7) 10%, rgb(3 5 12 / .57) 22%, rgb(3 5 12 / .43) 35%, rgb(3 5 12 / .29) 48%, rgb(3 5 12 / .17) 62%, rgb(3 5 12 / .08) 76%, rgb(3 5 12 / .02) 90%, transparent); }
   .dk-aura::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #3b9bff 18%, #2fd6e8 34%, #34d35f 50%, #f2c80f 66%, #ff8a1c 82%, transparent); box-shadow: 0 0 18px 2px rgb(255 190 110 / .35); }
   :global(html.dock-hidden) .dk-aura { display: none; }
-  :global(body:has(.dock[data-open])) .dk-aura { opacity: 0; }
+  /* Opening, the light rises into the panel as it fades: the glow lifts and stretches upward with the panel's curve.
+     Its fade-in on arrival holds nothing once done (backwards), so this can run. */
+  :global(body:has(.dock[data-open])) .dk-aura { opacity: 0; transform: translateY(-40px) scaleY(1.5); transition: opacity .45s var(--ease) .05s, transform .6s cubic-bezier(.32, .72, 0, 1); }
   @media (max-width: 1139px) { :global(html.ask) .dk-aura { opacity: 0; } }
   @media (max-width: 700px) { .dk-aura { height: 230px; } .dk-aura i { width: 240px; height: 160px; bottom: -70px; left: calc(50% - 280px + var(--i) * 140px); } }
   /* A light runs round the bar's edge in the same colours. */
   .dk-bar::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--a), transparent 0 58%, #3b9bff 66%, #2fd6e8 71%, #34d35f 76%, #f2c80f 81%, #ff8a1c 86%, transparent 93%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; animation: orbit 5s linear infinite; }
-  .dock[data-open] .dk-bar::before { opacity: 0; }
+  .dk-bar::before { transition: opacity .3s var(--ease); } .dock[data-open] .dk-bar::before { opacity: 0; }
   /* The header's white ring, as on every dark control (global.css); orange is for focus on white. */
   .dock :focus-visible { outline-color: #fff; }
   .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
