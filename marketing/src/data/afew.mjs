@@ -12,8 +12,9 @@ export const AFEW = {
 const DAY = 864e5;
 const at = (i) => new Date(Date.parse(AFEW.start) + i * DAY);
 const gmt = (d) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-// The five sessions, in their order.
+// The five sessions, in their order, each with its own page on the week's programme.
 export const DAYS = [0, 1, 2, 3, 4].map((i) => ({
+  href: `https://africaevidenceweek.org/event/afew-2026-day-${i + 1}-openscholar-learning-lab-publish-your-research-with-a-doi`,
   at: at(i).toISOString(),
   day: at(i).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
   date: at(i).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }),

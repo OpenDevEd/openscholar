@@ -22,16 +22,17 @@ const DRIFT = [5, 6, 7.5, 10, 12];
       {DAYS.map((d, i) => <><i class="flare" aria-hidden="true" style={`--x:${PANES[i]}%;--t:${(i * .045).toFixed(3)}s;--c:${COLORS[i]}`}></i><span class="pane" style={`--x:${PANES[i]}%;--i:${i};--t:${(i * .045).toFixed(3)}s`}><b data-lt="dnum" data-at={d.at}>{d.date.split(" ")[0]}</b><span data-lt="day" data-at={d.at}>{d.day}</span></span></>)}
     </a>
     <div class="dk-copy">
-      <h2>Publish your research live at Africa Evidence Week</h2>
+      <p class="dk-h">Publish your research live at Africa Evidence Week</p>
       <p class="dk-what">At a publithon, researchers publish their own work together, <b>each piece with its own DOI</b>, and leave with it live under their name.</p>
       <p>Drop in <b>any day, <span data-lt="range">{RANGE}</span> <span data-lt="zone">GMT</span></b>, with <b>a finished report or paper</b> as a PDF. Our team is there to help, and <b>gives you a voucher code in the session that makes one report free</b>.</p>
       <div class="dk-act"><a class="btn brand" href={AFEW.signup} target="_blank" rel="noopener">Sign up on Zoom<Arrow /></a><span>Zoom emails you the link to join.</span></div>
-      <a class="dk-aen" href={AFEW.site} target="_blank" rel="noopener"><img src="/img/aen-on-dark.png" width="271" height="204" alt="" />Part of Africa Evidence Week 2026, run by the Africa Evidence Network</a>
+      <a class="dk-aen" href={AFEW.site} target="_blank" rel="noopener"><img src="/img/aen-on-dark.avif" width="136" height="102" alt="" />Part of Africa Evidence Week 2026, run by the Africa Evidence Network</a>
     </div>
   </div>
   <div class="dk-bar">
+    <i class="dk-ring" aria-hidden="true"><i></i></i>
     <button class="dk-open" type="button" aria-expanded="false" aria-controls="dock-sheet" data-dock-open>
-      <img class="dk-map" src="/img/aen-on-dark.png" width="271" height="204" alt="" />
+      <img class="dk-map" src="/img/aen-on-dark.avif" width="136" height="102" alt="" />
       <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, one hour a day</em></span>
       {/* The session to come, or the one on now, in the reader's own time: picked by the script just below, before the first frame. */}
       <span class="dk-next" data-next data-days={JSON.stringify(DAYS.map((d) => d.at))}><em data-next-label>Next session</em><b><span data-lt="wdate" data-at={DAYS[0].at}>{DAYS[0].day} {DAYS[0].date}</span>, <span data-lt="start" data-at={DAYS[0].at}>{START}</span></b></span>
@@ -44,7 +45,7 @@ const DRIFT = [5, 6, 7.5, 10, 12];
   // The glow keeps moving from page to page: each of its endless animations is set to where the clock says it is, here,
   // before the page is first drawn (asking for the animations makes the browser create them). Every period in it
   // divides 2 minutes. On closing the panel the script calls this again.
-  const NAMES = ["dk-drift", "dk-swell", "dk-wave", "orbit"];
+  const NAMES = ["dk-drift", "dk-swell", "dk-wave", "dk-spin"];
   window.afewClock = () => { const now = Date.now() % 120000; for (const el of document.querySelectorAll(".dk-aura, .dk-bar")) for (const a of el.getAnimations({ subtree: true })) if (NAMES.includes(a.animationName)) a.currentTime = now; };
   afewClock(); requestAnimationFrame(afewClock);
   // The first session that hasn't ended: "On now" during its hour. Once the last has ended, the dock and its glow go.
@@ -140,9 +141,12 @@ const DRIFT = [5, 6, 7.5, 10, 12];
   :global(body:has(.dock[data-open])) .dk-aura b { filter: opacity(0); transition: filter .3s var(--ease); }
   @media (max-width: 1139px) { :global(html.ask) .dk-aura { opacity: 0; } }
   @media (max-width: 700px) { .dk-aura { height: 230px; } .dk-fly { width: 240px; height: 160px; bottom: -70px; margin-left: -120px; left: calc(50% - 280px + var(--i) * 140px); } }
-  /* A light runs round the bar's edge in the same colours. */
-  .dk-bar::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; background: conic-gradient(from var(--a), transparent 0 58%, #3b9bff 66%, #2fd6e8 71%, #34d35f 76%, #f2c80f 81%, #ff8a1c 86%, transparent 93%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; animation: orbit 5s linear infinite; }
-  .dk-bar::before { transition: opacity .8s cubic-bezier(.4, 0, .2, 1) .3s; } .dock[data-open] .dk-bar::before { opacity: 0; transition: opacity .25s var(--ease); }
+  /* A light runs round the bar's edge in the same colours: a ring that shows only the edge, and inside it the light
+     painted once and turned, which the graphics card does without repainting anything. */
+  .dk-ring { position: absolute; inset: 0; z-index: 1; overflow: clip; border-radius: inherit; padding: 1.5px; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; transition: opacity .8s cubic-bezier(.4, 0, .2, 1) .3s; }
+  .dk-ring i { position: absolute; left: 50%; top: 50%; width: 800px; height: 800px; margin: -400px 0 0 -400px; background: conic-gradient(transparent 0 58%, #3b9bff 66%, #2fd6e8 71%, #34d35f 76%, #f2c80f 81%, #ff8a1c 86%, transparent 93%); animation: dk-spin 5s linear infinite; }
+  @keyframes dk-spin { to { transform: rotate(360deg); } }
+  .dock[data-open] .dk-ring { opacity: 0; transition: opacity .25s var(--ease); }
   /* The header's white ring, as on every dark control (global.css); orange is for focus on white. */
   .dock :focus-visible { outline-color: #fff; }
   .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
@@ -168,7 +172,7 @@ const DRIFT = [5, 6, 7.5, 10, 12];
   .dock[data-open] .dk-copy > :global(*) { animation: dk-rise .6s var(--sheet) calc(.2s + var(--k, 0) * .06s) both; } @keyframes dk-rise { from { opacity: 0; translate: 0 14px; } }
   .dk-copy > :global(:nth-child(2)) { --k: 1; } .dk-copy > :global(:nth-child(3)) { --k: 2; } .dk-copy > :global(:nth-child(4)) { --k: 3; } .dk-copy > :global(:nth-child(5)) { --k: 4; }
 
-  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.025em; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .62); } .dk-copy p b { font-weight: 500; color: #fff; } .dk-copy .dk-what { font-size: 17px; line-height: 1.45; color: rgb(255 255 255 / .78); margin-bottom: -6px; }
+  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy .dk-h { font-weight: 500; font-size: 26px; line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; color: #fff; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .62); } .dk-copy p b { font-weight: 500; color: #fff; } .dk-copy .dk-what { font-size: 17px; line-height: 1.45; color: rgb(255 255 255 / .78); margin-bottom: -6px; }
   .dk-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 2px; } .dk-act span { font-size: 14px; color: rgb(255 255 255 / .62); }
   .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
 
