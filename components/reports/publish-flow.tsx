@@ -580,6 +580,9 @@ export function PublishFlow() {
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{basics.open && intake.open && mocked?.meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
+          {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
+              closes with them. */}
+          <AutoHeight>{waiting?.first || (basics.open && (!intake.open || mocked?.meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
           <YourReports
             list={(list ?? lastList)!}
             humanReview={basics.humanReview}
