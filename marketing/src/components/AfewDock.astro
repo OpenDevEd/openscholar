@@ -53,6 +53,11 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
 <style>
   .dock { position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: 720px; max-width: calc(100vw - 2 * var(--gap)); color: #fff; animation: dk-in .8s var(--ease) .6s both; pointer-events: none; }
   @keyframes dk-in { from { opacity: 0; translate: -50% 24px; } }
+  /* While the cookie choice is asked (html.ask, Consent.astro: a 372 px panel at the foot's right), the dock makes room:
+     beside the panel where the screen fits both, otherwise below the screen's edge, rising once the choice is made. */
+  .dock { transition: left .45s var(--ease), opacity .3s var(--ease), translate .45s var(--ease), visibility 0s; }
+  @media (min-width: 1140px) { :global(html.ask) .dock { left: calc(50% - (372px + var(--gap)) / 2); } }
+  @media (max-width: 1139px) { :global(html.ask) .dock { opacity: 0; translate: -50% 24px; visibility: hidden; transition: opacity .3s var(--ease), translate .45s var(--ease), visibility 0s .45s; } }
   /* It stays where it is as pages change: the browser keeps it out of the cross-fade (global.css, afew-dock), and it
      comes in only on the first page of a visit. */
   .dock { view-transition-name: afew-dock; } :global(html.dock-seen) .dock { animation: none; } :global(html.dock-hidden) .dock { display: none; } .dock[data-open] { z-index: 52; }
@@ -94,7 +99,7 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
 
   @media (max-width: 700px) {
-    .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
+    .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } :global(html.ask) .dock { translate: 0 24px; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
     .dk-days, .dk-map { display: none; } .dk-t em { white-space: normal; }
     .dk-sheet { max-height: calc(100svh - 120px); overflow-y: auto; } .pane b { font-size: 24px; } .pane span { font-size: 12px; }
   }
