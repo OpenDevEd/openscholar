@@ -41,6 +41,10 @@ export const IntakeMeeting = createContext<Meeting | null>(null);
 /** The timezone the admin set new reports' dates and calendar periods in (Settings > Admin > Publications). */
 export const IntakeClock = createContext("UTC");
 
+// A zone named by its offset ("GMT", "GMT+1"): every reader knows it, where "WET" or "CAT" leaves most guessing.
+// next-intl types only the older names; Intl takes it as it is.
+const OFFSET = "shortOffset" as "short";
+
 // The reader's own timezone, from their browser. None on the server, where the admin's stands in until the page is here.
 const noSubscribe = () => () => {};
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -58,7 +62,7 @@ function useReaderZone(given?: string) {
 const useWhen = (given?: string) => {
   const format = useFormatter();
   const timeZone = useReaderZone(given);
-  return (at: number) => format.dateTime(at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: "short" });
+  return (at: number) => format.dateTime(at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: OFFSET });
 };
 
 /** Why a new report can't start or a draft go on now, in a few words for beside the button; null while they can. `given` and `timeZone` are for the page that provides them. */
@@ -83,7 +87,7 @@ function useIntakeWords(state: Closed) {
   const admin = useContext(IntakeClock);
   const timeZone = useReaderZone();
   if (state.why === "between") {
-    const time = (at: number, zone: boolean) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? "short" : undefined });
+    const time = (at: number, zone: boolean) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? OFFSET : undefined });
     const to = state.at + (state.hours.to - state.hours.from) * 60_000;
     // The days by name in the reader's time, Monday first, unless it is every day: hours near midnight on the admin's
     // clock can fall on the next or the day before on theirs.
@@ -156,7 +160,7 @@ export function MeetingBar({ className }: { className?: string }) {
   const timeZone = useReaderZone();
   if (!meeting || !state.open) return null;
   const service = serviceOf(meeting.url);
-  const until = state.until == null ? null : format.dateTime(state.until, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: "short" });
+  const until = state.until == null ? null : format.dateTime(state.until, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: OFFSET });
   return (
     <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-4 py-3", className)}>
       <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
