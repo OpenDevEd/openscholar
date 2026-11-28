@@ -464,7 +464,8 @@ function Days({ hours, start, end, now, timeZone }: { hours: Hours; start: numbe
   const time = (at: number, zone = false) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? "short" : undefined });
   return (
     <div className="space-y-2">
-      <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
+      {/* A week a row at most, and no day narrower than its words: two weeks take two rows, a phone four days a row. */}
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(max(4.25rem,calc((100%-2.25rem)/7)),1fr))] gap-1.5">
         {days.map((day) => {
           const live = day.open && now >= day.start && now < day.end;
           const done = day.open && now >= day.end;
