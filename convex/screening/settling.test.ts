@@ -542,7 +542,7 @@ describe("another screening's included papers as a source", () => {
     const { jobId, papers } = await started(made, ["ann"], 1);
     const file = await made.t.run(async (ctx) => {
       const stored = await ctx.storage.store(new Blob(["%PDF-1.4"]));
-      await ctx.db.patch("screeningResults", papers[0]!._id, { abstract: undefined, file: stored, pages: 3, outcome: "included" });
+      await ctx.db.patch("screeningResults", papers[0]!._id, { abstract: undefined, file: stored, pages: 3, result: "include" });
       return stored;
     });
     const read = await made.t.query(internal.paperSets.held.page, { userId: made.ids.ann!, workspaceId: made.workspaceId, set: { kind: "screening", jobId }, cursor: null, numItems: 10 });
