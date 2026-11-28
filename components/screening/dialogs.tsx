@@ -37,6 +37,7 @@ import { blindSays, Help, ReviewerMark, ReviewerName, ShutNote } from "./pieces"
 import { pdfsOf, perPaper, type Open } from "./store";
 import { AddModel } from "./team";
 import { useWords } from "./words";
+import { isEmail } from "@/lib/emails/address";
 
 /** What a screening exports, a tab each (./export-dialog.tsx). */
 export type ExportTab = "papers" | "votes" | "flow" | "methods" | "record";
@@ -164,7 +165,7 @@ export function PeopleDialog({ open, onClose, state, onAdd, onRemove, onDemote }
   const guests = usePaginatedQuery(api.sharing.guests.list, shared, { initialNumItems: PAGE });
   const invited = usePaginatedQuery(api.sharing.guests.invited, shared, { initialNumItems: PAGE });
   // An address typed is looked up among every member, the reviewers too, so one who has it already is never invited: as a viewer to add, the members are looked up for that alone.
-  const typedEmail = /^\S+@\S+\.\S+$/.test(text.trim());
+  const typedEmail = isEmail(text.trim());
   const membersRead = useProtectedQuery(api.screening.reviewers.candidates, inWorkspace(workspaceId, may && open && (addAs === "reviewer" || typedEmail) ? { text, ...(typedEmail ? {} : { exclude: peopleOf(screening).map((one) => one.id) }), paginationOpts: { cursor: null, numItems: SUGGESTED } } : "skip")).data;
   // While the next letter's members are read, the last ones found stay: the list never empties under the typing.
   const [lastMembers, setLastMembers] = useState(membersRead);

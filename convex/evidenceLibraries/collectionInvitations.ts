@@ -37,9 +37,9 @@ import { invitationTo } from "../sharing/access";
 import { guestRoleValidator, type GuestRole } from "../sharing/validators";
 import { findMatchingLibraryServiceCredential } from "./credentials";
 import { libraryEmailSender } from "./invitations";
+import { isEmail } from "../../lib/emails/address";
 
 const WEEK = 7 * 86_400_000;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const REFUSALS = ["invalid_email", "own_address", "rate_limited", "too_many_invitations", "not_found", "answered", "expired", "other_address"] as const;
 type Refusal = (typeof REFUSALS)[number];
@@ -116,7 +116,7 @@ export const prepare = internalMutation({
   handler: async (ctx, { collectionId, collectionName, role, ...args }) => {
     const { library, reader } = await callerOf(ctx, args);
     const email = args.email.trim().toLowerCase();
-    if (email.length > 254 || !EMAIL.test(email)) return refused("invalid_email");
+    if (email.length > 254 || !isEmail(email)) return refused("invalid_email");
     if (addressesOf(reader).includes(email)) return refused("own_address");
     if (!(await rateLimit(ctx, { name: "item-invitation", key: String(reader._id) })).ok) return refused("rate_limited");
     const item = itemOf(library._id, collectionId);

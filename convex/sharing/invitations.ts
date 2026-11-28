@@ -20,6 +20,7 @@ import { workspaceFrom, workspaceName } from "../workspaces/personal";
 import { holds, invitationTo, listedBy, noteShared, noteUnshared, requireRoom } from "./access";
 import { findShared, grantOf, kindWord, open, requireRole, sharedIn, shares } from "./items";
 import { guestRoleValidator, sharedFromValidator, sharedKindValidator, type SharedKind } from "./validators";
+import { isEmail } from "../../lib/emails/address";
 
 const WEEK = 7 * 86_400_000;
 const actingValidator = { userId: v.id("users"), workspaceId: v.id("workspaces"), author: v.union(v.literal("user"), v.literal("assistant")) };
@@ -43,7 +44,7 @@ export const prepare = internalMutation({
     }
     await rateLimit(ctx, { name: "item-invitation", key: String(userId), throws: true });
     const email = args.email.trim().toLowerCase();
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw createError("VALIDATION_ERROR", "Enter a valid email address");
+    if (email.length > 254 || !isEmail(email)) throw createError("VALIDATION_ERROR", "Enter a valid email address");
     // A deleted account keeps its address, so one address can name several accounts.
     const accounts = await ctx.db.query("users").withIndex("by_email", (q) => q.eq("email", email)).take(MAX_ACCOUNTS_PER_EMAIL + 1);
     if (accounts.length > MAX_ACCOUNTS_PER_EMAIL) throw createError("VALIDATION_ERROR", "Too many accounts have used this address to check which of them already has it. Invite a different address.");

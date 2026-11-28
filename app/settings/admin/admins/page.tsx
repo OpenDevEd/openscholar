@@ -22,6 +22,7 @@ import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { Enter, LIST, Paged, Segmented, Zone } from "@/components/settings/parts";
 import { Spinner } from "@/components/ui/spinner";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
+import { isEmail } from "@/lib/emails/address";
 
 const PER_PAGE = 8;
 /** Users the picker reads at a time, and how close to the bottom of its list, in pixels, the next page starts loading. */
@@ -161,7 +162,7 @@ function AddAdmin() {
   };
   const addUser = useMutation(api.admins.mutations.addUser);
   const invite = useAction(api.admins.invitations.invite);
-  const canSubmit = !pending && (mode === "user" ? picked !== null : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()));
+  const canSubmit = !pending && (mode === "user" ? picked !== null : isEmail(email.trim()));
 
   const submit = async () => {
     setPending(true);

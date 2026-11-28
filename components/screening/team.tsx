@@ -30,6 +30,7 @@ import { paperCredits, pdfsMissed } from "./store";
 import { useWords } from "./words";
 import type { Pdfs } from "@/lib/pricing/estimate";
 import { STALE_ROWS } from "@/components/evidence-libraries/list-controls";
+import { isEmail } from "@/lib/emails/address";
 
 /** Picks a person: a member of the workspace the page is in, found by name or email, or an email address to invite from outside it. */
 export function AddPerson({ exclude, screening, freeing = 0, onPick, children }: { exclude: string[]; /** A saved screening: whoever it is shared with from outside, or invited to, is on it already, and never invited again. */ screening?: string; /** Invitations this form takes back on Save: their places are free for the ones it adds. */ freeing?: number; onPick: (pick: { person: Person } | { email: string }) => void; children?: ReactNode }) {
@@ -42,7 +43,7 @@ export function AddPerson({ exclude, screening, freeing = 0, onPick, children }:
   const [near, setNear] = useState(false);
   const [text, setText] = useState("");
   const workspaceId = useWorkspace();
-  const email = /^\S+@\S+\.\S+$/.test(text.trim()) ? text.trim().toLowerCase() : null;
+  const email = isEmail(text.trim()) ? text.trim().toLowerCase() : null;
   // The workspace's members whose name or email holds what was typed. An address is looked up among everyone, those already on it too, so someone on it is never invited a second time.
   const read = useProtectedQuery(api.screening.reviewers.candidates, inWorkspace(workspaceId, open || near ? { text: text.trim(), ...(email ? {} : { exclude }), paginationOpts: { cursor: null, numItems: 20 } } : "skip")).data;
   // While the next letter's people are read, the last ones found stay, dimmed: the list never empties into placeholders under the typing.
