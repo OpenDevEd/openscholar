@@ -73,6 +73,8 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
   .dk-days i:global(.on) { background: var(--brand-bright); color: var(--brand-on); }
   .dk-go { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; } .dk-go svg { transition: rotate .35s var(--ease); } .dock[data-open] .dk-go svg { rotate: 180deg; }
   .dk-open:hover .roll > span, .dk-open:hover .roll::after { transform: translateY(-100%); }
+  /* The header's white ring, as on every dark control (global.css); orange is for focus on white. */
+  .dock :focus-visible { outline-color: #fff; }
   .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
 
   /* The panel: laid out at its full size all along and uncovered from the capsule up, so nothing in it moves. */
@@ -100,8 +102,11 @@ const COLORS = ["#3b9bff", "#2fd6e8", "#34d35f", "#f2c80f", "#ff8a1c"];
 
   @media (max-width: 700px) {
     .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } :global(html.ask) .dock { translate: 0 24px; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
-    .dk-days, .dk-map { display: none; } .dk-t em { white-space: normal; }
+    /* A phone keeps the mark and the name, the name on two lines where it needs them; the days and the dates wait in the panel. */
+    .dk-days, .dk-t em { display: none; } .dk-bar { gap: 4px; padding-inline: 8px 6px; } .dk-open { gap: 10px; }
+    .dk-map { width: 40px; height: 32px; } .dk-t b { font-size: 15px; line-height: 1.25; white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .dk-go { padding: 0 10px 0 14px; } .dk-x { width: 36px; }
     .dk-sheet { max-height: calc(100svh - 120px); overflow-y: auto; } .pane b { font-size: 24px; } .pane span { font-size: 12px; }
   }
-  @media (max-width: 420px) { .dk-go .roll { display: none; } .dk-go { padding: 0 12px; } }
+  @media (max-width: 360px) { .dk-map { display: none; } }
 </style>
