@@ -80,7 +80,8 @@ type Vote = Pick<Doc<"screeningVotes">, "_id" | "reviewerId" | "status" | "decis
 /** A vote's entries: how its reviewer stands on its paper with where the paper stands, and, cast, when it was. */
 export function voteEntries(vote: Vote | null, paper: Pick<Paper, "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason"> | null): Entry[] {
   if (!vote) return [];
-  const way = vote.status === "cast" ? (vote.decision ?? "cast") : vote.status;
+  // A place nobody will vote from (closed) or one that counts for nothing (discarded) is no way any count reads (`Way`).
+  const way = vote.status === "cast" ? (vote.decision ?? "cast") : vote.status === "closed" || vote.status === "discarded" ? null : vote.status;
   const on = way && counted(paper) ? `${way}|${resultOf(paper)}` : null;
   return [
     // How they stand on it, under each narrowing of the paper, and why it is excluded under each.
@@ -145,8 +146,13 @@ export const countEntries = (ctx: QueueingCtx, entries: Entry[]) => move(ctx, []
  * its paper stood then, whatever the vote has done since, waited again included.
  */
 export const staleWaiting = (vote: Vote, paper: Pick<Paper, "place" | "withdrawn" | "result" | "sourceId" | "checkId" | "reason"> | null): Entry[] => {
-  const kept = voteEntries(vote, paper).find((entry) => entry.namespace === reviewerOf(vote.reviewerId))?.key;
-  return RESULTS.map((result) => `waiting|${result}`).filter((key) => key !== kept).map((key) => ({ namespace: reviewerOf(vote.reviewerId), key, id: vote._id }));
+  const kept = new Set(voteEntries(vote, paper).map((entry) => `${entry.namespace}\n${entry.key}`));
+  // Under every narrowing of its paper, its reasons included: the reading counted it under all of them.
+  const spaces = counted(paper) ? narrowingsOf(paper as Paper).map((narrow) => under(reviewerOf(vote.reviewerId), narrow)) : [reviewerOf(vote.reviewerId)];
+  return spaces
+    .flatMap((namespace) => [...RESULTS.map((result) => ({ namespace, key: `waiting|${result}` })), { namespace: `${namespace}:reason`, key: `waiting|${paper?.reason ?? NO_REASON}` }])
+    .filter((entry) => !kept.has(`${entry.namespace}\n${entry.key}`))
+    .map((entry) => ({ ...entry, id: vote._id }));
 };
 
 /** Takes out a vote's stale waiting entries, and counts it as it stands. */

@@ -62,6 +62,7 @@ export { QuoteIcon, QuoteIcon as Quote } from "@solar-icons/react/bold-duotone/q
 export { Dialog2Icon as LanguagesIcon, Dialog2Icon as Languages } from "@solar-icons/react/bold-duotone/dialog-2";
 export { Chart2Icon as AnalyticsIcon, Chart2Icon as BarChart3 } from "@solar-icons/react/bold-duotone/chart-2";
 export { LinkIcon, LinkIcon as Link2 } from "@solar-icons/react/bold-duotone/link";
+export { VideocameraIcon as Video } from "@solar-icons/react/bold-duotone/videocamera";
 export { Plane2Icon as PublishIcon, Plane2Icon as Send } from "@solar-icons/react/bold-duotone/plane-2";
 export { TrashBinTrashIcon as TrashIcon, TrashBinTrashIcon as Trash2 } from "@solar-icons/react/bold-duotone/trash-bin-trash";
 export { Book2Icon as BookIcon, Book2Icon as BookOpen } from "@solar-icons/react/bold-duotone/book-2";

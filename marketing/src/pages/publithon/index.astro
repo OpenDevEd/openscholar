@@ -6,6 +6,7 @@ import Arrow from "../../components/Arrow.astro";
 import Faq from "../../components/Faq.astro";
 import Close from "../../components/Close.astro";
 import { APP } from "../../data/site.mjs";
+import { AFEW, DAYS } from "../../data/afew.mjs";
 // What a publithon is and how to take part, for anyone invited to one. No event of its own: dates, topic and sponsor
 // come later, when an event needs them. Sponsors write to us through the contact form's sponsor topic.
 // The steps are /publish's own (publishReports.flow.overview), in the order the app takes them. Each has a glass
@@ -28,6 +29,20 @@ const chores = [
   [["Register and maintain it", "Deposit the DOI, and send corrections when something changes"], ["Registered for you", "When it goes live, with corrections sent on"]],
   [["Host the file", "Keep the PDF online, so the DOI always leads somewhere"], ["Its own page", "With the PDF to read and cite"]],
 ];
+// The five sessions at Africa Evidence Week as events, so search can list them (schema.org Event, one per session).
+const EVENTS = DAYS.map((d, i) => ({
+  "@context": "https://schema.org", "@type": "Event",
+  name: `Publithon at Africa Evidence Week, day ${i + 1}`,
+  description: "Publish a finished report or paper with its own DOI, live with the Openscholar team. Drop in with a PDF of your own work.",
+  startDate: d.at, endDate: new Date(Date.parse(d.at) + AFEW.hours * 36e5).toISOString(),
+  eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+  location: { "@type": "VirtualLocation", url: AFEW.signup },
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", url: AFEW.signup, price: 0, priceCurrency: "USD", availability: "https://schema.org/InStock" },
+  image: "https://openscholar.ai/og-publithon.jpg", url: d.href,
+  organizer: { "@id": "https://openscholar.ai/#org" },
+  superEvent: { "@type": "Event", name: "Africa Evidence Week 2026", url: AFEW.site, startDate: DAYS[0].at, endDate: new Date(Date.parse(DAYS.at(-1).at) + AFEW.hours * 36e5).toISOString(), eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode" },
+}));
 const faq = [
   ["What can I publish?", "Your own finished work as a PDF: a report, a working paper, a policy brief or a study. You keep the copyright and choose its license: CC BY, CC BY-SA or another."],
   ["What if it's already published?", "Suggest it to a community instead. Every upload is checked against work that's already published."],
@@ -37,6 +52,7 @@ const faq = [
 ];
 ---
 <Base og="/og-publithon.jpg" top="#070b1a" title="Publish your research with a DOI at a publithon: Openscholar" description="Publish a finished report or paper at a publithon. It goes live under your name with its own DOI: a permanent link that can be cited, counted and found.">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(EVENTS)} />
   <PublithonHero />
 
   {/* The steps, right under the hero and on the same night sky, one full screen. The icons are the picture: six

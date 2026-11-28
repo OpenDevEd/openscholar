@@ -16,6 +16,7 @@ import { YouTag } from "@/components/ui/identity";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { showStyledToast } from "@/components/ui/sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -67,6 +68,9 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
   const { ago, firstName, t: shared } = useWords();
   const workspaceId = useWorkspace();
   const lines = usePaginatedQuery(api.screening.discussion.thread, inWorkspace(workspaceId, { jobId: screening.id, paperId: paper.id }), { initialNumItems: LINES });
+  const loading = lines.status === "LoadingFirstPage";
+  // Older lines than the latest page are there to read, a page at a time.
+  const older = lines.status === "CanLoadMore" || lines.status === "LoadingMore";
   const write = useWorkspaceMutation(api.screening.discussion.say);
   // Read the latest first, shown oldest first.
   const said = [...lines.results].reverse();
@@ -148,17 +152,14 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
       help={about(t, open)}
       aside={owed ? <StateChip tone="primary" icon={MessagesSquare}>{t("discussion.askedYou", { name: firstName(owed.name) })}</StateChip> : waitingFor ? <StateChip tone="info" icon={Hourglass}>{t("discussion.waitingFor", { name: firstName(waitingFor.name) })}</StateChip> : null}
     >
-      {/* While the first lines are read, the discussion is held as it will stand: its lines' room, and the box to write in, faint and not yet answering. What was read
-          fades in in one piece, so nothing under it moves whichever paper opens. */}
-      {lines.status === "LoadingFirstPage" ? (
-        <div className="space-y-3">
-          {paper.messages ? <ListRowsSkeleton rows={Math.min(paper.messages, 3)} height={44} icon={false} label={t("discussion.loading")} /> : null}
-          {box ? <div inert aria-busy className="opacity-50">{box}</div> : null}
-        </div>
+      {/* While the first lines are read, room for a few of them shows, and the box to write in stands faint and not yet answering. The lines' frame then
+          slides to what was read, however long it turns out (AutoHeight), with the box under it: nothing moves in one frame whichever paper opens. */}
+      <AutoHeight>
+      {loading ? (
+        paper.messages ? <div className={cn(box && "pb-3")}><ListRowsSkeleton rows={Math.min(paper.messages, 3)} height={44} icon={false} label={t("discussion.loading")} /></div> : null
       ) : (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }} className="space-y-3">
-        {/* Older lines than the latest page are there to read, a page at a time. */}
-        {lines.status === "CanLoadMore" || lines.status === "LoadingMore" ? <Button variant="ghost" size="sm" className="w-full" disabled={lines.status === "LoadingMore"} onClick={() => lines.loadMore(LINES)}>{lines.status === "LoadingMore" ? <Spinner className="size-4" /> : <ChevronUp />}{t("discussion.earlier")}</Button> : null}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }} className={cn("space-y-3", box && (older || said.length || !maySay) && "pb-3")}>
+        {older ? <Button variant="ghost" size="sm" className="w-full" disabled={lines.status === "LoadingMore"} onClick={() => lines.loadMore(LINES)}>{lines.status === "LoadingMore" ? <Spinner className="size-4" /> : <ChevronUp />}{t("discussion.earlier")}</Button> : null}
         {said.length ? (
           // Each line carries its own room over and under it, so one that arrives opens from nothing with no gap jumping in beside it. The list takes that room back at its two ends, inside a box of its own so the room between it and the field stays.
           <div>
@@ -198,9 +199,10 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
         ) : null}
         {/* Someone who only looks reads what was written, and is told who writes here. Nothing is left out for them without a word. */}
         {maySay ? null : <ShutNote by="reviewer">{t("discussion.readOnly", { empty: String(!said.length), join: String(open.canChange && !open.screening.finishedAt) })}</ShutNote>}
-        {box}
         </motion.div>
       )}
+      </AutoHeight>
+      {box ? <motion.div inert={loading} aria-busy={loading || undefined} initial={false} animate={{ opacity: loading ? 0.5 : 1 }} transition={{ duration: 0.2, ease: EASE }}>{box}</motion.div> : null}
     </Section>
   );
 }

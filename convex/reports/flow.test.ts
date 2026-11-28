@@ -35,6 +35,9 @@ describe("starting a report", () => {
   });
 
   it("is refused while new reports are closed, though publishing is on, and starts once they open", async () => {
+    // A Monday at noon, UTC, well inside the hours below whatever time the suite runs at.
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 30, 12) });
+    onTestFinished(() => void vi.useRealTimers());
     const world = await setup();
     const intake = (patch: Partial<Parameters<typeof world.reviewer.mutation<typeof api.reports.intake.save>>[1]>) => world.reviewer.mutation(api.reports.intake.save, { mode: "on", opensAt: null, closesAt: null, timezone: "UTC", limits: [], ...patch });
     const closed = { data: expect.objectContaining({ code: "FEATURE_DISABLED", reason: "intake" }) };
@@ -43,7 +46,12 @@ describe("starting a report", () => {
     await intake({ mode: "dates", opensAt: Date.now() + 3_600_000 });
     await expect(sign(world.author, world.own)).rejects.toMatchObject(closed);
     expect(await world.t.run((ctx) => ctx.db.query("reports").take(5))).toHaveLength(0);
-    await intake({ mode: "dates", opensAt: Date.now() - 1, closesAt: Date.now() + 3_600_000 });
+    // Between the dates, but not on a day its hours fall on.
+    const today = new Date().getUTCDay();
+    const allDay = { from: 0, to: 24 * 60 - 1 };
+    await intake({ mode: "dates", opensAt: Date.now() - 1, closesAt: Date.now() + 3_600_000, hours: { ...allDay, days: [0, 1, 2, 3, 4, 5, 6].filter((day) => day !== today) } });
+    await expect(sign(world.author, world.own)).rejects.toMatchObject(closed);
+    await intake({ mode: "dates", opensAt: Date.now() - 1, closesAt: Date.now() + 3_600_000, hours: { ...allDay, days: [today] } });
     expect(await sign(world.author, world.own)).toBe("R100001");
   });
 

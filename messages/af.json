@@ -6675,7 +6675,54 @@
           "opens": "Gaan oop {date}",
           "ended": "Geëindig {date}",
           "full": "Vol",
-          "fullUntil": "Vol tot {date}"
+          "fullUntil": "Vol tot {date}",
+          "between": "Gaan oop {date}"
+        },
+        "hours": {
+          "title": "Daaglikse ure",
+          "hintAll": "Heeldag oop, elke dag tussen die datums.",
+          "hintSet": "Net oop gedurende hierdie ure, op die gekose dae.",
+          "all": "Heeldag",
+          "set": "Stel ure",
+          "from": "Van",
+          "to": "Tot",
+          "days": "Dae",
+          "timeWrong": "Tik 'n tyd in, soos 12:00.",
+          "endBeforeStart": "Kies 'n eindtyd ná die begin.",
+          "noDays": "Kies ten minste een dag.",
+          "dayLive": "Nou oop",
+          "dayDone": "Klaar",
+          "dayClosed": "Gesluit",
+          "range": "{from} tot {to}",
+          "sessions": "{count, plural, one {# dag} other {# dae}}",
+          "sessionsLeft": "{left} van {count} dae oor"
+        },
+        "meeting": {
+          "title": "Regstreekse sessie",
+          "label": "Sessieskakel",
+          "hint": "Opsioneel. Outeurs sien dit op die Publiseer-bladsy.",
+          "url": "Skakel",
+          "urlHint": "'n Oproep, of sy inskrywingsbladsy, op Zoom, Google Meet, Teams of enigiets anders",
+          "urlWrong": "Tik 'n skakel in wat met https:// begin.",
+          "name": "Naam",
+          "namePlaceholder": "Inloophulp",
+          "nameHint": "Langs die knoppie gewys",
+          "service": {
+            "zoom": "Zoom-vergadering",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams-vergadering",
+            "other": "Video-oproep",
+            "zoomSignUp": "Zoom-inskrywingsbladsy"
+          },
+          "kindLabel": "Wat die skakel oopmaak",
+          "kind": {
+            "join": "Die oproep",
+            "register": "'n Inskrywingsbladsy"
+          },
+          "kindHint": {
+            "join": "Outeurs kan aansluit terwyl nuwe verslae oop is.",
+            "register": "Outeurs kan enige tyd inskryf, en die diens stuur vir hulle die skakel om aan te sluit."
+          }
         }
       }
     },
@@ -7168,7 +7215,8 @@
           "off": "Nuwe verslae is gesluit",
           "notYet": "Nuwe verslae gaan oop {date}",
           "next": "Die volgende tydperk begin {date}",
-          "over": "Hierdie tydperk is verby"
+          "over": "Hierdie tydperk is verby",
+          "between": "Nuwe verslae gaan oop {date}"
         },
         "off": {
           "title": "Nuwe verslae is gesluit",
@@ -7190,7 +7238,28 @@
         },
         "opens": "Gaan oop {date}",
         "closed": "Gesluit {date}",
-        "next": "Volgende tydperk {date}"
+        "next": "Volgende tydperk {date}",
+        "between": {
+          "title": "Nuwe verslae gaan op vaste ure oop",
+          "everyDay": "Hulle gaan elke dag van {from} tot {to} oop. Verslae wat jy begin het, wag tot dan hier.",
+          "someDays": "Hulle gaan van {from} tot {to} op {days} oop. Verslae wat jy begin het, wag tot dan hier."
+        },
+        "meeting": {
+          "join": "Sluit by vergadering aan",
+          "opensAt": "Die vergadering gaan oop {date}",
+          "on": "Nou oop",
+          "onUntil": "Nou oop tot {time}",
+          "service": {
+            "zoom": "Zoom-vergadering",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams-vergadering",
+            "other": "Video-oproep"
+          },
+          "signUp": "Skryf in",
+          "signUpOn": "Skryf in op {service}",
+          "emailed": "{service} e-pos vir jou die skakel om aan te sluit.",
+          "emailedAny": "Sodra jy inskryf, kry jy die skakel om aan te sluit."
+        }
       }
     },
     "meta": {
@@ -8324,7 +8393,8 @@
           "gone": "Wat hierdie bron lees, is nie meer daar nie.",
           "noAccess": "Wie hierdie bron bygevoeg het, kan dit nie meer lees nie. Voeg dit self weer by.",
           "stopped": "Die lees van hierdie bron het halfpad gestop. Lees dit weer om voort te gaan waar dit gestop het.",
-          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer."
+          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer.",
+          "zoteroTheirs": "Die Zotero-rekening van wie hierdie bron bygevoeg het, is nie meer gekoppel nie. Sodra hulle dit weer koppel, lees die bron weer."
         }
       },
       "living": {

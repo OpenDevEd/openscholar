@@ -6675,7 +6675,54 @@
           "opens": "Abre {date}",
           "ended": "Encerrado em {date}",
           "full": "Cheio",
-          "fullUntil": "Cheio até {date}"
+          "fullUntil": "Cheio até {date}",
+          "between": "Abre {date}"
+        },
+        "hours": {
+          "title": "Horário diário",
+          "hintAll": "Aberto o dia todo, todos os dias entre as datas.",
+          "hintSet": "Aberto só neste horário, nos dias escolhidos.",
+          "all": "Dia todo",
+          "set": "Definir horário",
+          "from": "Das",
+          "to": "Até",
+          "days": "Dias",
+          "timeWrong": "Digite um horário, como 12:00.",
+          "endBeforeStart": "Escolha um fim depois do início.",
+          "noDays": "Escolha pelo menos um dia.",
+          "dayLive": "Aberto agora",
+          "dayDone": "Concluído",
+          "dayClosed": "Fechado",
+          "range": "{from} às {to}",
+          "sessions": "{count, plural, one {# dia} other {# dias}}",
+          "sessionsLeft": "Faltam {left} de {count} dias"
+        },
+        "meeting": {
+          "title": "Sessão ao vivo",
+          "label": "Link da sessão",
+          "hint": "Opcional. Os autores o veem na página Publicar.",
+          "url": "Link",
+          "urlHint": "Uma chamada, ou a página de inscrição dela, no Zoom, Google Meet, Teams ou outro serviço",
+          "urlWrong": "Digite um link que comece com https://.",
+          "name": "Nome",
+          "namePlaceholder": "Plantão de ajuda",
+          "nameHint": "Aparece ao lado do botão",
+          "service": {
+            "zoom": "Reunião do Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunião do Microsoft Teams",
+            "other": "Videochamada",
+            "zoomSignUp": "Página de inscrição do Zoom"
+          },
+          "kindLabel": "O que o link abre",
+          "kind": {
+            "join": "A chamada",
+            "register": "Uma página de inscrição"
+          },
+          "kindHint": {
+            "join": "Os autores podem entrar enquanto novos relatórios estiverem abertos.",
+            "register": "Os autores podem se inscrever a qualquer momento, e o serviço envia o link para entrar."
+          }
         }
       }
     },
@@ -7168,7 +7215,8 @@
           "off": "Novos relatórios estão fechados",
           "notYet": "Novos relatórios abrem {date}",
           "next": "O próximo período começa {date}",
-          "over": "Este período terminou"
+          "over": "Este período terminou",
+          "between": "Novos relatórios abrem {date}"
         },
         "off": {
           "title": "Novos relatórios estão fechados",
@@ -7190,7 +7238,28 @@
         },
         "opens": "Abre {date}",
         "closed": "Fechou {date}",
-        "next": "Próximo período {date}"
+        "next": "Próximo período {date}",
+        "between": {
+          "title": "Novos relatórios abrem em horário definido",
+          "everyDay": "Eles abrem todos os dias das {from} às {to}. Os relatórios que você começou esperam aqui até lá.",
+          "someDays": "Eles abrem das {from} às {to} em {days}. Os relatórios que você começou esperam aqui até lá."
+        },
+        "meeting": {
+          "join": "Entrar na reunião",
+          "opensAt": "A reunião abre {date}",
+          "on": "Aberto agora",
+          "onUntil": "Aberto até {time}",
+          "service": {
+            "zoom": "Reunião do Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunião do Microsoft Teams",
+            "other": "Videochamada"
+          },
+          "signUp": "Inscrever-se",
+          "signUpOn": "Inscrever-se no {service}",
+          "emailed": "O {service} envia por e-mail o link para entrar.",
+          "emailedAny": "Depois da inscrição, você recebe o link para entrar."
+        }
       }
     },
     "meta": {
@@ -8324,7 +8393,8 @@
           "gone": "O que esta fonte lê não existe mais.",
           "noAccess": "Quem adicionou esta fonte não pode mais lê-la. Adicione-a você mesmo.",
           "stopped": "A leitura desta fonte parou no meio. Leia-a de novo para continuar de onde parou.",
-          "unread": "Não foi possível ler esta fonte. Leia-a de novo."
+          "unread": "Não foi possível ler esta fonte. Leia-a de novo.",
+          "zoteroTheirs": "A conta do Zotero de quem adicionou esta fonte não está mais conectada. Quando a pessoa conectá-la de novo, leia a fonte outra vez."
         }
       },
       "living": {

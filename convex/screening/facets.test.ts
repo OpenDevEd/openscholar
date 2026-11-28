@@ -89,6 +89,10 @@ it("takes out the waiting count a reading left when it came back without the tri
   await t.run(async (ctx) => recountVote(ctx, (await ctx.db.get("screeningVotes", vote.id))!, await ctx.db.get("screeningResults", papers[0]!._id)));
   await agree(t, [vote.reviewerId]);
   expect((await wrong()).missing).toBe(0);
+  // Not voted, narrowed to its paper's source or the check that brought it: none waits there either.
+  const waiting = (narrow: { source?: Id<"screeningSources">; check?: Id<"screeningChecks"> }) => t.run((ctx) => tallyOfReviewer(ctx, vote.reviewerId, ["waiting"], narrow));
+  expect(await waiting({ source: papers[0]!.sourceId! })).toEqual({ include: 0, maybe: 0, exclude: 0, conflict: 0, waiting: 0 });
+  expect(await waiting({ check: papers[0]!.checkId! })).toEqual({ include: 0, maybe: 0, exclude: 0, conflict: 0, waiting: 0 });
 });
 
 it("takes out the waiting count a reading left on a vote that has waited again since, under where its paper stands now", async () => {

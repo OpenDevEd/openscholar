@@ -6674,7 +6674,54 @@
           "opens": "Opens {date}",
           "ended": "Ended {date}",
           "full": "Full",
-          "fullUntil": "Full until {date}"
+          "fullUntil": "Full until {date}",
+          "between": "Opens {date}"
+        },
+        "hours": {
+          "title": "Daily hours",
+          "hintAll": "Open all day, every day between the dates.",
+          "hintSet": "Open only during these hours, on the days picked.",
+          "all": "All day",
+          "set": "Set hours",
+          "from": "From",
+          "to": "To",
+          "days": "Days",
+          "timeWrong": "Enter a time, such as 12:00.",
+          "endBeforeStart": "Pick an end time after the start.",
+          "noDays": "Pick at least one day.",
+          "dayLive": "Open now",
+          "dayDone": "Done",
+          "dayClosed": "Closed",
+          "range": "{from} to {to}",
+          "sessions": "{count, plural, one {# day} other {# days}}",
+          "sessionsLeft": "{left} of {count} days left"
+        },
+        "meeting": {
+          "title": "Live session",
+          "label": "Session link",
+          "hint": "Optional. Authors see it on the Publish page.",
+          "url": "Link",
+          "urlHint": "A call, or its sign-up page, on Zoom, Google Meet, Teams or anything else",
+          "urlWrong": "Enter a link that starts with https://.",
+          "name": "Name",
+          "namePlaceholder": "Drop-in help",
+          "nameHint": "Shown beside the button",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call",
+            "zoomSignUp": "Zoom sign-up page"
+          },
+          "kindLabel": "What the link opens",
+          "kind": {
+            "join": "The call",
+            "register": "A sign-up page"
+          },
+          "kindHint": {
+            "join": "Authors can join while new reports are open.",
+            "register": "Authors can sign up at any time, and the service sends them the link to join."
+          }
         }
       }
     },
@@ -7167,7 +7214,8 @@
           "off": "New reports are closed",
           "notYet": "New reports open {date}",
           "next": "The next period starts {date}",
-          "over": "This period is over"
+          "over": "This period is over",
+          "between": "New reports open {date}"
         },
         "off": {
           "title": "New reports are closed",
@@ -7189,7 +7237,28 @@
         },
         "opens": "Opens {date}",
         "closed": "Closed {date}",
-        "next": "Next period {date}"
+        "next": "Next period {date}",
+        "between": {
+          "title": "New reports open at set hours",
+          "everyDay": "They open every day from {from} to {to}. Reports you've started wait here until then.",
+          "someDays": "They open from {from} to {to} on {days}. Reports you've started wait here until then."
+        },
+        "meeting": {
+          "join": "Join meeting",
+          "opensAt": "The meeting opens {date}",
+          "on": "Open now",
+          "onUntil": "Open now until {time}",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call"
+          },
+          "signUp": "Sign up",
+          "signUpOn": "Sign up on {service}",
+          "emailed": "{service} emails you the link to join.",
+          "emailedAny": "Once you sign up, you get the link to join."
+        }
       }
     },
     "meta": {
@@ -8323,7 +8392,8 @@
           "gone": "What this source reads is no longer there.",
           "noAccess": "Whoever added this source can no longer read it. Add it again yourself.",
           "stopped": "Reading this source stopped part way. Read it again to go on from where it stopped.",
-          "unread": "This source couldn't be read. Read it again."
+          "unread": "This source couldn't be read. Read it again.",
+          "zoteroTheirs": "The Zotero account of whoever added this source is no longer connected. Once they connect it again, read the source again."
         }
       },
       "living": {
