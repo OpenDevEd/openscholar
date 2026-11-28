@@ -8,7 +8,7 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "../lib/functions";
 import { createError, readConvexErrorData } from "../lib/errors";
 import { identityOf } from "../lib/paperRef";
