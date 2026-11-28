@@ -37,7 +37,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     ({ jobId } = await started(made, PEOPLE, 0, { rule: { each: "all", settle: "all", blind: "after" } }));
     await runAll(made.t, tick);
     // Fifty thousand places, each counted three ways (../screening/facets.ts): convex-test keeps the counts slower than a backend does.
-  }, 3_600_000);
+  }, 7_200_000);
   afterAll(() => {
     vi.clearAllTimers();
     vi.useRealTimers();
