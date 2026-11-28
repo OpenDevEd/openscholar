@@ -4,6 +4,7 @@
 // daily hours and a meeting link never changes shared dev. Settings and the Publish page both read them from here.
 
 import { useSyncExternalStore } from "react";
+import { isSignUp } from "@/components/icons/meeting-icons";
 import type { Intake } from "@/lib/reports/intake";
 
 const KEY = "mock.reports.intake";
@@ -16,7 +17,8 @@ const read = () => {
   }
 };
 const HOUR = 3_600_000;
-const MEETING = { url: "https://us02web.zoom.us/j/81234567890", name: "Publithon drop-in" };
+// The Publithon's Zoom registration, from the Africa Evidence Week post.
+const MEETING = { url: "https://us06web.zoom.us/meeting/register/vq6_b8mVTXuKLRbABIF2vA", name: "Openscholar Learning and Publishing Lab", kind: "register" as const };
 /**
  * Ready-made settings to look at, by `?mockIntake=` in the address: the Publithon as planned, open right now, or
  * waiting for today's hours. The Publithon is also where a browser with nothing kept starts.
@@ -58,6 +60,8 @@ export type IntakePatch = Partial<Omit<Intake, "openedAt">>;
 export function useMockIntake<T extends Intake | undefined>(saved: T): [T, (patch: IntakePatch) => void] {
   const raw = useSyncExternalStore(subscribe, read, () => "{}");
   const local = JSON.parse(raw) as IntakePatch;
+  // A link kept before sign-up pages were told apart: taken from its address.
+  if (local.meeting && !local.meeting.kind) local.meeting = { ...local.meeting, kind: isSignUp(local.meeting.url) ? "register" : "join" };
   const set = (patch: IntakePatch) => {
     try {
       localStorage.setItem(KEY, JSON.stringify({ ...local, ...patch }));

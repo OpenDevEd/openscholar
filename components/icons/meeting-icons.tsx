@@ -18,6 +18,9 @@ export function serviceOf(url: string): MeetingService {
   return "other";
 }
 
+/** Whether a link is a sign-up page rather than the call: Zoom's registration for a meeting or a webinar. */
+export const isSignUp = (url: string) => serviceOf(url) === "zoom" && /\/(meeting|webinar)\/register\//.test(url);
+
 /** Zoom's app mark: its camera, white on its blue. */
 function ZoomMark({ className }: { className?: string }) {
   return (

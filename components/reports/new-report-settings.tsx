@@ -8,8 +8,8 @@ import { useId, useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
-import { Ban, CalendarClock, CircleCheck, Clock3, Gauge, Globe2, Hourglass, Plus, Sun, TimerReset, Trash2 } from "@/components/icons";
-import { MeetingMark, serviceOf } from "@/components/icons/meeting-icons";
+import { Ban, CalendarClock, CircleCheck, Clock3, Gauge, Globe2, Hourglass, Plus, Sun, TimerReset, Trash2, UserPlus, Video } from "@/components/icons";
+import { MeetingMark, isSignUp, serviceOf } from "@/components/icons/meeting-icons";
 import { useMockIntake } from "@/components/reports/intake-mock";
 import { LIST, Segmented, Zone } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
@@ -501,15 +501,25 @@ function MeetingRow({ meeting, onChange }: { meeting: Meeting | null; onChange: 
   const id = useId();
   const [url, setUrl] = useState(meeting?.url ?? "");
   const [name, setName] = useState(meeting?.name ?? "");
+  // A link or name saved from elsewhere goes into its box, without a remount that would take the focus.
+  const [was, setWas] = useState({ url: meeting?.url ?? "", name: meeting?.name ?? "" });
+  if (was.url !== (meeting?.url ?? "") || was.name !== (meeting?.name ?? "")) {
+    setWas({ url: meeting?.url ?? "", name: meeting?.name ?? "" });
+    if (was.url !== (meeting?.url ?? "")) setUrl(meeting?.url ?? "");
+    if (was.name !== (meeting?.name ?? "")) setName(meeting?.name ?? "");
+  }
   const typed = url.trim();
   const wrong = typed && !/^https:\/\/\S+$/.test(typed) ? t("urlWrong") : null;
   const commit = () => {
     if (wrong) return;
-    const next = typed ? { url: typed, name: name.trim() } : null;
-    if (next?.url !== meeting?.url || next?.name !== meeting?.name) onChange(next);
+    // A new link that is plainly a sign-up page says so by itself; otherwise it keeps the kind it had, or is the call.
+    const kind = typed !== meeting?.url && isSignUp(typed) ? "register" : (meeting?.kind ?? "join");
+    const next = typed ? { url: typed, name: name.trim(), kind } : null;
+    if (next?.url !== meeting?.url || next?.name !== meeting?.name || next?.kind !== meeting?.kind) onChange(next);
   };
   const service = typed && !wrong ? serviceOf(typed) : null;
   return (
+    <>
     <li className="space-y-3 px-4 py-3.5">
       <span className="block min-w-0">
         <span className="block text-sm font-medium">{t("label")}</span>
@@ -539,7 +549,7 @@ function MeetingRow({ meeting, onChange }: { meeting: Meeting | null; onChange: 
             <FieldMessage id={`${id}-url-error`}>{wrong}</FieldMessage>
           ) : (
             <span id={`${id}-url-hint`} className="block ps-1 text-xs text-muted-foreground">
-              {service ? t(`service.${service}`) : t("urlHint")}
+              {service ? t(isSignUp(typed) ? "service.zoomSignUp" : `service.${service}`) : t("urlHint")}
             </span>
           )}
         </div>
@@ -552,5 +562,24 @@ function MeetingRow({ meeting, onChange }: { meeting: Meeting | null; onChange: 
         </div>
       </div>
     </li>
+      {meeting ? (
+        <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5">
+          <span className="min-w-0 flex-1 basis-64">
+            <span className="block text-sm font-medium">{t("kindLabel")}</span>
+            <span className="block text-xs text-muted-foreground">{t(`kindHint.${meeting.kind}`)}</span>
+          </span>
+          <Segmented
+            wraps
+            label={t("kindLabel")}
+            value={meeting.kind}
+            onChange={(kind) => onChange({ ...meeting, kind })}
+            options={[
+              { id: "join", label: t("kind.join"), icon: Video },
+              { id: "register", label: t("kind.register"), icon: UserPlus },
+            ]}
+          />
+        </li>
+      ) : null}
+    </>
   );
 }

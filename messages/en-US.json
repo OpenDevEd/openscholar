@@ -6698,20 +6698,30 @@
           "sessionsLeft": "{left} of {count} days left"
         },
         "meeting": {
-          "title": "Meeting",
-          "label": "Meeting link",
-          "hint": "Optional. Authors get a Join button on the Publish page while new reports are open.",
+          "title": "Live session",
+          "label": "Session link",
+          "hint": "Optional. Authors see it on the Publish page.",
           "url": "Link",
-          "urlHint": "Zoom, Google Meet, Teams or any other call",
+          "urlHint": "A call, or its sign-up page, on Zoom, Google Meet, Teams or anything else",
           "urlWrong": "Enter a link that starts with https://.",
           "name": "Name",
           "namePlaceholder": "Drop-in help",
-          "nameHint": "Shown above the Join button",
+          "nameHint": "Shown beside the button",
           "service": {
             "zoom": "Zoom meeting",
             "meet": "Google Meet",
             "teams": "Microsoft Teams meeting",
-            "other": "Video call"
+            "other": "Video call",
+            "zoomSignUp": "Zoom sign-up page"
+          },
+          "kindLabel": "What the link opens",
+          "kind": {
+            "join": "The call",
+            "register": "A sign-up page"
+          },
+          "kindHint": {
+            "join": "Authors can join while new reports are open.",
+            "register": "Authors can sign up at any time, and the service sends them the link to join."
           }
         }
       }
@@ -7244,7 +7254,11 @@
             "meet": "Google Meet",
             "teams": "Microsoft Teams meeting",
             "other": "Video call"
-          }
+          },
+          "signUp": "Sign up",
+          "signUpOn": "Sign up on {service}",
+          "emailed": "{service} emails you the link to join.",
+          "emailedAny": "Once you sign up, you get the link to join."
         }
       }
     },

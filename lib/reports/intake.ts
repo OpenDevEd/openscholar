@@ -18,8 +18,11 @@ export const LIMIT_COUNT_MAX = 5000;
 export type Limit = { id: string; count: number; period: Period; reset: Reset };
 /** With `dates`: open only from `from` to `to` (minutes after midnight) on the weekdays in `days` (0 is Sunday). */
 export type Hours = { from: number; to: number; days: number[] };
-/** A call authors can join while new reports are open, shown on the Publish page. */
-export type Meeting = { url: string; name: string };
+/**
+ * A live session for authors, shown on the Publish page: the call itself, joined while new reports are open, or a
+ * sign-up page (Zoom's registration, say), open at any time, after which the service sends each person their link.
+ */
+export type Meeting = { url: string; name: string; kind: "join" | "register" };
 /** Weekdays as a week reads, Monday first. */
 export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
 export type Intake = {

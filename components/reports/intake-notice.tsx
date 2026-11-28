@@ -6,7 +6,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ArrowUpRight, Ban, CalendarClock, Clock3, FileText, Hourglass } from "@/components/icons";
-import { MeetingMark, serviceOf } from "@/components/icons/meeting-icons";
+import { MeetingMark, serviceOf, type MeetingService } from "@/components/icons/meeting-icons";
 import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Button } from "@/components/ui/button";
@@ -140,6 +140,8 @@ function WaitingJoin({ state }: { state: Closed }) {
   const meeting = useContext(IntakeMeeting);
   const when = useWhen();
   if (!meeting || (state.why !== "between" && state.why !== "notYet")) return null;
+  // A sign-up page is open at any time: signing up before the hours is the point.
+  if (meeting.kind === "register") return <SignUp meeting={meeting} variant="outline" />;
   return (
     <TooltipHint label={t("opensAt", { date: when(state.at) })}>
       <span tabIndex={0}>
@@ -151,7 +153,24 @@ function WaitingJoin({ state }: { state: Closed }) {
   );
 }
 
-/** While new reports are open, the call the admin gave: what it is, until when, and the way in. */
+/** A service's name for a button, where it has one: people know where the button takes them. */
+const SERVICE_NAME: Partial<Record<MeetingService, string>> = { zoom: "Zoom", meet: "Google Meet", teams: "Teams" };
+
+/** The way to a sign-up page, named for its service. */
+function SignUp({ meeting, variant }: { meeting: Meeting; variant?: "outline" }) {
+  const t = useTranslations("publishReports.flow.intake.meeting");
+  const name = SERVICE_NAME[serviceOf(meeting.url)];
+  return (
+    <Button size="sm" variant={variant} asChild>
+      <a href={meeting.url} target="_blank" rel="noreferrer">
+        {variant ? <MeetingMark url={meeting.url} className="size-4" /> : null}
+        {name ? t("signUpOn", { service: name }) : t("signUp")} <ArrowUpRight />
+      </a>
+    </Button>
+  );
+}
+
+/** While new reports are open, the session the admin gave: what it is, until when or how to get in, and the way there. */
 export function MeetingBar({ className }: { className?: string }) {
   const t = useTranslations("publishReports.flow.intake.meeting");
   const state = useContext(IntakeOpen);
@@ -169,14 +188,20 @@ export function MeetingBar({ className }: { className?: string }) {
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{meeting.name || t(`service.${service}`)}</span>
-          <span className="block text-sm text-muted-foreground">{until ? t("onUntil", { time: until }) : t("on")}</span>
+          <span className="block text-sm text-muted-foreground">
+            {meeting.kind === "register" ? (SERVICE_NAME[service] ? t("emailed", { service: SERVICE_NAME[service] }) : t("emailedAny")) : until ? t("onUntil", { time: until }) : t("on")}
+          </span>
         </span>
       </span>
-      <Button size="sm" asChild>
-        <a href={meeting.url} target="_blank" rel="noreferrer">
-          {t("join")} <ArrowUpRight />
-        </a>
-      </Button>
+      {meeting.kind === "register" ? (
+        <SignUp meeting={meeting} />
+      ) : (
+        <Button size="sm" asChild>
+          <a href={meeting.url} target="_blank" rel="noreferrer">
+            {t("join")} <ArrowUpRight />
+          </a>
+        </Button>
+      )}
     </div>
   );
 }
