@@ -24,9 +24,8 @@ import { readConvexErrorData } from "../lib/errors";
 
 import { addCollectionMembership, removeCollectionMembership } from "../library/collectionMembership";
 import { reviewersOf, VOTE_WRITES, votesOf } from "./dealing";
-import { moveResultAnswers } from "./drain";
-import { account, FAILED, standing, withDeltas, type Delta, type Move } from "./accounting";
-import { readStartFacts, startWaitingPapers, startWaitingVotes } from "./slots";
+import { type Move } from "./accounting";
+import { readStartFacts, startWaitingVotes } from "./slots";
 import { settlePapers } from "./settling";
 import { startFactsValidator } from "./validators";
 import { captureLater } from "../lib/analyticsEvents";
@@ -80,18 +79,6 @@ export const nextFinished = internalQuery({
   },
 });
 
-type Counts = Pick<Doc<"screeningJobProgress">, "completed" | "skipped" | "failed" | "qualified">;
-const ZERO: Counts = { completed: 0, skipped: 0, failed: 0, qualified: 0 };
-
-function tally(results: Doc<"screeningResults">[]): Counts {
-  const counts = { ...ZERO };
-  for (const result of results) {
-    if (result.status === "completed" || result.status === "skipped" || result.status === "failed") counts[result.status]++;
-    if (result.status === "completed" && result.qualified === true) counts.qualified++;
-  }
-  return counts;
-}
-
 export async function progressRow(ctx: Pick<QueryCtx, "db">, jobId: Id<"screeningJobs">) {
   return await ctx.db
     .query("screeningJobProgress")
@@ -104,27 +91,6 @@ export async function progressOf(ctx: QueryCtx | MutationCtx, jobId: Id<"screeni
   const row = await progressRow(ctx, jobId);
   if (!row) throw new Error(`Screening job ${jobId} has no progress row`);
   return row;
-}
-
-/**
- * Adds a batch's papers to their job's progress: how many finished and how. What each adds
- * to the qualified and unclear counts and the questions' tallies is `deltas`
- * (./accounting.ts).
- */
-async function countFinished(ctx: MutationCtx, job: Doc<"screeningJobs">, results: Doc<"screeningResults">[], deltas: Delta[], moved: { saved: number; removed: number }) {
-  const row = await progressOf(ctx, job._id);
-  const add = tally(results);
-  const credits = results.reduce((sum, result) => sum + (result.creditsUsed ?? 0), 0);
-  await ctx.db.patch("screeningJobProgress", row._id, {
-    // Papers that held a slot leave it as they're counted (./slots.ts): a spending limit stops holding them at the estimate, and the job's page stops showing them as being read.
-    ...(row.running ? { running: Math.max(0, row.running - results.filter((result) => result.workId !== undefined).length) } : {}),
-    completed: row.completed + add.completed,
-    skipped: row.skipped + add.skipped,
-    failed: row.failed + add.failed,
-    ...(credits ? { credits: (row.credits ?? 0) + credits } : {}),
-    ...withMoved(row, moved),
-    ...withDeltas(row, job, deltas),
-  });
 }
 
 /** Saves a qualified paper to the person's library and the job's collection; saving one already there changes nothing. */
@@ -276,77 +242,21 @@ export async function noteEnded(ctx: MutationCtx, job: Doc<"screeningJobs">, pro
   ]);
 }
 
-/** Finishes a processing job once it has read its papers and its progress counts every one. */
-export async function finishIfDone(ctx: MutationCtx, jobId: Id<"screeningJobs">) {
-  const job = await ctx.db.get("screeningJobs", jobId);
-  const progress = await progressRow(ctx, jobId);
-  if (!job || job.status !== "processing" || job.reading || !progress) return;
-  if (progress.completed + progress.skipped + progress.failed < job.totalPapers) return;
-  const now = Date.now();
-  // One that stopped at the most it may spend, or when the person's credits ran out, has papers it never read: it ends as stopped, not as done.
-  await ctx.db.patch("screeningJobs", jobId, { status: job.capped || job.outOfCredits ? "creditsExhausted" : "completed", completedAt: now, updatedAt: now });
-  await noteEnded(ctx, job, progress);
-  const user = await ctx.db.get("users", job.createdBy);
-  if (user?.clerkId) {
-    await captureLater(ctx, [{
-      distinctId: user.clerkId,
-      event: "screening_job_completed",
-      properties: {
-        total_papers: job.totalPapers,
-        processed_papers: progress.completed + progress.skipped,
-        failed_papers: progress.failed,
-        qualified_papers: progress.qualified,
-        question_count: job.questions.length,
-        duration_ms: job.createdAt ? now - job.createdAt : 0,
-      },
-      timestamp: now,
-    }]);
-  }
-}
-
 /**
  * One screening's share of a batch, in a transaction of its own inside the batch's: where it throws, nothing it wrote
  * stays, and the batch goes on with the other screenings' papers (`bookkeep`).
  */
 export const bookkeepJob = internalMutation({
   args: { jobId: v.id("screeningJobs"), results: v.array(v.id("screeningResults")) },
-  returns: v.object({ papers: v.optional(v.number()), votes: v.optional(v.number()) }),
+  returns: v.object({ votes: v.optional(v.number()) }),
   handler: async (ctx, { jobId, results: ids }) => {
     const jobResults = (await Promise.all(ids.map((id) => ctx.db.get("screeningResults", id)))).filter((result): result is Doc<"screeningResults"> => result !== null && result.doneAt !== undefined);
     const job = await ctx.db.get("screeningJobs", jobId);
-    let freed: { papers?: number; votes?: number } = {};
+    let freed: { votes?: number } = {};
     if (job?.shape === 2) {
       // A screening with reviewers: its papers are settled on their votes (./settling.ts).
       const { freed: slots, queued } = await settlePapers(ctx, job, jobResults);
       if (slots || queued) freed = { votes: slots };
-    } else if (job) {
-      // Answers move to the job's screening first: a paper is scored on its answers as they
-      // stand there, where a person's or the assistant's answer outranks the model's.
-      for (const result of jobResults) if (result.pendingAnswers) await moveResultAnswers(ctx, result);
-      const current = (await ctx.db.get("screeningJobs", jobId))!;
-      const deltas: Delta[] = [];
-      const moved = { saved: 0, removed: 0 };
-      const shelved = (to: { saved: number; removed: number }) => {
-        moved.saved += to.saved;
-        moved.removed += to.removed;
-      };
-      for (const result of jobResults) {
-        if (result.status === "failed") {
-          await ctx.db.patch("screeningResults", result._id, FAILED);
-          // A paper that failed because its job had ended, as the one that finds the credits
-          // spent does, was never screened: it stays where it is.
-          if (current.status === "processing") shelved(await shelve(ctx, current, result, { becameIncluded: false, left: true }));
-        }
-        if (result.status !== "completed") continue;
-        const settled = (await ctx.db.get("screeningResults", result._id))!;
-        const { patch, delta, move } = account(current, settled, await standing(ctx, current, settled));
-        await ctx.db.patch("screeningResults", result._id, patch);
-        deltas.push(delta);
-        shelved(await shelve(ctx, current, { ...settled, ...patch }, move));
-      }
-      await countFinished(ctx, current, jobResults, deltas, moved);
-      await finishIfDone(ctx, jobId);
-      freed = { papers: jobResults.filter((result) => result.workId !== undefined).length };
     }
     // Bookkept, or its job is gone: out of the queue.
     for (const result of jobResults) await ctx.db.patch("screeningResults", result._id, { doneAt: undefined });
@@ -385,13 +295,11 @@ export const bookkeep = internalMutation({
     for (const result of results) byJob.set(result.jobId, [...(byJob.get(result.jobId) ?? []), result]);
     // Papers of each workspace's that stopped running. A paper skipped before it started held no slot, but its
     // workspace is still listed: with it out of the queue, the papers that waited behind it can start.
-    const freed = new Map<Id<"workspaces">, number>();
     const freedVotes = new Map<Id<"workspaces">, number>();
     for (const [jobId, jobResults] of byJob) {
       const workspaceId = (await ctx.db.get("screeningJobs", jobId))?.workspaceId;
       const keep = async (batch: Doc<"screeningResults">[]) => {
-        const done: { papers?: number; votes?: number } = await ctx.runMutation(internal.screening.bookkeeping.bookkeepJob, { jobId, results: batch.map((result) => result._id) });
-        if (workspaceId && done.papers !== undefined) freed.set(workspaceId, (freed.get(workspaceId) ?? 0) + done.papers);
+        const done: { votes?: number } = await ctx.runMutation(internal.screening.bookkeeping.bookkeepJob, { jobId, results: batch.map((result) => result._id) });
         if (workspaceId && done.votes !== undefined) freedVotes.set(workspaceId, (freedVotes.get(workspaceId) ?? 0) + done.votes);
       };
       try {
@@ -414,7 +322,6 @@ export const bookkeep = internalMutation({
         }
       }
     }
-    for (const [workspaceId, finished] of freed) await startWaitingPapers(ctx, workspaceId, finished, facts);
     for (const [workspaceId, finished] of freedVotes) await startWaitingVotes(ctx, workspaceId, finished, facts);
     return null;
   },

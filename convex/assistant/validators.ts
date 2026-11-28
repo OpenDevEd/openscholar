@@ -302,25 +302,6 @@ export const listedJobsValidator = capped(v.array(v.object({ id: v.string(), kin
 /** Job ends one chat is told in one message. */
 export const JOBS_TOLD_AT_ONCE = 10;
 
-/** A screening's live card in the chat that started it (./jobs.ts). */
-export const screeningCardValidator = v.object({
-  kind: v.literal("screening"),
-  jobId: v.id("screeningJobs"),
-  status: v.string(),
-  label: v.optional(v.string()),
-  total: v.number(),
-  included: v.number(),
-  excluded: v.number(),
-  unclear: v.number(),
-  failed: v.number(),
-  /** Credits its counted papers cost, and the most it may. */
-  credits: v.number(),
-  cap: v.optional(v.number()),
-  capped: v.optional(v.boolean()),
-  /** Its papers wait for the person's other papers to finish: how far the screening ahead of it has got. */
-  waiting: v.optional(v.object({ label: v.optional(v.string()), done: v.number(), total: v.number() })),
-  failure: v.optional(v.string()),
-});
 /** An extraction's live card: how far it has got. Its answers are on its page. */
 export const extractionCardValidator = v.object({
   kind: v.literal("extraction"),

@@ -16,7 +16,7 @@ import { JOBS_DOCKED } from "./validators";
 export const hasEnded = (status: string | undefined) => ENDED.has(status ?? "");
 
 /** The actions that start a job a chat docks, and the kind of job each starts. */
-export const STARTS: Record<string, Doc<"assistantJobEnds">["kind"]> = { "screening/start:screen": "screening", "extraction/start:extract": "extraction" };
+export const STARTS: Record<string, Doc<"assistantJobEnds">["kind"]> = { "extraction/start:extract": "extraction" };
 
 /** Why a chat that docks as many jobs as it may starts no more. */
 export const DOCK_FULL = `This chat already has ${JOBS_DOCKED} jobs running. Start this one once one of them ends, or from another chat.`;

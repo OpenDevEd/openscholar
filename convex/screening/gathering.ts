@@ -31,8 +31,7 @@ import { papersIn } from "./estimate";
 import { pdfBand } from "../../lib/pricing/estimate";
 import { readersFor } from "../../lib/screening/rules";
 import { handedPapers, handedStart, withAbstracts, type LeftOut } from "./held";
-import { searchTextOf } from "./mutations";
-import { doiKeyOf, nextPlace, QUIET_MS, titleKeyOf } from "./checks";
+import { doiKeyOf, nextPlace, QUIET_MS, searchTextOf, titleKeyOf } from "./checks";
 import { papersLimit, startWaitingVotes } from "./slots";
 import { leftOutWhyValidator, MAX_SOURCE_ROWS, SCREENING_TEXT, screeningPaperInputValidator, sourceSetValidator } from "./validators";
 

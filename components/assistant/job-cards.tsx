@@ -27,7 +27,7 @@ type Screening = Extract<Read["card"], { kind: "screening" }>;
 type Extraction = Extract<Read["card"], { kind: "extraction" }>;
 
 /** The actions that start a job: a step of one, once it ran, shows the job's card. */
-export const JOB_STARTS = new Set(["screening/start:screen", "extraction/start:extract"]);
+export const JOB_STARTS = new Set(["extraction/start:extract"]);
 
 /** A job card's height, held from its first frame so the chat around it never moves. */
 const JOB_CARD_H = 118;

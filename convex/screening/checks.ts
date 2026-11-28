@@ -8,6 +8,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../lib/functions";
 import { normalDoi } from "../../lib/papers/paper-ref";
 import { plainTitle } from "../../lib/papers/paper-ref";
+import { MAX_AUTHORS } from "../lib/listCaps";
 import { firstCheck } from "./dealing";
 
 /** How long a check may go without a step before its reading is set off again (./gathering.ts `watch`). */
@@ -15,6 +16,8 @@ export const QUIET_MS = 15 * 60_000;
 
 /** What makes two records one paper where their sources name them differently: the DOI, then the title with the year. */
 export const doiKeyOf = (doi: string | undefined | null) => normalDoi(doi) ?? undefined;
+/** What a paper is found by in its screening's list search: its title and its authors. */
+export const searchTextOf = (paper: { title: string; authors?: string[] }) => [paper.title, ...(paper.authors ?? []).slice(0, MAX_AUTHORS)].join(" ");
 export const titleKeyOf = (title: string, year: number | undefined) => `${plainTitle(title)}|${year ?? ""}`;
 
 /**

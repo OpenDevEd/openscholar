@@ -75,7 +75,7 @@ export const page = internalQuery({
       }
       const read = await ctx.db
         .query("screeningResults")
-        .withIndex("by_job_and_outcome", (q) => q.eq("jobId", set.jobId).eq("outcome", "included"))
+        .withIndex("by_job_and_result", (q) => q.eq("jobId", set.jobId).eq("result", "include"))
         .paginate(opts);
       return { page: read.page.map(fromResult), isDone: read.isDone, continueCursor: read.continueCursor };
     }

@@ -198,8 +198,6 @@ export const screeningResultStatusValidator = v.union(
  */
 export const startFactsValidator = v.object({
   limits: v.array(v.object({ workspaceId: v.id("workspaces"), limit: v.number() })),
-  // Jobs with no spending limit among the papers a pass could start: the pass reads no row of theirs.
-  uncapped: v.array(v.id("screeningJobs")),
 });
 
 // ── Screening with reviewers (plans/screening-reviewers) ─────────────────────────────────────────

@@ -31,10 +31,6 @@ import { getAction as guestInvitationAction, inviteAction as guestInviteAction, 
 import { countsAction as reportCountsAction, getAction as reportAction, pageAction as reportsPageAction, startsAction as reportStartsAction, waitingElsewhereAction as reportsWaitingElsewhereAction } from "../reports/flow";
 import { countsAction as sharedCountsAction, editableCollectionsAction as sharedEditableCollectionsAction, listAction as sharedListAction } from "../sharing/shared";
 import { addToCollectionAction, countCollectionsAction, createCollectionAction, deleteCollectionAction, getCollectionAction, listCollectionsAction, ratersAction as collectionRatersAction, removeFromCollectionAction, renameCollectionAction, setCollectionRatingAction } from "../library/collections";
-import { estimateAction as screeningEstimateAction, listJobsAction as screeningJobsAction } from "../screening/queries";
-import { answerAction as screeningAnswerAction, getAction as screeningPaperAction, listAction as screeningPapersAction } from "../screening/papers";
-import { slotsAction as screeningSlotsAction, getScreeningJobAction, listScreeningResultsAction } from "../screening/queries";
-import { screenAction } from "../screening/start";
 import { activityAction as screeningActivityAction, checksAction as screeningChecksAction, figuresAction as screeningFiguresAction, getAction as screeningAction, leftOutAction as screeningLeftOutAction, mergedAction as screeningMergedAction, versionsAction as screeningVersionsAction, listAction as screeningsAction } from "../screening/view";
 import { listAction as screeningVotedPapersAction, paperAction as screeningVotedPaperAction, queueAction as screeningQueueAction } from "../screening/paperViews";
 import { allAction as screeningDiscussionAction, threadAction as screeningThreadAction } from "../screening/discussion";
@@ -49,7 +45,6 @@ import { cancelExtractionAction, deleteExtractionAction, startJobAction as extra
 import { pauseExtractionAction } from "../extraction/mutations/pause";
 import { resumeExtractionAction } from "../extraction/mutations/resume";
 import { getJobCostAction } from "../extraction/queries/costs";
-import { cancelScreeningJobAction } from "../screening/mutations";
 import { extractAction, resumeAction as extractionResumeHeldAction, retryAction as extractionRetryAction } from "../extraction/start";
 import { findAction as mentionFindAction } from "../assistant/mentions";
 import { readAction as fileReadAction } from "../assistant/files";
@@ -140,7 +135,6 @@ export const USER_ACTIONS: readonly UserAction[] = [
   extractionRetryAction,
   extractionResumeHeldAction,
   getJobCostAction,
-  cancelScreeningJobAction,
   chatsAction,
   chatAction,
   chatAccessAction,
@@ -191,9 +185,6 @@ export const USER_ACTIONS: readonly UserAction[] = [
   libraryCollectAction,
   libraryCountPapersAction,
   balanceAction,
-  screeningJobsAction,
-  getScreeningJobAction,
-  listScreeningResultsAction,
   lookupFindAction,
   revisionsAction,
   searchHistoryAction,
@@ -206,13 +197,7 @@ export const USER_ACTIONS: readonly UserAction[] = [
   answersOfAction,
   changeAction,
   savedPaperAction,
-  screeningEstimateAction,
-  screenAction,
   extractAction,
-  screeningSlotsAction,
-  screeningPaperAction,
-  screeningPapersAction,
-  screeningAnswerAction,
   screeningsAction,
   screeningAction,
   screeningLeftOutAction,

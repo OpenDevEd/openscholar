@@ -43,12 +43,9 @@ triggers.register("searches", countChange("searches"));
 triggers.register("searches", refreshOnSearch);
 triggers.register("queryShortcuts", countChange("queryShortcuts"));
 triggers.register("screeningJobs", countChange("screeningJobs"));
-triggers.register("screeningJobs", settleEndedJob<Id<"screeningJobs">>(makeFunctionReference("screening/start:settleHold")));
 // A job a reply started tells its chat when it ends; a chat that stops being busy hears the ends that waited (convex/assistant/jobEnds.ts).
-triggers.register("screeningJobs", noteEndedJob("screening"));
 triggers.register("extractionJobs", noteEndedJob("extraction"));
 // While it runs, a job a reply started has a row its chat docks the job's live card from.
-triggers.register("screeningJobs", trackChatJob("screening"));
 triggers.register("extractionJobs", trackChatJob("extraction"));
 triggers.register("assistantThreads", tellIdleChat);
 // Each maker's count, in an organization, for its lists' Run by (#656).
