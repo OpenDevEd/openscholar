@@ -106,90 +106,101 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
     // Who it was for stays chosen: a second line to the same person is the likely next one, and a choice that resets itself is missed.
     setText("");
   };
+  // The box to write in: who the line is for, the field and Send. Drawn faint while the first lines are read, and whole once they are.
+  const box = maySay ? (
+    <div className="space-y-2 rounded-2xl border border-border-subtle p-2.5">
+      {/* Who the line is for: everyone on the paper, or one reviewer, which makes it a question that waits with them. The line under the choices says which, and is always there, so choosing moves nothing. */}
+      {people.length && !owed ? (
+        <div className="space-y-1.5">
+          <div role="group" aria-label={t("discussion.whoFor")} className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-muted-foreground">{t("discussion.to")}</span>
+            <button type="button" aria-pressed={!to} onClick={() => { setAsking(null); field.current?.focus(); }} className={cn(TO, "px-2", !to ? TO_ON : TO_OFF)}>{t("discussion.everyone")}</button>
+            {people.map((person) => (
+              <button key={person.id} type="button" aria-pressed={to === person} onClick={() => { setAsking(person.id); field.current?.focus(); }} className={cn(TO, "ps-0.5 pe-2", to === person ? TO_ON : TO_OFF)}>
+                <IdentityAvatar name={person.name} imageUrl={person.imageUrl} className="size-5" />
+                {firstName(person.name)}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">{to ? t("discussion.forOne", { name: firstName(to.name) }) : t("discussion.forAll")}</p>
+        </div>
+      ) : null}
+      {/* Send keeps its place at the field's first line: the field grows downwards as more is written, and the button doesn't move with it. */}
+      <div className="flex items-start gap-2">
+        <Textarea
+          ref={field}
+          rows={2}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          // Enter starts a new line, as in any note. With Ctrl or Cmd it sends.
+          onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); } }}
+          placeholder={owed ? t("discussion.answerPlaceholder", { name: firstName(owed.name) }) : to ? t("discussion.askPlaceholder", { name: firstName(to.name) }) : t("discussion.allPlaceholder")}
+          aria-label={owed ? t("discussion.answerLabel", { name: owed.name }) : to ? t("discussion.askLabel", { name: to.name }) : t("discussion.allLabel")}
+          className="max-h-32 min-h-0 min-w-0 flex-1 resize-none py-1.5 text-sm"
+        />
+        <Button size="sm" disabled={!text.trim()} onClick={send}><Send />{t("discussion.send")}</Button>
+      </div>
+    </div>
+  ) : null;
   return (
     <Section
       title={t("discussion.title")}
       help={about(t, open)}
       aside={owed ? <StateChip tone="primary" icon={MessagesSquare}>{t("discussion.askedYou", { name: firstName(owed.name) })}</StateChip> : waitingFor ? <StateChip tone="info" icon={Hourglass}>{t("discussion.waitingFor", { name: firstName(waitingFor.name) })}</StateChip> : null}
     >
-      {/* While the first lines are read, their room is held: "nobody has written" is said only once it is known. */}
-      {lines.status === "LoadingFirstPage" ? <ListRowsSkeleton rows={Math.max(1, Math.min(paper.messages ?? 1, 3))} height={44} icon={false} label={t("discussion.loading")} /> : null}
-      {/* Older lines than the latest page are there to read, a page at a time. */}
-      {lines.status === "CanLoadMore" || lines.status === "LoadingMore" ? <Button variant="ghost" size="sm" className="w-full" disabled={lines.status === "LoadingMore"} onClick={() => lines.loadMore(LINES)}>{lines.status === "LoadingMore" ? <Spinner className="size-4" /> : <ChevronUp />}{t("discussion.earlier")}</Button> : null}
-      {said.length ? (
-        // Each line carries its own room over and under it, so one that arrives opens from nothing with no gap jumping in beside it. The list takes that room back at its two ends, inside a box of its own so the room between it and the field stays.
-        <div>
-        <ul className="-my-1.5">
-          <AnimatePresence initial={false}>
-            {said.map((line) => {
-              const person = line.by;
-              const asked = line.to ? (line.to.id === me ? shared("youInline") : firstName(line.to.name)) : null;
-              return (
-                <motion.li
-                  key={line.id}
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  transition={{ duration: 0.3, ease: EASE }}
-                  className="overflow-hidden"
-                  // The pane's scroll is the outside system: a line you just sent pushes the field down, and the field is brought back into view to write the next one.
-                  onAnimationComplete={() => { if (line === last && line.by.id === me) field.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }}
-                >
-                  <div className="flex gap-2.5 py-1.5">
-                    <IdentityAvatar name={person.name} imageUrl={person.imageUrl} className="mt-0.5 size-6 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 text-xs">
-                        <span className="min-w-0 truncate font-medium">{person.name}</span>
-                        {line.by.id === me ? <YouTag /> : null}
-                        {asked ? <span className="min-w-0 truncate text-muted-foreground">{t("discussion.asked", { who: asked })}</span> : null}
-                        <span className="ms-auto shrink-0 text-muted-foreground">{ago(line.at)}</span>
-                      </p>
-                      <p dir="auto" className="mt-0.5 text-sm leading-5 [overflow-wrap:anywhere]">{line.text}</p>
+      {/* While the first lines are read, the discussion is held as it will stand: its lines' room, and the box to write in, faint and not yet answering. What was read
+          fades in in one piece, so nothing under it moves whichever paper opens. */}
+      {lines.status === "LoadingFirstPage" ? (
+        <div className="space-y-3">
+          {paper.messages ? <ListRowsSkeleton rows={Math.min(paper.messages, 3)} height={44} icon={false} label={t("discussion.loading")} /> : null}
+          {box ? <div inert aria-busy className="opacity-50">{box}</div> : null}
+        </div>
+      ) : (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }} className="space-y-3">
+        {/* Older lines than the latest page are there to read, a page at a time. */}
+        {lines.status === "CanLoadMore" || lines.status === "LoadingMore" ? <Button variant="ghost" size="sm" className="w-full" disabled={lines.status === "LoadingMore"} onClick={() => lines.loadMore(LINES)}>{lines.status === "LoadingMore" ? <Spinner className="size-4" /> : <ChevronUp />}{t("discussion.earlier")}</Button> : null}
+        {said.length ? (
+          // Each line carries its own room over and under it, so one that arrives opens from nothing with no gap jumping in beside it. The list takes that room back at its two ends, inside a box of its own so the room between it and the field stays.
+          <div>
+          <ul className="-my-1.5">
+            <AnimatePresence initial={false}>
+              {said.map((line) => {
+                const person = line.by;
+                const asked = line.to ? (line.to.id === me ? shared("youInline") : firstName(line.to.name)) : null;
+                return (
+                  <motion.li
+                    key={line.id}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className="overflow-hidden"
+                    // The pane's scroll is the outside system: a line you just sent pushes the field down, and the field is brought back into view to write the next one.
+                    onAnimationComplete={() => { if (line === last && line.by.id === me) field.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }}
+                  >
+                    <div className="flex gap-2.5 py-1.5">
+                      <IdentityAvatar name={person.name} imageUrl={person.imageUrl} className="mt-0.5 size-6 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 text-xs">
+                          <span className="min-w-0 truncate font-medium">{person.name}</span>
+                          {line.by.id === me ? <YouTag /> : null}
+                          {asked ? <span className="min-w-0 truncate text-muted-foreground">{t("discussion.asked", { who: asked })}</span> : null}
+                          <span className="ms-auto shrink-0 text-muted-foreground">{ago(line.at)}</span>
+                        </p>
+                        <p dir="auto" className="mt-0.5 text-sm leading-5 [overflow-wrap:anywhere]">{line.text}</p>
+                      </div>
                     </div>
-                  </div>
-                </motion.li>
-              );
-            })}
-          </AnimatePresence>
-        </ul>
-        </div>
-      ) : null}
-      {/* Someone who only looks reads what was written, and is told who writes here. Nothing is left out for them without a word. */}
-      {maySay || lines.status === "LoadingFirstPage" ? null : <ShutNote by="reviewer">{t("discussion.readOnly", { empty: String(!said.length), join: String(open.canChange && !open.screening.finishedAt) })}</ShutNote>}
-      {maySay ? (
-        <div className="space-y-2 rounded-2xl border border-border-subtle p-2.5">
-          {/* Who the line is for: everyone on the paper, or one reviewer, which makes it a question that waits with them. The line under the choices says which, and is always there, so choosing moves nothing. */}
-          {people.length && !owed ? (
-            <div className="space-y-1.5">
-              <div role="group" aria-label={t("discussion.whoFor")} className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">{t("discussion.to")}</span>
-                <button type="button" aria-pressed={!to} onClick={() => { setAsking(null); field.current?.focus(); }} className={cn(TO, "px-2", !to ? TO_ON : TO_OFF)}>{t("discussion.everyone")}</button>
-                {people.map((person) => (
-                  <button key={person.id} type="button" aria-pressed={to === person} onClick={() => { setAsking(person.id); field.current?.focus(); }} className={cn(TO, "ps-0.5 pe-2", to === person ? TO_ON : TO_OFF)}>
-                    <IdentityAvatar name={person.name} imageUrl={person.imageUrl} className="size-5" />
-                    {firstName(person.name)}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">{to ? t("discussion.forOne", { name: firstName(to.name) }) : t("discussion.forAll")}</p>
-            </div>
-          ) : null}
-          {/* Send keeps its place at the field's first line: the field grows downwards as more is written, and the button doesn't move with it. */}
-          <div className="flex items-start gap-2">
-            <Textarea
-              ref={field}
-              rows={2}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              // Enter starts a new line, as in any note. With Ctrl or Cmd it sends.
-              onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); } }}
-              placeholder={owed ? t("discussion.answerPlaceholder", { name: firstName(owed.name) }) : to ? t("discussion.askPlaceholder", { name: firstName(to.name) }) : t("discussion.allPlaceholder")}
-              aria-label={owed ? t("discussion.answerLabel", { name: owed.name }) : to ? t("discussion.askLabel", { name: to.name }) : t("discussion.allLabel")}
-              className="max-h-32 min-h-0 min-w-0 flex-1 resize-none py-1.5 text-sm"
-            />
-            <Button size="sm" disabled={!text.trim()} onClick={send}><Send />{t("discussion.send")}</Button>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+        {/* Someone who only looks reads what was written, and is told who writes here. Nothing is left out for them without a word. */}
+        {maySay ? null : <ShutNote by="reviewer">{t("discussion.readOnly", { empty: String(!said.length), join: String(open.canChange && !open.screening.finishedAt) })}</ShutNote>}
+        {box}
+        </motion.div>
+      )}
     </Section>
   );
 }
