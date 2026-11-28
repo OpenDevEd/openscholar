@@ -76,6 +76,8 @@ export const save = mutation({
     closesAt: v.optional(intakeFields.closesAt),
     timezone: v.optional(intakeFields.timezone),
     limits: v.optional(intakeFields.limits),
+    hours: intakeFields.hours,
+    meeting: intakeFields.meeting,
   },
   returns: v.null(),
   handler: async (ctx, asked) => {

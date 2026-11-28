@@ -6674,7 +6674,54 @@
           "opens": "Ouvre le {date}",
           "ended": "Terminé le {date}",
           "full": "Complet",
-          "fullUntil": "Complet jusqu'au {date}"
+          "fullUntil": "Complet jusqu'au {date}",
+          "between": "Ouvre le {date}"
+        },
+        "hours": {
+          "title": "Horaires quotidiens",
+          "hintAll": "Ouvert toute la journée, chaque jour entre les dates.",
+          "hintSet": "Ouvert seulement à ces heures, les jours choisis.",
+          "all": "Toute la journée",
+          "set": "Choisir les heures",
+          "from": "De",
+          "to": "À",
+          "days": "Jours",
+          "timeWrong": "Saisissez une heure, par exemple 12:00.",
+          "endBeforeStart": "Choisissez une fin après le début.",
+          "noDays": "Choisissez au moins un jour.",
+          "dayLive": "Ouvert",
+          "dayDone": "Terminé",
+          "dayClosed": "Fermé",
+          "range": "{from} à {to}",
+          "sessions": "{count, plural, one {# jour} other {# jours}}",
+          "sessionsLeft": "{left} jours restants sur {count}"
+        },
+        "meeting": {
+          "title": "Session en direct",
+          "label": "Lien de la session",
+          "hint": "Facultatif. Les auteurs le voient sur la page Publier.",
+          "url": "Lien",
+          "urlHint": "Un appel, ou sa page d'inscription, sur Zoom, Google Meet, Teams ou ailleurs",
+          "urlWrong": "Saisissez un lien qui commence par https://.",
+          "name": "Nom",
+          "namePlaceholder": "Permanence d'aide",
+          "nameHint": "Affiché à côté du bouton",
+          "service": {
+            "zoom": "Réunion Zoom",
+            "meet": "Google Meet",
+            "teams": "Réunion Microsoft Teams",
+            "other": "Appel vidéo",
+            "zoomSignUp": "Page d'inscription Zoom"
+          },
+          "kindLabel": "Ce que le lien ouvre",
+          "kind": {
+            "join": "L'appel",
+            "register": "Une page d'inscription"
+          },
+          "kindHint": {
+            "join": "Les auteurs peuvent rejoindre l'appel tant que les nouveaux rapports sont ouverts.",
+            "register": "Les auteurs peuvent s'inscrire à tout moment, et le service leur envoie le lien pour rejoindre."
+          }
         }
       }
     },
@@ -7167,7 +7214,8 @@
           "off": "Les nouveaux rapports sont fermés",
           "notYet": "Les nouveaux rapports ouvrent le {date}",
           "next": "La prochaine période commence le {date}",
-          "over": "Cette période est terminée"
+          "over": "Cette période est terminée",
+          "between": "Les nouveaux rapports ouvrent le {date}"
         },
         "off": {
           "title": "Les nouveaux rapports sont fermés",
@@ -7189,7 +7237,28 @@
         },
         "opens": "Ouvre le {date}",
         "closed": "Fermé le {date}",
-        "next": "Prochaine période le {date}"
+        "next": "Prochaine période le {date}",
+        "between": {
+          "title": "Les nouveaux rapports ouvrent à heures fixes",
+          "everyDay": "Ils ouvrent chaque jour de {from} à {to}. Les rapports commencés attendent ici jusque-là.",
+          "someDays": "Ils ouvrent de {from} à {to} le {days}. Les rapports commencés attendent ici jusque-là."
+        },
+        "meeting": {
+          "join": "Rejoindre la réunion",
+          "opensAt": "La réunion ouvre le {date}",
+          "on": "Ouvert",
+          "onUntil": "Ouvert jusqu'à {time}",
+          "service": {
+            "zoom": "Réunion Zoom",
+            "meet": "Google Meet",
+            "teams": "Réunion Microsoft Teams",
+            "other": "Appel vidéo"
+          },
+          "signUp": "S'inscrire",
+          "signUpOn": "S'inscrire sur {service}",
+          "emailed": "{service} vous envoie par e-mail le lien pour rejoindre.",
+          "emailedAny": "Une fois inscrit, vous recevez le lien pour rejoindre."
+        }
       }
     },
     "meta": {

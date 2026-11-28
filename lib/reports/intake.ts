@@ -14,6 +14,9 @@ export type Reset = (typeof RESETS)[number];
 /** The most limits, and the most activations one counts: the latest that many are read each time one is checked. */
 export const LIMITS_MAX = 50;
 export const LIMIT_COUNT_MAX = 5000;
+/** The longest session link and name: a link with its tracking, and a name that fits beside its button. */
+export const MEETING_URL_MAX = 2000;
+export const MEETING_NAME_MAX = 60;
 
 export type Limit = { id: string; count: number; period: Period; reset: Reset };
 /** With `dates`: open only from `from` to `to` (minutes after midnight) on the weekdays in `days` (0 is Sunday). */
@@ -215,9 +218,18 @@ export function intakeProblem(intake: Intake, now: number, saved: Intake): strin
   if (intake.limits.some((limit) => !Number.isInteger(limit.count) || limit.count < 1 || limit.count > LIMIT_COUNT_MAX)) return `A limit is a whole number of activations, from 1 to ${LIMIT_COUNT_MAX.toLocaleString("en")}.`;
   if (new Set(intake.limits.map((limit) => limit.id)).size !== intake.limits.length) return "Each limit needs its own id.";
   if (intake.opensAt !== null && intake.closesAt !== null && intake.closesAt <= intake.opensAt) return "Pick a closing time after they open.";
-  if (intake.hours && intake.hours.to <= intake.hours.from) return "Pick an end time after the start.";
-  if (intake.hours && !intake.hours.days.length) return "Pick at least one day.";
-  if (intake.meeting && !/^https:\/\/\S+$/.test(intake.meeting.url)) return "Enter a meeting link that starts with https://.";
+  const { hours, meeting } = intake;
+  if (hours) {
+    const minute = (at: number) => Number.isInteger(at) && at >= 0 && at < 24 * 60;
+    if (!minute(hours.from) || !minute(hours.to)) return "Enter the hours as times of day, such as 12:00.";
+    if (hours.to <= hours.from) return "Pick an end time after the start.";
+    if (!hours.days.length) return "Pick at least one day.";
+    if (hours.days.some((day) => !Number.isInteger(day) || day < 0 || day > 6) || new Set(hours.days).size !== hours.days.length) return "Pick each day once.";
+  }
+  if (meeting) {
+    if (!/^https:\/\/\S+$/.test(meeting.url) || meeting.url.length > MEETING_URL_MAX) return "Enter a session link that starts with https://.";
+    if (meeting.name.length > MEETING_NAME_MAX) return `Keep the session's name to ${MEETING_NAME_MAX} characters.`;
+  }
   // A closing time already past is kept as it was saved, but a new one has to be still to come.
   if (intake.closesAt !== null && intake.closesAt !== saved.closesAt && intake.closesAt <= now) return "Pick a closing time still to come.";
   return null;

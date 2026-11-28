@@ -2,26 +2,26 @@
 
 // Settings > Admin > Publishing: whether new reports are open, between which dates, and how many activations each
 // period takes (lib/reports/intake.ts). Saved whole on each change (convex/reports/intake.ts `save`).
-// MOCK: changes are kept in this browser (intake-mock.ts), with the daily hours and the meeting link they add.
 
 import { useId, useState } from "react";
+import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useFormatter, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { Ban, CalendarClock, CircleCheck, Clock3, Gauge, Globe2, Hourglass, Plus, Sun, TimerReset, Trash2, UserPlus, Video } from "@/components/icons";
 import { MeetingMark, isSignUp, serviceOf } from "@/components/icons/meeting-icons";
-import { useMockIntake } from "@/components/reports/intake-mock";
 import { LIST, Segmented, Zone } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { TimezonePicker } from "@/components/evidence-libraries/configuration/sections/notifications-fields";
 import { FieldMessage } from "@/components/reports/form";
 import { useNow } from "@/components/reports/intake-notice";
+import { useFailed } from "@/components/reports/words";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { LIMITS_MAX, LIMIT_COUNT_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
+import { LIMITS_MAX, LIMIT_COUNT_MAX, MEETING_NAME_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
 const DAY = 86_400_000;
@@ -57,10 +57,17 @@ export function useIntakeAdmin() {
   return { data: shown, minute, now };
 }
 
-export function NewReportSettings({ data: { intake: saved, uses }, now }: { data: Admin; /** The minute the counts are for, which the query was asked with. */ minute: number; now: number }) {
+export function NewReportSettings({ data: { intake, uses }, minute, now }: { data: Admin; /** The minute the counts are for, which the query was asked with. */ minute: number; now: number }) {
   const t = useTranslations("publishReports.settings.intake");
-  const [intake, set] = useMockIntake<Intake>(saved);
+  const failed = useFailed();
   const when = useWhen(intake.timezone);
+  // A change shows at once and the server's answer follows; a refusal puts it back and says why.
+  const save = useMutation(api.reports.intake.save).withOptimisticUpdate((store, asked) => {
+    const shown = store.getQuery(api.reports.intake.admin, { now: minute });
+    if (shown) store.setQuery(api.reports.intake.admin, { now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
+  });
+  // Only what changed is sent: the server keeps the rest as saved.
+  const set = (patch: Partial<Omit<Intake, "openedAt">>) => void save(patch).catch(failed);
   const setLimit = (id: string, patch: Partial<Limit>) => set({ limits: intake.limits.map((limit) => (limit.id === id ? { ...limit, ...patch } : limit)) });
   const add = () => {
     // The first limit is the one most need: the whole time open between dates, or a week. Another is most often a day.
@@ -559,7 +566,7 @@ function MeetingRow({ meeting, onChange }: { meeting: Meeting | null; onChange: 
           <label htmlFor={`${id}-name`} className="block ps-1 text-xs font-medium text-muted-foreground">
             {t("name")}
           </label>
-          <Input id={`${id}-name`} placeholder={t("namePlaceholder")} maxLength={60} value={name} onChange={(event) => setName(event.target.value)} onBlur={commit} disabled={!typed} />
+          <Input id={`${id}-name`} placeholder={t("namePlaceholder")} maxLength={MEETING_NAME_MAX} value={name} onChange={(event) => setName(event.target.value)} onBlur={commit} disabled={!typed} />
           <span className="block ps-1 text-xs text-muted-foreground">{t("nameHint")}</span>
         </div>
       </div>

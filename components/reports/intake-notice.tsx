@@ -139,9 +139,10 @@ function WaitingJoin({ state }: { state: Closed }) {
   const t = useTranslations("publishReports.flow.intake.meeting");
   const meeting = useContext(IntakeMeeting);
   const when = useWhen();
-  if (!meeting || (state.why !== "between" && state.why !== "notYet")) return null;
-  // A sign-up page is open at any time: signing up before the hours is the point.
-  if (meeting.kind === "register") return <SignUp meeting={meeting} variant="outline" />;
+  if (!meeting) return null;
+  // A sign-up page is open whenever there is a session still to come: signing up before it is the point.
+  if (meeting.kind === "register") return state.why === "between" || state.why === "notYet" || (state.why === "full" && state.reopensAt !== null) ? <SignUp meeting={meeting} variant="outline" /> : null;
+  if (state.why !== "between" && state.why !== "notYet") return null;
   return (
     <TooltipHint label={t("opensAt", { date: when(state.at) })}>
       <span tabIndex={0}>
@@ -181,14 +182,14 @@ export function MeetingBar({ className }: { className?: string }) {
   const service = serviceOf(meeting.url);
   const until = state.until == null ? null : format.dateTime(state.until, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: OFFSET });
   return (
-    // As far from the side as from the top: the mark sits 14px in both ways (the text, 40px, is 4px taller than it).
-    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-3.5 py-3", className)}>
-      <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
+    // The mark sits at the title's top, as far from the box's top as from its side: 12px both ways.
+    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset p-3", className)}>
+      <span className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         {/* Zoom's mark is a tile of its own; the others get one the same size. */}
         {service === "zoom" ? (
-          <MeetingMark url={meeting.url} className="size-9 shrink-0" />
+          <MeetingMark url={meeting.url} className="size-9 shrink-0 self-start" />
         ) : (
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-background">
+          <span className="flex size-9 shrink-0 self-start items-center justify-center rounded-lg bg-background">
             <MeetingMark url={meeting.url} className={cn("size-5", service !== "meet" && "text-primary")} />
           </span>
         )}
