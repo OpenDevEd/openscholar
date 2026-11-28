@@ -12,6 +12,7 @@
 .mega[data-open] { view-transition-name: mega; } ::view-transition-old(mega) { animation-duration: .12s; }
 /* MOCK: the publithon dock (AfewDock.astro) stays where it is between pages, as the header does. */
 ::view-transition-group(afew-dock) { z-index: 2; } ::view-transition-old(afew-dock) { display: none; } ::view-transition-new(afew-dock) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(afew-aura) { z-index: 1; } ::view-transition-old(afew-aura) { display: none; } ::view-transition-new(afew-aura) { animation: none; mix-blend-mode: normal; }
 :root {
   color-scheme: light;
   --ink: #171717; --t2: #525252; --t3: #6a6a6a; --line: rgb(0 0 0 / .1); --line2: rgb(0 0 0 / .18); --soft: #f5f5f5;
