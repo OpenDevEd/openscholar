@@ -97,7 +97,7 @@ export function IntakeNotice({ className }: { className?: string }) {
 function ClosedNotice({ state, className }: { state: Closed; className?: string }) {
   const { icon: Icon, title, body, chip } = useIntakeWords(state);
   return (
-    <div role="status" className={cn("flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-4 py-3", className)}>
+    <div role="status" className={cn("flex flex-wrap items-start gap-x-4 gap-y-2.5 rounded-2xl bg-inset px-4 py-3", className)}>
       <span className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <Icon className="mt-0.5 size-4 shrink-0 ink-warning" />
         <span className="min-w-0">
