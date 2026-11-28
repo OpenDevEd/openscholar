@@ -145,27 +145,43 @@ export type IntakeState =
   | { open: false; why: "between"; /** The next day's hours start. */ at: number; hours: Hours }
   | { open: false; why: "full"; /** When a place opens again; null when none will before new reports close, or ever. */ reopensAt: number | null };
 
+/**
+ * The first instant a day's clock reads `minutes` after midnight, in a timezone: a time a clock change repeats counts
+ * the first time round, so hours on the night clocks go back are no longer than on any other.
+ */
+function onClock(year: number, month: number, day: number, minutes: number, timeZone: string) {
+  const at = zoned(year, month, day, Math.floor(minutes / 60), minutes % 60, timeZone);
+  const shown = wall(at, timeZone);
+  const hourBefore = wall(at - 3_600_000, timeZone);
+  // ponytail: one-hour repeats only; Lord Howe's half-hour one is read the second time round.
+  return hourBefore.day === shown.day && hourBefore.hour === shown.hour && hourBefore.minute === shown.minute ? at - 3_600_000 : at;
+}
+
+/** A day's hours, `ahead` days after the day `at` is in, read in a timezone, with that day's midnight. */
+function dayHours(hours: Hours, at: number, ahead: number, timeZone: string) {
+  const { year, month, day } = wall(at, timeZone);
+  const midnight = zoned(year, month - 1, day + ahead, 0, 0, timeZone);
+  return { midnight, start: onClock(year, month - 1, day + ahead, hours.from, timeZone), end: onClock(year, month - 1, day + ahead, hours.to, timeZone), picked: hours.days.includes(wall(midnight, timeZone).weekday) };
+}
+
 /** The day's hours `at` is in, or the next to start, read in a timezone; null when none starts in the next week. */
 export function hoursAt(hours: Hours, at: number, timeZone: string): { start: number; end: number } | null {
-  const { year, month, day } = wall(at, timeZone);
   for (let ahead = 0; ahead <= 7; ahead++) {
-    const start = zoned(year, month - 1, day + ahead, Math.floor(hours.from / 60), hours.from % 60, timeZone);
-    const end = zoned(year, month - 1, day + ahead, Math.floor(hours.to / 60), hours.to % 60, timeZone);
-    if (end > at && hours.days.includes(wall(start, timeZone).weekday)) return { start, end };
+    const { start, end, picked } = dayHours(hours, at, ahead, timeZone);
+    if (picked && end > at) return { start, end };
   }
   return null;
 }
 
-/** Every day's hours between two instants, for drawing them: at most `most` days. */
+/** Every day from one instant to another, for drawing them, with its hours cut to the two: at most `most` days. */
 export function hoursBetween(hours: Hours, from: number, to: number, timeZone: string, most = 31) {
-  const { year, month, day } = wall(from, timeZone);
   const days: { day: number; start: number; end: number; open: boolean }[] = [];
   for (let ahead = 0; days.length < most; ahead++) {
-    const midnight = zoned(year, month - 1, day + ahead, 0, 0, timeZone);
+    const { midnight, start, end, picked } = dayHours(hours, from, ahead, timeZone);
     if (midnight >= to) break;
-    const start = zoned(year, month - 1, day + ahead, Math.floor(hours.from / 60), hours.from % 60, timeZone);
-    const end = zoned(year, month - 1, day + ahead, Math.floor(hours.to / 60), hours.to % 60, timeZone);
-    days.push({ day: midnight, start, end, open: hours.days.includes(wall(midnight, timeZone).weekday) && end > from && start < to });
+    const opens = Math.max(start, from);
+    const closes = Math.min(end, to);
+    days.push({ day: midnight, start: opens, end: closes, open: picked && closes > opens });
   }
   return days;
 }
@@ -176,6 +192,8 @@ export function intakeAt(intake: Intake, nths: Record<string, number | null>, no
   const hours = intake.mode === "dates" ? (intake.hours ?? null) : null;
   const closes = intake.mode === "dates" ? intake.closesAt : null;
   let until: number | null = closes;
+  // Waiting for today's hours or the next day's: said only once no limit is full, which says more.
+  let between: IntakeState | null = null;
   if (intake.mode === "dates") {
     if (closes !== null && now >= closes) return { open: false, why: "ended", at: closes };
     const opens = intake.opensAt;
@@ -184,12 +202,13 @@ export function intakeAt(intake: Intake, nths: Record<string, number | null>, no
       const next = hoursAt(hours, Math.max(now, opens ?? now), intake.timezone);
       if (!next || (closes !== null && next.start >= closes)) return opens !== null && now < opens ? { open: false, why: "notYet", at: opens } : { open: false, why: "ended", at: closes ?? now };
       const start = Math.max(next.start, opens ?? next.start);
-      if (now < start) return opens !== null && now < opens ? { open: false, why: "notYet", at: start } : { open: false, why: "between", at: start, hours };
+      if (opens !== null && now < opens) return { open: false, why: "notYet", at: start };
+      if (now < start) between = { open: false, why: "between", at: start, hours };
       until = closes === null ? next.end : Math.min(next.end, closes);
     } else if (opens !== null && now < opens) return { open: false, why: "notYet", at: opens };
   }
   const full = intake.limits.map((limit) => limitAt(limit, intake, nths[limit.id] ?? null, now)).filter((limit) => limit.full);
-  if (!full.length) return { open: true, until };
+  if (!full.length) return between ?? { open: true, until };
   // Every full limit has to have a place again before a report can go on: the latest of them, or never.
   let reopensAt = full.some((limit) => limit.startsAgain === null) ? null : Math.max(...full.map((limit) => limit.startsAgain!));
   // With daily hours, a place that frees outside them is taken up when they next start.

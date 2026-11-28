@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INTAKE_OFF, calendarStart, intakeAt, intakeProblem, nthsOf, usedAt, type Intake, type Limit } from "./intake";
+import { INTAKE_OFF, calendarStart, hoursAt, hoursBetween, intakeAt, intakeProblem, nthsOf, usedAt, type Intake, type Limit } from "./intake";
 
 const at = (iso: string) => Date.parse(iso);
 const DAY = 86_400_000;
@@ -95,6 +95,25 @@ describe("intakeAt with daily hours", () => {
   it("has a day's limit, once full, open again at the next day's hours rather than at midnight", () => {
     const daily = { ...week, limits: [limit({ count: 1, period: "day" })] };
     expect(intakeAt(daily, { a: at("2026-11-30T12:10Z") }, at("2026-11-30T12:30Z"))).toEqual({ open: false, why: "full", reopensAt: at("2026-12-01T12:00Z") });
+  });
+
+  it("says a limit that never reopens is full, rather than that the next hours open it", () => {
+    const total = { ...week, limits: [limit({ count: 1, period: "window" })] };
+    expect(intakeAt(total, { a: at("2026-11-30T12:10Z") }, at("2026-11-30T13:30Z"))).toEqual({ open: false, why: "full", reopensAt: null });
+  });
+
+  it("ends hours on the night clocks go back at the first time the clock reads their end", () => {
+    // London, 31 October 2027: 01:00 to 02:00 happens twice. 00:30 to 01:15 is 45 minutes, ending 01:15 BST.
+    const night = hoursAt({ from: 30, to: 75, days: [0] }, at("2027-10-30T22:00Z"), "Europe/London");
+    expect(night).toEqual({ start: at("2027-10-30T23:30Z"), end: at("2027-10-31T00:15Z") });
+  });
+
+  it("draws a day as open only within the dates, so the first day's hours start no sooner than the opening", () => {
+    const days = hoursBetween(week.hours!, at("2026-11-30T12:30Z"), at("2026-12-01T12:15Z"), "UTC");
+    expect(days.map((day) => [day.start, day.end, day.open])).toEqual([
+      [at("2026-11-30T12:30Z"), at("2026-11-30T13:00Z"), true],
+      [at("2026-12-01T12:00Z"), at("2026-12-01T12:15Z"), true],
+    ]);
   });
 });
 

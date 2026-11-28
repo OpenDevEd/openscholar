@@ -11,7 +11,7 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { WEEK, zoned, type IntakeState, type Meeting } from "@/lib/reports/intake";
+import { hoursAt, type IntakeState, type Meeting } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
 type Closed = Exclude<IntakeState, { open: true }>;
@@ -88,12 +88,13 @@ function useIntakeWords(state: Closed) {
   const timeZone = useReaderZone();
   if (state.why === "between") {
     const time = (at: number, zone: boolean) => format.dateTime(at, { hour: "2-digit", minute: "2-digit", timeZone, timeZoneName: zone ? OFFSET : undefined });
-    const to = state.at + (state.hours.to - state.hours.from) * 60_000;
-    // The days by name in the reader's time, Monday first, unless it is every day: hours near midnight on the admin's
-    // clock can fall on the next or the day before on theirs.
-    const { from } = state.hours;
+    // The hours as they fall next, on the admin's clock: their true end across a clock change, and the reader's
+    // weekdays from the days they really fall on, which hours near midnight can move.
+    const to = hoursAt(state.hours, state.at, admin)?.end ?? state.at;
     const weekday = (at: number) => ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(at));
-    const starts = WEEK.flatMap((day, index) => (state.hours.days.includes(day) ? [zoned(2026, 10, 30 + index, Math.floor(from / 60), from % 60, admin)] : [])).sort((a, b) => weekday(a) - weekday(b));
+    const starts: number[] = [];
+    for (let next = hoursAt(state.hours, state.at, admin); next && starts.length < state.hours.days.length; next = hoursAt(state.hours, next.end, admin)) starts.push(next.start);
+    starts.sort((a, b) => weekday(a) - weekday(b));
     const days = starts.map((at) => format.dateTime(at, { weekday: "long", timeZone }));
     const words = { from: time(state.at, false), to: time(to, true), days: format.list(days) };
     return { icon: Clock3, title: t("between.title"), body: t(days.length === 7 ? "between.everyDay" : "between.someDays", words), chip: t("opens", { date: when(state.at) }) };

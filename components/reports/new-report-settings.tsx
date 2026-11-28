@@ -368,6 +368,13 @@ function HoursRow({ intake, now, onChange }: { intake: Intake; now: number; onCh
   const { hours = null, timezone } = intake;
   const [from, setFrom] = useState(toTime(hours?.from ?? HOURS_FIRST.from));
   const [to, setTo] = useState(toTime(hours?.to ?? HOURS_FIRST.to));
+  // Hours saved from elsewhere, or put back after a refusal, go into their boxes without a remount.
+  const [was, setWas] = useState({ from: hours?.from, to: hours?.to });
+  if (was.from !== hours?.from || was.to !== hours?.to) {
+    setWas({ from: hours?.from, to: hours?.to });
+    if (was.from !== hours?.from) setFrom(toTime(hours?.from ?? HOURS_FIRST.from));
+    if (was.to !== hours?.to) setTo(toTime(hours?.to ?? HOURS_FIRST.to));
+  }
   const fromAt = fromTime(from);
   const toAt = fromTime(to);
   const wrong = fromAt === null || toAt === null ? t("timeWrong") : toAt <= fromAt ? t("endBeforeStart") : null;
