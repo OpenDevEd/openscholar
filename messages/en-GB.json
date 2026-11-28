@@ -6674,7 +6674,45 @@
           "opens": "Opens {date}",
           "ended": "Ended {date}",
           "full": "Full",
-          "fullUntil": "Full until {date}"
+          "fullUntil": "Full until {date}",
+          "between": "Opens {date}"
+        },
+        "hours": {
+          "title": "Daily hours",
+          "hintAll": "Open all day, every day between the dates.",
+          "hintSet": "Open only during these hours, on the days picked.",
+          "all": "All day",
+          "set": "Set hours",
+          "from": "From",
+          "to": "To",
+          "days": "Days",
+          "timeWrong": "Enter a time, such as 12:00.",
+          "endBeforeStart": "Pick an end time after the start.",
+          "noDays": "Pick at least one day.",
+          "dayLive": "open now",
+          "dayDone": "done",
+          "dayOpen": "opens",
+          "dayClosed": "closed",
+          "range": "{from} to {to}",
+          "sessions": "{count, plural, one {# day} other {# days}}",
+          "sessionsLeft": "{left} of {count} days left"
+        },
+        "meeting": {
+          "title": "Meeting",
+          "label": "Meeting link",
+          "hint": "Optional. Authors get a Join button on the Publish page while new reports are open.",
+          "url": "Link",
+          "urlHint": "Zoom, Google Meet, Teams or any other call",
+          "urlWrong": "Enter a link that starts with https://.",
+          "name": "Name",
+          "namePlaceholder": "Drop-in help",
+          "nameHint": "Shown above the Join button",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call"
+          }
         }
       }
     },
@@ -7167,7 +7205,8 @@
           "off": "New reports are closed",
           "notYet": "New reports open {date}",
           "next": "The next period starts {date}",
-          "over": "This period is over"
+          "over": "This period is over",
+          "between": "New reports open {date}"
         },
         "off": {
           "title": "New reports are closed",
@@ -7189,7 +7228,24 @@
         },
         "opens": "Opens {date}",
         "closed": "Closed {date}",
-        "next": "Next period {date}"
+        "next": "Next period {date}",
+        "between": {
+          "title": "New reports open at set hours",
+          "everyDay": "They open every day from {from} to {to}. Reports you've started wait here until then.",
+          "someDays": "They open from {from} to {to} on {days}. Reports you've started wait here until then."
+        },
+        "meeting": {
+          "join": "Join meeting",
+          "opensAt": "The meeting opens {date}",
+          "on": "Open now",
+          "onUntil": "Open now until {time}",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call"
+          }
+        }
       }
     },
     "meta": {

@@ -43,8 +43,9 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { SaveControl } from "@/components/library/save-control";
 import { Button } from "@/components/ui/button";
 import { NextButton } from "@/components/reports/next-button";
-import { IntakeClock, IntakeClosedPage, IntakeNotice, IntakeOpen, IntakeShut, useIntakeShut, useNow } from "@/components/reports/intake-notice";
-import { intakeAt, type IntakeState } from "@/lib/reports/intake";
+import { IntakeClock, IntakeClosedPage, IntakeMeeting, IntakeNotice, IntakeOpen, IntakeShut, MeetingBar, useIntakeShut, useNow } from "@/components/reports/intake-notice";
+import { useMockIntake } from "@/components/reports/intake-mock";
+import { intakeAt, type Intake, type IntakeState } from "@/lib/reports/intake";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -449,8 +450,10 @@ export function PublishFlow() {
 
   // Whether new reports are open now (lib/reports/intake.ts): the series' settings and limits, against the clock.
   const clock = useNow();
-  const intake: IntakeState = basics ? intakeAt(basics.intake, basics.nths, clock) : { open: true };
-  const intakeShut = useIntakeShut(intake, basics?.intake.timezone);
+  // MOCK: the settings as this browser keeps them (intake-mock.ts), with daily hours and a meeting link.
+  const [mocked] = useMockIntake<Intake | undefined>(basics?.intake);
+  const intake: IntakeState = basics && mocked ? intakeAt(mocked, basics.nths, clock) : { open: true };
+  const intakeShut = useIntakeShut(intake, mocked?.timezone);
   const signedOut = isLoaded && !isSignedIn;
   // A link to a report or to the list is its workspace's to open: signing in comes back to it.
   if (signedOut && (view === "reports" || (asked !== null && asked !== "new"))) return <RedirectToSignIn />;
@@ -523,7 +526,8 @@ export function PublishFlow() {
 
   return (
     <IntakeOpen.Provider value={intake}>
-    <IntakeClock.Provider value={basics.intake.timezone}>
+    <IntakeMeeting.Provider value={basics.open ? (mocked?.meeting ?? null) : null}>
+    <IntakeClock.Provider value={mocked?.timezone ?? basics.intake.timezone}>
     <LibraryPageShell
       icon={PublishIcon}
       title={listing || missing || closed ? t("publish") : report?.metadata?.title || report?.title || t("newReport")}
@@ -564,6 +568,8 @@ export function PublishFlow() {
             {/* New reports closed: a draft says why its Next and Activate wait, and when the next period starts. Closing while
                 the page is open (the last place taken) opens it by height, so nothing below jumps. */}
             <AutoHeight>{basics.open && waits ? <div className="px-4 pb-4 sm:px-6"><IntakeNotice /></div> : null}</AutoHeight>
+            {/* The admin's call, while new reports are open: help at hand on every step. Opens by height as the hours start. */}
+            <AutoHeight>{basics.open && intake.open && mocked?.meeting && report?.status !== "live" ? <div className="px-4 pb-4 sm:px-6"><MeetingBar /></div> : null}</AutoHeight>
           </>
         ) : undefined
       }
@@ -572,6 +578,7 @@ export function PublishFlow() {
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
           <WaitingElsewhere waiting={waiting?.first ?? null} className="px-4 pt-4 sm:px-6" />
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4 sm:px-6"><IntakeNotice /></div> : null}</AutoHeight>
+          <AutoHeight>{basics.open && intake.open && mocked?.meeting ? <div className="px-4 pt-4 sm:px-6"><MeetingBar /></div> : null}</AutoHeight>
           <Problem className="px-4 pt-4 sm:px-6">{trouble.problem}</Problem>
           <YourReports
             list={(list ?? lastList)!}
@@ -687,6 +694,7 @@ export function PublishFlow() {
       )}
     </LibraryPageShell>
     </IntakeClock.Provider>
+    </IntakeMeeting.Provider>
     </IntakeOpen.Provider>
   );
 }

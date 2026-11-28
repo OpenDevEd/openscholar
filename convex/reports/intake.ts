@@ -36,6 +36,7 @@ const CLOSED: Record<Exclude<IntakeState, { open: true }>["why"], string> = {
   off: "New reports are closed for now. Your report keeps its place.",
   notYet: "New reports aren't open yet. Your report keeps its place.",
   ended: "This period for new reports is over. Your report keeps its place.",
+  between: "New reports open at set hours each day. Your report keeps its place until they open again.",
   full: "This period for new reports is over. Your report keeps its place until the next one.",
 };
 
