@@ -1,0 +1,84 @@
+---
+// MOCK: the publithon at Africa Evidence Week as a capsule floating at the foot of every page, in the header's dark
+// glass. It opens upward into a panel headed by the five glass days of the week, each named on its own pane, with the
+// email field at its foot. Closing it for good keeps it closed for the visit.
+import Icon from "./Icon.astro";
+import AfewForm from "./AfewForm.astro";
+import { AFEW, DAYS, GMT } from "../data/afew.mjs";
+// The five panes' centres in art-afew-week, measured.
+const PANES = [15.6, 32.8, 50, 67.2, 84.4];
+---
+<aside class="dock" data-dock aria-label="Publithon at Africa Evidence Week">
+  <div class="dk-sheet" id="dock-sheet" inert>
+    <a class="dk-week" href={AFEW.schedule} target="_blank" rel="noopener" aria-label="The Africa Evidence Week programme">
+      <img src="/img/art-afew-week-960.avif" width="960" height="540" alt="" loading="lazy" decoding="async" />
+      {DAYS.map((d, i) => <span class="pane" style={`--x:${PANES[i]}%;--i:${i}`}><b>{d.date.split(" ")[0]}</b><span>{d.day}</span></span>)}
+    </a>
+    <div class="dk-copy">
+      <h2>Publish your research live at Africa Evidence Week</h2>
+      <p>At a publithon, researchers publish their own work together, each piece with its own DOI. Drop in any day, {GMT}, with a finished report or paper, and leave with it live under your name. Our team is there to help, and your code covers the DOI.</p>
+      <AfewForm id="afew-email-dock" />
+      <a class="dk-aen" href={AFEW.site} target="_blank" rel="noopener"><img src="/img/aen-on-dark.png" width="271" height="204" alt="" />Part of Africa Evidence Week 2026, run by the Africa Evidence Network</a>
+    </div>
+  </div>
+  <div class="dk-bar">
+    <button class="dk-open" type="button" aria-expanded="false" aria-controls="dock-sheet" data-dock-open>
+      <img class="dk-map" src="/img/aen-on-dark.png" width="271" height="204" alt="" />
+      <span class="dk-t"><b>Publithon at Africa Evidence Week</b><em>30 Nov to 4 Dec, daily at {GMT.split(" ")[0]} GMT</em></span>
+      <span class="dk-days" aria-hidden="true">{DAYS.map((d, i) => <i style={`--i:${i}`} data-at={d.at}>{d.day[0]}</i>)}</span>
+      <span class="dk-go"><span class="roll" data-t="Get the link"><span>Get the link</span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5" /></svg></span>
+    </button>
+    <button class="dk-x" type="button" aria-label="Hide" data-dock-hide><Icon name="cross" size={20} /></button>
+  </div>
+</aside>
+<script>
+  const dock = document.querySelector<HTMLElement>("[data-dock]");
+  if (dock) {
+    const sheet = dock.querySelector<HTMLElement>(".dk-sheet")!, open = dock.querySelector<HTMLButtonElement>("[data-dock-open]")!;
+    let hidden = false; try { hidden = sessionStorage.getItem("afew-dock") === "hidden"; } catch {}
+    if (hidden) dock.dataset.hidden = "";
+    const set = (on: boolean) => { dock.toggleAttribute("data-open", on); sheet.inert = !on; open.setAttribute("aria-expanded", String(on)); if (on) sheet.querySelector("input")?.focus({ preventScroll: true }); };
+    open.addEventListener("click", () => set(!dock.hasAttribute("data-open")));
+    dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); dock.dataset.hidden = ""; try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && dock.hasAttribute("data-open")) { set(false); open.focus(); } });
+    addEventListener("pointerdown", (e) => { if (dock.hasAttribute("data-open") && !dock.contains(e.target as Node)) set(false); });
+    // Today's session, or the next one, is the lit letter.
+    const days = [...dock.querySelectorAll<HTMLElement>(".dk-days i")], now = Date.now();
+    (days.find((d) => now < Date.parse(d.dataset.at!) + 36e5) ?? days.at(-1))?.classList.add("on");
+  }
+</script>
+<style>
+  html:not([data-banner="dock"]) .dock { display: none; }
+  .dock { position: fixed; z-index: 45; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; width: 720px; max-width: calc(100vw - 2 * var(--gap)); color: #fff; animation: dk-in .8s var(--ease) .6s both; pointer-events: none; }
+  @keyframes dk-in { from { opacity: 0; translate: -50% 24px; } }
+  .dock[data-hidden] { display: none; }
+  /* One dark glass shape, the header's, that grows upward from the capsule into the panel. */
+  .dk-sheet, .dk-bar { pointer-events: auto; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
+  .dk-bar { position: relative; display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 8px 0 10px; border-radius: 20px; }
+  .dock[data-open] .dk-bar { border-radius: 0 0 22px 22px; box-shadow: inset 0 -1px 0 rgb(255 255 255 / .08), inset 1px 0 0 rgb(255 255 255 / .08), inset -1px 0 0 rgb(255 255 255 / .08), 0 24px 60px -18px rgb(4 7 16 / .8); }
+  .dk-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 6px 0 4px; border-radius: 14px; text-align: left; }
+  .dk-map { flex: none; width: 50px; height: 40px; object-fit: cover; object-position: 100% 30%; }
+  .dk-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; } .dk-t b { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dk-t em { font-style: normal; font-size: 13px; color: rgb(255 255 255 / .66); white-space: nowrap; }
+  .dk-days { display: flex; gap: 3px; } .dk-days i { display: grid; place-items: center; width: 22px; height: 26px; border-radius: 7px; font-style: normal; font-size: 12px; font-weight: 500; color: rgb(255 255 255 / .55); background: rgb(255 255 255 / .07); }
+  .dk-days i:global(.on) { background: var(--brand-bright); color: var(--brand-on); }
+  .dk-go { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 16px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; font-size: 15px; } .dk-go svg { transition: rotate .35s var(--ease); } .dock[data-open] .dk-go svg { rotate: 180deg; }
+  .dk-open:hover .roll > span, .dk-open:hover .roll::after { transform: translateY(-100%); }
+  .dk-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; color: rgb(255 255 255 / .6); transition: background-color .15s var(--ease), color .15s var(--ease); } .dk-x:hover { background: rgb(255 255 255 / .1); color: #fff; }
+
+  /* The panel: laid out at its full size all along and uncovered from the capsule up, so nothing in it moves. */
+  .dk-sheet { position: absolute; left: 0; right: 0; bottom: 64px; border-radius: 22px 22px 0 0; overflow: clip; clip-path: inset(100% 0 0 0 round 22px 22px 0 0); opacity: 0; visibility: hidden; transition: clip-path .45s var(--ease), opacity .2s var(--ease), visibility 0s .45s; }
+  .dock[data-open] .dk-sheet { clip-path: inset(0 0 0 0 round 22px 22px 0 0); opacity: 1; visibility: visible; transition: clip-path .5s var(--ease), opacity .15s var(--ease); }
+  .dk-week { position: relative; display: block; aspect-ratio: 720 / 236; overflow: clip; } .dk-week img { position: absolute; left: 0; top: -15%; width: 100%; height: auto; } .dk-week::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, #141927); }
+  .pane { position: absolute; left: var(--x); top: 24%; translate: -50% 0; display: grid; justify-items: center; line-height: 1.05; text-shadow: 0 1px 12px rgb(0 0 0 / .6); } .pane b { font-weight: 500; font-size: 38px; letter-spacing: -.03em; } .pane span { font-size: 14px; color: rgb(255 255 255 / .85); }
+  .dock[data-open] .pane { animation: dk-pane .6s var(--ease) calc(.15s + var(--i) * .07s) both; } @keyframes dk-pane { from { opacity: 0; translate: -50% 12px; } }
+  .dk-copy { display: grid; gap: 14px; padding: 4px 24px 22px; } .dk-copy h2 { font-size: 26px; line-height: 1.12; letter-spacing: -.025em; } .dk-copy p { font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .76); }
+  .dk-copy :global(.af) { max-width: none; }
+  .dk-aen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgb(255 255 255 / .62); transition: color .15s var(--ease); } .dk-aen:hover { color: #fff; } .dk-aen img { width: 34px; height: auto; }
+
+  @media (max-width: 700px) {
+    .dock { width: auto; left: var(--gap); right: var(--gap); translate: none; max-width: none; } @keyframes dk-in { from { opacity: 0; transform: translateY(24px); } }
+    .dk-days, .dk-map { display: none; } .dk-t em { white-space: normal; }
+    .dk-sheet { max-height: calc(100svh - 120px); overflow-y: auto; } .pane b { font-size: 24px; } .pane span { font-size: 12px; }
+  }
+  @media (max-width: 420px) { .dk-go .roll { display: none; } .dk-go { padding: 0 12px; } }
+</style>

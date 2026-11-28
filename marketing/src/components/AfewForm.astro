@@ -1,0 +1,54 @@
+---
+// The email field every version of the Africa Evidence Week banner shares. MOCK: sending only waits a moment and shows
+// the sent state; the real one posts to the server, which emails the Zoom link and an event code.
+import Arrow from "./Arrow.astro";
+const { id, label = "Send me the link" } = Astro.props;
+---
+<form class="af" data-afew-form novalidate>
+  <div class="af-row">
+    <label class="sr" for={id}>Email</label>
+    <input id={id} name="email" type="email" autocomplete="email" maxlength="254" required placeholder="Your email" aria-describedby={`${id}-note`} />
+    <button class="btn brand af-go" type="submit"><span class="af-l"><span data-l="idle">{label}</span><span data-l="busy" aria-hidden="true">Sending</span><span data-l="done" aria-hidden="true">Sent</span></span><Arrow /></button>
+  </div>
+  <p class="af-note" id={`${id}-note`} aria-live="polite">
+    <span data-n="idle">We'll email you the Zoom link and your publithon code.</span>
+    <span data-n="bad">Check this address</span>
+    <span data-n="done">Sent to <b data-sent-to></b>. Check your inbox, and your spam folder if it isn't there.</span>
+  </p>
+</form>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>("[data-afew-form]")) {
+    const input = form.querySelector("input")!;
+    const state = (s: string) => { form.dataset.s = s; input.setAttribute("aria-invalid", String(s === "bad")); };
+    input.addEventListener("input", () => { if (form.dataset.s === "bad" || form.dataset.s === "done") state("idle"); });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (form.dataset.s === "busy") return;
+      if (!input.checkValidity() || !input.value.trim()) { state("bad"); input.focus(); return; }
+      state("busy");
+      form.querySelector("[data-sent-to]")!.textContent = input.value.trim();
+      form.dispatchEvent(new CustomEvent("afew:busy", { bubbles: true }));
+      setTimeout(() => { state("done"); form.dispatchEvent(new CustomEvent("afew:sent", { bubbles: true })); }, 900);
+    });
+  }
+</script>
+<style>
+  .af { display: grid; gap: 10px; width: 100%; max-width: 520px; }
+  .af-row { display: flex; gap: 8px; padding: 6px; border-radius: 18px; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); transition: box-shadow .2s var(--ease), background-color .2s var(--ease); }
+  .af-row:focus-within { background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+  .af[data-s="bad"] .af-row { box-shadow: inset 0 0 0 1.5px #ff9d8a; }
+  .af input { flex: 1; min-width: 0; height: 52px; padding: 0 12px; border: 0; background: none; color: #fff; font-size: 17px; outline: none; }
+  .af input::placeholder { color: rgb(255 255 255 / .55); }
+  .af :focus-visible { outline: none; }
+  .af-go { flex: none; }
+  /* Three labels in one place, the widest setting the button's width, so it never changes size as it sends. */
+  .af-l, .af-note { display: grid; } .af-l > span, .af-note > span { grid-area: 1 / 1; transition: opacity .2s var(--ease), translate .3s var(--ease); }
+  .af-l > span:not([data-l="idle"]), .af-note > span:not([data-n="idle"]) { opacity: 0; translate: 0 6px; }
+  .af:is([data-s="busy"]) [data-l="idle"], .af[data-s="done"] [data-l="idle"] { opacity: 0; translate: 0 -6px; }
+  .af[data-s="busy"] [data-l="busy"], .af[data-s="done"] [data-l="done"] { opacity: 1; translate: none; }
+  .af:is([data-s="bad"], [data-s="done"]) [data-n="idle"] { opacity: 0; translate: 0 -6px; }
+  .af[data-s="bad"] [data-n="bad"], .af[data-s="done"] [data-n="done"] { opacity: 1; translate: none; }
+  .af[data-s="busy"] .af-go { pointer-events: none; }
+  .af-note { font-size: 14px; line-height: 1.45; color: rgb(255 255 255 / .7); padding-inline: 8px; } .af-note b { font-weight: 500; color: #fff; overflow-wrap: anywhere; } [data-n="bad"] { color: #ffb4a6; }
+  @media (max-width: 520px) { .af-row { flex-direction: column; } .af-go { justify-content: space-between; } }
+</style>

@@ -7,6 +7,8 @@ import Icon from "../components/Icon.astro";
 import Arrow from "../components/Arrow.astro";
 import Follow from "../components/Follow.astro";
 import Consent from "../components/Consent.astro";
+import AfewDock from "../components/AfewDock.astro";
+import AfewSwitch from "../components/AfewSwitch.astro";
 import markFile from "../data/mark.svg?raw";
 const { title, description, og = "/og.jpg", top = "#091026" } = Astro.props;
 const path = Astro.url.pathname, sections = SECTIONS[path] ?? [];
@@ -46,6 +48,8 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   <link rel="preload" href="/fonts/ubuntu-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/ubuntu-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
   <script type="speculationrules" set:html={JSON.stringify({ prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }] })} />
+  {/* MOCK: which version of the Africa Evidence Week banner shows (AfewSwitch.astro), set before the first frame. */}
+  <script is:inline>{ let k = new URLSearchParams(location.search).get("banner"); try { if (k) sessionStorage.setItem("afew-banner", k); else k = sessionStorage.getItem("afew-banner"); } catch {} document.documentElement.dataset.banner = ["week", "pass", "dock"].includes(k) ? k : "week"; }</script>
   <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}
@@ -130,6 +134,8 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
     <div class="stand" aria-hidden="true"><div class="word">{[..."Openscholar"].map((l, i) => <span style={`--i:${i}`}>{l}</span>)}</div><i class="veil"></i><div class="word edge2">{[..."Openscholar"].map((l, i) => <span style={`--i:${i}`}>{l}</span>)}</div></div>
   </footer>
   <Consent />
+  <AfewDock />
+  <AfewSwitch />
   <script src="../scripts/fx.js"></script>
   <script src="../scripts/analytics.ts"></script>
 </body>
