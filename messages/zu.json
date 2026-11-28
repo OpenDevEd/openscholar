@@ -8323,7 +8323,8 @@
           "gone": "Lokho lo mthombo okufundayo akusekho.",
           "noAccess": "Lowo owengeze lo mthombo akasakwazi ukuwufunda. Wengeze futhi wena.",
           "stopped": "Ukufunda lo mthombo kume phakathi nendawo. Wufunde futhi ukuze uqhubeke lapho kume khona.",
-          "unread": "Lo mthombo awukwazanga ukufundwa. Wufunde futhi."
+          "unread": "Lo mthombo awukwazanga ukufundwa. Wufunde futhi.",
+          "zoteroTheirs": "I-akhawunti ye-Zotero yalowo owengeze lo mthombo ayisaxhunyiwe. Uma eseyixhume futhi, funda umthombo futhi."
         }
       },
       "living": {

@@ -8324,7 +8324,8 @@
           "gone": "Kile chanzo hiki kinasoma hakipo tena.",
           "noAccess": "Aliyeongeza chanzo hiki hawezi kukisoma tena. Kiongeze tena wewe mwenyewe.",
           "stopped": "Kusoma chanzo hiki kulisimama katikati. Kisome tena ili kuendelea pale kilipoishia.",
-          "unread": "Chanzo hiki hakikuweza kusomwa. Kisome tena."
+          "unread": "Chanzo hiki hakikuweza kusomwa. Kisome tena.",
+          "zoteroTheirs": "Akaunti ya Zotero ya aliyeongeza chanzo hiki haijaunganishwa tena. Akiiunganisha upya, soma chanzo tena."
         }
       },
       "living": {

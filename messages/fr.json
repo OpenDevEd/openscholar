@@ -8323,7 +8323,8 @@
           "gone": "Ce que lit cette source n'existe plus.",
           "noAccess": "La personne qui a ajouté cette source ne peut plus la lire. Ajoutez-la vous-même.",
           "stopped": "La lecture de cette source s'est arrêtée en cours de route. Relisez-la pour reprendre là où elle s'est arrêtée.",
-          "unread": "Cette source n'a pas pu être lue. Relisez-la."
+          "unread": "Cette source n'a pas pu être lue. Relisez-la.",
+          "zoteroTheirs": "Le compte Zotero de la personne qui a ajouté cette source n'est plus connecté. Une fois qu'elle l'aura reconnecté, relisez la source."
         }
       },
       "living": {

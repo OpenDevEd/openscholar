@@ -329,6 +329,9 @@ export const MAX_SOURCE_ROWS = 100;
  */
 export const SOURCE_FAILURES = ["zotero", "provider", "gone", "noAccess", "stopped", "unread"] as const;
 export const sourceFailureValidator = v.union(...SOURCE_FAILURES.map((code) => v.literal(code)));
+/** Why, as the person looking is told it: a Zotero account that is no longer connected is theirs to connect again only where they added the source (`zoteroTheirs` otherwise). */
+export const SOURCE_FAILURE_VIEWS = [...SOURCE_FAILURES, "zoteroTheirs"] as const;
+const sourceFailureViewValidator = v.union(...SOURCE_FAILURE_VIEWS.map((code) => v.literal(code)));
 /** The sources one check couldn't read. */
 export const unreadSourcesValidator = capped(v.optional(v.array(v.id("screeningSources"))), MAX_SOURCE_ROWS);
 
@@ -401,7 +404,7 @@ export const sourceViewValidator = v.object({
   removedAt: v.optional(v.number()),
   state: v.union(v.literal("waiting"), v.literal("reading"), v.literal("done"), v.literal("failed")),
   failure: v.optional(v.string()),
-  failureCode: v.optional(sourceFailureValidator),
+  failureCode: v.optional(sourceFailureViewValidator),
   // What it holds, how many of its papers were read, and of those the ones taken, merged with another source's and left out.
   total: v.optional(v.number()),
   read: v.number(),

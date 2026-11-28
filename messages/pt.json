@@ -8324,7 +8324,8 @@
           "gone": "O que esta fonte lê não existe mais.",
           "noAccess": "Quem adicionou esta fonte não pode mais lê-la. Adicione-a você mesmo.",
           "stopped": "A leitura desta fonte parou no meio. Leia-a de novo para continuar de onde parou.",
-          "unread": "Não foi possível ler esta fonte. Leia-a de novo."
+          "unread": "Não foi possível ler esta fonte. Leia-a de novo.",
+          "zoteroTheirs": "A conta do Zotero de quem adicionou esta fonte não está mais conectada. Quando a pessoa conectá-la de novo, leia a fonte outra vez."
         }
       },
       "living": {

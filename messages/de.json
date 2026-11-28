@@ -8324,7 +8324,8 @@
           "gone": "Was diese Quelle liest, gibt es nicht mehr.",
           "noAccess": "Wer diese Quelle hinzugefügt hat, kann sie nicht mehr lesen. Füge sie selbst erneut hinzu.",
           "stopped": "Das Lesen dieser Quelle hat mittendrin aufgehört. Lies sie erneut, um dort weiterzumachen.",
-          "unread": "Diese Quelle konnte nicht gelesen werden. Lies sie erneut."
+          "unread": "Diese Quelle konnte nicht gelesen werden. Lies sie erneut.",
+          "zoteroTheirs": "Das Zotero-Konto der Person, die diese Quelle hinzugefügt hat, ist nicht mehr verbunden. Sobald sie es wieder verbindet, lies die Quelle noch einmal."
         }
       },
       "living": {

@@ -8324,7 +8324,8 @@
           "gone": "Wat hierdie bron lees, is nie meer daar nie.",
           "noAccess": "Wie hierdie bron bygevoeg het, kan dit nie meer lees nie. Voeg dit self weer by.",
           "stopped": "Die lees van hierdie bron het halfpad gestop. Lees dit weer om voort te gaan waar dit gestop het.",
-          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer."
+          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer.",
+          "zoteroTheirs": "Die Zotero-rekening van wie hierdie bron bygevoeg het, is nie meer gekoppel nie. Sodra hulle dit weer koppel, lees die bron weer."
         }
       },
       "living": {
