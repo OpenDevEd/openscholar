@@ -3,19 +3,9 @@ import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { ActionCtx, QueryCtx } from "../_generated/server";
 import { libraryCountRow } from "../library/counter";
-import { collectionAllowed } from "../library/collections";
-import { requestOf, snapshotOf } from "../paperSets/search";
-import { findSearch } from "../research/records";
 import { type InWorkspace } from "../workspaces/actor";
-import { currentSearch } from "../../lib/research/records";
-import { MAX_QUESTIONS } from "../lib/listCaps";
-import { taskPricing } from "../ai/serverModel";
-import { checkRequestPapers } from "../billing/accounts";
-import { screeningPaperCredits } from "../../lib/pricing";
 import { createError } from "../lib/errors";
-import { prunable, type paperSetValidator, type saveToValidator, type screeningScoringConfigValidator } from "./validators";
-import { checkZoteroSet } from "../zotero/libraryValidators";
-import { requireRunningLibrary } from "../evidenceLibraries/sources";
+import { type paperSetValidator } from "./validators";
 
 /**
  * How many papers a set holds, where the account keeps count: a collection, the library, a

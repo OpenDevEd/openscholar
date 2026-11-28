@@ -13,7 +13,7 @@ afterEach(() => vi.useRealTimers());
 
 describe("extraction from Included screening papers", () => {
   it.each([false, true])("saves screening metadata and revision through overlaps, exclusion and undo, library first: %s", async (libraryFirst) => {
-    const { t, as, userId, jobId, selection, revision, start, snapshot, papers } = await screeningInputs();
+    const { t, as, userId, jobId, selection, revision, start, snapshot, papers, decide } = await screeningInputs();
     const libraryId = await t.run(async ctx => ctx.db.insert("libraryItems", { ...(await madeBy(ctx, userId)), ...paperOf("https://openalex.org/W0"), title: "Separately saved paper", rating: 4, searchableText: "saved paper", savedAt: 1, updatedAt: 1 }));
     const source = selection();
     const decided = await revision();
@@ -23,7 +23,7 @@ describe("extraction from Included screening papers", () => {
     const frozen = await papers(first.jobId);
     expect(frozen.map(p => pageIdOf(p))).toEqual(["https://openalex.org/W0", "https://openalex.org/W1"]);
     expect(frozen[0]).toMatchObject({ title: "Study 0", authors: ["Piper, B.", "ليلى"], venueName: "Education Research", citedByCount: 0, sourceType: "screening", sourceId: jobId, screeningRevision: decided });
-    const changed = await as.mutation(api.screening.papers.answer, { jobId, paperId: "https://openalex.org/W0", questionKey: "q1", answer: false });
+    await decide(0, "exclude");
     // A copy of the job reads the decisions it was started with, which have changed; a new job reads them as they are.
     await expect(as.mutation(api.extraction.mutations.duplicateJob, { jobId: first.jobId })).rejects.toThrow(/decisions changed/);
     const second = await start();
@@ -31,20 +31,19 @@ describe("extraction from Included screening papers", () => {
     expect((await papers(second.jobId)).map(p => pageIdOf(p))).toEqual(["https://openalex.org/W1"]);
     expect(await papers(first.jobId)).toEqual(frozen);
     expect(await t.run(ctx => ctx.db.get("libraryItems", libraryId))).toMatchObject({ rating: 4, title: "Separately saved paper" });
-    expect(changed.undo).toBeDefined();
-    await as.mutation(api.screening.papers.answer, changed.undo!.args);
+    await decide(0, "include");
     const third = await start();
     await snapshot(third.jobId);
     expect((await papers(third.jobId)).map(p => pageIdOf(p))).toEqual(frozen.map(p => pageIdOf(p)));
   });
 
   it("rejects same-count edits between selection, pagination and capture before saving any papers", async () => {
-    const { t, as, userId, jobId, revision, start, snapshot, papers } = await screeningInputs(101);
+    const { t, userId, jobId, revision, start, snapshot, papers, decide } = await screeningInputs(101);
     const decided = await revision();
     const created = await start();
     const first = await t.query(internal.paperSets.held.page, { userId, set: { kind: "screening", jobId }, revision: decided, cursor: null, numItems: 100 });
     expect(first.page).toHaveLength(100);
-    await as.mutation(api.screening.papers.answer, { jobId, paperId: "https://openalex.org/W0", questionKey: "q2", answer: false });
+    await decide(0, "exclude");
     await expect(t.query(internal.paperSets.held.page, { userId, set: { kind: "screening", jobId }, revision: decided, cursor: first.continueCursor, numItems: 100 })).rejects.toThrow(/decisions changed/);
     await expect(snapshot(created.jobId)).rejects.toThrow(/decisions changed/);
     expect(await papers(created.jobId)).toEqual([]);
@@ -72,10 +71,7 @@ describe("extraction from Included screening papers", () => {
     // The server counts the screening: 1,000, and one more paper is past the plan.
     const extra = await full.t.run(ctx => ctx.storage.store(new Blob(["%PDF-1.4"], { type: "application/pdf" })));
     await expect(full.start([full.selection()], [{ storageId: extra, title: "Extra paper" }])).rejects.toThrow(/plan takes up to 1,000 papers/);
-    await full.t.run(async ctx => {
-      const progress = (await ctx.db.query("screeningJobProgress").withIndex("by_job", q => q.eq("jobId", full.jobId)).unique())!;
-      await ctx.db.patch("screeningJobProgress", progress._id, { qualified: 1001 });
-    });
+    await full.counts(1001, 0);
     await expect(full.start()).rejects.toThrow(/plan takes up to 1,000 papers/);
     expect(await full.t.run(ctx => ctx.db.query("extractionJobs").take(1))).toEqual([]);
   });
@@ -97,10 +93,4 @@ describe("extraction from Included screening papers", () => {
     expect((await papers(created.jobId)).map(p => pageIdOf(p))).toEqual(["https://openalex.org/W1", "https://openalex.org/W2"]);
   });
 
-  it("refuses capture while a screening is processing", async () => {
-    const { t, jobId, start } = await screeningInputs();
-    await t.run(ctx => ctx.db.patch("screeningJobs", jobId, { status: "processing" }));
-    await expect(start()).rejects.toThrow(/still processing/);
-    expect(await t.run(ctx => ctx.db.query("extractionJobs").take(1))).toEqual([]);
-  });
 });

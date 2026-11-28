@@ -28,7 +28,6 @@ import { type Move } from "./accounting";
 import { readStartFacts, startWaitingVotes } from "./slots";
 import { settlePapers } from "./settling";
 import { startFactsValidator } from "./validators";
-import { captureLater } from "../lib/analyticsEvents";
 import { noteActivity } from "../activity/notes";
 import { forgetMissing, queueLibraryWrite } from "../evidenceLibraries/writes";
 
