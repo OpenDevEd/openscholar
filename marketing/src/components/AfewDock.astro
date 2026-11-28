@@ -54,7 +54,8 @@ const DRIFT = [5, 6, 7.5, 10, 12];
   let timer;
   const pick = () => {
     const now = Date.now(), at = days.find((d) => now < Date.parse(d) + HOUR) ?? days.at(-1), start = Date.parse(at);
-    if (now >= Date.parse(days.at(-1)) + HOUR) document.documentElement.classList.add("dock-hidden");
+    // Gone at the end of the week, even open: the dock's script closes it first, so the page behind comes back.
+    if (now >= Date.parse(days.at(-1)) + HOUR) { dispatchEvent(new Event("afew:over")); document.documentElement.classList.add("dock-hidden"); }
     next.querySelector("[data-next-label]").textContent = now >= start && now < start + HOUR ? "On now" : "Next session";
     for (const el of next.querySelectorAll("[data-at]")) { el.dataset.at = at; delete el.dataset.ltDone; }
     afewLocal();
@@ -90,6 +91,7 @@ const DRIFT = [5, 6, 7.5, 10, 12];
     const close = () => { set(false); (window as unknown as { afewClock: () => void }).afewClock(); };
     open.addEventListener("click", () => dock.hasAttribute("data-open") ? close() : set(true));
     dock.querySelector("[data-dock-hide]")!.addEventListener("click", () => { set(false); document.documentElement.classList.add("dock-hidden"); try { sessionStorage.setItem("afew-dock", "hidden"); } catch {} });
+    addEventListener("afew:over", () => set(false));
     addEventListener("keydown", (e) => { if (e.key === "Escape" && dock.hasAttribute("data-open")) { close(); open.focus(); } });
     addEventListener("pointerdown", (e) => { if (dock.hasAttribute("data-open") && !dock.contains(e.target as Node)) close(); });
   }
