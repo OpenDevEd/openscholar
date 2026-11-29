@@ -4,7 +4,6 @@
 // decided and where the included ones go. A new screening starts from it, and a running or finished
 // one is changed with the same form, which says what each change will do before it is saved.
 
-import { collectionHref } from "@/lib/library/links";
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -64,7 +63,7 @@ import { bringsPdfs, hidingReaders, keptOf, leftOf, leftTotal, personIn, foundTo
 import { useSharing } from "./dialogs";
 import { draftOf, useKept } from "./drafts";
 import { EffectList, JumpLink, NO_PREVIEW, criterionName, effectItems, movesText, pdfsPromised, promisedBy, scoringChanged, widenedBy, type EffectLine, type EffectSection, type EffectsSay, type Move, type Preview } from "./effects";
-import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref } from "./links";
+import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref, sourceLink } from "./links";
 import { workspaceHref } from "@/lib/workspaces/paths";
 import { CommunityTab, DoiTab, OfferRow, PdfFacts, PdfFiles, UploadTab, ZoteroTab } from "./sources";
 import { SENTENCE_CHIP, settleMeans, settleSays, Faces, youFirst, EmptyNote, ActionBar, BELOW_HEADER, DIVIDED_ROW, Help, kindIcon, LinkChip, Named, Panel, ReviewerMark, ReviewerName, Section, StateChip, StickyColumn, RuleExamples, TONE, MODELS_SAY, INLINE_LINK, SEARCH_PILL, FilterMenu } from "./pieces";
@@ -238,18 +237,6 @@ function movingOf(saved: Screening, change: ReturnType<typeof changeOf>) {
 /** The Discard question, open in the address (./address.ts). */
 const DISCARD_OPEN = ["edits"] as const;
 
-/** Where a source can be read as it stands, in a new tab: a search runs again, a collection opens where it lives, a screening opens its included papers. A file or pasted DOIs have nowhere to open. */
-function sourceLink(source: Pick<Source, "set">): { href: string; where: "search" | "library" | "collection" | "screening" | "zotero" } | null {
-  const set = source.set;
-  if (!set) return null;
-  if (set.kind === "search") return { href: `/results/${encodeURIComponent(set.searchId)}`, where: "search" };
-  if (set.kind === "saved") return { href: "/library", where: "library" };
-  if (set.kind === "collection") return { href: collectionHref(set.collectionId), where: "collection" };
-  if (set.kind === "screening") return { href: papersHref(set.jobId, { result: "include" }), where: "screening" };
-  if (set.kind === "zotero") return { href: "https://www.zotero.org/mylibrary", where: "zotero" };
-  return null;
-}
-
 /** Stars follow the criteria until someone sets them: a screening with three criteria doesn't give five stars at one point. */
 function withCriteria(d: Screening, criteria: Criterion[], points: Screening["scoring"]["points"]): Screening {
   const untouched = JSON.stringify(d.scoring.stars) === JSON.stringify(defaultScoring(d.criteria).stars);
@@ -362,7 +349,7 @@ function CriterionPart({ label, hint, paired = false, children }: { label: strin
 }
 
 // A name is one line that wraps to show itself whole: Enter adds no line, and a pasted one is joined.
-const oneLine = (event: KeyboardEvent<HTMLTextAreaElement>) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); };
+const oneLine = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); };
 const unbroken = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
 /** How many people a screening's "on each paper" choices stand side by side for: more than that, they are a list to pick from. */
@@ -384,6 +371,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const router = useWorkspaceRouter();
   // A source's own page, in the workspace this screening is in: a bare path would open the person's own workspace.
   const hrefHere = useWorkspaceHref();
+  // Where a source lives, as a link from here: the app's own pages in this workspace.
+  const linkHere = (source: { set?: Source["set"] }) => { const found = sourceLink(source); return found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href }; };
   const convex = useConvex();
   const workspaceId = usePageWorkspace();
   const here = useCurrentWorkspace();
@@ -728,7 +717,7 @@ export function ScreeningForm({ id }: { id?: string }) {
         <p className="text-xs text-muted-foreground">{limitText}</p>
         <Meter value={papers} max={most} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
       </div>
-      {plan.paid ? null : <Button asChild size="sm"><NextLink href="/pricing">Upgrade</NextLink></Button>}
+      {!full || plan.paid ? null : <Button asChild size="sm"><NextLink href="/pricing">Upgrade</NextLink></Button>}
     </div>
   );
   const mockFootA = (
@@ -1152,7 +1141,7 @@ export function ScreeningForm({ id }: { id?: string }) {
           <section id="name" className={cn("grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]", BELOW_HEADER)}>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="screening-name" className="flex h-5 items-center text-xs font-medium text-muted-foreground">{t("name.label")}{changed("name")}</label>
-              <Textarea id="screening-name" aria-invalid={tried && Boolean(saved) && !draft.name.trim()} aria-describedby={tried && saved && !draft.name.trim() ? "screening-name-problem" : undefined} rows={1} value={draft.name} onKeyDown={oneLine} onChange={(event) => set({ name: unbroken(event.target.value) })} placeholder={draft.sources[0]?.name ?? t("name.placeholder")} maxLength={200} className="min-h-10 resize-none py-2 text-base font-semibold field-sizing-content placeholder:font-normal placeholder:text-muted-foreground" />
+              <Input id="screening-name" aria-invalid={tried && Boolean(saved) && !draft.name.trim()} aria-describedby={tried && saved && !draft.name.trim() ? "screening-name-problem" : undefined} value={draft.name} onKeyDown={oneLine} onChange={(event) => set({ name: event.target.value })} placeholder={draft.sources[0]?.name ?? t("name.placeholder")} maxLength={200} className="h-10 py-2 text-base font-semibold placeholder:font-normal placeholder:text-muted-foreground" />
               {/* A saved screening keeps a name: said at the field once Save is pressed without one. */}
               {tried && saved && !draft.name.trim() ? <p id="screening-name-problem" role="alert" className="flex items-start gap-1.5 text-sm font-medium ink-destructive"><TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{t("block.needsName")}</p> : null}
             </div>
@@ -1161,7 +1150,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                 <label htmlFor="research-question" className="text-xs font-medium text-muted-foreground">{t.rich("name.question", { optional: (chunks) => <span className="font-normal">{chunks}</span> })}</label>
                 <Help title={t("name.questionTitle")} facts={<HelpFact>{t("name.optional")}</HelpFact>}>{t("name.questionHelp")}</Help>
               </span>
-              <Textarea id="research-question" maxLength={2000} rows={1} value={draft.question} onChange={(event) => set({ question: event.target.value })} placeholder={t("name.questionPlaceholder")} className="min-h-10 resize-none py-2 text-sm field-sizing-content" />
+              <Input id="research-question" maxLength={2000} value={draft.question} onKeyDown={oneLine} onChange={(event) => set({ question: event.target.value })} placeholder={t("name.questionPlaceholder")} className="h-10 py-2 text-sm" />
             </div>
           </section>
 
@@ -1221,8 +1210,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                         const halted = unread && saved?.finishedAt ? t("papers.stoppedFinished") : null;
                         const stopped = source.read?.state === "failed";
                         const itemsLabel = leftOut ? t("papers.leftOutCount", { count: leftOut }) : null;
-                        const found = sourceLink(source);
-                        const link = found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href };
+                        const link = linkHere(source);
                         // What it held at the start and what its checks found add up to its total. Each says how many of its own were duplicates: papers another source already had, or that it lists twice itself.
                         const grew = grown(source);
                         const grewDoubled = (source.updates ?? []).reduce((sum, update) => sum + update.duplicates, 0);
@@ -1517,7 +1505,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                       <AutoHeight>
                       <div className={cn("divide-y divide-border-subtle", offered.pager?.isStale && STALE_ROWS)} style={{ minHeight: offered.loading || offered.pager?.hasPages ? OFFER_PAGE * 57 : undefined }}>
                         {offered.loading && !offered.rows.length ? <ListRowsSkeleton rows={OFFER_PAGE} height={57} label={t("papers.loadingList")} /> : null}
-                        {offered.rows.map((offer) => { const search = searchOf.get(offer.ref); const row = { offer, ...searchLook(offer), icon: kindIcon(offer.set.kind), added: taken_(offer.ref) }; return search ? <SearchOfferRow key={offer.ref} {...row} search={search} onAdd={(filters) => pick(filters.length ? { ...offer, filters } : offer)} /> : <OfferRow key={offer.ref} {...row} onAdd={() => pick(offer)} />; })}
+                        {offered.rows.map((offer) => { const search = searchOf.get(offer.ref); const row = { offer, ...searchLook(offer), icon: kindIcon(offer.set.kind), added: taken_(offer.ref), href: linkHere(offer)?.href }; return search ? <SearchOfferRow key={offer.ref} {...row} search={search} onAdd={(filters) => pick(filters.length ? { ...offer, filters } : offer)} /> : <OfferRow key={offer.ref} {...row} onAdd={() => pick(offer)} />; })}
                         {!offered.rows.length && !offered.loading ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">{typed ? t("papers.noneByName") : kind === "screening" ? (here?.kind === "personal" ? t("papers.noneOwnIncluded") : t("papers.noneIncluded", { workspace: workspace.name })) : kind === "search" ? t("papers.noSearches") : t("papers.nothingHere")}</p> : null}
                       </div>
                       {offered.pager?.hasPages ? <CommandCenterPagination className="pt-1" currentPage={offered.pager.page} itemLabel={kind === "search" ? t("papers.pagerSearches") : kind === "collection" ? t("papers.pagerCollections") : kind === "screening" ? t("papers.pagerScreenings") : t("papers.pagerSources")} steps={{ canPrevious: offered.pager.canPrevious, canNext: offered.pager.canNext, onPrevious: offered.pager.previous, onNext: offered.pager.next, offset: offered.pager.offset, shown: offered.pager.items.length, ...(kind === "search" ? { total: searches.total, pageCount: searches.pageCount } : {}) }} /> : null}
