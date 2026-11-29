@@ -29,6 +29,16 @@ describe("each source gets only its own secrets", () => {
     expect(searchHeaders(url).redirect).toBe("manual");
   });
 
+  it("sends a crawler's requests with the crawler key once it is set, and people's with ours", () => {
+    ownApi();
+    const url = searchUrl("openscholar", "works");
+    expect(searchHeaders(url, "crawler").headers.Authorization).toBe("Bearer own-key");
+    vi.stubEnv("OPENSCHOLAR_CRAWLER_API_KEY", "crawler-key");
+    expect(searchHeaders(url, "crawler").headers.Authorization).toBe("Bearer crawler-key");
+    expect(searchHeaders(url, "person").headers.Authorization).toBe("Bearer own-key");
+    expect(searchHeaders(url).headers.Authorization).toBe("Bearer own-key");
+  });
+
   it("sends OpenAlex its key and none of ours", () => {
     ownApi();
     const url = searchUrl("openalex", "works", {});

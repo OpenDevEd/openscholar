@@ -9,5 +9,5 @@ import { readAskedPaper, readPaperLists, type PaperLists } from "@/lib/papers/pa
  */
 export async function readPaperListsLater(id: string): Promise<PaperLists> {
   const paper = await readAskedPaper(paperPageId(id));
-  return paper ? readPaperLists(paper) : { similar: [], references: [] };
+  return paper ? readPaperLists(paper, "person") : { similar: [], references: [] };
 }
