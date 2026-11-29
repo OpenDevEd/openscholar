@@ -350,11 +350,12 @@ function ShortName({ criterion, n, onChange }: { criterion: Criterion; n: number
 /** A part of a criterion under its question: its name, and in a quieter voice what it does, over its field. */
 // The name is the field's label: pressing it puts the cursor in the field.
 function CriterionPart({ label, hint, paired = false, children }: { label: string; hint: string; /** Side by side with another part, sharing its rows: the name in one, the field in the next. */ paired?: boolean; children: ReactNode }) {
+  // What the part is for sits behind its "?", as every other part of the form says it. Each field names itself to a screen reader (`aria-label`): a label around a "?" would take the button for its field.
   return (
-    <label className={cn("block min-w-0 space-y-1", paired && "@2xl/criteria:row-span-2 @2xl/criteria:grid @2xl/criteria:grid-rows-subgrid @2xl/criteria:space-y-0")}>
-      <span className="flex flex-wrap items-baseline gap-x-2 text-xs"><span className="font-medium text-foreground">{label}</span><span className="text-muted-foreground">{hint}</span></span>
+    <div className={cn("block min-w-0 space-y-1", paired && "@2xl/criteria:row-span-2 @2xl/criteria:grid @2xl/criteria:grid-rows-subgrid @2xl/criteria:space-y-0")}>
+      <span className="flex items-center gap-1.5 text-xs"><span className="font-medium text-foreground">{label}</span><Help title={label}>{hint}</Help></span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -1475,7 +1476,6 @@ export function ScreeningForm({ id }: { id?: string }) {
                               </TooltipHint>
                             </span>
                           </div>
-                          {/* Each part says what it is and who reads it, on its own line over the field: no sign to guess at. */}
                           <CriterionPart label={t("criteria.guidanceLabel")} hint={t("criteria.guidanceHint", { models: String(models.length > 0) })}>
                             <Textarea rows={1} value={criterion.note ?? ""} onChange={(event) => patchCriterion(criterion.key, { note: event.target.value || undefined })} aria-label={t("criteria.guidanceFor", { n: i + 1 })} maxLength={GUIDANCE_LENGTH} placeholder={t("criteria.guidancePlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" />
                           </CriterionPart>
