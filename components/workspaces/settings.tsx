@@ -55,6 +55,7 @@ import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } f
 import { Guarded, MemberFaces, Opening, PlanChip, usePlanOf, useCurrentWorkspace, WorkspaceTile, workspaceTint } from "./parts";
 import { MemberSpending, useMemberSpending } from "./spending";
 import { DAYS_TO_PAY, FREE_MEMBERS, ORGANIZATION_PLAN, SEAT_PLAN, TEAM_PLAN } from "@/lib/billing/plans";
+import { isEmail } from "@/lib/emails/address";
 
 /** Rows a page of members holds. */
 const PER_PAGE = 10;
@@ -62,7 +63,6 @@ const PER_PAGE = 10;
 const SEAT_SEGMENTS = 20;
 /** A row with a photo, and its divider. */
 const ROW_HEIGHT = 61;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Role = "admin" | "member";
 
 /** The organization the page is in, once the switcher's list has it. */
@@ -484,7 +484,7 @@ export function WorkspaceMembers() {
               onSubmit={(e) => {
                 e.preventDefault();
                 // Enter submits whatever the button looks like: a full free organization, or an invitation still going, sends nothing.
-                if ((full && (!team || toFree)) || busy !== null || adding || !EMAIL.test(email.trim())) return;
+                if ((full && (!team || toFree)) || busy !== null || adding || !isEmail(email.trim())) return;
                 const sent = email;
                 if (!full) return void send(sent, role);
                 // Team with no free seat: Autumn's figure for one more, then the step that buys it and invites (#863).
@@ -499,7 +499,7 @@ export function WorkspaceMembers() {
                 <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailAddress")} aria-label={tw("emailToInvite")} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
               </label>
               <Segmented label={t("theirRole")} value={role} onChange={setInviteRole} options={roleOptions} size="md" />
-              <Button type="submit" className="h-10 rounded-xl" disabled={!EMAIL.test(email.trim()) || busy === "invite" || (full && (!team || toFree)) || adding !== null}>
+              <Button type="submit" className="h-10 rounded-xl" disabled={!isEmail(email.trim()) || busy === "invite" || (full && (!team || toFree)) || adding !== null}>
                 {t("invite")}
               </Button>
             </form>

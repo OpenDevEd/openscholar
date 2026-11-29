@@ -15,8 +15,8 @@ import { EmailAvatar, IdentityRow, ROLE_ICONS, RoleLabel, type RoleKind } from "
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { isEmail } from "@/lib/emails/address";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A role someone can be given here: `label` in the picker, `can` where it's only read. */
 export type ShareRole<R extends string> = { id: R; kind: RoleKind; label: string; can: string };
@@ -65,7 +65,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
   const field = useRef<HTMLLabelElement>(null);
   const suggestions = useRef<HTMLUListElement>(null);
   const typed = adding?.query.trim().toLowerCase() ?? "";
-  const canInvite = adding !== undefined && !adding.full && !adding.outsideFull && EMAIL.test(typed) && !adding.has(typed);
+  const canInvite = adding !== undefined && !adding.full && !adding.outsideFull && isEmail(typed) && !adding.has(typed);
   const candidates = adding?.candidates ?? [];
   const choices = (canInvite ? 1 : 0) + candidates.length;
   const options = roles.map((role) => ({ id: role.id, label: role.label, icon: ROLE_ICONS[role.kind] }));

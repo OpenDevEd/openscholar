@@ -16,11 +16,11 @@ import { standingOn } from "./access";
 import { nameOf } from "./dealing";
 import { EMAILED_FILES_BYTES } from "../../lib/export";
 import { screeningPath } from "../../lib/screening/links";
+import { isEmail } from "../../lib/emails/address";
 
 /** Files one email carries at most, and how long a note may be. How large they may be together is `EMAILED_FILES_BYTES`. */
 const FILES_MAX = 6;
 const NOTE_MAX = 2_000;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fileValidator = v.object({ name: v.string(), type: v.string(), body: v.string(), base64: v.optional(v.boolean()) });
 /** The files Export makes, by their ending: nothing else goes out under Openscholar's name. Only a PNG comes as bytes, in base64. */
 const KINDS: Record<string, string> = { csv: "text/csv", bib: "application/x-bibtex", ris: "application/x-research-info-systems", json: "application/json", svg: "image/svg+xml", png: "image/png", txt: "text/plain" };
@@ -35,7 +35,7 @@ export const sendFiles = workspaceAction({
   // An email goes to someone outside the app.
   handler: async (ctx, actor, { jobId, to, note, files }): Promise<null> => {
     const address = to.trim().toLowerCase();
-    if (!EMAIL.test(address)) throw createError("VALIDATION_ERROR", "Type an email address to send the files to.");
+    if (!isEmail(address)) throw createError("VALIDATION_ERROR", "Type an email address to send the files to.");
     if (!files.length || files.length > FILES_MAX) throw createError("VALIDATION_ERROR", `Send 1 to ${FILES_MAX} files at a time.`);
     if (!files.every(exported)) throw createError("VALIDATION_ERROR", "Only Export's own files can be sent.");
     if ((note?.length ?? 0) > NOTE_MAX) throw createError("VALIDATION_ERROR", "That note is too long.");
