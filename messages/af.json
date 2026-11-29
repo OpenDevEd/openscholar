@@ -7401,7 +7401,11 @@
       "openReferenceDoi": "Maak die DOI van verwysing {number} oop",
       "titleMissing": "Gee die verslag sy titel.",
       "authorsMissing": "Noem ten minste een outeur.",
-      "unchanged": "Verander eers 'n besonderheid: niks het nog verander nie."
+      "unchanged": "Verander eers 'n besonderheid: niks het nog verander nie.",
+      "family": "Van",
+      "authorType": "Persoon of organisasie",
+      "person": "Persoon",
+      "organisation": "Organisasie"
     },
     "kinds": {
       "author": "Skrywer",
@@ -7596,7 +7600,7 @@
         "name": {
           "title": "Naam",
           "about": "Die naam soos die verslag dit druk. ’n Organisasie se volle naam werk ook.",
-          "note": "’n Persoon se naam bereik Crossref en Zenodo as van, dan voorname: die laaste woord word as die van geneem. ’n Organisasie se naam, met ’n woord soos Department, Ministry of University daarin, word heel gestuur."
+          "note": "'n Persoon se naam bereik Crossref en Zenodo as hul van, dan voorname: sien Van. 'n Organisasie se naam word heel gestuur."
         },
         "kind": {
           "title": "Rol",
@@ -7606,7 +7610,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "’n Gratis nommer wat navorsers met dieselfde naam van mekaar onderskei.",
-          "note": "As die PDF nie een druk nie, word ORCID deursoek vir een persoon met presies hierdie naam by een van hierdie instellings."
+          "note": "As die PDF geen druk nie, word ORCID en OpenAlex na hierdie outeur deursoek. 'n iD word net ingevul as die rekord duidelik ooreenstem: waar hulle gewerk het, met wie hulle geskryf het of wat hulle geskryf het."
         },
         "affiliations": {
           "title": "Affiliasies",
@@ -7705,6 +7709,16 @@
           "title": "Aktiveer",
           "about": "Aktivering maak jou verslag openbaar: sy bladsy gaan oop, sy DOI begin werk, en dit word geregistreer.",
           "note": "Wat verskuldig is, word eers betaal: uit jou werkruimte se publikasiebalans, per kaart, of albei. ’n Koeponkode verminder wat die kaart betaal. ’n Kaartbetaling word eers vir jou gewys om te bevestig, en jy kan dit daar met ’n ander kaart betaal."
+        },
+        "family": {
+          "title": "Van",
+          "about": "Die naam waarvolgens hierdie persoon aangehaal word, volgens hul taal: albei vanne in Spaans (Medina Vera), die laaste in Portugees (Barros).",
+          "note": "Crossref, Zenodo, DOCiD en aanhalings neem dit as die van, en die res as voorname. Dit word uit die PDF of die persoon se ORCID-rekord ingevul."
+        },
+        "authorType": {
+          "title": "Persoon of organisasie",
+          "about": "Of 'n persoon, of 'n organisasie soos 'n ministerie of 'n navorsingsgroep, die verslag geskryf het.",
+          "note": "'n Organisasie se naam word heel gestuur, sonder van of ORCID iD."
         }
       }
     },

@@ -46,6 +46,18 @@ describe("paper citations", () => {
     expect(apa).toContain("R100018");
   });
 
+  it("cites an Openscholar Report's authors by the names they are cited by, and an organisation by its whole name", () => {
+    const report = {
+      ...paper,
+      id: "https://openscholar.ai/papers/R100018",
+      authorships: [
+        { author: { id: null, display_name: "Iset Medina Vera", given: "Iset", family: "Medina Vera" } },
+        { author: { id: null, display_name: "Open Development and Education", organisation: true } },
+      ],
+    } as unknown as Parameters<typeof paperToCitationData>[0];
+    expect(paperToCitationData(report)?.author).toEqual([{ family: "Medina Vera", given: "Iset" }, { literal: "Open Development and Education" }]);
+  });
+
   it("does not fabricate missing names or display a citation action without a title", () => {
     expect(paperToCitationData({ ...paper, title: undefined })).toBeNull();
     expect(paperToCitationData(paper)?.author).toEqual([{ literal: "Jane Smith" }]);

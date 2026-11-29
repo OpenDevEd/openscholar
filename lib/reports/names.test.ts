@@ -1,0 +1,18 @@
+// A report author's name as registrars and citations take it: whatever the name's customs, never its last word alone.
+import { describe, expect, it } from "vitest";
+import { givenOf, personName } from "./report";
+
+describe("an author's cited name", () => {
+  it("takes the given names as what is left once the family name is out, wherever it stands", () => {
+    expect(givenOf("Iset Medina Vera", "Medina Vera")).toBe("Iset");
+    expect(givenOf("Cesar Rodrigues van der Laan", "van der Laan")).toBe("Cesar Rodrigues");
+    expect(givenOf("CIMANUKA MUHINDO Innocent", "CIMANUKA MUHINDO")).toBe("Innocent");
+    expect(givenOf("Roperto S. Deluna, Jr.", "Deluna")).toBe("Roperto S. Jr.");
+  });
+
+  it("cites a person by their family name, one known by one name by it, and an organisation by none", () => {
+    expect(personName({ name: "Iset Medina Vera", given: "Iset", family: "Medina Vera" })).toEqual({ given: "Iset", family: "Medina Vera" });
+    expect(personName({ name: "Hidayat", given: "", family: "Hidayat" })).toEqual({ given: "", family: "Hidayat" });
+    expect(personName({ name: "Open Development and Education", organisation: true })).toBeNull();
+  });
+});

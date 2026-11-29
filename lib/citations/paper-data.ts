@@ -1,6 +1,5 @@
 import type { PaperResult } from "@/lib/types/search.types";
 import type { CitationData } from "./formats";
-import { personName } from "../reports/report";
 
 const types: Record<string, string> = {
   "journal-article": "article-journal", "posted-content": "article", "proceedings-article": "paper-conference",
@@ -26,14 +25,13 @@ export function paperToCitationData(paper: PaperResult): CitationData | null {
   };
   // OpenAlex does not provide given/family fields. Never guess a surname by
   // splitting the display name; DOI metadata can supply structured names later.
-  // An Openscholar Report's authors are split as its Crossref record has them (last word the family name), so APA can
-  // give "Ramírez, D."; anyone else's name stays whole, as OpenAlex gives no parts and a surname is never guessed.
-  const report = id.startsWith("R");
+  // An Openscholar Report's authors carry the given and family names they are cited by (lib/reports/report-paper.ts),
+  // so APA can give "Ramírez, D."; anyone else's name stays whole, as OpenAlex gives no parts and a surname is never guessed.
   const author = paper.authorships?.flatMap(({ author }) => {
     const name = author.display_name?.trim();
     if (!name) return [];
-    const parts = report ? personName(name, author.orcid) : null;
-    return [parts ? { family: parts.family, ...(parts.given && { given: parts.given }) } : { literal: name }];
+    const { family, given } = author as { family?: string; given?: string };
+    return [family ? { family, ...(given && { given }) } : { literal: name }];
   });
   if (author?.length) data.author = author;
   // A year, a month or a day, as precisely as the work states it: a report's PDF may give only a month.

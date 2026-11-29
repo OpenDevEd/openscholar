@@ -80,8 +80,13 @@ type DecisionsResponse = {
   usage: { input_tokens: number; output_tokens: number; cost?: number; cost_details?: { upstream_inference_cost?: number | null } }
 }
 
-/** Ask Jev yes/no questions about one text in one call; answers come back in question order. */
-export async function decideYesNo({
+/** A question Jev answers with one of `criteria`'s keys, each key's text saying when it is the answer. */
+export type ChoiceQuestion = { instructions: string; criteria: Record<string, string> }
+/** Jev's pick for a question, with how sure it is. */
+export type Choice = { choice: string; confidence: number }
+
+/** Ask Jev choice questions about one text in one call; answers come back under the questions' keys. */
+export async function decideChoices({
   apiKey,
   model,
   state,
@@ -91,21 +96,19 @@ export async function decideYesNo({
 }: {
   apiKey: string
   model: string
-  /** What Jev reads: the paper's title, abstract and any full text. */
+  /** What Jev reads. */
   state: Record<string, unknown>
-  questions: string[]
+  questions: Record<string, ChoiceQuestion>
   sessionId?: string
   signal?: AbortSignal
-}): Promise<{ answers: YesNo[]; usage: Usage }> {
+}): Promise<{ answers: Record<string, Choice>; usage: Usage }> {
   const response = await fetch(DECISIONS_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'X-Title': 'Openscholar' },
     body: JSON.stringify({
       model,
       state,
-      questions: Object.fromEntries(
-        questions.map((instructions, i) => [`q${i}`, { type: 'choice', instructions, criteria: YES_NO_CRITERIA }]),
-      ),
+      questions: Object.fromEntries(Object.entries(questions).map(([key, question]) => [key, { type: 'choice', ...question }])),
       ...(sessionId && { session_id: sessionId.slice(0, 256) }),
     }),
     // A stalled call must not hold a batch or its credit reservation open.
@@ -115,18 +118,17 @@ export async function decideYesNo({
     throw new DecisionsError(response.status, reasonIn(await response.text().catch(() => '')).slice(0, 500))
   }
   const data = (await response.json()) as DecisionsResponse
-  const answers = questions.map((_, i): YesNo => {
-    const answer = data.answers?.[`q${i}`]
-    // Only Jev's own "unclear" means unclear; a missing or odd answer is a failed call, not a billed null.
-    if (!answer || answer.type !== 'choice' || !(((answer as ChoiceAnswer).choice) in YES_NO_CRITERIA)) {
-      throw new DecisionsError(502, `no usable answer for question ${i + 1}: ${JSON.stringify(answer ?? null).slice(0, 200)}`)
-    }
-    const { choice, probabilities } = answer as ChoiceAnswer
-    return {
-      answer: choice === 'yes' ? true : choice === 'no' ? false : null,
-      confidence: probabilities?.[choice] ?? (answer as ChoiceAnswer).confidence ?? 0,
-    }
-  })
+  const answers = Object.fromEntries(
+    Object.entries(questions).map(([key, question]): [string, Choice] => {
+      const answer = data.answers?.[key]
+      // An answer outside the question's own choices is a failed call, not a billed guess.
+      if (!answer || answer.type !== 'choice' || !((answer as ChoiceAnswer).choice in question.criteria)) {
+        throw new DecisionsError(502, `no usable answer for question ${key}: ${JSON.stringify(answer ?? null).slice(0, 200)}`)
+      }
+      const { choice, probabilities, confidence } = answer as ChoiceAnswer
+      return [key, { choice, confidence: probabilities?.[choice] ?? confidence ?? 0 }]
+    }),
+  )
   return {
     answers,
     usage: {
@@ -135,5 +137,31 @@ export async function decideYesNo({
       // What the call cost, the provider's charge included when it ran on our own key.
       ...(openRouterUsageCost(data.usage) !== null && { costUsd: openRouterUsageCost(data.usage)! }),
     },
+  }
+}
+
+/** Ask Jev yes/no questions about one text in one call; answers come back in question order. */
+export async function decideYesNo({
+  questions,
+  ...call
+}: {
+  apiKey: string
+  model: string
+  /** What Jev reads: the paper's title, abstract and any full text. */
+  state: Record<string, unknown>
+  questions: string[]
+  sessionId?: string
+  signal?: AbortSignal
+}): Promise<{ answers: YesNo[]; usage: Usage }> {
+  const { answers, usage } = await decideChoices({
+    ...call,
+    questions: Object.fromEntries(questions.map((instructions, i) => [`q${i}`, { instructions, criteria: YES_NO_CRITERIA }])),
+  })
+  return {
+    answers: questions.map((_, i): YesNo => {
+      const { choice, confidence } = answers[`q${i}`]!
+      return { answer: choice === 'yes' ? true : choice === 'no' ? false : null, confidence }
+    }),
+    usage,
   }
 }

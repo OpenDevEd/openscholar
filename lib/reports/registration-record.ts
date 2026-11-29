@@ -47,9 +47,9 @@ const COUNTRY = new Intl.DisplayNames(["en"], { type: "region" });
 const placeOf = (code: string) =>
   /^[A-Z]{2}$/.test(code) ? { place: COUNTRY.of(code) ?? code, country: code } : { place: code.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) };
 
-/** A person's name as the registrars keep one: family name, then given names. A single word is a family name. A body keeps its name as it is. */
+/** A person's name as the registrars keep one: their family name, then given names. An organisation keeps its name whole. */
 function creator(author: Metadata["authors"][number], institutions: RegistryIds["institutions"]) {
-  const parts = personName(author.name, author.orcid);
+  const parts = personName(author);
   if (!parts) return { type: "organizational" as const, name: author.name.trim(), creatorType: author.kind ?? "author" };
   const { family: familyName, given: givenName } = parts;
   const roles = author.roles.flatMap((role) => creditId(role) ?? []);

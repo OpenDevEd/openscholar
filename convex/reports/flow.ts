@@ -15,10 +15,10 @@ import { assistantQuery, defineUserQuery, userQuery, workspaceMutation, workspac
 import type { Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
-import { SDGS, STUDY_DESIGNS, WORK_LANGUAGES } from "../../lib/openalex/vocabulary";
+import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { bylineOf, canRegister, crossrefDoiOf } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { intakeOf, refuseClosed } from "./intake";
@@ -77,7 +77,7 @@ const listed = (list: ReadonlyArray<{ id: string }>) => (id: string) => list.som
 const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[], known: (value: string) => boolean]> = [
   ["a type of work", (metadata) => [metadata.type], listed(REPORT_TYPES)],
   // A report may leave its language out.
-  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => WORK_LANGUAGES.includes(code)],
+  ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code)],
   ["a goal", (metadata) => metadata.sdgs, listed(SDGS)],
   ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS)],
   ["a place", (metadata) => metadata.countries, listed(PLACES)],

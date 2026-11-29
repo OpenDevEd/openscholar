@@ -364,6 +364,7 @@ import type * as migrations_pagedLibraryVersions from "../migrations/pagedLibrar
 import type * as migrations_placeRatings from "../migrations/placeRatings.js";
 import type * as migrations_publicationBalance from "../migrations/publicationBalance.js";
 import type * as migrations_recordApprovedQueries from "../migrations/recordApprovedQueries.js";
+import type * as migrations_reportAuthorNames from "../migrations/reportAuthorNames.js";
 import type * as migrations_reportIntake from "../migrations/reportIntake.js";
 import type * as migrations_revokeDeletedOrganizationMemberships from "../migrations/revokeDeletedOrganizationMemberships.js";
 import type * as migrations_rotateKeptFiles from "../migrations/rotateKeptFiles.js";
@@ -410,6 +411,7 @@ import type * as reports_intake from "../reports/intake.js";
 import type * as reports_limits from "../reports/limits.js";
 import type * as reports_mail from "../reports/mail.js";
 import type * as reports_mailer from "../reports/mailer.js";
+import type * as reports_matching from "../reports/matching.js";
 import type * as reports_ownReports from "../reports/ownReports.js";
 import type * as reports_paper from "../reports/paper.js";
 import type * as reports_pdfBytes from "../reports/pdfBytes.js";
@@ -419,6 +421,7 @@ import type * as reports_published from "../reports/published.js";
 import type * as reports_reader from "../reports/reader.js";
 import type * as reports_reading from "../reports/reading.js";
 import type * as reports_readingState from "../reports/readingState.js";
+import type * as reports_references from "../reports/references.js";
 import type * as reports_registering from "../reports/registering.js";
 import type * as reports_registrar from "../reports/registrar.js";
 import type * as reports_registration from "../reports/registration.js";
@@ -917,6 +920,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/placeRatings": typeof migrations_placeRatings;
   "migrations/publicationBalance": typeof migrations_publicationBalance;
   "migrations/recordApprovedQueries": typeof migrations_recordApprovedQueries;
+  "migrations/reportAuthorNames": typeof migrations_reportAuthorNames;
   "migrations/reportIntake": typeof migrations_reportIntake;
   "migrations/revokeDeletedOrganizationMemberships": typeof migrations_revokeDeletedOrganizationMemberships;
   "migrations/rotateKeptFiles": typeof migrations_rotateKeptFiles;
@@ -963,6 +967,7 @@ declare const fullApi: ApiFromModules<{
   "reports/limits": typeof reports_limits;
   "reports/mail": typeof reports_mail;
   "reports/mailer": typeof reports_mailer;
+  "reports/matching": typeof reports_matching;
   "reports/ownReports": typeof reports_ownReports;
   "reports/paper": typeof reports_paper;
   "reports/pdfBytes": typeof reports_pdfBytes;
@@ -972,6 +977,7 @@ declare const fullApi: ApiFromModules<{
   "reports/reader": typeof reports_reader;
   "reports/reading": typeof reports_reading;
   "reports/readingState": typeof reports_readingState;
+  "reports/references": typeof reports_references;
   "reports/registering": typeof reports_registering;
   "reports/registrar": typeof reports_registrar;
   "reports/registration": typeof reports_registration;

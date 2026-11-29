@@ -7400,7 +7400,11 @@
       "openReferenceDoi": "Open the DOI of reference {number}",
       "titleMissing": "Give the report its title.",
       "authorsMissing": "Name at least one author.",
-      "unchanged": "Change a detail first: nothing has changed yet."
+      "unchanged": "Change a detail first: nothing has changed yet.",
+      "family": "Family name",
+      "authorType": "Person or organization",
+      "person": "Person",
+      "organisation": "Organization"
     },
     "kinds": {
       "author": "Author",
@@ -7595,7 +7599,7 @@
         "name": {
           "title": "Name",
           "about": "The name as the report prints it. An organization's full name works too.",
-          "note": "A person's name reaches Crossref and Zenodo as family name, then given names: the last word is taken as the family name. An organization's name, one with a word such as Department, Ministry or University in it, is sent whole."
+          "note": "A person's name reaches Crossref and Zenodo as their family name, then given names: see Family name. An organization's name is sent whole."
         },
         "kind": {
           "title": "Role",
@@ -7605,7 +7609,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "A free number that tells researchers with the same name apart.",
-          "note": "When the PDF prints none, ORCID is searched for one person with exactly this name at one of these institutions."
+          "note": "When the PDF prints none, ORCID and OpenAlex are searched for this author. An iD is filled in only when the record clearly matches them, by where they worked, who they wrote with or what they wrote."
         },
         "affiliations": {
           "title": "Affiliations",
@@ -7704,6 +7708,16 @@
           "title": "Activating",
           "about": "Activating makes your report public: its page opens, its DOI starts working, and it's registered.",
           "note": "What's due is paid first: from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
+        },
+        "family": {
+          "title": "Family name",
+          "about": "The name this person is cited by, as their language has it: both family names in Spanish (Medina Vera), the last one in Portuguese (Barros).",
+          "note": "Crossref, Zenodo, DOCiD and citations take it as the family name, and the rest of the name as given names. It's filled in from the PDF, or from the person's ORCID record."
+        },
+        "authorType": {
+          "title": "Person or organization",
+          "about": "Whether a person, or an organization such as a ministry or a research group, wrote the report.",
+          "note": "An organization's name is sent whole, with no family name or ORCID iD."
         }
       }
     },
