@@ -52,7 +52,7 @@ export function FreeQuestionsZone({ settings, on }: { settings: Settings | undef
               <span className="block text-sm font-medium">{t("switch")}</span>
               <span className="block text-xs text-muted-foreground">{t("switchHint")}</span>
             </span>
-            <Switch checked={on} onCheckedChange={(enabled) => setEnabled({ key: FREE_QUESTIONS_FLAG, enabled }).catch(failed)} />
+            <Switch className="mt-px self-start" checked={on} onCheckedChange={(enabled) => setEnabled({ key: FREE_QUESTIONS_FLAG, enabled }).catch(failed)} />
           </label>
         </li>
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
