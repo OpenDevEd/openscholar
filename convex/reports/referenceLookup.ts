@@ -14,7 +14,7 @@ import { pickDois, PICKING_MS, searchCrossref, type LookedUp } from "./reference
 import { register } from "./registering";
 import { LOOKUP_CHUNK } from "./validators";
 
-/** The longest a lookup goes on. Lookups share Crossref's 3 searches a second, so this leaves room for dozens at once. */
+/** The longest a lookup goes on. Lookups share Crossref, about a reference a second, so this is room for a few dozen at once. */
 const LOOKUP_MS = 10 * 60_000;
 /** The most chunks a reference list makes. */
 const MOST_CHUNKS = Math.ceil(DETAIL_CAPS.references / LOOKUP_CHUNK);
