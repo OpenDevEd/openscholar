@@ -35,6 +35,13 @@
 // A switch or checkbox on either side of such a title sits at its top too.
 // new-el runs the same rule (tools/uiRules.ts); keep them in step.
 //
+// collapse-gap: a part that opens and closes by its height (`Opening`, or a
+// motion element that animates its height to 0) takes no room when closed. A
+// parent's gap, space-y or divide-y line still sits beside it until it leaves,
+// then goes in one frame, so the close ends in a jump. The part takes the space
+// off with a negative margin and carries it as padding inside, or sits in a
+// parent with no spacing.
+//
 // step-nav: a publishing step's NextButton goes in StepNav's `next`
 // (components/reports/form.tsx), which keeps Back and the way on in one row at
 // the foot of the step. Footers built by hand let a message or the sidebar's
@@ -317,6 +324,7 @@ const FIX = {
   "country-flag": "a country is named without its flag; put CountryFlag from components/ui/country-flag before it.",
   "icon-top": "an icon, picture, switch or checkbox is centred beside a title with a line under it; put self-start on it, with the margin that centres it on a text-sm line: mt-0.5 on a size-4 icon, mt-px on a Switch, mt-0.75 on a small one.",
   "grid-scroll": "a scrolling grid with no columns sizes its column to its widest unwrapped line and scrolls sideways; add grid-cols-[minmax(0,1fr)] (or its real columns).",
+  "collapse-gap": "a part that collapses to no height sits in a parent with a gap, space-y or divide-y, which stays beside it until it leaves and then jumps away; give it a negative margin the size of that space (-mt-3 in a gap-3) with the same padding inside, DIVIDED_ROW in a divided list, or move the spacing into the children's own margins.",
   "step-nav": "a step's NextButton sits outside StepNav; pass it as StepNav's next, with Back as onBack (components/reports/form.tsx), so both share the step's bottom row.",
 };
 
@@ -623,6 +631,45 @@ function check(file) {
     const controls = at < 0 ? [] : children[at].filter((element) => CONTROL.test(tagOf(element)));
     return controls.length > 0 && !controls.every(anchored) && children[1 - at].some(stacks) ? controls[0] : undefined;
   };
+  // A value that can be 0: `0`, `"0px"`, or either side of a condition.
+  const canBeZero = (node) => {
+    const value = unwrap(node);
+    if (ts.isNumericLiteral(value)) return Number(value.text) === 0;
+    if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return /^0(px)?$/.test(value.text);
+    return ts.isConditionalExpression(value) && (canBeZero(value.whenTrue) || canBeZero(value.whenFalse));
+  };
+  // An animation target whose own `height` (not one inside `transition`) can be 0.
+  const heightGoesToZero = (node) => {
+    const value = unwrap(node);
+    if (ts.isConditionalExpression(value)) return heightGoesToZero(value.whenTrue) || heightGoesToZero(value.whenFalse);
+    return ts.isObjectLiteralExpression(value) && value.properties.some((property) => ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && property.name.text === "height" && canBeZero(property.initializer));
+  };
+  // A part that collapses by its height: `Opening` (not `across`), or a motion element whose height animates to 0.
+  const attributesOf = (element) => opening(element).attributes.properties.filter(ts.isJsxAttribute);
+  const collapses = (element) => {
+    const tag = tagOf(element);
+    if (tag === "Opening") return !attributesOf(element).some((attribute) => attribute.name.getText(source) === "across");
+    return MOTION_TAG.test(tag) && attributesOf(element).some((attribute) => ["initial", "animate", "exit"].includes(attribute.name.getText(source)) && attribute.initializer && ts.isJsxExpression(attribute.initializer) && !!attribute.initializer.expression && heightGoesToZero(attribute.initializer.expression));
+  };
+  // The element that lays a part out: the nearest one around it, past fragments and AnimatePresence.
+  const layoutParent = (element) => jsxAround(element).find((around) => ts.isJsxElement(around) && tagOf(around) !== "AnimatePresence");
+  // popLayout on the AnimatePresence that runs a part's exit takes it out of the flow, so nothing is left to jump.
+  const pops = (element) => {
+    const presence = jsxAround(element).find((around) => ts.isJsxElement(around) && tagOf(around) === "AnimatePresence");
+    return !!presence && /\bmode=["{]*["']popLayout/.test(opening(presence).getText(source));
+  };
+  // Space a parent puts between stacked children; zero spaces nothing.
+  const spacing = (token) => (/^(gap|gap-y|space-y)-[^x]/.test(token) && !/-0$/.test(token)) || (/^divide-y(-|$)/.test(token) && token !== "divide-y-0");
+  // LIST (components/settings/parts.tsx) is the shared divided list, imported where it's used.
+  const spacesChildren = (element) =>
+    /\bLIST\b/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "") ||
+    classesOf(element).some((list) => {
+      const tokens = list.split(/[\s"'`{}()]+/).map(utility);
+      const row = (tokens.includes("flex") || tokens.includes("inline-flex")) && !tokens.includes("flex-col") && !tokens.includes("flex-col-reverse");
+      return tokens.some((token) => spacing(token) && !(row && /^gap-/.test(token)));
+    });
+  // A negative margin at every width, on the element itself: `md:-mt-3` leaves narrow screens out, `after:-mt-3` styles another box.
+  const takesSpaceOff = (element) => classesOf(element).some((list) => list.split(/[\s"'`{}()]+/).some((token) => /^!?-m[tby]-/.test(token))) || /DIVIDED_ROW/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "");
   const readsValue = (node) => ts.isPropertyAccessExpression(node) || (ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
   const namesEntity = (node) => (ts.isPropertyAccessExpression(node) ? ENTITY_FIELD.has(node.name.text) && ENTITY_HOLDER.test(lastName(node.expression)) : false) || ENTITY_VARIABLE.test(lastName(node));
   const visit = (node) => {
@@ -650,6 +697,10 @@ function check(file) {
     }
     const floating = ts.isJsxElement(node) && centresRow(node) ? (floatingPicture(node) ?? floatingControl(node)) : undefined;
     if (floating) report(floating, "icon-top");
+    if (jsx(node) && collapses(node) && !takesSpaceOff(node) && !pops(node)) {
+      const parent = layoutParent(node);
+      if (parent && spacesChildren(parent)) report(node, "collapse-gap");
+    }
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === "AvatarFallback") {
       if (node.children.some(rendersText)) report(node, "initials");
     }
@@ -729,4 +780,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons or switches centred beside two lines, scrolling grids without columns or step footers outside StepNav.");
+console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons or switches centred beside two lines, scrolling grids without columns, collapsing parts beside a parent's gap or step footers outside StepNav.");

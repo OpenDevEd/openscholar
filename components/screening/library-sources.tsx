@@ -308,8 +308,8 @@ export function LibrarySources({
       </div>
       <AnimatePresence initial={false}>
         {problem ? (
-          <motion.p key="problem" role="alert" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden">
-            <span className="flex items-center gap-1.5 text-xs text-destructive">
+          <motion.p key="problem" role="alert" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="-mt-3 overflow-hidden">
+            <span className="flex items-center gap-1.5 pt-3 text-xs text-destructive">
               <TriangleAlert className="size-3.5 shrink-0" />
               {problem}
             </span>

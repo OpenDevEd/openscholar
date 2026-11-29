@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { LIST, Paged, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, Paged, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
 import { EASE } from "@/components/settings/model-map";
 import type { useCursorPage } from "@/lib/hooks/use-cursor-page";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
@@ -101,6 +101,7 @@ export function DeveloperApps({ apps, count }: { apps: AppsPage; count: number }
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.3, ease: EASE }}
+                  className={`overflow-hidden ${DIVIDED_ROW}`}
                 >
                   <button
                     type="button"
@@ -244,8 +245,8 @@ function AppFields({ draft, onChange, kindFixed = false }: { draft: Draft; onCha
         <div className="space-y-2">
           <AnimatePresence initial={false}>
             {draft.redirectUris.map((uri, index) => (
-              <motion.div key={index} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-clip [overflow-clip-margin:4px]">
-                <div className="flex items-center gap-2">
+              <motion.div key={index} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="-mt-2 overflow-clip [overflow-clip-margin:4px]">
+                <div className="flex items-center gap-2 pt-2">
                   <Input
                     type="url"
                     aria-label={t("redirectUrl", { number: index + 1 })}
