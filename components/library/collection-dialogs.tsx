@@ -30,10 +30,9 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { cn } from "@/lib/utils";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
 import { parseAsString, useQueryState } from "nuqs";
+import { isEmail } from "@/lib/emails/address";
 
 const FOLDER_TINT = "#e8890c";
-/** Pinned from the top, so the name field never moves as the dialog grows. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DIALOG = "top-[max(1rem,12dvh)] flex max-h-[min(42rem,calc(88dvh-1rem))] max-w-lg translate-y-0 flex-col gap-0 overflow-hidden rounded-2xl p-0";
 
 /** The large folder tile that heads a new or empty collection. */
@@ -100,7 +99,7 @@ function NewCollection({ paper, close, onCreated, creating, setCreating }: { pap
   const typed = email.trim().toLowerCase();
   // The people it sends to are the ones named when Create was pressed: nothing about them changes after.
   const addGuest = () => {
-    if (creating || !EMAIL.test(typed) || invited.some((one) => one.email === typed) || guestsFull) return;
+    if (creating || !isEmail(typed) || invited.some((one) => one.email === typed) || guestsFull) return;
     setInvited([...invited, { email: typed, role }]);
     setEmail("");
   };
@@ -227,7 +226,7 @@ function NewCollection({ paper, close, onCreated, creating, setCreating }: { pap
                           />
                         </label>
                         <Segmented label={t("theirAccess")} value={role} onChange={setRole} options={[{ id: "viewer" as const, label: tsh("view"), icon: Eye }, { id: "editor" as const, label: tsh("edit"), icon: PenLine }]} />
-                        <Button type="button" variant="outline" size="sm" className="h-9" disabled={!EMAIL.test(typed) || guestsFull || creating} onClick={addGuest}>
+                        <Button type="button" variant="outline" size="sm" className="h-9" disabled={!isEmail(typed) || guestsFull || creating} onClick={addGuest}>
                           {tc("add")}
                         </Button>
                       </div>

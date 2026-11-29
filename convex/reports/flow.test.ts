@@ -34,6 +34,27 @@ describe("starting a report", () => {
     expect(await world.t.run((ctx) => startsLeft(ctx, world.own, Date.now()))).toMatchObject({ left: 1 });
   });
 
+  it("is refused while new reports are closed, though publishing is on, and starts once they open", async () => {
+    // A Monday at noon, UTC, well inside the hours below whatever time the suite runs at.
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 30, 12) });
+    onTestFinished(() => void vi.useRealTimers());
+    const world = await setup();
+    const intake = (patch: Partial<Parameters<typeof world.reviewer.mutation<typeof api.reports.intake.save>>[1]>) => world.reviewer.mutation(api.reports.intake.save, { mode: "on", opensAt: null, closesAt: null, timezone: "UTC", limits: [], ...patch });
+    const closed = { data: expect.objectContaining({ code: "FEATURE_DISABLED", reason: "intake" }) };
+    await intake({ mode: "off" });
+    await expect(sign(world.author, world.own)).rejects.toMatchObject(closed);
+    await intake({ mode: "dates", opensAt: Date.now() + 3_600_000 });
+    await expect(sign(world.author, world.own)).rejects.toMatchObject(closed);
+    expect(await world.t.run((ctx) => ctx.db.query("reports").take(5))).toHaveLength(0);
+    // Between the dates, but not on a day its hours fall on.
+    const today = new Date().getUTCDay();
+    const allDay = { from: 0, to: 24 * 60 - 1 };
+    await intake({ mode: "dates", opensAt: Date.now() - 1, closesAt: Date.now() + 3_600_000, hours: { ...allDay, days: [0, 1, 2, 3, 4, 5, 6].filter((day) => day !== today) } });
+    await expect(sign(world.author, world.own)).rejects.toMatchObject(closed);
+    await intake({ mode: "dates", opensAt: Date.now() - 1, closesAt: Date.now() + 3_600_000, hours: { ...allDay, days: [today] } });
+    expect(await sign(world.author, world.own)).toBe("R100001");
+  });
+
   it("keeps a discarded report's start used", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
@@ -67,6 +88,44 @@ describe("how a report is paid for", () => {
   });
 });
 
+describe("a report archived in its author's own Zenodo account", () => {
+  it("is signed only while their account is connected and accepted, and goes there under its Crossref DOI", async () => {
+    // On fake timers: what signing schedules never runs (see the next describe).
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const world = await setup();
+    const signOwn = () => world.author.mutation(api.reports.flow.sign, { workspaceId: world.own, name: "Ada Author", onBehalfOfAll: true, version: 1, licence: "CC BY 4.0", archive: "own" });
+    await expect(signOwn()).rejects.toMatchObject(refused("CONFLICT"));
+    const authorId = await world.t.run(async (ctx) => (await ctx.db.query("users").collect()).find((user) => user.clerkId === "author")!._id);
+    const connectionId = await world.t.run((ctx) => ctx.db.insert("zenodoConnections", { userId: authorId, encryptedTokens: "sealed", expiresAt: 0, connectedAt: 1, broken: true }));
+    // One Zenodo no longer accepts is no account to archive in.
+    await expect(signOwn()).rejects.toMatchObject(refused("CONFLICT"));
+    await world.t.run((ctx) => ctx.db.patch("zenodoConnections", connectionId, { broken: undefined }));
+    const key = await signOwn();
+    // Archived even though Openscholar's own Zenodo is off here, and under the report's Crossref DOI.
+    expect(await row(world.t, key)).toMatchObject({ archiveOwnerId: authorId, registration: { zenodo: true, policy: "reuse-crossref" } });
+
+    // Two renewals of the same tokens at once: the one that saves second finds them changed and keeps nothing.
+    const renew = (from: string, encryptedTokens: string) => world.t.mutation(internal.zenodo.connection.renewed, { userId: authorId, from, encryptedTokens, expiresAt: 2 });
+    expect(await renew("sealed", "first")).toBe(true);
+    expect(await renew("sealed", "second")).toBe(false);
+    expect(await world.t.run((ctx) => ctx.db.get("zenodoConnections", connectionId))).toMatchObject({ encryptedTokens: "first" });
+
+    // The same Zenodo account connected from another Openscholar account ends this one's: Zenodo keeps one sign-in of it.
+    const otherId = await world.t.run(async (ctx) => (await ctx.db.query("users").collect()).find((user) => user.clerkId === "stranger")!._id);
+    await world.t.run((ctx) => ctx.db.patch("zenodoConnections", connectionId, { zenodoUserId: "z1" }));
+    await world.t.mutation(internal.zenodo.connection.keep, { userId: otherId, encryptedTokens: "theirs", expiresAt: 3, zenodoUserId: "z1" });
+    expect(await world.t.run((ctx) => ctx.db.get("zenodoConnections", connectionId))).toMatchObject({ broken: true });
+    await world.t.run((ctx) => ctx.db.patch("zenodoConnections", connectionId, { broken: undefined }));
+
+    // Connected again, a withdrawn report whose archiving failed goes to Zenodo again; what Crossref holds stays as it is.
+    const reportId = (await row(world.t, key))._id;
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { status: "live", withdrawnAt: 2, activatedAt: 1, deposit: "deposited", archive: "failed" }));
+    await world.t.mutation(internal.zenodo.connection.resend, { userId: authorId, cursor: null });
+    expect(await row(world.t, key)).toMatchObject({ deposit: "deposited", archive: "queued" });
+  });
+});
+
 describe("an author's own licence", () => {
   it("is kept by name and address, and only with a name the page added to a PDF can print", async () => {
     // On fake timers: what these steps schedule (the PDF's reading, registering, emails) never runs. This file
@@ -74,7 +133,7 @@ describe("an author's own licence", () => {
     vi.useFakeTimers();
     onTestFinished(() => void vi.useRealTimers());
     const world = await setup();
-    const own = (name: string) => world.author.mutation(api.reports.flow.sign, { workspaceId: world.own, name: "Ada Author", onBehalfOfAll: true, version: 1, licence: { name, url: "https://example.org/licence" } });
+    const own = (name: string) => world.author.mutation(api.reports.flow.sign, { workspaceId: world.own, name: "Ada Author", onBehalfOfAll: true, version: 1, licence: { name, url: "https://example.org/licence", open: true } });
     // The byline carries the licence's name, and the added page writes the byline in Latin letters only.
     await expect(own("许可证")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
     const key = await own("Licence Ouverte – Etalab 2.0");
@@ -430,9 +489,19 @@ describe("a report's checks", () => {
     const { key } = await checked(world, [passed("byline", false)]);
     await world.author.mutation(api.reports.flow.requestReview, { workspaceId: world.own, key, comment: "The byline is on page 2." });
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "doi" });
-    expect(await read(world.author, world.own, key)).toMatchObject({ step: "doi", reopened: true });
+    // Only looked at, it still waits for the reviewer its author asked for: not a draft in the list or the queue.
+    expect(await read(world.author, world.own, key)).toMatchObject({ step: "doi", reopened: true, stage: "failed", asked: true });
     await world.author.mutation(api.reports.flow.backToChecks, { workspaceId: world.own, key });
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "done", status: "failed", asked: true, reviewRequest: { comment: "The byline is on page 2." } });
+  });
+
+  it("takes one note for the reviewer of a report a check sent to review, as its flag may need words the check can't have", async () => {
+    const world = await setup();
+    const { key } = await checked(world, [passed("research", false, false)]);
+    expect(await read(world.author, world.own, key)).toMatchObject({ stage: "review" });
+    await world.author.mutation(api.reports.flow.requestReview, { workspaceId: world.own, key, comment: " Published before in our newsletter. " });
+    await world.author.mutation(api.reports.flow.requestReview, { workspaceId: world.own, key, comment: "Again" });
+    expect(await read(world.author, world.own, key)).toMatchObject({ stage: "review", reviewRequest: { comment: "Published before in our newsletter." } });
   });
 
   it("can't be asked about or discarded once it has passed", async () => {
@@ -450,7 +519,7 @@ describe("a report's checks", () => {
 
     await back("doi");
     await back("details");
-    expect(await read(world.author, world.own, key)).toMatchObject({ step: "details", status: "passed", reopened: true });
+    expect(await read(world.author, world.own, key)).toMatchObject({ step: "details", status: "passed", reopened: true, stage: "ready" });
     await toChecks();
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "done", status: "passed", reopened: false, results: [{ checkId: "byline" }] });
     await expect(toChecks()).rejects.toMatchObject(refused("CONFLICT"));

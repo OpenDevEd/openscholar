@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Link2, UserPlus, X } from "@/components/icons";
+import { Check, Link2, Repeat, UserPlus, X } from "@/components/icons";
 import { IconButton } from "@/components/assistant/parts";
 import { EASE } from "@/components/settings/model-map";
 import { Segmented } from "@/components/settings/parts";
@@ -15,8 +15,8 @@ import { EmailAvatar, IdentityRow, ROLE_ICONS, RoleLabel, type RoleKind } from "
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { isEmail } from "@/lib/emails/address";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A role someone can be given here: `label` in the picker, `can` where it's only read. */
 export type ShareRole<R extends string> = { id: R; kind: RoleKind; label: string; can: string };
@@ -32,6 +32,8 @@ export type ShareEntry<R extends string> = {
   /** Whoever shares can change it. */
   onRole?: (role: R) => void;
   onRemove?: () => void;
+  /** Sends an invitation again. */
+  onResend?: () => void;
 };
 
 type ShareCandidate = { key: string; avatar: ReactNode; name: string; detail?: string; pick: () => void };
@@ -42,6 +44,8 @@ export type ShareAdding = {
   onQuery: (query: string) => void;
   /** Undefined while the first of them loads. */
   candidates: ShareCandidate[] | undefined;
+  /** The people shown were found for what was typed before: they stay to look at, dimmed, and none is picked until the typing's own are in. */
+  stale?: boolean;
   /** More people to look through, a page at a time. */
   more?: { loading: boolean; load: () => void };
   invite: (email: string) => void;
@@ -49,6 +53,8 @@ export type ShareAdding = {
   has: (email: string) => boolean;
   /** Why nobody more can be added, such as a plan's guest limit. */
   full?: string;
+  /** Why nobody more from outside can be added, where the workspace's own people still can: no invitation is offered, and the field stays open for them. */
+  outsideFull?: string;
 };
 
 export function SharePanel<R extends string>({ adding, roles, entries, foot, onCopy }: { adding?: ShareAdding; roles: Array<ShareRole<R>>; entries: Array<ShareEntry<R>>; foot?: ReactNode; onCopy: () => Promise<void> }) {
@@ -59,7 +65,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
   const field = useRef<HTMLLabelElement>(null);
   const suggestions = useRef<HTMLUListElement>(null);
   const typed = adding?.query.trim().toLowerCase() ?? "";
-  const canInvite = adding !== undefined && !adding.full && EMAIL.test(typed) && !adding.has(typed);
+  const canInvite = adding !== undefined && !adding.full && !adding.outsideFull && isEmail(typed) && !adding.has(typed);
   const candidates = adding?.candidates ?? [];
   const choices = (canInvite ? 1 : 0) + candidates.length;
   const options = roles.map((role) => ({ id: role.id, label: role.label, icon: ROLE_ICONS[role.kind] }));
@@ -69,6 +75,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
   };
   // Picking someone closes the list; typing or clicking the field opens it again.
   const choose = (at: number) => {
+    if (adding?.stale) return;
     if (canInvite && at === 0) adding.invite(typed);
     else candidates[at - (canInvite ? 1 : 0)]?.pick();
     reset();
@@ -88,7 +95,8 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                 if (!e.currentTarget.contains(e.relatedTarget) && !suggestions.current?.contains(e.relatedTarget)) setOpen(false);
               }}
             >
-              <Popover open={open && adding.candidates !== undefined && !adding.full} onOpenChange={setOpen} modal={false}>
+              {/* With nothing typed and nobody to suggest there is nothing to show: "nobody matches" answers a search, not an empty box. */}
+              <Popover open={open && adding.candidates !== undefined && !adding.full && (choices > 0 || typed !== "" || adding.more !== undefined)} onOpenChange={setOpen} modal={false}>
                 <PopoverAnchor asChild>
                   <label ref={field} className={cn("flex h-10 items-center gap-2 rounded-xl border border-border/60 bg-background px-3 text-sm focus-within:border-primary/40", adding.full && "opacity-60")}>
                     <UserPlus className="size-4 shrink-0 text-muted-foreground" />
@@ -116,7 +124,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                       role="combobox"
                       aria-expanded={open && adding.candidates !== undefined}
                       aria-controls="share-suggestions"
-                      placeholder={adding.full ?? t("addPeople")}
+                      placeholder={adding.full ?? adding.outsideFull ?? t("addPeople")}
                       aria-label={t("addPeople")}
                       className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:pointer-fine:text-sm"
                     />
@@ -133,7 +141,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                   }}
                   className="w-(--radix-popover-trigger-width) rounded-2xl border-border/60 p-1.5 shadow-[0_18px_50px_-18px_rgb(0_0_0/0.45)]"
                 >
-                  <ul ref={suggestions} id="share-suggestions" role="listbox">
+                  <ul ref={suggestions} id="share-suggestions" role="listbox" aria-busy={adding.stale || undefined} className={cn("transition-opacity", adding.stale && "opacity-60")}>
                     {canInvite ? (
                       <Suggestion active={active === 0} onHover={() => setActive(0)} onPick={() => choose(0)} avatar={<EmailAvatar />} name={t("inviteEmail", { email: typed })} detail={t("byEmail")} />
                     ) : null}
@@ -141,7 +149,8 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                       const i = at + (canInvite ? 1 : 0);
                       return <Suggestion key={candidate.key} active={i === active} onHover={() => setActive(i)} onPick={() => choose(i)} avatar={candidate.avatar} name={candidate.name} detail={candidate.detail} />;
                     })}
-                    {choices === 0 && !adding.more ? <li className="px-2.5 py-2 text-sm text-muted-foreground">{t("noCandidates")}</li> : null}
+                    {/* With the guest places full, nobody from outside can be invited: the list says why, not to type an email. */}
+                    {choices === 0 && !adding.more ? <li className="px-2.5 py-2 text-sm text-muted-foreground">{adding.outsideFull ?? t("noCandidates")}</li> : null}
                     {/* A page looks through only so many people, so more may follow even after an empty one. */}
                     {adding.more ? (
                       <li>
@@ -168,7 +177,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                 const fixed = typeof entry.role === "string" ? (given ? { kind: given.kind, label: given.can } : null) : entry.role;
                 return (
                   <motion.li key={entry.key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
-                    <IdentityRow className="rounded-xl px-2 py-2" avatar={entry.avatar} name={entry.name} you={entry.you} detail={entry.detail}>
+                    <IdentityRow wrap className="rounded-xl px-2 py-2" avatar={entry.avatar} name={entry.name} you={entry.you} detail={entry.detail}>
                       {entry.onRole && typeof entry.role === "string" ? (
                         <Segmented label={t("accessOf", { name: entry.name })} value={entry.role} onChange={entry.onRole} options={options} />
                       ) : fixed ? (
@@ -176,6 +185,7 @@ export function SharePanel<R extends string>({ adding, roles, entries, foot, onC
                           {fixed.label}
                         </RoleLabel>
                       ) : null}
+                      {entry.onResend ? <IconButton small label={t("resendTo", { name: entry.name })} icon={<Repeat className="size-3.5" />} onClick={entry.onResend} /> : null}
                       {entry.onRemove ? <IconButton small label={t("remove")} icon={<X className="size-3.5" />} onClick={entry.onRemove} /> : null}
                     </IdentityRow>
                   </motion.li>

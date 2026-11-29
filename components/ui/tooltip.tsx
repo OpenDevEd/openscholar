@@ -116,7 +116,8 @@ function TooltipContent({
  * stays when there is no label, so a hint that comes and goes never remounts
  * its trigger. A disabled button fires no pointer events: wrap it in a span.
  * `onlyWhenClipped` opens it only while the trigger or something inside it
- * is cut off, for hints that repeat text to show it in full.
+ * is cut off, or hidden at this width, for hints that repeat text to show it
+ * in full.
  */
 function TooltipHint({
   label,
@@ -133,7 +134,8 @@ function TooltipHint({
     <Tooltip
       open={open}
       onOpenChange={(next) =>
-        setOpen(next && (!onlyWhenClipped || isClipped(triggerRef.current)))
+        // Never over the menu or popover its own trigger has open: what that opened is what the person is looking at.
+        setOpen(next && triggerRef.current?.getAttribute("aria-expanded") !== "true" && (!onlyWhenClipped || isClipped(triggerRef.current)))
       }
     >
       <TooltipTrigger asChild ref={triggerRef}>
@@ -149,7 +151,9 @@ function isClipped(element: HTMLElement | null) {
   return [element, ...element.querySelectorAll<HTMLElement>("*")].some(
     (node) =>
       node.scrollWidth > node.clientWidth ||
-      node.scrollHeight > node.clientHeight
+      node.scrollHeight > node.clientHeight ||
+      // Words the trigger holds and doesn't draw at this width, such as a label shown only on wide screens.
+      (getComputedStyle(node).display === "none" && Boolean(node.textContent?.trim()))
   )
 }
 

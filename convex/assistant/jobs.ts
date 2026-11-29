@@ -13,13 +13,10 @@ import { requireFeature } from "../featureFlags/guard";
 import { requireAuth } from "../lib/auth";
 import { internalMutation, query } from "../lib/functions";
 import { MAX_QUESTIONS_PER_JOB } from "../extraction/validators";
-import { getScreeningJobAction } from "../screening/queries";
-import type { Acting } from "../lib/userActions";
 
 import { readJobCounters } from "../extraction/jobCounters";
-import { readScreeningProgressCounts } from "../screening/progress";
 import { replyWorkspace, requireThread } from "./access";
-import { extractionCardValidator, JOBS_DOCKED, JOBS_TOLD_AT_ONCE, runningJobsValidator, screeningCardValidator } from "./validators";
+import { extractionCardValidator, JOBS_DOCKED, JOBS_TOLD_AT_ONCE, runningJobsValidator } from "./validators";
 import { hasEnded, JOB_ENDED, STARTS } from "./jobEnds";
 import { admit, startReply } from "./replies";
 import { healCalls, settleAsked } from "./steps";
@@ -30,7 +27,7 @@ const FLAG = "assistant.enabled";
 /** How long a chat whose person has as many replies going as they may waits before it's told again. */
 const BUSY_RETRY_MS = 60_000;
 
-const cardValidator = v.union(screeningCardValidator, extractionCardValidator);
+const cardValidator = extractionCardValidator;
 
 /**
  * The job a step started: from what it returned, or, while the step is still finishing, from
@@ -53,68 +50,6 @@ async function jobOf(ctx: QueryCtx, step: Doc<"assistantSteps">) {
   } catch {
     return null;
   }
-}
-
-/** What a screening is called on its card: the name it was given, or its set's. */
-const calledBy = (job: { name?: string; label?: string }) => {
-  const label = job.name ?? job.label;
-  return label ? { label } : {};
-};
-
-/**
- * The person who started a job, reading it in the job's workspace (#650). The card has already
- * checked who may see it: the starter's account needn't still be active for the others in a shared chat to see their job.
- */
-function starter(job: Doc<"screeningJobs">): Acting {
-  return { userId: job.createdBy, workspaceId: job.workspaceId, role: "admin", author: "user" };
-}
-
-/** What a screening has come to, as its card and its readout say it. */
-async function screeningFacts(ctx: QueryCtx, userId: Id<"users">, jobId: Id<"screeningJobs">): Promise<Infer<typeof screeningCardValidator> | null> {
-  const row = await ctx.db.get("screeningJobs", jobId);
-  if (!row || row.createdBy !== userId) return null;
-  const actor = starter(row);
-  const job = await getScreeningJobAction.run(ctx, actor, { jobId });
-  if (!job) return null;
-  const jobs = [job];
-  const sum = (of: (one: NonNullable<typeof job>) => number) => of(job);
-  const done = job.outcomes.included + job.outcomes.unclear + job.outcomes.excluded + job.outcomes.failed;
-  // Its papers wait in the person's queue (#335) while their others hold the slots: the queue says so, and the screening
-  // ahead of it, when one is being read, names what it waits for. Nothing read and nothing queued is a job starting.
-  const queued =
-    job.status === "processing" && done === 0 && job.running === 0
-      ? (await ctx.db.query("screeningResults").withIndex("by_job_and_status_and_waitingWorkspace", (q) => q.eq("jobId", job._id).eq("status", "processing").eq("waitingWorkspace", actor.workspaceId)).first()) !== null
-      : false;
-  const ahead = queued ? ((await screeningAhead(ctx, actor.workspaceId, job._id)) ?? { done: 0, total: 0 }) : null;
-  return {
-    kind: "screening",
-    jobId: job._id,
-    status: job.status,
-    ...calledBy(job),
-    total: sum((one) => one.totalPapers),
-    included: sum((one) => one.outcomes.included),
-    unclear: sum((one) => one.outcomes.unclear),
-    excluded: sum((one) => one.outcomes.excluded),
-    failed: sum((one) => one.outcomes.failed),
-    credits: sum((one) => one.credits?.spent ?? 0),
-    // What the person approved is the first job's cap: each job after holds what was left of it.
-    ...(jobs[0].spendCap === undefined ? {} : { cap: jobs[0].spendCap }),
-    ...(jobs.some((one) => one.capped) ? { capped: true } : {}),
-    ...(ahead ? { waiting: ahead } : {}),
-    ...(job.failure ? { failure: job.failure } : {}),
-  };
-}
-
-/** The workspace's screening that's being read while one of its waits in the same pool, and how far it has got. */
-async function screeningAhead(ctx: QueryCtx, workspaceId: Id<"workspaces">, waiting: Id<"screeningJobs">) {
-  const running = await ctx.db.query("screeningJobs").withIndex("by_workspace_status", (q) => q.eq("workspaceId", workspaceId).eq("status", "processing")).take(5);
-  for (const other of running) {
-    if (other._id === waiting) continue;
-    const job = await getScreeningJobAction.run(ctx, starter(other), { jobId: other._id });
-    if (!job?.running) continue;
-    return { ...calledBy(job), done: job.outcomes.included + job.outcomes.unclear + job.outcomes.excluded + job.outcomes.failed, total: job.totalPapers };
-  }
-  return null;
 }
 
 /** What an extraction has come to: how many papers it has read, and the questions it asks. */
@@ -155,7 +90,7 @@ export const card = query({
     const job = await jobOf(ctx, step);
     if (!job) return null;
     // The job is its starter's: the chat shows it to everyone who reads the chat, and only they can cancel it.
-    const card = job.kind === "screening" ? await screeningFacts(ctx, step.userId, job.id as Id<"screeningJobs">) : await extractionFacts(ctx, step.userId, job.id as Id<"extractionJobs">);
+    const card = await extractionFacts(ctx, step.userId, job.id as Id<"extractionJobs">);
     return card ? { card, mine: step.userId === userId } : null;
   },
 });
@@ -175,13 +110,8 @@ export const running = query({
 
 /** How far a running job has got, in papers, for a chat's row in the list. Null for a job that's gone. */
 export async function progressOf(ctx: QueryCtx, row: Doc<"assistantJobs">): Promise<{ done: number; total: number } | null> {
-  if (row.kind === "screening") {
-    const id = ctx.db.normalizeId("screeningJobs", row.jobId);
-    const job = id ? await ctx.db.get("screeningJobs", id) : null;
-    if (!job) return null;
-    const counts = await readScreeningProgressCounts(ctx, job);
-    return { done: counts.completedCount + counts.failedCount, total: job.totalPapers };
-  }
+  // A chat's screenings were the retired engine's, started by the assistant: none runs any longer.
+  if (row.kind === "screening") return null;
   const id = ctx.db.normalizeId("extractionJobs", row.jobId);
   const job = id ? await ctx.db.get("extractionJobs", id) : null;
   if (!job) return null;
@@ -194,12 +124,9 @@ export async function progressOf(ctx: QueryCtx, row: Doc<"assistantJobs">): Prom
 async function told(ctx: QueryCtx, end: Doc<"assistantJobEnds">, quiet: boolean) {
   // Stopped for: whatever is left of the job, nothing is owed for it.
   if (quiet) return `<job_ended quiet>${end.kind} ${end.jobId} ended (${end.status}) before someone pressed Stop: no readout is owed for it unless the person asks.</job_ended>`;
-  const facts = end.kind === "screening" ? await screeningFacts(ctx, end.userId, end.jobId as Id<"screeningJobs">) : await extractionFacts(ctx, end.userId, end.jobId as Id<"extractionJobs">);
+  const facts = end.kind === "screening" ? null : await extractionFacts(ctx, end.userId, end.jobId as Id<"extractionJobs">);
   if (!facts) return `<job_ended>${end.kind} ${end.jobId} ended (${end.status}); it can no longer be read.</job_ended>`;
   const spent = `credits: ${facts.credits}${facts.cap === undefined ? "" : ` of ${facts.cap} approved`}`;
-  if (facts.kind === "screening") {
-    return `<job_ended>screening ${facts.jobId}${facts.label ? ` (${facts.label})` : ""}; status: ${end.status}${facts.capped ? ", stopped at the credits approved" : ""}; page: /screening?job=${facts.jobId}; papers: ${facts.total}; included: ${facts.included}; unclear: ${facts.unclear}; excluded: ${facts.excluded}; failed: ${facts.failed}; ${spent}${facts.failure ? `; why it failed: ${facts.failure}` : ""}</job_ended>`;
-  }
   return `<job_ended>extraction ${facts.jobId} (${facts.name}); status: ${end.status}; page: /extraction/${facts.jobId}; papers: ${facts.total}; answered: ${facts.done}; failed: ${facts.failed}; questions: ${facts.questions.map((question) => question.key + " " + question.question).join(" | ")}; ${spent}${facts.stopped ? `; why it stopped: ${facts.stopped}` : ""}</job_ended>`;
 }
 

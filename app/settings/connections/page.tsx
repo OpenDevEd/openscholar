@@ -1,5 +1,6 @@
 "use client";
 
+import { ZenodoMark, preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -10,6 +11,7 @@ import { AppWindow, ExternalLink, Globe, KeyRound, PersonIcon, Plug, Trash2 } fr
 import { ZoteroIcon } from "@/components/icons/zotero-icon";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -21,6 +23,7 @@ import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 import { WorkspaceTag } from "@/components/workspaces/parts";
 import { APPS_PER_PAGE, DeveloperApps } from "@/components/settings/developer-apps";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
+import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 
 const PER_PAGE = 8;
 const APP_TINTS = ["#a78bfa", "#60a5fa", "#34d399", "#f472b6", "#2dd4bf", "#d9a27c"];
@@ -31,6 +34,8 @@ export default function ConnectionsPage() {
   const tc = useTranslations("common");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
+  // Zenodo's row comes with the lists: its mark is fetched with the page, so it is there when the row is.
+  preloadZenodoMark();
   // Each list is read a page at a time, newest first; the counts total their pages.
   const active = useCursorPageAt("keys", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: true }), PER_PAGE, { scroll: false });
   const revoked = useCursorPageAt("revoked", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: false }), PER_PAGE, { scroll: false });
@@ -63,6 +68,7 @@ export default function ConnectionsPage() {
         <Zone label={t("integrations")}>
           <ul className={`${LIST} @container/integrations`}>
             <ZoteroRow account={zotero} />
+            <ZenodoRow />
           </ul>
         </Zone>
 
@@ -198,26 +204,28 @@ function ZoteroRow({ account }: { account: FunctionReturnType<typeof api.zotero.
 
   // The line under the name: what Zotero is for, why the last sign-in failed, the account it's connected to, or what disconnecting leaves in place.
   const line = failed ? (
-    <span className="truncate text-destructive">{tc("zoteroSignInFailed")}</span>
+    <span className={`${FAILED} text-destructive`}>{tc("zoteroSignInFailed")}</span>
   ) : !account.connected ? (
-    <span className="truncate">{t("zoteroAbout")}</span>
+    <span className={WRAPS}>{t("zoteroAbout")}</span>
   ) : step === "confirm" ? (
-    <span className="truncate">{t("zoteroKeeps")}</span>
+    <span className="text-pretty">{t("zoteroKeeps")}</span>
   ) : (
     <span className="inline-flex min-w-0 items-center gap-1">
       <PersonIcon className="size-3 shrink-0" />
-      <span className="truncate">{account.username ?? account.zoteroUserId}</span>
+      <span className={CUTS}>{account.username ?? account.zoteroUserId}</span>
     </span>
   );
 
   return (
-    <li className="flex items-center gap-3 p-3" data-zotero={account.connected ? "connected" : "not-connected"}>
+    <li className={ROW} data-zotero={account.connected ? "connected" : "not-connected"}>
       <Tile icon={ZoteroIcon} tint="#cc2936" className="self-start" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">Zotero</p>
-        <Swap id={`${account.connected}-${step === "confirm"}-${failed}`} className="flex min-w-0 items-center text-xs text-muted-foreground">
-          {line}
-        </Swap>
+      <div className={TEXT}>
+        <p className={NAME}>Zotero</p>
+        <AutoHeight>
+          <Swap id={`${account.connected}-${step === "confirm"}-${failed}`} className={LINE}>
+            {line}
+          </Swap>
+        </AutoHeight>
       </div>
       {account.connected ? (
         // A narrow list keeps the account name and the buttons, and leaves out when it was connected.
@@ -225,7 +233,7 @@ function ZoteroRow({ account }: { account: FunctionReturnType<typeof api.zotero.
           {t("connectedTime", { time: format.relativeTime(account.connectedAt, now) })}
         </span>
       ) : null}
-      <Swap id={account.connected ? (step === "confirm" ? "confirm" : "connected") : "not-connected"} className="flex w-40 shrink-0 justify-end gap-1">
+      <Swap id={account.connected ? (step === "confirm" ? "confirm" : "connected") : "not-connected"} className={ACTIONS}>
         {!account.connected ? (
           <Button size="sm" className="relative" disabled={step === "busy"} onClick={connect}>
             <Working busy={step === "busy"}>{t("connect")}</Working>
@@ -242,6 +250,113 @@ function ZoteroRow({ account }: { account: FunctionReturnType<typeof api.zotero.
         ) : (
           <Button variant="outline" size="sm" className="relative" disabled={step === "busy"} onClick={() => setStep("confirm")}>
             <Working busy={step === "busy"}>{t("disconnect")}</Working>
+          </Button>
+        )}
+      </Swap>
+    </li>
+  );
+}
+
+/**
+ * Your Zenodo account: reports can archive into it instead of Openscholar's (#1237). Connect goes through Zenodo's
+ * own sign-in and comes back here; one Zenodo stopped accepting says so and offers to connect again.
+ */
+/**
+ * A connection's row. Under 28rem (any phone) its buttons go under its text, lined up with it, so the text has the row's
+ * width: beside a button area kept wide enough for Cancel and Disconnect it had a third of a phone, cut short or run
+ * under the button. Its line keeps two lines' height there, so the account arriving never moves the rows below.
+ */
+const ROW = "flex items-center gap-3 p-3 @max-[28rem]/integrations:flex-wrap";
+// Under 14rem (a phone at 150% text or more; a phone at normal text is 15.9rem or wider) the name and the line under it
+// go under the logo and the buttons take the row's whole width, all wrapping instead of being cut.
+const ACTIONS = "flex w-40 shrink-0 justify-end gap-1 @max-[28rem]/integrations:w-full @max-[28rem]/integrations:justify-start @max-[28rem]/integrations:ps-12 @max-[14rem]/integrations:flex-wrap @max-[14rem]/integrations:ps-0 @max-[14rem]/integrations:[&_button]:h-auto @max-[14rem]/integrations:[&_button]:min-h-8 @max-[14rem]/integrations:[&_button]:whitespace-normal @max-[14rem]/integrations:[&_button]:wrap-anywhere @max-[14rem]/integrations:[&_button]:max-w-full";
+const TEXT = "min-w-0 flex-1 @max-[14rem]/integrations:basis-full";
+const CUTS = "truncate @max-[14rem]/integrations:whitespace-normal @max-[14rem]/integrations:wrap-anywhere";
+const NAME = `${CUTS} text-sm font-semibold`;
+const WRAPS = "line-clamp-2 @max-[14rem]/integrations:line-clamp-none @max-[14rem]/integrations:wrap-anywhere";
+// What went wrong is read whole, however many lines it takes: Zenodo's broken connection needs three on a 360px phone.
+// The line sits in an AutoHeight, so a third line arriving with the account slides the rows below instead of jumping.
+const FAILED = "@max-[14rem]/integrations:wrap-anywhere";
+const LINE = "flex min-w-0 items-center text-xs text-muted-foreground @max-[28rem]/integrations:min-h-8 @max-[28rem]/integrations:items-start";
+
+function ZenodoRow() {
+  const t = useTranslations("connectionsPage");
+  const tc = useTranslations("common");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const account = useZenodoAccount();
+  const connect = useConnectZenodo();
+  const disconnect = useMutation(api.zenodo.connection.disconnect);
+  const toast = useAppToast();
+  const [step, setStep] = useState<"idle" | "confirm" | "busy">("idle");
+  // A sign-in that came back without finishing says so here (/settings/connections/zenodo sends it).
+  const [failed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("zenodo_error"));
+  const connected = !!account && !account.broken;
+
+  const line = !account ? (
+    <span className={failed ? FAILED : WRAPS}>{t(failed ? "zenodoFailed" : "zenodoAbout")}</span>
+  ) : account.broken ? (
+    <span className={`${FAILED} text-destructive`}>{t("zenodoBroken")}</span>
+  ) : step === "confirm" ? (
+    <span className="text-pretty">{t("zenodoKeeps")}</span>
+  ) : (
+    // What it is for, with the account: once connected, the row still says why it is there.
+    // Wraps on a phone rather than cutting the account off.
+    <span className={WRAPS}>{t("zenodoIn", { name: account.name ?? (account.zenodoUserId ? `Zenodo ${account.zenodoUserId}` : "Zenodo") })}</span>
+  );
+
+  return (
+    <li className={ROW} data-zenodo={connected ? "connected" : "not-connected"}>
+      <ZenodoMark className="size-9 shrink-0 self-start rounded-lg" />
+      <div className={TEXT}>
+        <p className={NAME}>Zenodo</p>
+        <AutoHeight>
+          <Swap id={`${connected}-${step === "confirm"}`} className={LINE}>
+            {line}
+          </Swap>
+        </AutoHeight>
+      </div>
+      {account ? (
+        <span className="shrink-0 text-xs tabular-nums text-muted-foreground @max-[32rem]/integrations:hidden">
+          {t("connectedTime", { time: format.relativeTime(Math.min(account.connectedAt, now.getTime()), now) })}
+        </span>
+      ) : null}
+      <Swap id={connected ? (step === "confirm" ? "confirm" : "connected") : "not-connected"} className={ACTIONS}>
+        {!connected ? (
+          <Button
+            size="sm"
+            className="relative"
+            disabled={step === "busy"}
+            onClick={() => {
+              // The page goes to Zenodo from here, so the spinner stays until it leaves.
+              setStep("busy");
+              connect("/settings/connections").catch((error: unknown) => {
+                setStep("idle");
+                toast.error(getErrorMessage(error, tc("somethingWentWrong")));
+              });
+            }}
+          >
+            <Working busy={step === "busy"}>{t("connect")}</Working>
+          </Button>
+        ) : step === "confirm" ? (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setStep("idle")}>
+              {tc("cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setStep("idle");
+                disconnect().catch((error: unknown) => toast.error(getErrorMessage(error, tc("somethingWentWrong"))));
+              }}
+            >
+              {t("disconnect")}
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setStep("confirm")}>
+            {t("disconnect")}
           </Button>
         )}
       </Swap>
@@ -315,7 +430,7 @@ function SiteRow({ site, tint }: { site: Site; tint: string }) {
     : t("lastUsed", { time: format.relativeTime(Math.min(site.lastUsedAt, now.getTime()), now) });
 
   return (
-    <li className="flex items-center gap-3 p-3">
+    <li className={ROW}>
       <Tile icon={Globe} tint={site.disconnectedAt ? "#94a3b8" : tint} className="self-start transition-colors" />
       <div className="min-w-0 flex-1">
         <p className={`truncate text-sm font-semibold transition-colors ${site.disconnectedAt ? "text-muted-foreground" : ""}`}>{site.name}</p>
@@ -337,7 +452,7 @@ function SiteRow({ site, tint }: { site: Site; tint: string }) {
           </a>
         </Button>
       </TooltipHint>
-      <Swap id={site.disconnectedAt ? "gone" : String(confirm)} className="flex w-40 shrink-0 justify-end gap-1">
+      <Swap id={site.disconnectedAt ? "gone" : String(confirm)} className={ACTIONS}>
         {site.disconnectedAt ? (
           <Button variant="outline" size="sm" className="relative" disabled={busy} onClick={() => change(false)}>
             <Working busy={busy}>{t("allowAgain")}</Working>

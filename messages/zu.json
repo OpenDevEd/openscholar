@@ -18,6 +18,7 @@
     "download": "Landa"
   },
   "common": {
+    "showingStartEndOnly": "Kubonisa {label} {start}-{end}",
     "search": "Sesha",
     "searchPapers": "Sesha amaphepha",
     "home": "Ekhaya",
@@ -187,7 +188,7 @@
     "question": "Umbuzo",
     "response": "Umphendulo",
     "generate": "Khiqiza",
-    "screen": "Isikrini",
+    "screen": "Skrina",
     "redirecting": "Iyaqondisa kabusha...",
     "planUpdated": "Uhlelo lubuyekeziwe",
     "openBillingPortal": "Vula ipho yokukhokha",
@@ -201,7 +202,9 @@
     "calendarSelected": "{date}, kukhethiwe",
     "calendarMonth": "Khetha inyanga",
     "calendarYear": "Khetha unyaka",
-    "calendarNavigation": "Ukuzulazula kwekhalenda"
+    "calendarNavigation": "Ukuzulazula kwekhalenda",
+    "aboutCredits": "Cishe ku-{credits}",
+    "aboutCreditsEach": "Cishe ku-{credits} ngephepha ngalinye"
   },
   "home": {
     "tagline": "Sesha, skrina futhi ukhiphe ubufakazi ocwaningweni lwezemfundo",
@@ -351,7 +354,33 @@
     "verified": "Iqinisekisiwe ngo-{date}",
     "checkedBeforeSaving": "Izimvume ziyahlolwa ngaphambi kokugcina.",
     "verifying": "Iyaqinisekisa…",
-    "verifySave": "Qinisekisa bese ugcina"
+    "verifySave": "Qinisekisa bese ugcina",
+    "fileAccess": "Ubani othola amafayela",
+    "fileAccessHint": "Amarekhodi enziwe lapha aqala ngalokhu; abahleli bawo bangakushintsha.",
+    "fileAccessMeans_open": "Noma ubani angalanda amafayela.",
+    "fileAccessMeans_private": "Abahleli kuphela abangavula amafayela; abafundi babona irekhodi ngalinye ngaphandle kwefayela lalo.",
+    "fileAccessMeans_readers": "Abafundi balapha bangavula amafayela; ku-Zenodo ahlala eyimfihlo.",
+    "fileAccess_open": "Noma ubani",
+    "fileAccess_private": "Abahleli kuphela",
+    "fileAccess_readers": "Abafundi balapha",
+    "account": "I-akhawunti yakho ye-Zenodo",
+    "accountHint": "Amarekhodi agcinwa kule akhawunti ye-Zenodo, ngegama layo",
+    "accountManage": "Phatha kokuxhumene",
+    "accountNone": "Ayikho i-akhawunti ye-Zenodo exhunyiwe",
+    "accountNoneHint": "Xhuma eyakho ukuze ugcine amarekhodi alo mphakathi kuyo",
+    "accountConnect": "Xhuma i-Zenodo",
+    "accountBroken": "I-Zenodo ayisakwamukeli ukuxhumana kwakho. Phinda uyixhume.",
+    "accountSandbox": "Idinga i-akhawunti yakho ye-Crossref",
+    "accountSandboxHint": "Amarekhodi agcinwe ku-akhawunti yakho agcina i-DOI ye-Crossref yalo mphakathi, ngakho vula i-Crossref ngemininingwane yakho. Ama-DOI okuhlola asesandbox awakwazi ukuya kumarekhodi angempela e-Zenodo.",
+    "archiveDoiHint": "I-DOI ye-Zenodo: ikhophi egciniwe ithola i-DOI yayo. I-DOI ye-Crossref: ikhophi isebenzisa i-DOI ye-Crossref yerekhodi.",
+    "accountCrossrefJoin": "Indlela yokujoyina i-Crossref",
+    "accountConnectedAs": "Kuxhunyiwe: {name}",
+    "docidHint": "Isihlonzi se-Africa PID Alliance, i-Handle ngaphansi kuka-20.500.14351.",
+    "enableDocid": "Sebenzisa i-DOCiD",
+    "docidPermanent": "I-DOCiD ngayinye iyi-Handle yangempela engeke isuswe, ihoxiswe kuphela.",
+    "docidEmail": "I-imeyili ye-akhawunti",
+    "docidCredential": "Iphasiwedi",
+    "docidNoResourceTypes": "I-DOCiD ayikayivumeli le akhawunti ukufaka imibiko njenge-Manuscripts, ngakho ayikwazi ukuyifaka. Cela i-Africa PID Alliance ivumele i-Manuscripts, bese uqinisekisa futhi ulondoloza futhi."
   },
   "auth": {
     "backToSearch": "Buyela ekusesheni",
@@ -1209,7 +1238,8 @@
       "oql": "title/abstract has (chatgpt) and year >= (2020)",
       "enhance": "isibonelo: yenza ibe cacile ngezivivinyo zomtholampilo...",
       "screeningQuestion": "Engeza umbuzo wokuskrini..."
-    }
+    },
+    "translateCost": "Ukukhetha ulimi kuhumusha amagama akho, ngamakhredithi angu-{credits}"
   },
   "confirmations": {
     "cancelJob": "Khansela lo msebenzi?",
@@ -1721,17 +1751,7 @@
     "savedToLibrary": "<n>{count, number}</n> kungezwe ku-{name} ku-{library}",
     "notInLibrary": "<n>{count, number}</n> akukho ku-{library}",
     "savesToLibrary": "Engeza amaphepha afakiwe ku-{name} ku-{library}",
-    "notInLibraryFilter": "Akukho ku-{library}",
-    "libraryProblem": {
-      "role": "Ayikwazi ukungeza ku-{name}: manje ungaqapha kuphela",
-      "notFound": "I-{name} ayisekho ku-{library}",
-      "unreadable": "I-{library} ayiphendulanga: amanye amaphepha awengezwanga"
-    },
-    "pruneProblem": {
-      "role": "Ayikwazi ukususa amaphepha ku-{name}: manje ungaqapha kuphela",
-      "notFound": "I-{name} ayisekho ku-{library}",
-      "unreadable": "I-{library} ayiphendulanga: amanye amaphepha awasuswanga"
-    }
+    "notInLibraryFilter": "Akukho ku-{library}"
   },
   "connectionsPage": {
     "connectedApps": "Izinhlelo ezixhunyiwe",
@@ -1758,7 +1778,12 @@
     "siteSignsOut": "Uphumile lapho uze uyivumele futhi",
     "disconnectedTime": "Inqanyuliwe {time}",
     "allowAgain": "Vumela futhi",
-    "openSite": "Vula {site}"
+    "openSite": "Vula {site}",
+    "zenodoAbout": "Gcina okushicilelayo ku-akhawunti yakho",
+    "zenodoKeeps": "Amarekhodi asegciniwe ahlala ku-akhawunti yakho ye-Zenodo",
+    "zenodoBroken": "I-Zenodo ayisakwamukeli lokhu kuxhumana. Phinda uyixhume ukuze ugcine lapho.",
+    "zenodoFailed": "I-Zenodo ayikwazanga ukuxhunywa. Zama futhi.",
+    "zenodoIn": "Igcina okushicilelayo ku-{name}"
   },
   "evidenceLibraryInstitutions": {
     "picker": {
@@ -3451,6 +3476,7 @@
       "undoFailed": "Lokho akukwazanga ukuhlehliswa",
       "earlier": "Izinyathelo zangaphambilini",
       "interrupted": "Impendulo iphele ingakaqedi lokhu",
+      "misfit": "Umsizi ufake imininingwane engalungile, ngakho lokhu akuzange kusebenze",
       "found": "kutholakele",
       "times": "{count, plural, one {ukuhlola} other {izikhathi}}",
       "unfold": "Bonisa ngayinye",
@@ -4504,6 +4530,11 @@
         "where": "Shicilela"
       }
     },
+    "ownTools": {
+      "findAction": "Funa isenzo",
+      "runMany": "Yenza ushintsho olufanayo kumarekhodi amaningi",
+      "changePapers": "Shintsha amaphepha amaningi kanyekanye"
+    },
     "asks": {
       "allow": "Vumela kanye",
       "notNow": "Hhayi manje",
@@ -4867,6 +4898,7 @@
       "stopped": "yayimisa",
       "moved": "yayidlulisela lapha kusuka ku-",
       "shared": "yabelana nayo ne-",
+      "unshared": "uyekile ukwabelana nalo no",
       "viaAssistant": "Ngomsizi",
       "today": "Namuhla",
       "yesterday": "Izolo",
@@ -4920,7 +4952,8 @@
         "editors": "Abahleli",
         "address": "Ikheli",
         "settings": "Izilungiselelo",
-        "peopleWithRoles": "Abantu abanendima"
+        "peopleWithRoles": "Abantu abanendima",
+        "votes": "Amavoti"
       },
       "moveTo": "Hambisela ku-{workspace}",
       "move": "Hambisa",
@@ -4937,7 +4970,9 @@
         "communitiesFull": "Inemiphakathi eminingi njengoba isikhala sokusebenzela singaba nayo",
         "profilesOff": "Amaphrofayela ababhali awavuliwe lapha",
         "noProfiles": "Awukwazi ukwenza amaphrofayela ababhali lapha"
-      }
+      },
+      "whatElseChanges": "Yini enye eshintshayo",
+      "pickToSee": "Khetha indawo yokusebenza ukuze ubone ukuthi ukuhambisa kwenzani."
     },
     "share": {
       "share": "Yabelana",
@@ -4974,7 +5009,9 @@
       "everyone": "Wonke abantu ku-{workspace}",
       "members": "{count, plural, one {# ilungu} other {# amalungu}}",
       "invited": "Kumenyiwe {when}",
-      "notSent": "Imeyili ayithunyelwanga",
+      "sentAgain": "Isimemo siphinde sathunyelwa ku-{email}",
+      "sendAgain": "Thumela futhi",
+      "resendTo": "Thumela isimemo ku-{name} futhi",
       "guests": "Izivakashi",
       "guestCount": "{count, plural, one {# isivakashi} other {# izivakashi}}",
       "noLimit": "Akukho mkhawulo",
@@ -4987,7 +5024,8 @@
         "author": "I-{plan} ivumela {count, plural, one {# isivakashi} other {# izivakashi}} kwiphrofayili ngayinye yombhali",
         "chat": "I-{plan} ivumela {count, plural, one {# isivakashi} other {# izivakashi}} kwengxoxo ngayinye"
       },
-      "failed": "Ayikwazanga ukushintsha ukuthi lokhu kwabelwana nobani"
+      "failed": "Ayikwazanga ukushintsha ukuthi lokhu kwabelwana nobani",
+      "canVote": "Angavota"
     },
     "shared": {
       "title": "Okwabelwane nami",
@@ -5015,9 +5053,13 @@
       "runUses": "Noma yini oyiqhubayo kulezi isebenzisa",
       "yourCredits": "amakhredithi akho",
       "empty": "Akukho okwabelwane nawe okwamanje",
+      "emptyInvited": "Yamukela isimemo esingenhla, futhi lokho esikwabelanayo kuzovela lapha.",
       "emptyKind": "Akukho okwabelwane nawe kwalolu hlobo okwamanje",
       "emptySearch": "Akukho okwabelwane nawe okuhambisanayo",
       "leave": "Shiya",
+      "leaveTitle": "Shiya i-{name}?",
+      "leaveSays": "Ungakuvula futhi kuphela uma sekwabelwane nawe futhi.",
+      "leaveVotes": "Amavoti akho ayaqhubeka ebalwa. Amaphepha obungakawavoteli aya kwabanye ababuyekezi, noma anqunywa ngamavoti asevele enawo",
       "leaveFailed": "Ayikwazanga ukushiya lokhu",
       "loading": "Iyalayisha okwabelwane nawe",
       "more": "Bonisa okwengeziwe",
@@ -5030,18 +5072,37 @@
         "chat": "U-{name} wabelana ngengxoxo"
       },
       "pointOwn": "Ikhona esikhaleni sakho sokusebenzela",
+      "pointOwnScreening": "Uyakuvula esikhaleni sakho sokusebenzela. Kungukuskrini okufanayo abanye abavota kukho, hhayi ikhophi",
       "pointCredits": "Umsebenzi oyiqhubayo usebenzisa amakhredithi akho",
       "open": "Vula",
       "openFailed": "Ayikwazanga ukuyivula",
+      "invitations": "Izimemo",
+      "accept": "Yamukela",
+      "decline": "Yenqaba isimemo sika-{name}",
+      "declineIt": "Yenqaba",
+      "declined": "Isimemo sika-{name} senqatshiwe",
+      "answerFailed": "Akuphumelelanga. Zama futhi.",
       "goneTitle": "Lo xhumanisi asisavulekile",
       "goneDetail": "Cela lowo owabelana nawo ukuthi abelane futhi",
       "otherTitle": "Lesi simemo sathunyelwa ekheleni elihlukile",
-      "otherDetail": "Vula uma le akhawunti nayo inalelo kheli, noma ngena ngelo elathunyelwa kulo"
+      "otherDetail": "Vula uma le akhawunti nayo inalelo kheli, noma ngena ngelo elathunyelwa kulo",
+      "otherAccount": "Ngena ngenye i-akhawunti",
+      "pointScreening": "{models, select, true {Ukuvota kumahhala. U-{name} ukhokhela amamodeli e-AI okuhlunga.} other {Ukuvota kumahhala.}}",
+      "pointLooking": "Ukulibuka kumahhala",
+      "finishedVote": "Kumakwe ukuthi kuqediwe. Ungavota uma sekuvulwe kabusha"
     },
     "notEmails": "{count, plural, one {Leli akulona ikheli le-imeyili: {values}. Lilungise noma ulisuse ukuze udale inhlangano.} other {Lawa akuwona amakheli e-imeyili: {values}. Walungise noma uwasuse ukuze udale inhlangano.}}",
     "asRole": "njenge-{role}",
     "memberCan": "Amalungu ayasesha, alondoloze, ahlunge futhi akhiphe ngakho konke inhlangano ekwabelanayo.",
-    "adminCan": "Abaphathi bangenza okufanayo, futhi bamema futhi basuse abantu baphathe nezilungiselelo nokusetshenziswa kwemali."
+    "adminCan": "Abaphathi bangenza okufanayo, futhi bamema futhi basuse abantu baphathe nezilungiselelo nokusetshenziswa kwemali.",
+    "badge": {
+      "screen": "{count, plural, one {Ukuhlunga okungu-# kuyakudinga} other {Ukuhlunga okungu-# kuyakudinga}}",
+      "screenWhy": "Amaphepha okuhlunga, izingxabano zokuxazulula, imibuzo obuzwe yona noma izimemo zokuphendula",
+      "shared": "{count, plural, one {Isimemo esingu-# silinde impendulo yakho} other {Izimemo ezingu-# zilinde impendulo yakho}}",
+      "sharedWhy": "Izimemo zokuhlunga, amaqoqo, ukusesha, izingxoxo, ukukhipha namaphrofayela ababhali",
+      "publish": "{count, plural, one {Umbiko ongu-# usulungele ukushicilelwa} other {Imibiko engu-# isilungele ukushicilelwa}}",
+      "publishWhy": "{count, plural, one {Ushicilelwa uma uwuvula} other {Ishicilelwa uma uyivula}}"
+    }
   },
   "models": {
     "changeInSettings": "Shintsha ezilungiselelweni ze-AI"
@@ -5059,7 +5120,6 @@
     },
     "find": "Thola",
     "everyRecord": "Wonke amarekhodi ku-{library}",
-    "allRecords": "Wonke amarekhodi",
     "recordsFrom": "Amarekhodi avela ku-{library}",
     "private": "Eyimfihlo",
     "public": "Esidlangalaleni",
@@ -5104,7 +5164,8 @@
       "authorZA": "Umbhali Z-A",
       "titleAZ": "Isihloko A-Z",
       "titleZA": "Isihloko Z-A"
-    }
+    },
+    "pagerItems": "imithombo"
   },
   "fromLibrary": {
     "title": "Kusuka ku-{library}",
@@ -5960,7 +6021,10 @@
     "paperPage": "Ikhasi lephepha",
     "share": "Yabelana",
     "inCommunities": "Kule mimphakathi",
-    "fieldAverage": "× isilinganiso somkhakha"
+    "fieldAverage": "× isilinganiso somkhakha",
+    "freeToRead": "Mahhala ukufunda",
+    "copyDocid": "Kopisha i-DOCiD",
+    "docidCopied": "I-DOCiD ikopishiwe"
   },
   "addedPapers": {
     "name": "Amaphepha engeziwe",
@@ -6041,7 +6105,13 @@
     "askPublish": "Shicilela {count, plural, one {iphepha elingu-#} other {amaphepha angu-#}}",
     "askQueue": "Thumela {count, plural, one {iphepha elingu-#} other {amaphepha angu-#}} ukuze libuyekezwe",
     "alreadyInIt": "Selikhona",
-    "inReview": "Liyabuyekezwa"
+    "inReview": "Liyabuyekezwa",
+    "pdfAsk": {
+      "title": "Ingabe i-{community} kufanele ithole i-PDF?",
+      "body": "Lo mbiko ungaphansi kwe-{licence}, engavumeli muntu ukwabelana ngawo. Abafundi be-Openscholar bangafunda i-PDF, kodwa i-{community} iyithola kuphela uma uvuma. Noma kunjani, ithola umbiko.",
+      "yes": "Yebo, ne-PDF",
+      "no": "Cha, ngaphandle kwayo"
+    }
   },
   "communityApplications": {
     "joinName": "Joyina i-{name}",
@@ -6133,6 +6203,12 @@
     "sayMore": "Chaza kabanzi ngomsebenzi wakho emlayezweni ongezansi, bese uwuthumela futhi."
   },
   "publishReports": {
+    "privateFile": {
+      "title": "Le PDF iyimfihlo",
+      "signedOut": "Okwamanje abantu abashicilela lo mbiko kuphela abangavula i-PDF yawo. Uma kungeyakho, ngena ukuze uyivule.",
+      "signedIn": "Okwamanje abantu abashicilela lo mbiko kuphela abangavula i-PDF yawo, futhi le akhawunti akuyona eyabo. Buza lowo okuthumelele isixhumanisi.",
+      "signIn": "Ngena"
+    },
     "withdrawn": {
       "status": "Kuhoxisiwe",
       "copyDoi": "Kopisha i-DOI",
@@ -6145,7 +6221,9 @@
         "working": "Kugcinwa ku-Zenodo",
         "done": "Kugcinwe ku-Zenodo",
         "failed": "I-Zenodo iwenqabile",
-        "withdrawn": "Kubhalwe njengokuhoxisiwe ku-Zenodo"
+        "withdrawn": "Kubhalwe njengokuhoxisiwe ku-Zenodo",
+        "doneMine": "Kugcinwe ku-akhawunti yakho ye-Zenodo",
+        "doneSigner": "Kugcinwe ku-akhawunti ye-Zenodo yalowo osayinile"
       },
       "crossref": {
         "waiting": "I-Crossref ilandela",
@@ -6153,6 +6231,13 @@
         "done": "Kubhaliswe ku-Crossref",
         "failed": "I-Crossref iwenqabile",
         "withdrawn": "Kubhalwe njengokuhoxisiwe ku-Crossref"
+      },
+      "docid": {
+        "waiting": "I-DOCiD elandelayo",
+        "working": "Kubhaliswa i-DOCiD yawo",
+        "done": "Kubhaliswe ku-DOCiD",
+        "failed": "I-DOCiD iwunqabile",
+        "withdrawn": "I-DOCiD iwubonisa uhoxisiwe"
       }
     },
     "signedAgreement": {
@@ -6212,7 +6297,9 @@
       "seeChanges": "Bona izinguquko zakho",
       "correct": "Lungisa imininingwane",
       "takeDownTitle": "Ukuwususa",
-      "openDoi": "Vula i-DOI {doi}"
+      "openDoi": "Vula i-DOI {doi}",
+      "filePrivate": "I-PDF iyimfihlo",
+      "fileUntil": "I-PDF iyimfihlo kuze kube ngu-{date}"
     },
     "stages": {
       "draft": "Uhlaka",
@@ -6416,7 +6503,9 @@
         "places": "Izindawo",
         "funders": "Abaxhasi"
       },
-      "emailedAdmins": "I-imeyili ithunyelwe kubaphathi benhlangano"
+      "emailedAdmins": "I-imeyili ithunyelwe kubaphathi benhlangano",
+      "docidStays": "I-DOCiD yawo ayikwazi ukususwa. Izobonisa ikhasi lokuhoxiswa esikhundleni sombiko.",
+      "docidStaysReserved": "I-DOCiD yawo, enikezwe lapho usayinwa, ayikwazi ukususwa. Ihlala igodliwe ku-DOCiD."
     },
     "common": {
       "failed": "Kukhona okungahambanga kahle"
@@ -6433,8 +6522,7 @@
       "seriesSaved": "Igama lochungechunge lilondoloziwe",
       "seriesName": "Igama lochungechunge",
       "issn": "ISSN",
-      "issnHint": "Shiya kungenalutho kuze kube uchungechunge luthola i-ISSN. Kuze kube yileso sikhathi, umugqa womnikazi uthi ISSN {pending}.",
-      "issnPending": "kusalindiwe",
+      "issnHint": "Shiya kungenalutho kuze kube uchungechunge luthola i-ISSN. Kuze kube yileso sikhathi, umugqa womnikazi awusho i-ISSN.",
       "issnSaved": "I-ISSN ilondoloziwe",
       "enterSeriesName": "Thayipha igama lochungechunge.",
       "enterByline": "Thayipha umugqa womnikazi.",
@@ -6442,13 +6530,14 @@
       "bylineNeedsLicence": "Umugqa udinga i-{licence}, eba ilayisense yombiko ngamunye.",
       "notIssn": "Lokhu akuyona i-ISSN. Ibukeka njenge-2049-3630, futhi idijithi yayo yokugcina ihlola ezinye.",
       "byline": "Umugqa womnikazi",
-      "bylineHint": "I-{series}, i-{issn}, i-{doi} ne-{licence} kugcwaliswa embikweni ngamunye",
+      "bylineHint": "I-{series}, i-{issn}, i-{doi} ne-{licence} kugcwaliswa embikweni ngamunye. {doi} yisihlonzi esiphrintwayo: i-DOI yawo noma i-DOCiD yawo",
       "bylineSaved": "Umugqa womnikazi ulondoloziwe",
       "registration": "Ukubhaliswa kwe-DOI",
       "zenodoSandbox": "Indawo yokuhlola ye-Zenodo",
       "crossrefSandbox": "Indawo yokuhlola ye-Crossref",
+      "docidSandbox": "Indawo yokuhlola ye-DOCiD",
       "off": "Kuvaliwe",
-      "zenodoHint": "Igcina i-PDF yombiko ngamunye. Uma kuvaliwe, imibiko ibhaliswa ku-Crossref kuphela.",
+      "zenodoHint": "Igcina i-PDF yombiko ngamunye.",
       "crossrefHint": "Inika umbiko ngamunye i-DOI ngaphansi kwesiqalo sakho. Uma kuvaliwe, ukushicilela kuyama: i-Zenodo iyodwa ayikakwazi ukunika umbiko i-DOI yawo.",
       "namespaceHint": "Iza ngaphambi kokhiye wombiko ngamunye ku-DOI.",
       "savedHint": "Imibiko emisha ibhaliswa ngale ndlela. Imibiko esevele inayo i-DOI iyayigcina.",
@@ -6515,9 +6604,126 @@
       "balances": "Amabhalansi",
       "balancesHint": "Indawo yokusebenza ngayinye inebhalansi yokushicilela ku-Autumn, ngamadola, ekhokhela la manani ngaphambi kwekhadi. Nika umuntu noma inhlangano ibhalansi lapho, kanye noma egcwaliswa nsuku zonke, masonto onke, nyanga zonke noma minyaka yonke. Into esohlelweni iyinika yonke indawo yokusebenza ekulolo hlelo.",
       "openAutumn": "Vula i-Autumn",
-      "priceThree": "I-NC, i-ND namalayisense omnikazi",
-      "priceThreeHint": "Ukuthi kubiza malini ukushicilela umbiko ngaphansi kwelayisense ye-NC noma ye-ND, noma eyombhali uqobo, ngamadola aseMelika.",
-      "prices": "Amanani"
+      "priceThree": "NC, ND namalayisensi avulekile ombhali",
+      "priceThreeHint": "Okubiza ukushicilela umbiko ngaphansi kwelayisensi ye-NC noma ye-ND, noma ilayisensi evulekile yombhali uqobo, ngamadola aseMelika.",
+      "prices": "Amanani",
+      "priceClosed": "Amalayisensi ombhali angavulekile",
+      "priceClosedHint": "Okubiza ukushicilela umbiko ngaphansi kwelayisensi yombhali uqobo engavumeli muntu ukwabelana ngawo, ngamadola aseMelika.",
+      "intake": {
+        "title": "Imibiko emisha",
+        "when": "Lapho ivuliwe",
+        "hint": {
+          "off": "Akekho ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
+          "on": "Noma ubani ongene ngemvume angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi.",
+          "dates": "Ivuliwe phakathi kwalezi zinsuku, ngaphakathi kwemikhawulo engezansi."
+        },
+        "mode": {
+          "off": "Valiwe",
+          "on": "Vuliwe",
+          "dates": "Phakathi kwezinsuku"
+        },
+        "timezone": "Izoni yesikhathi",
+        "timezoneHint": "Izinsuku nezikhathi zekhalenda zilandela iwashi layo",
+        "opens": "Iyavuleka",
+        "opensHint": "Shiya kungenalutho ukuze uyivule manje",
+        "closes": "Iyavalwa",
+        "closesHint": "Shiya kungenalutho ukuze ihlale ivuliwe",
+        "closePast": "Khetha isikhathi esisazofika.",
+        "closeBeforeOpen": "Khetha isikhathi ngemva kokuvulwa.",
+        "startsIn": "Iyavuleka {time}",
+        "left": "Iyavalwa {time}",
+        "over": "Kuphelile",
+        "limits": "Imikhawulo",
+        "addLimit": "Engeza umkhawulo",
+        "noLimits": "Awukho umkhawulo. Wonke umbiko olungile ungenziwa usebenze.",
+        "limitsHint": "Umkhawulo ngamunye ubala ukwenziwa kusebenze. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
+        "countLabel": "Ukwenziwa kusebenze okuvunyelwe",
+        "countWrong": "Faka inombolo ephelele kusuka ku-1 kuya ku-{max}.",
+        "activations": "{count, plural, one {ukwenziwa kusebenze} other {ukwenziwa kusebenze}}",
+        "periodLabel": "Isikhathi",
+        "period": {
+          "day": "ngosuku",
+          "week": "ngeviki",
+          "month": "ngenyanga",
+          "total": "sekukonke",
+          "dates": "phakathi kwezinsuku"
+        },
+        "resetLabel": "Indlela isikhathi esibalwa ngayo",
+        "rolling": {
+          "day": "Amahora angu-24 adlule",
+          "week": "Izinsuku ezingu-7 ezedlule",
+          "month": "Izinsuku ezingu-30 ezedlule"
+        },
+        "calendar": {
+          "day": "Phakathi kwamabili kuya phakathi kwamabili",
+          "week": "UMsombuluko kuya ISonto",
+          "month": "Inyanga yekhalenda"
+        },
+        "remove": "Susa umkhawulo",
+        "usedLabel": "Ukwenziwa kusebenze kulesi sikhathi",
+        "used": "{used} kokungu-{count}",
+        "full": "Kugcwele",
+        "startsAgain": "Iqala kabusha {date}",
+        "frees": "Kukhululeka indawo {date}",
+        "untilClose": "Kuze kuvalwe",
+        "sinceOpen": "Selokhu kwavulwa",
+        "state": {
+          "open": "Kuvuliwe",
+          "openUntil": "Kuvuliwe kuze kube ngu-{date}",
+          "off": "Kuvaliwe",
+          "opens": "Kuvuleka {date}",
+          "ended": "Kuphele {date}",
+          "full": "Kugcwele",
+          "fullUntil": "Kugcwele kuze kube ngu-{date}",
+          "between": "Kuvuleka {date}"
+        },
+        "hours": {
+          "title": "Amahora ansuku zonke",
+          "hintAll": "Kuvuliwe usuku lonke, nsuku zonke phakathi kwezinsuku.",
+          "hintSet": "Kuvuliwe kuphela ngalawa mahora, ngezinsuku ezikhethiwe.",
+          "all": "Usuku lonke",
+          "set": "Setha amahora",
+          "from": "Kusukela",
+          "to": "Kuze kube",
+          "days": "Izinsuku",
+          "timeWrong": "Faka isikhathi, njenge-12:00.",
+          "endBeforeStart": "Khetha isiphetho ngemva kokuqala.",
+          "noDays": "Khetha okungenani usuku olulodwa.",
+          "dayLive": "Kuvuliwe manje",
+          "dayDone": "Kuqediwe",
+          "dayClosed": "Kuvaliwe",
+          "range": "{from} kuya ku-{to}",
+          "sessions": "{count, plural, one {usuku olu-#} other {izinsuku ezi-#}}",
+          "sessionsLeft": "Kusele izinsuku ezi-{left} kwezi-{count}"
+        },
+        "meeting": {
+          "title": "Iseshini ebukhoma",
+          "label": "Isixhumanisi seseshini",
+          "hint": "Akuphoqelekile. Ababhali basibona ekhasini elithi Shicilela.",
+          "url": "Isixhumanisi",
+          "urlHint": "Ikholi, noma ikhasi layo lokubhalisa, ku-Zoom, Google Meet, Teams noma kwenye indawo",
+          "urlWrong": "Faka isixhumanisi esiqala ngo-https://.",
+          "name": "Igama",
+          "namePlaceholder": "Usizo lokungena",
+          "nameHint": "Kuboniswa eduze kwenkinobho",
+          "service": {
+            "zoom": "Umhlangano we-Zoom",
+            "meet": "Google Meet",
+            "teams": "Umhlangano we-Microsoft Teams",
+            "other": "Ikholi yevidiyo",
+            "zoomSignUp": "Ikhasi lokubhalisa le-Zoom"
+          },
+          "kindLabel": "Okuvulwa yisixhumanisi",
+          "kind": {
+            "join": "Ikholi",
+            "register": "Ikhasi lokubhalisa"
+          },
+          "kindHint": {
+            "join": "Ababhali bangajoyina ngesikhathi imibiko emisha ivuliwe.",
+            "register": "Ababhali bangabhalisa noma nini, futhi isevisi ibathumelela isixhumanisi sokujoyina."
+          }
+        }
+      }
     },
     "flow": {
       "steps": {
@@ -6644,11 +6850,15 @@
           },
           "published": {
             "name": "Akukaze kushicilelwe ngaphambili",
-            "fix": "Uma lokhu kuwukushicilela kwakho kwangaphambili, kusho lapho ucela ukubuyekezwa."
+            "fix": "Uma lokhu kungukushicilela kwakho kwangaphambili, tshela umhloli ukuthi kwavela kuphi."
           },
           "harm": {
             "name": "Akukho nkulumo yenzondo noma ukuhlukumeza",
             "fix": "Susa izingxenye ezihlasela abantu, bese ulayisha i-PDF futhi."
+          },
+          "rights": {
+            "name": "Amalungelo ahambisana nelayisense",
+            "fix": "Susa noma ushintshe isitatimende samalungelo ku-PDF ukuze sithi {licence}, bese ulayisha i-PDF futhi."
           },
           "research": {
             "name": "Ucwaningo, hhayi isikhangiso",
@@ -6731,7 +6941,6 @@
       "yourTitle": "Isihloko sakho",
       "noDoi": "Ayikho i-DOI okwamanje",
       "issn": "ISSN {issn}",
-      "issnPending": "I-ISSN isalindiwe",
       "live": "Kushicilelwe",
       "seePlans": "Bona izinhlelo",
       "activation": {
@@ -6758,7 +6967,9 @@
           "unknownCode": "{code} akuyona ikhodi esiyaziyo, noma isisetshenziswe yaphela.",
           "nothingOff": "{code} ayehlisi inani lokushicilela umbiko.",
           "codeTooLong": "Leyo khodi yinde kakhulu ukuba ibe ngeyethu.",
-          "applyFirst": "Sebenzisa ikhodi, noma uyisuse, ukuze wenze kusebenze."
+          "codeUsed": "Usuyisebenzisile i-{code}.",
+          "applyFirst": "Sebenzisa ikhodi, noma uyisuse, ukuze wenze kusebenze.",
+          "typeFirst": "Thayipha ikhodi kuqala."
         },
         "card": {
           "bankAsked": "Ibhange lakho licele ukuqinisekisa inkokhelo",
@@ -6807,7 +7018,7 @@
       },
       "overview": {
         "title": "Ukushicilela umbiko nge-{series}",
-        "intro": "Cishe imizuzu emihlanu kusukela ekuqaleni kuya ekugcineni. Yilokhu okucelwa yisinyathelo ngasinye kuwe.",
+        "intro": "Cishe imizuzu emihlanu kusukela ekuqaleni kuze kube sekugcineni. Uma ukuhlola kuveza okuthile, umbuyekezi ubheka kuqala, okuthatha izinsuku zokusebenza ezingafika kwezintathu. Yilokhu isinyathelo ngasinye esikucela kuwe.",
         "introReviewed": "Cishe imizuzu emihlanu yesikhathi sakho. Bese umbuyekezi evuma umbiko ngaphambi kokuthi ushicilelwe, futhi uzothola i-imeyili.",
         "start": "Sayina isivumelwano",
         "agreement": {
@@ -6832,21 +7043,25 @@
         },
         "activate": {
           "title": "Yenza kusebenze",
-          "bodyPrices": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "bodyCard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
+          "bodyPrices": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "bodyCard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
         }
       },
       "licence": {
         "label": "Ilayisense",
         "by": "Noma ubani angawabelana futhi awuguqule, ekuphawula.",
         "bySa": "Njenge-CC BY, futhi abanye abakwenzayo ngawo kugcina le layisense.",
+        "byNc": "Njenge-CC BY, kodwa hhayi ukusetshenziswa kwezentengiselwano.",
+        "byNd": "Njenge-CC BY, kodwa yabelwane njengoba injalo kuphela, ingashintshwanga.",
+        "byNcSa": "Njenge-CC BY-NC, futhi lokho abanye abakwenza ngayo kugcina le layisensi.",
+        "byNcNd": "Yabelwane njengoba injalo kuphela, ingashintshwanga, futhi hhayi ukusetshenziswa kwezentengiselwano.",
+        "ownMeaning": "Imibandela yenhlangano yakho uqobo, ekhelini layo.",
         "other": "Enye ilayisense",
         "otherBody": "Akuyona eyokuhweba, akukho ukuguqulwa, noma eyakho.",
         "which": "Iyiphi ilayisense",
         "own": "Ilayisense yami",
         "ownName": "Igama layo",
         "ownUrl": "Ikheli lewebhu lombhalo wayo",
-        "ownNeeded": "Nika ilayisense yakho igama ngezinhlamvu zesiLatini nekheli lewebhu lombhalo wayo.",
         "help": {
           "title": "Amalayisense",
           "about": "Mayelana namalayisense",
@@ -6860,7 +7075,21 @@
           "crossref": "Ibhalisa i-DOI",
           "zenodo": "Igcina ikhophi",
           "openscholar": "Ibonisa umbiko"
-        }
+        },
+        "ownOpen": "Ingabe ivumela noma ubani ukwabelana ngombiko?",
+        "ownOpenYes": "Yebo, noma ubani angayabelana ngayo",
+        "ownOpenNo": "Cha, ivimba ukwabelana",
+        "ownOpenYesBody": "Noma ubani angafunda futhi alande i-PDF, njengakwi-Creative Commons.",
+        "ownOpenNoBody": "Kakhulu, abafundi be-Openscholar kuphela abathola i-PDF: i-Zenodo ayiyitholi neze, futhi umphakathi uyithola kuphela uma uvuma.",
+        "ownName_missing": "Faka igama lelayisense yakho.",
+        "ownName_long": "Finyeza igama layo libe izinhlamvu ezingu-{max}.",
+        "ownName_latin": "Bhala igama layo ngezinhlamvu zesiLatini: liphrintwa ku-PDF yakho.",
+        "ownName_known": "Leyo yilayisense ye-Creative Commons: yikhethe ngenhla esikhundleni salokho.",
+        "ownUrl_missing": "Faka ikheli lewebhu lombhalo wayo.",
+        "ownUrl_invalid": "Faka ikheli lewebhu eliphelele eliqala ngo-https://.",
+        "ownOpenMissing": "Sho ukuthi iyamvumela yini noma ubani ukwabelana ngombiko.",
+        "chooseOther": "Khetha ilayisense",
+        "whichMissing": "Khetha ukuthi iyiphi ilayisense."
       },
       "payment": {
         "payWith": "Khokha nge-",
@@ -6892,7 +7121,145 @@
         "receiptFailed": "Irisidi ayivulekanga. Zama futhi."
       },
       "emailUs": "Sithumelele i-imeyili",
-      "status": "Isimo"
+      "status": "Isimo",
+      "fileAccess": {
+        "label": "Ubani othola ifayela",
+        "open": "Noma ubani",
+        "openBody": "Ku-Openscholar, ku-Zenodo nasemiphakathini.",
+        "private": "Okuyimfihlo",
+        "privateBody": "Abantu abangashintsha umbiko kuphela.",
+        "embargo": "Kusukela ngosuku",
+        "embargoBody": "Kuyimfihlo kuze kube usuku olukhethayo.",
+        "readers": "Abafundi be-Openscholar",
+        "readersBody": "Kufundwa lapha, kuyimfihlo ku-Zenodo.",
+        "opensOn": "Livuleka ngo",
+        "meaning": {
+          "open": "Noma ubani angafunda futhi alande i-PDF, nemiphakathi engeza umbiko iyayithola nayo.",
+          "private": "Ikhasi lombiko ne-DOI yawo kuhlala kusobala, kodwa abantu abangawushintsha kuphela abangavula i-PDF. I-Zenodo iyigcina iyimfihlo, nemiphakathi ithola umbiko ngaphandle kwayo.",
+          "privateClosed": "Ikhasi lombiko ne-DOI yawo kuhlala kusobala, kodwa abantu abangawushintsha kuphela abangavula i-PDF. I-Zenodo iyigcina iyimfihlo, ngoba ilayisensi yawo ayivumeli muntu ukwabelana ngawo.",
+          "embargo": "Akekho ongalanda i-PDF ngaphambi kuka-{date}. Bese ivuleka ngokwayo ku-Openscholar naku-Zenodo, nemiphakathi iyayithola nayo.",
+          "readers": "Noma ubani angafunda i-PDF ku-Openscholar. I-Zenodo iyigcina iyimfihlo, ngoba ilayisensi yawo ayivumeli muntu ukwabelana ngawo, futhi umphakathi uyithola kuphela uma umuntu ongashintsha umbiko evuma lapho wengezwa."
+        },
+        "oneWay": "Uma abafundi sebengathola ifayela, lingavuleka kakhulu kuphela.",
+        "save": "Londoloza",
+        "cancel": "Khansela",
+        "confirm": "Kushintshe",
+        "confirmTitle": "Shintsha ukuthi ubani othola ifayela?",
+        "confirmLive": "Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa: kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.",
+        "confirmBefore": "Akukho okusobala okwamanje: lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
+        "until": "Okuyimfihlo kuze kube ngu-{date}",
+        "readersMost": "Ilayisense yayo ayivumeli noma ubani ukwabelana ngayo, ngakho abafundi be-Openscholar yibo abaningi abangathola ifayela.",
+        "short": "Ukufinyelela",
+        "untilPast": "Khetha usuku olulandela namuhla.",
+        "untilNotSooner": "Khetha usuku olungaphambi kuka-{date}: ukuvinjelwa kungaphela ngaphambili kuphela."
+      },
+      "archive": {
+        "label": "Inqolobane",
+        "openscholar": "Inqolobane ye-Openscholar",
+        "openscholarBody": "Igcinwa ku-Zenodo ku-akhawunti ye-Openscholar",
+        "own": "I-akhawunti yakho ye-Zenodo",
+        "ownBody": "Igcinwa ku-Zenodo ngegama lakho",
+        "connectFirst": "Xhuma i-akhawunti yakho ye-Zenodo ukuze ugcine umbiko lapho.",
+        "connect": "Xhuma i-Zenodo",
+        "broken": "I-Zenodo ayisakwamukeli ukuxhumana kwakho. Phinda uyixhume.",
+        "refusedReconnect": "I-Zenodo iyekile ukwamukela uxhumano lwakho, ngakho umbiko awukakabi sekhawuntini yakho. Phinda uyixhume bese uya khona.",
+        "refusedTeam": "I-Zenodo yenqabile ikhophi ekhawuntini yakho. Ithimba le-Openscholar lazisiwe futhi lizoyithumela futhi.",
+        "help": {
+          "about": "Kungani imibiko igcinwa",
+          "title": "Kungani umbiko ugcinwa",
+          "why": "I-DOI kumele iholele embikweni unomphela. I-Crossref, ebhalisa i-DOI, icela ikhophi engapheli enqolobaneni, futhi i-Zenodo iyayigcina.",
+          "same": "Umbiko ugcina i-DOI yawo ye-Crossref noma ngabe ugcinwe kuphi.",
+          "policies": "Indlela i-Zenodo egcina ngayo amarekhodi"
+        },
+        "signers": "I-akhawunti ye-Zenodo yalowo osayinile"
+      },
+      "uploadFirst": "Layisha i-PDF yombiko wakho ukuze uqhubeke.",
+      "signedByMissing": "Thayipha igama lakho ukuze usayine.",
+      "agreeMissing": "Maka leli bhokisi ukuze uvume.",
+      "noteForReviewer": "Engeza inothi lomhloli",
+      "noteIntro": "Umbiko wakho usemhlolini. Mtshele noma yini ukuhlola okungakwazanga ukukwazi, njengalapho washicilelwa khona ngaphambili.",
+      "noteQuestion": "Inothi lakho",
+      "sendNote": "Thumela inothi",
+      "yourNote": "Inothi lakho lomhloli",
+      "uploadIntroAdded": "Layisha i-PDF yakho njengoba injalo: sengeza lo mugqa ekhasini lokugcina lapho ilayishwa.",
+      "identifiers": {
+        "title": "Izihlonzi",
+        "inByline": "Emugqeni",
+        "included": "Kufakiwe",
+        "noExtra": "Akukho zindleko ezengeziwe",
+        "gives_crossref": "I-DOI, ephrintwe embikweni",
+        "gives_zenodo": "Ikhophi yaphakade, ngaphansi kwe-DOI yombiko",
+        "gives_zenodoOwn": "I-DOI evela ku-Zenodo, nekhophi yaphakade",
+        "gives_docid": "I-DOCiD, i-Handle ye-Africa PID Alliance",
+        "always_crossref": "Umbiko ngamunye oshicilelwe lapha uthola i-DOI ye-Crossref. Awukwazi ukuyishiya.",
+        "always_zenodo": "Umbiko ngamunye oshicilelwe lapha ugcinwa ku-Zenodo. Awukwazi ukukushiya.",
+        "always_docid": "Umbiko ngamunye oshicilelwe lapha uthola i-DOCiD. Awukwazi ukuyishiya.",
+        "zenodoTied": "I-DOI ngayinye ye-Crossref kufanele iholele ekhophini yaphakade, ngakho i-Zenodo ihamba ne-Crossref.",
+        "pickOne": "Khetha eyodwa.",
+        "pickOnlyOne": "Khetha eyodwa kuphela.",
+        "pickAtLeast": "Khetha okungenani {count}.",
+        "pickAtMost": "Khetha okungeqi ku-{count}.",
+        "pickPrintable": "Khetha esingaphrintwa embikweni."
+      },
+      "docidReserved": "I-DOCiD yakho igodliwe",
+      "docidReservedBody": "Kusukela manje ingeyombiko wakho, futhi izoshicilelwa nawo. Yibeke ku-PDF yakho njengoba umugqa ongezansi ubonisa.",
+      "docidMinting": "I-DOCiD inikeza umbiko wakho i-DOCiD",
+      "docidRefused": "I-DOCiD ayikwazanga ukunikeza umbiko wakho i-DOCiD. Ithe: {said}",
+      "docidAgain": "Cela i-DOCiD futhi",
+      "reservedDocid": "Inikezwe yi-DOCiD",
+      "copyDocid": "Kopisha i-DOCiD",
+      "docidCopied": "I-DOCiD ikopishiwe",
+      "intake": {
+        "shut": {
+          "off": "Imibiko emisha ivaliwe",
+          "notYet": "Imibiko emisha ivuleka {date}",
+          "next": "Isikhathi esilandelayo siqala {date}",
+          "over": "Lesi sikhathi siphelile",
+          "between": "Imibiko emisha ivuleka {date}"
+        },
+        "off": {
+          "title": "Imibiko emisha ivaliwe",
+          "body": "Imibiko oyiqalile ilinde lapha ize ivulwe futhi."
+        },
+        "notYet": {
+          "title": "Imibiko emisha ayikavulwa",
+          "body": "Imibiko oyiqalile ilinde lapha kuze kube yileso sikhathi."
+        },
+        "over": {
+          "title": "Lesi sikhathi siphelile"
+        },
+        "ended": {
+          "body": "Imibiko emisha ivaliwe. Imibiko oyiqalile ilinde lapha."
+        },
+        "full": {
+          "body": "Zonke izindawo kuso zithathiwe. Imibiko oyiqalile ilinde isikhathi esilandelayo.",
+          "last": "Zonke izindawo kuso zithathiwe. Imibiko oyiqalile ilinde lapha."
+        },
+        "opens": "Iyavuleka {date}",
+        "closed": "Ivaliwe {date}",
+        "next": "Isikhathi esilandelayo {date}",
+        "between": {
+          "title": "Imibiko emisha ivuleka ngamahora asethiwe",
+          "everyDay": "Ivuleka nsuku zonke kusukela ku-{from} kuya ku-{to}. Imibiko oyiqalile ilinde lapha kuze kube yileso sikhathi.",
+          "someDays": "Ivuleka kusukela ku-{from} kuya ku-{to} ngo-{days}. Imibiko oyiqalile ilinde lapha kuze kube yileso sikhathi."
+        },
+        "meeting": {
+          "join": "Joyina umhlangano",
+          "opensAt": "Umhlangano uvuleka {date}",
+          "on": "Kuvuliwe manje",
+          "onUntil": "Kuvuliwe kuze kube ngu-{time}",
+          "service": {
+            "zoom": "Umhlangano we-Zoom",
+            "meet": "Google Meet",
+            "teams": "Umhlangano we-Microsoft Teams",
+            "other": "Ikholi yevidiyo"
+          },
+          "signUp": "Bhalisa",
+          "signUpOn": "Bhalisa ku-{service}",
+          "emailed": "I-{service} ikuthumelela isixhumanisi sokujoyina nge-imeyili.",
+          "emailedAny": "Uma usubhalisile, uthola isixhumanisi sokujoyina."
+        }
+      }
     },
     "meta": {
       "publish": "Shicilela | Openscholar",
@@ -6969,6 +7336,13 @@
       "fundersPager": "abaxhasi",
       "grants": "Izinombolo zoxhaso",
       "addGrant": "Engeza inombolo yoxhaso ka-{name}",
+      "funderType": "Uhlobo lomxhasi",
+      "funderTypeOf": "Uhlobo lomxhasi we-{name}",
+      "funderTypes": {
+        "grantor": "Umniki-sibonelelo",
+        "investor": "Umtshalizimali",
+        "corporation": "Inkampani"
+      },
       "references": "Izinkomba",
       "referencesPager": "izinkomba",
       "editReference": "Hlela inkomba",
@@ -7023,7 +7397,10 @@
       "undo": "Hlehlisa",
       "referencesTooBig": "Lelo fayela lingaphezu kuka-2 MB. Uhlu lwezinkomba luncane kakhulu kunalokho.",
       "openItsDoi": "Vula i-DOI yayo",
-      "openReferenceDoi": "Vula i-DOI yenkomba {number}"
+      "openReferenceDoi": "Vula i-DOI yenkomba {number}",
+      "titleMissing": "Faka isihloko sombiko.",
+      "authorsMissing": "Bala okungenani umbhali oyedwa.",
+      "unchanged": "Shintsha imininingwane kuqala: akukho okushintshile okwamanje."
     },
     "kinds": {
       "author": "Umbhali",
@@ -7059,7 +7436,8 @@
       "does": {
         "crossref": "Ibhalisa i-DOI",
         "zenodo": "Igcina ikhophi",
-        "openscholar": "Ibonisa umbiko"
+        "openscholar": "Ibonisa umbiko",
+        "docid": "Inikeza i-Handle"
       },
       "sent": "{name}, iyakuthola lokhu: {does}",
       "notSent": "{name}, ayikutholi lokhu: {does}",
@@ -7278,6 +7656,11 @@
           "about": "Ubani owakhokhela umsebenzi, nezinombolo zoxhaso njengoba ziphrintiwe.",
           "note": "Abaxhasi bayabhekwa ku-OpenAlex naku-ROR. Otholakala lapho uhamba ne-ID yakhe ye-ROR, kanye ne-ID ye-Funder Registry uma enayo. Othayiphwe ngesandla uhamba nje ngegama."
         },
+        "funderType": {
+          "title": "Uhlobo lomxhasi",
+          "about": "Uhlobo lwesikhungo esixhase umsebenzi: esinikeza izibonelelo, esitshala imali kuwo, noma inkampani.",
+          "note": "Yi-DOCiD kuphela eyirekhodayo. Umxhasi oshiywe njengoba enjalo uthunyelwa njengomniki-sibonelelo."
+        },
         "references": {
           "title": "Izinkomba",
           "about": "Imisebenzi lo mbiko oyicaphunayo, njengoba uhlu lwawo lwezinkomba luyibhala.",
@@ -7305,7 +7688,7 @@
         },
         "byline": {
           "title": "Umugqa wochungechunge",
-          "about": "Umugqa wonke umbiko kulolu chungechunge owuphrintayo, onegama lochungechunge, i-ISSN yalo ne-DOI yombiko.",
+          "about": "Umugqa wonke umbiko kulolu chungechunge owuphrintayo, onegama lochungechunge ne-DOI yombiko.",
           "note": "Kumele ube umbhalo ku-PDF, hhayi isithombe, ngoba ukuhlola kuyawufuna. Khetha u-Ngengezeleni wona, i-Openscholar yengeza ikhasi lokugcina elinomugqa."
         },
         "checks": {
@@ -7315,8 +7698,7 @@
         },
         "issn": {
           "title": "ISSN",
-          "about": "Inombolo ehlonza uchungechunge, njengeyejenali.",
-          "note": "Ilindile kuze kube uchungechunge selubhalisiwe. I-DOI yombiko wakho iyasebenza ngaphandle kwayo."
+          "about": "Inombolo ehlonza uchungechunge, njengeyejenali."
         },
         "activation": {
           "title": "Ukwenza kusebenze",
@@ -7324,6 +7706,36 @@
           "note": "Okukweletwayo kukhokhwa kuqala: ngebhalansi yokushicilela yendawo yakho yokusebenza, ngekhadi, noma ngakho kokubili. Ikhodi yevawusha yehlisa lokho okukhokhwa yikhadi. Inkokhelo yekhadi iboniswa kuqala ukuze uyiqinisekise, futhi lapho ungayikhokha ngelinye ikhadi."
         }
       }
+    },
+    "identifiers": {
+      "title": "Izihlonzi",
+      "always": "Njalo",
+      "authorPicks": "Umbhali uyakhetha",
+      "off": "Kucishiwe",
+      "when": "{service}: nini",
+      "addOn": "Lokho {service} ekwengeza entengweni",
+      "hint_crossref": "I-DOI ephrintwe embikweni.",
+      "hint_zenodo": "Igcina ikhophi i-DOI ye-Crossref eholela kuyo, ngakho ihamba ne-DOI ngayinye ye-Crossref.",
+      "hint_docid": "Isihlonzi se-Africa PID Alliance. Ngasinye siyi-Handle yaphakade.",
+      "notConnected": "Yisethe ngaphansi kokuBhalisa ukuze uyisebenzise.",
+      "turnOnFirst": "Setha i-{service} ngaphansi kokuBhalisa ukuze uyisebenzise.",
+      "zenodoTied": "I-DOI ngayinye ye-Crossref kufanele iholele ekhophini yaphakade, ngakho i-Zenodo ihlala ivuliwe uma kusetshenziswa i-Crossref.",
+      "pick": "Ababhali bayakhetha",
+      "pickHint": "Kokuthi {services}, lapho besayina.",
+      "anyOf": "Noma yisiphi",
+      "atLeastOne": "Okungenani esisodwa",
+      "exactlyOne": "Esisodwa ncamashi",
+      "byline": "Iphrintwe emugqeni",
+      "bylineHint": "Esokuqala salezi umbiko onaso. Kufanele sibe khona lapho umbhali esayina.",
+      "mintAtSigning": "Nikeza lapho kusayinwa",
+      "mintAtSigningHint": "Ama-DOCiD anikezwa lapho umbhali esayina. Umbiko onqatshiwe ugcina i-Handle yawo, ehlala igodliwe ku-DOCiD.",
+      "notPrintable": "Ayiphrinteki",
+      "notPrintableWhy": "I-DOCiD iba khona kuphela uma isinikeziwe. Vula Nikeza lapho kusayinwa ukuze iphrintwe emugqeni.",
+      "moveUp": "Nyusa i-{service}",
+      "moveDown": "Ehlisa i-{service}",
+      "problem_noService": "Vula okungenani insizakalo eyodwa, uma kungenjalo imibiko ngeke ithole isihlonzi.",
+      "problem_rule": "Umthetho ucela ukukhetha okuningi kunezinsizakalo ezikhona.",
+      "problem_nothingPrinted": "Okunye ukukhetha akushiyi lutho lokuphrinta emugqeni. Beka i-Crossref kuqala, noma unikeze ama-DOCiD lapho kusayinwa."
     }
   },
   "people": {
@@ -7443,6 +7855,2002 @@
       "funder": "Umxhasi",
       "archive": "Ingobolondolo",
       "other": "Okunye"
+    }
+  },
+  "screening": {
+    "effects": {
+      "counting": "Kubalwa okwenziwa yilokhu",
+      "countFailed": "Akukwazekanga ukubala okwenziwa yilokhu",
+      "countAgain": "Zama futhi",
+      "criterionUnwritten": "umbandela ongakabi nawo umbuzo",
+      "reopens": "{count, plural, one {# iphepha liyavuleka futhi. Ukuskrini kuhlala kuqediwe, ngakho akekho olivotelayo kuze kuvulwe futhi} other {# amaphepha ayavuleka futhi. Ukuskrini kuhlala kuqediwe, ngakho akekho owavotelayo kuze kuvulwe futhi}}",
+      "model": {
+        "startsLater": "{name} iqala uma amaphepha esefikile",
+        "nothingToRead": "{name} ayisenawo amaphepha okufunda",
+        "reads": "{name} ifunda {upTo, select, true {{count, plural, one {# iphepha elivulekile} other {# amaphepha avulekile}}} other {{all, select, true {wonke {count, plural, one {# iphepha} other {# amaphepha}}} other {{count, plural, one {# iphepha elingakaxazululwa} other {# amaphepha angakaxazululwa}}}}}}{when, select, gathered { uma onke amaphepha esefikile} finished { uma ukuskrini sekuvulwe futhi} paused { uma amamodeli eseqhubeka} credits { uma isikhala sokusebenzela sesinamakhredithi anele ephepha elilandelayo} waiting { uma kufika ithuba lalokhu kuskrini} save { ngokushesha nje uma lokhu kugcinwa} other {}}{upTo, select, true {, yeqa lawo axazululwe ngaphambi kokuthi iwafunde} other {}}"
+      },
+      "person": {
+        "invited": "{name} uthola isimemo nge-imeyili, kanye namaphepha uma esejoyinile",
+        "invitedNoneOpen": "{name} uthola isimemo nge-imeyili, kanye namaphepha afika ngemuva kokuthi ejoyine. Onke amaphepha ukuskrini okunawo manje axazululiwe, ngakho alikho kulawo eliya kuye",
+        "dealt": "{name} uthola {count, plural, one {# iphepha elivulekile} other {# amaphepha avulekile}}, isabelo esilinganayo, kanye ne-imeyili ekusho lokho",
+        "joinsWithNone": "{name} uyajoyina futhi uthola i-imeyili ekusho lokho. Onke amaphepha avulekile asevele enababuyekezi bawo, ngakho alikho eliya kuye okwamanje"
+      },
+      "votesStay": "Amavoti asevele efakiwe ahlala enjalo",
+      "modelVotes": {
+        "voteHidden": "Ivoti lemodeli libalwa njengelombuyekezi oyedwa emaphepheni asavulekile, futhi lifihlelwa umbuyekezi aze avote ephepheni",
+        "adviceSeen": "Amaphepha asavulekile anomuntu axazululwa ngamavoti abantu kuphela, amavoti amamodeli eyiseluleko umbuyekezi asibona ngaphambi kokuvota",
+        "advice": "Amaphepha asavulekile anomuntu axazululwa ngamavoti abantu kuphela, amavoti amamodeli eyiseluleko",
+        "vote": "Ivoti lemodeli libalwa njengelombuyekezi oyedwa emaphepheni asavulekile"
+      },
+      "conflict": {
+        "all": "Uma onke amavoti ephepheni esefikile, amavoti ehlukene alifaka ekungqubuzaneni",
+        "most": "Uma onke amavoti ephepheni esefikile, iphepha elingenalo iningi lisekungqubuzaneni"
+      },
+      "leaving": {
+        "noVote": "{you, select, true {Awukavoti nhlobo} other {{name} akakavoti nhlobo}}",
+        "votesStop": "{count, plural, one {Ivoti {you, select, true {lakho} other {lika-{name}}} elingu-# lihlala erekhodini futhi liyeka ukubalwa} other {Amavoti {you, select, true {akho} other {ka-{name}}} angu-# ahlala erekhodini futhi ayeka ukubalwa}}",
+        "votesKept": "{count, plural, one {Ivoti {you, select, true {lakho} other {lika-{name}}} elingu-# liqhubeka libalwa} other {Amavoti {you, select, true {akho} other {ka-{name}}} angu-# aqhubeka ebalwa}}",
+        "papersGo": "{count, plural, one {# iphepha liya} other {# amaphepha aya}} ku-{takers}, {unvoted, plural, =0 {} other {# {you, select, true {obungakawavoteli} other {{name} ayengakawavoteli}}, kanye }}{voted, number} {you, select, true {owawavotela} other {{name} awavotela}}, lapho {voted, plural, one {lelo voti {thrown, select, true {liyeka ukubalwa} other {liqhubeka libalwa}}} other {lawo mavoti {thrown, select, true {ayeka ukubalwa} other {aqhubeka ebalwa}}}}",
+        "unvotedGo": "{count, plural, one {Iphepha elingu-#} other {Amaphepha angu-#}} {you, select, true {obungakavoti kuwo} other {{name} ayengakavoti kuwo}} {count, plural, one {liya} other {aya}} ku-{takers}",
+        "settled": "{count, plural, one {# iphepha} other {# amaphepha}} {you, select, true {obungakavoti kuwo} other {{name} ayengakavoti kuwo}} {count, plural, one {lixazululwa} other {axazululwa}} ngamanye amavoti",
+        "waiting": "{count, plural, one {# iphepha} other {# amaphepha}} {you, select, true {obungakavoti kuwo} other {{name} ayengakavoti kuwo}} {count, plural, one {lilinda} other {alinda}} amavoti abanye"
+      },
+      "settler": {
+        "youLeave": "Ukungqubuzana kuya {you, select, true {kuwe} other {ku-{name}}} uma usushiyile",
+        "leaves": "{was} ubexazulula ukungqubuzana. Kuya {you, select, true {kuwe} other {ku-{name}}} kusukela manje",
+        "changes": "Ukungqubuzana kuya {you, select, true {kuwe} other {ku-{name}}} kusukela manje"
+      },
+      "each": {
+        "changes": "Kusukela manje iphepha ngalinye liya {all, select, true {kubo bonke abakulokhu kuskrini, {each, plural, one {# umuntu} other {# abantu}} namuhla} other {{each, plural, one {kumuntu ongu-#} other {kubantu abangu-#}}}}{changed, plural, =0 {} one {. # iphepha elisavulekile {more, select, true {lithola {diff, plural, =1 {omunye umuntu oyedwa} other {abantu abengeziwe abafika ku-#}}} other {lidinga amavoti ambalwa}}} other {. # amaphepha asavulekile {more, select, true {athola {diff, plural, =1 {omunye umuntu oyedwa} other {abantu abengeziwe abafika ku-#}}} other {adinga amavoti ambalwa}}}}. Amavoti asevele efakiwe ahlala enjalo",
+        "stillAll": "Iphepha ngalinye lisaya kubo bonke abakulokhu kuskrini, {each, plural, one {umuntu ongu-#} other {abantu abangu-#}} namuhla. Noma ubani ongezwa kamuva ujoyina wonke amaphepha asavulekile",
+        "stillShare": "Iphepha ngalinye lisaya {each, plural, one {kumuntu ongu-#} other {kubantu abangu-#}}. Noma ubani ongezwa kamuva uthatha isabelo esilinganayo samaphepha avulekile, hhayi onke"
+      },
+      "blind": {
+        "untilVotedAdvice": "Umbuyekezi ubona amavoti abanye abantu ephepheni uma esevotile kulo noma selixazululiwe. Amavoti amamodeli ayabonakala ngaphambi kwalokho, njengeseluleko",
+        "never": "Wonke umuntu ubona onke amavoti njengoba efakwa",
+        "untilVoted": "Umbuyekezi ubona amanye amavoti ephepheni uma esevotile kulo noma selixazululiwe",
+        "discussion": "Umbuyekezi ufunda ingxoxo yephepha uma esekwazi ukubona amavoti alo"
+      },
+      "criteria": {
+        "modelsAnswerNew": "Amamodeli aphendula {count, plural, one {umbandela omusha} other {imibandela emisha}} kumaphepha avulekile asewafundile",
+        "votesStand": "Amavoti abantu ahlala enjalo, ngoba afakwa ngaphambi {count, plural, one {kwalo mbandela} other {kwale mibandela}}",
+        "modelsStop": "Amamodeli ayeka ukuphendula u-{name}. Amavoti abantu asevele efakiwe ahlala enjalo",
+        "noLongerAsked": "U-{name} akasabuzwa. Amavoti asevele efakiwe ahlala enjalo",
+        "becomesMust": "U-{name} uba yimfuneko. Kusukela manje u-cha kuwo ukhomba ku-Khipha. Amavoti abantu kumaphepha asavulekile ayahlala, futhi ayadlulela ku-Vota futhi",
+        "becomesNice": "U-{name} uba okuhle ukuba nakho. Kusukela manje u-cha kuwo akasakhombi ku-Khipha. Amavoti abantu asevele efakiwe ahlala enjalo",
+        "modelsFollow": "Amavoti amamodeli alandela izimpendulo zawo ngokwemibandela njengoba injalo manje, ngakho amanye angashintsha",
+        "writeQuestion": "Bhala umbuzo wombandela ngaphambi kokugcina",
+        "modelsReworded": "Amamodeli aphendula u-{name} obhalwe kabusha kumaphepha awafundayo kusukela manje",
+        "reviewersReworded": "Ababuyekezi baphendula u-{name} obhalwe kabusha kusukela manje. Amavoti asevele efakiwe ahlala enjalo",
+        "guidance": "{models, select, true {Ababuyekezi namamodeli bafunda} other {Ababuyekezi bafunda}} u-{name} nesiqondiso sakhe {fresh, select, true {esisha } other {}}kusukela manje. Izimpendulo esezinikiwe ziyahlala",
+        "guidanceRemoved": "Isiqondiso sisusiwe ku-{name}. Izimpendulo esezinikiwe ziyahlala",
+        "termsMarked": "Ababuyekezi babona amagama amakelwe u-{name} esifingqweni ngasinye kusukela manje",
+        "termsRemoved": "Awasekho amagama amakelwe u-{name}",
+        "scoring": "Amaphoyinti nezinkanyezi zamaphepha afakiwe kubalwa kabusha"
+      },
+      "living": {
+        "checks": "Ukuskrini kuhlola {which, select, all {{all, plural, one {umthombo wakho} other {imithombo yakho engu-#}}} other {{sources, number} kwemithombo yakho engu-{all, number}}} ukuthola amaphepha amasha{when, select, save { ngokushesha nje uma lokhu kugcinwa, bese} other {}} {every, select, day {nsuku zonke} week {masonto onke} other {njalo ngenyanga}}",
+        "nothingToCheck": "Ukuskrini akunawo umthombo othola amaphepha, ngakho akukho okuhlolwayo okwamanje",
+        "modelsRead": "Iphepha elisha ngalinye liya kubabuyekezi balo{people, select, true {, futhi abantu phakathi kwabo bathola i-imeyili} other {}}. Amamodeli alifunda uma ekwazi{pdfs, select, true {. Elilodwa elifundwa njenge-PDF yalo libiza kakhulu} other {}}",
+        "peopleGetEmail": "Iphepha elisha ngalinye liya kubabuyekezi balo, abathola i-imeyili",
+        "waitsForReviewer": "Iphepha elisha ngalinye lijoyina ukuskrini, lapho lilinda khona umbuyekezi",
+        "reopens": "Ukuhlola kokuqala kwenzeka ngokushesha uma lokhu sekugciniwe. Uma kuthola amaphepha amasha, ukuskrini kuyavuleka futhi. Uma kungenjalo, kuhlala kuqediwe futhi akuhlolwa kuze kuvulwe futhi",
+        "stops": "Ukuskrini kuyeka ukuhlolela amaphepha amasha. Lawo okunawo ayahlala",
+        "every": "Ukuskrini kuhlolela amaphepha amasha {every, select, day {nsuku zonke} week {masonto onke} other {njalo ngenyanga}} kusukela manje"
+      },
+      "sources": {
+        "promised": "{count, plural, one {Iphepha elisha elifika ku-# lijoyina} other {Amaphepha amasha afika ku-# ajoyina}} ukuskrini futhi {count, plural, one {liya} other {aya}} kubabuyekezi bakho. Ambalwa enza kanjalo lapho omunye umthombo usevele unawo noma engenaso isifingqo{pdfs, select, true {. Imodeli ikhokhiswa ngekhasi ngalinye ngephepha elifika njenge-PDF yalo, ngakho izindleko zalawa zivela uma ukuskrini sekuwafundile} other {}}",
+        "removed": "{count, plural, one {# iphepha liphuma ekuskrinini, amavoti alo egcinwe erekhodini} other {# amaphepha aphuma ekuskrinini, amavoti awo egcinwe erekhodini}}"
+      },
+      "collection": {
+        "renamed": "Iqoqo lokuskrini liqanjwa kabusha ngokuthi {name} futhi ligcina amaphepha akulo",
+        "stopsSaving": "Amaphepha afakiwe ayeka ukugcinwa eqoqweni{kept, select, true {. {count, plural, one {Elilodwa eliku-{from} lihlala lapho} other {Angu-# aku-{from} ahlala lapho}}} other {}}",
+        "added": "{count, plural, one {Iphepha elingu-#} other {Amaphepha angu-#}} afakiwe kuze kube manje {count, plural, one {lingezwa} other {engezwa}} ku-{to}{was, select, true {. Ahlala ku-{from}} other {}}",
+        "prune": "Amaphepha akhishiwe ayasuswa eqoqweni avela kulo",
+        "keep": "Amaphepha akhishiwe ahlala eqoqweni avela kulo"
+      },
+      "withCredits": "{text}, kuze kufike ku-{credits, plural, one {# ikhredithi} other {# amakhredithi}}{each, select, true { ngalinye} other {}}",
+      "creditsChip": "{credits}{each, select, true { ngalinye} other {}}",
+      "moved": "{count, plural, one {# iphepha lihanjisiwe} other {# amaphepha ahanjisiwe}} kusuka ku-{from} kuya ku-{to}",
+      "noChange": "Awukho umphumela wephepha oshintshayo",
+      "hidden": "{done, select, true {{count, plural, one {# iphepha ongakavoti kulo kungenzeka ukuthi nalo lishintshe umphumela. Amavoti akulo ahlala efihliwe ngesikhathi lilinde elakho.} other {# amaphepha ongakavoti kuwo kungenzeka ukuthi nawo ashintshe umphumela. Amavoti akuwo ahlala efihliwe ngesikhathi elinde elakho.}}} other {{count, plural, one {Okwenziwa yilokhu ephepheni elingu-# ongakavoti kulo kuvela uma ushintsho selwenziwe, ngoba amavoti akulo afihliwe kuwe.} other {Okwenziwa yilokhu emaphepheni angu-# ongakavoti kuwo kuvela uma ushintsho selwenziwe, ngoba amavoti akuwo afihliwe kuwe.}}}}",
+      "papersLabel": "amaphepha",
+      "more": "{count, number} engeziwe",
+      "activity": {
+        "started": "Kuqalwe ukuskrini",
+        "startedWith": "{sources, plural, =0 {Okwe-{who}} other {{sources, plural, one {# umthombo} other {# imithombo}}, ka-{who}}}",
+        "renamed": "Kuqanjwe kabusha ngokuthi {name}",
+        "finished": "Ukuskrini kumakwe njengokuqediwe",
+        "unsettled": "{count, plural, one {# iphepha belingakaxazululwa} other {# amaphepha abengakaxazululwa}}",
+        "checksStopped": "Ukuhlolela amaphepha amasha kumile",
+        "reopened": "Ukuskrini kuvulwe futhi",
+        "paused": "Amamodeli amisiwe",
+        "resumed": "Amamodeli aqhubekisiwe",
+        "movedTo": "Kuhanjiselwe ku-{to}",
+        "movedAway": "Kuhanjiselwe kwesinye isikhala sokusebenzela",
+        "movedFrom": "Kuhanjiswe kusuka ku-{from}",
+        "reviewerAdded": "Kungezwe u-{name} njengombuyekezi",
+        "reviewerJoined": "Ujoyine njengombuyekezi",
+        "reviewerRemoved": "Kususwe u-{name} ekuskrinini",
+        "madeViewer": "U-{name} wenziwe umbukeli",
+        "reminded": "U-{name} uthunyelelwe isikhumbuzo",
+        "retried": "{name} ibuyiselwe {count, plural, =0 {kumaphepha} one {ku-# iphepha} other {kumaphepha angu-#}} engakwazanga ukuwafunda",
+        "papersMoved": "Kuhanjiswe {count, plural, one {# iphepha} other {# amaphepha}} kusuka ku-{from} kuya {known, select, true {ku-{to}} other {komunye umuntu}}",
+        "papersMovedVotes": "{known, select, true {{to}} other {Omunye umuntu}} uvota {count, plural, one {kulo} other {kuwo}} manje",
+        "asked": "Kubuzwe u-{name} nge-{paper}",
+        "aPaper": "iphepha",
+        "checkedFound": "Kuhlolelwe amaphepha amasha futhi kwatholakala {count, plural, one {# iphepha} other {# amaphepha}}{allNew, select, true {} other {, angu-{added, number} kuwo amasha}}",
+        "checkedNone": "Kuhlolelwe amaphepha amasha futhi akutholakalanga lutho",
+        "scheduledFound": "Ukuhlola okuhleliwe kuthole {count, plural, one {# iphepha} other {# amaphepha}}{allNew, select, true {} other {, angu-{added, number} kuwo amasha}}",
+        "scheduledNone": "Ukuhlola okuhleliwe akutholanga maphepha amasha",
+        "sourcesReadFound": "Kufundwe imithombo engeziwe noma eshintshiwe kwatholakala {count, plural, one {iphepha elingu-#} other {amaphepha angu-#}}{allNew, select, true {} other {, angu-{added, number} amasha}}",
+        "sourcesReadNone": "Kufundwe imithombo engeziwe noma eshintshiwe akutholakalanga phepha",
+        "known": "{count, plural, one {# belisevele} other {# abesevele}} ekuskrinini",
+        "leftOut": "{count, plural, one {# lishiywe ngaphandle} other {# ashiywe ngaphandle}}",
+        "unread": "{count, plural, one {Akukwazanga ukufunda # umthombo} other {Akukwazanga ukufunda # imithombo}}",
+        "joined": "{count, plural, one {# iphepha lijoyine} other {# amaphepha ajoyine}} ukuskrini",
+        "reopenedByCheck": "Ukuskrini kuvulekile futhi",
+        "changed": "Kushintshwe {parts}",
+        "changedSettings": "Kushintshwe izilungiselelo",
+        "setting": {
+          "name": "igama",
+          "question": "umbuzo wocwaningo",
+          "papers": "imithombo",
+          "newPapers": "indlela okuhlola ngayo amaphepha amasha",
+          "criteria": "imibandela",
+          "reviewers": "ababuyekezi",
+          "decided": "indlela iphepha elixazululwa ngayo",
+          "goesTo": "lapho amaphepha afakiwe aya khona"
+        },
+        "changedIt": "Kushintshiwe",
+        "added": "Kungezwe {what}",
+        "addedPapers": "Kungezwe amaphepha",
+        "removed": "Kususwe {what}",
+        "removedPapers": "Kususwe amaphepha",
+        "screened": "Kuskrinwe {count, plural, one {# iphepha} other {# amaphepha}}",
+        "readAgain": "Amanye amaphepha afundwe futhi",
+        "stopped": "Ukuskrini kumisiwe",
+        "shared": "Kwabelwane ngakho no-{who}",
+        "unshared": "Uyekile ukwabelana nalo no-{who}",
+        "sharedSomeone": "Kwabelwane ngakho nomuntu",
+        "votesDiscarded": "Amavoti abo ahlala erekhodini futhi ayeka ukubalwa",
+        "votesKept": "{count, plural, one {# ivoti liqhubeka libalwa} other {# amavoti aqhubeka ebalwa}}",
+        "dealt": "{count, plural, one {# iphepha elivulekile liye} other {# amaphepha avulekile aye}} kubo",
+        "reads": "Ifunda {count, plural, one {# iphepha} other {# amaphepha}}",
+        "papersMovedBy": "{count, plural, one {# iphepha lihanjisiwe} other {# amaphepha ahanjisiwe}} {detail}",
+        "left": "{count, plural, one {# iphepha liphume} other {# amaphepha aphume}} ekuskrinini",
+        "rechecked": "{count, plural, one {# iphepha elixazululiwe lihlolwe} other {# amaphepha axazululiwe ahlolwe}} futhi"
+      }
+    },
+    "files": {
+      "send": {
+        "open": "Thumela nge-imeyili",
+        "title": "{count, plural, one {Thumela leli fayela} other {Thumela lawa mafayela angu-#}}",
+        "which": "Amafayela azothunyelwa",
+        "text": "Umbhalo",
+        "to": "Ku",
+        "toPlaceholder": "colleague@example.org",
+        "note": "Inothi, uma uthanda",
+        "says": "Amafayela anjengoba ubungawalanda, ngaphandle kwalokho okufihliwe kuwe. Izimpendulo zifika kuwe.",
+        "send": "Thumela",
+        "sent": "{count, plural, one {Ifayela lithunyelwe ku-{to}} other {Amafayela angu-# athunyelwe ku-{to}}}",
+        "failed": "Amafayela awathunyelwanga",
+        "tooLarge": "{count, plural, one {Leli fayela likhulu kakhulu ukuthi lingathunyelwa nge-imeyili. Lilande esikhundleni salokho.} other {Lawa mafayela makhulu kakhulu ukuthi angangena ku-imeyili eyodwa. Thumela ambalwa, noma uwalande.}}"
+      },
+      "title": "Landa",
+      "description": "Amaphepha, onke amavoti, umdwebo we-PRISMA, isigaba sezindlela kanye nerekhodi lonke",
+      "tabsLabel": "Okufanele kukhishwe",
+      "tab": {
+        "papers": "Amaphepha",
+        "votes": "Onke amavoti",
+        "flow": "PRISMA",
+        "methods": "Isigaba sezindlela",
+        "record": "Irekhodi lonke"
+      },
+      "openFinished": "Kumakwe njengokuqediwe namaphepha esavulekile, ngakho la mafayela ashiya lawo maphepha engaxazululiwe",
+      "openRunning": "Akukaqedwa, ngakho la mafayela aphethe imiphumela kuze kube manje",
+      "facts": {
+        "bibtex": "I-BibTeX ingena ku-Zotero noma ku-JabRef",
+        "ris": "I-RIS ingena ku-EndNote noma ku-Mendeley",
+        "csv": "I-CSV ivuleka ku-Excel noma ku-Google Sheets",
+        "columns": "Ikholomu yombandela ngamunye",
+        "ids": "Iphepha ngalinye nge-ID yalo ye-Openscholar ne-DOI",
+        "svg": "I-SVG ivuleka ku-Inkscape noma ku-Illustrator",
+        "png": "I-PNG ingena ku-Word noma ku-Google Docs",
+        "keeping": "Okokuhlaziya nokugcina"
+      },
+      "papers": {
+        "title": {
+          "include": "{count, plural, one {# iphepha elifakiwe} other {# amaphepha afakiwe}}",
+          "maybe": "{count, plural, one {# iphepha} other {# amaphepha}} ku-Mhlawumbe",
+          "exclude": "{count, plural, one {# iphepha elikhishiwe} other {# amaphepha akhishiwe}}",
+          "conflict": "{count, plural, one {# iphepha elingqubuzanayo} other {# amaphepha angqubuzanayo}}",
+          "waiting": "{count, plural, one {# iphepha elilinde amavoti} other {# amaphepha alinde amavoti}}",
+          "mine": "{count, plural, one {# iphepha} other {# amaphepha}} owavote ngokuthi Faka"
+        },
+        "help": "Amaphepha omphumela owodwa, noma onke amaphepha. I-BibTeX ne-RIS ziphatha i-id yephepha ngalinye lapha, isihloko, ababhali, unyaka, ijenali, i-DOI nesifingqo, okomphathi wezinkomba. I-CSV yengeza lapho iphepha ngalinye livela khona, lapho limi khona, ukuthi kungani likhishwe, ubani olixazululile, ababuyekezi balo bavote kanjani, namaphoyinti alo. Amaphoyinti yilokho izimpendulo zababuyekezi ezikuhlanganisayo ngaphansi kokubala kwalokhu kuskrini. Ahlela amaphepha afakiwe futhi awanqumi lutho.",
+        "which": "Yimaphi amaphepha",
+        "every": "Onke amaphepha",
+        "allOfThem": "Onke",
+        "votedInclude": "Uvote ngokuthi Faka",
+        "yourOwn": "Okwakho",
+        "seeAll": "Bona onke angu-{count} ku-Amaphepha",
+        "loading": "Kulayishwa amaphepha",
+        "noneMine": "Awukavoti ngokuthi Faka kunoma yiliphi iphepha okwamanje."
+      },
+      "votes": {
+        "leftOutPeople": "Noma yiliphi ivoti omunye umuntu alifake {count, plural, one {ku-# iphepha} other {kumaphepha angu-#}} ongakavoti kuwo lishiywe ngaphandle, ukuze lingalithonyi elakho. Amavoti amamodeli afakiwe.",
+        "title": "{votes, plural, one {# ivoti} other {# amavoti}} {voters, plural, one {lombuyekezi ongu-#} other {lababuyekezi abangu-#}}",
+        "help": "Umugqa owodwa wephepha ngalinye umbuyekezi alinikiwe, nevoti labo, isizathu nenothi lalo, impendulo yombandela ngamunye, kanye nalapho iphepha limi khona manje. Umbuyekezi ongakavoti naye unomugqa, kanjalo nemodeli engakwazanga ukufunda iphepha. Imodeli ayinikwa iphepha eliyi-PDF kuphela engakwazi ukuyifunda, futhi umbuyekezi owengezwe kamuva akanikwa amaphepha axazululwe ngaphambi kokuba ajoyine.",
+        "leftOut": "Noma yiliphi ivoti abanye abalifake {count, plural, one {ku-# iphepha} other {kumaphepha angu-#}} ongakavoti kuwo lishiywe ngaphandle, ukuze lingalithonyi elakho.",
+        "whose": "Amavoti kabani",
+        "everyone": "Wonke umuntu",
+        "oneReviewer": "Umbuyekezi oyedwa",
+        "column": {
+          "paper": "Iphepha",
+          "reviewer": "Umbuyekezi",
+          "vote": "Ivoti",
+          "reason": "Isizathu",
+          "note": "Inothi",
+          "result": "Umphumela",
+          "voted": "Kuvotiwe"
+        },
+        "none": "Lutho",
+        "shown": "Lawa angu-{shown} kwa-{votes, plural, one {# ivoti elifakiwe} other {# amavoti afakiwe}}.",
+        "hiddenRows": "Ifayela linomugqa wevoti ngalinye elifihliwe kuwe, ngaphandle kwevoti.",
+        "emptyRows": "Ifayela liphinde libe {count, plural, one {nomugqa ongu-#} other {nemigqa engu-#}} ongenalo ivoti lokubonisa, mayelana na-{why}.",
+        "emptyWhy": {
+          "yet": "ababuyekezi abangakavoti",
+          "finished": "ababuyekezi ababengakavoti lapho ukuskrini kumakwa njengokuqediwe",
+          "none": "amaphepha axazululwe ngaphandle kwevoti lombuyekezi",
+          "failed": "amaphepha imodeli engakwazanga ukuwafunda"
+        },
+        "seeEvery": "Bona onke amavoti ku-Amaphepha"
+      },
+      "flow": {
+        "title": "Umdwebo wokugeleza we-PRISMA 2020",
+        "help": "Izibalo zigcwalisa amabhokisi okuhlonza nokuskrini e-PRISMA 2020, zithathwe kulokhu kuskrini njengoba kunjalo manje.",
+        "alt": "Umdwebo we-PRISMA obonisa {boxes}"
+      },
+      "record": {
+        "title": "Irekhodi lonke",
+        "help": "Ifayela elilodwa le-JSON lokuskrini konke, namaphepha akho, amavoti, imibandela, ababuyekezi, imithombo, ingxoxo nezinguquko, kanye nomhlahlandlela wekholomu ngayinye. Izimpendulo zemodeli ziza nezinqephu eyazibala. Okubizwe wukuskrini kushiywe ngaphandle.",
+        "part": {
+          "papers": {
+            "name": "Amaphepha",
+            "what": "Iphepha ngalinye ne-DOI yalo, isifingqo, umthombo nalapho limi khona"
+          },
+          "votes": {
+            "name": "Amavoti",
+            "what": "{hidden, select, true {Ivoti ngalinye nesizathu salo, inothi nezimpendulo, nomusho imodeli eyawubala. Amavoti afihliwe kuwe abhalwe ngaphandle kwalokhu} other {Ivoti ngalinye nesizathu salo, inothi nezimpendulo, nomusho imodeli eyawubala}}"
+          },
+          "withoutVote": {
+            "name": "Ngaphandle kwevoti",
+            "what": "Ukuthi kungani umbuyekezi onikwe iphepha engenalo ivoti kulo"
+          },
+          "criteria": {
+            "name": "Imibandela",
+            "what": "Njengoba ibuzwa, nesiqondiso sayo, nokuthi yimiphi eyizimfuneko"
+          },
+          "reviewers": {
+            "name": "Ababuyekezi",
+            "what": "Abantu namamodeli, nokuthi ngamunye wajoyina nini noma wasuswa nini"
+          },
+          "sources": {
+            "name": "Imithombo",
+            "what": "Lokho ngamunye okulethile, ngaphambi nangemuva kwamakhophi"
+          },
+          "messages": {
+            "name": "Imilayezo",
+            "what": "Lokho ababuyekezi abakubhalelana ngephepha"
+          },
+          "changes": {
+            "name": "Izinguquko",
+            "what": "Irekhodi lomsebenzi lokushintshiwe, ngubani futhi nini"
+          },
+          "columns": {
+            "name": "Amakholomu",
+            "what": "Lokho ikholomu ngayinye ekuphethe emafayeleni e-Amaphepha ne-Onke amavoti"
+          }
+        }
+      },
+      "methods": {
+        "title": "Isigaba sezindlela",
+        "help": "Sibhalwe ngemithombo, imibandela, ababuyekezi namavoti alokhu kuskrini njengoba kunjalo manje. Sikopishe uma sichaza imiphumela ofuna ukuyibika."
+      },
+      "hint": {
+        "papers": "I-BibTeX ne-RIS zingena kumphathi wezinkomba. I-CSV yengeza umphumela wephepha ngalinye, isizathu namavoti.",
+        "votes": "Umugqa owodwa wephepha ngalinye umbuyekezi alinikiwe. Ivuleka ku-Excel, Google Sheets noma R.",
+        "flow": "I-PNG ingena embhalweni. I-SVG ingahlelwa.",
+        "record": "Okokugcina, nokwekhodi. Ivuleka kunoma yimuphi umhleli wombhalo.",
+        "methods": "Sibhalwe ngokuskrini njengoba kunjalo manje. Sikopishe uma sichaza imiphumela ofuna ukuyibika."
+      },
+      "download": "<wide>Landa </wide>{format}",
+      "downloaded": "<wide>Ilandiwe </wide>{format}",
+      "copy": "Kopisha",
+      "copied": "Kukopishiwe",
+      "copyToast": {
+        "copied": "Isigaba sezindlela sikopishiwe",
+        "failed": "Isiphequluli sakho asivumelanga ikhasi ukuthi likopishe",
+        "select": "Khetha isigaba bese usikopisha.",
+        "selected": "Isigaba sikhethiwe, silungele ukuthi usikopishe."
+      },
+      "notLoaded": "Isikhala sokusebenzela asikalayishi. Zama futhi emzuzwini.",
+      "notMade": "Ifayela alikwazanga ukwenziwa. Zama futhi."
+    },
+    "form": {
+      "kind": {
+        "search": "Ukusesha",
+        "upload": "Layisha",
+        "collection": "Umtapo wolwazi",
+        "screening": "Ukuskrini",
+        "evidenceLibrary": "Evidence Community",
+        "zotero": "Zotero",
+        "dois": "Ama-DOI"
+      },
+      "find": {
+        "search": "Thola ukusesha",
+        "screening": "Thola ukuskrini"
+      },
+      "where": {
+        "open": "{where, select, search {Vula ekuseshweni} library {Vula emtapweni wakho wolwazi} collection {Vula eqoqweni} screening {Vula ekuskrinini} other {Vula ku-Zotero}}",
+        "openNewTab": "{where, select, search {Vula ekuseshweni, kuthebhu entsha} library {Vula emtapweni wakho wolwazi, kuthebhu entsha} collection {Vula eqoqweni, kuthebhu entsha} screening {Vula ekuskrinini, kuthebhu entsha} other {Vula ku-Zotero, kuthebhu entsha}}",
+        "see": "{where, select, search {Libone ekuseshweni} library {Libone emtapweni wakho wolwazi} collection {Libone eqoqweni} screening {Libone ekuskrinini} other {Libone ku-Zotero}}",
+        "seeAll": "{where, select, search {Bona onke angu-{count} ekuseshweni} library {Bona onke angu-{count} emtapweni wakho wolwazi} collection {Bona onke angu-{count} eqoqweni} screening {Bona onke angu-{count} ekuskrinini} other {Bona onke angu-{count} ku-Zotero}}"
+      },
+      "edit": {
+        "renamed": "Kuqanjwe kabusha ngokuthi {name}",
+        "question": "Kushintshwe umbuzo wocwaningo",
+        "addedSources": "{count, plural, =1 {Kungezwe {names}} =2 {Kungezwe {names}} other {Kungezwe imithombo engu-#}}",
+        "removedSources": "{count, plural, =1 {Kususwe {names}} =2 {Kususwe {names}} other {Kususwe imithombo engu-#}}",
+        "rangedSources": "{count, plural, =1 {Kushintshwe amaphepha alethwa ngu-{names}} =2 {Kushintshwe amaphepha alethwa ngu-{names}} other {Kushintshwe amaphepha alethwa yimithombo engu-#}}",
+        "madeLiving": "Kwenziwe ukuskrini okuqhubekayo",
+        "stoppedLiving": "Kuyekwe ukuhlolela amaphepha amasha",
+        "livingEvery": "Kushintshwe ukuthi kuhlolela amaphepha amasha kangaki",
+        "addedCriteria": "{count, plural, =1 {Kungezwe {names}} =2 {Kungezwe {names}} other {Kungezwe imibandela engu-#}}",
+        "removedCriteria": "{count, plural, =1 {Kususwe {names}} =2 {Kususwe {names}} other {Kususwe imibandela engu-#}}",
+        "changedCriteria": "{count, plural, =1 {Kushintshwe {names}} =2 {Kushintshwe {names}} other {Kushintshwe imibandela engu-#}}",
+        "guidance": "{count, plural, =1 {Kushintshwe isiqondiso sika-{names}} =2 {Kushintshwe isiqondiso sika-{names}} other {Kushintshwe isiqondiso semibandela engu-#}}",
+        "renamedOne": "{was} kuya ku-{is}",
+        "renamedCriteria": "{count, plural, =1 {Kuqanjwe kabusha {names}} =2 {Kuqanjwe kabusha {names}} other {Kuqanjwe kabusha imibandela engu-#}}",
+        "scoring": "Kushintshwe ukubala",
+        "addedReviewers": "{count, plural, =1 {Kungezwe {names}} =2 {Kungezwe {names}} other {Kungezwe ababuyekezi abangu-#}}",
+        "removedReviewers": "{count, plural, =1 {Kususwe {names}} =2 {Kususwe {names}} other {Kususwe ababuyekezi abangu-#}}",
+        "rule": "Kushintshwe indlela iphepha elixazululwa ngayo",
+        "seeing": "Kushintshwe ukuthi ababuyekezi babona nini amanye amavoti",
+        "destination": "Kushintshwe lapho amaphepha afakiwe aya khona",
+        "collectionRenamed": "Iqoqo lokuskrini liqanjwe kabusha ngokuthi {name}",
+        "goesTo": "Amaphepha afakiwe aya ku-{name}",
+        "goesNowhere": "Amaphepha afakiwe awayi kunoma yiliphi iqoqo"
+      },
+      "untitled": "Ukuskrini okungenasihloko",
+      "includedPapers": "Amaphepha afakiwe",
+      "again": "{name}, futhi",
+      "inLibrary": "Ku-{name}",
+      "loading": "Kulayishwa ifomu",
+      "onlyMembers": "{personal, select, true {Ngu-{workspace} kuphela ongashintsha lezi zilungiselelo} other {Amalungu e-{workspace} kuphela angashintsha lezi zilungiselelo}}",
+      "goToOverview": "Yiya ku-Isifinyezo",
+      "thisWorkspace": "lesi sikhala sokusebenzela",
+      "share": {
+        "readsAll": "{you, select, true {Ufunda wonke amaphepha} other {{name} ufunda wonke amaphepha}}",
+        "about": "{more, select, true {{count, plural, one {Cishe # iphepha lomuntu ngamunye, nesabelo samasha} other {Cishe # amaphepha omuntu ngamunye, nesabelo samasha}}} other {{count, plural, one {Cishe # iphepha lomuntu ngamunye} other {Cishe # amaphepha omuntu ngamunye}}}}",
+        "range": "{more, select, true {{least} kuya ku-{most} amaphepha omuntu ngamunye, nesabelo samasha} other {{least} kuya ku-{most} amaphepha omuntu ngamunye}}",
+        "onceJoined": "{count, plural, one {Cishe iphepha elingu-# umuntu ngamunye uma bonke abamenyiwe sebejoyinile} other {Cishe amaphepha angu-# umuntu ngamunye uma bonke abamenyiwe sebejoyinile}}"
+      },
+      "unsaved": "{count, plural, one {# ushintsho olungagcinwanga} other {# izinguquko ezingagcinwanga}}",
+      "unsavedCount": "{count, plural, other {# akugcinwanga}}",
+      "changed": "Kushintshiwe",
+      "block": {
+        "emptyCriterion": "Bhala umbuzo wombandela ongenalutho",
+        "needsCriterion": "{many, select, true {Engeza umbandela wamamodeli} other {Engeza umbandela wemodeli}}",
+        "needsMust": "{many, select, true {Yenza umbandela owodwa ube yimpoqo kumamodeli} other {Yenza umbandela owodwa ube yimpoqo kumodeli}}",
+        "overModels": "{count, plural, one {Ukuskrini kusebenzisa # imodeli} other {Ukuskrini kusebenzisa amamodeli afika ku-#}}",
+        "orphaned": "{many, select, true {{count, plural, one {# iphepha liyi-PDF kuphela, la mamodeli angakwazi ukuyifunda. Engeza umuntu} other {# amaphepha ayi-PDF kuphela, la mamodeli angakwazi ukuwafunda. Engeza umuntu}}} other {{count, plural, one {# iphepha liyi-PDF kuphela, le modeli engakwazi ukuyifunda. Engeza umuntu} other {# amaphepha ayi-PDF kuphela, le modeli engakwazi ukuwafunda. Engeza umuntu}}}}",
+        "creditsShort": "{credits, plural, one {Kusilele # ikhredithi} other {Kusilele # amakhredithi}}",
+        "reading": "Kufundwa amaphepha",
+        "needsName": "Nikeza ukuskrina igama",
+        "addReviewer": "Engeza umbuyekezi ukuze uqale"
+      },
+      "unread": "{count, plural, other {# awakwazanga ukufundwa}}",
+      "toast": {
+        "nothingWritten": "Imodeli ayitholanga lutho lokwengeza kule mibandela",
+        "notWritten": "Imibandela ayikwazanga ukubhalwa. Zama futhi.",
+        "removed": "Kususwe {name}",
+        "undo": "Hlehlisa",
+        "failed": "Lokho akuphumelelanga. Zama futhi.",
+        "notAdded": "Akukwazekanga ukwengeza {names}. Zama futhi kusuka ku-Abantu.",
+        "modelsHeld": "Amamodeli awakaqali ukufunda. Cindezela okuthi Qhubekisa ekuskrinini ukuze uwaqalise.",
+        "guestsHeld": "Akukwazekanga ukumema {names}, ngakho amamodeli abalindile. Bameme futhi kusuka ku-Abantu, bese uqhubekisa amamodeli.",
+        "notInvited": "Akukwazekanga ukumema {names}, ngakho akukagcinwa lutho okwamanje, futhi zonke izinguquko lapha zisalindile. Gcina futhi ukuze uzame futhi.",
+        "notStarted": "Ukuskrini akukwazanga ukuqalwa. Zama futhi.",
+        "saved": "Izinguquko zigciniwe",
+        "discarded": "Izinguquko zilahliwe"
+      },
+      "offer": {
+        "allSaved": "Wonke amaphepha agciniwe",
+        "library": "Umtapo wolwazi walesi sikhala sokusebenzela",
+        "finished": "Ukuskrini okuqediwe",
+        "running": "Ukuskrini okuqhubekayo"
+      },
+      "goes": {
+        "collectionName": "Igama leqoqo",
+        "itsCollection": "Iqoqo lokuskrini",
+        "newCollection": "Iqoqo elisha",
+        "addTo": "Engeza ku-{name}",
+        "addToIts": "Engeza eqoqweni lokuskrini",
+        "nowhere": "Akukho ndawo",
+        "kept": "Kugcinwe ekuskrinini",
+        "private": "Okuyimfihlo",
+        "keepPrivate": "Gcina iqoqo elisha liyimfihlo",
+        "aCollection": "Iqoqo",
+        "yourLibrary": "Umtapo wakho wolwazi",
+        "aCommunity": "I-Evidence Community",
+        "readingCommunity": "Kufundwa amaqoqo e-Evidence Community",
+        "prune": "Susa amaphepha akhishiwe ku-{name}",
+        "excludedLeave": "Amaphepha akhishiwe ayahamba",
+        "othersStay": "Amaphepha aku-Mhlawumbe noma angqubuzanayo ayahlala"
+      },
+      "part": {
+        "papers": "Amaphepha",
+        "criteria": "Imibandela",
+        "reviewers": "Ababuyekezi",
+        "decided": "Indlela iphepha elixazululwa ngayo",
+        "goesTo": "Lapho amaphepha afakiwe aya khona"
+      },
+      "summary": {
+        "papers": "{state, select, upTo {Afika ku-{papers, plural, one {# iphepha} other {# amaphepha}}} soFar {{papers, plural, one {# iphepha} other {# amaphepha}} kuze kube manje} other {{papers, plural, one {# iphepha} other {# amaphepha}}}} avela ku-{sources, plural, one {# umthombo} other {# imithombo}}",
+        "noPapers": "Awekho amaphepha okwamanje",
+        "criteria": "{count, plural, one {# umbandela} other {# imibandela}}, {musts, plural, one {# imfuneko} other {# izimfuneko}}",
+        "noCriteria": "Ayikho imibandela",
+        "invited": "{count, plural, other {# bamenyiwe}}",
+        "nobody": "Akekho okwamanje",
+        "decided": "{you, select, true {{rule}, futhi wena uxazulula ukungqubuzana} other {{rule}, futhi u-{name} uxazulula ukungqubuzana}}",
+        "withAdvice": "{decided}, amavoti amamodeli eyiseluleko"
+      },
+      "filledFrom": "Kugcwaliswe kusuka ku-<b>{name}</b>",
+      "openIt": "Kuvule",
+      "partsNav": "Yiya engxenyeni yefomu",
+      "neededToStart": "Kuyadingeka ukuze uqale",
+      "neededToSave": "Kuyadingeka ukuze ulondoloze",
+      "elsewhere": "{named, select, true {Ukuskrini kwakho okungaqediwe {name} kugcinwe ku-{workspace}, lapho kwaqalwa khona.} other {Ukuskrini kwakho okungaqediwe kugcinwe ku-{workspace}, lapho kwaqalwa khona.}}",
+      "goOnThere": "Qhubeka lapho",
+      "name": {
+        "label": "Igama",
+        "placeholder": "Njengokuthi “Ukudla kwasesikoleni nokufunda”",
+        "question": "Umbuzo wocwaningo <optional>(uma uthanda)</optional>",
+        "questionTitle": "Umbuzo wocwaningo",
+        "optional": "Uma uthanda",
+        "questionHelp": "Umbuzo ukubuyekeza kwakho okuwuphendulayo. Imodeli ingabhala imibandela ka-yebo noma cha kuwo ngaphansi kuka-Imibandela.",
+        "questionPlaceholder": "Njengokuthi “Ingabe ukudla kwasesikoleni kuthuthukisa ukufunda ezikoleni zamabanga aphansi?”"
+      },
+      "papers": {
+        "correctDoi": "Lilungise",
+        "correctDoiFor": "I-DOI {doi}, njengoba kufanele ibe",
+        "tryAgain": "Zama futhi",
+        "cancel": "Khansela",
+        "doiAgain": "Uhlu lufundwa futhi. I-DOI etholakala kulokhu ijoyina ukuhlunga",
+        "wholeSource": "ifunda wonke umthombo",
+        "fromAll": "{capped, select, true {ifunda angu-{total, number} emthonjeni kuze ukuskrina kube namaphepha angu-{most, number}} other {ifunda wonke angu-{total, number} emthonjeni}}",
+        "fromRange": "{capped, select, true {ifunda amaphepha {first} kuya ku-{last} kwangu-{total, number} emthonjeni kuze ukuskrina kube namaphepha angu-{most, number}} other {ifunda amaphepha {first} kuya ku-{last} kwangu-{total, number} emthonjeni}}",
+        "gives": "{count, plural, one {# iphepha} other {amaphepha angu-#}}",
+        "upToSources": "{count, plural, other {Imithombo efika ku-#}}",
+        "helpFrom": "Engeza zonke izindawo amaphepha avela kuzo, njengokusesha, amaqoqo, ama-Evidence Community, i-Zotero, amafayela noma ama-DOI. Iphepha elitholakala emithonjeni emibili liskrinwa kanye.",
+        "helpRead": "Ukuskrini kufunda isihloko nesifingqo. Irekhodi inkomba ka-Openscholar eyaziyo lithatha kokubili lapho. Iphepha elifika ne-PDF yalo futhi elingenasifingqo lifundwa njenge-PDF.",
+        "helpLeft": "Iphepha elingenasifingqo nengenayo i-PDF, irekhodi elingenasihloko, i-DOI engatholakali nefayela elingavuleki akukwazi ukuskrinwa. Ngakunye kushiywa ngaphandle futhi kubhalwe nesizathu emugqeni womthombo okuvela kuwo.",
+        "stillReading": "Kusafundwa",
+        "sourcesLeft": "Imithombo yayo ihlala ku-{workspace}. Engeza eyakho ukuze uskrine amaphepha ayo lapha.",
+        "found": "{soFar, select, true {<n></n> atholakele kuze kube manje} other {<n></n> atholakele}}",
+        "leftOut": "<n></n> ashiywe ngaphandle",
+        "merged": "{count, plural, one {<n></n> ikhophi ihlanganisiwe} other {<n></n> amakhophi ahlanganisiwe}}",
+        "link": "{upTo, select, true {Afika ku-<n></n> {count, plural, one {iphepha} other {amaphepha}}} other {<n></n> {count, plural, one {iphepha} other {amaphepha}}}}",
+        "toScreen": "<n></n> okuskrinwa",
+        "readingIt": "Liyafundwa",
+        "stoppedFinished": "Ukufunda kwama lapho kuqedwa, futhi kuyaqhubeka uma kuvulwa futhi",
+        "leftOutCount": "{count, plural, other {# ashiywe ngaphandle}}",
+        "grew": "{doubled, plural, =0 {{count, plural, other {# engeziwe kusukela kwaqala}}} one {{count, plural, other {# engeziwe kusukela kwaqala}}, # ikhophi ihlanganisiwe} other {{count, plural, other {# engeziwe kusukela kwaqala}}, # amakhophi ahlanganisiwe}}",
+        "newTab": "(kuvuleka kuthebhu entsha)",
+        "removedOnSave": "Kususwa uma ugcina",
+        "readAsPdf": "{count, plural, one {# lifundwe ku-PDF} other {# afundwe kuma-PDF}}",
+        "duplicates": "{count, plural, one {# ikhophi ihlanganisiwe} other {# amakhophi ahlanganisiwe}}",
+        "rangeHeld": "Amaphepha {first} kuya ku-{last} asevele akulokhu kuskrini futhi ahlala kukho, ngakho ububanzi bungakhuliswa kuphela. Ukuze uwakhiphe, susa umthombo.",
+        "checkedEvery": "{every, select, day {Kuhlolwa nsuku zonke} week {Kuhlolwa masonto onke} other {Kuhlolwa njalo ngenyanga}}",
+        "couldntBeRead": "Akukwazanga ukufundwa",
+        "stoppedAfter": "{read, plural, other {Ukufunda kumile ku-# kwangu-{total}}}",
+        "notSaved": "Lo mthombo awukwazanga ukufundwa.",
+        "readAgain": "Zama futhi",
+        "loadingList": "Kulayishwa uhlu",
+        "keep": "Gcina",
+        "remove": "Susa i-{name}",
+        "of": "Amaphepha e-{name}",
+        "everyDeep": "Onke amaphepha akulo nasemaqoqweni angaphansi kwalo.",
+        "everyOne": "{count, plural, one {Iphepha elilodwa elikulo.} other {Onke amaphepha angu-# akulo.}}",
+        "zoteroOrder": "Angezwe kuqala ku-Zotero kuqala",
+        "handoffGone": "Amarekhodi akhethwe kule Evidence Community awasakwazi ukulayishwa. Wakhethe futhi ngaphansi kuka-Evidence Community.",
+        "addFrom": "Engeza amaphepha avela ku-",
+        "findSource": "Thola umthombo",
+        "noneByName": "Akukho okunalelo gama.",
+        "noneOwnIncluded": "Akukho kokuskrini kwakho okusefake iphepha okwamanje.",
+        "noneIncluded": "Akukho kuskrini ku-{workspace} okusefake iphepha okwamanje.",
+        "noSearches": "Azikho izisesho ezigciniwe okwamanje.",
+        "nothingHere": "Akukho lutho lapha okwamanje.",
+        "pagerSources": "imithombo",
+        "pagerSearches": "izisesho",
+        "pagerCollections": "amaqoqo",
+        "pagerScreenings": "ukuskrini",
+        "pagerLeftOut": "ashiywe ngaphandle",
+        "pagerMerged": "amakhophi",
+        "mergedFrom": "Iphepha elifanayo nelinye elivela ku-{source}",
+        "mergedSame": "Libhalwe izikhathi ezingaphezu kwesisodwa kulo mthombo",
+        "mergedElsewhere": "omunye umthombo",
+        "mergedGone": "Iphepha elalifana nalo seliphumile ekuskrinini",
+        "firstPapers": "Amaphepha okuqala alolu hla",
+        "titleYear": "{title} ({year})",
+        "andMore": "{count, plural, other {nokunye okungu-#}}",
+        "failed": {
+          "zotero": "I-akhawunti yakho ye-Zotero ayisaxhunyiwe. Yixhume futhi, bese ufunda umthombo futhi.",
+          "provider": "Isevisi lo mthombo oqhamuka kuyo ayiphendulanga. Wufunde futhi emva kwesikhashana.",
+          "gone": "Lokho lo mthombo okufundayo akusekho.",
+          "noAccess": "Lowo owengeze lo mthombo akasakwazi ukuwufunda. Wengeze futhi wena.",
+          "stopped": "Ukufunda lo mthombo kume phakathi nendawo. Wufunde futhi ukuze uqhubeke lapho kume khona.",
+          "unread": "Lo mthombo awukwazanga ukufundwa. Wufunde futhi.",
+          "zoteroTheirs": "I-akhawunti ye-Zotero yalowo owengeze lo mthombo ayisaxhunyiwe. Uma eseyixhume futhi, funda umthombo futhi."
+        }
+      },
+      "living": {
+        "title": "Ukuskrini okuqhubekayo",
+        "factFixed": "Amafayela alayishiwe nama-DOI anamathiselwe awalokothi athole amaphepha",
+        "factEmail": "Ababuyekezi baziswa nge-imeyili",
+        "factCharge": "Amamodeli abiza amakhredithi ephepheni elisha ngalinye",
+        "help": "U-Openscholar uhlola imithombo yalokhu kuskrini, okungukuthi ukusesha, amaqoqo, ama-Evidence Community, imitapo yolwazi ye-Zotero nokunye ukuskrini, ukuthola amaphepha amasha ngesheduli oyikhethayo. Amaphepha amasha kuphela ayengezwa futhi aye kubabuyekezi.",
+        "check": "Hlolela amaphepha amasha",
+        "off": "Kuvaliwe",
+        "checksAll": "{count, plural, one {Kuhlola umthombo} other {Kuhlola yonke imithombo engu-#}}",
+        "checksSome": "{count, plural, other {Kuhlola {growing} kwemithombo engu-#}}",
+        "nextCheck": "Ukuhlola okulandelayo {day}",
+        "finished": "Akukho ukuhlola uma kumakwe ukuthi kuqediwe",
+        "firstCheck": "Ukuhlola kokuqala {day}",
+        "firstOnSave": "Ukuhlola kokuqala ngokushesha nje uma lokhu kugcinwa",
+        "perNew": "{pdf, select, true {{credits, plural, one {# ikhredithi} other {# amakhredithi}} ngephepha elisha, ngaphezulu uma lifundwa njenge-PDF} other {{credits, plural, one {# ikhredithi} other {# amakhredithi}} ngephepha elisha}}",
+        "noneGrow": "Ayikho kule mithombo ethola amaphepha. Engeza ukusesha, iqoqo, i-Evidence Community, umtapo wolwazi we-Zotero noma okunye ukuskrini ukuze kuhlolwe.",
+        "addToCheck": "Engeza ukusesha, iqoqo, i-Evidence Community, umtapo wolwazi we-Zotero noma okunye ukuskrini ukuze kuhlolwe.",
+        "lastSpent": "Cishe {spent, plural, one {ikhredithi elingu-#} other {amakhredithi angu-#}} ukufunda {count, plural, one {iphepha elingu-#} other {amaphepha angu-#}} engezwe wukuhlola kokugcina"
+      },
+      "criteria": {
+        "helpTitle": "Imfuneko nokuhle ukuba nakho",
+        "factPeople": "Abantu bavota ngqo",
+        "factModels": "Izimpendulo zinquma amavoti amamodeli",
+        "help": "Bhala umbandela ngamunye njengombuzo wokuthi yebo noma cha. Imodeli iphendula ngamunye ngo-yebo, cha noma akucacile. U-Cha embandeleni oyimpoqo wenza imodeli ivotele u-Khipha, kanti u-akucacile uyenza ivotele u-Mhlawumbe. Umbandela ongewona owempoqo awulokothi wenze imodeli ivotele u-Khipha. Umhlahlandlela ngaphansi kombuzo uthi yini ebalwayo. Umbuyekezi uwuvula ngo-\"Umhlahlandlela\" ngaphansi kombuzo ku-Screen, futhi imodeli iwufunda nombuzo. Amagama owamakayo embandeleni amakwa kuzo zonke izifinyezo ngesikhathi umuntu evota.",
+        "import": "{searches, plural, one {{count, plural, one {Engeza # umbuzo ovela ekuseshweni kwakho} other {Engeza # imibuzo evela ekuseshweni kwakho}}} other {{count, plural, one {Engeza # umbuzo ovela ezisesheni zakho} other {Engeza # imibuzo evela ezisesheni zakho}}}}",
+        "copyFrom": "Kopisha kusuka ekuskrinini",
+        "copyAdds": "Yengeza imibandela yalokho kuskrini namaphoyinti ayo kule",
+        "write": "Bhala imibandela kusuka embuzweni",
+        "writing": "Kubhalwa imibandela kusuka embuzweni",
+        "needQuestion": "Bhala umbuzo wocwaningo kuqala",
+        "more": "Okwengeziwe",
+        "actions": "Izenzo zemibandela",
+        "copyCriteriaFrom": "Kopisha imibandela kusuka ekuskrinini",
+        "shortName": "Igama elifushane",
+        "shortNameOf": "Igama elifushane lombandela {n}",
+        "criterion": "Umbandela {n}",
+        "questionPlaceholder": "Bhala umbuzo ka-yebo noma cha",
+        "wordsHint": "Agqanyiswa esifingqweni ngasinye ngesikhathi kuvotwa, kuze kufike emagameni angu-{count}",
+        "wordsLabel": "Amagama amakiwe",
+        "shortNameHint": "Kuboniswa ezinsikeni, ezihlungini nasezizathwini, kuze kufike ezinhlamvwini ezingu-{count}",
+        "guidanceHint": "{models, select, true {Okubalwayo nokungabalwa, kufundwa ababuyekezi namamodeli} other {Okubalwayo nokungabalwa, kufundwa ababuyekezi}}",
+        "guidanceLabel": "Isiqondiso",
+        "repeated": "Lowo mbuzo usuvele ungumbandela",
+        "full": "Ukuhlunga kunemibandela engafika ku-{count}",
+        "guidanceFor": "Isiqondiso sombandela {n}",
+        "guidancePlaceholder": "Okubalwayo nokungabalwa, ngamagama ambalwa",
+        "wordsFor": "Amagama okumakwa ombandela {n}",
+        "wordsFull": "Kugcinwa amagama angu-{count} okuqala kuphela",
+        "wordsPlaceholder": "Amagama anokhefana phakathi kwawo",
+        "is": "Umbandela {n} ngu-",
+        "must": "Imfuneko",
+        "nice": "Kuhle ukuba nakho",
+        "none": "Ayikho imibandela okwamanje",
+        "newPlaceholder": "Umbuzo ka-yebo noma cha",
+        "new": "Umbandela omusha",
+        "add": "Engeza"
+      },
+      "scoring": {
+        "title": "Ukubala",
+        "factPoints": "U-yebo, cha nokungacaci ngakunye kuthola amaphoyinti",
+        "factStars": "Amazinga ezinkanyezi ayisihlanu",
+        "help": "Amaphoyinti ahlela amaphepha afakiwe futhi amisa izinkanyezi agcinwa nazo. Awalokothi ashintshe ivoti.",
+        "pointsEach": "Amaphoyinti empendulo ngayinye",
+        "criterion": "Umbandela",
+        "yes": "Yebo",
+        "no": "Cha",
+        "unclear": "Akucacile",
+        "pointsFor": "{answer, select, yes {Amaphoyinti ka-yebo, {name}} no {Amaphoyinti ka-cha, {name}} other {Amaphoyinti ka-akucacile, {name}}}",
+        "starsGroup": "Amaphoyinti inkanyezi ngayinye eqala kuwo",
+        "starsBegin": "Izinkanyezi ziqala ku-",
+        "pointsForStars": "{count, plural, one {Amaphoyinti enkanyezi engu-#} other {Amaphoyinti ezinkanyezi ezingu-#}}",
+        "starsRange": "amaphoyinti, inkanyezi eyodwa kuya kwezinhlanu"
+      },
+      "reviewers": {
+        "factPeople": "Abantu ababizi amakhredithi",
+        "factModels": "Amamodeli abiza amakhredithi",
+        "help": "Umbuyekezi ngamunye uvota ngokuthi Faka, Mhlawumbe noma Khipha kumaphepha awatholayo. Umuntu ufunda isihloko nesifingqo bese evota. Imodeli iphendula yonke imibandela kuwo wonke amaphepha eyifundayo, futhi izimpendulo zayo zenza ivoti layo.",
+        "aiModel": "Imodeli",
+        "aiModelAt": "Imodeli ngomzamo we-{effort}",
+        "votesKeep": "{count, plural, one {# ivoti liqhubeka libalwa} other {# amavoti aqhubeka ebalwa}}",
+        "pdfsMissed": "{why, select, text {{count, plural, one {Ayikwazi ukufunda ama-PDF, ngakho # iphepha alitholi voti kuyo} other {Ayikwazi ukufunda ama-PDF, ngakho # amaphepha awatholi voti kuyo}}} other {{count, plural, one {Ayikwazi ukufunda ama-PDF amade kakhulu, ngakho # iphepha alitholi voti kuyo} other {Ayikwazi ukufunda ama-PDF amade kakhulu, ngakho # amaphepha awatholi voti kuyo}}}}",
+        "creditsFor": "{credits, plural, one {# ikhredithi} other {# amakhredithi}} {count, plural, one {e-# iphepha} other {ama-# amaphepha}}",
+        "allRead": "Akusekho okokufunda",
+        "none": "Abekho ababuyekezi okwamanje",
+        "addPerson": "Engeza umuntu",
+        "guestsLeft": "{count, plural, one {{names} uvota njengesivakashi ekuskrinini lokhu okukopishwe kukho, futhi akakho kulokhu. Yabelana naye ngakho uma sekuqalile.} other {{names} bavota njengezivakashi ekuskrinini lokhu okukopishwe kukho, futhi abekho kulokhu. Yabelana nabo ngakho uma sekuqalile.}}",
+        "addModel": "Engeza imodeli"
+      },
+      "decided": {
+        "seeingAdvice": "Iseluleko samamodeli siyabonakala ngaphambi kokuvota",
+        "seeingNothing": "{models, select, true {Akukho okufihliwe, ngoba umuntu oyedwa ufunda iphepha ngalinye. Iseluleko samamodeli siyabonakala ngaphambi kokuvota.} other {Akukho okufihliwe, ngoba umuntu oyedwa ufunda iphepha ngalinye.}}",
+        "votesAgree": "Amavoti ayavumelana",
+        "settled": "Kuxazululiwe",
+        "votesSplit": "Amavoti ayehlukana",
+        "help": "Iphepha lixazululwa uma amavoti alo evumelana njengoba umthetho ucela. Uma engavumelani, liyangqubuzana, futhi umuntu oyedwa uyalixazulula.",
+        "each": "Abantu ephepheni ngalinye",
+        "factModels": "Amamodeli afunda amaphepha asavulekile",
+        "factEveryone": "Bonke kufaka abantu abajoyina kamuva",
+        "eachHelp": "Yonke imodeli ifunda amaphepha asavulekile uma ijoyina. Lokhu kumisa ukuthi bangaki abantu abavota kulelo nalelo. Amaphepha ahlukaniswa ukuze umuntu ngamunye afunde cishe inani elifanayo. Inombolo emisiwe ihlala injalo njengoba abantu bejoyina. Bonke kusho wonke umuntu okulokhu kuskrini, manje nakamuva.",
+        "everyone": "Bonke",
+        "onePerson": "Umuntu oyedwa, ngoba ivoti lokuqala yilo elinqumayo",
+        "modelVotes": "Amavoti amamodeli",
+        "countAsVote": "Bala njengelomuntu",
+        "adviceOnly": "Iseluleko kuphela",
+        "modelVotesVote": "Uma amavoti amamodeli ebalwa njengelomuntu, ngalinye lilingana nelombuyekezi oyedwa, futhi iphepha lixazululwa ngamavoti abantu namamodeli ndawonye. Lapho amamodeli odwa engadlula amavoti abo bonke abantu ephepheni, iphepha esikhundleni salokho liyangqubuzana.",
+        "modelVotesAdvice": "Uma eyiseluleko kuphela, iphepha elinomuntu lixazululwa ngamavoti abantu kuphela, futhi umbuyekezi ubona amavoti amamodeli ngaphambi kokufaka elakhe.",
+        "modelVotesNever": "Noma kunjani, iphepha okungekho muntu olinikiwe lixazululwa ngamavoti amamodeli. Ngaphansi kokuthi “Ivoti lokuqala liyanquma”, amavoti amamodeli ayiseluleko kunoma yiliphi iphepha elinomuntu.",
+        "addModel": "Engeza imodeli ukuze ukhethe",
+        "modelsUnderOne": "Iseluleko emaphepheni anomuntu",
+        "addPerson": "Engeza umuntu ukuze ukhethe",
+        "settledWhen": "Iphepha lixazululwa uma",
+        "oneVoteNow": "Okwamanje ivoti elilodwa ephepheni ngalinye, ngakho ngalinye linqunywa yileyo voti",
+        "settlingTitle": "Ukuxazulula iphepha",
+        "oneVote": "Wonke umbuyekezi onikwe iphepha unevoti elilodwa.",
+        "ruleMeans": "<b>{label}.</b> {means}",
+        "settledBy": "Ukungqubuzana kuxazululwa ngu-",
+        "conflictsTitle": "Ukungqubuzana",
+        "conflictsHelp": "Lo muntu ubona onke amavoti ephepheni, futhi lokho akukhethayo kungumphumela walo.",
+        "noConflicts": "Akukho kungqubuzana okuxazululwayo ngaphansi kwalo mthetho",
+        "whoSettles": "Ubani oxazulula ukungqubuzana",
+        "seeVotes": "Ababuyekezi babona amanye amavoti",
+        "seeingTitle": "Ukubona amanye amavoti",
+        "seeingHelp": "Ngemuva kokuthi bevotile kuvimbela umbuyekezi ukuthi athonywe. Ngamunye ubona amanye amavoti ephepheni uma esevotile kulo, noma uma selixazululiwe. Amavoti amamodeli ayiseluleko kuphela ayabonakala ngaphambi kwalokho. Noma ubani ongavoti ephepheni ubona amavoti alo noma nini. Ukuthi ababuyekezi bavumelana kangakanani, nokuthi ngamunye wavota kanjani sekukonke, kubonakala kumbuyekezi lapho kungasekho phepha elilinde ivoti lakhe. Ingxoxo yephepha ivela uma amavoti alo evela.",
+        "after": "Ngemuva kokuthi bevotile",
+        "always": "Noma nini",
+        "withVotes": "{count, plural, one {Nevoti elilodwa elingu-# ephepheni, isibonelo} other {Namavoti angu-# ephepheni, isibonelo}}",
+        "addReviewer": "Engeza umbuyekezi ukuze ubone ukuthi iphepha lixazululwa kanjani.",
+        "modelSettles": "Ivoti lemodeli lixazulula kuphela amaphepha okungekho muntu owanikiwe. Kwamanye, ivoti lomuntu wokuqala yilo elinqumayo.",
+        "oneVoteEach": "Ivoti elilodwa linquma iphepha ngalinye, ngakho akukho ukungqubuzana okuxazululwayo"
+      },
+      "goesHelp": "Amaphepha umphumela wawo onguthi Ifakiwe engezwa eqoqweni olikhethayo, emtapweni wakho wolwazi noma ku-Evidence Community, nezinkanyezi ezivela ku-Ukubala. U-Akukho ndawo uwagcina ekuskrinini kuphela.",
+      "summaryLabel": "Isifinyezo",
+      "changes": {
+        "title": "Izinguquko",
+        "helpTitle": "Ukushintsha ukuskrini okuqhubekayo",
+        "factVotes": "Amavoti asevele efakiwe ayagcinwa",
+        "factRemoved": "Ababuyekezi abasusiwe bahlala erekhodini",
+        "help": "Ungashintsha noma yini lapha ngesikhathi ukuskrini kuqhubeka nangemuva kokuthi kuqediwe. Akukho okugcinwayo uze ukhethe u-Gcina izinguquko. Ingxenye ethi Okwenziwa wukugcina ibala kuqala okuzokwenzeka.",
+        "savedNow": "Kugcinwe manje nje",
+        "activity": "Umsebenzi",
+        "willDo": "Okwenziwa wukugcina",
+        "counting": "Kubalwa okwenziwa wukugcina",
+        "countFailed": "Akukwazekanga ukubala okwenziwa wukugcina, ngakho akukakwazi ukugcinwa",
+        "did": "Okwenziwe wukugcina",
+        "recheck": "Hlola futhi amaphepha axazululiwe",
+        "recheckOn": "Wonke amaphepha axazululiwe ahlolwa ngaphansi kwezilungiselelo ezintsha. Lawo abhalwe ngenhla athola omunye umphumela.",
+        "recheckOff": "{count, plural, one {# iphepha elixazululiwe lingathola omunye umphumela ngaphansi kwezilungiselelo ezintsha. Ligcina umphumela walo ngaphandle uma ukuvula lokhu.} other {# amaphepha axazululiwe angathola omunye umphumela ngaphansi kwezilungiselelo ezintsha. Agcina umphumela wawo ngaphandle uma ukuvula lokhu.}}",
+        "none": "Azikho izinguquko ezingagcinwanga",
+        "checking": "Kuhlolelwa amaphepha amasha",
+        "checked": "{of, plural, one {{done} kwa-# umthombo uhloliwe} other {{done} kwa-# imithombo ihloliwe}}",
+        "lastAdded": "{count, plural, one {Ukuhlola kokugcina kwengeze # iphepha elisha} other {Ukuhlola kokugcina kwengeze # amaphepha amasha}}",
+        "lastNothing": "Ukuhlola kokugcina akutholanga lutho olusha",
+        "seePapers": "{count, plural, one {Bona iphepha elingu-#} other {Bona amaphepha angu-#}}",
+        "partsNav": "Izingxenye zefomu"
+      },
+      "cost": {
+        "title": "Izindleko",
+        "helpTitle": "Amamodeli namakhredithi",
+        "factPeople": "Abantu ababizi amakhredithi",
+        "factAtOnce": "{count, plural, one {# iphepha ngesikhathi esisodwa} other {# amaphepha ngesikhathi esisodwa}}",
+        "help": "Izindleko zemodeli ngayinye ngamakhredithi ayo ephepha elilodwa liphindwe ngamaphepha okuskrinwa. Iphepha elifike ne-PDF yalo futhi elingenasifingqo lifundwa ku-PDF, wonke amakhasi ayo, futhi libiza ngekhasi. {atOnce, select, none {} other {Uhlelo lwesikhala sokusebenzela luvumela amamodeli ukuthi afunde amaphepha angu-{atOnce} ngesikhathi esisodwa, ngakho ukuskrini okuqalwe ngesikhathi amamodeli okunye kusafunda kulinda ithuba lako. }}Abantu bangavota kusukela ekuqaleni.",
+        "helpLiving": "Ukuskrini okuqhubekayo kuphinde kukhokhele iphepha elisha ngalinye elitholwe wukuhlola.",
+        "people": "Abantu",
+        "free": "Mahhala",
+        "credits": "{credits, plural, one {# ikhredithi} other {# amakhredithi}}",
+        "noPapers": "Awekho amaphepha okwamanje",
+        "pdfsRead": "{count, plural, one {# iphepha lifundwa njenge-PDF} other {# amaphepha afundwa njengama-PDF}}, {pages, plural, one {# ikhasi} other {# amakhasi}} sekukonke{capped, select, true {. Abiza kufika ku-{credits} kwala makhredithi.} other {.}}",
+        "pdfsUnpriced": "Iphepha elisha elifika njenge-PDF libiza kakhulu, ngekhasi ngalinye. Izindleko zalo zivela uma ukuskrini sekufunde imithombo emisha.",
+        "firstReading": "{count, plural, one {Ukufunda kokuqala kwe-# PDF, okukhokhwe njengoba yengezwa} other {Ukufunda kokuqala kwama-PDF angu-#, okukhokhwe njengoba engezwa}}",
+        "upTo": "Kuze kufike ku-{credits, plural, one {# ikhredithi} other {# amakhredithi}}",
+        "answering": "{count, plural, one {Ukuphendula umbandela omusha kumaphepha asefundiwe} other {Ukuphendula imibandela emisha kumaphepha asefundiwe}}",
+        "rereading": "Ukufunda amaphepha lolu shintsho oluwavula futhi",
+        "atMost": "{still, select, true {{soFar, select, true {Okusazokhokhwa kuze kube manje, okuningi kakhulu} other {Okusazokhokhwa, okuningi kakhulu}}} other {{soFar, select, true {Isamba kuze kube manje, okuningi kakhulu} other {Isamba, okuningi kakhulu}}}}",
+        "resumed": "Okusazokhokhwa uma sekuqhubekile",
+        "still": "Okusazokhokhwa",
+        "total": "Isamba",
+        "nothing": "Lutho",
+        "overWallet": "{credits, plural, one {# ikhredithi} other {# amakhredithi}} ngaphezu kwalokho isikhala sokusebenzela esinakho",
+        "walletShare": "{share} samakhredithi esikhala sokusebenzela",
+        "shareOf": "{under, select, true {Ngaphansi kuka-{share} we-} other {{share} we-}}",
+        "inWorkspace": "{own, select, true {{credits} atholakalayo} other {{credits} ku-{workspace}}}",
+        "leftAfter": "{credits} asele ngemuva",
+        "spent": "{credits} asetshenzisiwe kuze kube manje"
+      },
+      "bar": {
+        "toScreen": "<n></n> <m>{soFar, select, true {{count, plural, one {iphepha okuskrinwa kuze kube manje} other {amaphepha okuskrinwa kuze kube manje}}} other {{count, plural, one {iphepha okuskrinwa} other {amaphepha okuskrinwa}}}}</m>",
+        "cost": "<m>{still, select, true {{soFar, select, true {Okusazokhokhwa kuze kube manje, okuningi kakhulu} other {Okusazokhokhwa, okuningi kakhulu}}} other {{soFar, select, true {Isamba kuze kube manje, okuningi kakhulu} other {Isamba, okuningi kakhulu}}}}</m> <b>{credits, plural, one {# ikhredithi} other {# amakhredithi}}</b>",
+        "peopleOnly": "{handed, select, true {Abantu kuphela, akukho okunye okukhokhwayo} other {Abantu kuphela, awekho amakhredithi}}",
+        "addCredits": "Engeza amakhredithi",
+        "start": "Qala ukuskrini",
+        "toFix": "{count, plural, one {Into # okufanele uyilungise ngaphambi {saving, select, true {kokulondoloza} other {kokuqala}}} other {Izinto ezingu-# okufanele uzilungise ngaphambi {saving, select, true {kokulondoloza} other {kokuqala}}}}",
+        "moved": "{count, plural, one {# iphepha lishintsha umphumela} other {# amaphepha ashintsha umphumela}}",
+        "review": "Buyekeza",
+        "discard": "Lahla",
+        "save": "Gcina izinguquko",
+        "discardTitle": "{count, plural, one {Lahla # ushintsho olungagcinwanga?} other {Lahla # izinguquko ezingagcinwanga?}}",
+        "keepEditing": "Qhubeka uhlela"
+      },
+      "page": {
+        "title": "Ukuskrini okusha",
+        "helpTitle": "Ukuskrini",
+        "factRead": "Isihloko nesifingqo, noma i-PDF yephepha",
+        "factWho": "Abantu namamodeli",
+        "help": "Ababuyekezi bakho bavota ngokuthi Faka, Mhlawumbe noma Khipha esihlokweni nasesifingqweni sephepha ngalinye. Iphepha elingenasifingqo nelifike ne-PDF yalo livotelwa kusuka ku-PDF. Umthetho owukhethayo uguqula amavoti abe umphumela, futhi iphepha amavoti angavumelani ngalo liya kumuntu oyedwa."
+      }
+    },
+    "frame": {
+      "screening": "Ukuskrini",
+      "loading": "Kulayishwa ukuskrini",
+      "notFound": "Akutholakalanga",
+      "gone": "Lokhu kuskrini kususiwe, noma akwabelwanga wena",
+      "more": "Okwengeziwe",
+      "failed": "Lokho akuphumelelanga. Zama futhi.",
+      "activity": "Umsebenzi",
+      "export": "Landa",
+      "people": "Abantu",
+      "peopleOn": "Abantu, {count} kulokhu kuskrini",
+      "settings": "Izilungiselelo",
+      "change": "Shintsha",
+      "join": "Joyina njengombuyekezi",
+      "reopen": "Vula futhi",
+      "resumeModels": "Qhubekisa amamodeli",
+      "checkNew": "Hlolela amaphepha amasha",
+      "checkReopens": "Hlola, bese uyavula futhi uma kufika amaphepha amasha",
+      "addCredits": "Engeza amakhredithi",
+      "markFinished": "Maka njengokuqediwe",
+      "leaveScreening": "Shiya lokhu kuskrini",
+      "tabs": {
+        "label": "Amakhasi alokhu kuskrini",
+        "overview": "Isifinyezo",
+        "screen": "Skrina",
+        "papers": "Amaphepha",
+        "unsaved": "Akugcinwanga"
+      },
+      "faces": {
+        "every": "Wonke umbuyekezi",
+        "takeOut": "{you, select, true {Zikhiphe esihlungini} other {Khipha u-{name} esihlungini}}",
+        "add": "{you, select, true {Zengeze esihlungini} other {Engeza u-{name} esihlungini}}"
+      },
+      "rule": {
+        "peopleHiddenTheirs": "Amavoti abantu afihliwe kuze kuvote umbuyekezi ngamunye",
+        "peopleHiddenMine": "Amavoti abantu afihliwe uze uvote",
+        "advice": "Amavoti amamodeli ayiseluleko",
+        "title": "Indlela iphepha elixazululwa ngayo",
+        "eachPaper": "{who, select, both {{people, plural, one {# umuntu} other {# abantu}} kanye {models, plural, one {ne-# modeli} other {nama-# amamodeli}}} people {{people, plural, one {# umuntu} other {# abantu}}} other {{models, plural, one {# imodeli} other {# amamodeli}}}} ephepheni ngalinye",
+        "noReviewer": "Akukho mbuyekezi okwamanje",
+        "hiddenMine": "Amavoti afihliwe uze uvote",
+        "hiddenTheirs": "Amavoti afihliwe kuze kuvote umbuyekezi ngamunye",
+        "visible": "Amavoti abonwa yibo bonke",
+        "visibleFinished": "Amavoti ayabonakala manje njengoba sekuqediwe",
+        "conflictsGoTo": "Ukungqubuzana kuya ku-{who}",
+        "checks": "{every, select, day {Ihlolela amaphepha amasha nsuku zonke} week {Ihlolela amaphepha amasha masonto onke} other {Ihlolela amaphepha amasha njalo ngenyanga}}",
+        "chips": "Ngubani ovotela iphepha ngalinye, yini elixazululayo, nokuthi ngubani obona amanye amavoti.",
+        "conflictOpen": "{you, select, true {Iphepha elingqubuzanayo lihlala livulekile uze ulixazulule.} other {Iphepha elingqubuzanayo lihlala livulekile aze {name} alixazulule.}}",
+        "living": "Ukuskrini okuqhubekayo kuhlola imithombo yakho ngesheduli ukuthola amaphepha amasha futhi kuskrine okusha. Amafayela alayishiwe nama-DOI anamathiselwe awalokothi athole amaphepha.",
+        "livingChip": "{every, select, day {Kuyaqhubeka<more>, amaphepha amasha nsuku zonke</more>} week {Kuyaqhubeka<more>, amaphepha amasha masonto onke</more>} other {Kuyaqhubeka<more>, amaphepha amasha njalo ngenyanga</more>}}"
+      },
+      "role": {
+        "member": "{finished, select, true {Ubona wonke amaphepha nawo wonke amavoti, futhi awutholi maphepha okuwavotela.} other {Ubona wonke amaphepha nawo wonke amavoti, futhi awutholi maphepha okuwavotela. Joyina njengombuyekezi ukuze uthole amanye.}}",
+        "viewer": "I-{workspace} yabelane nawe ngakho. Ubona wonke amaphepha nawo wonke amavoti, futhi awutholi maphepha okuwavotela.",
+        "guest": "Isivakashi",
+        "guestSays": "{personal, select, true {U-{workspace} wabelane nawe ngakho. Uvota kumaphepha owatholayo. Ngu-{workspace} kuphela ongashintsha izilungiselelo.} other {I-{workspace} yabelane nawe ngakho. Uvota kumaphepha owatholayo. Amalungu e-{workspace} kuphela angashintsha izilungiselelo.}}"
+      },
+      "banner": {
+        "checked": "{done, number} kwa-{of, plural, one {# umthombo} other {# imithombo}} ihloliwe",
+        "arrivedForYou": "{count, plural, one {Iphepha lakho elisha elingu-# lifike {ago}} other {Amaphepha akho amasha angu-# afike {ago}}}",
+        "nothing": "Ukuhlola kokugcina akutholanga maphepha amasha",
+        "counting": "<done></done> kwa-{of, number}",
+        "modelPrice": "{name}, {price}",
+        "creditsHelp": "{you, select, true {Imodeli iyama uma indawo yokusebenza ingakwazi ukukhokhela iphepha layo elilandelayo. Amavoti esewavotile ayasala. Engeza amakhredithi, bese uqhubeka namamodeli, futhi azoqhubeka lapho ayeme khona.} other {Imodeli iyama uma indawo yokusebenza ingakwazi ukukhokhela iphepha layo elilandelayo. Amavoti esewavotile ayasala. Amamodeli azoqhubeka lapho ayeme khona uma ilungu le-{workspace} lengeza amakhredithi futhi liwaqhubeke.}}",
+        "stoppedAt": "<models></models> yama ku-{done, number} kwa-{of, plural, one {# iphepha} other {# amaphepha}}",
+        "finishedOn": "Kuqedwe ngo-{day}",
+        "finishedAgo": "Kuqedwe {ago}",
+        "finishedTitle": "Ukuskrini okuqediwe",
+        "finishedHelp": "{member, select, true {Amamodeli ayeka ukufunda futhi ukuskrini kuyeka ukuhlolela amaphepha amasha. Usengakufunda, ukulande futhi ukushintshe, noma ukuvule futhi.} other {Amamodeli ayeka ukufunda futhi ukuskrini kuyeka ukuhlolela amaphepha amasha. Usengakufunda futhi ukulande. Ilungu le-{workspace} lingakuvula futhi.}}",
+        "pausedTitle": "Amamodeli amisiwe",
+        "pausedHelp": "{member, select, true {Amamodeli amisiwe awafundi lutho futhi awasebenzisi amakhredithi. Abantu bangaqhubeka bevota. Qhubekisa amamodeli ukuze aqhubeke afunde.} other {Amamodeli amisiwe awafundi lutho futhi awasebenzisi amakhredithi. Abantu bangaqhubeka bevota. Ilungu le-{workspace} lingawaqhubekisa.}}",
+        "papersRead": "{done, number} kwa-{of, plural, one {# iphepha} other {# amaphepha}} afundiwe",
+        "turnsTitle": "Amamodeli ayashintshana",
+        "atATime": "{count, plural, one {# iphepha ngesikhathi} other {# amaphepha ngesikhathi}}",
+        "turnsHelp": "{personal, select, true {Amamodeli akho afunda} other {Amamodeli e-{workspace} afunda}} {count, plural, one {# iphepha} other {# amaphepha}} ngesikhathi, ngakho ukuskrini okuqalwe ngesikhathi okunye kusafunda kuyakulinda. Abantu bangavota okwamanje.",
+        "modelReading": "<model>{name}</model> iyafunda",
+        "modelsReading": "{count, plural, one {# imodeli iyafunda} other {# amamodeli ayafunda}}",
+        "read": "{done, number} kwa-{of, number}"
+      },
+      "menu": {
+        "emailsOff": "Ngeke usathola ama-imeyili avela kulokhu kuskrini",
+        "emailsOn": "Uzophinde uthole ama-imeyili avela kulokhu kuskrini",
+        "stopEmails": "Yeka ukuthola ama-imeyili",
+        "emailAgain": "Qala ukuthola ama-imeyili",
+        "pauseModels": "Misa amamodeli",
+        "duplicate": "Kopisha njengokuskrini okusha",
+        "move": "Hambisela kwesinye isikhala sokusebenzela",
+        "delete": "Susa"
+      },
+      "move": {
+        "modelsPaid": "{own, select, true {{count, plural, one {Imodeli ikhokhelwa ngamakhredithi akho kusukela manje} other {Amamodeli akhokhelwa ngamakhredithi akho kusukela manje}}} other {{count, plural, one {Imodeli ikhokhelwa ngamakhredithi e-{to} kusukela manje} other {Amamodeli akhokhelwa ngamakhredithi e-{to} kusukela manje}}}}",
+        "reviewersStay": "{own, select, true {Abanye ababuyekezi bahlala kukho njengezivakashi} other {Abanye ababuyekezi bahlala kukho, njengezivakashi lapho bengekho ku-{to}}}",
+        "papersStay": "{own, select, true {Amaphepha asevele agciniwe ahlala lapho ekhona, futhi amaphepha afakwa kusukela manje agcinwa emtapweni wakho wolwazi} other {Amaphepha asevele agciniwe ahlala lapho ekhona, futhi amaphepha afakwa kusukela manje agcinwa emtapweni wolwazi we-{to}}}",
+        "sourcesStay": "{own, select, true {Imithombo ihlala esikhaleni sakho sokusebenzela, futhi ukuskrini kuqhubeka kuyihlola lapho} other {Imithombo ihlala ku-{from}, futhi ukuskrini kuqhubeka kuyihlola lapho}}",
+        "membersLose": "Amalungu e-{from} angebona ababuyekezi kulokhu kuskrini awasakuboni",
+        "nothingElse": "Akukho okunye okushintshayo"
+      },
+      "finish": {
+        "peopleVotesShow": "Amavoti abantu ayefihlelwe ababuyekezi ayabonakala kubo bonke abakukho",
+        "title": "Maka lokhu kuskrini njengokuqediwe?",
+        "unsettled": "{count, plural, one {# iphepha alikaxazululwa, futhi lihlala linjalo} other {# amaphepha awakaxazululwa, futhi ahlala enjalo}}",
+        "votingStops": "Akekho ongavota kukho kuze kuvulwe futhi",
+        "votesShow": "Amavoti ayefihlelwe ababuyekezi ayabonakala kubo bonke abakukho",
+        "modelsStop": "Amamodeli ayeka ukufunda",
+        "checksStop": "Kuyeka ukuhlolela amaphepha amasha",
+        "arrivingStops": "Amaphepha asafika emithonjeni yawo ayayeka ukufika. Kuvule futhi ukuze uqhubeke ufunda lapho ame khona",
+        "movesToFinished": "Kuya ku-Kuqediwe ohlwini, futhi kungavulwa futhi noma kushintshwe noma nini"
+      },
+      "delete": {
+        "collectionStays": "{collection} isala ku-Umtapo wolwazi wakho",
+        "title": "Susa i-{name}?",
+        "goes": "Amavoti nezilungiselelo kususwa nakho",
+        "saved": "{count, plural, one {Iphepha elingu-# eligcinwe ku-{collection} lihlala lapho} other {Amaphepha angu-# agcinwe ku-{collection} ahlala lapho}}",
+        "final": "Lokhu akukwazi ukuhlehliswa"
+      },
+      "leave": {
+        "title": "Shiya lokhu kuskrini?",
+        "confirm": "Shiya",
+        "votesCount": "{count, plural, one {Ivoti lakho elingu-# liqhubeka libalwa} other {Amavoti akho angu-# aqhubeka ebalwa}}",
+        "noVotes": "Awukavoti nhlobo",
+        "papersGo": "{count, plural, one {Iphepha elingu-# obungakalivoteli liya komunye umbuyekezi, noma lixazululwa ngamavoti eselinawo} other {Amaphepha angu-# obungakawavoteli aya kwabanye ababuyekezi, noma axazululwa ngamavoti asenawo}}",
+        "fromList": "Ukuskrini kuyaphuma ohlwini lwakho. Ungakuvula futhi kuphela uma kwabelwana nawe ngakho futhi"
+      },
+      "add": {
+        "title": "Engeza u-{name} njengombuyekezi?",
+        "confirm": "Engeza njengombuyekezi",
+        "noCriteria": "Imodeli ivota ngokuphendula imibandela, futhi lokhu kuskrini akukabi nayo. Ingafaka wonke amaphepha eyifundayo.",
+        "addCriteria": "Engeza imibandela",
+        "noMustHave": "Imodeli ikhipha iphepha kuphela uma lingayifinyeleli imfuneko, futhi ayikho kule mibandela eyimfuneko. Ingafaka wonke amaphepha eyifundayo.",
+        "markMustHave": "Yenza umbandela owodwa ube yimfuneko"
+      },
+      "takeOff": {
+        "viewerTitle": "Misa u-{name} ukuthi avote?",
+        "title": "Susa u-{name} kulokhu kuskrini?",
+        "makeViewer": "Mwenze umbukeli",
+        "confirm": "Susa",
+        "asViewer": "Njengombukeli ubona wonke amaphepha nawo wonke amavoti",
+        "stopCounting": "{me, select, true {Yeka ukubala {count, plural, one {ivoti lakho elingu-#} other {amavoti akho angu-#}}} other {Yeka ukubala {count, plural, one {ivoti labo elingu-#} other {amavoti abo angu-#}}}}",
+        "stopCountingLabel": "{me, select, true {Yeka ukubala amavoti akho} other {Yeka ukubala amavoti abo}}",
+        "discarded": "{me, select, true {Amavoti akho ahlala erekhodini futhi ayeka ukubalwa.} other {Amavoti abo ahlala erekhodini futhi ayeka ukubalwa.}}",
+        "kept": "{me, select, true {Amavoti akho aqhubeka ebalwa.} other {Amavoti abo aqhubeka ebalwa.}}"
+      },
+      "credits": {
+        "inWorkspace": "{credits, plural, one {# ikhredithi} other {# amakhredithi}} esikhaleni sokusebenzela manje",
+        "payFor": "{some, select, true {{credits, plural, one {I-# ikhredithi ikhokhela} other {Amakhredithi angu-# akhokhela}} cishe {paid, number} {papers, plural, one {kwe-# iphepha elifundwa yimodeli} other {kwamaphepha angu-# afundwa yimodeli}}. Kuma lapho kuze kungezwe amakhredithi.} other {{credits, plural, one {I-# ikhredithi ayikhokheli} other {Amakhredithi angu-# akakhokheli}} lutho {papers, plural, one {kwe-# iphepha elifundwa yimodeli} other {kwamaphepha angu-# afundwa yimodeli}}. Kuma lapho kuze kungezwe amakhredithi.}}"
+      },
+      "activitySheet": {
+        "says": "Lonke ushintsho kulokhu kuskrini, okusha kuqala",
+        "scheduled": "Ukuhlola okuhleliwe",
+        "earlier": "Bonisa izinguquko zangaphambilini",
+        "yourVotes": "{count, plural, one {Ivoti lakho elingu-#} other {Amavoti akho angu-#}}"
+      },
+      "peopleDialog": {
+        "helpTitle": "Ubani okulokhu kuskrini",
+        "personalIn": "{you, select, true {Lokhu kuskrini kusesikhaleni sakho sokusebenzela, ngakho uyakubona futhi ungakushintsha.} other {Lokhu kuskrini kusesikhaleni sokusebenzela sika-{workspace}, futhi angakushintsha.}}",
+        "personalElse": "Noma ubani omunye unakho kuphela uma sekwabelwe yena, kungaba njengombuyekezi, othola amaphepha futhi avote, noma njengombukeli, obona wonke amaphepha nawo wonke amavoti.",
+        "membersSee": "Amalungu e-{workspace} ayakubona lokhu kuskrini futhi angakushintsha. Lawo angababuyekezi athola amaphepha futhi avote kuwo.",
+        "outsideHas": "Umuntu ongaphandle kwe-{workspace} unakho kuphela uma sekwabelwe yena, kungaba njengombuyekezi, othola amaphepha futhi avote, noma njengombukeli, obona wonke amaphepha nawo wonke amavoti.",
+        "modelToo": "{you, select, true {Imodeli nayo ingumbuyekezi. Ifunda amaphepha asavulekile futhi ivote, ikhokhelwa ngamakhredithi akho.} other {Imodeli nayo ingumbuyekezi. Ifunda amaphepha asavulekile futhi ivote, ikhokhelwa ngamakhredithi esikhala sokusebenzela.}}",
+        "close": "Vala",
+        "addAs": "Engeza abantu njengo-",
+        "finishedAdds": "Lokhu kuskrini kuqediwe, ngakho abantu abengezwa lapha bangakubuka. Ukuze wengeze umbuyekezi, kuvule futhi, noma umengeze ezilungiselelweni, lapho ezovota khona uma sekuvulwe futhi.",
+        "addModel": "Engeza imodeli",
+        "membersAdd": "Amalungu e-{workspace} engeza abantu futhi ashintsha lokho ngamunye angakwenza.",
+        "full": "{own, select, true {Uhlelo lwakho lwabelana} other {Uhlelo lwe-{workspace} lwabelana}} ngokuskrini {count, plural, one {nomuntu ongu-#} other {nabantu abangu-#}} abavela ngaphandle. Hoxisa isimemo, noma ususe othile kokuthi Abantu, ukuze wengeze omunye.",
+        "fullHere": "{own, select, true {Uhlelo lwakho lwabelana} other {Uhlelo lwe-{workspace} lwabelana}} ngokuskrini {count, plural, one {nomuntu ongu-#} other {nabantu abangu-#}} abavela ngaphandle. Hoxisa isimemo, noma ususe othile, ukuze wengeze omunye.",
+        "ownWorkspace": "Kusesikhaleni sabo sokusebenzela",
+        "everyMember": "Wonke amalungu",
+        "canChange": "Angakubona futhi akushintshe",
+        "startedIt": "Ukuqalile",
+        "votedOn": "{detail}, uvote ku-{done, number} kwa-{of, number}",
+        "modelRead": "{failed, select, true {{price}, idlule ku-{done, number} kwa-{of, number}} other {{price}, ifunde {done, number} kwa-{of, number}}}",
+        "model": "Imodeli",
+        "showMore": "Bonisa abantu abengeziwe",
+        "reviewer": "Umbuyekezi",
+        "reviewerCan": "Uvota kumaphepha awatholayo",
+        "viewer": "Umbukeli",
+        "viewerCan": "Ubona wonke amaphepha nawo wonke amavoti"
+      },
+      "stopEmails": {
+        "title": "Yeka ukuthola ama-imeyili avela kulokhu kuskrini?",
+        "says": "Ngeke uthole ama-imeyili mayelana namaphepha amasha okufanele uwavotele, ukungqubuzana okufanele ukuxazulule noma izikhumbuzo. Ama-imeyili abanye abantu awashintshi. Ungawaqala futhi kumenyu yokuskrini.",
+        "confirm": "Yeka ukuthola ama-imeyili",
+        "cancel": "Qhubeka uthola",
+        "keepOff": "Ziyeke zivaliwe"
+      }
+    },
+    "list": {
+      "title": "Ukuskrini",
+      "newScreening": "Ukuskrini okusha",
+      "find": "Thola ukuskrini",
+      "sort": {
+        "you": "Okudinga wena kuqala",
+        "active": "Okusebenze muva nje",
+        "newest": "Okusha kakhulu",
+        "oldest": "Okudala kakhulu",
+        "name": "Igama"
+      },
+      "show": {
+        "all": "Konke",
+        "you": "Kudinga wena",
+        "open": "Kuyaqhubeka",
+        "finished": "Kuqediwe"
+      },
+      "showMenu": "Bonisa",
+      "whichScreenings": "Yiziphi izinkuskrini",
+      "draft": {
+        "says": "{named, select, true {{name} akukaqalwa} other {Ukuskrina okusha akukaqalwa}}",
+        "continue": "Qhubeka"
+      },
+      "firstUse": {
+        "noneHere": "Azikabi khona izinkuskrini kulesi sikhala sokusebenzela",
+        "title": "Nquma ukuthi yimaphi amaphepha angena ekubuyekezeni kwakho",
+        "text": "Letha amaphepha avela ezisesheni, emaqoqweni noma emafayeleni akho, misa imibandela yakho, bese uwaskrina wena, nozakwenu noma ngamamodeli e-AI."
+      },
+      "legend": {
+        "label": "Okushiwo yingxenye ngayinye yebha",
+        "settled": "Kuxazululiwe",
+        "notYet": "Okwamanje akukaxazululwa"
+      },
+      "column": {
+        "screening": "Ukuskrini",
+        "reviewers": "Ababuyekezi",
+        "papers": "Amaphepha",
+        "status": "Isimo",
+        "lastActivity": "Umsebenzi wokugcina"
+      },
+      "papersHelp": {
+        "title": "Lapho amaphepha emi khona",
+        "text": "Ibha ngayinye ihlukanisa amaphepha okuskrini ngokuthi ami kuphi manje. Cindezela ingxenye yebha ukuze ubone lawo maphepha."
+      },
+      "loadingScreenings": "Kulayishwa izinkuskrini",
+      "loadingMenu": "Kulayishwa imenyu",
+      "needsYouNote": "Amaphepha okuskrinwa, ukungqubuzana okuxazululwayo nemibuzo obuzwe yona",
+      "startedBy": "<person>{who}</person> <at>{you, select, true {ukuqale {when}} other {ukuqale {when}}}</at>",
+      "everyReviewer": "Wonke umbuyekezi",
+      "lastActivity": "<label>Umsebenzi wokugcina </label>{when}",
+      "includedOf": "{included} afakiwe kwa-{total}",
+      "settledOf": "{settled} kwa-{total} axazululiwe",
+      "forYouToScreen": "{count, plural, other {# okokuthi uskrine}}",
+      "conflictsToSettle": "{count, plural, one {# ukungqubuzana okuxazululwayo} other {# ukungqubuzana okuxazululwayo}}",
+      "questionsForYou": "{count, plural, one {# umbuzo wakho} other {# imibuzo yakho}}",
+      "waitingForVotes": "{count} alinde amavoti",
+      "inConflictFor": "{count} ayangqubuzana, alinde u-{who} ukuthi akuxazulule",
+      "upToDate": "Kusesikhathini",
+      "allSettled": "{finish, select, true {Onke amaphepha axazululiwe, sekulungele ukuqedwa} other {Onke amaphepha axazululiwe}}",
+      "none": "{show, select, you {Akukho okudinga wena.} finished {Azikho izinkuskrini eziqediwe.} open {Azikho izinkuskrini eziqhubekayo.} other {Azikho izinkuskrini.}}",
+      "noneElse": "Akukho lutho kule ndawo yokusebenzela oludinga wena.",
+      "needsYouHere": "Kudinga wena kule ndawo yokusebenzela",
+      "noneCalled": "{show, select, you {Akukho okubizwa ngokuthi {name} okudinga wena.} finished {Azikho izinkuskrini eziqediwe ezibizwa ngokuthi {name}.} open {Azikho izinkuskrini eziqhubekayo ezibizwa ngokuthi {name}.} other {Azikho izinkuskrini ezibizwa ngokuthi {name}.}}",
+      "showEvery": "Bonisa zonke izinkuskrini",
+      "pagerItems": "izinkuskrini",
+      "elsewhere": "Kulinde wena kwesinye isikhala sokusebenzela",
+      "inWorkspace": "Ku-{name}",
+      "more": "Okwengeziwe",
+      "moreFor": "Okwengeziwe kwe-{name}",
+      "addPerson": "Engeza umuntu",
+      "findPerson": "Thola umuntu, noma ubhale i-imeyili",
+      "nobodyByName": "Akekho omunye kule ndawo yokusebenza onalelo gama.",
+      "alreadyInvited": "Lo muntu usevele umenyiwe",
+      "alreadyOn": "Lo muntu usevele ukulokhu kuhlunga",
+      "nobodyElse": "Akekho omunye kulesi sikhala sokusebenzela ongamengeza.",
+      "inviteHint": "Thayipha ikheli le-imeyili ukuze umeme othile.",
+      "invite": "Mema",
+      "onAlready": "{effort, select, true {{name} usevele ukhona ngalowo mzamo} other {{name} usevele ukhona}}",
+      "confirm": {
+        "cancel": "Khansela",
+        "what": "Okwenziwa yilolu shintsho ekuskrinini"
+      },
+      "discussion": {
+        "title": "Ingxoxo",
+        "about": "{models, select, true {Ababuyekezi nomuntu oxazulula ukungqubuzana baxoxa ngephepha lapha, nabo bonke abakulo noma nomuntu oyedwa. Umugqa oya kumuntu oyedwa ungumbuzo, futhi uhlala ngaphansi kuka-Kudinga wena ekhasini lakhe lokuskrini aze aphendule. Imodeli ayikwazi ukubuzwa. Cindezela imaki yemodeli etafuleni ukuze ubone isiqephu eyasifunda.} other {Ababuyekezi nomuntu oxazulula ukungqubuzana baxoxa ngephepha lapha, nabo bonke abakulo noma nomuntu oyedwa. Umugqa oya kumuntu oyedwa ungumbuzo, futhi uhlala ngaphansi kuka-Kudinga wena ekhasini lakhe lokuskrini aze aphendule.}}",
+        "blind": "Lokhu kuskrini kufihlela umbuyekezi okubhaliwe ngephepha kuphela uma iphepha lisalinde ivoti lalowo mbuyekezi.",
+        "shut": "Ababuyekezi baxoxa ngephepha lapha. Kuhlala kungabonakali ukuze kungalithonyi ivoti lakho.",
+        "notSent": "Lokho akuthunyelwanga. Zama futhi.",
+        "askedYou": "{name} ukubuzile",
+        "waitingFor": "Kulindwe impendulo ka-{name}",
+        "asked": "ubuze u-{who}",
+        "readOnly": "{empty, select, true {Akekho osebhale ngaleli phepha okwamanje. } other {}}Ababuyekezi baleli phepha kanye nomuntu oxazulula ukungqubuzana kuphela abangabhala lapha.{join, select, true { Joyina njengombuyekezi ukuze ubhale.} other {}}",
+        "whoFor": "Ngoka-bani",
+        "to": "Kuya ku-",
+        "everyone": "Wonke umuntu",
+        "forOne": "Ukuze {name} aphendule. Wonke umuntu ongabona amavoti aleli phepha uyakufunda, futhi kuhlala ngaphansi kuka-Kudinga wena ekhasini lokuskrini lika-{name} aze aphendule.",
+        "forAll": "Wonke umuntu ongabona amavoti aleli phepha uyakufunda. Khetha igama ukuze ubuze umuntu oyedwa umbuzo.",
+        "answerPlaceholder": "Phendula u-{name}",
+        "askPlaceholder": "Buza u-{name} umbuzo",
+        "allPlaceholder": "Bhalela bonke abakuleli phepha",
+        "answerLabel": "Impendulo yakho ku-{name}",
+        "askLabel": "Umbuzo wakho ku-{name}",
+        "allLabel": "Umlayezo wakho",
+        "send": "Thumela",
+        "earlier": "Bonisa imilayezo yangaphambilini",
+        "loading": "Kufundwa ingxoxo"
+      },
+      "pdf": {
+        "showAll": "{count, plural, one {Bonisa # ikhasi} other {Bonisa wonke amakhasi angu-#}}",
+        "readAs": "{pages, plural, =0 {Lifundwe ku-PDF} one {Lifundwe ku-PDF, # ikhasi} other {Lifundwe ku-PDF, # amakhasi}}",
+        "openTab": "Vula i-PDF kuthebhu entsha",
+        "onItsWay": "I-PDF isendleleni",
+        "cantShow": "Le PDF ayikwazi ukuboniswa lapha. Yivule kuthebhu entsha."
+      },
+      "perPaper": "Cishe {credits, plural, one {# ikhredithi} other {# amakhredithi}} ngephepha",
+      "pickerCost": "Amakhredithi ngephepha"
+    },
+    "overview": {
+      "notSaved": "Lokho akuphumelelanga. Zama futhi.",
+      "empty": {
+        "arriving": "Amaphepha asendleleni",
+        "arrivingSays": "{reviewer, select, true {Avela lapha njengoba efika evela emithonjeni. Ungaqala ukuskrina ngokushesha nje uma awokuqala esefikile.} other {Avela lapha njengoba efika evela emithonjeni.}}",
+        "noPaper": "{sources, select, failed {{canChange, select, true {Eminye imithombo ayikwazanga ukufundwa. Yifunde futhi kusukela emithonjeni.} other {Eminye imithombo ayikwazanga ukufundwa.}}} true {Imithombo ibingenalo iphepha elingaskrinwa.} other {{canChange, select, true {Engeza umthombo ukuze unikeze ababuyekezi amaphepha.} other {Amaphepha afika uma kungezwe umthombo.}}}}",
+        "toSources": "{sources, select, failed {Bona imithombo} true {Bona imithombo} other {Engeza umthombo}}"
+      },
+      "progress": {
+        "title": "Inqubekelaphambili",
+        "screen": "Skrina <num>{count, number}</num> {count, plural, one {iphepha} other {amaphepha}}",
+        "conflicts": "{settle, select, true {Xazulula} other {Bona}} <num>{count, number}</num> {count, plural, one {ukungqubuzana} other {ukungqubuzana}}",
+        "helpTitle": "Lapho iphepha limi khona",
+        "maybeMeans": "Mhlawumbe kusho ukuthi akucacile ukuthi iphepha liyangena yini",
+        "conflictUntil": "{you, select, true {Kuyangqubuzana uze ukuxazulule} other {Kuyangqubuzana aze {name} akuxazulule}}",
+        "settles": "{means} I-Mhlawumbe ingumphumela njengeminye, ngakho iphepha eliku-Mhlawumbe libalwa njengelixazululiwe.",
+        "maybeStays": "Iphepha eliku-Mhlawumbe aligcinwa namaphepha afakiwe. Lihlala ngaphansi kuka-Mhlawumbe ekhasini lamaPhepha, futhi umphumela walo usengashintsha uma umbuyekezi eshintsha ivoti lakhe.",
+        "exportIncluded": "Landa amaphepha afakiwe",
+        "extract": "Khipha ulwazi kumaphepha afakiwe",
+        "finish": "Maka njengokuqediwe",
+        "settledOf": "{total, plural, one {kwe-# iphepha kuxazululiwe} other {kwamaphepha angu-# kuxazululiwe}}",
+        "leftOut": "{bare, select, true {{count, number} ashiywe ngaphandle ngoba engenasifingqo} other {{count, number} ashiywe ngaphandle}}",
+        "capped": "{personal, select, true {Kumiswe emkhawulweni wamaphepha wohlelo lwakho} other {Kumiswe emkhawulweni wamaphepha wohlelo lwe-{workspace}}}",
+        "pdfsUnread": "{count, plural, one {# PDF ayinaye umbuyekezi oyifundayo} other {# ama-PDF awanaye umbuyekezi owafundayo}}",
+        "merged": "{count, plural, one {# ikhophi ihlanganisiwe} other {# amakhophi ahlanganisiwe}}"
+      },
+      "yours": {
+        "stillWaitCount": "{count, plural, one {# kuwo usalinde amanye amavoti} other {angu-# kuwo asalinde amanye amavoti}}",
+        "votes": "{count, plural, one {Ivoti lakho elingu-#} other {Amavoti akho angu-#}}",
+        "voted": "{decision, select, include {{count, number} uvote ngokuthi Faka} maybe {{count, number} uvote ngokuthi Mhlawumbe} other {{count, number} uvote ngokuthi Khipha}}"
+      },
+      "reviewers": {
+        "invitedCount": "{finished, select, true {{count, plural, one {Umbuyekezi ongu-# umenywe nge-imeyili, uvota uma esejoyinile futhi ukuskrini sekuvulwe futhi} other {Ababuyekezi abangu-# bamenywe nge-imeyili, bavota uma sebejoyinile futhi ukuskrini sekuvulwe futhi}}} other {{count, plural, one {Umbuyekezi ongu-# umenywe nge-imeyili, uvota uma esejoyinile} other {Ababuyekezi abangu-# bamenywe nge-imeyili, bavota uma sebejoyinile}}}}",
+        "title": "Ababuyekezi",
+        "everyoneDone": "Bonke bazoqeda cishe {weeks, plural, =0 {{days, plural, =1 {ngosuku olulodwa} other {ezinsukwini ezingu-#}}} one {evikini elilodwa} other {emavikini angu-#}}, ngalesi sivinini",
+        "move": "Hambisa amaphepha",
+        "helpTitle": "Indlela amaphepha ahlukaniswa ngayo",
+        "eachOf": "{each, plural, one {# {people, plural, other {kubantu abangu-#}} uvota} other {# {people, plural, other {kubantu abangu-#}} bavota}} ephepheni ngalinye",
+        "everyPerson": "Wonke umuntu uvota kuwo wonke amaphepha",
+        "modelsRead": "Amamodeli afunda amaphepha asavulekile",
+        "sharing": "{share, select, true {Umuntu ngamunye uvota engxenyeni yamaphepha.} other {Umuntu ngamunye uvota kuwo wonke amaphepha.}}{models, select, true { Imodeli ngayinye ifunda amaphepha asavulekile, kanye namasha njengoba engezwa. Iyeqa iphepha elaxazululwa ngaphambi kokuthi ijoyine.} other {}}",
+        "pace": "Ngaphansi kwesibalo somuntu yisikhathi azoqeda ngaso lokho asele nakho, uma egcina isivinini sezinsuku zakhe ezintathu zokugcina.",
+        "reviewer": "Umbuyekezi",
+        "votedOn": "Amaphepha avotelwe",
+        "agrees": "Uvumelana nabantu",
+        "agreesPerson": "Umuntu nabanye abantu abakuleli phepha",
+        "agreesModel": "Imodeli nabantu, hhayi nemodeli",
+        "agreesMeans": "Ukuthi kaningi kangakanani ivoti lalo mbuyekezi ephepheni lafana nevoti lomuntu kulo, kuwo wonke amapheya amavoti anjalo. Isibalo esiphansi singumbuyekezi ofunda imibandela ngokwehlukile kwabanye.",
+        "agreesMissed": "Ngaphansi kwemodeli, amaphepha ukuskrini okwawafaka kodwa yona yavota ukuthi akhishwe.",
+        "actions": "Izenzo",
+        "people": "Abantu",
+        "models": "Amamodeli",
+        "takenOff": "Kususiwe",
+        "invited": "Umenyiwe",
+        "thrownOut": "Amavoti ayekile ukubalwa",
+        "stillCount": "{count, plural, one {# ivoti lisabalwa} other {# amavoti asabalwa}}",
+        "castNone": "Akavotanga",
+        "nobody": "{change, select, true {Akekho ovotayo kula maphepha okwamanje. Engeza umuntu noma imodeli kusuka ku-Abantu, phezulu ekhasini.} other {Akekho ovotayo kula maphepha okwamanje.}}"
+      },
+      "move": {
+        "title": "Hambisa amaphepha phakathi kwababuyekezi",
+        "confirm": "Hambisa {count, plural, one {# iphepha} other {# amaphepha}}",
+        "confirmBare": "Hambisa",
+        "from": "Kusuka ku-",
+        "to": "Kuya ku-",
+        "left": "{count, number} asele",
+        "nothingLeft": "Akukho okusele",
+        "howMany": "Amaphepha okuhanjiswa",
+        "ofMost": "<b>{papers, number}</b> kwa-{most, number} {you, select, true {ongenawo} other {{name} angenawo}} kakade",
+        "doneAfter": "<b>Bonke bazoqeda cishe {afterWeeks, plural, =0 {{afterDays, plural, =1 {ngosuku olulodwa} other {ezinsukwini ezingu-#}}} one {evikini elilodwa} other {emavikini angu-#}}</b>{same, select, true {<muted>, njengamanje</muted>} other {<muted>, lapho manje kucishe kube {beforeWeeks, plural, =0 {{beforeDays, plural, =1 {wusuku olulodwa} other {yizinsuku ezingu-#}}} one {yiviki elilodwa} other {ngamaviki angu-#}}</muted>}}",
+        "startsAt": "Kuqala esibalweni esishiya bobabili benamaphepha alinganayo. Kuhamba amaphepha asezansi kakhulu {you, select, true {emgqeni wakho} other {emgqeni ka-{name}}}. Amavoti asevele efakiwe ahlala lapho ekhona.",
+        "hasAll": "{takerYou, select, true {Usevele unawo} other {{taker} usevele unawo}} wonke amaphepha {giverYou, select, true {akho} other {ka-{giver}}}.",
+        "noneNear": "{takerYou, select, true {Usunawo} other {U-{taker} usenawo}} amaphepha okugcina kolayini {giverYou, select, true {wakho} other {ka-{giver}}}. Hambisa amaphepha komunye umuntu.",
+        "nobodyElse": "Akekho omunye ongahanjiselwa amaphepha.",
+        "doneIn": "Kuqedwa cishe {weeks, plural, =0 {{days, plural, =1 {ngosuku olulodwa} other {ezinsukwini ezingu-#}}} one {evikini elilodwa} other {emavikini angu-#}}"
+      },
+      "row": {
+        "untilInvitedJoin": "{count, plural, one {Kuzoqhathaniswa uma umbuyekezi omenyiwe ejoyina} other {Kuzoqhathaniswa uma ababuyekezi abangu-# abamenyiwe bejoyina}}",
+        "reading": "Iyafunda",
+        "creditsSpent": "{credits, plural, one {# ikhredithi isetshenzisiwe} other {# amakhredithi asetshenzisiwe}}",
+        "done": "Kuqediwe",
+        "reminded": "Kukhunjuzwe {ago}",
+        "activeNow": "Uyasebenza manje",
+        "added": "Kungezwe {ago}",
+        "arriving": "Kuyafika",
+        "doneOf": "<num>{done, number}</num> kwa-{assigned, number}",
+        "idle": "Awekho amavoti ezinsukwini ezi-3",
+        "unreadLabel": "{count, plural, one {# iphepha engakwazanga ukulifunda} other {# amaphepha engakwazanga ukuwafunda}}",
+        "unread": "{count, number} awakwazanga ukufundwa",
+        "unreadSays": "{count, plural, one {Ayikwazanga ukufunda leli phepha, ngakho ayinalo izwi kulo.} other {Ayikwazanga ukufunda la maphepha angu-#, ngakho ayinalo izwi kuwo.}}",
+        "voted": "{decision, select, include {{count, number} kuvotwe ngokuthi Faka} maybe {{count, number} kuvotwe ngokuthi Mhlawumbe} other {{count, number} kuvotwe ngokuthi Khipha}}",
+        "noOtherPerson": "Akekho omunye umuntu wokuqhathanisa naye",
+        "aloneOnPapers": "Akekho omunye umuntu ofunda amaphepha abo",
+        "noPeople": "Abekho abantu bokuqhathanisa nabo",
+        "nothingYet": "Akukho okuqhathaniswayo okwamanje",
+        "agrees": "{share, number, percent}<muted>{person, select, true { ivoti elifanayo nelabanye} other { ivoti elifanayo nelabantu}}</muted>",
+        "missedOf": "Kuvotwe u-Khipha ku-{missed, number} kwa-{included, number} afakiwe",
+        "ofPairs": "kwa-{count, plural, one {# ipheya lamavoti} other {# amapheya amavoti}}",
+        "more": "Okwengeziwe",
+        "moreFor": "Okwengeziwe kwe-{name}",
+        "seeVotes": "{mine, select, true {Bona amavoti akho ku-Amaphepha} other {Bona amavoti abo ku-Amaphepha}}",
+        "creditsShort": "{credits, plural, one {Kusilele # ikhredithi} other {Kusilele # amakhredithi}}",
+        "remind": "Thumela isikhumbuzo",
+        "moveAway": "Hambisela amaphepha komunye umuntu",
+        "takeOff": "{mine, select, true {Shiya lokhu kuskrini} other {Msuse kulokhu kuskrini}}"
+      },
+      "unread": {
+        "earlier": "Ngaphambilini",
+        "more": "Okwengeziwe"
+      },
+      "agreement": {
+        "title": "Ukuvumelana phakathi kwababuyekezi",
+        "band": {
+          "below": "Ngaphansi kuka-{to, number}",
+          "between": "{from, number} kuya ku-{to, number}",
+          "above": "{from, number} nangaphezulu"
+        },
+        "sameOf": "{share, number, percent} kuyafana kwa-{count, plural, one {# iphepha} other {# amaphepha}}",
+        "kept": "Ukuthi ababuyekezi bavumelana kangakanani kuvela uma usuvote kuwo wonke amaphepha akho. Ngaphambi kwalokho kungadalula indlela abanye abavote ngayo.",
+        "none": "Ukuthi ababuyekezi bavumelana kangakanani kuvela lapha uma ababili babo sebevote kumaphepha afanayo.",
+        "mean": "Isilinganiso se-Cohen's kappa samapheya",
+        "across": "U-0 akangcono kunethuba, u-1 ukuvumelana okuphelele. Kuwo wonke {pairs, plural, one {# ipheya} other {# amapheya}} wababuyekezi, {range, select, true {amaphepha angu-{min, number} kuya ku-{max, number} ngalinye} other {{min, plural, one {# iphepha ngalinye} other {# amaphepha ngalinye}}}}.{left, plural, =0 {} one { Elinye ipheya livote ngendlela efanayo kuwo wonke amaphepha, ngakho i-kappa ayikwazi ukubalwa.} other { Amanye amapheya angu-# avote ngendlela efanayo kuwo wonke amaphepha, ngakho i-kappa ayikwazi ukubalwa.}}",
+        "splitMost": "Wonke amaphepha, abangavumelani kakhulu kuqala",
+        "sameCount": "Ivoti efanayo ku-{same, number} kwangu-{papers, plural, one {# iphepha} other {# amaphepha}}",
+        "thin": "{count, plural, one {Umbhangqwana ongu-# unamaphepha} other {Imibhangqwana engu-# inamaphepha}} angaphansi kuka-{least, number} ahlanganyelwe, mancane kakhulu ukuqhathanisa",
+        "allPairs": "Bonisa yonke imibhangqwana engu-{count, number}",
+        "fewerPairs": "Bonisa okumbalwa",
+        "cell": "{a} no-{b}, kappa {kappa}, ivoti elifanayo ku-{share, number, percent} kwa-{papers, plural, one {# iphepha} other {# amaphepha}}"
+      },
+      "kappa": {
+        "title": "Cohen's kappa",
+        "full": "1.0 ivoti elifanayo njalo",
+        "substantial": "0.6 nangaphezulu kukhulu",
+        "chance": "0 akungcono kunethuba",
+        "worse": "Ngaphansi kuka-0 kubi kunethuba",
+        "means": "Ukuthi ababuyekezi ababili bavumelana kangakanani ngaphezu kwethuba, kumaphepha bobabili abavote kuwo. Izigaba zezindlela zocwaningo ziyakubika. Isibalo sisonke yisilinganiso sawo wonke amapheya.",
+        "swings": "Kumaphepha ambalwa kushintsha kakhulu, futhi kungehla ngaphansi kuka-0. Kuyazinza njengoba amaphepha amaningi eba namavoti omabili.",
+        "none": "akusebenzi",
+        "noneFact": "akusebenzi kusho ukuthi bobabili benza isinqumo esifanayo kuwo wonke amaphepha, ngakho i-kappa ayinalo inani"
+      },
+      "facts": {
+        "startedIt": "ukuqale {ago}"
+      },
+      "included": {
+        "problem": "{why, select, role {Manje ungabuka kuphela i-{name}, ngakho amaphepha afakiwe {adding, select, true {awengezwa kuyo} other {awasuswa kuyo}}} notFound {I-{name} ayisekho ku-Evidence Community, ngakho amaphepha afakiwe {adding, select, true {awengezwa kuyo} other {awasuswa kuyo}}} full {Indawo yakho yokusebenza inamaqoqo amaningi njengoba uhlelo lwayo luvumela, ngakho amaphepha afakiwe awagcinwa ku-{name}. Susa iqoqo noma ukhethe lapho eya khona kuZilungiselelo.} other {I-Evidence Community ayiphendulanga, ngakho amanye amaphepha afakiwe {adding, select, true {awengezwanga ku-{name}} other {awasuswanga ku-{name}}}}}",
+        "title": "Amaphepha afakiwe aya ku-",
+        "helpTitle": "Lapho amaphepha afakiwe aya khona",
+        "savedEach": "Agcinwa njengoba ngalinye lifakwa",
+        "pruned": "Amaphepha akhishiwe ayasuswa",
+        "toCollection": "Iphepha ngalinye ligcinwa kuleli qoqo uma lifakwa.",
+        "nowhere": "{change, select, true {Amaphepha afakiwe ahlala ekuskrinini futhi awagcinwa kunoma yiliphi iqoqo. Khetha iqoqo lokuwagcina kulo.} other {Amaphepha afakiwe ahlala ekuskrinini futhi awagcinwa kunoma yiliphi iqoqo.}}",
+        "change": "Shintsha",
+        "choose": "Khetha iqoqo",
+        "aCollection": "Iqoqo",
+        "nowhereYet": "Agcinwe kulokhu kuskrini",
+        "count": "<num>{count, number}</num> {saved, select, true {agciniwe kuze kube manje} other {afakiwe}}"
+      },
+      "credits": {
+        "title": "Amakhredithi",
+        "helpTitle": "Okubizwa wukuskrini",
+        "modelCost": "{name}, {cost}",
+        "peopleOnly": "Abantu kuphela",
+        "free": "Abantu baskrina mahhala. Imodeli ikhokhelwa iphepha ngalinye elifundayo, kusuka kumakhredithi alesi sikhala sokusebenzela.",
+        "spent": "<num>{count, number}</num> kusetshenzisiwe",
+        "onceRead": "{credits} uma onke amaphepha esefundiwe",
+        "failed": "{count, plural, one {# ukufunda kwehlulekile} other {# ukufunda kwehlulekile}}",
+        "arriving": "Amaphepha asafika",
+        "allRead": "Akukho okusele ukuba amamodeli akufunde",
+        "takenOff": "{credits} ngamamodeli asusiwe",
+        "nothingToPay": "Akukho okukhokhwayo"
+      },
+      "checks": {
+        "title": "Ukuhlolela amaphepha amasha",
+        "shut": "{change, select, true {Ukuhlola kubheka amaphepha lokhu kuskrini okungakabi nawo emithonjeni yako, okungukuthi ukusesha, amaqoqo, ama-Evidence Community, imitapo yolwazi ye-Zotero nokunye ukuskrini. Amafayela alayishiwe nama-DOI anamathiselwe akushintshi neze. Engeza owodwa waleyo mithombo ukuze uthole amaphepha amasha.} other {Ukuhlola kubheka amaphepha lokhu kuskrini okungakabi nawo emithonjeni yako, okungukuthi ukusesha, amaqoqo, ama-Evidence Community, imitapo yolwazi ye-Zotero nokunye ukuskrini. Amafayela alayishiwe nama-DOI anamathiselwe akushintshi neze. Akukho okuhlolwayo kuze kungezwe owodwa waleyo mithombo.}}",
+        "helpTitle": "Ukuhlolela amaphepha amasha",
+        "next": "Ukuhlola okulandelayo {day}",
+        "skips": "{count, plural, one {Yeqa # umthombo ongashintshi neze} other {Yeqa # imithombo engashintshi neze}}",
+        "means": "Ukuhlola kufunda futhi umthombo ngamunye bese kwengeza amaphepha lokhu kuskrini okungakabi nawo. Amafayela alayishiwe nama-DOI anamathiselwe akushintshi neze, ngakho ukuhlola kuyakweqa.",
+        "checkNow": "Hlola manje",
+        "every": "{every, select, day {Kuhlolwa nsuku zonke} week {Kuhlolwa masonto onke} other {Kuhlolwa njalo ngenyanga}}",
+        "onlyWhenAsked": "Kuhlolwa kuphela uma kucelwa",
+        "schedule": "Hlola ngesheduli",
+        "checkedBy": "{you, select, true {Uhlolile} other {{name} uhlolile}}",
+        "readBy": "{you, select, true {Wengeze noma washintsha imithombo} other {U-{name} wengeze noma washintsha imithombo}}",
+        "scheduled": "Ukuhlola okuhleliwe",
+        "failed": "Akukwazanga ukuqedwa",
+        "found": "{count, number} atholakele",
+        "alreadyIn": "{count, number} asevele ekhona",
+        "leftOut": "{count, plural, one {# kushiywe ngaphandle} other {# kushiywe ngaphandle}}",
+        "unread": "{count, plural, one {Akukwazanga ukufunda # umthombo} other {Akukwazanga ukufunda # imithombo}}",
+        "added": "{count, number} engeziwe",
+        "newFrom": "{count, number} amasha avela ku-{source}",
+        "result": "{result, select, include {{count, number} afakiwe} maybe {{count, number} mhlawumbe} exclude {{count, number} akhishiwe} conflict {{count, number} ayangqubuzana} other {{count, number} alinde amavoti}}",
+        "nothingNew": "Akukho okusha",
+        "showLast": "Bonisa okokugcina okungu-{count, number}",
+        "seeEvery": "Bona konke ukuhlola, kukonke {count, number}",
+        "atStart": "Ekuqaleni",
+        "startedWith": "{sources, plural, =0 {Akukho mithombo} other {{known, select, true {{papers, plural, one {# iphepha} other {# amaphepha}}} other {Amaphepha}} avela ku-{sources, plural, one {# umthombo} other {# imithombo}}}}",
+        "finished": "{every, select, day {Izophinde ihlole nsuku zonke uma isivulwe kabusha} week {Izophinde ihlole masonto onke uma isivulwe kabusha} other {Izophinde ihlole njalo ngenyanga uma isivulwe kabusha}}"
+      },
+      "flow": {
+        "title": "Ukugeleza kwe-PRISMA",
+        "found": "Kutholakele",
+        "removed": "Kususwe ngaphambi kokuskrini",
+        "papers": "Amaphepha",
+        "included": "Afakiwe",
+        "arriving": "Kusafika",
+        "titleAbstract": "Isihloko nesifingqo",
+        "means": "Izibalo umdwebo we-PRISMA wokubuyekeza owakhiwa ngazo, kusukela kumaphepha atholwe imithombo yawo kuya kulawo awafakile.",
+        "download": "Landa umdwebo",
+        "none": "Lutho"
+      }
+    },
+    "papers": {
+      "notSaved": "Lokho akugcinwanga. Zama futhi.",
+      "noPapers": {
+        "gathering": "Amaphepha asendleleni. Avela lapha njengoba efika."
+      },
+      "sort": {
+        "peopleShut": "Lokhu kuskrini kufihla amavoti abanye abantu emaphepheni ongakavoti kuwo, futhi lolu hlelo beluzowadalula",
+        "added": "Njengoba engeziwe",
+        "title": "Isihloko, A kuya ku-Z",
+        "title-desc": "Isihloko, Z kuya ku-A",
+        "result": "Umphumela",
+        "newest": "Ushicilelo, okusha kuqala",
+        "split": "Amavoti ahlukene kakhulu",
+        "points": "Amaphoyinti amaningi",
+        "shut": "Lokhu kuskrini kufihla amavoti abanye ababuyekezi emaphepheni ongakavoti kuwo, futhi lolu hlelo beluzowadalula",
+        "byVote": "Uma uhlu lunciphiselwe kumbuyekezi oyedwa, amaphepha avela ngohlelo avotwe ngalo yilowo mbuyekezi",
+        "byVoteMany": "Kugcinwe emaphepheni abawavotele bonke laba babuyekezi, eza ngokulandelana okuvote ngakho owokuqala wabo",
+        "byVoteLabel": "Njengoba evotiwe",
+        "bySearch": "Ngesikhathi usesha, amaphepha ahambisana kakhulu avela kuqala",
+        "bySearchLabel": "Ahambisana kakhulu kuqala",
+        "byPlace": "Uma uhlu lunciphiselwe emaphepheni ombuyekezi oyedwa angenayo ivoti, avela ngohlelo lowo mbuyekezi awanikwe ngalo",
+        "byPlaceLabel": "Njengoba enikeziwe"
+      },
+      "settledBy": "{you, select, true {Kuxazululwe nguwe} other {Kuxazululwe ngu-{name}}}",
+      "votedToast": "Uvotile {decision} ku-{count, number}",
+      "votedSince": "{count, plural, one {Ku-# kuvotiwe kusukela lapho, futhi kugcina lelo voti} other {Ku-# kuvotiwe kusukela lapho, futhi kugcina lawo mavoti}}",
+      "settledToast": "Kuxazululwe {count, number} njengokuthi {result}",
+      "undo": "Hlehlisa",
+      "filter": {
+        "source": "Umthombo",
+        "reviewer": "Umbuyekezi",
+        "reviewers": "Ababuyekezi",
+        "reviewersLabel": "{anyone, select, true {Noma imuphi umbuyekezi} other {Ababuyekezi {names}}}",
+        "anyone": "Noma ubani",
+        "people": "Abantu",
+        "models": "Amamodeli",
+        "vote": "Ivoti",
+        "anyVote": "Noma yiliphi ivoti",
+        "noVote": "Alikho ivoti",
+        "settled": "Kuxazulule umphumela",
+        "decisions": "Axazululiwe",
+        "added": "Kungezwe",
+        "anyTime": "Noma nini",
+        "atStart": "Ekuqaleni",
+        "afterStart": "Ngemuva kokuqala",
+        "order": "Uhlelo",
+        "result": "Umphumela",
+        "all": "Konke",
+        "showColumns": "Bonisa amakholomu",
+        "votes": "Amavoti",
+        "answers": "Izimpendulo"
+      },
+      "chip": {
+        "source": "Umthombo {name}",
+        "removed": "kususiwe",
+        "sourceFact": "{kept, plural, one {# iphepha} other {# amaphepha}}, {merged, plural, one {# ikhophi ihlanganisiwe} other {# amakhophi ahlanganisiwe}}",
+        "votedOnBy": "Kuvotwe ngu-{names}",
+        "waitingFor": "{you, select, true {Kulinde ivoti lakho} other {Kulinde ivoti lika-{name}}}",
+        "couldNotRead": "{you, select, true {Awukwazanga ukulifunda} other {{name} akakwazanga ukulifunda}}",
+        "voted": "{you, select, true {Uvote ngokuthi {decision}} other {{name} uvote ngokuthi {decision}}}",
+        "alsoVotedOnBy": "Kuphinde kwavotwa ngu-{names}",
+        "added": "Kungezwe {when}",
+        "earlierCheck": "Ngokuhlola kwangaphambilini",
+        "remove": "Susa isihlungi {label}",
+        "clearFilters": "Sula izihlungi"
+      },
+      "find": "Thola ngesihloko noma umbhali",
+      "findLabel": "Thola iphepha",
+      "export": "Landa",
+      "extractIncluded": "Khipha ulwazi kumaphepha afakiwe",
+      "filters": "Izihlungi",
+      "filtersSays": "Okunciphisa uhlu lwamaphepha, nohlelo lwalo",
+      "showPapers": "Bonisa amaphepha",
+      "showCount": "{count, plural, one {Bonisa # iphepha} other {Bonisa # amaphepha}}",
+      "marksOnPhone": "Iphepha ngalinye libonisa imaki elilodwa lombuyekezi ngamunye elinikwe yena, ngohlelo lwababuyekezi. Elakho linendingilizi.",
+      "marksInTable": "Ikholomu ngayinye ingumbuyekezi. Cindezela ubuso ukuze ubone amaphepha abavote kuwo.",
+      "hiddenLeftOut": "Amavoti abo kumaphepha ongakavoti kuwo ashiywe ngaphandle kwalesi sihlungi, ukuze angalithonyi elakho.",
+      "selection": {
+        "selected": "{count, plural, other {# akhethiwe}}",
+        "everyPage": "Khetha wonke amakhasi",
+        "all": "{count, plural, other {Khetha onke angu-#}}",
+        "voteAs": "{count, plural, other {Vota ku-# akulindile njengo}}",
+        "notYours": "{count, plural, other {Amanye angu-# awalindile ivoti lakho}}",
+        "noneYours": "{count, plural, one {Leli phepha alilindile ivoti lakho} other {Akukho kulawa angu-# alindile ivoti lakho}}",
+        "settleAs": "{count, plural, other {Xazulula # angqubuzanayo njengokuthi}}",
+        "ris": "Ifayela le-RIS, lomphathi wezinkomba",
+        "csvSeen": "Ifayela le-CSV, elinamavoti ongawabona",
+        "csvAll": "Ifayela le-CSV, elinawo wonke amavoti",
+        "clear": "Sula ukukhetha"
+      },
+      "table": {
+        "loading": "Kulayishwa amaphepha",
+        "select": "Khetha i-{title}",
+        "selectPage": "Khetha wonke amaphepha akuleli khasi",
+        "paper": "Iphepha",
+        "answers": "Izimpendulo",
+        "votes": "Amavoti",
+        "reason": "Isizathu",
+        "result": "Umphumela",
+        "new": "Okusha",
+        "vote": "Ivoti",
+        "differOn": "Ababuyekezi abavumelani ku-{name}",
+        "noMatch": "Alikho iphepha lapha elihambisanayo.",
+        "stillOpen": {
+          "waiting": "{count, plural, other {# alinde amavoti}}",
+          "conflict": "{count, plural, other {# ayangqubuzana}}"
+        },
+        "pageItems": "amaphepha"
+      },
+      "answersHelp": {
+        "says": "Ikholomu ngayinye ingumbandela, futhi imaki ngayinye iyimpendulo yombuyekezi.",
+        "yes": "Yebo",
+        "no": "Cha",
+        "unclear": "Akucacile",
+        "yesSays": "Yebo, liyawufinyelela",
+        "noSays": "Cha, alifinyeleli",
+        "unclearSays": "Akucacile esifingqweni",
+        "differ": "Ababuyekezi baphendule ngokwehlukile"
+      },
+      "reasonHelp": {
+        "includedOnly": "Amaphoyinti kumaphepha afakiwe kuphela",
+        "mostCommon": "Amaphoyinti avela empendulweni evame kakhulu",
+        "stars": "Izinkanyezi ezisuka ku-1 kuya ku-{count, number} ngamaphoyinti angu-{points}",
+        "says": "Ukuthi kungani iphepha limi lapho limi khona. Lokhu kuyisizathu sokukhishwa kwalo (umbandela, ikhophi, inothi noma akukho), umbandela i-Mhlawumbe engacacile kuwo, indlela ukungqubuzana okwahlukana ngayo, noma ivoti likabani elililindile.",
+        "points": "Iphepha elifakiwe libonisa amaphoyinti alo nezinkanyezi. Umbandela ngamunye uthola amaphoyinti ngempendulo iningi lababuyekezi elayinikayo. U-yebo uthola u-1 ngaphandle uma {canChange, select, true {izilungiselelo zokuskrini zisho okunye} other {amalungu esikhala sokusebenzela emise okunye}}. Izinkanyezi zilandela amaphoyinti."
+      },
+      "menu": {
+        "papersVoted": "{you, select, true {Amaphepha owavote ngokuthi {decision}} other {Amaphepha {name} awavote ngokuthi {decision}}}",
+        "papersWaiting": "{you, select, true {Amaphepha alinde ivoti lakho} other {Amaphepha alinde ivoti lika-{name}}}",
+        "stopPapersWaiting": "{you, select, true {Yeka ukubonisa amaphepha alinde ivoti lakho kuphela} other {Yeka ukubonisa amaphepha alinde ivoti lika-{name} kuphela}}"
+      },
+      "marks": {
+        "peopleHidden": "Umuntu uvotile, kufihliwe ngesikhathi iphepha lisalinde ivoti lakho",
+        "title": "Amamaki amavoti",
+        "aReviewer": "Umbuyekezi",
+        "aModel": "Imodeli",
+        "voted": "Uvote ngokuthi {decision}",
+        "hidden": "Uvotile, kufihliwe ngesikhathi iphepha lisalinde ivoti lakho",
+        "empty": "Iseli elingenalutho yiphepha okungelona elabo ukulivotela"
+      },
+      "why": {
+        "nobodyCanVote": "Akukho mbuyekezi ongalivotela okwamanje",
+        "waitingOnYou": "Kulinde ivoti lakho",
+        "waitingOn": "Kulinde",
+        "noVoteFrom": "Alikho ivoti elivela ku-"
+      },
+      "pointsOf": "{points, number} kwa-{max, plural, one {# iphoyinti} other {# amaphoyinti}}",
+      "back": "Emuva",
+      "panel": {
+        "placeOf": "{at, number} kwa-{of, number}",
+        "notInList": "Akusekho kulolu hlu",
+        "close": "Vala",
+        "paper": "Iphepha",
+        "says": "Isifingqo, amavoti nomphumela waleli phepha",
+        "yourVote": "Ivoti lakho",
+        "youVoted": "Uvote ngokuthi {decision}",
+        "changeIt": "Lishintshe",
+        "changeVote": "Shintsha ivoti lakho",
+        "settledWithoutYou": "Kuxazululwe ngaphandle kwevoti lakho",
+        "waitingForYou": "Kulinde ivoti lakho",
+        "settleConflict": "Xazulula lokhu kungqubuzana",
+        "reopen": "Vula futhi",
+        "waitingToSettle": "{you, select, true {Kulinde wena ukuthi ukuxazulule} other {Kulinde u-{name} ukuthi akuxazulule}}",
+        "everyConflict": "Konke ukungqubuzana",
+        "override": "Yeqa umphumela",
+        "overrideTitle": "Ukweqa umphumela",
+        "votesKept": "Amavoti ayagcinwa",
+        "canReopen": "Kungavulwa futhi",
+        "overrideSays": "Lokho okukhethayo kuthatha indawo yomphumela amavoti awunikile. Amavoti ahlala erekhodini. Ukuvula futhi kususa lokho okukhethile, futhi amavoti aphinde anqume umphumela.",
+        "yetToVote": "{who, select, you {Awukavoti okwamanje. Lokho okukhethayo kuxazulula iphepha ngaphandle kwalelo voti, futhi kulisusa ohlwini lwakho.} one {{names} akakavoti okwamanje. Lokho okukhethayo kuxazulula iphepha ngaphandle kwalelo voti, futhi kulisusa ohlwini lwakhe.} withYou {{names} abakavoti okwamanje. Lokho okukhethayo kuxazulula iphepha ngaphandle kwalawo mavoti, futhi kulisusa ohlwini lwenu.} other {{names} abakavoti okwamanje. Lokho okukhethayo kuxazulula iphepha ngaphandle kwalawo mavoti, futhi kulisusa ohlwini lwabo.}}",
+        "cancel": "Khansela",
+        "takeBack": "Hoxisa ivoti lami",
+        "afterYouVote": "Ngemuva kokuthi uvote"
+      }
+    },
+    "pieces": {
+      "fromFile": "Kusukela efayeleni {name}",
+      "required": "Kudingekile",
+      "starsOf": "{count} kwa-{of} izinkanyezi",
+      "modelsSay": {
+        "checking": {
+          "says": "Ihlola amaphepha amasha",
+          "row": "Ilinde ukuhlola"
+        },
+        "gathering": {
+          "says": "Ithola amaphepha",
+          "row": "Ilinde ukufika kwamaphepha"
+        },
+        "paused": {
+          "says": "Amamodeli amisiwe",
+          "row": "Imisiwe"
+        },
+        "credits": {
+          "says": "Amakhredithi aphelile",
+          "row": "Amakhredithi aphelile"
+        },
+        "waiting": {
+          "says": "Amamodeli aqala ngemuva kwa-<link>{name}</link>",
+          "row": "Ilinde ithuba"
+        }
+      },
+      "modelsReading": "Amamodeli ayafunda",
+      "about": "Mayelana ne-{title}",
+      "shut": {
+        "reviewer": "Okwababuyekezi bokuskrini",
+        "settler": "Okwalowo oxazulula ukungqubuzana",
+        "member": "Okwamalungu esikhala sokusebenzela",
+        "sources": "Awukho umthombo othola amaphepha"
+      },
+      "notReviewer": {
+        "shared": "Lokhu kuskrini kwabelwe wena ukuze ukufunde, ngakho awukwazi ukuvota kukho.",
+        "finished": "Awusiye umbuyekezi kulokhu kuskrini, futhi sekuqediwe.",
+        "join": "Awusiye umbuyekezi kulokhu kuskrini. Joyina njengombuyekezi ukuze uvote."
+      },
+      "votesShut": "Amanye amavoti ahlala engabonakali ukuze angalithonyi elakho.",
+      "peopleVotesShut": "{people, plural, =0 {} one {Ivoti lomunye umuntu lihlala lingabonakali ukuze lingalithonyi elakho.} other {Amavoti abanye abantu ahlala engabonakali ukuze angalithonyi elakho.}} {models, plural, one {Ivoti lemodeli liyabonakala uma nje selifakiwe.} other {Amavoti amamodeli ayabonakala uma nje esefakiwe.}}",
+      "creditsShort": "{short, plural, one {Kusilele # ikhredithi} other {Kusilele # amakhredithi}}",
+      "retry": "{papers, plural, one {Zama iphepha futhi {cost, plural, one {nge-# ikhredithi} other {ngamakhredithi angu-#}}} other {Zama wonke amaphepha angu-# futhi {cost, plural, one {nge-# ikhredithi} other {ngamakhredithi angu-#}}}}",
+      "votesBy": "{you, select, true {Amavoti akho} other {Amavoti ka-{name}}}",
+      "openPapers": {
+        "conflict": "{count, number} ayangqubuzana",
+        "waiting": "{count, number} alinde amavoti"
+      },
+      "filterLabel": "{name}, {choice}",
+      "tag": {
+        "ai": "AI",
+        "takenOff": "Kususiwe"
+      },
+      "voteMark": {
+        "failed": "{who} ayikwazanga ukufunda iphepha",
+        "hidden": "U-{who} uvotile. Ivoti lifihliwe uze uvote",
+        "none": "U-{who} akanalo ivoti",
+        "yet": "U-{who} akakavoti",
+        "cast": "U-{who} uvote ngokuthi {decision}"
+      },
+      "votedHidden": "Uvotile, kufihliwe uze uvote",
+      "reasonSign": {
+        "unclear": "Akucacile ku-",
+        "no": "Akufinyelelwanga,"
+      },
+      "resultCount": "{result, select, include {{count, number} afakiwe} maybe {{count, number} mhlawumbe} exclude {{count, number} akhishiwe} conflict {{count, number} ayangqubuzana} other {{count, number} alinde amavoti}}",
+      "tally": "{decision, select, include {{count, number} faka} maybe {{count, number} mhlawumbe} other {{count, number} khipha}}",
+      "reviewerN": "Umbuyekezi {n, number}",
+      "answer": {
+        "yes": "Yebo",
+        "no": "Cha",
+        "unclear": "Akucacile"
+      },
+      "answerMark": "{label}, {answer}",
+      "votesHelp": {
+        "title": "Ukufunda amavoti",
+        "anAnswer": "Impendulo",
+        "noAnswer": "Ayikho impendulo",
+        "answersDiffer": "Izimpendulo ziyehluka",
+        "answeredDifferently": "Ababuyekezi baphendule ngokwehlukile",
+        "opensAnswer": "Ivula okungemuva kwempendulo",
+        "body": "Ikholomu ngayinye ingumbuyekezi futhi umugqa ngamunye ungumbandela, nevoti labo emgqeni wokugcina. Cindezela ubuso ukuze ubone ivoti nenothi lalowo mbuyekezi. Cindezela impendulo ukuze ubone okungemuva kwayo, okuyisiqephu imodeli esifundile, noma ivoti nenothi lomuntu. Imodeli engakwazanga ukufunda iphepha ayinalo izwi kulo.",
+        "lock": "Ingidi ime lapho ivoti lifihliwe khona."
+      },
+      "anotherReason": "Esinye isizathu…",
+      "noReason": "Asikho isizathu",
+      "paperFacts": {
+        "from": "Kusuka ku-{name}",
+        "added": "Kungezwe {ago}",
+        "cited": "Licashunwe izikhathi ezingu-{count, number}",
+        "fullText": "Thola umbhalo ogcwele"
+      },
+      "previousPaper": "Iphepha langaphambilini",
+      "nextPaper": "Iphepha elilandelayo",
+      "messages": "{count, plural, one {# umlayezo} other {# imilayezo}}",
+      "discuss": "Xoxa",
+      "heldChip": "Kugcinwe kusukela ngaphambi koshintsho",
+      "heldHelp": "Lo mphumela wanqunywa ngaphambi kokuthi izilungiselelo zishintshe, futhi uhlala unjalo. Uyashintsha uma othile evotela iphepha, noma uma amaphepha anqunyiwe ehlolwa futhi ngaphansi kwezilungiselelo ezintsha.",
+      "noPdfVote": "{names} akakwazi ukufunda ama-PDF, ngakho akanalo ivoti kuleli phepha"
+    },
+    "screen": {
+      "notSaved": "Lokho akugcinwanga. Zama futhi.",
+      "yourVote": "Ivoti lakho",
+      "result": "Umphumela",
+      "answersDiffer": "Izimpendulo ziyehluka",
+      "nextAfter": "{settling, select, true {Iphepha elilandelayo ngemuva kwephepha ngalinye olixazululayo} other {Iphepha elilandelayo ngemuva kwevoti ngalinye}}",
+      "settleConflicts": "{settle, select, true {Xazulula {count, plural, one {# ukungqubuzana} other {# ukungqubuzana}}} other {Bona {count, plural, one {# ukungqubuzana} other {# ukungqubuzana}}}}",
+      "screenPapers": "Skrina {count, plural, one {# iphepha} other {# amaphepha}}",
+      "queue": {
+        "readFurther": "Funda okwengeziwe",
+        "noMatchYet": "Awekho amaphepha afundwe kuze kube manje afanayo",
+        "leftWithSource": "Amaphepha alapha asuke ekuhlungeni nomthombo wawo",
+        "label": "Umugqa",
+        "todo": "Okusazokwenziwa",
+        "again": "Vota futhi",
+        "done": "Kuqediwe",
+        "conflicts": "Ukungqubuzana",
+        "see": "Bona umugqa",
+        "hide": "Fihla umugqa",
+        "show": "Bonisa umugqa",
+        "everyPaper": "Onke amaphepha akulo mugqa. Cindezela elilodwa ukuze ulivule.",
+        "noMatch": "Akukho kulo mugqa okuhambisanayo",
+        "showWhole": "Bonisa wonke umugqa",
+        "find": "Thola ngesihloko noma umbhali",
+        "findLabel": "Thola kulo mugqa",
+        "asked": "{count, plural, one {# umbuzo wakho} other {# imibuzo yakho}}",
+        "loading": "Kulayishwa amaphepha",
+        "loadingPaper": "Kulayishwa iphepha"
+      },
+      "row": {
+        "new": "Okusha",
+        "askedYou": "Umbuzo wakho",
+        "messages": "{count, plural, one {# umlayezo} other {# imilayezo}}"
+      },
+      "filter": {
+        "any": "Noma yikuphi",
+        "order": "Uhlelo",
+        "dealt": "Njengoba engeziwe",
+        "fresh": "Amaphepha amasha kuqala",
+        "lean": "Afakwe ngamamodeli kuqala",
+        "leanShut": "Lokhu kuskrini kufihla amavoti abanye ababuyekezi kula maphepha, futhi lolu hlelo lungadalula amavoti amamodeli"
+      },
+      "shortcuts": {
+        "title": "Izinqamuleli",
+        "or": "noma",
+        "select": "Khetha lowo mbandela",
+        "answer": "Wuphendule ngo-yebo, cha noma akucacile",
+        "include": "Faka",
+        "maybe": "Mhlawumbe",
+        "exclude": "Khipha, bese usho isizathu",
+        "next": "Iphepha elilandelayo, ngaphandle kwevoti",
+        "previous": "Iphepha langaphambilini",
+        "undo": "{settling, select, true {Hlehlisa lokho okuxazulule ekugcineni} other {Hlehlisa ivoti lokugcina}}",
+        "queue": "Bonisa noma fihla umugqa",
+        "keys": "Bonisa lezi zinqamuleli"
+      },
+      "votes": {
+        "title": "Amavoti abo bonke",
+        "titleAdvice": "Amavoti neseluleko samamodeli",
+        "forSettler": "{you, select, true {Ukuze wena ukuxazulule} other {Ukuze {name} akuxazulule}}",
+        "waitingFrom": "kusuka ku-{names}",
+        "more": "{count, plural, other {abanye abangu-#}}",
+        "settledBy": "{you, select, true {Kuxazululwe nguwe} other {Kuxazululwe ngu-{name}}}"
+      },
+      "hint": {
+        "against": "Uvote ngokuthi {voted}, kodwa izimpendulo zakho zikhomba ku-{points}.",
+        "againstWhy": "Uvote ngokuthi {voted}, kodwa izimpendulo zakho zikhomba ku-{points}. Uphendule ngokuthi {answer, select, no {Cha} other {Akucacile}} {many, select, true {emibandeleni {numbers}, eyizimfuneko} other {embandeleni {numbers}, oyimfuneko}}.",
+        "pointsWhy": "Izimpendulo zakho zikhomba ku-<b>{points}</b>. Uphendule ngokuthi {answer, select, no {Cha} other {Akucacile}} {many, select, true {emibandeleni {numbers}, eyizimfuneko} other {embandeleni {numbers}, oyimfuneko}}. Ivoti lakho alikafakwa.",
+        "allMet": "Izimpendulo zakho zikhomba ku-<b>{points}</b>, ngoba zonke izimfuneko zifinyelelwe. Ivoti lakho alikafakwa.",
+        "againstLine": "Uvote ngokuthi {voted}. Izimpendulo zakho zikhomba ku-<b>{points}</b>.",
+        "pointsLine": "Izimpendulo zakho zikhomba ku-<b>{points}</b>. Ivoti lakho alikafakwa."
+      },
+      "paper": {
+        "label": "Iphepha",
+        "fromSource": "{count, plural, =1 {Bona iphepha elivela ku-{source}} other {Bona amaphepha angu-# avela ku-{source}}}",
+        "marked": "Amagama <mark>amakiwe</mark> yilawo imibandela eyafunayo."
+      },
+      "criteria": {
+        "yours": "Izimpendulo zakho",
+        "title": "Imibandela",
+        "answered": "{answered, number} kwa-{count, number} kuphenduliwe",
+        "mustHaveFact": "Imfuneko",
+        "guidanceFact": "Isiqondiso sisho okubalwayo nokungabalwa",
+        "markedFact": "Amagama amakiwe yilawo umbandela awafunayo",
+        "showsFact": "<mark>Amakiwe</mark>Indlela avela ngayo esifingqweni",
+        "helpAnswering": "Ukuphendula kungokuzikhethela, ivoti lodwa lanele. U-Cha embandeleni oyimpoqo ukhomba ku-Khipha, futhi lowo mbandela uyisizathu uma ukhipha. Uma kungenjalo u-Khipha ubuza kuphela ukuthi sikhona yini isizathu, asikho, okuphindiwe, noma esinye osibhalayo.",
+        "helpReading": "Imibuzo umbuyekezi ngamunye ayiphendulayo ngephepha, futhi ngaphansi kwayo ngayinye indlela abayiphendule ngayo. U-Cha emfunekweni ukhomba ku-Khipha.",
+        "mustHave": "{answering, select, true {Imfuneko, ngakho u-Cha ukhomba ku-Khipha. Izimpendulo azibophi futhi akuzona ivoti lakho.} other {Imfuneko, ngakho u-Cha ukhomba ku-Khipha.}}",
+        "guidance": "Isiqondiso",
+        "markedWords": "Amagama amakiwe",
+        "markedFor": "Amagama amakiwe ombandela {n, number}",
+        "answerTo": "Impendulo yakho embandeleni {n, number}",
+        "differFor": "Bonisa impendulo ehlukile embandeleni {n, number}",
+        "none": "Ayikho imibandela okwamanje",
+        "add": "Engeza imibandela"
+      },
+      "bar": {
+        "notInList": "Akusekho kulolu hlu",
+        "atOf": "{at, number} kwa-{count, number}",
+        "left": "{count, plural, other {# asele}}",
+        "underMinute": "ngaphansi komzuzu",
+        "minutes": "cishe imiz. engu-{minutes, number}",
+        "hours": "cishe amahora angu-{hours, number}",
+        "settledAs": "Kuxazululwe njengokuthi",
+        "lastVote": "Ivoti lakho lokugcina",
+        "lastSettledAs": "Kuxazululwe okokugcina njengokuthi",
+        "withNote": "Kugcinwe nenothi",
+        "nowInConflicts": "Manje kusekungqubuzaneni",
+        "more": "Okwengeziwe ngaleli phepha",
+        "dragRight": "Hudula iphepha uye kwesokudla ukuze uthi Faka",
+        "dragLeft": "Lihudule uye kwesokunxele ukuze uthi Khipha",
+        "undo": "Hlehlisa",
+        "alsoFailed": "{count, plural, other {nokunye okungu-#}}",
+        "votedDifferently": "{count, plural, other {# bavote ngokwehlukile}}"
+      },
+      "shut": {
+        "finished": "{canChange, select, true {Lokhu kuskrini kuqediwe, ngakho awasafakwa amavoti. Kuvule futhi ukuze uvote futhi.} other {Lokhu kuskrini kuqediwe, ngakho awasafakwa amavoti.}}",
+        "left": "Leli phepha lisuke ekuhlungeni nomthombo walo. Amavoti alo ahlala erekhodini futhi awabalwa",
+        "settler": "{you, select, true {Wena uxazulula ukungqubuzana kulokhu kuskrini. Ungakufunda lapha.} other {{name} uxazulula ukungqubuzana kulokhu kuskrini. Ungakufunda lapha.}}"
+      },
+      "through": {
+        "conflicts": "Konke ukungqubuzana lapha kuxazululiwe",
+        "papers": "Uvote kuwo wonke amaphepha alapha"
+      },
+      "exclude": {
+        "why": "Kungani ulikhipha?",
+        "whyLabel": "Kungani ulikhipha",
+        "back": "Emuva",
+        "pick": "Khetha isizathu sokuthi leli phepha likhishwe."
+      },
+      "note": {
+        "label": "Inothi",
+        "settling": "Inothi lerekhodi (uma uthanda)",
+        "voting": "Inothi labanye (uma uthanda)"
+      },
+      "settle": {
+        "changeTitle": "Shintsha indlela elixazululwe ngayo",
+        "title": "Xazulula lokhu kungqubuzana",
+        "votedReasons": "Izizathu ezisemavotini",
+        "helpTitle": "Ukuxazulula ukungqubuzana",
+        "yourVote": "Ivoti lakho njengombuyekezi",
+        "rule": "Umthetho",
+        "help": "Ababuyekezi abavumelani ngaleli phepha. Okukhethayo kuba umphumela walo, noma ngabe bavote kanjani. I-Mhlawumbe nayo ingumphumela. Ixazulula iphepha njengelizobhekwa futhi."
+      },
+      "empty": {
+        "noConflictPaper": "Alikho iphepha elingqubuzanayo",
+        "onTheirWay": "Amaphepha asendleleni",
+        "arrived": "{done, number} kwa-{count, number} afikile",
+        "noneYet": "Alikho iphepha elize kuwe okwamanje",
+        "noneYours": "Alikho iphepha lapha okungelakho ukulivotela",
+        "givenOut": "{count, plural, one {Iphepha ngalinye liya kumuntu ongu-#} other {Iphepha ngalinye liya kubantu abangu-#}}, futhi amaphepha alapha aya kwabanye. {next, select, living {Amaphepha amasha yabelwana nawe njengoba efika.} move {Amaphepha angadluliselwa kuwe kusukela ku-Ukubuka konke.} other {}}",
+        "allVoted": "Uvote kuwo wonke amaphepha akho",
+        "finished": "Lokhu kuskrini kuqediwe",
+        "unvoted": "{count, plural, one {# wamaphepha akho alinalo ivoti lakho} other {# wamaphepha akho awanalo ivoti lakho}}",
+        "noneWaits": "Alikho iphepha elilinde ivoti lakho",
+        "settledWithout": "{count, plural, one {# wamaphepha akho lixazululwe ngaphandle kwalo} other {# wamaphepha akho axazululwe ngaphandle kwalo}}",
+        "noneAgain": "Alikho kumavoti akho elidinga elisha",
+        "noConflict": "Akukho kungqubuzana okuxazululwayo",
+        "noVotes": "Awukavoti kunoma yiliphi iphepha okwamanje",
+        "seeVotes": "{count, plural, =1 {Bona ivoti lakho} other {Bona amavoti akho angu-#}}",
+        "join": "Joyina njengombuyekezi",
+        "allPapers": "Bona wonke amaphepha",
+        "noneCanSplit": "Iphepha ngalinye lapha linqunywa ivoti elilodwa, ngakho alikho elingangqubuzana"
+      },
+      "matrix": {
+        "earlierWording": "Ezinye izimpendulo lapha zanikezwa ngamagama angaphambili alo mbandela",
+        "nameYou": "{name}, wena",
+        "theirVote": "Ivoti lika-{name}",
+        "on": "{name}, {criterion}",
+        "differFor": "Bonisa impendulo ehlukile ku-{criterion}",
+        "show": "{kind, select, model {Bonisa isiqephu esifundwe ngu-{who} ku-{criterion}} you {Bonisa ivoti lakho nenothi ku-{criterion}} other {Bonisa ivoti nenothi lika-{who} ku-{criterion}}}",
+        "vote": "Ivoti"
+      },
+      "said": {
+        "noNoteYou": "Awushiyanga nothi nalelo voti.",
+        "noNote": "Alikho inothi nalelo voti."
+      },
+      "evidence": {
+        "helpTitle": "Imodeli iqiniseke kangakanani",
+        "unsureBelow": "Ayiqinisekile ngaphansi kuka-65%",
+        "help": "Imodeli ilinganisa impendulo yayo ngayinye kusuka ku-0 kuya ku-100%. Ngaphansi kuka-65%, funda isifingqo ngaphambi kokuthi uthembele kuleyo mpendulo.",
+        "unsure": "Iqiniseke ngo-{sure, number, percent} kuphela",
+        "sure": "Iqiniseke ngo-{sure, number, percent}"
+      }
+    },
+    "sources": {
+      "add": "Engeza",
+      "added": "Kungeziwe",
+      "in": "Ku-{name}",
+      "andMore": "{name} nabanye abangu-{count, number}",
+      "remove": "Susa i-{name}",
+      "dismiss": "Vala",
+      "columns": {
+        "needNaming": "Amakholomu awakaqanjwa",
+        "pickEach": "Khetha ikholomu ephethe ingxenye ngayinye. Ngaphansi kwayo yilokho okuphethwe ngumugqa wokuqala {count, plural, one {kowodwa} other {kwemigqa engu-#}} lapho.",
+        "label": {
+          "title": "Isihloko",
+          "abstract": "Isifingqo",
+          "doi": "DOI",
+          "year": "Unyaka",
+          "authors": "Ababhali"
+        },
+        "pick": "Khetha ikholomu",
+        "notInFile": "Akukho kuleli fayela",
+        "pickTitle": "Khetha ikholomu ephethe isihloko",
+        "untitledLeftOut": "{count, plural, one {# umugqa ongenasihloko ushiywe ngaphandle} other {# imigqa engenasihloko ishiywe ngaphandle}}",
+        "noAbstract": "{count, number} angenasifingqo",
+        "addRecords": "{count, plural, one {Engeza # irekhodi} other {Engeza # amarekhodi}}",
+        "addItsRecords": "Engeza amarekhodi"
+      },
+      "upload": {
+        "notSent": "Ifayela alikwazanga ukuthunyelwa. Zama futhi.",
+        "table": "Ithebula",
+        "referenceFile": "Ifayela lezinkomba",
+        "onePdf": "I-PDF",
+        "uploadedPdfs": "{count, plural, one {# PDF elayishiwe} other {# ama-PDF alayishiwe}}",
+        "refused": "<file>{name}</file> alingezwanga. {why}",
+        "why": {
+          "notReadable": "Akulona uhlobo lwefayela ukuskrini olufundayo",
+          "twice": "Sekungumthombo kakade",
+          "tooBig": "Ngaphezu kuka-{mb, number} MB. Lihlukanise bese wengeza ingxenye ngayinye",
+          "noTable": "Alikho ithebula lezinkomba kulo",
+          "noReferences": "Azikho izinkomba kulo",
+          "unread": "Alikwazanga ukufundwa",
+          "pdfTooBig": "Ngaphezu kuka-{mb, number} MB",
+          "unsent": "Alikwazanga ukuthunyelwa",
+          "allUnsent": "Awakwazanga ukuthunyelwa",
+          "priceComing": "Lingeze futhi uma izindleko ze-PDF sezivela"
+        },
+        "drop": "Lahla amafayela ezinkomba noma ama-PDF lapha",
+        "helpTitle": "Amafayela",
+        "fileLimit": "Amafayela ezinkomba afika ku-{mb, number} MB",
+        "pdfLimit": "Ama-PDF afika ku-{mb, number} MB ngalinye",
+        "aboutFiles": "Ifayela lezinkomba yilokho okukhishwa yidathabheyisi noma umphathi wezinkomba. Irekhodi lalo ngalinye elinesihloko nesifingqo liyiphepha.",
+        "aboutPdfs": "I-PDF ifundwa ngokushesha nje uma ingezwa, ukuze kutholakale isihloko sayo ne-DOI yayo. Lapho inkomba ka-Openscholar inaleyo DOI, iphepha livela nesihloko nesifingqo senkomba. Uma kungenjalo iphepha liyi-PDF uqobo. Umuntu oliskrinayo ufunda ifayela, kanjalo nemodeli ye-AI ngayinye efunda ama-PDF, wonke amakhasi alo. Imodeli efunda umbhalo kuphela, noma engakwazi ukuthatha i-PDF ende kangako, ayitholi ivoti kulo. Iskena sifundwa ngendlela efanayo. Ifayela elingavuleki lishiywa ngaphandle.",
+        "kinds": "RIS, BibTeX, EndNote, PubMed, Web of Science, CSV, PDF, noma ifayela lombhalo lama-DOI, noma mangaki ngesikhathi esisodwa",
+        "pricing": "Kubalwa izindleko ze-PDF",
+        "pdfCost": "Imodeli ifunda amakhasi okuqala e-PDF ngayinye ukuze ithole isihloko ne-DOI. Lokho kubiza kuze kufike ku-{credits, plural, one {# ikhredithi} other {# amakhredithi}} nge-PDF ngayinye, akhokhwa njengoba ingezwa",
+        "filesLabel": "Amafayela okulayishwa",
+        "choose": "Khetha amafayela",
+        "sent": "{sent, number} kwa-{total, number} athunyelwe",
+        "reading": "Liyafundwa"
+      },
+      "pdf": {
+        "read": "{read, number} kwa-{total, number} afundiwe",
+        "inIndex": "<n>{count, number}</n> enkombeni",
+        "knownNoAbstract": "Enkombeni, akukho sifingqo",
+        "fileWithPages": "Lifundwe ku-PDF, {count, plural, one {# ikhasi} other {# amakhasi}}",
+        "list": "Ama-PDF alo mthombo",
+        "pager": "Ama-PDF",
+        "loading": "Kulayishwa ama-PDF"
+      },
+      "dois": {
+        "fromFile": "Ama-DOI asefayeleni",
+        "pasted": "Ama-DOI anamathiselwe",
+        "notAdded": "Ama-DOI awakwazanga ukwengezwa. Zama futhi.",
+        "label": "Ama-DOI",
+        "helpTitle": "Ama-DOI anamathiselwe",
+        "forms": "Wodwa, njengamakheli e-doi.org, noma ngaphakathi kohlu lwezinkomba",
+        "takenOnce": "I-DOI enamathiselwe kabili ithathwa kanye",
+        "about": "U-Openscholar ubheka i-DOI ngayinye enkombeni yakhe, bese ku-Crossref naku-DataCite, futhi uthatha isihloko nesifingqo sephepha lapho. Lawo angenayo irekhodi kunoma yikuphi kuzo, nalawo irekhodi lawo elingenasifingqo, ashiywa ngaphandle futhi abhalwe emgqeni womthombo uma usufundiwe.",
+        "placeholder": "Namathisela ama-DOI, noma noma yimuphi umbhalo onawo",
+        "twice": "{count, plural, one {Le DOI isivele ingumthombo} other {Lawa ma-DOI asevele engumthombo}}",
+        "none": "Ayikho i-DOI kulokho okunamathiselile",
+        "repeats": "{count, number} anamathiselwe ngaphezu kwesisodwa",
+        "addCount": "{count, plural, one {Engeza # DOI} other {Engeza # ama-DOI}}",
+        "add": "Engeza ama-DOI"
+      },
+      "zotero": {
+        "gone": "Leli qoqo alisekho ku-Zotero",
+        "openAbove": "Vula i-{name}",
+        "myLibrary": "Umtapo wami wolwazi",
+        "loading": "Kulayishwa i-Zotero",
+        "loadingCollections": "Kulayishwa amaqoqo",
+        "notConnected": "I-Zotero ayixhunyiwe",
+        "connectWhy": "Yixhume ukuze ukhethe emtapweni wakho wolwazi we-Zotero nasemaqenjini e-Zotero.",
+        "connect": "Xhuma i-Zotero",
+        "withSubCollections": "Namaqoqo amancane",
+        "aboutUnder": "Cishe angu-{count, number} namaqoqo amancane",
+        "library": "Umtapo wolwazi we-Zotero",
+        "findGroup": "Thola iqembu",
+        "yours": "Okwakho",
+        "groups": "Amaqembu",
+        "moreGroups": "Amaqembu engeziwe",
+        "connected": "Ixhunyiwe",
+        "connectedAs": "Ixhunywe njengo-{name}",
+        "connections": "Ukuxhumana",
+        "findCollection": "Thola iqoqo",
+        "findCollectionIn": "Thola iqoqo ku-{library}",
+        "includeSub": "Faka amaqoqo amancane",
+        "subHelpTitle": "Amaqoqo amancane",
+        "subTakenOnce": "Iphepha elifakwe kwamabili awo lithathwa kanye",
+        "subAbout": "I-Zotero ibala kuphela izinto ezifakwe ngqo eqoqweni, kanjalo nesibalo esilapha. Uma lokhu kuvuliwe, iqoqo lingezwa namaphepha awo wonke amaqoqo angaphansi kwalo. Ndawonye aphethe cishe lokho i-Zotero ekubala kuwo ngalinye, kuhlanganiswe, futhi inombolo inemba uma ukuskrini sekuwafundile.",
+        "readingCount": "Kufundwa amaqoqo, {read, number} kwa-{total, number}",
+        "reading": "Kufundwa amaqoqo",
+        "failed": "I-Zotero ayikwazanga ukufundwa. Vula umtapo wolwazi we-Zotero futhi.",
+        "everyPaper": "Onke amaphepha ku-{library}",
+        "group": "Iqembu le-Zotero",
+        "own": "Umtapo wakho wolwazi we-Zotero",
+        "wholeLibrary": "Wonke umtapo wolwazi",
+        "itemsInZotero": "{count, plural, one {# into} other {# izinto}} ku-Zotero",
+        "noneFound": "Alikho iqoqo le-{library} elino-{text} egameni lalo.",
+        "noneHere": "I-{name} ayinawo amaqoqo.",
+        "noneInLibrary": "I-{library} ayinawo amaqoqo.",
+        "pager": "amaqoqo"
+      }
+    },
+    "words": {
+      "invitedWaiting": "{count, plural, one {umbuyekezi # omenyiwe} other {ababuyekezi abangu-# abamenyiwe}}",
+      "peopleHiddenUntilVote": "Amavoti abantu afihliwe uze uvote",
+      "votesWereHiddenSays": "Amavoti ayefihlelwe umbuyekezi kuphela kumaphepha ayelinde ivoti lakhe. Manje njengoba ukuskrini sekuqediwe, wonke amavoti ayabonakala.",
+      "votesHiddenPeopleSays": "Lokhu kuskrini kufihlela umbuyekezi amavoti abanye abantu kuphela kumaphepha asalinde ivoti lalowo mbuyekezi. Amavoti amamodeli ayiseluleko, futhi ayabonakala noma nini.",
+      "decision": {
+        "include": "Faka",
+        "maybe": "Mhlawumbe",
+        "exclude": "Khipha"
+      },
+      "result": {
+        "include": "Ifakiwe",
+        "maybe": "Mhlawumbe",
+        "exclude": "Ikhishiwe",
+        "conflict": "Kuyangqubuzana",
+        "waiting": "Ilinde amavoti"
+      },
+      "you": "Wena",
+      "youInline": "wena",
+      "someone": "Umuntu oshiyile",
+      "modelAtEffort": "{name}, umzamo we-{effort}",
+      "looker": "{member, select, true {Akuyena umbuyekezi} other {Umbukeli}}",
+      "person": {
+        "invited": "Umenywe nge-imeyili, uvota uma esejoyinile",
+        "invitedFinished": "Umenywe nge-imeyili. Uvota uma esejoyinile futhi ukuskrini sekuvulwe futhi",
+        "invitedToLook": "Umenywe nge-imeyili, uyakubona uma esejoyinile",
+        "notSent": "Isimemo asikwazanga ukuthunyelwa",
+        "invitationEnds": "Isimemo siphela {when}",
+        "toInvite": "Uthola isimemo uma ugcina",
+        "toInviteAtStart": "Uthola isimemo uma uqala",
+        "invites": "Uthola isimemo nge-imeyili",
+        "guest": "Ungaphandle kwalesi sikhala sokusebenzela",
+        "member": "Kulesi sikhala sokusebenzela",
+        "settles": "Uxazulula ukungqubuzana"
+      },
+      "settler": "{you, select, true {wena uyaxazulula} other {{name} uyaxazulula}}",
+      "count": {
+        "papers": "{count, plural, one {# iphepha} other {# amaphepha}}",
+        "newPapers": "{count, plural, one {# iphepha elisha} other {# amaphepha amasha}}",
+        "openPapers": "{count, plural, one {# iphepha elivulekile} other {# amaphepha avulekile}}",
+        "sources": "{count, plural, one {# umthombo} other {# imithombo}}",
+        "people": "{count, plural, one {# umuntu} other {# abantu}}",
+        "models": "{count, plural, one {# imodeli} other {# amamodeli}}",
+        "reviewers": "{count, plural, one {# umbuyekezi} other {# ababuyekezi}}",
+        "votes": "{count, plural, one {# ivoti} other {# amavoti}}",
+        "criteria": "{count, plural, one {# umbandela} other {# imibandela}}",
+        "mustHaves": "{count, plural, one {# imfuneko} other {# izimfuneko}}",
+        "conflicts": "{count, plural, one {# ukungqubuzana} other {# ukungqubuzana}}",
+        "questions": "{count, plural, one {# umbuzo} other {# imibuzo}}",
+        "duplicates": "{count, plural, one {# ikhophi} other {# amakhophi}}",
+        "pages": "{count, plural, one {# ikhasi} other {# amakhasi}}",
+        "pdfs": "{count, plural, one {# PDF} other {# ama-PDF}}",
+        "dois": "{count, plural, one {# DOI} other {# ama-DOI}}",
+        "collections": "{count, plural, one {# iqoqo} other {# amaqoqo}}",
+        "subCollections": "{count, plural, one {# iqoqo elincane} other {# amaqoqo amancane}}",
+        "items": "{count, plural, one {# into} other {# izinto}}",
+        "rows": "{count, plural, one {# umugqa} other {# imigqa}}",
+        "readings": "{count, plural, one {# ukufunda} other {# ukufunda}}",
+        "changes": "{count, plural, one {# ushintsho} other {# izinguquko}}",
+        "credits": "{count, plural, one {# ikhredithi} other {# amakhredithi}}"
+      },
+      "numberWord": "{n, select, 1 {Kunye} 2 {Kubili} 3 {Kuthathu} 4 {Kune} 5 {Kuhlanu} 6 {Isithupha} 7 {Isikhombisa} 8 {Isishiyagalombili} 9 {Isishiyagalolunye} 10 {Ishumi} other {{n}}}",
+      "quoted": "“{text}”",
+      "leftWhy": {
+        "abstract": "Akukho sifingqo",
+        "title": "Akukho sihloko",
+        "doi": "Ayikho i-DOI enjalo",
+        "record": "Ayikho irekhodi lalo",
+        "broken": "Alivuleki"
+      },
+      "pdf": {
+        "known": "Kunkomba",
+        "file": "Lifundwe ku-PDF",
+        "broken": "Alivuleki",
+        "waiting": "Liyafundwa"
+      },
+      "removed": {
+        "merged": "Amakhophi ahlanganisiwe",
+        "bare": "Akukho sifingqo",
+        "unread": "Alikwazanga ukufundwa noma ukutholakala"
+      },
+      "otherReason": {
+        "duplicate": "Ikhophi yelinye iphepha",
+        "other": "Esinye isizathu",
+        "unstated": "Asikho isizathu esinikeziwe"
+      },
+      "excludeAsk": {
+        "why": "{many, select, true {Kungani uwakhipha?} other {Kungani ulikhipha?}}"
+      },
+      "notMet": "{name} akufinyelelwanga",
+      "notMetInFull": "Alifinyeleli {name}",
+      "unclearOn": "{name} akucacile",
+      "includedIn": "Ifakiwe ku-{name}",
+      "every": {
+        "day": "Nsuku zonke",
+        "week": "Masonto onke",
+        "month": "Njalo ngenyanga"
+      },
+      "living": "{every, select, day {Nsuku zonke} week {Masonto onke} other {Njalo ngenyanga}}",
+      "settle": {
+        "label": {
+          "all": "Bonke bayavumelana",
+          "most": "Iningi liyavumelana",
+          "one": "Ivoti lokuqala liyanquma"
+        },
+        "means": {
+          "mostAdvice": "Iphepha linqunywa uma bonke abantu abalinikiwe sebevotile futhi ngaphezu kwengxenye yabo bevote ngendlela efanayo. Amavoti amamodeli ayiseluleko, futhi anquma kuphela iphepha elingenamuntu. Ngaphandle kwenani elinjalo kungukungqubuzana.",
+          "allAdvice": "Iphepha lixazululwa uma bonke abantu abalinikiwe sebevotile futhi bonke bavote ngendlela efanayo. Amavoti amamodeli ayiseluleko, futhi anquma kuphela iphepha elingenamuntu. Noma yikuphi ukwehlukana phakathi kwabantu kungukungqubuzana.",
+          "all": "Iphepha lixazululwa uma bonke ababuyekezi abalinikiwe sebevotile futhi bonke bavote ngendlela efanayo. Noma yikuphi ukwehlukana kungukungqubuzana.",
+          "most": "Iphepha linqunywa uma bonke ababuyekezi abalinikiwe sebevotile futhi ngaphezu kwengxenye yabo bevote ngendlela efanayo. Lapho amavoti amamodeli ebalwa khona, okungenani umuntu oyedwa kufanele abe kuleyo ningi. Ngaphandle kwenani elinjalo kungukungqubuzana.",
+          "one": "Iphepha lixazululwa yivoti lokuqala kulo, ngakho akukaze kube khona ukungqubuzana. Lapho umuntu enikwe iphepha, ivoti lomuntu wokuqala yilo elilixazululayo. Ivoti lemodeli lixazulula kuphela iphepha okungekho muntu onalo."
+        },
+        "says": {
+          "single": "Lixazululwa yivoti elilodwa",
+          "person": "Lixazululwa yivoti lomuntu oyedwa",
+          "all": "Lixazululwa uma bonke bevumelana",
+          "most": "Lixazululwa uma iningi livumelana",
+          "one": "Lixazululwa yivoti lokuqala"
+        }
+      },
+      "started": "{papers, plural, one {# iphepha} other {# amaphepha}} kusuka ku-{sources, plural, one {# umthombo} other {# imithombo}}, ka-{who}",
+      "startedNobody": "ababuyekezi abasazokwengezwa",
+      "empty": {
+        "all": "Awekho amaphepha okwamanje",
+        "include": "{finished, select, true {Alikho iphepha elifakiwe} other {Akukho okufakiwe okwamanje}}",
+        "maybe": "{finished, select, true {Alikho iphepha elisele ku-Mhlawumbe} other {Akukho okumakwe ngokuthi Mhlawumbe okwamanje}}",
+        "exclude": "{finished, select, true {Alikho iphepha elikhishiwe} other {Akukho okukhishiwe okwamanje}}",
+        "conflict": "Awekho amaphepha angqubuzanayo",
+        "waiting": "Awekho amaphepha alinde ivoti"
+      },
+      "noVote": {
+        "yet": "Alikho ivoti okwamanje",
+        "none": "Alikho ivoti",
+        "failed": "Ayikwazanga ukufunda iphepha"
+      },
+      "noVoteSays": {
+        "yet": "Alikho ivoti okwamanje",
+        "none": "Iphepha lixazululwe ngaphandle kwaleli voti",
+        "failed": "Imodeli ayikwazanga ukufunda iphepha"
+      },
+      "hiddenUntilVote": "Kufihliwe uze uvote",
+      "hiddenWhileToDo": "Kufihliwe ngesikhathi amaphepha esalinde ivoti lakho",
+      "votesHiddenSays": "Lokhu kuskrini kufihlela umbuyekezi amanye amavoti kuphela kumaphepha asalinde ivoti lalowo mbuyekezi.",
+      "ago": {
+        "now": "manje nje",
+        "minutes": "imiz. engu-{count} edlule",
+        "hours": "amahora angu-{count} edlule",
+        "yesterday": "izolo",
+        "days": "izinsuku ezingu-{count} ezedlule"
+      }
     }
   }
 }

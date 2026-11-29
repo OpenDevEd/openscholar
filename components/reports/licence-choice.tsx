@@ -17,26 +17,36 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CircleHelp, ExternalLink } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 import { useMoney } from "@/lib/hooks/use-money";
-import { DETAIL_TEXT, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, type LicenceName, type Prices } from "@/lib/reports/report";
+import { DETAIL_TEXT, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
+import { FieldMessage } from "@/components/reports/form";
 
-/** What the author has picked: a Creative Commons licence by name, or their own, as typed so far. */
-export type LicencePick = LicenceName | { name: string; url: string };
+/** What the author has picked: a licence by name, their own as typed so far, or "Another licence" with none chosen yet. */
+export type LicencePick = LicenceName | typeof ANOTHER | { name: string; url: string; /** Whether it lets anyone share the report: unanswered until the author says. */ open?: boolean };
+/** "Another licence" picked, and which one not yet: nothing is chosen for the author, who skims past what is (walkers kept CC BY-NC unawares). */
+export const ANOTHER = "another";
 
 /** The licences at the standard price, offered on their own; the rest are behind "Another licence". */
 const STANDARD = LICENCE_NAMES.filter((name) => LICENCES[name].tier === "standard");
 const OTHERS = LICENCE_NAMES.filter((name) => LICENCES[name].tier !== "standard");
 const OWN = "own";
+/** Each licence in plain words: its name alone ("CC BY-NC 4.0") was a list of letters to someone choosing one. */
+const MEANING = { "CC BY 4.0": "by", "CC BY-SA 4.0": "bySa", "CC BY-NC 4.0": "byNc", "CC BY-ND 4.0": "byNd", "CC BY-NC-SA 4.0": "byNcSa", "CC BY-NC-ND 4.0": "byNcNd" } as const satisfies Record<LicenceName, string>;
 
-export function LicenceChoice({ value, onChange, prices, disabled = false }: { value: LicencePick; onChange: (pick: LicencePick) => void; /** What a report costs under each kind of licence, in US dollars. */ prices: Prices; disabled?: boolean }) {
+
+/** The ids of an own licence's fields, from the `id` the step gives: where its Next takes the person. */
+export const licenceFields = (id: string) => ({ which: `${id}-which`, name: `${id}-own-name`, url: `${id}-own-url`, open: `${id}-own-yes` });
+
+export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabled = false }: { /** From `useId`: the fields' ids are `licenceFields(id)`. */ id: string; value: LicencePick; onChange: (pick: LicencePick) => void; /** What a report costs under each kind of licence, in US dollars. */ prices: Prices; /** What is wrong with the own licence's fields, once Next was pressed. */ errors?: { which?: string; name?: string; url?: string; open?: string }; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.licence");
-  const id = useId();
-  const other = typeof value !== "string" || !STANDARD.includes(value);
+  const fields = licenceFields(id);
+  const other = typeof value !== "string" || value === ANOTHER || !STANDARD.includes(value as LicenceName);
   // Each licence by its price, whatever pays it: what picking one leaves to pay is the bill's to say.
   const dollars = useMoney();
   const cards = [
-    ...STANDARD.map((name) => ({ id: name, title: name, body: t(name === "CC BY 4.0" ? "by" : "bySa"), price: prices.standard })),
-    { id: "other", title: t("other"), body: t("otherBody"), price: prices.other },
+    ...STANDARD.map((name) => ({ id: name, title: name, body: t(MEANING[name]), price: prices.standard })),
+    // An own licence that isn't open has its own price, which its card shows once the author says so.
+    { id: "other", title: t("other"), body: t("otherBody"), price: other && value !== ANOTHER ? priceOf(pickedLicence(value), prices) : prices.other },
   ];
   return (
     <div className="space-y-3">
@@ -50,57 +60,95 @@ export function LicenceChoice({ value, onChange, prices, disabled = false }: { v
         value={other ? "other" : (value as string)}
         disabled={disabled}
         // "Another licence" opens on the first of them, which the list beneath it changes.
-        onValueChange={(picked) => onChange(picked === "other" ? OTHERS[0]! : (picked as LicenceName))}
+        onValueChange={(picked) => onChange(picked === "other" ? ANOTHER : (picked as LicenceName))}
         className="grid-cols-1 gap-3 sm:grid-cols-3"
       >
-        {cards.map((card) => {
-          const on = card.id === "other" ? other : value === card.id;
-          return (
-            <label key={card.id} htmlFor={`${id}-${card.id}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", disabled ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !disabled && "hover:border-foreground/25 hover:bg-muted/50"))}>
-              <RadioGroupItem id={`${id}-${card.id}`} value={card.id} className="mt-0.5" />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-                  <span className="min-w-0 break-words">{card.title}</span>
-                  <span className="ms-auto shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{dollars(card.price)}</span>
-                </span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">{card.body}</span>
-              </span>
-            </label>
-          );
-        })}
+        {cards.map((card) => (
+          <PricedCard key={card.id} id={`${id}-${card.id}`} value={card.id} on={card.id === "other" ? other : value === card.id} disabled={disabled} title={card.title} price={dollars(card.price)} body={card.body} />
+        ))}
       </RadioGroup>
       {/* Opens under the cards as it is picked, rather than pushing the agreement down in one frame. Its top space is
           inside it, so closed it takes none. */}
       <AutoHeight className="!mt-0">
         {other ? (
           <div className="grid gap-3 pt-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-start">
-            <Select value={typeof value === "string" ? value : OWN} disabled={disabled} onValueChange={(picked) => onChange(picked === OWN ? { name: "", url: "" } : (picked as LicenceName))}>
-              <SelectTrigger aria-label={t("which")} className="w-full">
-                <SelectValue />
+            <div>
+            <Select value={value === ANOTHER ? "" : typeof value === "string" ? value : OWN} disabled={disabled} onValueChange={(picked) => onChange(picked === OWN ? { name: "", url: "" } : (picked as LicenceName))}>
+              <SelectTrigger id={fields.which} aria-label={t("which")} aria-invalid={errors.which ? true : undefined} aria-describedby={errors.which ? `${fields.which}-error` : undefined} className="w-full">
+                {/* The name alone once chosen: what it means is said in the list. */}
+                <SelectValue placeholder={t("chooseOther")}>{value === ANOTHER ? null : typeof value === "string" ? value : t("own")}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {OTHERS.map((name) => (
                   <SelectItem key={name} value={name}>
-                    {name}
+                    <Meaning name={name}>{t(MEANING[name])}</Meaning>
                   </SelectItem>
                 ))}
-                <SelectItem value={OWN}>{t("own")}</SelectItem>
+                <SelectItem value={OWN}>
+                  <Meaning name={t("own")}>{t("ownMeaning")}</Meaning>
+                </SelectItem>
               </SelectContent>
             </Select>
-            {typeof value === "string" ? (
+            {errors.which ? <FieldMessage id={`${fields.which}-error`}>{errors.which}</FieldMessage> : null}
+            </div>
+            {value === ANOTHER ? null : typeof value === "string" ? (
               <a href={LICENCES[value].url} target="_blank" rel="noreferrer license" className="inline-flex h-9 min-w-0 items-center gap-1.5 text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                 <span className="truncate">{LICENCES[value].title}</span>
                 <ExternalLink className="size-3.5 shrink-0" />
               </a>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input value={value.name} maxLength={LICENCE_NAME_MAX} disabled={disabled} aria-label={t("ownName")} placeholder={t("ownName")} onChange={(e) => onChange({ ...value, name: e.target.value })} />
-                <Input value={value.url} maxLength={DETAIL_TEXT.link} disabled={disabled} type="url" inputMode="url" aria-label={t("ownUrl")} placeholder="https://" onChange={(e) => onChange({ ...value, url: e.target.value })} />
+              <div className="grid gap-3 sm:grid-cols-2 sm:items-start">
+                <div>
+                  <Input id={fields.name} value={value.name} maxLength={LICENCE_NAME_MAX} disabled={disabled} aria-label={t("ownName")} aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? `${fields.name}-error` : undefined} placeholder={t("ownName")} onChange={(e) => onChange({ ...value, name: e.target.value })} />
+                  {errors.name ? <FieldMessage id={`${fields.name}-error`}>{errors.name}</FieldMessage> : null}
+                </div>
+                <div>
+                  <Input id={fields.url} value={value.url} maxLength={DETAIL_TEXT.link} disabled={disabled} type="url" inputMode="url" aria-label={t("ownUrl")} aria-invalid={errors.url ? true : undefined} aria-describedby={errors.url ? `${fields.url}-error` : undefined} placeholder="https://" onChange={(e) => onChange({ ...value, url: e.target.value })} />
+                  {errors.url ? <FieldMessage id={`${fields.url}-error`}>{errors.url}</FieldMessage> : null}
+                </div>
               </div>
             )}
+            {typeof value === "string" ? null : <OwnOpen id={`${id}-own`} value={value.open} prices={prices} error={errors.open} disabled={disabled} onChange={(open) => onChange({ ...value, open })} />}
           </div>
         ) : null}
       </AutoHeight>
+    </div>
+  );
+}
+
+/** One choice of the step's: its title with its price, and what it means beneath. */
+function PricedCard({ id, value, on, disabled, title, price, body, invalid = false }: { id: string; value: string; on: boolean; disabled: boolean; title: string; price: string; body: string; invalid?: boolean }) {
+  return (
+    <label htmlFor={id} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", disabled ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn(invalid ? "border-destructive" : "border-border", !disabled && "hover:border-foreground/25 hover:bg-muted/50"))}>
+      <RadioGroupItem id={id} value={value} aria-invalid={invalid || undefined} className="mt-0.5" />
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
+          <span className="min-w-0 break-words">{title}</span>
+          <span className="ms-auto shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{price}</span>
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">{body}</span>
+      </span>
+    </label>
+  );
+}
+
+/**
+ * Whether the author's own licence lets anyone share the report: the answer sets its price and who may get its file,
+ * so each answer shows both, as the licences above do.
+ */
+function OwnOpen({ id, value, onChange, prices, error, disabled }: { id: string; value: boolean | undefined; onChange: (open: boolean) => void; prices: Prices; error?: string; disabled: boolean }) {
+  const t = useTranslations("publishReports.flow.licence");
+  const dollars = useMoney();
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      <p id={`${id}-label`} className="text-sm font-medium">
+        {t("ownOpen")}
+      </p>
+      <RadioGroup aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined} value={value === undefined ? "" : value ? "yes" : "no"} disabled={disabled} onValueChange={(answer) => onChange(answer === "yes")} className="grid-cols-1 gap-3 sm:grid-cols-2">
+        <PricedCard id={`${id}-yes`} value="yes" on={value === true} disabled={disabled} invalid={!!error} title={t("ownOpenYes")} price={dollars(prices.other)} body={t("ownOpenYesBody")} />
+        <PricedCard id={`${id}-no`} value="no" on={value === false} disabled={disabled} invalid={!!error} title={t("ownOpenNo")} price={dollars(prices.closed)} body={t("ownOpenNoBody")} />
+      </RadioGroup>
+      {error ? <FieldMessage id={`${id}-error`} className="pt-0">{error}</FieldMessage> : null}
     </div>
   );
 }
@@ -176,5 +224,15 @@ function Taker({ name, does, href, children }: { name: string; does: string; hre
         <span className="flex items-center gap-2.5 px-2.5 py-1.5">{body}</span>
       )}
     </li>
+  );
+}
+
+/** A licence in the list: its name, and under it what it lets others do. */
+function Meaning({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-normal py-0.5">
+      <span>{name}</span>
+      <span className="text-xs text-muted-foreground">{children}</span>
+    </span>
   );
 }

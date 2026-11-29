@@ -10,7 +10,7 @@ import type { MutationCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { libraryWriteProblemValidator, libraryWriteValidator } from "../screening/validators";
 import { paperRefValidator, crossRefsValidator } from "../lib/paperRef";
-import { LIBRARY_CHANGE_MAX } from "./sourceClient";
+import { LIBRARY_CHANGE_MAX } from "../../lib/evidence-libraries/reader-sources";
 
 /** How long a write waits for others of its job, so they go in one call. */
 const GATHER_MS = 5_000;
@@ -120,7 +120,9 @@ export const written = internalMutation({
         ...(removed ? { removed: Math.max(0, (progress.removed ?? 0) + removed) } : {}),
       });
     }
-    if ((problem || pruneProblem) && (await ctx.db.get("screeningJobs", job))) await ctx.db.patch("screeningJobs", job, { ...(problem ? { libraryWriteProblem: problem } : {}), ...(pruneProblem ? { libraryPruneProblem: pruneProblem } : {}) });
+    // A problem is kept until a later write gets through: then the screening stops saying papers aren't reaching the community.
+    const cleared = { ...(!problem && added ? { libraryWriteProblem: undefined } : {}), ...(!pruneProblem && removed ? { libraryPruneProblem: undefined } : {}) };
+    if ((problem || pruneProblem || Object.keys(cleared).length) && (await ctx.db.get("screeningJobs", job))) await ctx.db.patch("screeningJobs", job, { ...cleared, ...(problem ? { libraryWriteProblem: problem } : {}), ...(pruneProblem ? { libraryPruneProblem: pruneProblem } : {}) });
     return (await ctx.db.query("libraryWrites").withIndex("by_job", (q) => q.eq("job", job)).first()) !== null;
   },
 });

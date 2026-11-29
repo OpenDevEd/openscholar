@@ -18,6 +18,7 @@
     "download": "Descargar"
   },
   "common": {
+    "showingStartEndOnly": "Mostrando {label} {start}-{end}",
     "search": "Buscar",
     "searchPapers": "Buscar artículos",
     "home": "Inicio",
@@ -201,7 +202,9 @@
     "calendarSelected": "{date}, seleccionado",
     "calendarMonth": "Elegir el mes",
     "calendarYear": "Elegir el año",
-    "calendarNavigation": "Navegación del calendario"
+    "calendarNavigation": "Navegación del calendario",
+    "aboutCredits": "Unos {credits}",
+    "aboutCreditsEach": "Unos {credits} por artículo"
   },
   "home": {
     "tagline": "Busque, cribe y extraiga evidencia de la investigación académica",
@@ -351,7 +354,33 @@
     "verified": "Verificado el {date}",
     "checkedBeforeSaving": "Las credenciales se comprueban antes de guardar.",
     "verifying": "Verificando…",
-    "verifySave": "Verificar y guardar"
+    "verifySave": "Verificar y guardar",
+    "fileAccess": "Quién recibe los archivos",
+    "fileAccessHint": "Los registros creados aquí empiezan con esto; sus editores pueden cambiarlo.",
+    "fileAccessMeans_open": "Cualquiera puede descargar los archivos.",
+    "fileAccessMeans_private": "Solo los editores pueden abrir los archivos; los lectores ven cada registro sin su archivo.",
+    "fileAccessMeans_readers": "Los lectores de aquí pueden abrir los archivos; en Zenodo siguen siendo privados.",
+    "fileAccess_open": "Cualquiera",
+    "fileAccess_private": "Solo editores",
+    "fileAccess_readers": "Lectores de aquí",
+    "account": "Tu cuenta de Zenodo",
+    "accountHint": "Los registros se archivan en esta cuenta de Zenodo, a su nombre",
+    "accountManage": "Gestionar en Conexiones",
+    "accountNone": "No hay ninguna cuenta de Zenodo conectada",
+    "accountNoneHint": "Conecta la tuya para archivar en ella los registros de esta comunidad",
+    "accountConnect": "Conectar Zenodo",
+    "accountBroken": "Zenodo ya no acepta tu conexión. Vuelve a conectarlo.",
+    "accountSandbox": "Necesita tu propia cuenta de Crossref",
+    "accountSandboxHint": "Los registros archivados en tu cuenta conservan el DOI de Crossref de esta comunidad, así que activa Crossref con tus propias credenciales. Los DOI de prueba del sandbox no pueden ir en registros reales de Zenodo.",
+    "archiveDoiHint": "DOI de Zenodo: la copia archivada recibe un DOI propio. DOI de Crossref: la copia comparte el DOI de Crossref del registro.",
+    "accountCrossrefJoin": "Cómo unirse a Crossref",
+    "accountConnectedAs": "Conectada: {name}",
+    "docidHint": "El identificador de la Africa PID Alliance, un Handle bajo 20.500.14351.",
+    "enableDocid": "Usar DOCiD",
+    "docidPermanent": "Cada DOCiD es un Handle real que no se puede borrar, solo retirar.",
+    "docidEmail": "Correo de la cuenta",
+    "docidCredential": "Contraseña",
+    "docidNoResourceTypes": "DOCiD aún no permite a esta cuenta registrar informes como Manuscripts, así que no puede depositarlos. Pide a la Africa PID Alliance que permita Manuscripts y vuelve a verificar y guardar."
   },
   "auth": {
     "backToSearch": "Volver a la búsqueda",
@@ -1210,7 +1239,8 @@
       "oql": "title/abstract has (chatgpt) and year >= (2020)",
       "enhance": "p. ej., haga que sea más específico sobre ensayos clínicos...",
       "screeningQuestion": "Añada una pregunta de cribado..."
-    }
+    },
+    "translateCost": "Elegir un idioma traduce sus palabras, por {credits} créditos"
   },
   "confirmations": {
     "cancelJob": "¿Cancelar este trabajo?",
@@ -1722,17 +1752,7 @@
     "savedToLibrary": "<n>{count, number}</n> añadidos a {name} en {library}",
     "notInLibrary": "<n>{count, number}</n> fuera de {library}",
     "savesToLibrary": "Añade los artículos incluidos a {name} en {library}",
-    "notInLibraryFilter": "Fuera de {library}",
-    "libraryProblem": {
-      "role": "No se puede añadir a {name}: ahora solo tiene permiso de lectura",
-      "notFound": "{name} ya no está en {library}",
-      "unreadable": "{library} no respondió: algunos artículos no se añadieron"
-    },
-    "pruneProblem": {
-      "role": "No se pueden quitar artículos de {name}: ahora solo tiene permiso de lectura",
-      "notFound": "{name} ya no está en {library}",
-      "unreadable": "{library} no respondió: algunos artículos no se quitaron"
-    }
+    "notInLibraryFilter": "Fuera de {library}"
   },
   "connectionsPage": {
     "connectedApps": "Aplicaciones conectadas",
@@ -1759,7 +1779,12 @@
     "siteSignsOut": "Sesión cerrada allí hasta que lo vuelva a permitir",
     "disconnectedTime": "Desconectado {time}",
     "allowAgain": "Volver a permitir",
-    "openSite": "Abrir {site}"
+    "openSite": "Abrir {site}",
+    "zenodoAbout": "Archiva lo que publicas en tu propia cuenta",
+    "zenodoKeeps": "Los registros ya archivados se quedan en tu cuenta de Zenodo",
+    "zenodoBroken": "Zenodo ya no acepta esta conexión. Vuelve a conectarlo para archivar allí.",
+    "zenodoFailed": "No se pudo conectar Zenodo. Inténtalo de nuevo.",
+    "zenodoIn": "Archiva lo que publicas en {name}"
   },
   "evidenceLibraryInstitutions": {
     "picker": {
@@ -3452,6 +3477,7 @@
       "undoFailed": "No se pudo deshacer",
       "earlier": "Pasos anteriores",
       "interrupted": "La respuesta terminó antes de que esto acabara",
+      "misfit": "El asistente rellenó mal los datos, así que no se ejecutó",
       "found": "encontrados",
       "times": "{count, plural, one {vez} other {veces}}",
       "unfold": "Mostrar cada uno",
@@ -4505,6 +4531,11 @@
         "where": "Publicar"
       }
     },
+    "ownTools": {
+      "findAction": "Buscar una acción",
+      "runMany": "Hacer el mismo cambio en muchos registros",
+      "changePapers": "Cambiar muchos artículos a la vez"
+    },
     "asks": {
       "allow": "Permitir una vez",
       "notNow": "Ahora no",
@@ -4868,6 +4899,7 @@
       "stopped": "lo detuvo",
       "moved": "lo movió aquí desde",
       "shared": "lo compartió con",
+      "unshared": "dejó de compartirlo con",
       "viaAssistant": "A través del asistente",
       "today": "Hoy",
       "yesterday": "Ayer",
@@ -4921,7 +4953,8 @@
         "editors": "Editores",
         "address": "Dirección",
         "settings": "Ajustes",
-        "peopleWithRoles": "Personas con un rol"
+        "peopleWithRoles": "Personas con un rol",
+        "votes": "Votos"
       },
       "moveTo": "Mover a {workspace}",
       "move": "Mover",
@@ -4938,7 +4971,9 @@
         "communitiesFull": "Tiene todas las comunidades que admite un espacio de trabajo",
         "profilesOff": "Los perfiles de autor no están activados aquí",
         "noProfiles": "Aquí no puede crear perfiles de autor"
-      }
+      },
+      "whatElseChanges": "Qué más cambia",
+      "pickToSee": "Elija un espacio de trabajo para ver qué hace el traslado."
     },
     "share": {
       "share": "Compartir",
@@ -4975,7 +5010,9 @@
       "everyone": "Todos en {workspace}",
       "members": "{count, plural, one {# miembro} other {# miembros}}",
       "invited": "Invitado {when}",
-      "notSent": "El correo no se envió",
+      "sentAgain": "La invitación se envió de nuevo a {email}",
+      "sendAgain": "Enviar de nuevo",
+      "resendTo": "Enviar de nuevo la invitación a {name}",
       "guests": "Invitados",
       "guestCount": "{count, plural, one {# invitado} other {# invitados}}",
       "noLimit": "Sin límite",
@@ -4988,7 +5025,8 @@
         "author": "{plan} permite {count, plural, one {# invitado} other {# invitados}} en cada perfil de autor",
         "chat": "{plan} permite {count, plural, one {# invitado} other {# invitados}} en cada chat"
       },
-      "failed": "No se pudo cambiar con quién se comparte esto"
+      "failed": "No se pudo cambiar con quién se comparte esto",
+      "canVote": "Puede votar"
     },
     "shared": {
       "title": "Compartido conmigo",
@@ -5016,9 +5054,13 @@
       "runUses": "Lo que ejecute aquí usa",
       "yourCredits": "sus créditos",
       "empty": "Todavía no se ha compartido nada con usted",
+      "emptyInvited": "Acepte una invitación de arriba y lo que comparte aparecerá aquí.",
       "emptyKind": "Todavía no se ha compartido con usted nada de este tipo",
       "emptySearch": "Ningún elemento compartido con usted coincide",
       "leave": "Salir",
+      "leaveTitle": "¿Salir de {name}?",
+      "leaveSays": "Solo podrás abrirlo de nuevo cuando vuelvan a compartirlo contigo.",
+      "leaveVotes": "Tus votos siguen contando. Los artículos que no habías votado pasan a otros revisores o se deciden con los votos que ya tienen",
       "leaveFailed": "No se pudo salir",
       "loading": "Cargando lo que se comparte con usted",
       "more": "Mostrar más",
@@ -5031,18 +5073,37 @@
         "chat": "{name} compartió un chat"
       },
       "pointOwn": "Está en su propio espacio de trabajo",
+      "pointOwnScreening": "Lo abre desde su propio espacio de trabajo. Es el mismo cribado que votan los demás, no una copia",
       "pointCredits": "Lo que ejecute sobre él usa sus créditos",
       "open": "Abrir",
       "openFailed": "No se pudo abrir",
+      "invitations": "Invitaciones",
+      "accept": "Aceptar",
+      "decline": "Rechazar la invitación a {name}",
+      "declineIt": "Rechazar",
+      "declined": "Invitación a {name} rechazada",
+      "answerFailed": "No se pudo hacer. Inténtelo de nuevo.",
       "goneTitle": "Este enlace ya no está abierto",
       "goneDetail": "Pida a quien lo compartió que lo vuelva a compartir",
       "otherTitle": "Esta invitación se envió a otra dirección",
-      "otherDetail": "Ábrala si esta cuenta también tiene esa dirección, o inicie sesión con la dirección a la que se envió"
+      "otherDetail": "Ábrala si esta cuenta también tiene esa dirección, o inicie sesión con la dirección a la que se envió",
+      "otherAccount": "Iniciar sesión con otra cuenta",
+      "pointScreening": "{models, select, true {Votar es gratis. {name} paga los modelos de IA del cribado.} other {Votar es gratis.}}",
+      "pointLooking": "Verlo es gratis",
+      "finishedVote": "Marcado como terminado. Podrá votar cuando se reabra"
     },
     "notEmails": "{count, plural, one {Esto no es una dirección de correo: {values}. Corrígela o quítala para crear la organización.} other {Estas no son direcciones de correo: {values}. Corrígelas o quítalas para crear la organización.}}",
     "asRole": "como {role}",
     "memberCan": "Los miembros buscan, guardan, criban y extraen con todo lo que comparte la organización.",
-    "adminCan": "Los administradores pueden hacer lo mismo y además invitar y quitar personas y gestionar los ajustes y el gasto."
+    "adminCan": "Los administradores pueden hacer lo mismo y además invitar y quitar personas y gestionar los ajustes y el gasto.",
+    "badge": {
+      "screen": "{count, plural, one {# cribado le necesita} other {# cribados le necesitan}}",
+      "screenWhy": "Artículos por cribar, conflictos por resolver, preguntas para usted o invitaciones por responder",
+      "shared": "{count, plural, one {# invitación espera su respuesta} other {# invitaciones esperan su respuesta}}",
+      "sharedWhy": "Invitaciones a cribados, colecciones, búsquedas, chats, extracciones y perfiles de autor",
+      "publish": "{count, plural, one {# informe está listo para publicarse} other {# informes están listos para publicarse}}",
+      "publishWhy": "{count, plural, one {Se publica cuando usted lo active} other {Se publican cuando usted los active}}"
+    }
   },
   "models": {
     "changeInSettings": "Cambiar en los ajustes de IA"
@@ -5060,7 +5121,6 @@
     },
     "find": "Buscar",
     "everyRecord": "Todos los registros de {library}",
-    "allRecords": "Todos los registros",
     "recordsFrom": "Registros de {library}",
     "private": "Privada",
     "public": "Pública",
@@ -5105,7 +5165,8 @@
       "authorZA": "Autor Z-A",
       "titleAZ": "Título A-Z",
       "titleZA": "Título Z-A"
-    }
+    },
+    "pagerItems": "fuentes"
   },
   "fromLibrary": {
     "title": "Desde {library}",
@@ -5961,7 +6022,10 @@
     "paperPage": "Página del artículo",
     "share": "Compartir",
     "inCommunities": "En estas comunidades",
-    "fieldAverage": "× media del campo"
+    "fieldAverage": "× media del campo",
+    "freeToRead": "De acceso libre",
+    "copyDocid": "Copiar el DOCiD",
+    "docidCopied": "DOCiD copiado"
   },
   "addedPapers": {
     "name": "Artículos añadidos",
@@ -6042,7 +6106,13 @@
     "askPublish": "Publicar {count, plural, one {# artículo} other {# artículos}}",
     "askQueue": "Enviar {count, plural, one {# artículo} other {# artículos}} a revisión",
     "alreadyInIt": "Ya está",
-    "inReview": "En revisión"
+    "inReview": "En revisión",
+    "pdfAsk": {
+      "title": "¿Debe {community} recibir el PDF?",
+      "body": "Este informe tiene la licencia {licence}, que no permite que nadie lo comparta. Los lectores de Openscholar pueden leer el PDF, pero {community} solo lo recibe si aceptas. En cualquier caso, recibe el informe.",
+      "yes": "Sí, con el PDF",
+      "no": "No, sin él"
+    }
   },
   "communityApplications": {
     "joinName": "Unirse a {name}",
@@ -6134,6 +6204,12 @@
     "sayMore": "Cuenta más sobre tu trabajo en el mensaje de abajo y vuelve a enviarlo."
   },
   "publishReports": {
+    "privateFile": {
+      "title": "Este PDF es privado",
+      "signedOut": "Por ahora, solo quienes publican este informe pueden abrir su PDF. Si es tuyo, inicia sesión para abrirlo.",
+      "signedIn": "Por ahora, solo quienes publican este informe pueden abrir su PDF, y esta cuenta no es una de ellas. Pregunta a quien te envió el enlace.",
+      "signIn": "Iniciar sesión"
+    },
     "withdrawn": {
       "status": "Retirado",
       "copyDoi": "Copiar el DOI",
@@ -6146,7 +6222,9 @@
         "working": "Archivando en Zenodo",
         "done": "Archivado en Zenodo",
         "failed": "Zenodo lo rechazó",
-        "withdrawn": "Marcado como retirado en Zenodo"
+        "withdrawn": "Marcado como retirado en Zenodo",
+        "doneMine": "Archivado en tu cuenta de Zenodo",
+        "doneSigner": "Archivado en la cuenta de Zenodo de quien firmó"
       },
       "crossref": {
         "waiting": "Crossref a continuación",
@@ -6154,6 +6232,13 @@
         "done": "Registrado en Crossref",
         "failed": "Crossref lo rechazó",
         "withdrawn": "Marcado como retirado en Crossref"
+      },
+      "docid": {
+        "waiting": "Después, DOCiD",
+        "working": "Registrando su DOCiD",
+        "done": "Registrado en DOCiD",
+        "failed": "DOCiD lo rechazó",
+        "withdrawn": "Retirado en DOCiD"
       }
     },
     "signedAgreement": {
@@ -6213,7 +6298,9 @@
       "seeChanges": "Ver tus cambios",
       "correct": "Corregir los datos",
       "takeDownTitle": "Retirar el informe",
-      "openDoi": "Abrir el DOI {doi}"
+      "openDoi": "Abrir el DOI {doi}",
+      "filePrivate": "PDF privado",
+      "fileUntil": "PDF privado hasta el {date}"
     },
     "stages": {
       "draft": "Borrador",
@@ -6417,7 +6504,9 @@
         "places": "Lugares",
         "funders": "Financiadores"
       },
-      "emailedAdmins": "Enviado por correo a los administradores de la organización"
+      "emailedAdmins": "Enviado por correo a los administradores de la organización",
+      "docidStays": "Su DOCiD no se puede borrar. Mostrará una página de retirado en lugar del informe.",
+      "docidStaysReserved": "Su DOCiD, asignado al firmar, no se puede borrar. Queda reservado en DOCiD."
     },
     "common": {
       "failed": "Algo salió mal"
@@ -6434,8 +6523,7 @@
       "seriesSaved": "Nombre de la serie guardado",
       "seriesName": "Nombre de la serie",
       "issn": "ISSN",
-      "issnHint": "Déjalo vacío hasta que la serie tenga uno. Mientras tanto, las líneas de autoría dicen ISSN {pending}.",
-      "issnPending": "Pendiente",
+      "issnHint": "Déjalo vacío hasta que la serie tenga uno. Mientras tanto, las líneas de autoría no mencionan el ISSN.",
       "issnSaved": "ISSN guardado",
       "enterSeriesName": "Escribe el nombre de la serie.",
       "enterByline": "Escribe la línea de autoría.",
@@ -6443,13 +6531,14 @@
       "bylineNeedsLicence": "La línea necesita {licence}, que pasa a ser la licencia de cada informe.",
       "notIssn": "Eso no es un ISSN. Uno se parece a 2049-3630, y su último dígito comprueba el resto.",
       "byline": "Mención",
-      "bylineHint": "{series}, {issn}, {doi} y {licence} se rellenan en cada informe",
+      "bylineHint": "{series}, {issn}, {doi} y {licence} se rellenan en cada informe. {doi} es el identificador que imprime: su DOI o su DOCiD",
       "bylineSaved": "Mención guardada",
       "registration": "Registro de DOI",
       "zenodoSandbox": "Entorno de pruebas de Zenodo",
       "crossrefSandbox": "Entorno de pruebas de Crossref",
+      "docidSandbox": "Entorno de pruebas de DOCiD",
       "off": "Desactivado",
-      "zenodoHint": "Archiva el PDF de cada informe. Si está desactivado, los informes se registran solo en Crossref.",
+      "zenodoHint": "Archiva el PDF de cada informe.",
       "crossrefHint": "Cada informe recibe un DOI con tu prefijo. Si está desactivado, se detiene la publicación: Zenodo por sí solo aún no puede dar un DOI a un informe.",
       "namespaceHint": "Va antes de la clave de cada informe en su DOI.",
       "savedHint": "Los informes nuevos se registran así. Los que ya tienen DOI conservan el suyo.",
@@ -6516,9 +6605,126 @@
       "balances": "Saldos",
       "balancesHint": "Cada espacio de trabajo tiene un saldo de publicación en Autumn, en dólares, que paga estos precios antes que una tarjeta. Dale saldo allí a una persona o a una organización, una vez o renovado cada día, semana, mes o año. Un elemento en un plan lo da a cada espacio de trabajo que lo tiene.",
       "openAutumn": "Abrir Autumn",
-      "priceThree": "NC, ND y licencias propias",
-      "priceThreeHint": "Lo que cuesta publicar un informe bajo una licencia NC o ND, o bajo la licencia propia de su autor, en dólares estadounidenses.",
-      "prices": "Precios"
+      "priceThree": "NC, ND y licencias propias abiertas",
+      "priceThreeHint": "Lo que cuesta publicar un informe con una licencia NC o ND, o con la licencia abierta propia del autor, en dólares estadounidenses.",
+      "prices": "Precios",
+      "priceClosed": "Licencias propias que no son abiertas",
+      "priceClosedHint": "Lo que cuesta publicar un informe con la licencia propia del autor que no permite que nadie lo comparta, en dólares estadounidenses.",
+      "intake": {
+        "title": "Informes nuevos",
+        "when": "Cuándo están abiertos",
+        "hint": {
+          "off": "Nadie puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
+          "on": "Cualquier persona con sesión iniciada puede empezar y activar informes, dentro de los límites de abajo.",
+          "dates": "Abiertos entre estas fechas, dentro de los límites de abajo."
+        },
+        "mode": {
+          "off": "Desactivado",
+          "on": "Activado",
+          "dates": "Entre fechas"
+        },
+        "timezone": "Zona horaria",
+        "timezoneHint": "Las fechas y los periodos de calendario siguen su hora",
+        "opens": "Apertura",
+        "opensHint": "Déjalo vacío para abrirlos ahora",
+        "closes": "Cierre",
+        "closesHint": "Déjalo vacío para mantenerlos abiertos",
+        "closePast": "Elige un momento futuro.",
+        "closeBeforeOpen": "Elige un momento posterior a la apertura.",
+        "startsIn": "Abre {time}",
+        "left": "Cierra {time}",
+        "over": "Terminado",
+        "limits": "Límites",
+        "addLimit": "Añadir límite",
+        "noLimits": "Sin límite. Cualquier informe listo se puede activar.",
+        "limitsHint": "Cada límite cuenta activaciones. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
+        "countLabel": "Activaciones permitidas",
+        "countWrong": "Escribe un número entero del 1 al {max}.",
+        "activations": "{count, plural, one {activación} other {activaciones}}",
+        "periodLabel": "Periodo",
+        "period": {
+          "day": "al día",
+          "week": "a la semana",
+          "month": "al mes",
+          "total": "en total",
+          "dates": "entre las fechas"
+        },
+        "resetLabel": "Cómo se cuenta el periodo",
+        "rolling": {
+          "day": "Últimas 24 horas",
+          "week": "Últimos 7 días",
+          "month": "Últimos 30 días"
+        },
+        "calendar": {
+          "day": "De medianoche a medianoche",
+          "week": "De lunes a domingo",
+          "month": "Mes natural"
+        },
+        "remove": "Quitar límite",
+        "usedLabel": "Activaciones en este periodo",
+        "used": "{used} de {count}",
+        "full": "Completo",
+        "startsAgain": "Vuelve a empezar {date}",
+        "frees": "Se libera una plaza {date}",
+        "untilClose": "Hasta el cierre",
+        "sinceOpen": "Desde la apertura",
+        "state": {
+          "open": "Abierto",
+          "openUntil": "Abierto hasta {date}",
+          "off": "Desactivado",
+          "opens": "Abre {date}",
+          "ended": "Terminó {date}",
+          "full": "Completo",
+          "fullUntil": "Completo hasta {date}",
+          "between": "Abre el {date}"
+        },
+        "hours": {
+          "title": "Horario diario",
+          "hintAll": "Abierto todo el día, cada día entre las fechas.",
+          "hintSet": "Abierto solo en este horario, los días elegidos.",
+          "all": "Todo el día",
+          "set": "Fijar horario",
+          "from": "Desde",
+          "to": "Hasta",
+          "days": "Días",
+          "timeWrong": "Escribe una hora, como 12:00.",
+          "endBeforeStart": "Elige un final posterior al inicio.",
+          "noDays": "Elige al menos un día.",
+          "dayLive": "Abierto ahora",
+          "dayDone": "Terminado",
+          "dayClosed": "Cerrado",
+          "range": "{from} a {to}",
+          "sessions": "{count, plural, one {# día} other {# días}}",
+          "sessionsLeft": "Quedan {left} de {count} días"
+        },
+        "meeting": {
+          "title": "Sesión en directo",
+          "label": "Enlace de la sesión",
+          "hint": "Opcional. Los autores lo ven en la página Publicar.",
+          "url": "Enlace",
+          "urlHint": "Una llamada, o su página de inscripción, en Zoom, Google Meet, Teams u otro servicio",
+          "urlWrong": "Escribe un enlace que empiece por https://.",
+          "name": "Nombre",
+          "namePlaceholder": "Ayuda abierta",
+          "nameHint": "Se muestra junto al botón",
+          "service": {
+            "zoom": "Reunión de Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunión de Microsoft Teams",
+            "other": "Videollamada",
+            "zoomSignUp": "Página de inscripción de Zoom"
+          },
+          "kindLabel": "Qué abre el enlace",
+          "kind": {
+            "join": "La llamada",
+            "register": "Una página de inscripción"
+          },
+          "kindHint": {
+            "join": "Los autores pueden unirse mientras los informes nuevos estén abiertos.",
+            "register": "Los autores pueden inscribirse en cualquier momento, y el servicio les envía el enlace para unirse."
+          }
+        }
+      }
     },
     "flow": {
       "steps": {
@@ -6645,11 +6851,15 @@
           },
           "published": {
             "name": "No publicado antes",
-            "fix": "Si es una publicación tuya anterior, dilo cuando pidas una revisión."
+            "fix": "Si es una publicación anterior tuya, dile a quien revisa dónde apareció."
           },
           "harm": {
             "name": "Sin discurso de odio ni acoso",
             "fix": "Quita los pasajes que atacan a personas y vuelve a subir el PDF."
+          },
+          "rights": {
+            "name": "Los derechos coinciden con la licencia",
+            "fix": "Quita o cambia la declaración de derechos del PDF para que diga {licence} y vuelve a subir el PDF."
           },
           "research": {
             "name": "Investigación, no publicidad",
@@ -6732,7 +6942,6 @@
       "yourTitle": "Tu título",
       "noDoi": "Aún sin DOI",
       "issn": "ISSN {issn}",
-      "issnPending": "ISSN pendiente",
       "live": "Publicado",
       "seePlans": "Ver planes",
       "activation": {
@@ -6759,7 +6968,9 @@
           "unknownCode": "{code} no es un código que conozcamos, o ya se ha agotado.",
           "nothingOff": "{code} no rebaja el precio de publicar un informe.",
           "codeTooLong": "Ese código es demasiado largo para ser uno de los nuestros.",
-          "applyFirst": "Aplica el código, o bórralo, para activar."
+          "codeUsed": "Ya has usado {code}.",
+          "applyFirst": "Aplica el código, o bórralo, para activar.",
+          "typeFirst": "Escribe primero un código."
         },
         "card": {
           "bankAsked": "Tu banco pidió confirmar el pago",
@@ -6808,7 +7019,7 @@
       },
       "overview": {
         "title": "Publicar un informe con {series}",
-        "intro": "Unos cinco minutos de principio a fin. Esto es lo que te pide cada paso.",
+        "intro": "Unos cinco minutos de principio a fin. Si una comprobación señala algo, primero lo mira un revisor, lo que tarda hasta tres días hábiles. Esto es lo que te pide cada paso.",
         "introReviewed": "Unos cinco minutos de tu tiempo. Después un revisor aprueba el informe antes de que pueda publicarse, y te avisamos por correo.",
         "start": "Firmar el acuerdo",
         "agreement": {
@@ -6833,21 +7044,25 @@
         },
         "activate": {
           "title": "Activar",
-          "bodyPrices": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
-          "bodyCard": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica."
+          "bodyPrices": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
+          "bodyCard": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica."
         }
       },
       "licence": {
         "label": "Licencia",
         "by": "Cualquiera puede compartirlo y adaptarlo, citándote.",
         "bySa": "Como CC BY, y lo que otros hagan a partir de él mantiene esta licencia.",
+        "byNc": "Como CC BY, pero no para uso comercial.",
+        "byNd": "Como CC BY, pero solo se comparte tal cual, sin cambios.",
+        "byNcSa": "Como CC BY-NC, y lo que otros hagan a partir de él mantiene esta licencia.",
+        "byNcNd": "Solo se comparte tal cual, sin cambios, y no para uso comercial.",
+        "ownMeaning": "Las condiciones propias de tu organización, en su propia dirección.",
         "other": "Otra licencia",
         "otherBody": "Sin uso comercial, sin obras derivadas, o la tuya.",
         "which": "Qué licencia",
         "own": "Mi propia licencia",
         "ownName": "Su nombre",
         "ownUrl": "Dirección web de su texto",
-        "ownNeeded": "Da a tu licencia un nombre en letras latinas y la dirección web de su texto.",
         "help": {
           "title": "Licencias",
           "about": "Sobre las licencias",
@@ -6861,7 +7076,21 @@
           "crossref": "Registra el DOI",
           "zenodo": "Archiva una copia",
           "openscholar": "Muestra el informe"
-        }
+        },
+        "ownOpen": "¿Permite que cualquiera comparta el informe?",
+        "ownOpenYes": "Sí, cualquiera puede compartirlo",
+        "ownOpenNo": "No, restringe compartirlo",
+        "ownOpenYesBody": "Cualquiera puede leer y descargar el PDF, como con Creative Commons.",
+        "ownOpenNoBody": "Como mucho, los lectores de Openscholar reciben el PDF: nunca Zenodo, y una comunidad solo si das tu acuerdo.",
+        "ownName_missing": "Escribe el nombre de tu licencia.",
+        "ownName_long": "Acorta su nombre a {max} caracteres.",
+        "ownName_latin": "Escribe su nombre en letras latinas: se imprime en tu PDF.",
+        "ownName_known": "Esa es una licencia Creative Commons: elígela arriba.",
+        "ownUrl_missing": "Escribe la dirección web de su texto.",
+        "ownUrl_invalid": "Escribe una dirección web completa que empiece por https://.",
+        "ownOpenMissing": "Indica si permite que cualquiera comparta el informe.",
+        "chooseOther": "Elige una licencia",
+        "whichMissing": "Elige qué licencia es."
       },
       "payment": {
         "payWith": "Pagar con",
@@ -6893,7 +7122,145 @@
         "receiptFailed": "No se pudo abrir el recibo. Inténtalo de nuevo."
       },
       "emailUs": "Escríbenos",
-      "status": "Estado"
+      "status": "Estado",
+      "fileAccess": {
+        "label": "Quién recibe el archivo",
+        "open": "Cualquiera",
+        "openBody": "En Openscholar, Zenodo y las comunidades.",
+        "private": "Privado",
+        "privateBody": "Solo quienes pueden cambiar el informe.",
+        "embargo": "Desde una fecha",
+        "embargoBody": "Privado hasta el día que elijas.",
+        "readers": "Lectores de Openscholar",
+        "readersBody": "Se lee aquí, privado en Zenodo.",
+        "opensOn": "Se abre el",
+        "meaning": {
+          "open": "Cualquiera puede leer y descargar el PDF, y las comunidades que añadan el informe también lo reciben.",
+          "private": "La página del informe y su DOI siguen siendo públicos, pero solo quienes pueden cambiarlo pueden abrir el PDF. Zenodo lo mantiene privado, y las comunidades reciben el informe sin él.",
+          "privateClosed": "La página del informe y su DOI siguen siendo públicos, pero solo quienes pueden cambiarlo pueden abrir el PDF. Zenodo lo mantiene privado, porque su licencia no permite que nadie lo comparta.",
+          "embargo": "Nadie puede descargar el PDF hasta el {date}. Entonces se abre solo en Openscholar y Zenodo, y las comunidades también lo reciben.",
+          "readers": "Cualquiera puede leer el PDF en Openscholar. Zenodo lo mantiene privado, porque su licencia no permite que nadie lo comparta, y una comunidad solo lo recibe si alguien que puede cambiar el informe lo acepta al añadirlo."
+        },
+        "oneWay": "Una vez que los lectores pueden tener el archivo, solo puede abrirse más.",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "confirm": "Cambiarlo",
+        "confirmTitle": "¿Cambiar quién recibe el archivo?",
+        "confirmLive": "Los lectores pueden quedarse con un archivo que ya tuvieron, así que esto no se puede deshacer: desde ahora el archivo solo podrá abrirse más. Zenodo y Crossref también se actualizan.",
+        "confirmBefore": "Aún no hay nada público: esto se aplica cuando el informe se publique y puede cambiar hasta entonces.",
+        "until": "Privado hasta el {date}",
+        "readersMost": "Su licencia no permite que cualquiera lo comparta, así que como mucho los lectores de Openscholar pueden tener el archivo.",
+        "short": "Acceso",
+        "untilPast": "Elige un día posterior a hoy.",
+        "untilNotSooner": "Elige un día anterior al {date}: un embargo solo puede terminar antes."
+      },
+      "archive": {
+        "label": "Archivo",
+        "openscholar": "El archivo de Openscholar",
+        "openscholarBody": "Guardado en Zenodo en la cuenta de Openscholar",
+        "own": "Tu cuenta de Zenodo",
+        "ownBody": "Guardado en Zenodo a tu nombre",
+        "connectFirst": "Conecta tu cuenta de Zenodo para guardar allí el informe.",
+        "connect": "Conectar Zenodo",
+        "broken": "Zenodo ya no acepta tu conexión. Vuelve a conectarlo.",
+        "refusedReconnect": "Zenodo dejó de aceptar tu conexión, así que el informe aún no está en tu cuenta. Vuelve a conectarla y se enviará allí.",
+        "refusedTeam": "Zenodo rechazó la copia en tu cuenta. El equipo de Openscholar ya lo sabe y la enviará de nuevo.",
+        "help": {
+          "about": "Por qué se archivan los informes",
+          "title": "Por qué se archiva un informe",
+          "why": "Un DOI tiene que llevar al informe para siempre. Crossref, que registra el DOI, pide una copia permanente en un archivo, y Zenodo la guarda.",
+          "same": "El informe conserva su DOI de Crossref dondequiera que se archive.",
+          "policies": "Cómo guarda Zenodo los registros"
+        },
+        "signers": "La cuenta de Zenodo de quien firmó"
+      },
+      "uploadFirst": "Sube el PDF de tu informe para continuar.",
+      "signedByMissing": "Escribe tu nombre para firmar.",
+      "agreeMissing": "Marca esta casilla para aceptar.",
+      "noteForReviewer": "Añadir una nota para quien revisa",
+      "noteIntro": "Tu informe está con una persona que lo revisa. Cuéntale lo que las comprobaciones no podían saber, como dónde se publicó antes.",
+      "noteQuestion": "Tu nota",
+      "sendNote": "Enviar la nota",
+      "yourNote": "Tu nota para quien revisa",
+      "uploadIntroAdded": "Sube tu PDF tal como está: añadimos esta línea en una última página al subirlo.",
+      "identifiers": {
+        "title": "Identificadores",
+        "inByline": "En la línea",
+        "included": "Incluido",
+        "noExtra": "Sin coste extra",
+        "gives_crossref": "Un DOI, impreso en el informe",
+        "gives_zenodo": "Una copia permanente, bajo el DOI del informe",
+        "gives_zenodoOwn": "Un DOI de Zenodo y una copia permanente",
+        "gives_docid": "Un DOCiD, el Handle de la Africa PID Alliance",
+        "always_crossref": "Cada informe publicado aquí recibe un DOI de Crossref. No se puede quitar.",
+        "always_zenodo": "Cada informe publicado aquí se guarda en Zenodo. No se puede quitar.",
+        "always_docid": "Cada informe publicado aquí recibe un DOCiD. No se puede quitar.",
+        "zenodoTied": "Cada DOI de Crossref debe llevar a una copia permanente, así que Zenodo va con Crossref.",
+        "pickOne": "Elige uno.",
+        "pickOnlyOne": "Elige solo uno.",
+        "pickAtLeast": "Elige al menos {count}.",
+        "pickAtMost": "Elige como mucho {count}.",
+        "pickPrintable": "Elige uno que se pueda imprimir en el informe."
+      },
+      "docidReserved": "Tu DOCiD está reservado",
+      "docidReservedBody": "Desde ahora es de tu informe y se publica con él. Ponlo en tu PDF como muestra la línea de abajo.",
+      "docidMinting": "DOCiD está asignando el DOCiD de tu informe",
+      "docidRefused": "DOCiD no pudo asignar el DOCiD de tu informe. Respondió: {said}",
+      "docidAgain": "Volver a pedírselo a DOCiD",
+      "reservedDocid": "Asignado por DOCiD",
+      "copyDocid": "Copiar el DOCiD",
+      "docidCopied": "DOCiD copiado",
+      "intake": {
+        "shut": {
+          "off": "Los informes nuevos están cerrados",
+          "notYet": "Los informes nuevos abren {date}",
+          "next": "El próximo periodo empieza {date}",
+          "over": "Este periodo ha terminado",
+          "between": "Los informes nuevos abren el {date}"
+        },
+        "off": {
+          "title": "Los informes nuevos están cerrados",
+          "body": "Los informes que has empezado esperan aquí hasta que vuelvan a abrir."
+        },
+        "notYet": {
+          "title": "Los informes nuevos aún no están abiertos",
+          "body": "Los informes que has empezado esperan aquí hasta entonces."
+        },
+        "over": {
+          "title": "Este periodo ha terminado"
+        },
+        "ended": {
+          "body": "Los informes nuevos están cerrados. Los informes que has empezado esperan aquí."
+        },
+        "full": {
+          "body": "Todas las plazas están ocupadas. Los informes que has empezado esperan al próximo periodo.",
+          "last": "Todas las plazas están ocupadas. Los informes que has empezado esperan aquí."
+        },
+        "opens": "Abre {date}",
+        "closed": "Cerró {date}",
+        "next": "Próximo periodo {date}",
+        "between": {
+          "title": "Los informes nuevos abren en horario fijo",
+          "everyDay": "Abren cada día de {from} a {to}. Los informes que empezaste esperan aquí hasta entonces.",
+          "someDays": "Abren de {from} a {to} los {days}. Los informes que empezaste esperan aquí hasta entonces."
+        },
+        "meeting": {
+          "join": "Unirse a la reunión",
+          "opensAt": "La reunión abre el {date}",
+          "on": "Abierto ahora",
+          "onUntil": "Abierto hasta las {time}",
+          "service": {
+            "zoom": "Reunión de Zoom",
+            "meet": "Google Meet",
+            "teams": "Reunión de Microsoft Teams",
+            "other": "Videollamada"
+          },
+          "signUp": "Inscribirse",
+          "signUpOn": "Inscribirse en {service}",
+          "emailed": "{service} te envía por correo el enlace para unirte.",
+          "emailedAny": "Al inscribirte, recibes el enlace para unirte."
+        }
+      }
     },
     "meta": {
       "publish": "Publicar | Openscholar",
@@ -6970,6 +7337,13 @@
       "fundersPager": "financiadores",
       "grants": "Números de subvención",
       "addGrant": "Añadir un número de subvención para {name}",
+      "funderType": "Tipo de financiador",
+      "funderTypeOf": "Tipo de financiador de {name}",
+      "funderTypes": {
+        "grantor": "Otorgante",
+        "investor": "Inversor",
+        "corporation": "Empresa"
+      },
       "references": "Referencias",
       "referencesPager": "referencias",
       "editReference": "Editar la referencia",
@@ -7024,7 +7398,10 @@
       "undo": "Deshacer",
       "referencesTooBig": "Ese archivo supera los 2 MB. Una lista de referencias es mucho más pequeña.",
       "openItsDoi": "Abrir su DOI",
-      "openReferenceDoi": "Abrir el DOI de la referencia {number}"
+      "openReferenceDoi": "Abrir el DOI de la referencia {number}",
+      "titleMissing": "Escribe el título del informe.",
+      "authorsMissing": "Indica al menos un autor.",
+      "unchanged": "Cambia primero algún dato: todavía no ha cambiado nada."
     },
     "kinds": {
       "author": "Autor",
@@ -7060,7 +7437,8 @@
       "does": {
         "crossref": "Registra el DOI",
         "zenodo": "Archiva una copia",
-        "openscholar": "Muestra el informe"
+        "openscholar": "Muestra el informe",
+        "docid": "Asigna un Handle"
       },
       "sent": "{name}, recibe esto: {does}",
       "notSent": "{name}, no recibe esto: {does}",
@@ -7279,6 +7657,11 @@
           "about": "Quién pagó el trabajo, con los números de subvención tal como están impresos.",
           "note": "Los financiadores se buscan en OpenAlex y en ROR. Uno encontrado allí se envía con su identificador ROR, y con su identificador del Funder Registry si lo tiene. Uno escrito a mano se envía solo con su nombre."
         },
+        "funderType": {
+          "title": "Tipo de financiador",
+          "about": "Qué clase de entidad financió el trabajo: una que concede subvenciones, una que invierte en él o una empresa.",
+          "note": "Solo DOCiD lo registra. Un financiador que se deja como está se envía como otorgante."
+        },
         "references": {
           "title": "Referencias",
           "about": "Los trabajos que cita este informe, tal como los escribe su lista de referencias.",
@@ -7306,7 +7689,7 @@
         },
         "byline": {
           "title": "La línea de la serie",
-          "about": "La línea que imprime cada informe de esta serie, con el nombre de la serie, su ISSN y el DOI del informe.",
+          "about": "La línea que imprime cada informe de esta serie, con el nombre de la serie y el DOI del informe.",
           "note": "Tiene que ser texto en el PDF, no una imagen, porque las comprobaciones la buscan. Elige Añadidla por mí y Openscholar añade una última página con la línea."
         },
         "checks": {
@@ -7316,8 +7699,7 @@
         },
         "issn": {
           "title": "ISSN",
-          "about": "El número que identifica la serie, como el de una revista.",
-          "note": "Pendiente hasta que se registre la serie. El DOI de tu informe funciona sin él."
+          "about": "El número que identifica la serie, como el de una revista."
         },
         "activation": {
           "title": "Activación",
@@ -7325,6 +7707,36 @@
           "note": "Lo que se debe se paga primero: con el saldo de publicación de tu espacio de trabajo, con tarjeta o con ambos. Un código de descuento rebaja lo que paga la tarjeta. Un pago con tarjeta se te muestra primero para que lo confirmes, y ahí puedes pagarlo con otra tarjeta."
         }
       }
+    },
+    "identifiers": {
+      "title": "Identificadores",
+      "always": "Siempre",
+      "authorPicks": "Lo elige el autor",
+      "off": "Desactivado",
+      "when": "{service}: cuándo",
+      "addOn": "Lo que {service} suma al precio",
+      "hint_crossref": "El DOI impreso en el informe.",
+      "hint_zenodo": "Guarda la copia a la que lleva un DOI de Crossref, así que va con cada DOI de Crossref.",
+      "hint_docid": "El identificador de la Africa PID Alliance. Cada uno es un Handle permanente.",
+      "notConnected": "Configúralo en Registro para usarlo.",
+      "turnOnFirst": "Configura {service} en Registro para usarlo.",
+      "zenodoTied": "Cada DOI de Crossref debe llevar a una copia permanente, así que Zenodo sigue activo mientras se use Crossref.",
+      "pick": "Los autores eligen",
+      "pickHint": "Entre {services}, al firmar.",
+      "anyOf": "Cualquiera",
+      "atLeastOne": "Al menos uno",
+      "exactlyOne": "Exactamente uno",
+      "byline": "Impreso en la línea",
+      "bylineHint": "El primero de estos que tenga un informe. Debe existir cuando el autor firma.",
+      "mintAtSigning": "Asignar al firmar",
+      "mintAtSigningHint": "Los DOCiD se asignan cuando el autor firma. Un informe rechazado conserva su Handle, que queda reservado en DOCiD.",
+      "notPrintable": "No imprimible",
+      "notPrintableWhy": "Un DOCiD solo existe una vez asignado. Activa Asignar al firmar para imprimirlo en la línea.",
+      "moveUp": "Subir {service}",
+      "moveDown": "Bajar {service}",
+      "problem_noService": "Activa al menos un servicio, o los informes no tendrán identificador.",
+      "problem_rule": "La regla pide más elecciones que servicios hay.",
+      "problem_nothingPrinted": "Algunas elecciones no dejan nada que imprimir en la línea. Pon Crossref primero o asigna los DOCiD al firmar."
     }
   },
   "people": {
@@ -7444,6 +7856,2002 @@
       "funder": "Financiador",
       "archive": "Archivo",
       "other": "Otro"
+    }
+  },
+  "screening": {
+    "effects": {
+      "counting": "Calculando qué hace esto",
+      "countFailed": "No se pudo calcular qué hace esto",
+      "countAgain": "Reintentar",
+      "criterionUnwritten": "el criterio que aún no tiene pregunta",
+      "reopens": "{count, plural, one {# artículo vuelve a estar abierto. El cribado sigue terminado, así que nadie vota en él hasta que se reabra} other {# artículos vuelven a estar abiertos. El cribado sigue terminado, así que nadie vota en ellos hasta que se reabra}}",
+      "model": {
+        "startsLater": "{name} empieza cuando lleguen los artículos",
+        "nothingToRead": "A {name} no le quedan artículos que leer",
+        "reads": "{name} lee {upTo, select, true {{count, plural, one {el # artículo abierto} other {los # artículos abiertos}}} other {{all, select, true {{count, plural, one {el # artículo} other {los # artículos}}} other {{count, plural, one {el # artículo aún sin resolver} other {los # artículos aún sin resolver}}}}}}{when, select, gathered { cuando lleguen todos los artículos} finished { cuando se reabra el cribado} paused { cuando se reanuden los modelos} credits { cuando el espacio de trabajo tenga créditos suficientes para el siguiente artículo} waiting { cuando llegue el turno de este cribado} save { en cuanto se guarde esto} other {}}{upTo, select, true {, y omite los que se resuelvan antes de leerlos} other {}}"
+      },
+      "person": {
+        "invited": "{name} recibe una invitación por correo, y artículos cuando se una",
+        "invitedNoneOpen": "{name} recibe una invitación por correo, y los artículos que lleguen después de que se una. Todos los artículos que tiene ahora el cribado están resueltos, así que no recibe ninguno de ellos",
+        "dealt": "{name} recibe {count, plural, one {# artículo abierto} other {# artículos abiertos}}, una parte igual, y un correo que lo avisa",
+        "joinsWithNone": "{name} se une y recibe un correo que lo avisa. Todos los artículos abiertos ya tienen sus revisores, así que todavía no recibe ninguno"
+      },
+      "votesStay": "Los votos ya emitidos se quedan como están",
+      "modelVotes": {
+        "voteHidden": "El voto de un modelo cuenta como el de un revisor en los artículos aún abiertos, y queda oculto para un revisor hasta que vota el artículo",
+        "adviceSeen": "Los artículos aún abiertos que tiene una persona se resuelven solo con los votos de las personas, con los votos de los modelos como consejo, que un revisor ve antes de votar",
+        "advice": "Los artículos aún abiertos que tiene una persona se resuelven solo con los votos de las personas, con los votos de los modelos como consejo",
+        "vote": "El voto de un modelo cuenta como el de un revisor en los artículos aún abiertos"
+      },
+      "conflict": {
+        "all": "Cuando están todos los votos de un artículo, si difieren queda en conflicto",
+        "most": "Cuando están todos los votos de un artículo, un artículo sin mayoría queda en conflicto"
+      },
+      "leaving": {
+        "noVote": "{you, select, true {No ha emitido ningún voto} other {{name} no ha emitido ningún voto}}",
+        "votesStop": "{you, select, true {{count, plural, one {Su # voto queda registrado y deja de contar} other {Sus # votos quedan registrados y dejan de contar}}} other {{count, plural, one {El # voto de {name} queda registrado y deja de contar} other {Los # votos de {name} quedan registrados y dejan de contar}}}}",
+        "votesKept": "{you, select, true {{count, plural, one {Su # voto sigue contando} other {Sus # votos siguen contando}}} other {{count, plural, one {El # voto de {name} sigue contando} other {Los # votos de {name} siguen contando}}}}",
+        "papersGo": "{count, plural, one {# artículo pasa} other {# artículos pasan}} a {takers}, {unvoted, plural, =0 {} other {# que {you, select, true {usted no había votado} other {{name} no había votado}}, y }}{voted, number} que {you, select, true {usted votó} other {{name} votó}}, donde {voted, plural, one {ese voto {thrown, select, true {deja de contar} other {sigue contando}}} other {esos votos {thrown, select, true {dejan de contar} other {siguen contando}}}}",
+        "unvotedGo": "{count, plural, one {El # artículo que {you, select, true {usted} other {{name}}} no había votado pasa} other {Los # artículos que {you, select, true {usted} other {{name}}} no había votado pasan}} a {takers}",
+        "settled": "{count, plural, one {# artículo que {you, select, true {usted} other {{name}}} no había votado se resuelve} other {# artículos que {you, select, true {usted} other {{name}}} no había votado se resuelven}} con los demás votos",
+        "waiting": "{count, plural, one {# artículo que {you, select, true {usted} other {{name}}} no había votado espera} other {# artículos que {you, select, true {usted} other {{name}}} no había votado esperan}} los votos de los demás"
+      },
+      "settler": {
+        "youLeave": "Los conflictos pasan a {you, select, true {usted} other {{name}}} cuando usted se vaya",
+        "leaves": "{was} resolvía los conflictos. Desde ahora pasan a {you, select, true {usted} other {{name}}}",
+        "changes": "Desde ahora los conflictos pasan a {you, select, true {usted} other {{name}}}"
+      },
+      "each": {
+        "changes": "Desde ahora cada artículo va a {all, select, true {todos los del cribado, {each, plural, one {# persona} other {# personas}} hoy} other {{each, plural, one {# persona} other {# personas}}}}{changed, plural, =0 {} one {. # artículo aún abierto {more, select, true {recibe {diff, plural, =1 {una persona más} other {hasta # personas más}}} other {necesita menos votos}}} other {. # artículos aún abiertos {more, select, true {reciben {diff, plural, =1 {una persona más} other {hasta # personas más}}} other {necesitan menos votos}}}}. Los votos ya emitidos se quedan como están",
+        "stillAll": "Cada artículo sigue yendo a todas las personas del cribado, {each, plural, one {# persona} other {# personas}} hoy. Quien se añada después entra en todos los artículos aún abiertos",
+        "stillShare": "Cada artículo sigue yendo a {each, plural, one {# persona} other {# personas}}. Quien se añada después recibe una parte igual de los artículos abiertos, no todos"
+      },
+      "blind": {
+        "untilVotedAdvice": "Un revisor ve los votos de las demás personas en un artículo cuando lo vota o cuando queda resuelto. Los votos de los modelos se ven antes, como consejo",
+        "never": "Todos ven cada voto en cuanto se emite",
+        "untilVoted": "Un revisor ve los demás votos de un artículo cuando lo vota o cuando queda resuelto",
+        "discussion": "Un revisor lee la conversación de un artículo cuando puede ver sus votos"
+      },
+      "criteria": {
+        "modelsAnswerNew": "Los modelos responden {count, plural, one {el nuevo criterio} other {los nuevos criterios}} en los artículos abiertos que han leído",
+        "votesStand": "Los votos de las personas se quedan como están, ya que se emitieron antes de {count, plural, one {este criterio} other {estos criterios}}",
+        "modelsStop": "Los modelos dejan de responder {name}. Los votos ya emitidos por personas se quedan como están",
+        "noLongerAsked": "{name} ya no se pregunta. Los votos ya emitidos se quedan como están",
+        "becomesMust": "{name} pasa a ser un requisito. Desde ahora un no en él apunta a Excluir. Los votos de las personas en los artículos aún abiertos se quedan, y pasan a Votar de nuevo",
+        "becomesNice": "{name} pasa a ser deseable. Desde ahora un no en él ya no apunta a Excluir. Los votos ya emitidos por personas se quedan como están",
+        "modelsFollow": "Los votos de los modelos siguen sus respuestas según los criterios actuales, así que algunos pueden cambiar",
+        "writeQuestion": "Escriba la pregunta del criterio antes de guardar",
+        "modelsReworded": "Los modelos responden {name} con su nueva redacción en los artículos que lean desde ahora",
+        "reviewersReworded": "Los revisores responden {name} con su nueva redacción desde ahora. Los votos ya emitidos se quedan como están",
+        "guidance": "Desde ahora {models, select, true {los revisores y los modelos leen} other {los revisores leen}} {name} con su {fresh, select, true {nueva } other {}}orientación. Las respuestas ya dadas se quedan",
+        "guidanceRemoved": "Se quita la orientación de {name}. Las respuestas ya dadas se quedan",
+        "termsMarked": "Desde ahora los revisores ven en cada resumen las palabras marcadas para {name}",
+        "termsRemoved": "Ya no se marca ninguna palabra para {name}",
+        "scoring": "Se vuelven a calcular los puntos y las estrellas de los artículos incluidos"
+      },
+      "living": {
+        "checks": "El cribado comprueba {which, select, all {{all, plural, one {su fuente} other {sus # fuentes}}} other {{sources, number} de sus {all, number} fuentes}} en busca de artículos nuevos{when, select, save { en cuanto se guarde esto, y después} other {}} {every, select, day {cada día} week {cada semana} other {cada mes}}",
+        "nothingToCheck": "El cribado no tiene ninguna fuente que añada artículos, así que todavía no hay nada que comprobar",
+        "modelsRead": "Cada artículo nuevo va a sus revisores{people, select, true {, y las personas entre ellos reciben un correo} other {}}. Los modelos lo leen cuando pueden{pdfs, select, true {. Uno leído como su PDF cuesta más} other {}}",
+        "peopleGetEmail": "Cada artículo nuevo va a sus revisores, que reciben un correo",
+        "waitsForReviewer": "Cada artículo nuevo entra en el cribado, donde espera a un revisor",
+        "reopens": "Una primera comprobación se hace en cuanto se guarda. Si encuentra artículos nuevos, el cribado vuelve a abrirse. Si no, sigue terminado y no se comprueba hasta que se reabra",
+        "stops": "El cribado deja de comprobar si hay artículos nuevos. Los que tiene se quedan",
+        "every": "Desde ahora el cribado comprueba si hay artículos nuevos {every, select, day {cada día} week {cada semana} other {cada mes}}"
+      },
+      "sources": {
+        "promised": "Hasta {count, plural, one {# artículo nuevo entra en el cribado y pasa} other {# artículos nuevos entran en el cribado y pasan}} a sus revisores. Son menos si otra fuente ya los tiene o no tienen resumen{pdfs, select, true {. A un modelo se le cobra por página un artículo que llega como su PDF, así que su coste se muestra cuando el cribado los haya leído} other {}}",
+        "removed": "{count, plural, one {# artículo sale del cribado, y sus votos quedan registrados} other {# artículos salen del cribado, y sus votos quedan registrados}}"
+      },
+      "collection": {
+        "renamed": "La colección del cribado pasa a llamarse {name} y conserva los artículos que contiene",
+        "stopsSaving": "Los artículos incluidos dejan de guardarse en una colección{kept, select, true {. {count, plural, one {El que está en {from} se queda ahí} other {Los # que están en {from} se quedan ahí}}} other {}}",
+        "added": "{count, plural, one {El # artículo incluido hasta ahora se añade} other {Los # artículos incluidos hasta ahora se añaden}} a {to}{was, select, true {. Siguen en {from}} other {}}",
+        "prune": "Los artículos excluidos se quitan de la colección de la que vinieron",
+        "keep": "Los artículos excluidos se quedan en la colección de la que vinieron"
+      },
+      "withCredits": "{text}, por hasta {credits, plural, one {# crédito} other {# créditos}}{each, select, true { cada uno} other {}}",
+      "creditsChip": "{credits}{each, select, true { cada uno} other {}}",
+      "moved": "{count, plural, one {# artículo movido} other {# artículos movidos}} de {from} a {to}",
+      "noChange": "No cambia el resultado de ningún artículo",
+      "hidden": "{done, select, true {{count, plural, one {También puede haber cambiado de resultado # artículo que usted aún no ha votado. Los votos sobre él siguen ocultos mientras espera el suyo.} other {También pueden haber cambiado de resultado # artículos que usted aún no ha votado. Los votos sobre ellos siguen ocultos mientras esperan el suyo.}}} other {{count, plural, one {Lo que esto supone para # artículo que usted aún no ha votado se verá cuando se haga el cambio, porque los votos sobre él están ocultos para usted.} other {Lo que esto supone para los # artículos que usted aún no ha votado se verá cuando se haga el cambio, porque los votos sobre ellos están ocultos para usted.}}}}",
+      "papersLabel": "artículos",
+      "more": "{count, number} más",
+      "activity": {
+        "started": "Empezó el cribado",
+        "startedWith": "{sources, plural, =0 {Para {who}} other {{sources, plural, one {# fuente} other {# fuentes}}, para {who}}}",
+        "renamed": "Lo renombró como {name}",
+        "finished": "Marcó el cribado como terminado",
+        "unsettled": "{count, plural, one {# artículo no estaba resuelto} other {# artículos no estaban resueltos}}",
+        "checksStopped": "Se detuvieron las comprobaciones de artículos nuevos",
+        "reopened": "Reabrió el cribado",
+        "paused": "Pausó los modelos",
+        "resumed": "Reanudó los modelos",
+        "movedTo": "Lo movió a {to}",
+        "movedAway": "Lo movió a otro espacio de trabajo",
+        "movedFrom": "Lo movió desde {from}",
+        "reviewerAdded": "Añadió a {name} como revisor",
+        "reviewerJoined": "Se unió como revisor",
+        "reviewerRemoved": "Retiró a {name} del cribado",
+        "madeViewer": "Hizo lector a {name}",
+        "reminded": "Envió un recordatorio a {name}",
+        "retried": "Volvió a enviar a {name} {count, plural, =0 {los artículos} one {el # artículo} other {los # artículos}} que no pudo leer",
+        "papersMoved": "Movió {count, plural, one {# artículo} other {# artículos}} de {from} a {known, select, true {{to}} other {otra persona}}",
+        "papersMovedVotes": "Ahora {known, select, true {{to}} other {otra persona}} {count, plural, one {lo vota} other {los vota}}",
+        "asked": "Preguntó a {name} sobre {paper}",
+        "aPaper": "un artículo",
+        "checkedFound": "Comprobó si había artículos nuevos y encontró {count, plural, one {# artículo} other {# artículos}}{allNew, select, true {} other {, {added, number} de ellos nuevos}}",
+        "checkedNone": "Comprobó si había artículos nuevos y no encontró ninguno",
+        "scheduledFound": "La comprobación programada encontró {count, plural, one {# artículo} other {# artículos}}{allNew, select, true {} other {, {added, number} de ellos nuevos}}",
+        "scheduledNone": "La comprobación programada no encontró artículos nuevos",
+        "sourcesReadFound": "Leyó las fuentes añadidas o cambiadas y encontró {count, plural, one {# artículo} other {# artículos}}{allNew, select, true {} other {, {added, number} de ellos nuevos}}",
+        "sourcesReadNone": "Leyó las fuentes añadidas o cambiadas y no encontró ningún artículo",
+        "known": "{count, plural, one {# ya estaba} other {# ya estaban}} en el cribado",
+        "leftOut": "{count, plural, one {# se descartó} other {# se descartaron}}",
+        "unread": "{count, plural, one {No pudo leer # fuente} other {No pudo leer # fuentes}}",
+        "joined": "{count, plural, one {# artículo entró} other {# artículos entraron}} en el cribado",
+        "reopenedByCheck": "El cribado vuelve a estar abierto",
+        "changed": "Cambió {parts}",
+        "changedSettings": "Cambió los ajustes",
+        "setting": {
+          "name": "el nombre",
+          "question": "la pregunta de investigación",
+          "papers": "las fuentes",
+          "newPapers": "cómo comprueba si hay artículos nuevos",
+          "criteria": "los criterios",
+          "reviewers": "los revisores",
+          "decided": "cómo se resuelve un artículo",
+          "goesTo": "adónde van los artículos incluidos"
+        },
+        "changedIt": "Lo cambió",
+        "added": "Añadió {what}",
+        "addedPapers": "Añadió artículos",
+        "removed": "Quitó {what}",
+        "removedPapers": "Quitó artículos",
+        "screened": "Cribó {count, plural, one {# artículo} other {# artículos}}",
+        "readAgain": "Volvió a leer algunos artículos",
+        "stopped": "Detuvo el cribado",
+        "shared": "Lo compartió con {who}",
+        "unshared": "Dejó de compartirlo con {who}",
+        "sharedSomeone": "Lo compartió con alguien",
+        "votesDiscarded": "Sus votos quedan registrados y dejan de contar",
+        "votesKept": "{count, plural, one {# voto sigue contando} other {# votos siguen contando}}",
+        "dealt": "{count, plural, one {Recibió # artículo abierto} other {Recibió # artículos abiertos}}",
+        "reads": "Lee {count, plural, one {# artículo} other {# artículos}}",
+        "papersMovedBy": "{count, plural, one {# artículo movido} other {# artículos movidos}} {detail}",
+        "left": "{count, plural, one {# artículo salió} other {# artículos salieron}} del cribado",
+        "rechecked": "{count, plural, one {# artículo resuelto se volvió a comprobar} other {# artículos resueltos se volvieron a comprobar}}"
+      }
+    },
+    "files": {
+      "send": {
+        "open": "Enviar por correo",
+        "title": "{count, plural, one {Enviar este archivo} other {Enviar estos # archivos}}",
+        "which": "Archivos para enviar",
+        "text": "Texto",
+        "to": "Para",
+        "toPlaceholder": "colega@example.org",
+        "note": "Una nota, si quiere",
+        "says": "Los archivos son como los descargaría, sin lo que está oculto para usted. Las respuestas le llegan a usted.",
+        "send": "Enviar",
+        "sent": "{count, plural, one {Archivo enviado a {to}} other {# archivos enviados a {to}}}",
+        "failed": "Los archivos no se enviaron",
+        "tooLarge": "{count, plural, one {Este archivo es demasiado grande para un correo. Descárgalo en su lugar.} other {Estos archivos son demasiado grandes para un solo correo. Envía menos o descárgalos.}}"
+      },
+      "title": "Exportar",
+      "description": "Los artículos, todos los votos, el diagrama PRISMA, un párrafo de métodos y el registro completo",
+      "tabsLabel": "Qué exportar",
+      "tab": {
+        "papers": "Artículos",
+        "votes": "Todos los votos",
+        "flow": "PRISMA",
+        "methods": "Párrafo de métodos",
+        "record": "Registro completo"
+      },
+      "openFinished": "Se marcó como terminado con artículos aún abiertos, así que estos archivos dejan esos artículos sin resolver",
+      "openRunning": "Todavía no ha terminado, así que estos archivos contienen los resultados hasta ahora",
+      "facts": {
+        "bibtex": "BibTeX va a Zotero o JabRef",
+        "ris": "RIS va a EndNote o Mendeley",
+        "csv": "CSV se abre en Excel o Google Sheets",
+        "columns": "Una columna por criterio",
+        "ids": "Cada artículo con su ID de Openscholar y su DOI",
+        "svg": "SVG se abre en Inkscape o Illustrator",
+        "png": "PNG va a Word o Google Docs",
+        "keeping": "Para analizar y para conservar"
+      },
+      "papers": {
+        "title": {
+          "include": "{count, plural, one {# artículo incluido} other {# artículos incluidos}}",
+          "maybe": "{count, plural, one {# artículo} other {# artículos}} en Quizá",
+          "exclude": "{count, plural, one {# artículo excluido} other {# artículos excluidos}}",
+          "conflict": "{count, plural, one {# artículo} other {# artículos}} en conflicto",
+          "waiting": "{count, plural, one {# artículo} other {# artículos}} esperando votos",
+          "mine": "{count, plural, one {# artículo} other {# artículos}} que usted votó Incluir"
+        },
+        "help": "Los artículos de un resultado, o todos. BibTeX y RIS llevan el id de cada artículo aquí, su título, autores, año, revista, DOI y resumen, para un gestor de referencias. El CSV añade de dónde vino cada artículo, en qué punto está, por qué se excluyó, quién lo resolvió, cómo votaron sus revisores y sus puntos. Los puntos son lo que suman las respuestas de los revisores según la puntuación de este cribado. Ordenan los artículos incluidos y no deciden nada.",
+        "which": "Qué artículos",
+        "every": "Todos los artículos",
+        "allOfThem": "Todos",
+        "votedInclude": "Usted votó Incluir",
+        "yourOwn": "Los suyos",
+        "seeAll": "Ver los {count} en Artículos",
+        "loading": "Cargando artículos",
+        "noneMine": "Todavía no ha votado Incluir en ningún artículo."
+      },
+      "votes": {
+        "leftOutPeople": "Cualquier voto de otra persona en {count, plural, one {el # artículo} other {los # artículos}} que usted aún no ha votado queda fuera, para que no influya en su voto. Los votos de los modelos sí se incluyen.",
+        "title": "{votes, plural, one {# voto} other {# votos}} de {voters, plural, one {# revisor} other {# revisores}}",
+        "help": "Una fila por cada artículo que recibió un revisor, con su voto, su motivo y su nota, la respuesta a cada criterio y en qué punto está ahora el artículo. Un revisor que aún no ha votado también tiene fila, y también un modelo que no pudo leer el artículo. Un modelo no recibe un artículo que es solo un PDF que no puede leer, y un revisor añadido más tarde no recibe los artículos resueltos antes de que se uniera.",
+        "leftOut": "Cualquier voto de los demás en {count, plural, one {el # artículo} other {los # artículos}} que usted aún no ha votado queda fuera, para que no influya en su voto.",
+        "whose": "Votos de quién",
+        "everyone": "Todos",
+        "oneReviewer": "Un revisor",
+        "column": {
+          "paper": "Artículo",
+          "reviewer": "Revisor",
+          "vote": "Voto",
+          "reason": "Motivo",
+          "note": "Nota",
+          "result": "Resultado",
+          "voted": "Votado"
+        },
+        "none": "Ninguno",
+        "shown": "Estos son {shown} de los {votes, plural, one {# voto emitido} other {# votos emitidos}}.",
+        "hiddenRows": "El archivo tiene una fila por cada voto oculto para usted, sin el voto.",
+        "emptyRows": "El archivo también tiene {count, plural, one {# fila} other {# filas}} sin voto que mostrar, de {why}.",
+        "emptyWhy": {
+          "yet": "revisores que aún no han votado",
+          "finished": "revisores que no habían votado cuando el cribado se marcó como terminado",
+          "none": "artículos resueltos sin el voto de un revisor",
+          "failed": "artículos que un modelo no pudo leer"
+        },
+        "seeEvery": "Ver todos los votos en Artículos"
+      },
+      "flow": {
+        "title": "Diagrama de flujo PRISMA 2020",
+        "help": "Los recuentos rellenan las casillas de identificación y cribado de PRISMA 2020, tomados de este cribado tal como está ahora.",
+        "alt": "Diagrama PRISMA que muestra {boxes}"
+      },
+      "record": {
+        "title": "El registro completo",
+        "help": "Un archivo JSON con todo el cribado, incluidos sus artículos, votos, criterios, revisores, fuentes, conversación y cambios, y una guía de cada columna. Las respuestas de un modelo vienen con los pasajes que señaló. Lo que costó el cribado queda fuera.",
+        "part": {
+          "papers": {
+            "name": "Artículos",
+            "what": "Cada artículo con su DOI, resumen, fuente y en qué punto está"
+          },
+          "votes": {
+            "name": "Votos",
+            "what": "{hidden, select, true {Cada voto con su motivo, nota y respuestas, y la frase que señaló un modelo. Los votos ocultos para usted aparecen sin ellos} other {Cada voto con su motivo, nota y respuestas, y la frase que señaló un modelo}}"
+          },
+          "withoutVote": {
+            "name": "Sin voto",
+            "what": "Por qué un revisor que recibió un artículo no tiene voto en él"
+          },
+          "criteria": {
+            "name": "Criterios",
+            "what": "Tal como se preguntan, con su orientación, y cuáles son requisitos"
+          },
+          "reviewers": {
+            "name": "Revisores",
+            "what": "Personas y modelos, con cuándo se unió o se retiró cada uno"
+          },
+          "sources": {
+            "name": "Fuentes",
+            "what": "Lo que aportó cada una, antes y después de los duplicados"
+          },
+          "messages": {
+            "name": "Mensajes",
+            "what": "Lo que los revisores se escribieron sobre un artículo"
+          },
+          "changes": {
+            "name": "Cambios",
+            "what": "El registro de actividad de lo que se cambió, quién lo hizo y cuándo"
+          },
+          "columns": {
+            "name": "Columnas",
+            "what": "Qué contiene cada columna en los archivos de Artículos y Todos los votos"
+          }
+        }
+      },
+      "methods": {
+        "title": "Párrafo de métodos",
+        "help": "Redactado a partir de las fuentes, los criterios, los revisores y los votos de este cribado tal como están ahora. Cópielo cuando describa los resultados que quiere comunicar."
+      },
+      "hint": {
+        "papers": "BibTeX y RIS van a un gestor de referencias. CSV añade el resultado, el motivo y los votos de cada artículo.",
+        "votes": "Una fila por cada artículo que recibió un revisor. Se abre en Excel, Google Sheets o R.",
+        "flow": "PNG va a un documento. SVG se puede editar.",
+        "record": "Para conservar y para código. Se abre en cualquier editor de texto.",
+        "methods": "Redactado a partir del cribado tal como está ahora. Cópielo cuando describa los resultados que quiere comunicar."
+      },
+      "download": "<wide>Descargar </wide>{format}",
+      "downloaded": "<wide>Descargado </wide>{format}",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyToast": {
+        "copied": "Se copió el párrafo de métodos",
+        "failed": "Su navegador no dejó que la página copiara",
+        "select": "Seleccione el párrafo y cópielo.",
+        "selected": "El párrafo está seleccionado, listo para que lo copie."
+      },
+      "notLoaded": "El espacio de trabajo aún no se ha cargado. Inténtelo de nuevo en un momento.",
+      "notMade": "No se pudo crear el archivo. Inténtelo de nuevo."
+    },
+    "form": {
+      "kind": {
+        "search": "Búsqueda",
+        "upload": "Subir",
+        "collection": "Biblioteca",
+        "screening": "Cribado",
+        "evidenceLibrary": "Evidence Community",
+        "zotero": "Zotero",
+        "dois": "DOI"
+      },
+      "find": {
+        "search": "Buscar entre las búsquedas",
+        "screening": "Buscar un cribado"
+      },
+      "where": {
+        "open": "{where, select, search {Abrir en la búsqueda} library {Abrir en su biblioteca} collection {Abrir en la colección} screening {Abrir en el cribado} other {Abrir en Zotero}}",
+        "openNewTab": "{where, select, search {Abrir en la búsqueda, en una pestaña nueva} library {Abrir en su biblioteca, en una pestaña nueva} collection {Abrir en la colección, en una pestaña nueva} screening {Abrir en el cribado, en una pestaña nueva} other {Abrir en Zotero, en una pestaña nueva}}",
+        "see": "{where, select, search {Verlo en la búsqueda} library {Verlo en su biblioteca} collection {Verlo en la colección} screening {Verlo en el cribado} other {Verlo en Zotero}}",
+        "seeAll": "{where, select, search {Ver los {count} en la búsqueda} library {Ver los {count} en su biblioteca} collection {Ver los {count} en la colección} screening {Ver los {count} en el cribado} other {Ver los {count} en Zotero}}"
+      },
+      "edit": {
+        "renamed": "Lo renombró como {name}",
+        "question": "Cambió la pregunta de investigación",
+        "addedSources": "{count, plural, =1 {Añadió {names}} =2 {Añadió {names}} other {Añadió # fuentes}}",
+        "removedSources": "{count, plural, =1 {Quitó {names}} =2 {Quitó {names}} other {Quitó # fuentes}}",
+        "rangedSources": "{count, plural, =1 {Cambió qué artículos aporta {names}} =2 {Cambió qué artículos aportan {names}} other {Cambió qué artículos aportan # fuentes}}",
+        "madeLiving": "Lo convirtió en un cribado vivo",
+        "stoppedLiving": "Dejó de comprobar si había artículos nuevos",
+        "livingEvery": "Cambió cada cuánto comprueba si hay artículos nuevos",
+        "addedCriteria": "{count, plural, =1 {Añadió {names}} =2 {Añadió {names}} other {Añadió # criterios}}",
+        "removedCriteria": "{count, plural, =1 {Quitó {names}} =2 {Quitó {names}} other {Quitó # criterios}}",
+        "changedCriteria": "{count, plural, =1 {Cambió {names}} =2 {Cambió {names}} other {Cambió # criterios}}",
+        "guidance": "{count, plural, =1 {Cambió la orientación de {names}} =2 {Cambió la orientación de {names}} other {Cambió la orientación de # criterios}}",
+        "renamedOne": "{was} como {is}",
+        "renamedCriteria": "{count, plural, =1 {Renombró {names}} =2 {Renombró {names}} other {Renombró # criterios}}",
+        "scoring": "Cambió la puntuación",
+        "addedReviewers": "{count, plural, =1 {Añadió a {names}} =2 {Añadió a {names}} other {Añadió # revisores}}",
+        "removedReviewers": "{count, plural, =1 {Retiró a {names}} =2 {Retiró a {names}} other {Retiró a # revisores}}",
+        "rule": "Cambió cómo se resuelve un artículo",
+        "seeing": "Cambió cuándo los revisores ven los demás votos",
+        "destination": "Cambió adónde van los artículos incluidos",
+        "collectionRenamed": "Renombró la colección del cribado como {name}",
+        "goesTo": "Los artículos incluidos van a {name}",
+        "goesNowhere": "Los artículos incluidos no van a ninguna colección"
+      },
+      "untitled": "Cribado sin título",
+      "includedPapers": "Artículos incluidos",
+      "again": "{name}, de nuevo",
+      "inLibrary": "En {name}",
+      "loading": "Cargando el formulario",
+      "onlyMembers": "{personal, select, true {Solo {workspace} puede cambiar estos ajustes} other {Solo los miembros de {workspace} pueden cambiar estos ajustes}}",
+      "goToOverview": "Ir a la Vista general",
+      "thisWorkspace": "este espacio de trabajo",
+      "share": {
+        "readsAll": "{you, select, true {Usted lee todos los artículos} other {{name} lee todos los artículos}}",
+        "about": "{more, select, true {{count, plural, one {Alrededor de # artículo por persona, y una parte de los nuevos} other {Alrededor de # artículos por persona, y una parte de los nuevos}}} other {{count, plural, one {Alrededor de # artículo por persona} other {Alrededor de # artículos por persona}}}}",
+        "range": "{more, select, true {De {least} a {most} artículos por persona, y una parte de los nuevos} other {De {least} a {most} artículos por persona}}",
+        "onceJoined": "{count, plural, one {Unos # artículo por persona cuando se unan todas las personas invitadas} other {Unos # artículos por persona cuando se unan todas las personas invitadas}}"
+      },
+      "unsaved": "{count, plural, one {# cambio sin guardar} other {# cambios sin guardar}}",
+      "unsavedCount": "{count, plural, other {# sin guardar}}",
+      "changed": "Cambiado",
+      "block": {
+        "emptyCriterion": "Escriba una pregunta para el criterio vacío",
+        "needsCriterion": "{many, select, true {Añada un criterio para los modelos} other {Añada un criterio para el modelo}}",
+        "needsMust": "{many, select, true {Haga imprescindible un criterio para los modelos} other {Haga imprescindible un criterio para el modelo}}",
+        "overModels": "{count, plural, one {Un cribado usa # modelo} other {Un cribado usa hasta # modelos}}",
+        "orphaned": "{many, select, true {{count, plural, one {# artículo es solo un PDF, que estos modelos no pueden leer. Añada una persona} other {# artículos son solo un PDF, que estos modelos no pueden leer. Añada una persona}}} other {{count, plural, one {# artículo es solo un PDF, que este modelo no puede leer. Añada una persona} other {# artículos son solo un PDF, que este modelo no puede leer. Añada una persona}}}}",
+        "creditsShort": "{credits, plural, one {Falta # crédito} other {Faltan # créditos}}",
+        "reading": "Leyendo los artículos",
+        "needsName": "Ponle un nombre al cribado",
+        "addReviewer": "Añada un revisor para empezar"
+      },
+      "unread": "{count, plural, one {# no se pudo leer} other {# no se pudieron leer}}",
+      "toast": {
+        "nothingWritten": "El modelo no encontró nada que añadir a estos criterios",
+        "notWritten": "No se pudieron redactar los criterios. Inténtelo de nuevo.",
+        "removed": "Se quitó {name}",
+        "undo": "Deshacer",
+        "failed": "No funcionó. Inténtelo de nuevo.",
+        "notAdded": "No se pudo añadir a {names}. Vuelva a intentarlo desde Personas.",
+        "modelsHeld": "Los modelos aún no han empezado a leer. Pulse Reanudar en el cribado para que empiecen.",
+        "guestsHeld": "No se pudo invitar a {names}, así que los modelos los esperan. Vuelva a invitarlos desde Personas y luego reanude los modelos.",
+        "notInvited": "No se pudo invitar a {names}, así que aún no se guardó nada, y cada cambio aquí sigue pendiente. Vuelva a guardar para intentarlo de nuevo.",
+        "notStarted": "No se pudo iniciar el cribado. Inténtelo de nuevo.",
+        "saved": "Cambios guardados",
+        "discarded": "Cambios descartados"
+      },
+      "offer": {
+        "allSaved": "Todos los artículos guardados",
+        "library": "La biblioteca de este espacio de trabajo",
+        "finished": "Cribado terminado",
+        "running": "Cribado en curso"
+      },
+      "goes": {
+        "collectionName": "Nombre de la colección",
+        "itsCollection": "La colección del cribado",
+        "newCollection": "Nueva colección",
+        "addTo": "Añadir a {name}",
+        "addToIts": "Añadir a la colección del cribado",
+        "nowhere": "Ningún sitio",
+        "kept": "Se quedan en el cribado",
+        "private": "Privada",
+        "keepPrivate": "Mantener privada la nueva colección",
+        "aCollection": "Una colección",
+        "yourLibrary": "Su biblioteca",
+        "aCommunity": "Una Evidence Community",
+        "readingCommunity": "Leyendo las colecciones de la Evidence Community",
+        "prune": "Quitar de {name} los artículos excluidos",
+        "excludedLeave": "Los artículos excluidos salen",
+        "othersStay": "Los artículos en Quizá o en conflicto se quedan"
+      },
+      "part": {
+        "papers": "Artículos",
+        "criteria": "Criterios",
+        "reviewers": "Revisores",
+        "decided": "Cómo se resuelve un artículo",
+        "goesTo": "Adónde van los artículos incluidos"
+      },
+      "summary": {
+        "papers": "{state, select, upTo {Hasta {papers, plural, one {# artículo} other {# artículos}}} soFar {{papers, plural, one {# artículo} other {# artículos}} hasta ahora} other {{papers, plural, one {# artículo} other {# artículos}}}} de {sources, plural, one {# fuente} other {# fuentes}}",
+        "noPapers": "Todavía no hay artículos",
+        "criteria": "{count, plural, one {# criterio} other {# criterios}}, {musts, plural, one {# requisito} other {# requisitos}}",
+        "noCriteria": "Sin criterios",
+        "invited": "{count, plural, one {# invitado} other {# invitados}}",
+        "nobody": "Nadie todavía",
+        "decided": "{you, select, true {{rule}, y usted resuelve los conflictos} other {{rule}, y {name} resuelve los conflictos}}",
+        "withAdvice": "{decided}, con los votos de los modelos como consejo"
+      },
+      "filledFrom": "Rellenado a partir de <b>{name}</b>",
+      "openIt": "Abrirlo",
+      "partsNav": "Ir a una parte del formulario",
+      "neededToStart": "Necesario para empezar",
+      "neededToSave": "Necesario para guardar",
+      "elsewhere": "{named, select, true {Su cribado sin terminar {name} se guarda en {workspace}, donde se empezó.} other {Su cribado sin terminar se guarda en {workspace}, donde se empezó.}}",
+      "goOnThere": "Continuar allí",
+      "name": {
+        "label": "Nombre",
+        "placeholder": "Por ejemplo, «Comedores escolares y aprendizaje»",
+        "question": "Pregunta de investigación <optional>(opcional)</optional>",
+        "questionTitle": "Pregunta de investigación",
+        "optional": "Opcional",
+        "questionHelp": "La pregunta que responde su revisión. Un modelo puede redactar a partir de ella criterios de sí o no en Criterios.",
+        "questionPlaceholder": "Por ejemplo, «¿Mejoran los comedores escolares el aprendizaje en primaria?»"
+      },
+      "papers": {
+        "correctDoi": "Corregirlo",
+        "correctDoiFor": "El DOI {doi}, como debe ser",
+        "tryAgain": "Intentar de nuevo",
+        "cancel": "Cancelar",
+        "doiAgain": "La lista se lee de nuevo. Un DOI encontrado esta vez se une al cribado",
+        "wholeSource": "lee toda la fuente",
+        "fromAll": "{capped, select, true {lee los {total, number} de la fuente hasta que el cribado tenga {most, number} artículos} other {lee los {total, number} de la fuente}}",
+        "fromRange": "{capped, select, true {lee los artículos {first} a {last} de los {total, number} de la fuente hasta que el cribado tenga {most, number} artículos} other {lee los artículos {first} a {last} de los {total, number} de la fuente}}",
+        "gives": "{count, plural, one {# artículo} other {# artículos}}",
+        "upToSources": "{count, plural, other {Hasta # fuentes}}",
+        "helpFrom": "Añada todos los lugares de los que vienen los artículos, como búsquedas, colecciones, Evidence Communities, Zotero, archivos o DOI. Un artículo encontrado en dos fuentes se criba una vez.",
+        "helpRead": "Un cribado lee un título y un resumen. Un registro que conoce el índice de Openscholar toma ambos de ahí. Un artículo que llega con su propio PDF y no tiene resumen se lee como el PDF.",
+        "helpLeft": "Un artículo sin resumen ni PDF, un registro sin título, un DOI que no se encuentra y un archivo que no se abre no se pueden cribar. Cada uno se descarta y aparece en la fila de su fuente con el motivo.",
+        "stillReading": "Aún leyendo",
+        "sourcesLeft": "Sus fuentes se quedan en {workspace}. Añade las tuyas para cribar sus artículos aquí.",
+        "found": "{soFar, select, true {<n></n> encontrados hasta ahora} other {<n></n> encontrados}}",
+        "leftOut": "<n></n> descartados",
+        "merged": "{count, plural, one {<n></n> duplicado fusionado} other {<n></n> duplicados fusionados}}",
+        "link": "{upTo, select, true {Hasta <n></n> {count, plural, one {artículo} other {artículos}}} other {<n></n> {count, plural, one {artículo} other {artículos}}}}",
+        "toScreen": "<n></n> para cribar",
+        "readingIt": "Leyéndolo",
+        "stoppedFinished": "La lectura se detuvo al terminarlo y sigue cuando se vuelva a abrir",
+        "leftOutCount": "{count, plural, one {# descartado} other {# descartados}}",
+        "grew": "{doubled, plural, =0 {{count, plural, other {# más desde que empezó}}} one {{count, plural, other {# más desde que empezó}}, # duplicado fusionado} other {{count, plural, other {# más desde que empezó}}, # duplicados fusionados}}",
+        "newTab": "(se abre en una pestaña nueva)",
+        "removedOnSave": "Se quita al guardar",
+        "readAsPdf": "{count, plural, one {# leído del PDF} other {# leídos de PDF}}",
+        "duplicates": "{count, plural, one {# duplicado fusionado} other {# duplicados fusionados}}",
+        "rangeHeld": "Los artículos {first} a {last} ya están en este cribado y se quedan en él, así que el rango solo puede ampliarse. Para sacarlos, quite la fuente.",
+        "checkedEvery": "{every, select, day {Se comprueba cada día} week {Se comprueba cada semana} other {Se comprueba cada mes}}",
+        "couldntBeRead": "No se pudo leer",
+        "stoppedAfter": "{read, plural, other {La lectura se detuvo en # de {total}}}",
+        "notSaved": "No se pudo leer esta fuente.",
+        "readAgain": "Reintentar",
+        "loadingList": "Cargando la lista",
+        "keep": "Conservar",
+        "remove": "Quitar {name}",
+        "of": "Artículos de {name}",
+        "everyDeep": "Todos los artículos que contiene y los de las colecciones que tiene debajo.",
+        "everyOne": "{count, plural, one {El único artículo que contiene.} other {Los # artículos que contiene.}}",
+        "zoteroOrder": "Primero los añadidos a Zotero hace más tiempo",
+        "handoffGone": "Los registros elegidos en esta Evidence Community ya no se pueden cargar. Vuelva a elegirlos en Evidence Community.",
+        "addFrom": "Añadir artículos de",
+        "findSource": "Buscar una fuente",
+        "noneByName": "Nada con ese nombre.",
+        "noneOwnIncluded": "Ninguno de sus cribados ha incluido todavía un artículo.",
+        "noneIncluded": "Ningún cribado de {workspace} ha incluido todavía un artículo.",
+        "noSearches": "Todavía no hay búsquedas guardadas.",
+        "nothingHere": "Todavía no hay nada aquí.",
+        "pagerSources": "fuentes",
+        "pagerSearches": "búsquedas",
+        "pagerCollections": "colecciones",
+        "pagerScreenings": "cribados",
+        "pagerLeftOut": "descartados",
+        "pagerMerged": "duplicados",
+        "mergedFrom": "El mismo artículo que uno de {source}",
+        "mergedSame": "Aparece más de una vez en esta fuente",
+        "mergedElsewhere": "otra fuente",
+        "mergedGone": "El artículo con el que coincidía ha salido del cribado",
+        "firstPapers": "Los primeros artículos de este intervalo",
+        "titleYear": "{title} ({year})",
+        "andMore": "{count, plural, other {y # más}}",
+        "failed": {
+          "zotero": "Tu cuenta de Zotero ya no está conectada. Vuelve a conectarla y lee la fuente de nuevo.",
+          "provider": "El servicio del que viene esta fuente no respondió. Vuelve a leerla en un momento.",
+          "gone": "Lo que lee esta fuente ya no existe.",
+          "noAccess": "Quien añadió esta fuente ya no puede leerla. Añádela tú de nuevo.",
+          "stopped": "La lectura de esta fuente se detuvo a mitad. Vuelve a leerla para seguir donde se detuvo.",
+          "unread": "No se pudo leer esta fuente. Vuelve a leerla.",
+          "zoteroTheirs": "La cuenta de Zotero de quien añadió esta fuente ya no está conectada. Cuando vuelva a conectarla, lee la fuente de nuevo."
+        }
+      },
+      "living": {
+        "title": "Cribado vivo",
+        "factFixed": "Los archivos subidos y los DOI pegados nunca reciben artículos",
+        "factEmail": "Los revisores reciben un aviso por correo",
+        "factCharge": "Los modelos cuestan créditos por cada artículo nuevo",
+        "help": "Openscholar comprueba si hay artículos nuevos en las búsquedas, colecciones, Evidence Communities, bibliotecas de Zotero y otros cribados de los que toma artículos el cribado, según la frecuencia que elija. Solo se añaden los artículos nuevos, que van a los revisores.",
+        "check": "Comprobar si hay artículos nuevos",
+        "off": "Desactivado",
+        "checksAll": "{count, plural, one {Comprueba la fuente} other {Comprueba todas las # fuentes}}",
+        "checksSome": "{count, plural, other {Comprueba {growing} de las # fuentes}}",
+        "nextCheck": "Próxima comprobación {day}",
+        "finished": "Sin comprobaciones mientras esté marcado como terminado",
+        "firstCheck": "Primera comprobación {day}",
+        "firstOnSave": "Primera comprobación en cuanto se guarde esto",
+        "perNew": "{pdf, select, true {{credits, plural, one {# crédito} other {# créditos}} por artículo nuevo, más si se lee como PDF} other {{credits, plural, one {# crédito} other {# créditos}} por artículo nuevo}}",
+        "noneGrow": "Ninguna de estas fuentes añade artículos. Añada una búsqueda, una colección, una Evidence Community, una biblioteca de Zotero u otro cribado para comprobar.",
+        "addToCheck": "Añada una búsqueda, una colección, una Evidence Community, una biblioteca de Zotero u otro cribado para comprobar.",
+        "lastSpent": "Unos {spent, plural, one {# crédito} other {# créditos}} para leer {count, plural, one {el # artículo} other {los # artículos}} que añadió la última comprobación"
+      },
+      "criteria": {
+        "helpTitle": "Requisitos y deseables",
+        "factPeople": "Las personas votan directamente",
+        "factModels": "Las respuestas deciden el voto de los modelos",
+        "help": "Escriba cada criterio como una pregunta de sí o no. Un modelo responde cada una con sí, no o dudoso. Un no en un criterio imprescindible hace que el modelo vote Excluir, y un dudoso, Quizá. Un criterio deseable nunca hace que un modelo vote Excluir. La guía bajo una pregunta dice qué cuenta. Un revisor la abre con «Guía» bajo la pregunta en Screen, y un modelo la lee con la pregunta. Las palabras que marque para un criterio se resaltan en cada resumen mientras una persona vota.",
+        "import": "{searches, plural, one {{count, plural, one {Añadir # pregunta de su búsqueda} other {Añadir # preguntas de su búsqueda}}} other {{count, plural, one {Añadir # pregunta de sus búsquedas} other {Añadir # preguntas de sus búsquedas}}}}",
+        "copyFrom": "Copiar de un cribado",
+        "copyAdds": "Añade los criterios de ese cribado y sus puntos a estos",
+        "write": "Redactar criterios a partir de la pregunta",
+        "writing": "Redactando criterios a partir de la pregunta",
+        "needQuestion": "Escriba primero una pregunta de investigación",
+        "more": "Más",
+        "actions": "Acciones de criterios",
+        "copyCriteriaFrom": "Copiar criterios de un cribado",
+        "shortName": "Nombre corto",
+        "shortNameOf": "Nombre corto del criterio {n}",
+        "criterion": "Criterio {n}",
+        "questionPlaceholder": "Escriba una pregunta de sí o no",
+        "wordsHint": "Resaltadas en cada resumen mientras se vota, hasta {count} palabras",
+        "wordsLabel": "Palabras marcadas",
+        "shortNameHint": "Aparece en columnas, filtros y motivos, hasta {count} caracteres",
+        "guidanceHint": "{models, select, true {Qué cuenta y qué no, para revisores y modelos} other {Qué cuenta y qué no, para revisores}}",
+        "guidanceLabel": "Orientación",
+        "repeated": "Esa pregunta ya es un criterio",
+        "full": "Un cribado tiene como máximo {count} criterios",
+        "guidanceFor": "Orientación para el criterio {n}",
+        "guidancePlaceholder": "Qué cuenta y qué no, en pocas palabras",
+        "wordsFor": "Palabras que marcar para el criterio {n}",
+        "wordsFull": "Solo se guardan las primeras {count} palabras",
+        "wordsPlaceholder": "Palabras separadas por comas",
+        "is": "El criterio {n} es",
+        "must": "Requisito",
+        "nice": "Deseable",
+        "none": "Todavía no hay criterios",
+        "newPlaceholder": "Una pregunta de sí o no",
+        "new": "Nuevo criterio",
+        "add": "Añadir"
+      },
+      "scoring": {
+        "title": "Puntuación",
+        "factPoints": "Sí, no y dudoso suman puntos cada uno",
+        "factStars": "Cinco niveles de estrellas",
+        "help": "Los puntos ordenan los artículos incluidos y fijan las estrellas con las que se guardan. Nunca cambian un voto.",
+        "pointsEach": "Puntos por cada respuesta",
+        "criterion": "Criterio",
+        "yes": "Sí",
+        "no": "No",
+        "unclear": "Dudoso",
+        "pointsFor": "{answer, select, yes {Puntos por sí, {name}} no {Puntos por no, {name}} other {Puntos por dudoso, {name}}}",
+        "starsGroup": "Puntos en los que empieza cada estrella",
+        "starsBegin": "Las estrellas empiezan en",
+        "pointsForStars": "{count, plural, one {Puntos para # estrella} other {Puntos para # estrellas}}",
+        "starsRange": "puntos, de una a cinco estrellas"
+      },
+      "reviewers": {
+        "factPeople": "Las personas no cuestan créditos",
+        "factModels": "Los modelos cuestan créditos",
+        "help": "Cada revisor vota Incluir, Quizá o Excluir en los artículos que recibe. Una persona lee el título y el resumen y vota. Un modelo responde todos los criterios en cada artículo que lee, y sus respuestas forman su voto.",
+        "aiModel": "Modelo",
+        "aiModelAt": "Modelo con esfuerzo {effort}",
+        "votesKeep": "{count, plural, one {# voto sigue contando} other {# votos siguen contando}}",
+        "pdfsMissed": "{why, select, text {{count, plural, one {No puede leer PDF, así que # artículo no recibe su voto} other {No puede leer PDF, así que # artículos no reciben su voto}}} other {{count, plural, one {No puede leer los PDF más largos, así que # artículo no recibe su voto} other {No puede leer los PDF más largos, así que # artículos no reciben su voto}}}}",
+        "creditsFor": "{credits, plural, one {# crédito} other {# créditos}} por {count, plural, one {# artículo} other {# artículos}}",
+        "allRead": "No queda nada por leer",
+        "none": "Todavía no hay revisores",
+        "addPerson": "Añadir una persona",
+        "guestsLeft": "{count, plural, one {{names} vota como invitado en el cribado del que se copia este, y no está en este. Compártalo con esa persona cuando haya empezado.} other {{names} votan como invitados en el cribado del que se copia este, y no están en este. Compártalo con ellos cuando haya empezado.}}",
+        "addModel": "Añadir un modelo"
+      },
+      "decided": {
+        "seeingAdvice": "El consejo de los modelos se ve antes de votar",
+        "seeingNothing": "{models, select, true {No se oculta nada, porque una persona lee cada artículo. El consejo de los modelos se ve antes de votar.} other {No se oculta nada, porque una persona lee cada artículo.}}",
+        "votesAgree": "Los votos coinciden",
+        "settled": "Resuelto",
+        "votesSplit": "Los votos se dividen",
+        "help": "Un artículo queda resuelto cuando sus votos coinciden como pide la regla. Cuando no, queda en conflicto, y una persona lo resuelve.",
+        "each": "Personas por artículo",
+        "factModels": "Los modelos leen los artículos aún abiertos",
+        "factEveryone": "Todos abarca a quien se una después",
+        "eachHelp": "Cada modelo lee los artículos aún abiertos cuando se une. Esto fija cuántas personas votan cada uno. Los artículos se reparten para que cada persona lea más o menos el mismo número. Un número fijo se mantiene aunque se unan personas. Todos significa todas las personas del cribado, ahora y después.",
+        "everyone": "Todos",
+        "onePerson": "Una persona, ya que decide el primer voto",
+        "modelVotes": "Votos de los modelos",
+        "countAsVote": "Contar como el de una persona",
+        "adviceOnly": "Solo consejo",
+        "modelVotesVote": "Cuando los votos de los modelos cuentan como los de una persona, cada uno vale lo que el de un revisor, y un artículo queda resuelto con los votos de las personas y de los modelos juntos. Cuando los modelos por sí solos superarían en votos a todas las personas del artículo, el artículo queda en conflicto.",
+        "modelVotesAdvice": "Cuando son solo consejo, un artículo que tiene una persona queda resuelto solo con los votos de las personas, y un revisor ve los votos de los modelos antes de emitir el suyo.",
+        "modelVotesNever": "En cualquier caso, un artículo que no recibe ninguna persona queda resuelto con los votos de los modelos. Con «Decide el primer voto», los votos de los modelos son consejo en cualquier artículo que tenga una persona.",
+        "addModel": "Añada un modelo para elegir",
+        "modelsUnderOne": "Consejo en los artículos que tiene una persona",
+        "addPerson": "Añada una persona para elegir",
+        "settledWhen": "Un artículo queda resuelto cuando",
+        "oneVoteNow": "Por ahora un voto en cada artículo, así que cada uno se decide con ese voto",
+        "settlingTitle": "Resolver un artículo",
+        "oneVote": "Cada revisor asignado a un artículo tiene un voto.",
+        "ruleMeans": "<b>{label}.</b> {means}",
+        "settledBy": "Los conflictos los resuelve",
+        "conflictsTitle": "Conflictos",
+        "conflictsHelp": "Esta persona ve todos los votos del artículo, y lo que elija es el resultado.",
+        "noConflicts": "Con esta regla no hay conflictos que resolver",
+        "whoSettles": "Quién resuelve un conflicto",
+        "seeVotes": "Los revisores ven los demás votos",
+        "seeingTitle": "Ver los demás votos",
+        "seeingHelp": "Después de votar evita que un revisor se deje influir. Cada uno ve los demás votos de un artículo cuando lo ha votado o cuando queda resuelto. Los votos de los modelos que son solo consejo se ven antes. Quien no vota un artículo ve sus votos en cualquier momento. Cuánto coinciden los revisores, y cómo votó cada uno en total, se muestra a un revisor cuando ningún artículo espera ya su voto. La conversación de un artículo se muestra cuando se muestran sus votos.",
+        "after": "Después de votar",
+        "always": "En cualquier momento",
+        "withVotes": "{count, plural, one {Con # voto en un artículo, por ejemplo} other {Con # votos en un artículo, por ejemplo}}",
+        "addReviewer": "Añada un revisor para ver cómo se resuelve un artículo.",
+        "modelSettles": "El voto de un modelo solo resuelve los artículos que no recibe ninguna persona. En los demás, decide el voto de la primera persona.",
+        "oneVoteEach": "Un voto decide cada artículo, así que no hay conflicto que resolver"
+      },
+      "goesHelp": "Los artículos cuyo resultado es Incluido se añaden a la colección que elija, en su biblioteca o en una Evidence Community, con las estrellas de Puntuación. Ningún sitio los deja solo en el cribado.",
+      "summaryLabel": "Resumen del cribado",
+      "changes": {
+        "title": "Cambios",
+        "helpTitle": "Cambiar un cribado en curso",
+        "factVotes": "Los votos ya emitidos se conservan",
+        "factRemoved": "Los revisores retirados quedan registrados",
+        "help": "Puede cambiar cualquier cosa aquí mientras el cribado está en curso y después de que termine. No se guarda nada hasta que elija Guardar cambios. El apartado Qué hace el guardado enumera primero los efectos.",
+        "savedNow": "Guardado ahora mismo",
+        "activity": "Actividad",
+        "willDo": "Qué hace el guardado",
+        "counting": "Calculando qué hace el guardado",
+        "countFailed": "No se pudo calcular qué hace el guardado, así que aún no se puede guardar",
+        "did": "Qué hizo el guardado",
+        "recheck": "Volver a comprobar los artículos resueltos",
+        "recheckOn": "Todos los artículos resueltos se comprueban con los nuevos ajustes. Los que aparecen arriba reciben otro resultado.",
+        "recheckOff": "{count, plural, one {# artículo resuelto recibiría otro resultado con los nuevos ajustes. Conserva su resultado salvo que active esta opción.} other {# artículos resueltos recibirían otro resultado con los nuevos ajustes. Conservan su resultado salvo que active esta opción.}}",
+        "none": "No hay cambios sin guardar",
+        "checking": "Comprobando si hay artículos nuevos",
+        "checked": "{of, plural, one {{done} de # fuente comprobada} other {{done} de # fuentes comprobadas}}",
+        "lastAdded": "{count, plural, one {La última comprobación añadió # artículo nuevo} other {La última comprobación añadió # artículos nuevos}}",
+        "lastNothing": "La última comprobación no encontró nada nuevo",
+        "seePapers": "{count, plural, one {Ver el # artículo} other {Ver los # artículos}}",
+        "partsNav": "Partes del formulario"
+      },
+      "cost": {
+        "title": "Coste",
+        "helpTitle": "Modelos y créditos",
+        "factPeople": "Las personas no cuestan créditos",
+        "factAtOnce": "{count, plural, one {# artículo a la vez} other {# artículos a la vez}}",
+        "help": "El coste de cada modelo son sus créditos por artículo multiplicados por los artículos que cribar. Un artículo que llegó con su PDF y no tiene resumen se lee del PDF, página por página, y cuesta según las páginas. {atOnce, select, none {} other {El plan del espacio de trabajo permite a los modelos leer {atOnce} artículos a la vez, así que un cribado iniciado mientras los modelos de otro están leyendo espera su turno. }}Las personas pueden votar desde el principio.",
+        "helpLiving": "Un cribado vivo también paga por cada artículo nuevo que encuentra una comprobación.",
+        "people": "Personas",
+        "free": "Gratis",
+        "credits": "{credits, plural, one {# crédito} other {# créditos}}",
+        "noPapers": "Todavía no hay artículos",
+        "pdfsRead": "{count, plural, one {# artículo se lee como PDF} other {# artículos se leen como PDF}}, {pages, plural, one {# página} other {# páginas}} en total{capped, select, true {. Cuestan hasta {credits} de estos créditos.} other {.}}",
+        "pdfsUnpriced": "Un artículo nuevo que llega como PDF cuesta más, por página. Lo que cuesta se muestra cuando el cribado haya leído las fuentes nuevas.",
+        "firstReading": "{count, plural, one {Primera lectura de # PDF, pagada al añadirlo} other {Primera lectura de # PDF, pagada al añadirlos}}",
+        "upTo": "Hasta {credits, plural, one {# crédito} other {# créditos}}",
+        "answering": "{count, plural, one {Responder el nuevo criterio en artículos ya leídos} other {Responder los nuevos criterios en artículos ya leídos}}",
+        "rereading": "Leer los artículos que este cambio vuelve a abrir",
+        "atMost": "{still, select, true {{soFar, select, true {Pendiente hasta ahora, como máximo} other {Pendiente, como máximo}}} other {{soFar, select, true {Total hasta ahora, como máximo} other {Total, como máximo}}}}",
+        "resumed": "Pendiente al reanudar",
+        "still": "Pendiente de pago",
+        "total": "Total",
+        "nothing": "Nada",
+        "overWallet": "{credits, plural, one {# crédito} other {# créditos}} más de los que tiene el espacio de trabajo",
+        "walletShare": "{share} de los créditos del espacio de trabajo",
+        "shareOf": "{under, select, true {Menos del {share} de} other {El {share} de}}",
+        "inWorkspace": "{own, select, true {{credits} disponibles} other {{credits} en {workspace}}}",
+        "leftAfter": "{credits} restantes después",
+        "spent": "{credits} gastados hasta ahora"
+      },
+      "bar": {
+        "toScreen": "<n></n> <m>{soFar, select, true {{count, plural, one {artículo para cribar hasta ahora} other {artículos para cribar hasta ahora}}} other {{count, plural, one {artículo para cribar} other {artículos para cribar}}}}</m>",
+        "cost": "<m>{still, select, true {{soFar, select, true {Pendiente hasta ahora, como máximo} other {Pendiente, como máximo}}} other {{soFar, select, true {Total hasta ahora, como máximo} other {Total, como máximo}}}}</m> <b>{credits, plural, one {# crédito} other {# créditos}}</b>",
+        "peopleOnly": "{handed, select, true {Solo personas, nada más que pagar} other {Solo personas, sin créditos}}",
+        "addCredits": "Añadir créditos",
+        "start": "Iniciar el cribado",
+        "toFix": "{count, plural, one {# cosa que corregir antes de {saving, select, true {guardar} other {empezar}}} other {# cosas que corregir antes de {saving, select, true {guardar} other {empezar}}}}",
+        "moved": "{count, plural, one {# artículo cambia de resultado} other {# artículos cambian de resultado}}",
+        "review": "Revisar",
+        "discard": "Descartar",
+        "save": "Guardar cambios",
+        "discardTitle": "{count, plural, one {¿Descartar # cambio sin guardar?} other {¿Descartar # cambios sin guardar?}}",
+        "keepEditing": "Seguir editando"
+      },
+      "page": {
+        "title": "Nuevo cribado",
+        "helpTitle": "Cribado",
+        "factRead": "Título y resumen, o el PDF del artículo",
+        "factWho": "Personas y modelos",
+        "help": "Sus revisores votan Incluir, Quizá o Excluir según el título y el resumen de cada artículo. Un artículo que no tiene resumen y llegó con su PDF se vota a partir del PDF. Una regla que usted elige convierte los votos en un resultado, y un artículo en el que los votos se dividen pasa a una persona."
+      }
+    },
+    "frame": {
+      "screening": "Cribado",
+      "loading": "Cargando el cribado",
+      "notFound": "No encontrado",
+      "gone": "Este cribado se eliminó o no se comparte con usted",
+      "more": "Más",
+      "failed": "No funcionó. Inténtelo de nuevo.",
+      "activity": "Actividad",
+      "export": "Exportar",
+      "people": "Personas",
+      "peopleOn": "Personas, {count} en este cribado",
+      "settings": "Ajustes",
+      "change": "Cambiar",
+      "join": "Unirse como revisor",
+      "reopen": "Reabrir",
+      "resumeModels": "Reanudar los modelos",
+      "checkNew": "Comprobar si hay artículos nuevos",
+      "checkReopens": "Comprobar y reabrir si llegan artículos nuevos",
+      "addCredits": "Añadir créditos",
+      "markFinished": "Marcar como terminado",
+      "leaveScreening": "Salir de este cribado",
+      "tabs": {
+        "label": "Páginas de este cribado",
+        "overview": "Vista general",
+        "screen": "Cribar",
+        "papers": "Artículos",
+        "unsaved": "Sin guardar"
+      },
+      "faces": {
+        "every": "Todos los revisores",
+        "takeOut": "{you, select, true {Quitarse del filtro} other {Quitar a {name} del filtro}}",
+        "add": "{you, select, true {Añadirse al filtro} other {Añadir a {name} al filtro}}"
+      },
+      "rule": {
+        "peopleHiddenTheirs": "Votos de personas ocultos hasta que vote cada revisor",
+        "peopleHiddenMine": "Votos de personas ocultos hasta que usted vote",
+        "advice": "Los votos de los modelos son consejo",
+        "title": "Cómo se resuelve un artículo",
+        "eachPaper": "{who, select, both {{people, plural, one {# persona} other {# personas}} y {models, plural, one {# modelo} other {# modelos}}} people {{people, plural, one {# persona} other {# personas}}} other {{models, plural, one {# modelo} other {# modelos}}}} en cada artículo",
+        "noReviewer": "Todavía no hay revisores",
+        "hiddenMine": "Votos ocultos hasta que usted vote",
+        "hiddenTheirs": "Votos ocultos hasta que vote cada revisor",
+        "visible": "Votos visibles para todos",
+        "visibleFinished": "Votos visibles ahora que ha terminado",
+        "conflictsGoTo": "Los conflictos van a {who}",
+        "checks": "{every, select, day {Comprueba cada día si hay artículos nuevos} week {Comprueba cada semana si hay artículos nuevos} other {Comprueba cada mes si hay artículos nuevos}}",
+        "chips": "Quién vota cada artículo, qué lo resuelve y quién ve los demás votos.",
+        "conflictOpen": "{you, select, true {Un artículo en conflicto sigue abierto hasta que usted lo resuelva.} other {Un artículo en conflicto sigue abierto hasta que {name} lo resuelva.}}",
+        "living": "Un cribado vivo comprueba sus fuentes de forma programada en busca de artículos nuevos y criba lo nuevo. Los archivos subidos y los DOI pegados nunca reciben artículos.",
+        "livingChip": "{every, select, day {Vivo<more>, artículos nuevos cada día</more>} week {Vivo<more>, artículos nuevos cada semana</more>} other {Vivo<more>, artículos nuevos cada mes</more>}}"
+      },
+      "role": {
+        "member": "{finished, select, true {Ve todos los artículos y todos los votos, y no recibe artículos que votar.} other {Ve todos los artículos y todos los votos, y no recibe artículos que votar. Únase como revisor para recibirlos.}}",
+        "viewer": "{workspace} lo compartió con usted. Ve todos los artículos y todos los votos, y no recibe artículos que votar.",
+        "guest": "Invitado",
+        "guestSays": "{personal, select, true {{workspace} lo compartió con usted. Vota los artículos que recibe. Solo {workspace} puede cambiar los ajustes.} other {{workspace} lo compartió con usted. Vota los artículos que recibe. Solo los miembros de {workspace} pueden cambiar los ajustes.}}"
+      },
+      "banner": {
+        "checked": "{done, number} de {of, plural, one {# fuente comprobada} other {# fuentes comprobadas}}",
+        "arrivedForYou": "{count, plural, one {Llegó # artículo nuevo para usted {ago}} other {Llegaron # artículos nuevos para usted {ago}}}",
+        "nothing": "La última comprobación no encontró artículos nuevos",
+        "counting": "<done></done> de {of, number}",
+        "modelPrice": "{name}, {price}",
+        "creditsHelp": "{you, select, true {Un modelo se detiene cuando el espacio de trabajo no puede pagar su siguiente artículo. Los votos que ha emitido se quedan. Añada créditos y reanude los modelos, y seguirán donde se detuvieron.} other {Un modelo se detiene cuando el espacio de trabajo no puede pagar su siguiente artículo. Los votos que ha emitido se quedan. Los modelos siguen donde se detuvieron cuando un miembro de {workspace} añade créditos y los reanuda.}}",
+        "stoppedAt": "<models></models> se detuvo en {done, number} de {of, plural, one {# artículo} other {# artículos}}",
+        "finishedOn": "Terminado el {day}",
+        "finishedAgo": "Terminado {ago}",
+        "finishedTitle": "Cribado terminado",
+        "finishedHelp": "{member, select, true {Los modelos dejan de leer y el cribado deja de comprobar si hay artículos nuevos. Aún puede leerlo, exportarlo y cambiarlo, o reabrirlo.} other {Los modelos dejan de leer y el cribado deja de comprobar si hay artículos nuevos. Aún puede leerlo y exportarlo. Un miembro de {workspace} puede reabrirlo.}}",
+        "pausedTitle": "Modelos en pausa",
+        "pausedHelp": "{member, select, true {Los modelos en pausa no leen nada ni gastan créditos. Las personas pueden seguir votando. Reanude los modelos para que sigan leyendo.} other {Los modelos en pausa no leen nada ni gastan créditos. Las personas pueden seguir votando. Un miembro de {workspace} puede reanudarlos.}}",
+        "papersRead": "{done, number} de {of, plural, one {# artículo leído} other {# artículos leídos}}",
+        "turnsTitle": "Los modelos se turnan",
+        "atATime": "{count, plural, one {# artículo a la vez} other {# artículos a la vez}}",
+        "turnsHelp": "{personal, select, true {Sus modelos leen} other {Los modelos de {workspace} leen}} {count, plural, one {# artículo} other {# artículos}} a la vez, así que un cribado iniciado mientras otro está leyendo lo espera. Mientras tanto, las personas pueden votar.",
+        "modelReading": "<model>{name}</model> leyendo",
+        "modelsReading": "{count, plural, one {# modelo leyendo} other {# modelos leyendo}}",
+        "read": "{done, number} de {of, number}"
+      },
+      "menu": {
+        "emailsOff": "Ya no recibirá correos de este cribado",
+        "emailsOn": "Volverá a recibir correos de este cribado",
+        "stopEmails": "Dejar de recibir correos",
+        "emailAgain": "Volver a recibir correos",
+        "pauseModels": "Pausar los modelos",
+        "duplicate": "Duplicar como nuevo cribado",
+        "move": "Mover a otro espacio de trabajo",
+        "delete": "Eliminar"
+      },
+      "move": {
+        "modelsPaid": "{own, select, true {{count, plural, one {Desde ahora el modelo se paga con sus propios créditos} other {Desde ahora los modelos se pagan con sus propios créditos}}} other {{count, plural, one {Desde ahora el modelo se paga con los créditos de {to}} other {Desde ahora los modelos se pagan con los créditos de {to}}}}}",
+        "reviewersStay": "{own, select, true {Los demás revisores siguen en él como invitados} other {Los demás revisores siguen en él, como invitados si no están en {to}}}",
+        "papersStay": "{own, select, true {Los artículos ya guardados se quedan donde están, y los artículos incluidos desde ahora se guardan en su propia biblioteca} other {Los artículos ya guardados se quedan donde están, y los artículos incluidos desde ahora se guardan en la biblioteca de {to}}}",
+        "sourcesStay": "{own, select, true {Las fuentes se quedan en su propio espacio de trabajo, y el cribado las sigue comprobando ahí} other {Las fuentes se quedan en {from}, y el cribado las sigue comprobando ahí}}",
+        "membersLose": "Los miembros de {from} que no son revisores de este cribado dejan de verlo",
+        "nothingElse": "Nada más cambia"
+      },
+      "finish": {
+        "peopleVotesShow": "Los votos de las personas que estaban ocultos para los revisores se muestran a todos los que están en él",
+        "title": "¿Marcar este cribado como terminado?",
+        "unsettled": "{count, plural, one {# artículo no está resuelto y se queda como está} other {# artículos no están resueltos y se quedan como están}}",
+        "votingStops": "Nadie puede votar en él hasta que se reabra",
+        "votesShow": "Los votos que estaban ocultos para los revisores se muestran a todos los que están en él",
+        "modelsStop": "Los modelos dejan de leer",
+        "checksStop": "Deja de comprobar si hay artículos nuevos",
+        "arrivingStops": "Los artículos que aún llegan de sus fuentes dejan de llegar. Vuelve a abrirlo para seguir leyendo desde donde se detuvieron",
+        "movesToFinished": "Pasa a Terminados en la lista, y se puede reabrir o cambiar en cualquier momento"
+      },
+      "delete": {
+        "collectionStays": "{collection} se queda en su Biblioteca",
+        "title": "¿Eliminar {name}?",
+        "goes": "Los votos y los ajustes se eliminan con él",
+        "saved": "{count, plural, one {El # artículo guardado en {collection} se queda ahí} other {Los # artículos guardados en {collection} se quedan ahí}}",
+        "final": "No se puede deshacer"
+      },
+      "leave": {
+        "title": "¿Salir de este cribado?",
+        "confirm": "Salir",
+        "votesCount": "{count, plural, one {Su # voto sigue contando} other {Sus # votos siguen contando}}",
+        "noVotes": "No ha emitido ningún voto",
+        "papersGo": "{count, plural, one {El # artículo que no había votado pasa a otro revisor, o se resuelve con los votos que ya tiene} other {Los # artículos que no había votado pasan a otros revisores, o se resuelven con los votos que ya tienen}}",
+        "fromList": "El cribado sale de su lista. Solo podrá abrirlo de nuevo si se lo vuelven a compartir"
+      },
+      "add": {
+        "title": "¿Añadir a {name} como revisor?",
+        "confirm": "Añadir como revisor",
+        "noCriteria": "Un modelo vota respondiendo a los criterios, y este cribado todavía no tiene ninguno. Incluiría todos los artículos que lea.",
+        "addCriteria": "Añadir criterios",
+        "noMustHave": "Un modelo solo excluye un artículo si no cumple un requisito, y ninguno de estos criterios es un requisito. Incluiría todos los artículos que lea.",
+        "markMustHave": "Convertir un criterio en requisito"
+      },
+      "takeOff": {
+        "viewerTitle": "¿Hacer que {name} deje de votar?",
+        "title": "¿Retirar a {name} de este cribado?",
+        "makeViewer": "Hacerlo lector",
+        "confirm": "Retirar",
+        "asViewer": "Como lector ve todos los artículos y todos los votos",
+        "stopCounting": "{me, select, true {Dejar de contar {count, plural, one {su # voto} other {sus # votos}}} other {Dejar de contar {count, plural, one {su # voto} other {sus # votos}}}}",
+        "stopCountingLabel": "{me, select, true {Dejar de contar sus votos} other {Dejar de contar sus votos}}",
+        "discarded": "{me, select, true {Sus votos quedan registrados y dejan de contar.} other {Sus votos quedan registrados y dejan de contar.}}",
+        "kept": "{me, select, true {Sus votos siguen contando.} other {Sus votos siguen contando.}}"
+      },
+      "credits": {
+        "inWorkspace": "{credits, plural, one {# crédito} other {# créditos}} en el espacio de trabajo ahora",
+        "payFor": "{some, select, true {{credits, plural, one {# crédito paga} other {# créditos pagan}} unos {paid, number} de los {papers, plural, one {# artículo} other {# artículos}} que lee el modelo. Se detiene ahí hasta que se añadan créditos.} other {{credits, plural, one {# crédito no paga} other {# créditos no pagan}} ninguno de los {papers, plural, one {# artículo} other {# artículos}} que lee el modelo. Se detiene ahí hasta que se añadan créditos.}}"
+      },
+      "activitySheet": {
+        "says": "Todos los cambios de este cribado, los más recientes primero",
+        "scheduled": "Comprobación programada",
+        "earlier": "Mostrar cambios anteriores",
+        "yourVotes": "Sus {count, plural, one {# voto} other {# votos}}"
+      },
+      "peopleDialog": {
+        "helpTitle": "Quién participa en un cribado",
+        "personalIn": "{you, select, true {Este cribado está en su propio espacio de trabajo, así que usted lo ve y puede cambiarlo.} other {Este cribado está en el espacio de trabajo propio de {workspace}, que puede cambiarlo.}}",
+        "personalElse": "Cualquier otra persona solo lo tiene cuando se le comparte, ya sea como revisor, que recibe artículos y vota, o como lector, que ve todos los artículos y todos los votos.",
+        "membersSee": "Los miembros de {workspace} ven este cribado y pueden cambiarlo. Los que son revisores reciben artículos y los votan.",
+        "outsideHas": "Alguien de fuera de {workspace} solo lo tiene cuando se le comparte, ya sea como revisor, que recibe artículos y vota, o como lector, que ve todos los artículos y todos los votos.",
+        "modelToo": "{you, select, true {Un modelo también es un revisor. Lee los artículos aún abiertos y vota, y se paga con sus créditos.} other {Un modelo también es un revisor. Lee los artículos aún abiertos y vota, y se paga con los créditos del espacio de trabajo.}}",
+        "close": "Cerrar",
+        "addAs": "Añadir personas como",
+        "finishedAdds": "Este cribado ha terminado, así que las personas que se añadan aquí pueden verlo. Para añadir un revisor, reábralo, o añádalo en Ajustes, donde votará cuando se reabra.",
+        "addModel": "Añadir un modelo",
+        "membersAdd": "Los miembros de {workspace} añaden personas y cambian lo que puede hacer cada una.",
+        "full": "{own, select, true {Tu plan comparte} other {El plan de {workspace} comparte}} un cribado con {count, plural, one {# persona} other {# personas}} de fuera. Retira una invitación, o quita a alguien en Personas, para añadir a otra.",
+        "fullHere": "{own, select, true {Tu plan comparte} other {El plan de {workspace} comparte}} un cribado con {count, plural, one {# persona} other {# personas}} de fuera. Retira una invitación, o quita a alguien, para añadir a otra.",
+        "ownWorkspace": "Está en su propio espacio de trabajo",
+        "everyMember": "Todos los miembros",
+        "canChange": "Puede verlo y cambiarlo",
+        "startedIt": "Lo empezó",
+        "votedOn": "{detail}, votó {done, number} de {of, number}",
+        "modelRead": "{failed, select, true {{price}, procesó {done, number} de {of, number}} other {{price}, leyó {done, number} de {of, number}}}",
+        "model": "Modelo",
+        "showMore": "Mostrar más personas",
+        "reviewer": "Revisor",
+        "reviewerCan": "Vota los artículos que recibe",
+        "viewer": "Lector",
+        "viewerCan": "Ve todos los artículos y todos los votos"
+      },
+      "stopEmails": {
+        "title": "¿Dejar de recibir correos de este cribado?",
+        "says": "No recibirá correos sobre artículos nuevos que votar, conflictos que resolver ni recordatorios. Los correos de las demás personas no cambian. Puede volver a recibirlos desde el menú del cribado.",
+        "confirm": "Dejar de recibir correos",
+        "cancel": "Seguir recibiéndolos",
+        "keepOff": "Mantenerlos desactivados"
+      }
+    },
+    "list": {
+      "title": "Cribado",
+      "newScreening": "Nuevo cribado",
+      "find": "Buscar un cribado",
+      "sort": {
+        "you": "Primero lo que le espera",
+        "active": "Actividad reciente",
+        "newest": "Más recientes",
+        "oldest": "Más antiguos",
+        "name": "Nombre"
+      },
+      "show": {
+        "all": "Todos",
+        "you": "Le esperan",
+        "open": "En curso",
+        "finished": "Terminados"
+      },
+      "showMenu": "Mostrar",
+      "whichScreenings": "Qué cribados",
+      "draft": {
+        "says": "{named, select, true {{name} aún no se ha empezado} other {Un cribado nuevo aún no se ha empezado}}",
+        "continue": "Continuar"
+      },
+      "firstUse": {
+        "noneHere": "Aún no hay cribados en este espacio de trabajo",
+        "title": "Decida qué artículos entran en su revisión",
+        "text": "Traiga artículos de búsquedas, colecciones o sus propios archivos, defina sus criterios y críbelos usted, con colegas o con modelos de IA."
+      },
+      "legend": {
+        "label": "Qué significa cada parte de una barra",
+        "settled": "Resuelto",
+        "notYet": "Todavía no"
+      },
+      "column": {
+        "screening": "Cribado",
+        "reviewers": "Revisores",
+        "papers": "Artículos",
+        "status": "Estado",
+        "lastActivity": "Última actividad"
+      },
+      "papersHelp": {
+        "title": "En qué punto están los artículos",
+        "text": "Cada barra reparte los artículos de un cribado según su estado actual. Pulse una parte de la barra para ver esos artículos."
+      },
+      "loadingScreenings": "Cargando cribados",
+      "loadingMenu": "Cargando el menú",
+      "needsYouNote": "Artículos que cribar, conflictos que resolver y preguntas que le han hecho",
+      "startedBy": "<person>{who}</person> <at>{you, select, true {lo empezó {when}} other {lo empezó {when}}}</at>",
+      "everyReviewer": "Todos los revisores",
+      "lastActivity": "<label>Última actividad </label>{when}",
+      "includedOf": "{included} incluidos de {total}",
+      "settledOf": "{settled} de {total} resueltos",
+      "forYouToScreen": "{count, plural, other {# para que usted cribe}}",
+      "conflictsToSettle": "{count, plural, one {# conflicto que resolver} other {# conflictos que resolver}}",
+      "questionsForYou": "{count, plural, one {# pregunta para usted} other {# preguntas para usted}}",
+      "waitingForVotes": "{count} esperando votos",
+      "inConflictFor": "{count} en conflicto, que resuelve {who}",
+      "upToDate": "Al día",
+      "allSettled": "{finish, select, true {Todos los artículos están resueltos, listo para terminar} other {Todos los artículos están resueltos}}",
+      "none": "{show, select, you {Nada le espera.} finished {No hay cribados terminados.} open {No hay cribados en curso.} other {No hay cribados.}}",
+      "noneElse": "Nada en este espacio de trabajo te necesita.",
+      "needsYouHere": "Te necesita en este espacio de trabajo",
+      "noneCalled": "{show, select, you {Nada llamado {name} le espera.} finished {No hay cribados terminados llamados {name}.} open {No hay cribados en curso llamados {name}.} other {No hay cribados llamados {name}.}}",
+      "showEvery": "Mostrar todos los cribados",
+      "pagerItems": "cribados",
+      "elsewhere": "Le espera en otro espacio de trabajo",
+      "inWorkspace": "En {name}",
+      "more": "Más",
+      "moreFor": "Más para {name}",
+      "addPerson": "Añadir una persona",
+      "findPerson": "Busque una persona o escriba un correo",
+      "nobodyByName": "Nadie más en este espacio de trabajo tiene ese nombre.",
+      "alreadyInvited": "Esta persona ya está invitada",
+      "alreadyOn": "Esta persona ya está en este cribado",
+      "nobodyElse": "No queda nadie más en este espacio de trabajo para añadir.",
+      "inviteHint": "Escriba una dirección de correo para invitar a alguien.",
+      "invite": "Invitar",
+      "onAlready": "{effort, select, true {{name} ya participa con ese esfuerzo} other {{name} ya participa}}",
+      "confirm": {
+        "cancel": "Cancelar",
+        "what": "Qué hace este cambio en el cribado"
+      },
+      "discussion": {
+        "title": "Conversación",
+        "about": "{models, select, true {Aquí los revisores y la persona que resuelve los conflictos comentan un artículo, con todos los que participan o con una sola persona. Un mensaje a una persona es una pregunta, y queda en Le esperan en su página de Cribado hasta que responda. A un modelo no se le puede preguntar. Pulse la marca de un modelo en la tabla para ver el pasaje que leyó.} other {Aquí los revisores y la persona que resuelve los conflictos comentan un artículo, con todos los que participan o con una sola persona. Un mensaje a una persona es una pregunta, y queda en Le esperan en su página de Cribado hasta que responda.}}",
+        "blind": "Este cribado oculta lo que se escribe sobre un artículo a un revisor solo mientras el artículo aún espera el voto de ese revisor.",
+        "shut": "Aquí los revisores comentan un artículo. Queda oculto para que no influya en su voto.",
+        "notSent": "No se envió. Inténtelo de nuevo.",
+        "askedYou": "{name} le preguntó",
+        "waitingFor": "Esperando la respuesta de {name}",
+        "asked": "preguntó a {who}",
+        "readOnly": "{empty, select, true {Nadie ha escrito todavía sobre este artículo. } other {}}Solo escriben aquí los revisores del artículo y la persona que resuelve los conflictos.{join, select, true { Únase como revisor para escribir.} other {}}",
+        "whoFor": "Para quién es",
+        "to": "Para",
+        "everyone": "Todos",
+        "forOne": "Para que responda {name}. Lo lee todo el que puede ver los votos de este artículo, y queda en Le esperan en la página de Cribado de {name} hasta que responda.",
+        "forAll": "Lo lee todo el que puede ver los votos de este artículo. Elija un nombre para hacer una pregunta a una persona.",
+        "answerPlaceholder": "Responder a {name}",
+        "askPlaceholder": "Hacer una pregunta a {name}",
+        "allPlaceholder": "Escribir a todos los de este artículo",
+        "answerLabel": "Su respuesta a {name}",
+        "askLabel": "Su pregunta para {name}",
+        "allLabel": "Su mensaje",
+        "send": "Enviar",
+        "earlier": "Mostrar mensajes anteriores",
+        "loading": "Leyendo la conversación"
+      },
+      "pdf": {
+        "showAll": "{count, plural, one {Mostrar # página} other {Mostrar las # páginas}}",
+        "readAs": "{pages, plural, =0 {Leído del PDF} one {Leído del PDF, # página} other {Leído del PDF, # páginas}}",
+        "openTab": "Abrir el PDF en una pestaña nueva",
+        "onItsWay": "El PDF está en camino",
+        "cantShow": "Este PDF no se puede mostrar aquí. Ábralo en una pestaña nueva."
+      },
+      "perPaper": "Unos {credits, plural, one {# crédito} other {# créditos}} por artículo",
+      "pickerCost": "Créditos por artículo"
+    },
+    "overview": {
+      "notSaved": "No funcionó. Inténtelo de nuevo.",
+      "empty": {
+        "arriving": "Los artículos están en camino",
+        "arrivingSays": "{reviewer, select, true {Aparecen aquí a medida que llegan de las fuentes. Puede empezar a cribar en cuanto lleguen los primeros.} other {Aparecen aquí a medida que llegan de las fuentes.}}",
+        "noPaper": "{sources, select, failed {{canChange, select, true {No se pudieron leer algunas fuentes. Vuelva a leerlas desde las fuentes.} other {No se pudieron leer algunas fuentes.}}} true {Las fuentes no tenían ningún artículo que se pueda cribar.} other {{canChange, select, true {Añada una fuente para dar artículos a los revisores.} other {Los artículos llegan cuando se añade una fuente.}}}}",
+        "toSources": "{sources, select, failed {Ver las fuentes} true {Ver las fuentes} other {Añadir una fuente}}"
+      },
+      "progress": {
+        "title": "Progreso",
+        "screen": "Cribar <num>{count, number}</num> {count, plural, one {artículo} other {artículos}}",
+        "conflicts": "{settle, select, true {Resolver} other {Ver}} <num>{count, number}</num> {count, plural, one {conflicto} other {conflictos}}",
+        "helpTitle": "En qué punto está un artículo",
+        "maybeMeans": "Quizá significa que no está claro si el artículo entra",
+        "conflictUntil": "{you, select, true {En conflicto hasta que usted lo resuelva} other {En conflicto hasta que {name} lo resuelva}}",
+        "settles": "{means} Quizá es un resultado como los demás, así que un artículo en Quizá cuenta como resuelto.",
+        "maybeStays": "Un artículo en Quizá no se guarda con los artículos incluidos. Queda en Quizá en la página Artículos, y su resultado aún puede cambiar si un revisor cambia su voto.",
+        "exportIncluded": "Exportar los artículos incluidos",
+        "extract": "Extraer de los artículos incluidos",
+        "finish": "Marcar como terminado",
+        "settledOf": "{total, plural, one {de # artículo resuelto} other {de # artículos resueltos}}",
+        "leftOut": "{bare, select, true {{count, number} descartados por no tener resumen} other {{count, number} descartados}}",
+        "capped": "{personal, select, true {Detenido en el límite de artículos de su plan} other {Detenido en el límite de artículos del plan de {workspace}}}",
+        "pdfsUnread": "{count, plural, one {# PDF no tiene ningún revisor que lo lea} other {# PDF no tienen ningún revisor que los lea}}",
+        "merged": "{count, plural, one {# duplicado fusionado} other {# duplicados fusionados}}"
+      },
+      "yours": {
+        "stillWaitCount": "{count, plural, one {# de ellos aún espera otros votos} other {# de ellos aún esperan otros votos}}",
+        "votes": "Sus {count, plural, one {# voto} other {# votos}}",
+        "voted": "{decision, select, include {{count, number} que votó Incluir} maybe {{count, number} que votó Quizá} other {{count, number} que votó Excluir}}"
+      },
+      "reviewers": {
+        "invitedCount": "{finished, select, true {{count, plural, one {# revisor invitado por correo, que vota cuando se haya unido y el cribado se reabra} other {# revisores invitados por correo, que votan cuando se hayan unido y el cribado se reabra}}} other {{count, plural, one {# revisor invitado por correo, que vota cuando se una} other {# revisores invitados por correo, que votan cuando se unan}}}}",
+        "title": "Revisores",
+        "everyoneDone": "Todos terminan en {weeks, plural, =0 {{days, plural, =1 {un día} other {unos # días}}} one {una semana} other {unas # semanas}}, a este ritmo",
+        "move": "Mover artículos",
+        "helpTitle": "Cómo se reparten los artículos",
+        "eachOf": "{each, plural, one {# de las {people, plural, one {# persona} other {# personas}} vota} other {# de las {people, plural, one {# persona} other {# personas}} votan}} cada artículo",
+        "everyPerson": "Cada persona vota todos los artículos",
+        "modelsRead": "Los modelos leen los artículos aún abiertos",
+        "sharing": "{share, select, true {Cada persona vota una parte de los artículos.} other {Cada persona vota todos los artículos.}}{models, select, true { Cada modelo lee los artículos aún abiertos y los nuevos a medida que se añaden. Se salta un artículo que se resolvió antes de que se uniera.} other {}}",
+        "pace": "Bajo el recuento de una persona aparece cuándo terminará lo que le queda, si mantiene el ritmo de sus últimos tres días.",
+        "reviewer": "Revisor",
+        "votedOn": "Artículos votados",
+        "agrees": "Coincide con las personas",
+        "agreesPerson": "Una persona con las demás personas del artículo",
+        "agreesModel": "Un modelo con las personas, nunca con un modelo",
+        "agreesMeans": "Con qué frecuencia el voto de este revisor en un artículo coincidió con el voto de una persona en él, sobre todos esos pares de votos. Una cifra baja indica un revisor que lee los criterios de forma distinta al resto.",
+        "agreesMissed": "Bajo un modelo, los artículos que el cribado incluyó y que él votó excluir.",
+        "actions": "Acciones",
+        "people": "Personas",
+        "models": "Modelos",
+        "takenOff": "Retirado",
+        "invited": "Invitados por correo",
+        "thrownOut": "Votos que dejaron de contar",
+        "stillCount": "{count, plural, one {# voto sigue contando} other {# votos siguen contando}}",
+        "castNone": "No emitió ningún voto",
+        "nobody": "{change, select, true {Nadie vota todavía estos artículos. Añada una persona o un modelo desde Personas, arriba en la página.} other {Nadie vota todavía estos artículos.}}"
+      },
+      "move": {
+        "title": "Mover artículos entre revisores",
+        "confirm": "Mover {count, plural, one {# artículo} other {# artículos}}",
+        "confirmBare": "Mover",
+        "from": "De",
+        "to": "A",
+        "left": "Quedan {count, number}",
+        "nothingLeft": "No queda nada",
+        "howMany": "Artículos que mover",
+        "ofMost": "<b>{papers, number}</b> de {most, number} que {you, select, true {usted aún no tiene} other {{name} aún no tiene}}",
+        "doneAfter": "<b>Todos terminan en {afterWeeks, plural, =0 {{afterDays, plural, =1 {un día} other {unos # días}}} one {una semana} other {unas # semanas}}</b>{same, select, true {<muted>, igual que ahora</muted>} other {<muted>, frente a {beforeWeeks, plural, =0 {{beforeDays, plural, =1 {un día} other {unos # días}}} one {una semana} other {unas # semanas}} ahora</muted>}}",
+        "startsAt": "Empieza en el número que deja a los dos con tantos artículos como el otro. Se van los artículos del final de la cola de {you, select, true {usted} other {{name}}}. Los votos ya emitidos se quedan donde están.",
+        "hasAll": "{takerYou, select, true {Usted ya tiene} other {{taker} ya tiene}} todos los artículos de {giverYou, select, true {usted} other {{giver}}}.",
+        "noneNear": "{takerYou, select, true {Usted ya tiene} other {{taker} ya tiene}} los últimos artículos de la cola de {giverYou, select, true {usted} other {{giver}}}. Mueva artículos a otra persona.",
+        "nobodyElse": "No hay nadie más a quien mover artículos.",
+        "doneIn": "Terminado en {weeks, plural, =0 {{days, plural, =1 {un día} other {unos # días}}} one {una semana} other {unas # semanas}}"
+      },
+      "row": {
+        "untilInvitedJoin": "{count, plural, one {Se compara cuando se una el revisor invitado} other {Se compara cuando se unan los # revisores invitados}}",
+        "reading": "Leyendo",
+        "creditsSpent": "{credits, plural, one {# crédito gastado} other {# créditos gastados}}",
+        "done": "Terminado",
+        "reminded": "Recordatorio {ago}",
+        "activeNow": "Activo ahora",
+        "added": "Añadido {ago}",
+        "arriving": "Llegando",
+        "doneOf": "<num>{done, number}</num> de {assigned, number}",
+        "idle": "Sin votos en 3 días",
+        "unreadLabel": "{count, plural, one {# artículo que no pudo leer} other {# artículos que no pudo leer}}",
+        "unread": "{count, number} no se pudieron leer",
+        "unreadSays": "{count, plural, one {No pudo leer este artículo, así que no opina sobre él.} other {No pudo leer estos # artículos, así que no opina sobre ellos.}}",
+        "voted": "{decision, select, include {{count, number} votados Incluir} maybe {{count, number} votados Quizá} other {{count, number} votados Excluir}}",
+        "noOtherPerson": "No hay otra persona con quien comparar",
+        "aloneOnPapers": "Ninguna otra persona lee sus artículos",
+        "noPeople": "No hay personas con quienes comparar",
+        "nothingYet": "Todavía no hay nada que comparar",
+        "agrees": "{share, number, percent}<muted>{person, select, true { mismo voto que los demás} other { mismo voto que las personas}}</muted>",
+        "missedOf": "Votó Excluir en {missed, number} de {included, number} incluidos",
+        "ofPairs": "de {count, plural, one {# par de votos} other {# pares de votos}}",
+        "more": "Más",
+        "moreFor": "Más para {name}",
+        "seeVotes": "{mine, select, true {Ver sus votos en Artículos} other {Ver sus votos en Artículos}}",
+        "creditsShort": "{credits, plural, one {Falta # crédito} other {Faltan # créditos}}",
+        "remind": "Enviar un recordatorio",
+        "moveAway": "Mover artículos a otra persona",
+        "takeOff": "{mine, select, true {Salir de este cribado} other {Retirar a esta persona del cribado}}"
+      },
+      "unread": {
+        "earlier": "Anteriores",
+        "more": "Más"
+      },
+      "agreement": {
+        "title": "Acuerdo entre revisores",
+        "band": {
+          "below": "Menos de {to, number}",
+          "between": "De {from, number} a {to, number}",
+          "above": "{from, number} o más"
+        },
+        "sameOf": "{share, number, percent} iguales de {count, plural, one {# artículo} other {# artículos}}",
+        "kept": "El grado de acuerdo entre revisores aparece cuando haya votado todos sus artículos. Antes revelaría cómo votaron los demás.",
+        "none": "El grado de acuerdo entre revisores aparece aquí cuando dos de ellos hayan votado los mismos artículos.",
+        "mean": "Kappa de Cohen media por pares",
+        "across": "0 no es mejor que el azar, 1 es acuerdo total. Entre {pairs, plural, one {# par} other {# pares}} de revisores, {range, select, true {de {min, number} a {max, number} artículos cada uno} other {{min, plural, one {# artículo cada uno} other {# artículos cada uno}}}}.{left, plural, =0 {} one { El otro par votó lo mismo en todos los artículos, y en ese caso kappa no se puede calcular.} other { Los otros # pares votaron lo mismo en todos los artículos, y en ese caso kappa no se puede calcular.}}",
+        "splitMost": "Todos los artículos, los más divididos primero",
+        "sameCount": "Mismo voto en {same, number} de {papers, plural, one {# artículo} other {# artículos}}",
+        "thin": "{count, plural, one {# par tiene} other {# pares tienen}} menos de {least, number} artículos en común, muy pocos para comparar aún",
+        "allPairs": "Mostrar los {count, number} pares",
+        "fewerPairs": "Mostrar menos",
+        "cell": "{a} y {b}, kappa {kappa}, mismo voto en el {share, number, percent} de {papers, plural, one {# artículo} other {# artículos}}"
+      },
+      "kappa": {
+        "title": "Kappa de Cohen",
+        "full": "1,0 mismo voto siempre",
+        "substantial": "0,6 o más, considerable",
+        "chance": "0 no es mejor que el azar",
+        "worse": "Menos de 0, peor que el azar",
+        "means": "Cuánto coinciden dos revisores más allá del azar, en los artículos que ambos han votado. Se indica en la sección de métodos. La cifra global es la media de todos los pares.",
+        "swings": "Con pocos artículos varía mucho y puede bajar de 0. Se estabiliza a medida que más artículos tienen los dos votos.",
+        "none": "n/d",
+        "noneFact": "n/d significa que ambos tomaron la misma decisión en cada artículo, así que kappa no tiene valor"
+      },
+      "facts": {
+        "startedIt": "lo empezó {ago}"
+      },
+      "included": {
+        "problem": "{why, select, role {Ahora solo puede ver {name}, así que los artículos incluidos {adding, select, true {no se añaden a ella} other {no se quitan de ella}}} notFound {{name} ya no está en la Evidence Community, así que los artículos incluidos {adding, select, true {no se añaden a ella} other {no se quitan de ella}}} full {Tu espacio de trabajo tiene tantas colecciones como permite su plan, así que los artículos incluidos no se guardan en {name}. Elimina una colección o elige en Ajustes adónde van.} other {La Evidence Community no respondió, así que algunos artículos incluidos {adding, select, true {no se añadieron a {name}} other {no se quitaron de {name}}}}}",
+        "title": "Los artículos incluidos van a",
+        "helpTitle": "Adónde van los artículos incluidos",
+        "savedEach": "Se guarda cada uno al incluirse",
+        "pruned": "Los artículos excluidos se quitan",
+        "toCollection": "Cada artículo se guarda en esta colección cuando se incluye.",
+        "nowhere": "{change, select, true {Los artículos incluidos se quedan en el cribado y no se guardan en ninguna colección. Elija una colección donde guardarlos.} other {Los artículos incluidos se quedan en el cribado y no se guardan en ninguna colección.}}",
+        "change": "Cambiar",
+        "choose": "Elegir una colección",
+        "aCollection": "Una colección",
+        "nowhereYet": "Se quedan en este cribado",
+        "count": "<num>{count, number}</num> {saved, select, true {guardados hasta ahora} other {incluidos}}"
+      },
+      "credits": {
+        "title": "Créditos",
+        "helpTitle": "Cuánto cuesta un cribado",
+        "modelCost": "{name}, {cost}",
+        "peopleOnly": "Solo personas",
+        "free": "Las personas criban gratis. Un modelo se paga por cada artículo que lee, con los créditos de este espacio de trabajo.",
+        "spent": "<num>{count, number}</num> gastados",
+        "onceRead": "{credits} cuando se lean todos los artículos",
+        "failed": "{count, plural, one {# lectura fallida} other {# lecturas fallidas}}",
+        "arriving": "Los artículos aún están llegando",
+        "allRead": "No queda nada por leer para los modelos",
+        "takenOff": "{credits} de modelos retirados",
+        "nothingToPay": "Nada que pagar"
+      },
+      "checks": {
+        "title": "Comprobaciones de artículos nuevos",
+        "shut": "{change, select, true {Una comprobación busca artículos que este cribado aún no tiene en sus búsquedas, colecciones, Evidence Communities, bibliotecas de Zotero y otros cribados. Los archivos subidos y los DOI pegados no cambian nunca. Añada una de esas fuentes para recibir artículos nuevos.} other {Una comprobación busca artículos que este cribado aún no tiene en sus búsquedas, colecciones, Evidence Communities, bibliotecas de Zotero y otros cribados. Los archivos subidos y los DOI pegados no cambian nunca. No se comprueba nada hasta que se añada una de esas fuentes.}}",
+        "helpTitle": "Comprobar si hay artículos nuevos",
+        "next": "Próxima comprobación {day}",
+        "skips": "{count, plural, one {Omite # fuente que nunca cambia} other {Omite # fuentes que nunca cambian}}",
+        "means": "Una comprobación vuelve a leer cada fuente y añade los artículos que este cribado aún no tiene. Los archivos subidos y los DOI pegados no cambian nunca, así que las comprobaciones los omiten.",
+        "checkNow": "Comprobar ahora",
+        "every": "{every, select, day {Comprueba cada día} week {Comprueba cada semana} other {Comprueba cada mes}}",
+        "onlyWhenAsked": "Solo comprueba cuando se pide",
+        "schedule": "Comprobar de forma programada",
+        "checkedBy": "{you, select, true {Usted comprobó} other {{name} comprobó}}",
+        "readBy": "{you, select, true {Añadiste o cambiaste fuentes} other {{name} añadió o cambió fuentes}}",
+        "scheduled": "Comprobación programada",
+        "failed": "No se pudo terminar",
+        "found": "{count, number} encontrados",
+        "alreadyIn": "{count, number} ya estaban",
+        "leftOut": "{count, plural, one {# omitido} other {# omitidos}}",
+        "unread": "{count, plural, one {No pudo leer # fuente} other {No pudo leer # fuentes}}",
+        "added": "{count, number} añadidos",
+        "newFrom": "{count, number} nuevos de {source}",
+        "result": "{result, select, include {{count, number} incluidos} maybe {{count, number} quizá} exclude {{count, number} excluidos} conflict {{count, number} en conflicto} other {{count, number} esperando votos}}",
+        "nothingNew": "Nada nuevo",
+        "showLast": "Mostrar las últimas {count, number}",
+        "seeEvery": "Ver todas las comprobaciones, {count, number} en total",
+        "atStart": "Al inicio",
+        "startedWith": "{sources, plural, =0 {Sin fuentes} other {{known, select, true {{papers, plural, one {# artículo} other {# artículos}}} other {Artículos}} de {sources, plural, one {# fuente} other {# fuentes}}}}",
+        "finished": "{every, select, day {Vuelve a comprobar cada día cuando se reabra} week {Vuelve a comprobar cada semana cuando se reabra} other {Vuelve a comprobar cada mes cuando se reabra}}"
+      },
+      "flow": {
+        "title": "Diagrama de flujo PRISMA",
+        "found": "Encontrados",
+        "removed": "Eliminados antes del cribado",
+        "papers": "Artículos",
+        "included": "Incluidos",
+        "arriving": "Aún llegando",
+        "titleAbstract": "Título y resumen",
+        "means": "Los recuentos con los que se dibuja el diagrama PRISMA de una revisión, desde los artículos que encontraron sus fuentes hasta los que incluyó.",
+        "download": "Descargar diagrama",
+        "none": "Ninguno"
+      }
+    },
+    "papers": {
+      "notSaved": "No se guardó. Inténtelo de nuevo.",
+      "noPapers": {
+        "gathering": "Los artículos están en camino. Aparecen aquí a medida que llegan."
+      },
+      "sort": {
+        "peopleShut": "Este cribado oculta los votos de las demás personas en los artículos que usted aún no ha votado, y este orden los delataría",
+        "added": "Según se añadieron",
+        "title": "Título, de la A a la Z",
+        "title-desc": "Título, de la Z a la A",
+        "result": "Resultado",
+        "newest": "Publicación, más recientes primero",
+        "split": "Votos más divididos",
+        "points": "Más puntos",
+        "shut": "Este cribado oculta los votos de los demás revisores en los artículos que usted aún no ha votado, y este orden los delataría",
+        "byVote": "Con la lista limitada a un revisor, los artículos aparecen en el orden en que los votó",
+        "byVoteMany": "Limitados a los artículos que todos estos revisores votaron, aparecen en el orden en que votó el primero",
+        "byVoteLabel": "Según se votaron",
+        "bySearch": "Durante una búsqueda, los artículos que mejor coinciden aparecen primero",
+        "bySearchLabel": "Mejor coincidencia primero",
+        "byPlace": "Con la lista limitada a los artículos sin votar de un revisor, aparecen en el orden en que se le asignaron",
+        "byPlaceLabel": "Según se asignaron"
+      },
+      "settledBy": "{you, select, true {Resuelto por usted} other {Resuelto por {name}}}",
+      "votedToast": "Votó {decision} en {count, plural, one {# artículo} other {# artículos}}",
+      "votedSince": "{count, plural, one {# recibió un voto mientras tanto y lo conserva} other {# recibieron un voto mientras tanto y lo conservan}}",
+      "settledToast": "{count, number} resueltos como {result}",
+      "undo": "Deshacer",
+      "filter": {
+        "source": "Fuente",
+        "reviewer": "Revisor",
+        "reviewers": "Revisores",
+        "reviewersLabel": "{anyone, select, true {Cualquier revisor} other {Revisores {names}}}",
+        "anyone": "Cualquiera",
+        "people": "Personas",
+        "models": "Modelos",
+        "vote": "Voto",
+        "anyVote": "Cualquier voto",
+        "noVote": "Sin voto",
+        "settled": "Resolvió el resultado",
+        "decisions": "Resueltos",
+        "added": "Añadido",
+        "anyTime": "En cualquier momento",
+        "atStart": "Al inicio",
+        "afterStart": "Después del inicio",
+        "order": "Orden",
+        "result": "Resultado",
+        "all": "Todos",
+        "showColumns": "Mostrar columnas",
+        "votes": "Votos",
+        "answers": "Respuestas"
+      },
+      "chip": {
+        "source": "Fuente {name}",
+        "removed": "quitada",
+        "sourceFact": "{kept, plural, one {# artículo} other {# artículos}}, {merged, plural, one {# duplicado fusionado} other {# duplicados fusionados}}",
+        "votedOnBy": "Votado por {names}",
+        "waitingFor": "{you, select, true {Esperando su voto} other {Esperando el voto de {name}}}",
+        "couldNotRead": "{you, select, true {Usted no pudo leerlo} other {{name} no pudo leerlo}}",
+        "voted": "{you, select, true {Usted votó {decision}} other {{name} votó {decision}}}",
+        "alsoVotedOnBy": "También votado por {names}",
+        "added": "Añadido {when}",
+        "earlierCheck": "En una comprobación anterior",
+        "remove": "Quitar el filtro {label}",
+        "clearFilters": "Borrar filtros"
+      },
+      "find": "Buscar por título o autor",
+      "findLabel": "Buscar un artículo",
+      "export": "Exportar",
+      "extractIncluded": "Extraer de los artículos incluidos",
+      "filters": "Filtros",
+      "filtersSays": "Lo que acota la lista de artículos, y su orden",
+      "showPapers": "Mostrar los artículos",
+      "showCount": "{count, plural, one {Mostrar # artículo} other {Mostrar # artículos}}",
+      "marksOnPhone": "Cada artículo muestra una marca por cada revisor al que se asignó, en el orden de los revisores. La suya va rodeada.",
+      "marksInTable": "Cada columna es un revisor. Pulse una cara para ver los artículos que votó.",
+      "hiddenLeftOut": "Sus votos en los artículos que usted aún no ha votado quedan fuera de este filtro, para que no influyan en el suyo.",
+      "selection": {
+        "selected": "{count, plural, one {# seleccionado} other {# seleccionados}}",
+        "everyPage": "Seleccionar todas las páginas",
+        "all": "{count, plural, other {Seleccionar los #}}",
+        "voteAs": "{count, plural, one {Votar # que le espera como} other {Votar los # que le esperan como}}",
+        "notYours": "{count, plural, one {# otro no espera su voto} other {# otros no esperan su voto}}",
+        "noneYours": "{count, plural, one {Este artículo no espera su voto} other {Ninguno de estos # espera su voto}}",
+        "settleAs": "{count, plural, one {Resolver # en conflicto como} other {Resolver # en conflicto como}}",
+        "ris": "Archivo RIS, para un gestor de referencias",
+        "csvSeen": "Archivo CSV, con los votos que usted puede ver",
+        "csvAll": "Archivo CSV, con todos los votos",
+        "clear": "Borrar la selección"
+      },
+      "table": {
+        "loading": "Cargando artículos",
+        "select": "Seleccionar {title}",
+        "selectPage": "Seleccionar todos los artículos de esta página",
+        "paper": "Artículo",
+        "answers": "Respuestas",
+        "votes": "Votos",
+        "reason": "Motivo",
+        "result": "Resultado",
+        "new": "Nuevo",
+        "vote": "Voto",
+        "differOn": "Los revisores difieren en {name}",
+        "noMatch": "Ningún artículo de aquí coincide.",
+        "stillOpen": {
+          "waiting": "{count, plural, other {# esperando votos}}",
+          "conflict": "{count, plural, other {# en conflicto}}"
+        },
+        "pageItems": "artículos"
+      },
+      "answersHelp": {
+        "says": "Cada columna es un criterio, y cada marca es la respuesta de un revisor.",
+        "yes": "Sí",
+        "no": "No",
+        "unclear": "Dudoso",
+        "yesSays": "Sí, lo cumple",
+        "noSays": "No, no lo cumple",
+        "unclearSays": "Dudoso según el resumen",
+        "differ": "Los revisores respondieron distinto"
+      },
+      "reasonHelp": {
+        "includedOnly": "Puntos solo en los artículos incluidos",
+        "mostCommon": "Puntos de la respuesta más común",
+        "stars": "De 1 a {count, number} estrellas según {points} puntos",
+        "says": "Por qué un artículo está donde está. Es el motivo de su exclusión (un criterio, un duplicado, una nota o ninguno), el criterio en el que un Quizá es dudoso, cómo se dividió un conflicto o de quién espera el voto.",
+        "points": "Un artículo incluido muestra sus puntos y estrellas. Cada criterio da puntos según la respuesta que dio la mayoría de los revisores. Un sí da 1, salvo que {canChange, select, true {los ajustes del cribado digan otra cosa} other {los miembros del espacio de trabajo hayan fijado otra cosa}}. Las estrellas siguen a los puntos."
+      },
+      "menu": {
+        "papersVoted": "{you, select, true {Artículos que usted votó {decision}} other {Artículos que {name} votó {decision}}}",
+        "papersWaiting": "{you, select, true {Artículos que esperan su voto} other {Artículos que esperan el voto de {name}}}",
+        "stopPapersWaiting": "{you, select, true {Dejar de mostrar solo los artículos que esperan su voto} other {Dejar de mostrar solo los artículos que esperan el voto de {name}}}"
+      },
+      "marks": {
+        "peopleHidden": "Una persona votó, oculto mientras el artículo espera su voto",
+        "title": "Marcas de voto",
+        "aReviewer": "Un revisor",
+        "aModel": "Un modelo",
+        "voted": "Votó {decision}",
+        "hidden": "Votó, oculto mientras el artículo espera su voto",
+        "empty": "Una celda vacía es un artículo que no le toca votar"
+      },
+      "why": {
+        "nobodyCanVote": "Ningún revisor puede votarlo todavía",
+        "waitingOnYou": "Esperando su voto",
+        "waitingOn": "Esperando a",
+        "noVoteFrom": "Sin voto de"
+      },
+      "pointsOf": "{points, number} de {max, plural, one {# punto} other {# puntos}}",
+      "back": "Atrás",
+      "panel": {
+        "placeOf": "{at, number} de {of, number}",
+        "notInList": "Ya no está en esta lista",
+        "close": "Cerrar",
+        "paper": "Artículo",
+        "says": "El resumen, los votos y el resultado de este artículo",
+        "yourVote": "Su voto",
+        "youVoted": "Usted votó {decision}",
+        "changeIt": "Cambiarlo",
+        "changeVote": "Cambiar su voto",
+        "settledWithoutYou": "Resuelto sin su voto",
+        "waitingForYou": "Esperando su voto",
+        "settleConflict": "Resolver este conflicto",
+        "reopen": "Reabrir",
+        "waitingToSettle": "{you, select, true {Esperando a que usted lo resuelva} other {Esperando a que {name} lo resuelva}}",
+        "everyConflict": "Todos los conflictos",
+        "override": "Sustituir el resultado",
+        "overrideTitle": "Sustituir un resultado",
+        "votesKept": "Los votos se conservan",
+        "canReopen": "Se puede reabrir",
+        "overrideSays": "Lo que usted elija sustituye el resultado que dieron los votos. Los votos quedan registrados. Reabrir quita lo que eligió, y los votos vuelven a decidir el resultado.",
+        "yetToVote": "{who, select, you {Usted aún no ha votado. Lo que elija resuelve el artículo sin ese voto y lo quita de su lista.} one {{names} aún no ha votado. Lo que usted elija resuelve el artículo sin ese voto y lo quita de su lista.} withYou {{names} aún no han votado. Lo que usted elija resuelve el artículo sin esos votos y lo quita de sus listas.} other {{names} aún no han votado. Lo que usted elija resuelve el artículo sin esos votos y lo quita de sus listas.}}",
+        "cancel": "Cancelar",
+        "takeBack": "Retirar mi voto",
+        "afterYouVote": "Después de que vote"
+      }
+    },
+    "pieces": {
+      "fromFile": "Del archivo {name}",
+      "required": "Obligatorio",
+      "starsOf": "{count} de {of} estrellas",
+      "modelsSay": {
+        "checking": {
+          "says": "Comprobando si hay artículos nuevos",
+          "row": "Esperando la comprobación"
+        },
+        "gathering": {
+          "says": "Obteniendo los artículos",
+          "row": "Esperando a que lleguen los artículos"
+        },
+        "paused": {
+          "says": "Modelos en pausa",
+          "row": "En pausa"
+        },
+        "credits": {
+          "says": "Sin créditos",
+          "row": "Sin créditos"
+        },
+        "waiting": {
+          "says": "Los modelos empiezan después de <link>{name}</link>",
+          "row": "Esperando turno"
+        }
+      },
+      "modelsReading": "Modelos leyendo",
+      "about": "Sobre {title}",
+      "shut": {
+        "reviewer": "Para los revisores del cribado",
+        "settler": "Para quien resuelve los conflictos",
+        "member": "Para los miembros del espacio de trabajo",
+        "sources": "Ninguna fuente añade artículos"
+      },
+      "notReviewer": {
+        "shared": "Este cribado se comparte con usted para leerlo, así que no puede votar en él.",
+        "finished": "No es revisor de este cribado, y ya ha terminado.",
+        "join": "No es revisor de este cribado. Únase como revisor para votar."
+      },
+      "votesShut": "Los demás votos quedan ocultos para que no influyan en el suyo.",
+      "peopleVotesShut": "{people, plural, =0 {} one {El voto de la otra persona queda oculto para que no influya en el suyo.} other {Los votos de las demás personas quedan ocultos para que no influyan en el suyo.}} {models, plural, one {El voto del modelo se ve en cuanto lo emite.} other {Los votos de los modelos se ven en cuanto los emiten.}}",
+      "creditsShort": "{short, plural, one {Falta # crédito} other {Faltan # créditos}}",
+      "retry": "{papers, plural, one {Reintentar el artículo por {cost, plural, one {# crédito} other {# créditos}}} other {Reintentar los # artículos por {cost, plural, one {# crédito} other {# créditos}}}}",
+      "votesBy": "{you, select, true {Sus votos} other {Votos de {name}}}",
+      "openPapers": {
+        "conflict": "{count, number} en conflicto",
+        "waiting": "{count, number} esperando votos"
+      },
+      "filterLabel": "{name}, {choice}",
+      "tag": {
+        "ai": "IA",
+        "takenOff": "Retirado"
+      },
+      "voteMark": {
+        "failed": "{who} no pudo leer el artículo",
+        "hidden": "{who} votó. El voto está oculto hasta que usted vote",
+        "none": "{who} no tiene voto",
+        "yet": "{who} aún no ha votado",
+        "cast": "{who} votó {decision}"
+      },
+      "votedHidden": "Votó, oculto hasta que vote",
+      "reasonSign": {
+        "unclear": "Dudoso en",
+        "no": "No se cumple,"
+      },
+      "resultCount": "{result, select, include {{count, number} incluidos} maybe {{count, number} quizá} exclude {{count, number} excluidos} conflict {{count, number} en conflicto} other {{count, number} esperando votos}}",
+      "tally": "{decision, select, include {{count, number} incluir} maybe {{count, number} quizá} other {{count, number} excluir}}",
+      "reviewerN": "Revisor {n, number}",
+      "answer": {
+        "yes": "Sí",
+        "no": "No",
+        "unclear": "Dudoso"
+      },
+      "answerMark": "{label}, {answer}",
+      "votesHelp": {
+        "title": "Cómo leer los votos",
+        "anAnswer": "Una respuesta",
+        "noAnswer": "Sin respuesta",
+        "answersDiffer": "Las respuestas difieren",
+        "answeredDifferently": "Los revisores respondieron distinto",
+        "opensAnswer": "Abre lo que hay detrás de la respuesta",
+        "body": "Cada columna es un revisor y cada fila un criterio, con su voto en la última fila. Pulse una cara para ver el voto y la nota de ese revisor. Pulse una respuesta para ver lo que hay detrás, que es el pasaje que leyó un modelo o el voto y la nota de una persona. Un modelo que no pudo leer un artículo no opina sobre él.",
+        "lock": "Un candado marca dónde hay un voto oculto."
+      },
+      "anotherReason": "Otro motivo…",
+      "noReason": "Sin motivo",
+      "paperFacts": {
+        "from": "De {name}",
+        "added": "Añadido {ago}",
+        "cited": "Citado por {count, number}",
+        "fullText": "Buscar el texto completo"
+      },
+      "previousPaper": "Artículo anterior",
+      "nextPaper": "Artículo siguiente",
+      "messages": "{count, plural, one {# mensaje} other {# mensajes}}",
+      "discuss": "Comentar",
+      "heldChip": "Conservado de antes de un cambio",
+      "heldHelp": "Este resultado se decidió antes de cambiar los ajustes y se mantiene. Cambia cuando alguien vota el artículo o cuando los artículos decididos se revisan de nuevo con los ajustes nuevos.",
+      "noPdfVote": "{names} no {count, plural, one {puede} other {pueden}} leer PDF, así que no {count, plural, one {tiene} other {tienen}} voto en este artículo"
+    },
+    "screen": {
+      "notSaved": "No se guardó. Inténtelo de nuevo.",
+      "yourVote": "Su voto",
+      "result": "Resultado",
+      "answersDiffer": "Las respuestas difieren",
+      "nextAfter": "{settling, select, true {Artículo siguiente tras cada uno que resuelva} other {Artículo siguiente tras cada voto}}",
+      "settleConflicts": "{settle, select, true {Resolver {count, plural, one {# conflicto} other {# conflictos}}} other {Ver {count, plural, one {# conflicto} other {# conflictos}}}}",
+      "screenPapers": "Cribar {count, plural, one {# artículo} other {# artículos}}",
+      "queue": {
+        "readFurther": "Seguir leyendo",
+        "noMatchYet": "Ninguno de los artículos leídos hasta ahora coincide",
+        "leftWithSource": "Los artículos de aquí salieron del cribado con su fuente",
+        "label": "Cola",
+        "todo": "Pendientes",
+        "again": "Votar de nuevo",
+        "done": "Hechos",
+        "conflicts": "Conflictos",
+        "see": "Ver la cola",
+        "hide": "Ocultar la cola",
+        "show": "Mostrar la cola",
+        "everyPaper": "Todos los artículos de esta cola. Pulse uno para abrirlo.",
+        "noMatch": "Nada de esta cola coincide",
+        "showWhole": "Mostrar toda la cola",
+        "find": "Buscar por título o autor",
+        "findLabel": "Buscar en esta cola",
+        "asked": "{count, plural, one {# pregunta para usted} other {# preguntas para usted}}",
+        "loading": "Cargando artículos",
+        "loadingPaper": "Cargando el artículo"
+      },
+      "row": {
+        "new": "Nuevo",
+        "askedYou": "Una pregunta para usted",
+        "messages": "{count, plural, one {# mensaje} other {# mensajes}}"
+      },
+      "filter": {
+        "any": "Cualquiera",
+        "order": "Orden",
+        "dealt": "Según se añadieron",
+        "fresh": "Primero los artículos nuevos",
+        "lean": "Primero los que incluyen los modelos",
+        "leanShut": "Este cribado oculta los votos de los demás revisores en estos artículos, y este orden revelaría los votos de los modelos"
+      },
+      "shortcuts": {
+        "title": "Atajos",
+        "or": "o",
+        "select": "Seleccionar ese criterio",
+        "answer": "Responder sí, no o dudoso",
+        "include": "Incluir",
+        "maybe": "Quizá",
+        "exclude": "Excluir y decir por qué",
+        "next": "Artículo siguiente, sin votar",
+        "previous": "Artículo anterior",
+        "undo": "{settling, select, true {Deshacer lo último que resolvió} other {Deshacer el último voto}}",
+        "queue": "Mostrar u ocultar la cola",
+        "keys": "Mostrar estos atajos"
+      },
+      "votes": {
+        "title": "Los votos de todos",
+        "titleAdvice": "Votos y consejo de los modelos",
+        "forSettler": "{you, select, true {Para que usted lo resuelva} other {Para que lo resuelva {name}}}",
+        "waitingFrom": "de {names}",
+        "more": "{count, plural, other {# más}}",
+        "settledBy": "{you, select, true {Resuelto por usted} other {Resuelto por {name}}}"
+      },
+      "hint": {
+        "against": "Votó {voted}, pero sus respuestas apuntan a {points}.",
+        "againstWhy": "Votó {voted}, pero sus respuestas apuntan a {points}. Respondió {answer, select, no {No} other {Dudoso}} a {many, select, true {los criterios {numbers}, que son requisitos} other {el criterio {numbers}, que es un requisito}}.",
+        "pointsWhy": "Sus respuestas apuntan a <b>{points}</b>. Respondió {answer, select, no {No} other {Dudoso}} a {many, select, true {los criterios {numbers}, que son requisitos} other {el criterio {numbers}, que es un requisito}}. Su voto aún no está emitido.",
+        "allMet": "Sus respuestas apuntan a <b>{points}</b>, ya que se cumplen todos los requisitos. Su voto aún no está emitido.",
+        "againstLine": "Votó {voted}. Sus respuestas apuntan a <b>{points}</b>.",
+        "pointsLine": "Sus respuestas apuntan a <b>{points}</b>. Su voto aún no se ha emitido."
+      },
+      "paper": {
+        "label": "Artículo",
+        "fromSource": "{count, plural, =1 {Ver el artículo de {source}} other {Ver los # artículos de {source}}}",
+        "marked": "Las palabras <mark>marcadas</mark> son las que buscan los criterios."
+      },
+      "criteria": {
+        "yours": "Sus respuestas",
+        "title": "Criterios",
+        "answered": "{answered, number} de {count, number} respondidos",
+        "mustHaveFact": "Requisito",
+        "guidanceFact": "La orientación dice qué cuenta y qué no",
+        "markedFact": "Las palabras marcadas son las que busca un criterio",
+        "showsFact": "<mark>Marcadas</mark>Cómo aparecen en el resumen",
+        "helpAnswering": "Responder es opcional y basta con un voto. Un No en un criterio imprescindible apunta a Excluir, y ese criterio es el motivo cuando excluye. Si no, Excluir solo pregunta si hay un motivo. Ninguno, un duplicado u otro que usted escribe.",
+        "helpReading": "Las preguntas que cada revisor responde sobre un artículo y, debajo de cada una, cómo la respondió. Un No en un requisito apunta a Excluir.",
+        "mustHave": "{answering, select, true {Un requisito, así que un No apunta a Excluir. Las respuestas son opcionales y no son su voto.} other {Un requisito, así que un No apunta a Excluir.}}",
+        "guidance": "Orientación",
+        "markedWords": "Palabras marcadas",
+        "markedFor": "Palabras marcadas del criterio {n, number}",
+        "answerTo": "Su respuesta al criterio {n, number}",
+        "differFor": "Mostrar la respuesta que difiere en el criterio {n, number}",
+        "none": "Todavía no hay criterios",
+        "add": "Añadir criterios"
+      },
+      "bar": {
+        "notInList": "Ya no está en esta lista",
+        "atOf": "{at, number} de {count, number}",
+        "left": "{count, plural, one {# restante} other {# restantes}}",
+        "underMinute": "menos de un minuto",
+        "minutes": "unos {minutes, number} min",
+        "hours": "unas {hours, number} h",
+        "settledAs": "Resuelto como",
+        "lastVote": "Su último voto",
+        "lastSettledAs": "Última resolución",
+        "withNote": "Guardado con una nota",
+        "nowInConflicts": "Ahora en Conflictos",
+        "more": "Más para este artículo",
+        "dragRight": "Arrastre el artículo a la derecha para Incluir",
+        "dragLeft": "Arrástrelo a la izquierda para Excluir",
+        "undo": "Deshacer",
+        "alsoFailed": "{count, plural, other {y # más}}",
+        "votedDifferently": "{count, plural, one {# votó distinto} other {# votaron distinto}}"
+      },
+      "shut": {
+        "finished": "{canChange, select, true {Este cribado ha terminado, así que ya no se emiten votos. Reábralo para votar de nuevo.} other {Este cribado ha terminado, así que ya no se emiten votos.}}",
+        "left": "Este artículo salió del cribado con su fuente. Sus votos quedan registrados y no cuentan",
+        "settler": "{you, select, true {Usted resuelve los conflictos de este cribado. Puede leerlos aquí.} other {{name} resuelve los conflictos de este cribado. Puede leerlos aquí.}}"
+      },
+      "through": {
+        "conflicts": "Todos los conflictos de aquí están resueltos",
+        "papers": "Ha votado todos los artículos de aquí"
+      },
+      "exclude": {
+        "why": "¿Por qué excluirlo?",
+        "whyLabel": "Por qué excluirlo",
+        "back": "Atrás",
+        "pick": "Elija el motivo por el que se excluye este artículo."
+      },
+      "note": {
+        "label": "Nota",
+        "settling": "Nota para que conste (opcional)",
+        "voting": "Nota para los demás (opcional)"
+      },
+      "settle": {
+        "changeTitle": "Cambiar cómo está resuelto",
+        "title": "Resolver este conflicto",
+        "votedReasons": "Motivos de los votos",
+        "helpTitle": "Resolver un conflicto",
+        "yourVote": "Su voto como revisor",
+        "rule": "Regla",
+        "help": "Los revisores no coinciden en este artículo. Lo que usted elija pasa a ser su resultado, voten lo que voten. Quizá también es un resultado. Resuelve el artículo como uno que hay que volver a mirar."
+      },
+      "empty": {
+        "noConflictPaper": "Ningún artículo está en conflicto",
+        "onTheirWay": "Los artículos están en camino",
+        "arrived": "Han llegado {done, number} de {count, number}",
+        "noneYet": "Todavía no le ha llegado ningún artículo",
+        "noneYours": "No le toca votar ninguno de los artículos de aquí",
+        "givenOut": "{count, plural, one {Cada artículo va a # persona} other {Cada artículo va a # personas}}, y los artículos de aquí fueron a otros. {next, select, living {Los artículos nuevos se comparten con usted a medida que llegan.} move {Se le pueden pasar artículos desde el Resumen.} other {}}",
+        "allVoted": "Ha votado todos sus artículos",
+        "finished": "Este cribado ha terminado",
+        "unvoted": "{count, plural, one {# de sus artículos no tiene su voto} other {# de sus artículos no tienen su voto}}",
+        "noneWaits": "Ningún artículo espera su voto",
+        "settledWithout": "{count, plural, one {# de sus artículos se resolvió sin él} other {# de sus artículos se resolvieron sin él}}",
+        "noneAgain": "Ninguno de sus votos necesita uno nuevo",
+        "noConflict": "No hay conflictos que resolver",
+        "noVotes": "Todavía no ha votado ningún artículo",
+        "seeVotes": "{count, plural, =1 {Ver su voto} other {Ver sus # votos}}",
+        "join": "Unirse como revisor",
+        "allPapers": "Ver todos los artículos",
+        "noneCanSplit": "Cada artículo aquí se decide con un voto, así que ninguno puede quedar en conflicto"
+      },
+      "matrix": {
+        "earlierWording": "Algunas respuestas de aquí se dieron a una redacción anterior de este criterio",
+        "nameYou": "{name}, usted",
+        "theirVote": "Voto de {name}",
+        "on": "{name}, {criterion}",
+        "differFor": "Mostrar la respuesta que difiere en {criterion}",
+        "show": "{kind, select, model {Mostrar el pasaje que {who} leyó para {criterion}} you {Mostrar su voto y su nota en {criterion}} other {Mostrar el voto y la nota de {who} en {criterion}}}",
+        "vote": "Voto"
+      },
+      "said": {
+        "noNoteYou": "No dejó ninguna nota con este voto.",
+        "noNote": "Sin nota con este voto."
+      },
+      "evidence": {
+        "helpTitle": "Qué seguridad tiene el modelo",
+        "unsureBelow": "Inseguro por debajo del 65 %",
+        "help": "El modelo puntúa cada una de sus respuestas de 0 a 100 %. Por debajo del 65 %, lea el resumen antes de fiarse de esa respuesta.",
+        "unsure": "Solo {sure, number, percent} de seguridad",
+        "sure": "{sure, number, percent} de seguridad"
+      }
+    },
+    "sources": {
+      "add": "Añadir",
+      "added": "Añadida",
+      "in": "En {name}",
+      "andMore": "{name} y {count, number} más",
+      "remove": "Quitar {name}",
+      "dismiss": "Descartar",
+      "columns": {
+        "needNaming": "Columnas aún sin nombrar",
+        "pickEach": "Elija la columna que contiene cada parte. Debajo aparece lo que tiene ahí la primera de sus {count, plural, one {# fila} other {# filas}}.",
+        "label": {
+          "title": "Título",
+          "abstract": "Resumen",
+          "doi": "DOI",
+          "year": "Año",
+          "authors": "Autores"
+        },
+        "pick": "Elija una columna",
+        "notInFile": "No está en este archivo",
+        "pickTitle": "Elija la columna que contiene el título",
+        "untitledLeftOut": "{count, plural, one {# fila sin título descartada} other {# filas sin título descartadas}}",
+        "noAbstract": "{count, number} sin resumen",
+        "addRecords": "{count, plural, one {Añadir # registro} other {Añadir # registros}}",
+        "addItsRecords": "Añadir los registros"
+      },
+      "upload": {
+        "notSent": "No se pudo enviar el archivo. Inténtelo de nuevo.",
+        "table": "Tabla",
+        "referenceFile": "Archivo de referencias",
+        "onePdf": "Un PDF",
+        "uploadedPdfs": "{count, plural, one {# PDF subido} other {# PDF subidos}}",
+        "refused": "<file>{name}</file> no se añadió. {why}",
+        "why": {
+          "notReadable": "No es un tipo de archivo que lea un cribado",
+          "twice": "Ya es una fuente",
+          "tooBig": "Supera {mb, number} MB. Divídalo y añada cada parte",
+          "noTable": "No contiene ninguna tabla de referencias",
+          "noReferences": "No contiene referencias",
+          "unread": "No se pudo leer",
+          "pdfTooBig": "Supera {mb, number} MB",
+          "unsent": "No se pudo enviar",
+          "allUnsent": "No se pudieron enviar",
+          "priceComing": "Vuelva a añadirlo cuando se muestre el precio de un PDF"
+        },
+        "drop": "Suelte aquí archivos de referencias o PDF",
+        "helpTitle": "Archivos",
+        "fileLimit": "Archivos de referencias de hasta {mb, number} MB",
+        "pdfLimit": "PDF de hasta {mb, number} MB cada uno",
+        "aboutFiles": "Un archivo de referencias es lo que exporta una base de datos o un gestor de referencias. Cada uno de sus registros con título y resumen es un artículo.",
+        "aboutPdfs": "Un PDF se lee en cuanto se añade, para obtener su título y su DOI. Si el índice de Openscholar tiene ese DOI, el artículo aparece con el título y el resumen del índice. Si no, el artículo es el propio PDF. La persona que lo criba lee el archivo, y también cada modelo de IA que lee PDF, página por página. Un modelo que solo lee texto, o que no admite un PDF tan largo, no tiene voto en él. Un escaneo se lee igual. Un archivo que no se abre se descarta.",
+        "kinds": "RIS, BibTeX, EndNote, PubMed, Web of Science, CSV, PDF o un archivo de texto con DOI, cualquier cantidad a la vez",
+        "pricing": "Calculando cuánto cuesta un PDF",
+        "pdfCost": "Un modelo lee las primeras páginas de cada PDF para obtener su título y su DOI. Eso cuesta hasta {credits, plural, one {# crédito} other {# créditos}} por PDF, y se paga al añadirlo",
+        "filesLabel": "Archivos para subir",
+        "choose": "Elegir archivos",
+        "sent": "{sent, number} de {total, number} enviados",
+        "reading": "Leyéndolo"
+      },
+      "pdf": {
+        "read": "{read, number} de {total, number} leídos",
+        "inIndex": "<n>{count, number}</n> en el índice",
+        "knownNoAbstract": "En el índice, sin resumen",
+        "fileWithPages": "Leído del PDF, {count, plural, one {# página} other {# páginas}}",
+        "list": "Los PDF de esta fuente",
+        "pager": "PDF",
+        "loading": "Cargando los PDF"
+      },
+      "dois": {
+        "fromFile": "DOI de un archivo",
+        "pasted": "DOI pegados",
+        "notAdded": "No se pudieron añadir los DOI. Inténtelo de nuevo.",
+        "label": "DOI",
+        "helpTitle": "DOI pegados",
+        "forms": "Solos, como direcciones de doi.org o dentro de una lista de referencias",
+        "takenOnce": "Un DOI pegado dos veces se toma una sola vez",
+        "about": "Openscholar busca cada DOI en su índice y después en Crossref y DataCite, y toma de ahí el título y el resumen del artículo. Los que no tienen registro en ninguno, y aquellos cuyo registro no tiene resumen, se descartan y aparecen en la fila de la fuente cuando se haya leído.",
+        "placeholder": "Pegue DOI, o cualquier texto que los contenga",
+        "twice": "{count, plural, one {Este DOI ya es una fuente} other {Estos DOI ya son una fuente}}",
+        "none": "No hay ningún DOI en lo que pegó",
+        "repeats": "{count, number} pegados más de una vez",
+        "addCount": "{count, plural, one {Añadir # DOI} other {Añadir # DOI}}",
+        "add": "Añadir DOI"
+      },
+      "zotero": {
+        "gone": "Esta colección ya no está en Zotero",
+        "openAbove": "Abrir {name}",
+        "myLibrary": "Mi biblioteca",
+        "loading": "Cargando Zotero",
+        "loadingCollections": "Cargando las colecciones",
+        "notConnected": "Zotero no está conectado",
+        "connectWhy": "Conéctelo para elegir de su biblioteca de Zotero y sus grupos de Zotero.",
+        "connect": "Conectar Zotero",
+        "withSubCollections": "Con subcolecciones",
+        "aboutUnder": "Unos {count, number} con subcolecciones",
+        "library": "Biblioteca de Zotero",
+        "findGroup": "Buscar un grupo",
+        "yours": "Suyas",
+        "groups": "Grupos",
+        "moreGroups": "Más grupos",
+        "connected": "Conectado",
+        "connectedAs": "Conectado como {name}",
+        "connections": "Conexiones",
+        "findCollection": "Buscar una colección",
+        "findCollectionIn": "Buscar una colección en {library}",
+        "includeSub": "Incluir subcolecciones",
+        "subHelpTitle": "Subcolecciones",
+        "subTakenOnce": "Un artículo archivado en dos de ellas se toma una sola vez",
+        "subAbout": "Zotero cuenta solo los elementos archivados directamente en una colección, y el recuento de aquí también. Con esta opción activada, una colección se añade con los artículos de todas las colecciones que hay debajo. Juntas contienen aproximadamente la suma de lo que Zotero cuenta en cada una, y el número es exacto cuando el cribado las ha leído.",
+        "readingCount": "Leyendo las colecciones, {read, number} de {total, number}",
+        "reading": "Leyendo las colecciones",
+        "failed": "No se pudo leer Zotero. Vuelva a abrir la biblioteca de Zotero.",
+        "everyPaper": "Todos los artículos de {library}",
+        "group": "Grupo de Zotero",
+        "own": "Su biblioteca de Zotero",
+        "wholeLibrary": "Toda la biblioteca",
+        "itemsInZotero": "{count, plural, one {# elemento} other {# elementos}} en Zotero",
+        "noneFound": "Ninguna colección de {library} tiene {text} en su nombre.",
+        "noneHere": "{name} no contiene colecciones.",
+        "noneInLibrary": "{library} no tiene colecciones.",
+        "pager": "colecciones"
+      }
+    },
+    "words": {
+      "invitedWaiting": "{count, plural, one {# revisor invitado} other {# revisores invitados}}",
+      "peopleHiddenUntilVote": "Votos de personas ocultos hasta que vote",
+      "votesWereHiddenSays": "Los votos se ocultaban a un revisor solo en los artículos que esperaban su propio voto. Ahora que el cribado ha terminado, se ven todos los votos.",
+      "votesHiddenPeopleSays": "Este cribado oculta los votos de las demás personas a un revisor solo en los artículos que aún esperan el voto de ese revisor. Los votos de los modelos son consejo y se ven en cualquier momento.",
+      "decision": {
+        "include": "Incluir",
+        "maybe": "Quizá",
+        "exclude": "Excluir"
+      },
+      "result": {
+        "include": "Incluido",
+        "maybe": "Quizá",
+        "exclude": "Excluido",
+        "conflict": "En conflicto",
+        "waiting": "Esperando votos"
+      },
+      "you": "Usted",
+      "youInline": "usted",
+      "someone": "Alguien que se fue",
+      "modelAtEffort": "{name}, esfuerzo {effort}",
+      "looker": "{member, select, true {No es revisor} other {Lector}}",
+      "person": {
+        "invited": "Invitado por correo, vota cuando se una",
+        "invitedFinished": "Invitado por correo. Vota cuando se haya unido y el cribado se reabra",
+        "invitedToLook": "Invitado por correo, lo ve cuando se una",
+        "notSent": "No se pudo enviar la invitación",
+        "invitationEnds": "La invitación vence {when}",
+        "toInvite": "Recibe una invitación al guardar",
+        "toInviteAtStart": "Recibe una invitación al empezar",
+        "invites": "Recibe una invitación por correo",
+        "guest": "De fuera de este espacio de trabajo",
+        "member": "En este espacio de trabajo",
+        "settles": "Resuelve los conflictos"
+      },
+      "settler": "{you, select, true {usted resuelve} other {{name} resuelve}}",
+      "count": {
+        "papers": "{count, plural, one {# artículo} other {# artículos}}",
+        "newPapers": "{count, plural, one {# artículo nuevo} other {# artículos nuevos}}",
+        "openPapers": "{count, plural, one {# artículo abierto} other {# artículos abiertos}}",
+        "sources": "{count, plural, one {# fuente} other {# fuentes}}",
+        "people": "{count, plural, one {# persona} other {# personas}}",
+        "models": "{count, plural, one {# modelo} other {# modelos}}",
+        "reviewers": "{count, plural, one {# revisor} other {# revisores}}",
+        "votes": "{count, plural, one {# voto} other {# votos}}",
+        "criteria": "{count, plural, one {# criterio} other {# criterios}}",
+        "mustHaves": "{count, plural, one {# requisito} other {# requisitos}}",
+        "conflicts": "{count, plural, one {# conflicto} other {# conflictos}}",
+        "questions": "{count, plural, one {# pregunta} other {# preguntas}}",
+        "duplicates": "{count, plural, one {# duplicado} other {# duplicados}}",
+        "pages": "{count, plural, one {# página} other {# páginas}}",
+        "pdfs": "{count, plural, one {# PDF} other {# PDF}}",
+        "dois": "{count, plural, one {# DOI} other {# DOI}}",
+        "collections": "{count, plural, one {# colección} other {# colecciones}}",
+        "subCollections": "{count, plural, one {# subcolección} other {# subcolecciones}}",
+        "items": "{count, plural, one {# elemento} other {# elementos}}",
+        "rows": "{count, plural, one {# fila} other {# filas}}",
+        "readings": "{count, plural, one {# lectura} other {# lecturas}}",
+        "changes": "{count, plural, one {# cambio} other {# cambios}}",
+        "credits": "{count, plural, one {# crédito} other {# créditos}}"
+      },
+      "numberWord": "{n, select, 1 {Uno} 2 {Dos} 3 {Tres} 4 {Cuatro} 5 {Cinco} 6 {Seis} 7 {Siete} 8 {Ocho} 9 {Nueve} 10 {Diez} other {{n}}}",
+      "quoted": "«{text}»",
+      "leftWhy": {
+        "abstract": "Sin resumen",
+        "title": "Sin título",
+        "doi": "Ese DOI no existe",
+        "record": "No hay registro",
+        "broken": "No se abre"
+      },
+      "pdf": {
+        "known": "En el índice",
+        "file": "Leído del PDF",
+        "broken": "No se abre",
+        "waiting": "Leyéndolo"
+      },
+      "removed": {
+        "merged": "Duplicados fusionados",
+        "bare": "Sin resumen",
+        "unread": "No se pudo leer ni encontrar"
+      },
+      "otherReason": {
+        "duplicate": "Duplicado de otro artículo",
+        "other": "Otro motivo",
+        "unstated": "Sin motivo indicado"
+      },
+      "excludeAsk": {
+        "why": "{many, select, true {¿Por qué excluirlos?} other {¿Por qué excluirlo?}}"
+      },
+      "notMet": "{name} no se cumple",
+      "notMetInFull": "No cumple {name}",
+      "unclearOn": "{name} dudoso",
+      "includedIn": "Incluido en {name}",
+      "every": {
+        "day": "Cada día",
+        "week": "Cada semana",
+        "month": "Cada mes"
+      },
+      "living": "{every, select, day {Cada día} week {Cada semana} other {Cada mes}}",
+      "settle": {
+        "label": {
+          "all": "Todos de acuerdo",
+          "most": "La mayoría de acuerdo",
+          "one": "Decide el primer voto"
+        },
+        "means": {
+          "mostAdvice": "Un artículo queda decidido cuando todas las personas a las que se asignó han votado y más de la mitad votó igual. Los votos de los modelos son consejo y solo resuelven un artículo que no tiene ninguna persona. Sin esa mayoría hay un conflicto.",
+          "allAdvice": "Un artículo queda resuelto cuando han votado todas las personas asignadas y todas votaron lo mismo. Los votos de los modelos son consejo y solo resuelven un artículo que no tiene ninguna persona. Cualquier división entre las personas es un conflicto.",
+          "all": "Un artículo queda resuelto cuando han votado todos los revisores asignados y todos votaron lo mismo. Cualquier división es un conflicto.",
+          "most": "Un artículo queda decidido cuando todos los revisores a los que se asignó han votado y más de la mitad votó igual. Donde cuentan los votos de los modelos, al menos una persona debe estar en esa mayoría. Sin esa mayoría hay un conflicto.",
+          "one": "Un artículo queda resuelto con su primer voto, así que nunca hay conflicto. Si una persona recibe el artículo, lo resuelve el voto de la primera persona. El voto de un modelo solo resuelve un artículo que no tiene ninguna persona."
+        },
+        "says": {
+          "single": "Resuelto con un voto",
+          "person": "Resuelto con el voto de una persona",
+          "all": "Resuelto si todos están de acuerdo",
+          "most": "Resuelto si la mayoría está de acuerdo",
+          "one": "Resuelto con el primer voto"
+        }
+      },
+      "started": "{papers, plural, one {# artículo} other {# artículos}} de {sources, plural, one {# fuente} other {# fuentes}}, para {who}",
+      "startedNobody": "revisores aún por añadir",
+      "empty": {
+        "all": "Todavía no hay artículos",
+        "include": "{finished, select, true {No se incluyó ningún artículo} other {Todavía no hay nada incluido}}",
+        "maybe": "{finished, select, true {Ningún artículo quedó en Quizá} other {Todavía no hay nada marcado como Quizá}}",
+        "exclude": "{finished, select, true {No se excluyó ningún artículo} other {Todavía no hay nada excluido}}",
+        "conflict": "No hay artículos en conflicto",
+        "waiting": "No hay artículos esperando un voto"
+      },
+      "noVote": {
+        "yet": "Sin voto todavía",
+        "none": "Sin voto",
+        "failed": "No pudo leer el artículo"
+      },
+      "noVoteSays": {
+        "yet": "Sin voto todavía",
+        "none": "Artículo resuelto sin este voto",
+        "failed": "El modelo no pudo leer el artículo"
+      },
+      "hiddenUntilVote": "Oculto hasta que vote",
+      "hiddenWhileToDo": "Oculto mientras haya artículos que esperan su voto",
+      "votesHiddenSays": "Este cribado oculta los demás votos a un revisor solo en los artículos que aún esperan el voto de ese revisor.",
+      "ago": {
+        "now": "ahora mismo",
+        "minutes": "hace {count} min",
+        "hours": "hace {count} h",
+        "yesterday": "ayer",
+        "days": "hace {count} días"
+      }
     }
   }
 }

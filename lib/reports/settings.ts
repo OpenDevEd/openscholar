@@ -5,6 +5,8 @@ import type { Effort } from "../ai/core/call-options";
 import { JEV_MODEL } from "../ai/decisions";
 import { DEFAULT_AGREEMENT } from "./agreement-text";
 import { DEFAULT_PRICES, type Licence } from "./report";
+import { DEFAULT_IDENTIFIERS, settingsProblem, withAccounts, type Identifiers } from "./identifiers";
+import { INTAKE_OFF } from "./intake";
 
 /** A licence as the byline names it: a Creative Commons one by its short name, an author's own with its address too, since its name alone says nothing of what it allows. */
 export const licenceInByline = (licence: Licence) => (typeof licence === "string" ? licence : `${licence.name} (${licence.url})`);
@@ -21,9 +23,9 @@ export const DEFAULT_TEXT_EFFORT: Effort = "medium";
 export type Check = {
   id: string;
   name: string;
-  /** Asked about the report's details and its PDF's text. `{byline}` and `{doi}` are this report's. */
+  /** Asked about the report's details and its PDF's text. `{byline}`, `{doi}` and `{licence}` are this report's. */
   question: string;
-  /** What the author is told to do when the check fails, with `{byline}` and `{doi}` filled in as in the question. */
+  /** What the author is told to do when the check fails, with `{byline}`, `{doi}` and `{licence}` filled in as in the question. */
   fix?: string;
   /** The model's slug in the catalog, and the effort it runs at. */
   modelId: string;
@@ -63,7 +65,7 @@ export const DEFAULT_CHECKS: Check[] = [
     // Named for what passing means: "Already published: Passed" read as if it had been.
     name: "Not published before",
     question: "Is this report the same work as the record found?",
-    fix: "If this is your own earlier publication, say so when you ask for a review.",
+    fix: "If this is your own earlier publication, tell the reviewer where it appeared.",
     modelId: DEFAULT_TEXT_MODEL,
     effort: DEFAULT_TEXT_EFFORT,
     threshold: 0.5,
@@ -80,6 +82,19 @@ export const DEFAULT_CHECKS: Check[] = [
     modelId: JEV_MODEL,
     threshold: 0.7,
     blocking: true,
+    enabled: true,
+  },
+  {
+    id: "rights",
+    // A PDF that says "All rights reserved" published under CC BY tells its readers two things: they can't know which holds.
+    name: "Rights match the licence",
+    // A copyright notice is not a licence: "© 2026 Turkana Water Trust" stands beside CC BY, and a walker's report was held for one.
+    question: 'Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees.',
+    fix: "Take out or change the rights statement in the PDF so it says {licence}, then upload the PDF again.",
+    modelId: JEV_MODEL,
+    threshold: 0.7,
+    // A reviewer decides: an older edition's notice may be fine.
+    blocking: false,
     enabled: true,
   },
   {
@@ -108,6 +123,8 @@ export const REPORT_DEFAULTS = {
   series: { name: "Openscholar Reports", issn: "", byline: "Published in {series} (ISSN {issn}), {doi}, under {licence}" } satisfies Series,
   publication: NO_PUBLICATION,
   prices: DEFAULT_PRICES,
+  identifiers: DEFAULT_IDENTIFIERS,
+  intake: INTAKE_OFF,
   metadataModelId: DEFAULT_TEXT_MODEL,
   metadataEffort: DEFAULT_TEXT_EFFORT as Effort | undefined,
   checks: DEFAULT_CHECKS,
@@ -124,16 +141,28 @@ export const startWords = (perDay: number, kind: WorkspaceKind) => {
   return perDay === 0 ? `${plan} doesn't include publishing. Move to a plan that does.` : `${plan} starts ${perDay} ${perDay === 1 ? "report" : "reports"} a day. Come back tomorrow, or move to a plan with more.`;
 };
 
-/** A report needs a DOI, so publishing needs Crossref connected: Zenodo alone can't give a report its DOI yet, since
- * the DOI it reserves comes from a draft deposit that signing doesn't make. Zenodo on or off, it archives. */
-export const canRegister = (publication: PublicationSettings) => publication.crossref.mode !== "off";
 /**
- * The byline a report's PDF must carry, with its DOI and the series' ISSN filled in. Until the series has an ISSN the
- * byline says so in braces, "{pending}", as it is printed.
+ * Whether reports can be published: the identifier services whose accounts are connected leave every report an
+ * identifier to print in its byline (lib/reports/identifiers.ts). A Crossref DOI, or a DOCiD minted at signing.
  */
+export const canRegister = (publication: PublicationSettings, identifiers: Identifiers = DEFAULT_IDENTIFIERS) => settingsProblem(withAccounts(identifiers, publication)) === null;
 /** The series a report is published in: the name it was signed under, which its byline prints, and the ISSN as the series has it now. */
 export const seriesOf = (report: { seriesName?: string }, series: Pick<Series, "name" | "issn">) => ({ name: report.seriesName ?? series.name, issn: series.issn });
-export const bylineOf = (series: Series, doi: string, licence: Licence) => series.byline.replace("{doi}", `https://doi.org/${doi}`).replace("{issn}", series.issn || "{pending}").replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
+/**
+ * The byline as the series words it, less its ISSN, for a series that has none: "ISSN {issn}" goes with the brackets
+ * it filled and one of the separators around it, so no "()", "ISSN:" or ",," is left. The rest of the line stays.
+ */
+const GAP = "\u0000";
+const withoutIssn = (byline: string) =>
+  byline
+    .replace(/(?:\bISSN\b\s*:?\s*)?\{issn\}/i, GAP)
+    .replace(/\s*[([]\s*\u0000\s*[)\]]/, GAP)
+    .replace(/\s*[,;]\s*\u0000(?=\s*[,;:)\]]|\s*$)/, "")
+    .replace(/(^|[([])\s*\u0000\s*[,;:]\s*/, "$1")
+    .replace(/\s*\u0000/, "");
+/** The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report prints, its DOI's or its DOCiD's. */
+export const bylineOf = (series: Series, printed: string, licence: Licence) =>
+  (series.issn ? series.byline.replace("{issn}", series.issn) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
 /** The DOI a report gets under the Crossref prefix and namespace; with Crossref off, none (canRegister). */
 export const crossrefDoiOf = ({ crossref }: PublicationSettings, key: string) => (crossref.mode === "off" ? null : `${crossref.prefix}/${crossref.suffixNamespace}.${key.toLowerCase()}`);
 

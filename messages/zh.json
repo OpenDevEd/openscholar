@@ -18,6 +18,7 @@
     "download": "下载"
   },
   "common": {
+    "showingStartEndOnly": "显示 {label} {start}-{end}",
     "search": "搜索",
     "searchPapers": "搜索论文",
     "home": "首页",
@@ -187,7 +188,7 @@
     "question": "问题",
     "response": "响应",
     "generate": "生成",
-    "screen": "屏幕",
+    "screen": "筛选",
     "redirecting": "正在跳转...",
     "planUpdated": "计划已更新",
     "openBillingPortal": "打开计费门户",
@@ -201,7 +202,9 @@
     "calendarSelected": "{date}，已选择",
     "calendarMonth": "选择月份",
     "calendarYear": "选择年份",
-    "calendarNavigation": "日历导航"
+    "calendarNavigation": "日历导航",
+    "aboutCredits": "约 {credits}",
+    "aboutCreditsEach": "每篇约 {credits}"
   },
   "home": {
     "tagline": "搜索、筛选学术研究并提取证据",
@@ -351,7 +354,33 @@
     "verified": "已验证 {date}",
     "checkedBeforeSaving": "保存前会验证凭据。",
     "verifying": "正在验证…",
-    "verifySave": "验证并保存"
+    "verifySave": "验证并保存",
+    "fileAccess": "谁能获得文件",
+    "fileAccessHint": "在这里创建的记录以此开始，编辑者可以更改。",
+    "fileAccessMeans_open": "任何人都可以下载这些文件。",
+    "fileAccessMeans_private": "只有编辑者能打开文件，读者看到的记录不带文件。",
+    "fileAccessMeans_readers": "这里的读者可以打开文件，在 Zenodo 上文件保持私密。",
+    "fileAccess_open": "任何人",
+    "fileAccess_private": "仅编辑者",
+    "fileAccess_readers": "这里的读者",
+    "account": "你的 Zenodo 账户",
+    "accountHint": "记录会以该账户的名义存档在这个 Zenodo 账户中",
+    "accountManage": "在连接中管理",
+    "accountNone": "未连接 Zenodo 账户",
+    "accountNoneHint": "连接你的账户以在其中存档此社区的记录",
+    "accountConnect": "连接 Zenodo",
+    "accountBroken": "Zenodo 不再接受你的连接。请重新连接。",
+    "accountSandbox": "需要你自己的 Crossref 账户",
+    "accountSandboxHint": "存档到你账户中的记录会沿用本社区的 Crossref DOI，因此请用你自己的凭据开启 Crossref。沙盒中的测试 DOI 不能用于真实的 Zenodo 记录。",
+    "archiveDoiHint": "Zenodo DOI：存档副本获得自己的 DOI。Crossref DOI：副本与记录共用 Crossref DOI。",
+    "accountCrossrefJoin": "如何加入 Crossref",
+    "accountConnectedAs": "已连接：{name}",
+    "docidHint": "Africa PID Alliance 的标识符，即 20.500.14351 下的 Handle。",
+    "enableDocid": "使用 DOCiD",
+    "docidPermanent": "每个 DOCiD 都是真实的 Handle，无法删除，只能撤回。",
+    "docidEmail": "账户邮箱",
+    "docidCredential": "密码",
+    "docidNoResourceTypes": "DOCiD 尚未允许此账户将报告登记为 Manuscripts，因此无法提交。请请求 Africa PID Alliance 允许 Manuscripts，然后再次验证并保存。"
   },
   "auth": {
     "backToSearch": "返回搜索",
@@ -1209,7 +1238,8 @@
       "oql": "title/abstract has (chatgpt) and year >= (2020)",
       "enhance": "例如，使其更具体地关于临床试验...",
       "screeningQuestion": "添加筛选问题..."
-    }
+    },
+    "translateCost": "选择一种语言会翻译你的搜索词，需 {credits} 积分"
   },
   "confirmations": {
     "cancelJob": "取消此任务？",
@@ -1721,17 +1751,7 @@
     "savedToLibrary": "<n>{count, number}</n> 篇已添加到 {library} 的 {name}",
     "notInLibrary": "<n>{count, number}</n> 篇不在 {library} 中",
     "savesToLibrary": "入选论文将添加到 {library} 的 {name}",
-    "notInLibraryFilter": "不在 {library} 中",
-    "libraryProblem": {
-      "role": "无法添加到 {name}：你现在只能查看它",
-      "notFound": "{name} 已不在 {library} 中",
-      "unreadable": "{library} 没有响应：部分论文未添加"
-    },
-    "pruneProblem": {
-      "role": "无法从 {name} 移除论文：你现在只能查看它",
-      "notFound": "{name} 已不在 {library} 中",
-      "unreadable": "{library} 没有响应：部分论文未移除"
-    }
+    "notInLibraryFilter": "不在 {library} 中"
   },
   "connectionsPage": {
     "connectedApps": "已连接的应用",
@@ -1758,7 +1778,12 @@
     "siteSignsOut": "已在该网站退出登录，直到您再次允许",
     "disconnectedTime": "已断开 {time}",
     "allowAgain": "再次允许",
-    "openSite": "打开 {site}"
+    "openSite": "打开 {site}",
+    "zenodoAbout": "将你发布的内容存档到你自己的账户",
+    "zenodoKeeps": "已存档的记录会留在你的 Zenodo 账户中",
+    "zenodoBroken": "Zenodo 不再接受此连接。请重新连接以在那里存档。",
+    "zenodoFailed": "无法连接 Zenodo。请重试。",
+    "zenodoIn": "将你发布的内容存档到 {name}"
   },
   "evidenceLibraryInstitutions": {
     "picker": {
@@ -3451,6 +3476,7 @@
       "undoFailed": "无法撤销",
       "earlier": "更早的步骤",
       "interrupted": "回复在这一步完成前已结束",
+      "misfit": "助手填写的信息有误，因此没有运行",
       "found": "项",
       "times": "次",
       "unfold": "逐个显示",
@@ -4504,6 +4530,11 @@
         "where": "发布"
       }
     },
+    "ownTools": {
+      "findAction": "查找操作",
+      "runMany": "对多条记录做同一项更改",
+      "changePapers": "一次更改多篇论文"
+    },
     "asks": {
       "allow": "允许一次",
       "notNow": "暂不",
@@ -4867,6 +4898,7 @@
       "stopped": "停止了它",
       "moved": "把它移到这里，来自",
       "shared": "把它共享给了",
+      "unshared": "停止与以下人员共享",
       "viaAssistant": "通过助手",
       "today": "今天",
       "yesterday": "昨天",
@@ -4920,7 +4952,8 @@
         "editors": "编辑",
         "address": "地址",
         "settings": "设置",
-        "peopleWithRoles": "有角色的成员"
+        "peopleWithRoles": "有角色的成员",
+        "votes": "投票"
       },
       "moveTo": "移到 {workspace}",
       "move": "移动",
@@ -4937,7 +4970,9 @@
         "communitiesFull": "文献社区数量已达工作区上限",
         "profilesOff": "这里未开启作者资料",
         "noProfiles": "你不能在这里创建作者资料"
-      }
+      },
+      "whatElseChanges": "其他变化",
+      "pickToSee": "选择一个工作区，查看移动会带来什么变化。"
     },
     "share": {
       "share": "共享",
@@ -4974,7 +5009,9 @@
       "everyone": "{workspace} 的所有人",
       "members": "{count, plural, other {# 位成员}}",
       "invited": "{when}已邀请",
-      "notSent": "邮件未发出",
+      "sentAgain": "已再次向 {email} 发送邀请",
+      "sendAgain": "再次发送",
+      "resendTo": "再次向 {name} 发送邀请",
       "guests": "访客",
       "guestCount": "{count, plural, other {# 位访客}}",
       "noLimit": "无上限",
@@ -4987,7 +5024,8 @@
         "author": "{plan} 允许每个作者档案有 {count, plural, other {# 位访客}}",
         "chat": "{plan} 允许每个对话有 {count, plural, other {# 位访客}}"
       },
-      "failed": "无法更改共享对象"
+      "failed": "无法更改共享对象",
+      "canVote": "可投票"
     },
     "shared": {
       "title": "与我共享",
@@ -5015,9 +5053,13 @@
       "runUses": "你在这些内容上运行的任务使用",
       "yourCredits": "你的积分",
       "empty": "还没有与你共享的内容",
+      "emptyInvited": "接受上方的邀请，共享的内容就会显示在这里。",
       "emptyKind": "还没有与你共享的这类内容",
       "emptySearch": "没有匹配的共享内容",
       "leave": "退出",
+      "leaveTitle": "退出 {name}？",
+      "leaveSays": "只有再次与你共享后，你才能重新打开它。",
+      "leaveVotes": "你的投票仍然计入。你尚未投票的论文会交给其他审阅者，或按已有投票决定",
       "leaveFailed": "无法退出",
       "loading": "正在加载与你共享的内容",
       "more": "显示更多",
@@ -5030,18 +5072,37 @@
         "chat": "{name} 共享了一个对话"
       },
       "pointOwn": "它在你自己的工作区里",
+      "pointOwnScreening": "你从自己的工作区打开它。其他人投票的也是这个筛选，不是副本",
       "pointCredits": "你在上面运行的任务使用你的积分",
       "open": "打开",
       "openFailed": "无法打开",
+      "invitations": "邀请",
+      "accept": "接受",
+      "decline": "拒绝加入{name}的邀请",
+      "declineIt": "拒绝",
+      "declined": "已拒绝加入{name}的邀请",
+      "answerFailed": "操作未成功，请重试。",
       "goneTitle": "此链接已失效",
       "goneDetail": "请让共享的人重新共享",
       "otherTitle": "此邀请发送到了另一个邮箱",
-      "otherDetail": "如果此账户也有该邮箱，可以直接打开；否则请用收到邀请的邮箱登录"
+      "otherDetail": "如果此账户也有该邮箱，可以直接打开；否则请用收到邀请的邮箱登录",
+      "otherAccount": "使用其他账户登录",
+      "pointScreening": "{models, select, true {投票免费。{name} 支付筛选所用 AI 模型的费用。} other {投票免费。}}",
+      "pointLooking": "查看免费",
+      "finishedVote": "已标记为完成。重新打开后即可投票"
     },
     "notEmails": "{count, plural, other {这些不是邮箱地址：{values}。请修改或删除后再创建组织。}}",
     "asRole": "身份：{role}",
     "memberCan": "成员可以用组织共享的所有内容进行搜索、保存、筛查和提取。",
-    "adminCan": "管理员可以做同样的事，还可以邀请和移除成员，并管理设置和支出。"
+    "adminCan": "管理员可以做同样的事，还可以邀请和移除成员，并管理设置和支出。",
+    "badge": {
+      "screen": "{count, plural, other {# 个筛选需要你}}",
+      "screenWhy": "待筛选的论文、待解决的冲突、问你的问题或待回复的邀请",
+      "shared": "{count, plural, other {有 # 个邀请等待你回复}}",
+      "sharedWhy": "筛选、收藏集、搜索、对话、提取和作者资料的邀请",
+      "publish": "{count, plural, other {# 份报告可以上线}}",
+      "publishWhy": "{count, plural, other {激活后即上线}}"
+    }
   },
   "models": {
     "changeInSettings": "在 AI 设置中更改"
@@ -5059,7 +5120,6 @@
     },
     "find": "查找",
     "everyRecord": "{library} 的全部记录",
-    "allRecords": "全部记录",
     "recordsFrom": "来自 {library} 的记录",
     "private": "私密",
     "public": "公开",
@@ -5104,7 +5164,8 @@
       "authorZA": "作者 Z-A",
       "titleAZ": "标题 A-Z",
       "titleZA": "标题 Z-A"
-    }
+    },
+    "pagerItems": "个来源"
   },
   "fromLibrary": {
     "title": "来自 {library}",
@@ -5960,7 +6021,10 @@
     "paperPage": "论文页面",
     "share": "分享",
     "inCommunities": "收录于这些社区",
-    "fieldAverage": "× 领域平均"
+    "fieldAverage": "× 领域平均",
+    "freeToRead": "可免费阅读",
+    "copyDocid": "复制 DOCiD",
+    "docidCopied": "已复制 DOCiD"
   },
   "addedPapers": {
     "name": "已添加的论文",
@@ -6041,7 +6105,13 @@
     "askPublish": "发布 {count, plural, other {# 篇论文}}",
     "askQueue": "将 {count, plural, other {# 篇论文}} 送审",
     "alreadyInIt": "已在其中",
-    "inReview": "审核中"
+    "inReview": "审核中",
+    "pdfAsk": {
+      "title": "要让 {community} 获得 PDF 吗?",
+      "body": "此报告采用 {licence},不允许任何人分享。Openscholar 的读者可以阅读 PDF,但只有经你同意,{community} 才能获得它。无论如何,它都会获得这份报告。",
+      "yes": "是,包含 PDF",
+      "no": "否,不含 PDF"
+    }
   },
   "communityApplications": {
     "joinName": "加入 {name}",
@@ -6133,6 +6203,12 @@
     "sayMore": "请在下方留言中多介绍一下你的工作，然后再次发送。"
   },
   "publishReports": {
+    "privateFile": {
+      "title": "此 PDF 为私密",
+      "signedOut": "目前只有发布这份报告的人可以打开它的 PDF。如果是你的，请登录后打开。",
+      "signedIn": "目前只有发布这份报告的人可以打开它的 PDF，而这个账户不在其中。请询问给你发链接的人。",
+      "signIn": "登录"
+    },
     "withdrawn": {
       "status": "已撤回",
       "copyDoi": "复制 DOI",
@@ -6145,7 +6221,9 @@
         "working": "正在 Zenodo 存档",
         "done": "已在 Zenodo 存档",
         "failed": "Zenodo 拒绝了它",
-        "withdrawn": "已在 Zenodo 标记为撤回"
+        "withdrawn": "已在 Zenodo 标记为撤回",
+        "doneMine": "已存档到你的 Zenodo 账户",
+        "doneSigner": "已存档到签署人的 Zenodo 账户"
       },
       "crossref": {
         "waiting": "接下来提交 Crossref",
@@ -6153,6 +6231,13 @@
         "done": "已在 Crossref 注册",
         "failed": "Crossref 拒绝了它",
         "withdrawn": "已在 Crossref 标记为撤回"
+      },
+      "docid": {
+        "waiting": "接下来是 DOCiD",
+        "working": "正在登记 DOCiD",
+        "done": "已在 DOCiD 登记",
+        "failed": "DOCiD 拒绝了",
+        "withdrawn": "DOCiD 显示已撤回"
       }
     },
     "signedAgreement": {
@@ -6212,7 +6297,9 @@
       "seeChanges": "查看您的修改",
       "correct": "更正信息",
       "takeDownTitle": "撤下报告",
-      "openDoi": "打开 DOI {doi}"
+      "openDoi": "打开 DOI {doi}",
+      "filePrivate": "PDF 不公开",
+      "fileUntil": "PDF 在 {date} 前不公开"
     },
     "stages": {
       "draft": "草稿",
@@ -6416,7 +6503,9 @@
         "places": "地点",
         "funders": "资助方"
       },
-      "emailedAdmins": "已发送邮件给组织的管理员"
+      "emailedAdmins": "已发送邮件给组织的管理员",
+      "docidStays": "它的 DOCiD 无法删除。它将显示撤回页面，而不是报告。",
+      "docidStaysReserved": "签署时发放的 DOCiD 无法删除，会在 DOCiD 保持预留。"
     },
     "common": {
       "failed": "出了点问题"
@@ -6433,8 +6522,7 @@
       "seriesSaved": "系列名称已保存",
       "seriesName": "系列名称",
       "issn": "ISSN",
-      "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行显示为 ISSN {pending}。",
-      "issnPending": "待定",
+      "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行不写 ISSN。",
       "issnSaved": "ISSN 已保存",
       "enterSeriesName": "请输入系列名称。",
       "enterByline": "请输入署名行。",
@@ -6442,13 +6530,14 @@
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
       "notIssn": "这不是 ISSN。ISSN 形如 2049-3630，最后一位用于校验其余数字。",
       "byline": "署名",
-      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入",
+      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符：其 DOI 或其 DOCiD",
       "bylineSaved": "署名已保存",
       "registration": "DOI 注册",
       "zenodoSandbox": "Zenodo 测试环境",
       "crossrefSandbox": "Crossref 测试环境",
+      "docidSandbox": "DOCiD 测试环境",
       "off": "关闭",
-      "zenodoHint": "存档每份报告的 PDF。关闭后，报告仅在 Crossref 注册。",
+      "zenodoHint": "存档每份报告的 PDF。",
       "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止：仅凭 Zenodo 目前还无法为报告提供 DOI。",
       "namespaceHint": "在 DOI 中位于每份报告编号之前。",
       "savedHint": "新报告将这样注册。已有 DOI 的报告保留原 DOI。",
@@ -6515,9 +6604,126 @@
       "balances": "余额",
       "balancesHint": "每个工作区在 Autumn 中都有一笔以美元计的出版余额，会先于银行卡支付这些费用。可在那里为个人或组织发放余额，一次性发放，或每天、每周、每月、每年补充。套餐中的一项会发放给该套餐下的每个工作区。",
       "openAutumn": "打开 Autumn",
-      "priceThree": "NC、ND 和自有许可",
-      "priceThreeHint": "以 NC 或 ND 许可，或作者自有许可发布一份报告的费用，以美元计。",
-      "prices": "价格"
+      "priceThree": "NC、ND 和自有开放许可证",
+      "priceThreeHint": "以 NC 或 ND 许可证,或作者自有的开放许可证发布报告的费用,以美元计。",
+      "prices": "价格",
+      "priceClosed": "不开放的自有许可证",
+      "priceClosedHint": "以作者自有、不允许任何人分享的许可证发布报告的费用,以美元计。",
+      "intake": {
+        "title": "新报告",
+        "when": "开放时间",
+        "hint": {
+          "off": "任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "任何已登录的人都可以开始和激活报告，但不超过下方的限额。",
+          "dates": "在这些日期之间开放，不超过下方的限额。"
+        },
+        "mode": {
+          "off": "关闭",
+          "on": "开启",
+          "dates": "在日期之间"
+        },
+        "timezone": "时区",
+        "timezoneHint": "日期和日历周期按此时区计算",
+        "opens": "开放",
+        "opensHint": "留空则立即开放",
+        "closes": "关闭",
+        "closesHint": "留空则保持开放",
+        "closePast": "请选择一个尚未到来的时间。",
+        "closeBeforeOpen": "请选择开放之后的时间。",
+        "startsIn": "{time}开放",
+        "left": "{time}关闭",
+        "over": "已结束",
+        "limits": "限额",
+        "addLimit": "添加限额",
+        "noLimits": "没有限额。每份准备好的报告都可以激活。",
+        "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "countLabel": "允许的激活次数",
+        "countWrong": "请输入 1 到 {max} 之间的整数。",
+        "activations": "{count, plural, other {次激活}}",
+        "periodLabel": "周期",
+        "period": {
+          "day": "每天",
+          "week": "每周",
+          "month": "每月",
+          "total": "总计",
+          "dates": "在日期之间"
+        },
+        "resetLabel": "周期的计算方式",
+        "rolling": {
+          "day": "过去 24 小时",
+          "week": "过去 7 天",
+          "month": "过去 30 天"
+        },
+        "calendar": {
+          "day": "午夜到午夜",
+          "week": "周一到周日",
+          "month": "日历月"
+        },
+        "remove": "删除限额",
+        "usedLabel": "本周期的激活次数",
+        "used": "{used} / {count}",
+        "full": "已满",
+        "startsAgain": "{date}重新开始",
+        "frees": "{date}空出一个名额",
+        "untilClose": "直到关闭",
+        "sinceOpen": "自开放以来",
+        "state": {
+          "open": "开放中",
+          "openUntil": "开放至 {date}",
+          "off": "已关闭",
+          "opens": "{date}开放",
+          "ended": "已于 {date}结束",
+          "full": "已满",
+          "fullUntil": "已满，至 {date}",
+          "between": "{date}开放"
+        },
+        "hours": {
+          "title": "每日时段",
+          "hintAll": "在日期范围内每天全天开放。",
+          "hintSet": "只在这些时段、所选的日子开放。",
+          "all": "全天",
+          "set": "设置时段",
+          "from": "从",
+          "to": "到",
+          "days": "日期",
+          "timeWrong": "请输入时间，例如 12:00。",
+          "endBeforeStart": "请选择晚于开始的结束时间。",
+          "noDays": "请至少选择一天。",
+          "dayLive": "正在开放",
+          "dayDone": "已结束",
+          "dayClosed": "不开放",
+          "range": "{from}至{to}",
+          "sessions": "{count} 天",
+          "sessionsLeft": "共 {count} 天，还剩 {left} 天"
+        },
+        "meeting": {
+          "title": "线上会议",
+          "label": "会议链接",
+          "hint": "可选。作者会在发布页面看到它。",
+          "url": "链接",
+          "urlHint": "Zoom、Google Meet、Teams 或其他服务上的通话，或其报名页面",
+          "urlWrong": "请输入以 https:// 开头的链接。",
+          "name": "名称",
+          "namePlaceholder": "答疑时间",
+          "nameHint": "显示在按钮旁",
+          "service": {
+            "zoom": "Zoom 会议",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会议",
+            "other": "视频通话",
+            "zoomSignUp": "Zoom 报名页面"
+          },
+          "kindLabel": "链接打开的是",
+          "kind": {
+            "join": "通话本身",
+            "register": "报名页面"
+          },
+          "kindHint": {
+            "join": "新报告开放期间，作者可以加入。",
+            "register": "作者随时可以报名，服务会把加入链接发给他们。"
+          }
+        }
+      }
     },
     "flow": {
       "steps": {
@@ -6644,11 +6850,15 @@
           },
           "published": {
             "name": "此前未发表",
-            "fix": "如果这是你自己以前的出版物，请在申请审核时说明。"
+            "fix": "如果这是你自己之前发表的作品，请告诉审核人它发表在哪里。"
           },
           "harm": {
             "name": "无仇恨言论或骚扰",
             "fix": "删除攻击他人的段落，然后重新上传 PDF。"
+          },
+          "rights": {
+            "name": "权利声明与许可一致",
+            "fix": "删除或修改 PDF 中的权利声明，使其写明 {licence}，然后重新上传 PDF。"
           },
           "research": {
             "name": "是研究而非广告",
@@ -6731,7 +6941,6 @@
       "yourTitle": "您的标题",
       "noDoi": "尚无 DOI",
       "issn": "ISSN {issn}",
-      "issnPending": "ISSN 待定",
       "live": "已上线",
       "seePlans": "查看方案",
       "activation": {
@@ -6758,7 +6967,9 @@
           "unknownCode": "{code} 不是我们认识的代码，或已用完。",
           "nothingOff": "{code} 不能减免发布报告的费用。",
           "codeTooLong": "这个代码太长，不可能是我们的代码。",
-          "applyFirst": "请使用该优惠码或将其清除，然后再激活。"
+          "codeUsed": "您已经使用过 {code}。",
+          "applyFirst": "请使用该优惠码或将其清除，然后再激活。",
+          "typeFirst": "请先输入代码。"
         },
         "card": {
           "bankAsked": "你的银行要求确认这笔付款",
@@ -6807,7 +7018,7 @@
       },
       "overview": {
         "title": "通过 {series} 发布报告",
-        "intro": "从开始到结束大约五分钟。以下是每一步需要您做的事。",
+        "intro": "从开始到完成大约五分钟。如果检查标出了问题，会先由审核人查看，最多需要三个工作日。以下是每一步需要你做的事。",
         "introReviewed": "大约占用您五分钟。之后由审核人批准，报告才能上线，我们会通过邮件通知您。",
         "start": "签署协议",
         "agreement": {
@@ -6832,21 +7043,25 @@
         },
         "activate": {
           "title": "激活",
-          "bodyPrices": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
+          "bodyPrices": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
+          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
         }
       },
       "licence": {
         "label": "许可",
         "by": "任何人都可以分享和改编，但须署你的名。",
         "bySa": "与 CC BY 相同，他人据此创作的作品沿用此许可。",
+        "byNc": "与 CC BY 相同，但不得用于商业用途。",
+        "byNd": "与 CC BY 相同，但只能原样分享，不得修改。",
+        "byNcSa": "与 CC BY-NC 相同，他人据此创作的内容也沿用此许可。",
+        "byNcNd": "只能原样分享，不得修改，也不得用于商业用途。",
+        "ownMeaning": "你所在机构自己的条款，放在其自己的网址上。",
         "other": "其他许可",
         "otherBody": "非商业、禁止演绎，或你自己的许可。",
         "which": "选择许可",
         "own": "我自己的许可",
         "ownName": "名称",
         "ownUrl": "许可文本的网址",
-        "ownNeeded": "请用拉丁字母填写许可的名称，并填写其文本的网址。",
         "help": {
           "title": "许可",
           "about": "关于许可",
@@ -6860,7 +7075,21 @@
           "crossref": "登记 DOI",
           "zenodo": "存档一份副本",
           "openscholar": "展示报告"
-        }
+        },
+        "ownOpen": "它允许任何人分享报告吗?",
+        "ownOpenYes": "是，任何人都可以分享",
+        "ownOpenNo": "否，它限制分享",
+        "ownOpenYesBody": "任何人都可以阅读和下载 PDF，与 Creative Commons 相同。",
+        "ownOpenNoBody": "最多只有 Openscholar 的读者能获得 PDF：Zenodo 永远不会获得，社区只有在你同意时才能获得。",
+        "ownName_missing": "填写你的许可名称。",
+        "ownName_long": "将名称缩短到 {max} 个字符。",
+        "ownName_latin": "请用拉丁字母填写名称：它会印在你的 PDF 中。",
+        "ownName_known": "这是 Creative Commons 许可：请在上方选择它。",
+        "ownUrl_missing": "填写许可文本的网址。",
+        "ownUrl_invalid": "请填写以 https:// 开头的完整网址。",
+        "ownOpenMissing": "请说明它是否允许任何人分享报告。",
+        "chooseOther": "选择许可",
+        "whichMissing": "请选择是哪种许可。"
       },
       "payment": {
         "payWith": "支付方式",
@@ -6892,7 +7121,145 @@
         "receiptFailed": "无法打开收据，请重试。"
       },
       "emailUs": "给我们发邮件",
-      "status": "状态"
+      "status": "状态",
+      "fileAccess": {
+        "label": "谁能获得文件",
+        "open": "任何人",
+        "openBody": "在 Openscholar、Zenodo 和社区中。",
+        "private": "私密",
+        "privateBody": "只有能修改报告的人。",
+        "embargo": "从某日起",
+        "embargoBody": "在你选择的日期前保持私密。",
+        "readers": "Openscholar 读者",
+        "readersBody": "在这里阅读,在 Zenodo 上保持私密。",
+        "opensOn": "开放日期",
+        "meaning": {
+          "open": "任何人都可以阅读和下载 PDF,添加该报告的社区也会获得它。",
+          "private": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。Zenodo 会将其保持私密,社区获得的报告不含 PDF。",
+          "privateClosed": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密。",
+          "embargo": "{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 和 Zenodo 上自动开放,社区也会获得它。",
+          "readers": "任何人都可以在 Openscholar 上阅读 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密,社区只有在添加时经能修改报告的人同意才能获得它。"
+        },
+        "oneWay": "一旦读者可以获得文件，它就只能进一步开放。",
+        "save": "保存",
+        "cancel": "取消",
+        "confirm": "更改",
+        "confirmTitle": "更改谁能获得文件？",
+        "confirmLive": "读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。",
+        "confirmBefore": "目前尚未公开任何内容：此设置在报告上线时生效，在此之前可以更改。",
+        "until": "{date} 前不公开",
+        "readersMost": "其许可不允许任何人分享，因此最多只有 Openscholar 的读者能获得该文件。",
+        "short": "访问",
+        "untilPast": "请选择今天之后的日期。",
+        "untilNotSooner": "请选择 {date} 之前的日期：禁限期只能提前结束。"
+      },
+      "archive": {
+        "label": "存档",
+        "openscholar": "Openscholar 的存档",
+        "openscholarBody": "以 Openscholar 的账户保存在 Zenodo",
+        "own": "你的 Zenodo 账户",
+        "ownBody": "以你的名义保存在 Zenodo",
+        "connectFirst": "连接你的 Zenodo 账户以将报告保存在那里。",
+        "connect": "连接 Zenodo",
+        "broken": "Zenodo 不再接受你的连接。请重新连接。",
+        "refusedReconnect": "Zenodo 不再接受你的连接，所以报告还没有存入你的账户。重新连接后就会存进去。",
+        "refusedTeam": "Zenodo 拒绝了你账户中的副本。Openscholar 团队已收到通知，会重新发送。",
+        "help": {
+          "about": "为什么要存档报告",
+          "title": "为什么报告要存档",
+          "why": "DOI 必须始终指向报告。注册 DOI 的 Crossref 要求在存档中保留永久副本，Zenodo 负责保存。",
+          "same": "无论存档在哪里，报告都保留其 Crossref DOI。",
+          "policies": "Zenodo 如何保存记录"
+        },
+        "signers": "签署人的 Zenodo 账户"
+      },
+      "uploadFirst": "上传报告的 PDF 以继续。",
+      "signedByMissing": "输入你的姓名以签署。",
+      "agreeMissing": "勾选此框以表示同意。",
+      "noteForReviewer": "给审核人留言",
+      "noteIntro": "你的报告正在审核中。告诉审核人检查无法得知的信息，例如它之前在哪里发表过。",
+      "noteQuestion": "你的留言",
+      "sendNote": "发送留言",
+      "yourNote": "你给审核人的留言",
+      "uploadIntroAdded": "按原样上传你的 PDF：上传时我们会在最后一页加上这一行。",
+      "identifiers": {
+        "title": "标识符",
+        "inByline": "在署名行中",
+        "included": "已包含",
+        "noExtra": "无额外费用",
+        "gives_crossref": "印在报告上的 DOI",
+        "gives_zenodo": "报告 DOI 下的永久副本",
+        "gives_zenodoOwn": "来自 Zenodo 的 DOI 和永久副本",
+        "gives_docid": "DOCiD，即 Africa PID Alliance 的 Handle",
+        "always_crossref": "在此发表的每份报告都会获得 Crossref DOI，无法去掉。",
+        "always_zenodo": "在此发表的每份报告都会保存在 Zenodo，无法去掉。",
+        "always_docid": "在此发表的每份报告都会获得 DOCiD，无法去掉。",
+        "zenodoTied": "每个 Crossref DOI 都必须指向永久副本，因此 Zenodo 随 Crossref 一起使用。",
+        "pickOne": "请选择一个。",
+        "pickOnlyOne": "只能选择一个。",
+        "pickAtLeast": "请至少选择 {count} 个。",
+        "pickAtMost": "最多选择 {count} 个。",
+        "pickPrintable": "请选择一个可以印在报告上的。"
+      },
+      "docidReserved": "您的 DOCiD 已预留",
+      "docidReservedBody": "从现在起它属于您的报告，并随报告一同上线。请按下方署名行所示将其放在 PDF 上。",
+      "docidMinting": "DOCiD 正在为您的报告发放 DOCiD",
+      "docidRefused": "DOCiD 无法为您的报告发放 DOCiD。它的回复：{said}",
+      "docidAgain": "再次请求 DOCiD",
+      "reservedDocid": "由 DOCiD 发放",
+      "copyDocid": "复制 DOCiD",
+      "docidCopied": "已复制 DOCiD",
+      "intake": {
+        "shut": {
+          "off": "新报告已关闭",
+          "notYet": "新报告于 {date}开放",
+          "next": "下一个周期于 {date}开始",
+          "over": "本周期已结束",
+          "between": "新报告于 {date}开放"
+        },
+        "off": {
+          "title": "新报告已关闭",
+          "body": "你已开始的报告会在这里等待，直到重新开放。"
+        },
+        "notYet": {
+          "title": "新报告尚未开放",
+          "body": "在此之前，你已开始的报告会在这里等待。"
+        },
+        "over": {
+          "title": "本周期已结束"
+        },
+        "ended": {
+          "body": "新报告已关闭。你已开始的报告在这里等待。"
+        },
+        "full": {
+          "body": "本周期的名额已全部用完。你已开始的报告会等待下一个周期。",
+          "last": "本周期的名额已全部用完。你已开始的报告在这里等待。"
+        },
+        "opens": "{date}开放",
+        "closed": "已于 {date}关闭",
+        "next": "下一个周期 {date}",
+        "between": {
+          "title": "新报告在固定时段开放",
+          "everyDay": "每天{from}至{to}开放。你已开始的报告会在这里等到那时。",
+          "someDays": "{days}的{from}至{to}开放。你已开始的报告会在这里等到那时。"
+        },
+        "meeting": {
+          "join": "加入会议",
+          "opensAt": "会议于{date}开始",
+          "on": "正在开放",
+          "onUntil": "开放至{time}",
+          "service": {
+            "zoom": "Zoom 会议",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams 会议",
+            "other": "视频通话"
+          },
+          "signUp": "报名",
+          "signUpOn": "在 {service} 报名",
+          "emailed": "{service} 会通过邮件发送加入链接。",
+          "emailedAny": "报名后，你会收到加入链接。"
+        }
+      }
     },
     "meta": {
       "publish": "发布 | Openscholar",
@@ -6969,6 +7336,13 @@
       "fundersPager": "个资助方",
       "grants": "资助编号",
       "addGrant": "为{name}添加资助编号",
+      "funderType": "资助方类型",
+      "funderTypeOf": "{name} 的资助方类型",
+      "funderTypes": {
+        "grantor": "资助机构",
+        "investor": "投资方",
+        "corporation": "企业"
+      },
       "references": "参考文献",
       "referencesPager": "条参考文献",
       "editReference": "编辑参考文献",
@@ -7023,7 +7397,10 @@
       "undo": "撤销",
       "referencesTooBig": "该文件超过 2 MB。参考文献列表要小得多。",
       "openItsDoi": "打开其 DOI",
-      "openReferenceDoi": "打开第 {number} 条参考文献的 DOI"
+      "openReferenceDoi": "打开第 {number} 条参考文献的 DOI",
+      "titleMissing": "填写报告标题。",
+      "authorsMissing": "至少填写一位作者。",
+      "unchanged": "请先修改某项信息：目前还没有任何改动。"
     },
     "kinds": {
       "author": "作者",
@@ -7059,7 +7436,8 @@
       "does": {
         "crossref": "注册 DOI",
         "zenodo": "存档一份副本",
-        "openscholar": "展示报告"
+        "openscholar": "展示报告",
+        "docid": "分配 Handle"
       },
       "sent": "{name}，会收到：{does}",
       "notSent": "{name}，不会收到：{does}",
@@ -7278,6 +7656,11 @@
           "about": "谁资助了这项工作，以及印出的资助编号。",
           "note": "会在 OpenAlex 和 ROR 中查找资助方。在那里找到的资助方会连同 ROR 标识符一起发送，如有资助方注册库标识符也会一起发送。手动输入的资助方只发送名称。"
         },
+        "funderType": {
+          "title": "资助方类型",
+          "about": "资助这项工作的机构类型：提供资助金的机构、对其投资的机构，或企业。",
+          "note": "只有 DOCiD 记录此项。保持不变的资助方按资助机构发送。"
+        },
         "references": {
           "title": "参考文献",
           "about": "本报告引用的作品，按其参考文献列表的写法。",
@@ -7305,7 +7688,7 @@
         },
         "byline": {
           "title": "系列行",
-          "about": "本系列每份报告都会印出的一行，写明系列名称、ISSN 和报告的 DOI。",
+          "about": "本系列每份报告都会印出的一行，写明系列名称和报告的 DOI。",
           "note": "它必须是 PDF 中的文字而不是图片，因为检查会查找它。选择“请替我添加”，Openscholar 会添加包含该行的最后一页。"
         },
         "checks": {
@@ -7315,8 +7698,7 @@
         },
         "issn": {
           "title": "ISSN",
-          "about": "标识该系列的编号，就像期刊的编号一样。",
-          "note": "在系列完成注册前处于待定状态。你的报告的 DOI 不受影响。"
+          "about": "标识该系列的编号，就像期刊的编号一样。"
         },
         "activation": {
           "title": "激活",
@@ -7324,6 +7706,36 @@
           "note": "先支付应付金额：从工作区的出版余额、银行卡，或两者一起支付。优惠码可以减少银行卡支付的金额。银行卡付款会先显示供你确认，届时也可改用其他银行卡支付。"
         }
       }
+    },
+    "identifiers": {
+      "title": "标识符",
+      "always": "始终",
+      "authorPicks": "作者选择",
+      "off": "关闭",
+      "when": "{service}：何时",
+      "addOn": "{service} 在价格上增加的金额",
+      "hint_crossref": "印在报告上的 DOI。",
+      "hint_zenodo": "保存 Crossref DOI 所指向的副本，因此与每个 Crossref DOI 一起使用。",
+      "hint_docid": "Africa PID Alliance 的标识符。每个都是永久 Handle。",
+      "notConnected": "在“登记”中完成设置后即可使用。",
+      "turnOnFirst": "在“登记”中完成 {service} 的设置后即可使用。",
+      "zenodoTied": "每个 Crossref DOI 都必须指向永久副本，因此只要使用 Crossref，Zenodo 就始终开启。",
+      "pick": "作者选择",
+      "pickHint": "签署时从 {services} 中选择。",
+      "anyOf": "任意",
+      "atLeastOne": "至少一个",
+      "exactlyOne": "恰好一个",
+      "byline": "印在署名行中",
+      "bylineHint": "报告所拥有的其中第一个。作者签署时它必须已存在。",
+      "mintAtSigning": "签署时发放",
+      "mintAtSigningHint": "DOCiD 在作者签署时发放。被拒绝的报告保留其 Handle，在 DOCiD 保持预留。",
+      "notPrintable": "无法印上",
+      "notPrintableWhy": "DOCiD 只有在发放后才存在。开启“签署时发放”即可将其印在署名行中。",
+      "moveUp": "上移 {service}",
+      "moveDown": "下移 {service}",
+      "problem_noService": "请至少开启一项服务，否则报告将没有标识符。",
+      "problem_rule": "该规则要求的选择数多于可选服务数。",
+      "problem_nothingPrinted": "有些选择会让署名行无可印之物。请将 Crossref 放在首位，或在签署时发放 DOCiD。"
     }
   },
   "people": {
@@ -7443,6 +7855,2002 @@
       "funder": "资助方",
       "archive": "档案馆",
       "other": "其他"
+    }
+  },
+  "screening": {
+    "effects": {
+      "counting": "正在计算此操作的影响",
+      "countFailed": "无法计算此操作的影响",
+      "countAgain": "重试",
+      "criterionUnwritten": "尚未写问题的标准",
+      "reopens": "{count, plural, other {# 篇论文重新变为未定。筛选仍保持已完成，因此在重新打开之前，没有人会对其投票}}",
+      "model": {
+        "startsLater": "{name} 会在论文到达后开始",
+        "nothingToRead": "{name} 没有剩余要读的论文",
+        "reads": "{name} {when, select, gathered {会在所有论文到达后} finished {会在筛选重新打开后} paused {会在模型恢复后} credits {会在工作区有足够积分支付下一篇论文时} waiting {会在轮到此筛选时} save {会在保存后立即} other {}}阅读{upTo, select, true {{count, plural, other {# 篇未定案论文}}} other {{all, select, true {全部 {count, plural, other {# 篇论文}}} other {尚未定案的 {count, plural, other {# 篇论文}}}}}}{upTo, select, true {，并跳过在它读到之前已定案的论文} other {}}"
+      },
+      "person": {
+        "invited": "{name} 会通过邮件收到邀请，加入后分到论文",
+        "invitedNoneOpen": "{name} 会通过邮件收到邀请，并分到加入后新进的论文。此筛选目前的所有论文都已定案，因此不会分给对方",
+        "dealt": "{name} 平均分到 {count, plural, other {# 篇未定案论文}}，并会收到邮件通知",
+        "joinsWithNone": "{name} 加入并会收到邮件通知。每篇未定案的论文都已有审核人，因此暂时不会分给对方"
+      },
+      "votesStay": "已投的票保持不变",
+      "modelVotes": {
+        "voteHidden": "在仍未定案的论文上，模型的一票算作一位审核人的一票，并且在审核人对该论文投票前对其隐藏",
+        "adviceSeen": "仍未定案且已分配给人员的论文只按人员的投票定案，模型的投票作为参考，审核人在投票前就能看到",
+        "advice": "仍未定案且已分配给人员的论文只按人员的投票定案，模型的投票作为参考",
+        "vote": "在仍未定案的论文上，模型的一票算作一位审核人的一票"
+      },
+      "conflict": {
+        "all": "一篇论文的所有投票都到齐后，只要投票不一致就会产生冲突",
+        "most": "一篇论文的所有投票都到齐后，没有多数票的论文就会产生冲突"
+      },
+      "leaving": {
+        "noVote": "{you, select, true {你还没有投票} other {{name} 还没有投票}}",
+        "votesStop": "{you, select, true {你的} other {{name} 的}} {count, plural, other {# 票保留在记录中，但不再计入}}",
+        "votesKept": "{you, select, true {你的} other {{name} 的}} {count, plural, other {# 票}}仍然计入",
+        "papersGo": "{count, plural, other {# 篇论文}}交给 {takers}，其中{unvoted, plural, =0 {} other {# 篇{you, select, true {你} other {{name} }}未投票，}}{voted, number} 篇{you, select, true {你} other {{name} }}已投票，这些投票{thrown, select, true {不再计入} other {仍然计入}}",
+        "unvotedGo": "{you, select, true {你} other {{name} }}未投票的 {count, plural, other {# 篇论文}}交给 {takers}",
+        "settled": "{you, select, true {你} other {{name} }}未投票的 {count, plural, other {# 篇论文}}按其他投票定案",
+        "waiting": "{you, select, true {你} other {{name} }}未投票的 {count, plural, other {# 篇论文}}等待其他人投票"
+      },
+      "settler": {
+        "youLeave": "你退出后，冲突交由{you, select, true {你} other { {name} }}裁决",
+        "leaves": "{was} 曾负责裁决冲突。从现在起交由{you, select, true {你} other { {name} }}裁决",
+        "changes": "从现在起，冲突交由{you, select, true {你} other { {name} }}裁决"
+      },
+      "each": {
+        "changes": "从现在起，每篇论文分配给{all, select, true {筛选中的所有人，目前 {each, plural, other {# 人}}} other {{each, plural, other {# 人}}}}{changed, plural, =0 {} other {。# 篇未定案的论文{more, select, true {{diff, plural, =1 {再增加一人} other {最多再增加 # 人}}} other {需要的票数减少}}}}。已投的票保持不变",
+        "stillAll": "每篇论文仍分配给筛选中的所有人，目前为 {each, plural, other {# 人}}。之后加入的人会参与每篇仍未定案的论文",
+        "stillShare": "每篇论文仍分配给 {each, plural, other {# 人}}。之后加入的人会平均分到一部分未定案的论文，而不是全部"
+      },
+      "blind": {
+        "untilVotedAdvice": "审核人对论文投票后或论文定案后，才能看到其他人员的投票。模型的投票在此之前就会显示，作为参考",
+        "never": "所有人都能在投票时看到每一票",
+        "untilVoted": "审核人对论文投票后或论文定案后，才能看到其他人的投票",
+        "discussion": "审核人能看到论文的投票时，也能阅读其讨论"
+      },
+      "criteria": {
+        "modelsAnswerNew": "模型会在已读过的未定案论文上回答新的{count, plural, other {标准}}",
+        "votesStand": "人员的投票保持不变，因为它们是在{count, plural, =1 {这条标准} other {这些标准}}之前投的",
+        "modelsStop": "模型不再回答 {name}。人已投的票保持不变",
+        "noLongerAsked": "不再询问 {name}。已投的票保持不变",
+        "becomesMust": "{name} 变为必要条件。从现在起，对它答“否”会指向排除。人员对仍未定案论文的投票保留，并移到“重新投票”",
+        "becomesNice": "{name} 变为加分项。从现在起，对它答“否”不再指向排除。人已投的票保持不变",
+        "modelsFollow": "模型的投票按其在当前标准下的回答而定，因此部分可能改变",
+        "writeQuestion": "保存前请写好标准的问题",
+        "modelsReworded": "从现在起，模型在阅读论文时回答改写后的 {name}",
+        "reviewersReworded": "从现在起，审核人回答改写后的 {name}。已投的票保持不变",
+        "guidance": "从现在起，{models, select, true {审核人和模型} other {审核人}}阅读 {name} 时会看到其{fresh, select, true {新} other {}}说明。已给出的答案保持不变",
+        "guidanceRemoved": "已移除 {name} 的说明。已给出的答案保持不变",
+        "termsMarked": "从现在起，审核人会在每篇摘要中看到 {name} 的标记词",
+        "termsRemoved": "{name} 不再有标记词",
+        "scoring": "重新计算入选论文的分数和星级"
+      },
+      "living": {
+        "checks": "筛选{when, select, save {会在保存后立即检查，之后} other {}}{every, select, day {每天} week {每周} other {每月}}检查{which, select, all {{all, plural, =1 {它的来源} other {它的全部 # 个来源}}} other {它 {all, number} 个来源中的 {sources, number} 个}}是否有新论文",
+        "nothingToCheck": "筛选没有会增加论文的来源，因此暂时无需检查",
+        "modelsRead": "每篇新论文都会分配给审核人{people, select, true {，其中的人员会收到邮件} other {}}。模型会在可以时阅读它{pdfs, select, true {。按 PDF 读取的论文费用更高} other {}}",
+        "peopleGetEmail": "每篇新论文都会分配给审核人，他们会收到邮件",
+        "waitsForReviewer": "每篇新论文都会加入筛选，等待审核人",
+        "reopens": "保存后会立即进行首次检查。如果找到新论文，筛选会重新打开。否则它仍保持已完成，在重新打开之前不会再检查",
+        "stops": "筛选停止检查新论文。已有的论文保留",
+        "every": "从现在起，筛选{every, select, day {每天} week {每周} other {每月}}检查新论文"
+      },
+      "sources": {
+        "promised": "最多 {count, plural, other {# 篇新论文}}加入筛选并分配给审核人。如果另一个来源已有这些论文或它们没有摘要，实际数量会更少{pdfs, select, true {。以 PDF 形式加入的论文，模型按页计费，因此筛选读取后才会显示这些论文的费用} other {}}",
+        "removed": "{count, plural, other {# 篇论文离开筛选，其投票保留在记录中}}"
+      },
+      "collection": {
+        "renamed": "筛选的合集重命名为 {name}，其中的论文保留",
+        "stopsSaving": "入选论文不再保存到合集{kept, select, true {。{count, plural, =1 {{from} 中的那一篇留在那里} other {{from} 中的 # 篇留在那里}}} other {}}",
+        "added": "目前已入选的 {count, plural, other {# 篇论文}}会添加到 {to}{was, select, true {。它们也留在 {from} 中} other {}}",
+        "prune": "排除的论文会从其来源合集中移出",
+        "keep": "排除的论文留在其来源合集中"
+      },
+      "withCredits": "{text}，{each, select, true {每篇} other {}}最多 {credits, plural, other {# 积分}}",
+      "creditsChip": "{credits}{each, select, true {/篇} other {}}",
+      "moved": "{count, plural, other {# 篇论文}}已从 {from} 转给 {to}",
+      "noChange": "没有论文的结果改变",
+      "hidden": "{done, select, true {{count, plural, other {你还没投票的 # 篇论文的结果可能也已改变。在等待你投票期间，这些论文的投票仍然隐藏。}}} other {{count, plural, other {这项更改对你还没投票的 # 篇论文有什么影响，要在更改生效后才会显示，因为你看不到这些论文的投票。}}}}",
+      "papersLabel": "篇论文",
+      "more": "另外 {count, number} 项",
+      "activity": {
+        "started": "发起了筛选",
+        "startedWith": "{sources, plural, =0 {面向{who}} other {{sources, plural, other {# 个来源}}，审核人：{who}}}",
+        "renamed": "将其重命名为 {name}",
+        "finished": "将筛选标记为已完成",
+        "unsettled": "{count, plural, other {# 篇论文}}尚未定案",
+        "checksStopped": "新论文检查已停止",
+        "reopened": "重新打开了筛选",
+        "paused": "暂停了模型",
+        "resumed": "恢复了模型",
+        "movedTo": "将其移至 {to}",
+        "movedAway": "将其移至另一个工作区",
+        "movedFrom": "将其从 {from} 移入",
+        "reviewerAdded": "将 {name} 添加为审核人",
+        "reviewerJoined": "以审核人身份加入",
+        "reviewerRemoved": "将 {name} 移出筛选",
+        "madeViewer": "将 {name} 改为查看者",
+        "reminded": "向 {name} 发送了提醒",
+        "retried": "让 {name} 重新读取它无法读取的{count, plural, =0 {论文} other { # 篇论文}}",
+        "papersMoved": "将 {count, plural, other {# 篇论文}}从 {from} 转给{known, select, true { {to}} other {其他人}}",
+        "papersMovedVotes": "现在由{known, select, true { {to} } other {其他人}}对{count, plural, =1 {它} other {它们}}投票",
+        "asked": "就 {paper} 向 {name} 提问",
+        "aPaper": "一篇论文",
+        "checkedFound": "检查了新论文，找到 {count, plural, other {# 篇论文}}{allNew, select, true {} other {，其中 {added, number} 篇是新的}}",
+        "checkedNone": "检查了新论文，没有找到",
+        "scheduledFound": "定期检查找到 {count, plural, other {# 篇论文}}{allNew, select, true {} other {，其中 {added, number} 篇是新的}}",
+        "scheduledNone": "定期检查没有发现新论文",
+        "sourcesReadFound": "读取了新增或更改的来源,找到 {count, plural, other {# 篇论文}}{allNew, select, true {} other {,其中 {added, number} 篇为新}}",
+        "sourcesReadNone": "读取了新增或更改的来源,未找到论文",
+        "known": "{count, plural, other {# 篇}}已在筛选中",
+        "leftOut": "{count, plural, other {# 篇被排除在外}}",
+        "unread": "{count, plural, other {无法读取 # 个来源}}",
+        "joined": "{count, plural, other {# 篇论文}}加入了筛选",
+        "reopenedByCheck": "筛选已重新打开",
+        "changed": "更改了{parts}",
+        "changedSettings": "更改了设置",
+        "setting": {
+          "name": "名称",
+          "question": "研究问题",
+          "papers": "来源",
+          "newPapers": "检查新论文的方式",
+          "criteria": "标准",
+          "reviewers": "审核人",
+          "decided": "论文的定案方式",
+          "goesTo": "入选论文的去向"
+        },
+        "changedIt": "做了更改",
+        "added": "添加了{what}",
+        "addedPapers": "添加了论文",
+        "removed": "移除了{what}",
+        "removedPapers": "移除了论文",
+        "screened": "筛选了 {count, plural, other {# 篇论文}}",
+        "readAgain": "重新读取了部分论文",
+        "stopped": "停止了筛选",
+        "shared": "共享给了 {who}",
+        "unshared": "停止与 {who} 共享",
+        "sharedSomeone": "共享给了某人",
+        "votesDiscarded": "其投票保留在记录中，但不再计入",
+        "votesKept": "{count, plural, other {# 票}}仍然计入",
+        "dealt": "{count, plural, other {# 篇未定案论文}}分给了对方",
+        "reads": "它阅读 {count, plural, other {# 篇论文}}",
+        "papersMovedBy": "{count, plural, other {# 篇论文}}{detail}",
+        "left": "{count, plural, other {# 篇论文}}离开了筛选",
+        "rechecked": "{count, plural, other {# 篇已定案论文}}被重新检查"
+      }
+    },
+    "files": {
+      "send": {
+        "open": "通过电子邮件发送",
+        "title": "{count, plural, other {发送这 # 个文件}}",
+        "which": "要发送的文件",
+        "text": "文本",
+        "to": "收件人",
+        "toPlaceholder": "colleague@example.org",
+        "note": "附言（可选）",
+        "says": "文件与你下载时相同，不含对你隐藏的内容。回复会发给你。",
+        "send": "发送",
+        "sent": "{count, plural, other {已将 # 个文件发送给 {to}}}",
+        "failed": "文件未发送",
+        "tooLarge": "{count, plural, one {此文件太大，无法通过邮件发送。请改为下载。} other {这些文件太大，无法放在一封邮件中。请少选几个，或下载它们。}}"
+      },
+      "title": "导出",
+      "description": "论文、所有投票、PRISMA 流程图、方法段落和完整记录",
+      "tabsLabel": "要导出的内容",
+      "tab": {
+        "papers": "论文",
+        "votes": "所有投票",
+        "flow": "PRISMA",
+        "methods": "方法段落",
+        "record": "完整记录"
+      },
+      "openFinished": "标记为已完成时仍有未定案的论文，因此这些文件中的那些论文没有结果",
+      "openRunning": "尚未完成，因此这些文件包含目前为止的结果",
+      "facts": {
+        "bibtex": "BibTeX 可导入 Zotero 或 JabRef",
+        "ris": "RIS 可导入 EndNote 或 Mendeley",
+        "csv": "CSV 可在 Excel 或 Google 表格中打开",
+        "columns": "每条标准一列",
+        "ids": "每篇论文附 Openscholar ID 和 DOI",
+        "svg": "SVG 可在 Inkscape 或 Illustrator 中打开",
+        "png": "PNG 可插入 Word 或 Google 文档",
+        "keeping": "用于分析和存档"
+      },
+      "papers": {
+        "title": {
+          "include": "{count, plural, other {# 篇入选论文}}",
+          "maybe": "{count, plural, other {# 篇待定论文}}",
+          "exclude": "{count, plural, other {# 篇排除的论文}}",
+          "conflict": "{count, plural, other {# 篇有冲突的论文}}",
+          "waiting": "{count, plural, other {# 篇等待投票的论文}}",
+          "mine": "{count, plural, other {# 篇你投了入选的论文}}"
+        },
+        "help": "一种结果的论文，或所有论文。BibTeX 和 RIS 包含每篇论文在这里的 ID、标题、作者、年份、期刊、DOI 和摘要，供文献管理工具使用。CSV 还包括每篇论文的来源、当前状态、排除原因、裁决人、审核人的投票和分数。分数是按此筛选的评分规则，审核人答案相加的结果。分数用于给入选论文排序，不决定任何结果。",
+        "which": "哪些论文",
+        "every": "所有论文",
+        "allOfThem": "全部",
+        "votedInclude": "你投了入选的",
+        "yourOwn": "你自己的",
+        "seeAll": "在论文中查看全部 {count} 篇",
+        "loading": "正在加载论文",
+        "noneMine": "你还没有对任何论文投入选。"
+      },
+      "votes": {
+        "leftOutPeople": "对于你还没投票的 {count, plural, other {# 篇论文}}，其他人员投出的任何票都不包含在内，以免影响你的判断。模型的投票包含在内。",
+        "title": "{voters, plural, other {# 名审核人}}的 {votes, plural, other {# 票}}",
+        "help": "审核人分到的每篇论文占一行，包括其投票、投票原因和备注、对每条标准的答案，以及论文当前的状态。还没投票的审核人也有一行，无法读取论文的模型也有。如果论文只有模型无法读取的 PDF，就不会分配给该模型；之后加入的审核人也不会分到在其加入前已定案的论文。",
+        "leftOut": "对于你还没投票的 {count, plural, other {# 篇论文}}，其他人投出的任何票都不包含在内，以免影响你的判断。",
+        "whose": "谁的投票",
+        "everyone": "所有人",
+        "oneReviewer": "一位审核人",
+        "column": {
+          "paper": "论文",
+          "reviewer": "审核人",
+          "vote": "投票",
+          "reason": "原因",
+          "note": "备注",
+          "result": "结果",
+          "voted": "投票时间"
+        },
+        "none": "无",
+        "shown": "这是已投的 {votes, plural, other {# 票}}中的 {shown} 票。",
+        "hiddenRows": "文件中每个对你隐藏的投票都有一行，但不含投票内容。",
+        "emptyRows": "文件中还有 {count, plural, other {# 行}}没有可显示的投票，对应{why}。",
+        "emptyWhy": {
+          "yet": "还没投票的审核人",
+          "finished": "筛选被标记为已完成时还没投票的审核人",
+          "none": "未等某位审核人投票就已定案的论文",
+          "failed": "模型无法读取的论文"
+        },
+        "seeEvery": "在论文中查看所有投票"
+      },
+      "flow": {
+        "title": "PRISMA 2020 流程图",
+        "help": "这些数量填入 PRISMA 2020 的识别和筛选框，取自此筛选的当前状态。",
+        "alt": "显示 {boxes} 的 PRISMA 流程图"
+      },
+      "record": {
+        "title": "完整记录",
+        "help": "整个筛选的一个 JSON 文件，包括论文、投票、标准、审核人、来源、讨论和更改，并附有每列的说明。模型的答案附带它指出的段落。不包含筛选的费用。",
+        "part": {
+          "papers": {
+            "name": "论文",
+            "what": "每篇论文附 DOI、摘要、来源和当前状态"
+          },
+          "votes": {
+            "name": "投票",
+            "what": "{hidden, select, true {每票附原因、备注、答案，以及模型指出的句子。对你隐藏的投票列出时不含这些内容} other {每票附原因、备注、答案，以及模型指出的句子}}"
+          },
+          "withoutVote": {
+            "name": "未投票",
+            "what": "分到论文的审核人为何没有对其投票"
+          },
+          "criteria": {
+            "name": "标准",
+            "what": "按提问的原样，附说明，并标明哪些是必要条件"
+          },
+          "reviewers": {
+            "name": "审核人",
+            "what": "人员和模型，以及各自加入或被移出的时间"
+          },
+          "sources": {
+            "name": "来源",
+            "what": "每个来源带来的论文，去重前后"
+          },
+          "messages": {
+            "name": "消息",
+            "what": "审核人之间关于论文的讨论"
+          },
+          "changes": {
+            "name": "更改",
+            "what": "动态记录，包括改了什么、谁改的、何时改的"
+          },
+          "columns": {
+            "name": "列",
+            "what": "论文和所有投票文件中每列的内容"
+          }
+        }
+      },
+      "methods": {
+        "title": "方法段落",
+        "help": "根据此筛选当前的来源、标准、审核人和投票撰写。当它描述的是你要报告的结果时再复制。"
+      },
+      "hint": {
+        "papers": "BibTeX 和 RIS 可导入文献管理工具。CSV 还包括每篇论文的结果、原因和投票。",
+        "votes": "审核人分到的每篇论文占一行。可在 Excel、Google 表格或 R 中打开。",
+        "flow": "PNG 可插入文档。SVG 可编辑。",
+        "record": "用于存档和编程。可在任何文本编辑器中打开。",
+        "methods": "根据筛选的当前状态撰写。当它描述的是你要报告的结果时再复制。"
+      },
+      "download": "<wide>下载 </wide>{format}",
+      "downloaded": "<wide>已下载 </wide>{format}",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyToast": {
+        "copied": "已复制方法段落",
+        "failed": "你的浏览器不允许页面复制",
+        "select": "请选中段落并复制。",
+        "selected": "段落已选中，可以复制了。"
+      },
+      "notLoaded": "工作区尚未加载完成。请稍后再试。",
+      "notMade": "文件未能生成，请重试。"
+    },
+    "form": {
+      "kind": {
+        "search": "搜索",
+        "upload": "上传",
+        "collection": "文库",
+        "screening": "筛选",
+        "evidenceLibrary": "Evidence Community",
+        "zotero": "Zotero",
+        "dois": "DOI"
+      },
+      "find": {
+        "search": "查找搜索",
+        "screening": "查找筛选"
+      },
+      "where": {
+        "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} other {在 Zotero 中打开}}",
+        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} other {在新标签页中打开 Zotero}}",
+        "see": "{where, select, search {在搜索中查看} library {在你的文库中查看} collection {在合集中查看} screening {在筛选中查看} other {在 Zotero 中查看}}",
+        "seeAll": "{where, select, search {在搜索中查看全部 {count} 篇} library {在你的文库中查看全部 {count} 篇} collection {在合集中查看全部 {count} 篇} screening {在筛选中查看全部 {count} 篇} other {在 Zotero 中查看全部 {count} 篇}}"
+      },
+      "edit": {
+        "renamed": "将其重命名为 {name}",
+        "question": "更改了研究问题",
+        "addedSources": "{count, plural, =1 {添加了 {names}} =2 {添加了 {names}} other {添加了 # 个来源}}",
+        "removedSources": "{count, plural, =1 {移除了 {names}} =2 {移除了 {names}} other {移除了 # 个来源}}",
+        "rangedSources": "{count, plural, =1 {更改了 {names} 带来的论文} =2 {更改了 {names} 带来的论文} other {更改了 # 个来源带来的论文}}",
+        "madeLiving": "将其设为持续更新的筛选",
+        "stoppedLiving": "停止检查新论文",
+        "livingEvery": "更改了检查新论文的频率",
+        "addedCriteria": "{count, plural, =1 {添加了 {names}} =2 {添加了 {names}} other {添加了 # 条标准}}",
+        "removedCriteria": "{count, plural, =1 {移除了 {names}} =2 {移除了 {names}} other {移除了 # 条标准}}",
+        "changedCriteria": "{count, plural, =1 {更改了 {names}} =2 {更改了 {names}} other {更改了 # 条标准}}",
+        "guidance": "{count, plural, =1 {更改了 {names} 的说明} =2 {更改了 {names} 的说明} other {更改了 # 条标准的说明}}",
+        "renamedOne": "{was} 改为 {is}",
+        "renamedCriteria": "{count, plural, =1 {重命名了 {names}} =2 {重命名了 {names}} other {重命名了 # 条标准}}",
+        "scoring": "更改了评分",
+        "addedReviewers": "{count, plural, =1 {添加了 {names}} =2 {添加了 {names}} other {添加了 # 名审核人}}",
+        "removedReviewers": "{count, plural, =1 {移出了 {names}} =2 {移出了 {names}} other {移出了 # 名审核人}}",
+        "rule": "更改了论文的定案方式",
+        "seeing": "更改了审核人何时能看到其他人的投票",
+        "destination": "更改了入选论文的去向",
+        "collectionRenamed": "将筛选的合集重命名为 {name}",
+        "goesTo": "入选论文保存到 {name}",
+        "goesNowhere": "入选论文不保存到任何合集"
+      },
+      "untitled": "未命名的筛选",
+      "includedPapers": "入选论文",
+      "again": "{name}（再次）",
+      "inLibrary": "在 {name} 中",
+      "loading": "正在加载表单",
+      "onlyMembers": "{personal, select, true {只有 {workspace} 可以更改这些设置} other {只有 {workspace} 的成员可以更改这些设置}}",
+      "goToOverview": "前往概览",
+      "thisWorkspace": "此工作区",
+      "share": {
+        "readsAll": "{you, select, true {你阅读每篇论文} other {{name} 阅读每篇论文}}",
+        "about": "{more, select, true {{count, plural, other {每人约 # 篇论文，外加部分新论文}}} other {{count, plural, other {每人约 # 篇论文}}}}",
+        "range": "{more, select, true {每人 {least} 至 {most} 篇论文，外加部分新论文} other {每人 {least} 至 {most} 篇论文}}",
+        "onceJoined": "{count, plural, other {所有受邀者加入后，每人约 # 篇}}"
+      },
+      "unsaved": "{count, plural, other {# 处未保存的更改}}",
+      "unsavedCount": "{count, plural, other {# 处未保存}}",
+      "changed": "已更改",
+      "block": {
+        "emptyCriterion": "为空白标准写一个问题",
+        "needsCriterion": "{many, select, true {为模型添加一条标准} other {为模型添加一条标准}}",
+        "needsMust": "{many, select, true {为模型将一项标准设为必需} other {为模型将一项标准设为必需}}",
+        "overModels": "{count, plural, other {一个筛选最多运行 # 个模型}}",
+        "orphaned": "{many, select, true {{count, plural, other {# 篇论文只有 PDF，这些模型无法读取。请添加一位人员}}} other {{count, plural, other {# 篇论文只有 PDF，此模型无法读取。请添加一位人员}}}}",
+        "creditsShort": "{credits, plural, other {还差 # 积分}}",
+        "reading": "正在读取论文",
+        "needsName": "为筛选命名",
+        "addReviewer": "添加审核人后开始"
+      },
+      "unread": "{count, plural, other {# 篇无法读取}}",
+      "toast": {
+        "nothingWritten": "模型没有找到可以加入这些标准的内容",
+        "notWritten": "未能写出标准，请重试。",
+        "removed": "已移除 {name}",
+        "undo": "撤销",
+        "failed": "操作失败，请重试。",
+        "notAdded": "{names} 未能添加。请在人员中重新添加。",
+        "modelsHeld": "模型尚未开始阅读。在筛选中点击“恢复”即可开始。",
+        "guestsHeld": "未能邀请 {names}，因此模型在等待他们。请在人员中重新邀请，然后恢复模型。",
+        "notInvited": "未能邀请 {names}，因此尚未保存任何内容，这里的所有更改仍在等待保存。请再次保存以重试。",
+        "notStarted": "筛选未能开始，请重试。",
+        "saved": "更改已保存",
+        "discarded": "已放弃更改"
+      },
+      "offer": {
+        "allSaved": "所有已保存的论文",
+        "library": "此工作区的文库",
+        "finished": "已完成的筛选",
+        "running": "筛选进行中"
+      },
+      "goes": {
+        "collectionName": "合集名称",
+        "itsCollection": "筛选的合集",
+        "newCollection": "新合集",
+        "addTo": "添加到 {name}",
+        "addToIts": "添加到筛选的合集",
+        "nowhere": "不保存",
+        "kept": "留在筛选中",
+        "private": "私密",
+        "keepPrivate": "将新合集设为私密",
+        "aCollection": "一个合集",
+        "yourLibrary": "你的文库",
+        "aCommunity": "一个 Evidence Community",
+        "readingCommunity": "正在读取 Evidence Community 的合集",
+        "prune": "从 {name} 中移除排除的论文",
+        "excludedLeave": "排除的论文移出",
+        "othersStay": "待定或有冲突的论文保留"
+      },
+      "part": {
+        "papers": "论文",
+        "criteria": "标准",
+        "reviewers": "审核人",
+        "decided": "论文如何定案",
+        "goesTo": "入选论文的去向"
+      },
+      "summary": {
+        "papers": "{state, select, upTo {最多 {papers, plural, other {# 篇论文}}} soFar {目前 {papers, plural, other {# 篇论文}}} other {{papers, plural, other {# 篇论文}}}}，来自 {sources, plural, other {# 个来源}}",
+        "noPapers": "还没有论文",
+        "criteria": "{count, plural, other {# 条标准}}，{musts, plural, other {# 条必要条件}}",
+        "noCriteria": "没有标准",
+        "invited": "{count, plural, other {已邀请 # 人}}",
+        "nobody": "还没有人",
+        "decided": "{you, select, true {{rule}，由你裁决冲突} other {{rule}，由 {name} 裁决冲突}}",
+        "withAdvice": "{decided}，模型投票仅作建议"
+      },
+      "filledFrom": "已从 <b>{name}</b> 填入",
+      "openIt": "打开",
+      "partsNav": "前往表单的某一部分",
+      "neededToStart": "开始前需要",
+      "neededToSave": "保存时必需",
+      "elsewhere": "{named, select, true {你未完成的筛选 {name} 保存在开始它的 {workspace} 中。} other {你未完成的筛选保存在开始它的 {workspace} 中。}}",
+      "goOnThere": "在那里继续",
+      "name": {
+        "label": "名称",
+        "placeholder": "例如“学校供餐与学习”",
+        "question": "研究问题<optional>（可选）</optional>",
+        "questionTitle": "研究问题",
+        "optional": "可选",
+        "questionHelp": "你的综述要回答的问题。模型可以据此在标准中写出是非题。",
+        "questionPlaceholder": "例如“学校供餐能否改善小学生的学习？”"
+      },
+      "papers": {
+        "correctDoi": "更正",
+        "correctDoiFor": "应为的 DOI {doi}",
+        "tryAgain": "重试",
+        "cancel": "取消",
+        "doiAgain": "将重新读取该列表。这次找到的 DOI 会加入筛选",
+        "wholeSource": "读取整个来源",
+        "fromAll": "{capped, select, true {读取来源中的 {total, number} 篇，直到筛选达到 {most, number} 篇} other {读取来源中全部 {total, number} 篇}}",
+        "fromRange": "{capped, select, true {读取来源中 {total, number} 篇里的第 {first} 至 {last} 篇，直到筛选达到 {most, number} 篇} other {读取来源中 {total, number} 篇里的第 {first} 至 {last} 篇}}",
+        "gives": "{count, plural, other {# 篇论文}}",
+        "upToSources": "{count, plural, other {最多 # 个来源}}",
+        "helpFrom": "添加论文的所有来源，例如搜索、合集、Evidence Communities、Zotero、文件或 DOI。在两个来源中都出现的论文只筛选一次。",
+        "helpRead": "筛选读取标题和摘要。Openscholar 索引中已有的记录会从索引获取这两项。自带 PDF 但没有摘要的论文会按 PDF 读取。",
+        "helpLeft": "没有摘要也没有 PDF 的论文、没有标题的记录、找不到的 DOI 和无法打开的文件都无法筛选。它们会被排除在外，并在其来源的行中列出原因。",
+        "stillReading": "仍在读取",
+        "sourcesLeft": "其来源留在 {workspace} 中。添加你自己的来源，在这里筛选其中的论文。",
+        "found": "{soFar, select, true {目前找到 <n></n> 篇} other {找到 <n></n> 篇}}",
+        "leftOut": "<n></n> 篇被排除在外",
+        "merged": "已合并 <n></n> 个重复项",
+        "link": "{upTo, select, true {最多 <n></n> {count, plural, other {篇论文}}} other {<n></n> {count, plural, other {篇论文}}}}",
+        "toScreen": "<n></n> 篇待筛选",
+        "readingIt": "正在读取",
+        "stoppedFinished": "完成时读取已停止,重新打开后继续",
+        "leftOutCount": "{count, plural, other {# 篇被排除在外}}",
+        "grew": "{doubled, plural, =0 {{count, plural, other {开始后新增 # 篇}}} other {{count, plural, other {开始后新增 # 篇}}，已合并 # 个重复项}}",
+        "newTab": "（在新标签页中打开）",
+        "removedOnSave": "保存时移除",
+        "readAsPdf": "{count, plural, other {# 篇从 PDF 读取}}",
+        "duplicates": "{count, plural, other {已合并 # 个重复项}}",
+        "rangeHeld": "第 {first} 至 {last} 篇论文已在本次筛选中并会保留，因此范围只能扩大。要移除它们，请移除该来源。",
+        "checkedEvery": "{every, select, day {每天检查} week {每周检查} other {每月检查}}",
+        "couldntBeRead": "无法读取",
+        "stoppedAfter": "{read, plural, other {读取停在 {total} 篇中的第 # 篇}}",
+        "notSaved": "无法读取此来源。",
+        "readAgain": "重试",
+        "loadingList": "正在加载列表",
+        "keep": "保留",
+        "remove": "移除 {name}",
+        "of": "{name} 的论文",
+        "everyDeep": "其中及其下所有合集中的每篇论文。",
+        "everyOne": "{count, plural, =1 {其中的一篇论文。} other {其中的全部 # 篇论文。}}",
+        "zoteroOrder": "最早添加到 Zotero 的优先",
+        "handoffGone": "在此 Evidence Community 中选择的记录已无法加载。请在 Evidence Community 下重新选择。",
+        "addFrom": "添加论文，来自",
+        "findSource": "查找来源",
+        "noneByName": "没有这个名称的项目。",
+        "noneOwnIncluded": "你自己的筛选还没有入选任何论文。",
+        "noneIncluded": "{workspace} 中还没有筛选入选任何论文。",
+        "noSearches": "还没有保存的搜索。",
+        "nothingHere": "这里还没有内容。",
+        "pagerSources": "个来源",
+        "pagerSearches": "个搜索",
+        "pagerCollections": "个合集",
+        "pagerScreenings": "个筛选",
+        "pagerLeftOut": "篇被排除在外",
+        "pagerMerged": "个重复项",
+        "mergedFrom": "与 {source} 中的一篇是同一篇论文",
+        "mergedSame": "在此来源中出现了不止一次",
+        "mergedElsewhere": "另一个来源",
+        "mergedGone": "与之匹配的论文已离开筛选",
+        "firstPapers": "此范围的前几篇论文",
+        "titleYear": "{title}（{year}）",
+        "andMore": "{count, plural, other {另外 # 篇}}",
+        "failed": {
+          "zotero": "你的 Zotero 账户已断开连接。请重新连接，然后再次读取该来源。",
+          "provider": "该来源所在的服务没有响应。请稍后再次读取。",
+          "gone": "该来源读取的内容已不存在。",
+          "noAccess": "添加该来源的人已无法读取它。请自己重新添加。",
+          "stopped": "该来源读取到一半停止了。再次读取即可从停止处继续。",
+          "unread": "无法读取该来源。请再次读取。",
+          "zoteroTheirs": "添加该来源的人的 Zotero 账户已断开连接。对方重新连接后，请再次读取该来源。"
+        }
+      },
+      "living": {
+        "title": "持续更新的筛选",
+        "factFixed": "上传的文件和粘贴的 DOI 不会增加论文",
+        "factEmail": "审核人会收到邮件通知",
+        "factCharge": "模型对每篇新论文消耗积分",
+        "help": "Openscholar 会按你选择的频率检查筛选的搜索、合集、Evidence Communities、Zotero 文库和其他筛选中是否有新论文。只有新论文才会加入并分配给审核人。",
+        "check": "检查新论文",
+        "off": "关闭",
+        "checksAll": "{count, plural, =1 {检查来源} other {检查全部 # 个来源}}",
+        "checksSome": "{count, plural, other {检查 # 个来源中的 {growing} 个}}",
+        "nextCheck": "下次检查：{day}",
+        "finished": "标记为已完成期间不检查",
+        "firstCheck": "首次检查：{day}",
+        "firstOnSave": "保存后立即进行首次检查",
+        "perNew": "{pdf, select, true {每篇新论文 {credits, plural, other {# 积分}}，按 PDF 读取的更多} other {每篇新论文 {credits, plural, other {# 积分}}}}",
+        "noneGrow": "这些来源都不会增加论文。添加搜索、合集、Evidence Community、Zotero 文库或其他筛选以供检查。",
+        "addToCheck": "添加搜索、合集、Evidence Community、Zotero 文库或其他筛选以供检查。",
+        "lastSpent": "阅读上次检查新增的{count, plural, other {# 篇论文}}约需{spent, plural, other {# 积分}}"
+      },
+      "criteria": {
+        "helpTitle": "必要条件和加分项",
+        "factPeople": "人员直接投票",
+        "factModels": "答案决定模型的投票",
+        "help": "把每条标准写成是非题。模型对每题回答是、否或不确定。必需标准答“否”会让模型投排除，答“不确定”会投可能。可选标准绝不会让模型投排除。问题下的指引说明什么算数。审阅者在筛选页的问题下点“指引”打开，模型会连同问题一起读取。你为标准标记的词会在投票时于每篇摘要中高亮。",
+        "import": "{searches, plural, other {{count, plural, other {从你的搜索中添加 # 个问题}}}}",
+        "copyFrom": "从筛选中复制",
+        "copyAdds": "把那个筛选的标准及其分数加到这些标准中",
+        "write": "根据研究问题写出标准",
+        "writing": "正在根据研究问题写出标准",
+        "needQuestion": "请先写研究问题",
+        "more": "更多",
+        "actions": "标准操作",
+        "copyCriteriaFrom": "从筛选中复制标准",
+        "shortName": "简称",
+        "shortNameOf": "标准 {n} 的简称",
+        "criterion": "标准 {n}",
+        "questionPlaceholder": "写一个是非题",
+        "wordsHint": "投票时在每篇摘要中高亮显示，最多 {count} 个词",
+        "wordsLabel": "标记词",
+        "shortNameHint": "显示在列、筛选和理由中，最多 {count} 个字符",
+        "guidanceHint": "{models, select, true {哪些算、哪些不算，供审核人和模型阅读} other {哪些算、哪些不算，供审核人阅读}}",
+        "guidanceLabel": "说明",
+        "repeated": "该问题已是一项标准",
+        "full": "一项筛选最多有 {count} 项标准",
+        "guidanceFor": "标准 {n} 的说明",
+        "guidancePlaceholder": "哪些算、哪些不算,简短说明",
+        "wordsFor": "标准 {n} 的标记词",
+        "wordsFull": "只保留前 {count} 个词",
+        "wordsPlaceholder": "用逗号分隔的词",
+        "is": "标准 {n} 是",
+        "must": "必要条件",
+        "nice": "加分项",
+        "none": "还没有标准",
+        "newPlaceholder": "一个是非题",
+        "new": "新标准",
+        "add": "添加"
+      },
+      "scoring": {
+        "title": "评分",
+        "factPoints": "是、否和不确定各有分数",
+        "factStars": "五个星级",
+        "help": "分数用于给入选论文排序，并决定它们保存时的星级。分数永远不会改变投票。",
+        "pointsEach": "每个答案的分数",
+        "criterion": "标准",
+        "yes": "是",
+        "no": "否",
+        "unclear": "不确定",
+        "pointsFor": "{answer, select, yes {答“是”的分数，{name}} no {答“否”的分数，{name}} other {答“不确定”的分数，{name}}}",
+        "starsGroup": "每个星级的起始分数",
+        "starsBegin": "星级起始分数",
+        "pointsForStars": "{count, plural, other {# 星的分数}}",
+        "starsRange": "分，一到五星"
+      },
+      "reviewers": {
+        "factPeople": "人员不消耗积分",
+        "factModels": "模型消耗积分",
+        "help": "每位审核人对分到的论文投入选、待定或排除。人员阅读标题和摘要后投票。模型回答其读取的每篇论文的每条标准，由答案得出投票。",
+        "aiModel": "模型",
+        "aiModelAt": "{effort}推理强度的模型",
+        "votesKeep": "{count, plural, other {# 票仍然计入}}",
+        "pdfsMissed": "{why, select, text {{count, plural, other {无法读取 PDF，因此 # 篇论文得不到它的投票}}} other {{count, plural, other {无法读取最长的 PDF，因此 # 篇论文得不到它的投票}}}}",
+        "creditsFor": "{count, plural, other {# 篇论文}} {credits, plural, other {# 积分}}",
+        "allRead": "没有剩余要读的论文",
+        "none": "还没有审核人",
+        "addPerson": "添加人员",
+        "guestsLeft": "{count, plural, other {{names} 以访客身份在此筛选复制自的原筛选中投票，但不在此筛选中。筛选开始后再与其共享。}}",
+        "addModel": "添加模型"
+      },
+      "decided": {
+        "seeingAdvice": "模型的建议在投票前显示",
+        "seeingNothing": "{models, select, true {每篇论文只有一人阅读，因此不会隐藏任何内容。模型的建议在投票前显示。} other {每篇论文只有一人阅读，因此不会隐藏任何内容。}}",
+        "votesAgree": "投票一致",
+        "settled": "定案",
+        "votesSplit": "投票分歧",
+        "help": "论文的投票符合规则要求的一致程度时，论文定案。不符合时就是冲突，由一个人裁决。",
+        "each": "每篇论文的人数",
+        "factModels": "模型阅读仍未定案的论文",
+        "factEveryone": "“所有人”涵盖之后加入的人",
+        "eachHelp": "每个模型加入时都会阅读仍未定案的论文。这里设定每篇论文由几个人投票。论文会平均分配，每人阅读的数量大致相同。有人加入时，设定的数字保持不变。“所有人”指筛选中现在和以后的每个人。",
+        "everyone": "所有人",
+        "onePerson": "一人，因为第一票即决定结果",
+        "modelVotes": "模型的投票",
+        "countAsVote": "与人员同等计票",
+        "adviceOnly": "仅作参考",
+        "modelVotesVote": "模型的投票与人员同等计票时，每个模型的一票算作一位审核人的一票，论文由人员和模型的投票共同定案。如果仅凭模型的投票就能压过论文上的每个人员，论文会转为冲突。",
+        "modelVotesAdvice": "模型的投票仅作参考时，分配给人员的论文只按人员的投票定案，审核人在自己投票前就能看到模型的投票。",
+        "modelVotesNever": "无论哪种方式，没有分配给任何人的论文都按模型的投票定案。在“首票决定”下，模型的投票对任何已分配给人员的论文都只作参考。",
+        "addModel": "添加模型后可选择",
+        "modelsUnderOne": "对分配给人员的论文仅作参考",
+        "addPerson": "添加人员后可选择",
+        "settledWhen": "论文定案的条件",
+        "oneVoteNow": "目前每篇论文只有一票，因此由这一票决定",
+        "settlingTitle": "论文定案",
+        "oneVote": "分配到论文的每位审核人各有一票。",
+        "ruleMeans": "<b>{label}。</b>{means}",
+        "settledBy": "冲突裁决人",
+        "conflictsTitle": "冲突",
+        "conflictsHelp": "此人能看到论文的每一票，其选择就是论文的结果。",
+        "noConflicts": "此规则下没有需要裁决的冲突",
+        "whoSettles": "谁裁决冲突",
+        "seeVotes": "审核人何时能看到其他人的投票",
+        "seeingTitle": "查看其他人的投票",
+        "seeingHelp": "“投票后”可以避免审核人受到影响。每人在对论文投票后或论文定案后，才能看到其他人对它的投票。仅作参考的模型投票在此之前就会显示。不对某篇论文投票的人随时都能看到其投票。审核人之间的一致程度，以及每人的总体投票情况，会在没有论文再等待某位审核人投票时向其显示。 论文的讨论会在其投票显示时显示。",
+        "after": "投票后",
+        "always": "随时",
+        "withVotes": "{count, plural, other {例如，一篇论文有 # 票时}}",
+        "addReviewer": "添加审核人即可查看论文如何定案。",
+        "modelSettles": "模型的投票只会让没有分配给任何人的论文定案。其他论文由第一位人员的投票决定。",
+        "oneVoteEach": "每篇论文由一票决定，因此没有需要裁定的分歧"
+      },
+      "goesHelp": "结果为入选的论文会添加到你在文库或 Evidence Community 中选择的合集，并带有评分得出的星级。选择“不保存”则只留在筛选中。",
+      "summaryLabel": "摘要",
+      "changes": {
+        "title": "更改",
+        "helpTitle": "更改进行中的筛选",
+        "factVotes": "已投的票保留",
+        "factRemoved": "被移出的审核人保留在记录中",
+        "help": "筛选进行中和完成后，你都可以更改这里的任何内容。在你选择保存更改之前不会保存任何内容。“保存后的影响”会先列出这些影响。",
+        "savedNow": "刚刚保存",
+        "activity": "动态",
+        "willDo": "保存后的影响",
+        "counting": "正在计算保存后的影响",
+        "countFailed": "无法计算保存后的影响，因此暂时不能保存",
+        "did": "此次保存的结果",
+        "recheck": "重新检查已定案的论文",
+        "recheckOn": "每篇已定案的论文都会按新设置重新检查。上面列出的论文会得到另一个结果。",
+        "recheckOff": "{count, plural, other {按新设置，# 篇已定案论文会得到另一个结果。除非你开启此项，它们会保留原结果。}}",
+        "none": "没有未保存的更改",
+        "checking": "正在检查新论文",
+        "checked": "{of, plural, other {已检查 {done} / # 个来源}}",
+        "lastAdded": "{count, plural, other {上次检查加入了 # 篇新论文}}",
+        "lastNothing": "上次检查没有发现新内容",
+        "seePapers": "{count, plural, =1 {查看这篇论文} other {查看这 # 篇论文}}",
+        "partsNav": "表单的各部分"
+      },
+      "cost": {
+        "title": "费用",
+        "helpTitle": "模型和积分",
+        "factPeople": "人员不消耗积分",
+        "factAtOnce": "{count, plural, other {每次 # 篇论文}}",
+        "help": "每个模型的费用等于一篇论文所需积分乘以待筛选的论文数。附带 PDF 且没有摘要的论文会从 PDF 读取全部页面，按页计费。{atOnce, select, none {} other {工作区的套餐允许模型同时读取 {atOnce} 篇论文，因此在另一个筛选的模型正在阅读时开始的筛选需要排队。}}人员从一开始就可以投票。",
+        "helpLiving": "持续更新的筛选还要为每次检查找到的新论文付费。",
+        "people": "人员",
+        "free": "免费",
+        "credits": "{credits, plural, other {# 积分}}",
+        "noPapers": "还没有论文",
+        "pdfsRead": "{count, plural, other {# 篇论文按 PDF 读取}}，共 {pages, plural, other {# 页}}{capped, select, true {。最多花费其中 {credits} 积分。} other {。}}",
+        "pdfsUnpriced": "以 PDF 形式加入的新论文费用更高，按页计费。筛选读取新来源后才会显示具体费用。",
+        "firstReading": "{count, plural, other {首次读取 # 个 PDF，添加时已支付}}",
+        "upTo": "最多 {credits, plural, other {# 积分}}",
+        "answering": "{count, plural, other {在已读论文上回答新标准}}",
+        "rereading": "读取此更改重新打开的论文",
+        "atMost": "{still, select, true {{soFar, select, true {目前尚需支付，最多} other {尚需支付，最多}}} other {{soFar, select, true {目前合计，最多} other {合计，最多}}}}",
+        "resumed": "恢复后尚需支付",
+        "still": "尚需支付",
+        "total": "总计",
+        "nothing": "无",
+        "overWallet": "比工作区现有积分多 {credits, plural, other {# 积分}}",
+        "walletShare": "占工作区积分的 {share}",
+        "shareOf": "{under, select, true {不到 {share}，总额} other {{share}，总额}}",
+        "inWorkspace": "{own, select, true {可用 {credits}} other {{workspace} 中有 {credits}}}",
+        "leftAfter": "之后剩余 {credits}",
+        "spent": "目前已用 {credits}"
+      },
+      "bar": {
+        "toScreen": "<n></n> <m>{soFar, select, true {{count, plural, other {篇论文待筛选（截至目前）}}} other {{count, plural, other {篇论文待筛选}}}}</m>",
+        "cost": "<m>{still, select, true {{soFar, select, true {目前尚需支付，最多} other {尚需支付，最多}}} other {{soFar, select, true {目前合计，最多} other {合计，最多}}}}</m> <b>{credits, plural, other {# 积分}}</b>",
+        "peopleOnly": "{handed, select, true {仅人员，无需再付费} other {仅人员，不消耗积分}}",
+        "addCredits": "添加积分",
+        "start": "开始筛选",
+        "toFix": "{saving, select, true {保存} other {开始}}前有 {count, plural, other {# 项}}需要修正",
+        "moved": "{count, plural, other {# 篇论文的结果改变}}",
+        "review": "查看",
+        "discard": "放弃",
+        "save": "保存更改",
+        "discardTitle": "{count, plural, other {放弃 # 处未保存的更改？}}",
+        "keepEditing": "继续编辑"
+      },
+      "page": {
+        "title": "新建筛选",
+        "helpTitle": "筛选",
+        "factRead": "标题和摘要，或论文的 PDF",
+        "factWho": "人员和模型",
+        "help": "你的审核人根据每篇论文的标题和摘要投入选、待定或排除。没有摘要但附带 PDF 的论文根据 PDF 投票。你选择的规则把投票转为结果，投票有分歧的论文交由一个人裁决。"
+      }
+    },
+    "frame": {
+      "screening": "筛选",
+      "loading": "正在加载筛选",
+      "notFound": "未找到",
+      "gone": "此筛选已被删除，或未共享给你",
+      "more": "更多",
+      "failed": "操作失败，请重试。",
+      "activity": "动态",
+      "export": "导出",
+      "people": "人员",
+      "peopleOn": "人员，此筛选中有 {count} 人",
+      "settings": "设置",
+      "change": "更改",
+      "join": "以审核人身份加入",
+      "reopen": "重新打开",
+      "resumeModels": "恢复模型",
+      "checkNew": "检查新论文",
+      "checkReopens": "检查，有新论文则重新开启",
+      "addCredits": "添加积分",
+      "markFinished": "标记为已完成",
+      "leaveScreening": "退出此筛选",
+      "tabs": {
+        "label": "此筛选的页面",
+        "overview": "概览",
+        "screen": "筛选",
+        "papers": "论文",
+        "unsaved": "未保存"
+      },
+      "faces": {
+        "every": "所有审核人",
+        "takeOut": "{you, select, true {把自己从筛选条件中移除} other {把 {name} 从筛选条件中移除}}",
+        "add": "{you, select, true {把自己加入筛选条件} other {把 {name} 加入筛选条件}}"
+      },
+      "rule": {
+        "peopleHiddenTheirs": "每位审核人投票前看不到他人的票",
+        "peopleHiddenMine": "投票前看不到他人的票",
+        "advice": "模型投票仅作参考",
+        "title": "论文如何定案",
+        "eachPaper": "每篇论文由{who, select, both {{people, plural, other {# 人}}和{models, plural, other {# 个模型}}} people {{people, plural, other {# 人}}} other {{models, plural, other {# 个模型}}}}投票",
+        "noReviewer": "还没有审核人",
+        "hiddenMine": "投票前看不到其他票",
+        "hiddenTheirs": "每位审核人投票前看不到其他票",
+        "visible": "投票对所有人可见",
+        "visibleFinished": "已完成，投票现在可见",
+        "conflictsGoTo": "冲突交由 {who} 裁决",
+        "checks": "{every, select, day {每天检查新论文} week {每周检查新论文} other {每月检查新论文}}",
+        "chips": "谁对每篇论文投票、什么使其定案，以及谁能看到其他投票。",
+        "conflictOpen": "{you, select, true {有冲突的论文在你裁决之前保持未定案。} other {有冲突的论文在 {name} 裁决之前保持未定案。}}",
+        "living": "持续更新的筛选会定期检查来源中的新论文并筛选新加入的论文。上传的文件和粘贴的 DOI 不会增加论文。",
+        "livingChip": "{every, select, day {持续更新<more>，每天加入新论文</more>} week {持续更新<more>，每周加入新论文</more>} other {持续更新<more>，每月加入新论文</more>}}"
+      },
+      "role": {
+        "member": "{finished, select, true {你能看到所有论文和所有投票，但不会分到需要投票的论文。} other {你能看到所有论文和所有投票，但不会分到需要投票的论文。以审核人身份加入即可分到论文。}}",
+        "viewer": "{workspace} 将它共享给了你。你能看到所有论文和所有投票，但不会分到需要投票的论文。",
+        "guest": "访客",
+        "guestSays": "{personal, select, true {{workspace} 将它共享给了你。你对分到的论文投票。只有 {workspace} 可以更改设置。} other {{workspace} 将它共享给了你。你对分到的论文投票。只有 {workspace} 的成员可以更改设置。}}"
+      },
+      "banner": {
+        "checked": "已检查 {done, number} / {of, plural, other {# 个来源}}",
+        "arrivedForYou": "{count, plural, other {{ago}加入了 # 篇分给你的新论文}}",
+        "nothing": "上次检查没有发现新论文",
+        "counting": "<done></done> / {of, number}",
+        "modelPrice": "{name}，{price}",
+        "creditsHelp": "{you, select, true {当工作区付不起下一篇论文的费用时，模型会停下。它已投的票会保留。添加积分后恢复模型，它们会从停下的地方继续。} other {当工作区付不起下一篇论文的费用时，模型会停下。它已投的票会保留。{workspace} 的成员添加积分并恢复模型后，它们会从停下的地方继续。}}",
+        "stoppedAt": "<models></models>停在 {done, number} / {of, plural, other {# 篇论文}}",
+        "finishedOn": "完成于 {day}",
+        "finishedAgo": "{ago}完成",
+        "finishedTitle": "已完成的筛选",
+        "finishedHelp": "{member, select, true {模型停止阅读，筛选也不再检查新论文。你仍可以阅读、导出和更改它，或重新打开它。} other {模型停止阅读，筛选也不再检查新论文。你仍可以阅读和导出它。{workspace} 的成员可以重新打开它。}}",
+        "pausedTitle": "已暂停的模型",
+        "pausedHelp": "{member, select, true {暂停的模型不阅读，也不消耗积分。人员可以继续投票。恢复模型即可让它们继续阅读。} other {暂停的模型不阅读，也不消耗积分。人员可以继续投票。{workspace} 的成员可以恢复它们。}}",
+        "papersRead": "已读取 {done, number} / {of, plural, other {# 篇论文}}",
+        "turnsTitle": "模型轮流阅读",
+        "atATime": "{count, plural, other {每次 # 篇论文}}",
+        "turnsHelp": "{personal, select, true {你的模型} other {{workspace} 的模型}}每次读取 {count, plural, other {# 篇论文}}，因此在另一个筛选正在阅读时开始的筛选需要等待。在此期间人员可以投票。",
+        "modelReading": "<model>{name}</model> 正在阅读",
+        "modelsReading": "{count, plural, other {# 个模型正在阅读}}",
+        "read": "{done, number} / {of, number}"
+      },
+      "menu": {
+        "emailsOff": "你不会再收到此筛选的邮件",
+        "emailsOn": "你会重新收到此筛选的邮件",
+        "stopEmails": "停止接收邮件",
+        "emailAgain": "开始接收邮件",
+        "pauseModels": "暂停模型",
+        "duplicate": "复制为新筛选",
+        "move": "移至另一个工作区",
+        "delete": "删除"
+      },
+      "move": {
+        "modelsPaid": "{own, select, true {{count, plural, other {从现在起，模型用你自己的积分付费}}} other {{count, plural, other {从现在起，模型用 {to} 的积分付费}}}}",
+        "reviewersStay": "{own, select, true {其他审核人以访客身份留在筛选中} other {其他审核人留在筛选中，不在 {to} 中的以访客身份}}",
+        "papersStay": "{own, select, true {已保存的论文留在原处，从现在起入选的论文保存到你自己的文库} other {已保存的论文留在原处，从现在起入选的论文保存到 {to} 的文库}}",
+        "sourcesStay": "{own, select, true {来源留在你自己的工作区，筛选会继续在那里检查} other {来源留在 {from}，筛选会继续在那里检查}}",
+        "membersLose": "{from} 中不担任审核人的成员将无法再看到它",
+        "nothingElse": "其他一切不变"
+      },
+      "finish": {
+        "peopleVotesShow": "原先对审核人隐藏的人员投票会向筛选中的所有人显示",
+        "title": "将此筛选标记为已完成？",
+        "unsettled": "{count, plural, other {# 篇论文尚未定案，将保持现状}}",
+        "votingStops": "重新打开之前，任何人都不能对它投票",
+        "votesShow": "原先对审核人隐藏的投票会向筛选中的所有人显示",
+        "modelsStop": "模型停止阅读",
+        "checksStop": "停止检查新论文",
+        "arrivingStops": "仍在从来源送达的论文将停止送达。重新打开即可从停止处继续读取",
+        "movesToFinished": "它会移至列表中的已完成，随时可以重新打开或更改"
+      },
+      "delete": {
+        "collectionStays": "{collection} 会留在你的文献库中",
+        "title": "删除 {name}？",
+        "goes": "投票和设置会一并删除",
+        "saved": "{count, plural, other {已保存到 {collection} 的 # 篇论文会留在那里}}",
+        "final": "此操作无法撤销"
+      },
+      "leave": {
+        "title": "退出此筛选？",
+        "confirm": "退出",
+        "votesCount": "{count, plural, other {你的 # 票仍然有效}}",
+        "noVotes": "你还没有投票",
+        "papersGo": "{count, plural, other {你未投票的 # 篇论文会交给其他审核人，或按已有的投票定案}}",
+        "fromList": "筛选会从你的列表中移除。只有再次共享给你，你才能打开它"
+      },
+      "add": {
+        "title": "将 {name} 添加为审核人？",
+        "confirm": "添加为审核人",
+        "noCriteria": "模型通过回答标准来投票，而此筛选还没有标准。它会让读到的每篇论文入选。",
+        "addCriteria": "添加标准",
+        "noMustHave": "模型只会因论文不满足某条必要条件而排除它，而这些标准都不是必要条件。它会让读到的每篇论文入选。",
+        "markMustHave": "将某条标准设为必要条件"
+      },
+      "takeOff": {
+        "viewerTitle": "停止 {name} 投票？",
+        "title": "将 {name} 从此筛选中移出？",
+        "makeViewer": "改为查看者",
+        "confirm": "移出",
+        "asViewer": "作为查看者，他们能看到所有论文和所有投票",
+        "stopCounting": "{me, select, true {不再计入你的 {count, plural, other {# 票}}} other {不再计入其 {count, plural, other {# 票}}}}",
+        "stopCountingLabel": "{me, select, true {不再计入你的投票} other {不再计入其投票}}",
+        "discarded": "{me, select, true {你的投票保留在记录中，但不再计入。} other {其投票保留在记录中，但不再计入。}}",
+        "kept": "{me, select, true {你的投票仍然计入。} other {其投票仍然计入。}}"
+      },
+      "credits": {
+        "inWorkspace": "工作区现有 {credits, plural, other {# 积分}}",
+        "payFor": "{some, select, true {{credits, plural, other {# 积分}}约可支付模型要阅读的 {papers, plural, other {# 篇论文}}中的 {paid, number} 篇。它会停在这里，直到添加积分。} other {{credits, plural, other {# 积分}}不足以支付模型要阅读的 {papers, plural, other {# 篇论文}}中的任何一篇。它会停在这里，直到添加积分。}}"
+      },
+      "activitySheet": {
+        "says": "此筛选的所有更改，最新的在前",
+        "scheduled": "定期检查",
+        "earlier": "显示更早的更改",
+        "yourVotes": "你的 {count, plural, other {# 票}}"
+      },
+      "peopleDialog": {
+        "helpTitle": "谁参与了筛选",
+        "personalIn": "{you, select, true {此筛选在你自己的工作区中，因此你能看到并更改它。} other {此筛选在 {workspace} 自己的工作区中，他们可以更改它。}}",
+        "personalElse": "其他人只有在以审核人或查看者身份共享给他们后才能访问。审核人会分到论文并投票，查看者能看到所有论文和所有投票。",
+        "membersSee": "{workspace} 的成员能看到并更改此筛选。其中的审核人会分到论文并投票。",
+        "outsideHas": "{workspace} 以外的人只有在以审核人或查看者身份共享给他们后才能访问。审核人会分到论文并投票，查看者能看到所有论文和所有投票。",
+        "modelToo": "{you, select, true {模型也是审核人。它阅读仍未定案的论文并投票，用你的积分付费。} other {模型也是审核人。它阅读仍未定案的论文并投票，用工作区的积分付费。}}",
+        "close": "关闭",
+        "addAs": "添加人员为",
+        "finishedAdds": "此筛选已完成，因此在这里添加的人可以查看它。要添加审核人，请重新打开它，或在设置中添加，他们会在筛选重新打开后投票。",
+        "addModel": "添加模型",
+        "membersAdd": "{workspace} 的成员可以添加人员并更改每个人的权限。",
+        "full": "{own, select, true {你的套餐} other {{workspace} 的套餐}}可将一个筛选共享给 {count, plural, other {# 名}}外部人员。撤回一份邀请，或在“人员”中移出一人，才能再添加。",
+        "fullHere": "{own, select, true {你的套餐} other {{workspace} 的套餐}}可将一个筛选共享给 {count, plural, other {# 名}}外部人员。撤回一份邀请，或移出一人，才能再添加。",
+        "ownWorkspace": "它在他们自己的工作区中",
+        "everyMember": "所有成员",
+        "canChange": "可查看和更改",
+        "startedIt": "发起人",
+        "votedOn": "{detail}，已投票 {done, number} / {of, number}",
+        "modelRead": "{failed, select, true {{price}，处理了 {done, number} / {of, number}} other {{price}，已读取 {done, number} / {of, number}}}",
+        "model": "模型",
+        "showMore": "显示更多人员",
+        "reviewer": "审核人",
+        "reviewerCan": "对分到的论文投票",
+        "viewer": "查看者",
+        "viewerCan": "能看到所有论文和所有投票"
+      },
+      "stopEmails": {
+        "title": "停止接收此筛选的邮件？",
+        "says": "你将不会收到有关待投票新论文、待裁决冲突或提醒的邮件。其他人的邮件不受影响。你可以在筛选的菜单中重新开始接收。",
+        "confirm": "停止接收邮件",
+        "cancel": "继续接收",
+        "keepOff": "保持关闭"
+      }
+    },
+    "list": {
+      "title": "筛选",
+      "newScreening": "新建筛选",
+      "find": "查找筛选",
+      "sort": {
+        "you": "需要你的优先",
+        "active": "最近活动",
+        "newest": "最新",
+        "oldest": "最早",
+        "name": "名称"
+      },
+      "show": {
+        "all": "全部",
+        "you": "需要你",
+        "open": "进行中",
+        "finished": "已完成"
+      },
+      "showMenu": "显示",
+      "whichScreenings": "哪些筛选",
+      "draft": {
+        "says": "{named, select, true {{name}尚未开始} other {新的筛选尚未开始}}",
+        "continue": "继续"
+      },
+      "firstUse": {
+        "noneHere": "此工作区中还没有筛选",
+        "title": "决定哪些论文纳入你的综述",
+        "text": "从搜索、合集或你自己的文件中导入论文，设定标准，然后自己筛选、与同事一起筛选或使用 AI 模型筛选。"
+      },
+      "legend": {
+        "label": "进度条各部分的含义",
+        "settled": "已定案",
+        "notYet": "未定案"
+      },
+      "column": {
+        "screening": "筛选",
+        "reviewers": "审核人",
+        "papers": "论文",
+        "status": "状态",
+        "lastActivity": "最近活动"
+      },
+      "papersHelp": {
+        "title": "论文的进展",
+        "text": "每个进度条按当前进展划分筛选中的论文。点按进度条的某一段即可查看那些论文。"
+      },
+      "loadingScreenings": "正在加载筛选",
+      "loadingMenu": "正在加载菜单",
+      "needsYouNote": "待你筛选的论文、待你裁决的冲突和问你的问题",
+      "startedBy": "<person>{who}</person> <at>{you, select, true {{when}开始} other {{when}开始}}</at>",
+      "everyReviewer": "所有审核人",
+      "lastActivity": "<label>最近活动 </label>{when}",
+      "includedOf": "{total} 篇中 {included} 篇入选",
+      "settledOf": "已定案 {settled} / {total}",
+      "forYouToScreen": "{count, plural, other {# 篇待你筛选}}",
+      "conflictsToSettle": "{count, plural, other {# 个冲突待裁决}}",
+      "questionsForYou": "{count, plural, other {# 个问你的问题}}",
+      "waitingForVotes": "{count} 篇等待投票",
+      "inConflictFor": "{count} 篇有冲突，由 {who} 裁决",
+      "upToDate": "已是最新",
+      "allSettled": "{finish, select, true {所有论文均已定案，可以完成} other {所有论文均已定案}}",
+      "none": "{show, select, you {没有需要你处理的。} finished {没有已完成的筛选。} open {没有进行中的筛选。} other {没有筛选。}}",
+      "noneElse": "此工作区中没有需要你处理的内容。",
+      "needsYouHere": "此工作区中需要你处理",
+      "noneCalled": "{show, select, you {没有名为 {name} 且需要你处理的筛选。} finished {没有名为 {name} 的已完成筛选。} open {没有名为 {name} 的进行中筛选。} other {没有名为 {name} 的筛选。}}",
+      "showEvery": "显示所有筛选",
+      "pagerItems": "个筛选",
+      "elsewhere": "在另一个工作区等你处理",
+      "inWorkspace": "在 {name} 中",
+      "more": "更多",
+      "moreFor": "{name} 的更多操作",
+      "addPerson": "添加人员",
+      "findPerson": "查找人员，或输入邮箱",
+      "nobodyByName": "此工作区中没有其他人叫这个名字。",
+      "alreadyInvited": "此人已被邀请",
+      "alreadyOn": "此人已在这项筛选中",
+      "nobodyElse": "此工作区中没有其他可添加的人。",
+      "inviteHint": "输入电子邮件地址即可邀请某人。",
+      "invite": "邀请",
+      "onAlready": "{effort, select, true {{name} 已以该推理强度参与} other {{name} 已参与}}",
+      "confirm": {
+        "cancel": "取消",
+        "what": "此更改对筛选的影响"
+      },
+      "discussion": {
+        "title": "讨论",
+        "about": "{models, select, true {审核人和裁决冲突的人在这里讨论论文，可以面向所有相关的人，也可以只对一个人。写给某个人的话就是一个问题，在对方回答之前，它会一直留在对方筛选页面的“需要你”中。模型不能被提问。点按表格中模型的标记即可查看它读到的段落。} other {审核人和裁决冲突的人在这里讨论论文，可以面向所有相关的人，也可以只对一个人。写给某个人的话就是一个问题，在对方回答之前，它会一直留在对方筛选页面的“需要你”中。}}",
+        "blind": "对于仍在等待某位审核人投票的论文，此筛选会向该审核人隐藏关于这篇论文的讨论。",
+        "shut": "审核人在这里讨论论文。讨论不予显示，以免影响你的投票。",
+        "notSent": "未能发送，请重试。",
+        "askedYou": "{name} 问你",
+        "waitingFor": "等待 {name} 回答",
+        "asked": "问了 {who}",
+        "readOnly": "{empty, select, true {还没有人讨论这篇论文。} other {}}只有这篇论文的审核人和裁决冲突的人可以在这里发言。{join, select, true {以审核人身份加入即可发言。} other {}}",
+        "whoFor": "发给谁",
+        "to": "发给",
+        "everyone": "所有人",
+        "forOne": "请 {name} 回答。能看到这篇论文投票的人都能读到，在 {name} 回答之前，它会一直留在 {name} 筛选页面的“需要你”中。",
+        "forAll": "能看到这篇论文投票的人都能读到。选择一个名字即可向某个人提问。",
+        "answerPlaceholder": "回答 {name}",
+        "askPlaceholder": "向 {name} 提问",
+        "allPlaceholder": "写给这篇论文的所有相关人员",
+        "answerLabel": "你给 {name} 的回答",
+        "askLabel": "你向 {name} 提的问题",
+        "allLabel": "你的消息",
+        "send": "发送",
+        "earlier": "显示更早的消息",
+        "loading": "正在读取讨论"
+      },
+      "pdf": {
+        "showAll": "{count, plural, other {显示全部 # 页}}",
+        "readAs": "{pages, plural, =0 {从 PDF 读取} other {从 PDF 读取，# 页}}",
+        "openTab": "在新标签页中打开 PDF",
+        "onItsWay": "PDF 正在路上",
+        "cantShow": "此 PDF 无法在这里显示。请在新标签页中打开。"
+      },
+      "perPaper": "每篇论文约 {credits, plural, other {# 积分}}",
+      "pickerCost": "每篇论文积分"
+    },
+    "overview": {
+      "notSaved": "操作失败，请重试。",
+      "empty": {
+        "arriving": "论文正在路上",
+        "arrivingSays": "{reviewer, select, true {论文从来源到达后会显示在这里。第一批到达后你就可以开始筛选。} other {论文从来源到达后会显示在这里。}}",
+        "noPaper": "{sources, select, failed {{canChange, select, true {部分来源无法读取。请从来源处重新读取。} other {部分来源无法读取。}}} true {来源中没有可筛选的论文。} other {{canChange, select, true {添加来源，审核人就会收到论文。} other {添加来源后，论文就会到来。}}}}",
+        "toSources": "{sources, select, failed {查看来源} true {查看来源} other {添加来源}}"
+      },
+      "progress": {
+        "title": "进度",
+        "screen": "筛选 <num>{count, number}</num> {count, plural, other {篇论文}}",
+        "conflicts": "{settle, select, true {裁决} other {查看}} <num>{count, number}</num> {count, plural, other {个冲突}}",
+        "helpTitle": "论文的进展",
+        "maybeMeans": "待定表示尚不清楚论文是否应纳入",
+        "conflictUntil": "{you, select, true {有冲突，直到你裁决} other {有冲突，直到 {name} 裁决}}",
+        "settles": "{means}待定和其他结果一样是一种结果，因此待定的论文算作已定案。",
+        "maybeStays": "待定的论文不会与入选论文一起保存。它留在论文页的待定下，若有审核人更改投票，它的结果仍可能改变。",
+        "exportIncluded": "导出入选论文",
+        "extract": "从入选论文中提取",
+        "finish": "标记为已完成",
+        "settledOf": "{total, plural, other {/ # 篇论文已定案}}",
+        "leftOut": "{bare, select, true {{count, number} 篇因没有摘要被排除在外} other {{count, number} 篇被排除在外}}",
+        "capped": "{personal, select, true {已在你套餐的论文上限处停止} other {已在 {workspace} 套餐的论文上限处停止}}",
+        "pdfsUnread": "{count, plural, other {# 个 PDF 没有能读取它的审核人}}",
+        "merged": "{count, plural, other {已合并 # 个重复项}}"
+      },
+      "yours": {
+        "stillWaitCount": "{count, plural, other {其中 # 篇仍在等待其他投票}}",
+        "votes": "你的 {count, plural, other {# 票}}",
+        "voted": "{decision, select, include {你投了入选：{count, number}} maybe {你投了待定：{count, number}} other {你投了排除：{count, number}}}"
+      },
+      "reviewers": {
+        "invitedCount": "{finished, select, true {{count, plural, other {已通过邮件邀请 # 位审核人，对方加入且筛选重新打开后即可投票}}} other {{count, plural, other {已通过邮件邀请 # 位审核人，加入后即可投票}}}}",
+        "title": "审核人",
+        "everyoneDone": "按目前的速度，大约 {weeks, plural, =0 {{days, plural, =1 {一天} other {# 天}}} other {# 周}}后全部完成",
+        "move": "转移论文",
+        "helpTitle": "论文如何分配",
+        "eachOf": "{each, plural, other {{people, plural, other {# 人}}中有 # 人}}对每篇论文投票",
+        "everyPerson": "每个人对每篇论文投票",
+        "modelsRead": "模型阅读仍未定案的论文",
+        "sharing": "{share, select, true {每个人对一部分论文投票。} other {每个人对每篇论文投票。}}{models, select, true {每个模型阅读仍未定案的论文，以及新加入的论文。在它加入之前已定案的论文会被跳过。} other {}}",
+        "pace": "每个人的数字下方显示的是：如果保持最近三天的速度，他们完成剩余论文的时间。",
+        "reviewer": "审核人",
+        "votedOn": "已投票的论文",
+        "agrees": "与人的一致率",
+        "agreesPerson": "人与这篇论文上的其他人相比",
+        "agreesModel": "模型与人相比，从不与模型相比",
+        "agreesMeans": "在所有这样的投票对中，此审核人对一篇论文的投票与某人对同一论文的投票相同的比例。数值低说明这位审核人对标准的理解与其他人不同。",
+        "agreesMissed": "模型下方显示：筛选入选了但它投了排除的论文。",
+        "actions": "操作",
+        "people": "人员",
+        "models": "模型",
+        "takenOff": "已移出",
+        "invited": "已邀请",
+        "thrownOut": "不再计入的投票",
+        "stillCount": "{count, plural, other {# 票仍然有效}}",
+        "castNone": "未投任何票",
+        "nobody": "{change, select, true {还没有人对这些论文投票。在页面顶部的人员中添加人员或模型。} other {还没有人对这些论文投票。}}"
+      },
+      "move": {
+        "title": "在审核人之间转移论文",
+        "confirm": "转移 {count, plural, other {# 篇论文}}",
+        "confirmBare": "转移",
+        "from": "从",
+        "to": "到",
+        "left": "还剩 {count, number} 篇",
+        "nothingLeft": "没有剩余",
+        "howMany": "要转移的论文",
+        "ofMost": "<b>{papers, number}</b> / {most, number} 篇{you, select, true {你} other {{name}}}还没有的论文",
+        "doneAfter": "<b>大约 {afterWeeks, plural, =0 {{afterDays, plural, =1 {一天} other {# 天}}} other {# 周}}后全部完成</b>{same, select, true {<muted>，与现在相同</muted>} other {<muted>，现在大约是 {beforeWeeks, plural, =0 {{beforeDays, plural, =1 {一天} other {# 天}}} other {# 周}}</muted>}}",
+        "startsAt": "初始数量会让两人的论文数相同。转走的是{you, select, true {你} other {{name} }}的队列中最靠后的论文。已投的票保持不变。",
+        "hasAll": "{takerYou, select, true {你} other {{taker} }}已经有{giverYou, select, true {你} other {{giver} }}的全部论文。",
+        "noneNear": "{giverYou, select, true {你} other {{giver}}}队列最后的论文{takerYou, select, true {你} other {{taker}}}都已经有了。请把论文转给其他人。",
+        "nobodyElse": "没有其他人可以接收论文。",
+        "doneIn": "大约 {weeks, plural, =0 {{days, plural, =1 {一天} other {# 天}}} other {# 周}}后完成"
+      },
+      "row": {
+        "untilInvitedJoin": "{count, plural, other {# 位受邀审阅人加入后即可比较}}",
+        "reading": "正在阅读",
+        "creditsSpent": "已用 {credits, plural, other {# 积分}}",
+        "done": "已完成",
+        "reminded": "{ago}已提醒",
+        "activeNow": "当前在线",
+        "added": "{ago}添加",
+        "arriving": "正在到达",
+        "doneOf": "<num>{done, number}</num> / {assigned, number}",
+        "idle": "3 天内没有投票",
+        "unreadLabel": "{count, plural, other {# 篇它无法读取的论文}}",
+        "unread": "{count, number} 篇无法读取",
+        "unreadSays": "{count, plural, other {它无法读取这 # 篇论文，因此对其没有发言权。}}",
+        "voted": "{decision, select, include {投了入选：{count, number}} maybe {投了待定：{count, number}} other {投了排除：{count, number}}}",
+        "noOtherPerson": "没有其他人可比较",
+        "aloneOnPapers": "没有其他人阅读其论文",
+        "noPeople": "没有人可比较",
+        "nothingYet": "暂无可比较的内容",
+        "agrees": "{share, number, percent}<muted>{person, select, true {与其他人投票相同} other {与人的投票相同}}</muted>",
+        "missedOf": "对 {included, number} 篇入选论文中的 {missed, number} 篇投了排除",
+        "ofPairs": "共 {count, plural, other {# 对投票}}",
+        "more": "更多",
+        "moreFor": "{name} 的更多操作",
+        "seeVotes": "{mine, select, true {在论文中查看你的投票} other {在论文中查看其投票}}",
+        "creditsShort": "{credits, plural, other {还差 # 积分}}",
+        "remind": "发送提醒",
+        "moveAway": "把论文转给其他人",
+        "takeOff": "{mine, select, true {退出此筛选} other {将其从此筛选中移出}}"
+      },
+      "unread": {
+        "earlier": "更早",
+        "more": "更多"
+      },
+      "agreement": {
+        "title": "审核人之间的一致性",
+        "band": {
+          "below": "低于 {to, number}",
+          "between": "{from, number} 至 {to, number}",
+          "above": "{from, number} 及以上"
+        },
+        "sameOf": "{count, plural, other {# 篇论文}}中 {share, number, percent} 相同",
+        "kept": "你对自己的所有论文投票后才会显示审核人的一致程度。在此之前显示会暴露其他人的投票。",
+        "none": "有两位审核人对同样的论文投票后，这里会显示他们的一致程度。",
+        "mean": "两两 Cohen's kappa 的平均值",
+        "across": "0 表示不比随机好，1 表示完全一致。共 {pairs, plural, other {# 对}}审核人，{range, select, true {每对 {min, number} 至 {max, number} 篇论文} other {{min, plural, other {每对 # 篇论文}}}}。{left, plural, =0 {} other {其余 # 对在每篇论文上都投了同样的票，这种情况下无法计算 kappa。}}",
+        "splitMost": "全部论文，分歧最大的在前",
+        "sameCount": "{papers, plural, other {# 篇论文}}中有 {same, number} 篇投票相同",
+        "thin": "{count, plural, other {# 对}}共同论文少于 {least, number} 篇，暂时太少无法比较",
+        "allPairs": "显示全部 {count, number} 对",
+        "fewerPairs": "显示较少",
+        "cell": "{a} 与 {b}，kappa {kappa}，{papers, plural, other {# 篇论文}}中 {share, number, percent} 投票相同"
+      },
+      "kappa": {
+        "title": "Cohen's kappa",
+        "full": "1.0 每次投票都相同",
+        "substantial": "0.6 及以上 高度一致",
+        "chance": "0 不比随机好",
+        "worse": "低于 0 比随机还差",
+        "means": "两位审核人在双方都投票的论文上，超出随机水平的一致程度。方法部分会报告这一数值。总体数值是所有两两组合的平均值。",
+        "swings": "只有少量论文时它波动很大，可能低于 0。双方都投票的论文越多，它越稳定。",
+        "none": "不适用",
+        "noneFact": "不适用表示两人对每篇论文都做出了相同决定，因此 kappa 没有值"
+      },
+      "facts": {
+        "startedIt": "{ago}开始"
+      },
+      "included": {
+        "problem": "{why, select, role {你现在只能查看 {name}，因此入选论文{adding, select, true {不会添加到其中} other {不会从中移出}}} notFound {{name} 已不在文献社区中，因此入选论文{adding, select, true {不会添加到其中} other {不会从中移出}}} full {你的工作区的合集数量已达到其方案的上限，因此纳入的论文不会保存到 {name}。请删除一个合集，或在设置中选择它们的去处。} other {文献社区没有响应，因此部分入选论文{adding, select, true {未添加到 {name}} other {未从 {name} 移出}}}}",
+        "title": "入选论文保存到",
+        "helpTitle": "入选论文去向",
+        "savedEach": "每篇入选时即保存",
+        "pruned": "排除的论文会被移出",
+        "toCollection": "每篇论文入选时都会保存到此合集。",
+        "nowhere": "{change, select, true {入选论文留在筛选中，不保存到任何合集。选择一个合集来保存它们。} other {入选论文留在筛选中，不保存到任何合集。}}",
+        "change": "更改",
+        "choose": "选择合集",
+        "aCollection": "一个合集",
+        "nowhereYet": "留在此筛选中",
+        "count": "<num>{count, number}</num> {saved, select, true {篇已保存} other {篇入选}}"
+      },
+      "credits": {
+        "title": "积分",
+        "helpTitle": "筛选的费用",
+        "modelCost": "{name}，{cost}",
+        "peopleOnly": "仅人员",
+        "free": "人员筛选免费。模型每读一篇论文都要付费，从此工作区的积分中扣除。",
+        "spent": "已用 <num>{count, number}</num>",
+        "onceRead": "读完所有论文时共 {credits}",
+        "failed": "{count, plural, other {# 次读取失败}}",
+        "arriving": "论文仍在到达",
+        "allRead": "模型已没有要读的内容",
+        "takenOff": "已移出的模型用了 {credits}",
+        "nothingToPay": "无需付费"
+      },
+      "checks": {
+        "title": "检查新论文",
+        "shut": "{change, select, true {检查会在此筛选的搜索、合集、Evidence Communities、Zotero 文库和其他筛选中查找它还没有的论文。上传的文件和粘贴的 DOI 永远不变。添加其中一种来源即可获得新论文。} other {检查会在此筛选的搜索、合集、Evidence Communities、Zotero 文库和其他筛选中查找它还没有的论文。上传的文件和粘贴的 DOI 永远不变。在添加其中一种来源之前不会进行检查。}}",
+        "helpTitle": "检查新论文",
+        "next": "下次检查：{day}",
+        "skips": "{count, plural, other {跳过 # 个永不变化的来源}}",
+        "means": "检查会重新读取每个来源，并加入此筛选还没有的论文。上传的文件和粘贴的 DOI 永远不变，因此检查会跳过它们。",
+        "checkNow": "立即检查",
+        "every": "{every, select, day {每天检查} week {每周检查} other {每月检查}}",
+        "onlyWhenAsked": "仅在手动时检查",
+        "schedule": "定期检查",
+        "checkedBy": "{you, select, true {你进行了检查} other {{name} 进行了检查}}",
+        "readBy": "{you, select, true {你添加或更改了来源} other {{name} 添加或更改了来源}}",
+        "scheduled": "定期检查",
+        "failed": "未能完成",
+        "found": "找到 {count, number} 篇",
+        "alreadyIn": "{count, number} 篇已在其中",
+        "leftOut": "{count, plural, other {# 篇被排除在外}}",
+        "unread": "{count, plural, other {无法读取 # 个来源}}",
+        "added": "加入 {count, number} 篇",
+        "newFrom": "来自 {source} 的 {count, number} 篇新论文",
+        "result": "{result, select, include {{count, number} 篇入选} maybe {{count, number} 篇待定} exclude {{count, number} 篇排除} conflict {{count, number} 篇有冲突} other {{count, number} 篇等待投票}}",
+        "nothingNew": "没有新论文",
+        "showLast": "显示最近 {count, number} 次",
+        "seeEvery": "查看全部 {count, number} 次检查",
+        "atStart": "开始时",
+        "startedWith": "{sources, plural, =0 {没有来源} other {{known, select, true {{papers, plural, other {# 篇论文}}} other {论文}}，来自 {sources, plural, other {# 个来源}}}}",
+        "finished": "{every, select, day {重新打开后将再次每天检查} week {重新打开后将再次每周检查} other {重新打开后将再次每月检查}}"
+      },
+      "flow": {
+        "title": "PRISMA 流程",
+        "found": "检索到",
+        "removed": "筛选前移除",
+        "papers": "论文",
+        "included": "入选",
+        "arriving": "仍在到达",
+        "titleAbstract": "标题和摘要",
+        "means": "绘制综述 PRISMA 流程图所需的数量，从来源检索到的论文到最终入选的论文。",
+        "download": "下载流程图",
+        "none": "无"
+      }
+    },
+    "papers": {
+      "notSaved": "未能保存，请重试。",
+      "noPapers": {
+        "gathering": "论文正在路上，到达后会显示在这里。"
+      },
+      "sort": {
+        "peopleShut": "这次筛选会隐藏其他人员在你尚未投票的论文上的投票，而这种排序会泄露这些投票",
+        "added": "按添加顺序",
+        "title": "标题，A 到 Z",
+        "title-desc": "标题，Z 到 A",
+        "result": "结果",
+        "newest": "发表时间，最新优先",
+        "split": "投票分歧最大",
+        "points": "分数最高",
+        "shut": "这次筛选会隐藏其他审核人在你尚未投票的论文上的投票，而这种排序会泄露这些投票",
+        "byVote": "只看一位审核人时，论文按该审核人投票的先后顺序排列",
+        "byVoteMany": "仅限这些审阅者都投过票的论文,按其中第一位的投票顺序排列",
+        "byVoteLabel": "按投票顺序",
+        "bySearch": "搜索时，论文按匹配程度从高到低排列",
+        "bySearchLabel": "最佳匹配优先",
+        "byPlace": "只看一位审核人未投票的论文时，论文按分配给该审核人的先后顺序排列",
+        "byPlaceLabel": "按分配顺序"
+      },
+      "settledBy": "{you, select, true {由你裁决} other {由 {name} 裁决}}",
+      "votedToast": "已为 {count, number} 篇投下{decision}票",
+      "votedSince": "{count, plural, other {有 # 篇在此期间已被投票，保留原有投票}}",
+      "settledToast": "已将 {count, number} 篇定为{result}",
+      "undo": "撤销",
+      "filter": {
+        "source": "来源",
+        "reviewer": "审核人",
+        "reviewers": "审核人",
+        "reviewersLabel": "{anyone, select, true {任何审核人} other {审核人 {names}}}",
+        "anyone": "任何人",
+        "people": "人员",
+        "models": "模型",
+        "vote": "投票",
+        "anyVote": "任何投票",
+        "noVote": "未投票",
+        "settled": "裁决了结果",
+        "decisions": "已定案",
+        "added": "添加时间",
+        "anyTime": "任何时间",
+        "atStart": "开始时",
+        "afterStart": "开始后",
+        "order": "排序",
+        "result": "结果",
+        "all": "全部",
+        "showColumns": "显示列",
+        "votes": "投票",
+        "answers": "答案"
+      },
+      "chip": {
+        "source": "来源 {name}",
+        "removed": "已移除",
+        "sourceFact": "{kept, plural, other {# 篇论文}}，已合并 {merged, plural, other {# 个重复项}}",
+        "votedOnBy": "{names} 已投票",
+        "waitingFor": "{you, select, true {等待你投票} other {等待 {name} 投票}}",
+        "couldNotRead": "{you, select, true {你无法读取它} other {{name} 无法读取它}}",
+        "voted": "{you, select, true {你投了{decision}} other {{name} 投了{decision}}}",
+        "alsoVotedOnBy": "{names} 也已投票",
+        "added": "{when}添加",
+        "earlierCheck": "由之前的检查加入",
+        "remove": "移除筛选条件 {label}",
+        "clearFilters": "清除筛选条件"
+      },
+      "find": "按标题或作者查找",
+      "findLabel": "查找论文",
+      "export": "导出",
+      "extractIncluded": "从入选论文中提取",
+      "filters": "筛选条件",
+      "filtersSays": "限定论文列表的条件及其排序",
+      "showPapers": "显示论文",
+      "showCount": "{count, plural, other {显示 # 篇论文}}",
+      "marksOnPhone": "每篇论文为分配到的每位审核人显示一个标记，按审核人的顺序排列。你的标记带圆圈。",
+      "marksInTable": "每列是一位审核人。点按头像即可查看其投过票的论文。",
+      "hiddenLeftOut": "对于你还没投票的论文，他们的投票不计入此筛选条件，以免影响你的判断。",
+      "selection": {
+        "selected": "{count, plural, other {已选择 # 篇}}",
+        "everyPage": "选择所有页",
+        "all": "{count, plural, other {全选 # 篇}}",
+        "voteAs": "{count, plural, other {为等待你的 # 篇投票}}",
+        "notYours": "{count, plural, other {另外 # 篇不在等你投票}}",
+        "noneYours": "{count, plural, other {所选的 # 篇都不在等你的投票}}",
+        "settleAs": "{count, plural, other {将 # 篇有冲突的论文定为}}",
+        "ris": "RIS 文件，用于文献管理工具",
+        "csvSeen": "CSV 文件，含你能看到的投票",
+        "csvAll": "CSV 文件，含所有投票",
+        "clear": "清除选择"
+      },
+      "table": {
+        "loading": "正在加载论文",
+        "select": "选择 {title}",
+        "selectPage": "选择本页所有论文",
+        "paper": "论文",
+        "answers": "答案",
+        "votes": "投票",
+        "reason": "原因",
+        "result": "结果",
+        "new": "新",
+        "vote": "投票",
+        "differOn": "审核人在{name}上意见不一",
+        "noMatch": "这里没有匹配的论文。",
+        "stillOpen": {
+          "waiting": "{count, plural, other {# 篇等待投票}}",
+          "conflict": "{count, plural, other {# 篇有冲突}}"
+        },
+        "pageItems": "篇论文"
+      },
+      "answersHelp": {
+        "says": "每列是一条标准，每个标记是一位审核人的答案。",
+        "yes": "是",
+        "no": "否",
+        "unclear": "不确定",
+        "yesSays": "是，满足",
+        "noSays": "否，不满足",
+        "unclearSays": "从摘要中无法确定",
+        "differ": "审核人的答案不一致"
+      },
+      "reasonHelp": {
+        "includedOnly": "仅入选论文有分数",
+        "mostCommon": "分数取自最常见的答案",
+        "stars": "{points} 分对应 1 到 {count, number} 星",
+        "says": "论文为何处于当前状态。可能是它被排除的原因（某条标准、重复、备注或没有原因）、待定论文不确定的标准、冲突如何分歧，或它在等谁的投票。",
+        "points": "入选论文显示其分数和星级。每条标准按多数审核人给出的答案计分。答“是”得 1 分，除非{canChange, select, true {筛选的设置另有规定} other {工作区的成员另有设定}}。星级随分数而定。"
+      },
+      "menu": {
+        "papersVoted": "{you, select, true {你投了{decision}的论文} other {{name} 投了{decision}的论文}}",
+        "papersWaiting": "{you, select, true {等待你投票的论文} other {等待 {name} 投票的论文}}",
+        "stopPapersWaiting": "{you, select, true {不再只显示等待你投票的论文} other {不再只显示等待 {name} 投票的论文}}"
+      },
+      "marks": {
+        "peopleHidden": "有人已投票，在论文等待你投票期间隐藏",
+        "title": "投票标记",
+        "aReviewer": "审核人",
+        "aModel": "模型",
+        "voted": "投了{decision}",
+        "hidden": "已投票，在论文等待你投票期间隐藏",
+        "empty": "空白格表示这篇论文不需要他们投票"
+      },
+      "why": {
+        "nobodyCanVote": "还没有审核人能对它投票",
+        "waitingOnYou": "等待你投票",
+        "waitingOn": "等待",
+        "noVoteFrom": "未投票"
+      },
+      "pointsOf": "{points, number} / {max, plural, other {# 分}}",
+      "back": "返回",
+      "panel": {
+        "placeOf": "{at, number} / {of, number}",
+        "notInList": "现已不在此列表中",
+        "close": "关闭",
+        "paper": "论文",
+        "says": "这篇论文的摘要、投票和结果",
+        "yourVote": "你的投票",
+        "youVoted": "你投了{decision}",
+        "changeIt": "更改",
+        "changeVote": "更改你的投票",
+        "settledWithoutYou": "未等你的投票就已定案",
+        "waitingForYou": "等待你投票",
+        "settleConflict": "裁决此冲突",
+        "reopen": "重新打开",
+        "waitingToSettle": "{you, select, true {等待你裁决} other {等待 {name} 裁决}}",
+        "everyConflict": "所有冲突",
+        "override": "改写结果",
+        "overrideTitle": "改写结果",
+        "votesKept": "投票保留",
+        "canReopen": "可重新打开",
+        "overrideSays": "你的选择会取代投票得出的结果。投票仍保留在记录中。重新打开会移除你的选择，结果再次由投票决定。",
+        "yetToVote": "{who, select, you {你还没有投票。你的选择会在没有这一票的情况下为论文定案，并把它从你的列表中移除。} one {{names} 还没有投票。你的选择会在没有这一票的情况下为论文定案，并把它从其列表中移除。} withYou {{names} 还没有投票。你的选择会在没有这些票的情况下为论文定案，并把它从你们的列表中移除。} other {{names} 还没有投票。你的选择会在没有这些票的情况下为论文定案，并把它从他们的列表中移除。}}",
+        "cancel": "取消",
+        "takeBack": "撤回我的投票",
+        "afterYouVote": "你投票之后"
+      }
+    },
+    "pieces": {
+      "fromFile": "来自文件 {name}",
+      "required": "必填",
+      "starsOf": "{count} / {of} 星",
+      "modelsSay": {
+        "checking": {
+          "says": "正在检查新论文",
+          "row": "等待检查"
+        },
+        "gathering": {
+          "says": "正在获取论文",
+          "row": "等待论文到达"
+        },
+        "paused": {
+          "says": "模型已暂停",
+          "row": "已暂停"
+        },
+        "credits": {
+          "says": "积分用尽",
+          "row": "积分用尽"
+        },
+        "waiting": {
+          "says": "模型在 <link>{name}</link> 之后开始",
+          "row": "排队等待"
+        }
+      },
+      "modelsReading": "模型正在阅读",
+      "about": "关于{title}",
+      "shut": {
+        "reviewer": "仅限此筛选的审核人",
+        "settler": "仅限裁决冲突的人",
+        "member": "仅限工作区成员",
+        "sources": "没有来源会加入论文"
+      },
+      "notReviewer": {
+        "shared": "此筛选已共享给你阅读，因此你不能投票。",
+        "finished": "你不是此筛选的审核人，且此筛选已完成。",
+        "join": "你不是此筛选的审核人。以审核人身份加入即可投票。"
+      },
+      "votesShut": "其他人的投票不予显示，以免影响你的判断。",
+      "peopleVotesShut": "{people, plural, =0 {} other {其他人的投票不予显示，以免影响你的判断。}}{models, plural, other {模型的投票一经投出就会显示。}}",
+      "creditsShort": "{short, plural, other {还差 # 积分}}",
+      "retry": "{papers, plural, other {重试 # 篇论文，需 {cost, plural, other {# 积分}}}}",
+      "votesBy": "{you, select, true {你的投票} other {{name} 的投票}}",
+      "openPapers": {
+        "conflict": "{count, number} 篇有冲突",
+        "waiting": "{count, number} 篇等待投票"
+      },
+      "filterLabel": "{name}，{choice}",
+      "tag": {
+        "ai": "AI",
+        "takenOff": "已移出"
+      },
+      "voteMark": {
+        "failed": "{who} 无法读取论文",
+        "hidden": "{who} 已投票。你投票后才会显示这一票",
+        "none": "{who} 没有投票",
+        "yet": "{who} 尚未投票",
+        "cast": "{who} 投了{decision}"
+      },
+      "votedHidden": "已投票，你投票后才显示",
+      "reasonSign": {
+        "unclear": "不确定：",
+        "no": "未满足："
+      },
+      "resultCount": "{result, select, include {{count, number} 篇入选} maybe {{count, number} 篇待定} exclude {{count, number} 篇排除} conflict {{count, number} 篇有冲突} other {{count, number} 篇等待投票}}",
+      "tally": "{decision, select, include {入选 {count, number}} maybe {待定 {count, number}} other {排除 {count, number}}}",
+      "reviewerN": "审核人 {n, number}",
+      "answer": {
+        "yes": "是",
+        "no": "否",
+        "unclear": "不确定"
+      },
+      "answerMark": "{label}，{answer}",
+      "votesHelp": {
+        "title": "如何看投票",
+        "anAnswer": "一个答案",
+        "noAnswer": "无答案",
+        "answersDiffer": "答案不一致",
+        "answeredDifferently": "审核人的答案不一致",
+        "opensAnswer": "打开答案的依据",
+        "body": "每列是一位审核人，每行是一条标准，最后一行是其投票。点按头像查看该审核人的投票和备注。点按答案查看其依据，即模型读到的段落，或某人的投票和备注。无法读取论文的模型对该论文没有发言权。",
+        "lock": "锁图标表示该处投票已隐藏。"
+      },
+      "anotherReason": "其他原因…",
+      "noReason": "无理由",
+      "paperFacts": {
+        "from": "来自 {name}",
+        "added": "{ago}添加",
+        "cited": "被引 {count, number} 次",
+        "fullText": "查找全文"
+      },
+      "previousPaper": "上一篇论文",
+      "nextPaper": "下一篇论文",
+      "messages": "{count, plural, other {# 条消息}}",
+      "discuss": "讨论",
+      "heldChip": "保留自更改之前",
+      "heldHelp": "此结果在设置更改前已确定,并保持原样。有人对该论文投票,或按新设置重新检查已确定的论文时,它才会改变。",
+      "noPdfVote": "{names} 无法读取 PDF,因此对这篇论文没有投票"
+    },
+    "screen": {
+      "notSaved": "未能保存，请重试。",
+      "yourVote": "你的投票",
+      "result": "结果",
+      "answersDiffer": "答案不一致",
+      "nextAfter": "{settling, select, true {每定案一篇后转到下一篇} other {每次投票后转到下一篇}}",
+      "settleConflicts": "{settle, select, true {裁决 {count, plural, other {# 个冲突}}} other {查看 {count, plural, other {# 个冲突}}}}",
+      "screenPapers": "筛选 {count, plural, other {# 篇论文}}",
+      "queue": {
+        "readFurther": "继续读取",
+        "noMatchYet": "目前读到的论文中没有匹配的",
+        "leftWithSource": "这里的论文已随其来源离开这项筛选",
+        "label": "队列",
+        "todo": "待处理",
+        "again": "重新投票",
+        "done": "已完成",
+        "conflicts": "冲突",
+        "see": "查看队列",
+        "hide": "隐藏队列",
+        "show": "显示队列",
+        "everyPaper": "此队列中的所有论文。点按一篇即可打开。",
+        "noMatch": "此队列中没有匹配项",
+        "showWhole": "显示整个队列",
+        "find": "按标题或作者查找",
+        "findLabel": "在此队列中查找",
+        "asked": "{count, plural, other {# 个问你的问题}}",
+        "loading": "正在加载论文",
+        "loadingPaper": "正在加载论文"
+      },
+      "row": {
+        "new": "新",
+        "askedYou": "有问你的问题",
+        "messages": "{count, plural, other {# 条消息}}"
+      },
+      "filter": {
+        "any": "全部",
+        "order": "排序",
+        "dealt": "按添加顺序",
+        "fresh": "新论文优先",
+        "lean": "模型入选的优先",
+        "leanShut": "此筛选会向审核人隐藏其他审核人对这些论文的投票，而这种排序会暴露模型的投票"
+      },
+      "shortcuts": {
+        "title": "快捷键",
+        "or": "或",
+        "select": "选择该标准",
+        "answer": "回答是、否或不确定",
+        "include": "入选",
+        "maybe": "待定",
+        "exclude": "排除，然后说明原因",
+        "next": "下一篇论文，不投票",
+        "previous": "上一篇论文",
+        "undo": "{settling, select, true {撤销上一次定案} other {撤销上一次投票}}",
+        "queue": "显示或隐藏队列",
+        "keys": "显示这些快捷键"
+      },
+      "votes": {
+        "title": "所有人的投票",
+        "titleAdvice": "投票与模型建议",
+        "forSettler": "{you, select, true {由你裁决} other {由 {name} 裁决}}",
+        "waitingFrom": "等待 {names}",
+        "more": "{count, plural, other {另外 # 人}}",
+        "settledBy": "{you, select, true {由你裁决} other {由 {name} 裁决}}"
+      },
+      "hint": {
+        "against": "你投了{voted}，但你的答案指向{points}。",
+        "againstWhy": "你投了{voted}，但你的答案指向{points}。你对{many, select, true {标准 {numbers}（均为必要条件）} other {标准 {numbers}（必要条件）}}回答了{answer, select, no {否} other {不确定}}。",
+        "pointsWhy": "你的答案指向<b>{points}</b>。你对{many, select, true {标准 {numbers}（均为必要条件）} other {标准 {numbers}（必要条件）}}回答了{answer, select, no {否} other {不确定}}。你还没有投票。",
+        "allMet": "你的答案指向<b>{points}</b>，因为所有必要条件都已满足。你还没有投票。",
+        "againstLine": "你投了{voted}。你的答案指向<b>{points}</b>。",
+        "pointsLine": "你的答案指向<b>{points}</b>。你的投票尚未提交。"
+      },
+      "paper": {
+        "label": "论文",
+        "fromSource": "{count, plural, =1 {查看来自 {source} 的论文} other {查看来自 {source} 的 # 篇论文}}",
+        "marked": "<mark>标记的</mark>词是标准要查找的词。"
+      },
+      "criteria": {
+        "yours": "你的答案",
+        "title": "标准",
+        "answered": "已回答 {answered, number} / {count, number}",
+        "mustHaveFact": "必要条件",
+        "guidanceFact": "说明写明哪些算、哪些不算",
+        "markedFact": "标记词是标准要查找的词",
+        "showsFact": "<mark>标记的</mark>词在摘要中的样子",
+        "helpAnswering": "回答是可选的，只投票就够了。必需标准答“否”会指向排除，排除时该标准就是理由。否则，排除只会询问是否有理由，即无理由、重复，或你写下的其他理由。",
+        "helpReading": "每位审核人对一篇论文回答的问题，以及每个问题下他们的答案。对必要条件答“否”会指向排除。",
+        "mustHave": "{answering, select, true {这是必要条件，因此答“否”会指向排除。回答是可选的，不算作你的投票。} other {这是必要条件，因此答“否”会指向排除。}}",
+        "guidance": "说明",
+        "markedWords": "标记词",
+        "markedFor": "标准 {n, number} 的标记词",
+        "answerTo": "你对标准 {n, number} 的答案",
+        "differFor": "显示标准 {n, number} 上不一致的答案",
+        "none": "还没有标准",
+        "add": "添加标准"
+      },
+      "bar": {
+        "notInList": "现已不在此列表中",
+        "atOf": "{at, number} / {count, number}",
+        "left": "{count, plural, other {还剩 # 篇}}",
+        "underMinute": "不到一分钟",
+        "minutes": "约 {minutes, number} 分钟",
+        "hours": "约 {hours, number} 小时",
+        "settledAs": "定案为",
+        "lastVote": "你的上一票",
+        "lastSettledAs": "上次定案为",
+        "withNote": "已连同备注保存",
+        "nowInConflicts": "已移至冲突",
+        "more": "此论文的更多操作",
+        "dragRight": "向右拖动论文即可入选",
+        "dragLeft": "向左拖动即可排除",
+        "undo": "撤销",
+        "alsoFailed": "{count, plural, other {另有 # 条}}",
+        "votedDifferently": "{count, plural, other {# 人投法不同}}"
+      },
+      "shut": {
+        "finished": "{canChange, select, true {此筛选已完成，不再接受投票。重新打开即可再次投票。} other {此筛选已完成，不再接受投票。}}",
+        "left": "这篇论文已随其来源离开这项筛选。对它的投票仍有记录，但不计入",
+        "settler": "{you, select, true {你负责裁决此筛选的冲突。你可以在这里阅读它们。} other {{name} 负责裁决此筛选的冲突。你可以在这里阅读它们。}}"
+      },
+      "through": {
+        "conflicts": "这里的冲突都已裁决",
+        "papers": "你已对这里的每篇论文投票"
+      },
+      "exclude": {
+        "why": "为什么排除它？",
+        "whyLabel": "为什么排除它",
+        "back": "返回",
+        "pick": "选择排除这篇论文的原因。"
+      },
+      "note": {
+        "label": "备注",
+        "settling": "供记录的备注（可选）",
+        "voting": "写给其他人的备注（可选）"
+      },
+      "settle": {
+        "changeTitle": "更改裁决",
+        "title": "裁决此冲突",
+        "votedReasons": "投票中给出的理由",
+        "helpTitle": "裁决冲突",
+        "yourVote": "你作为审核人的投票",
+        "rule": "规则",
+        "help": "审核人对这篇论文意见不一。无论他们怎么投，你的选择就是它的结果。待定也是一种结果。它把论文定为需要再看的论文。"
+      },
+      "empty": {
+        "noConflictPaper": "没有有冲突的论文",
+        "onTheirWay": "论文正在路上",
+        "arrived": "已到达 {done, number} / {count, number}",
+        "noneYet": "还没有分给你的论文",
+        "noneYours": "这里没有需要你投票的论文",
+        "givenOut": "{count, plural, other {每篇论文分给 # 人}}，这里的论文已分给其他人。{next, select, living {新论文到达时会分给你。} move {可以在概览中把论文转给你。} other {}}",
+        "allVoted": "你已对你的所有论文投票",
+        "finished": "此筛选已完成",
+        "unvoted": "{count, plural, other {你的论文中有 # 篇还没有你的投票}}",
+        "noneWaits": "没有等待你投票的论文",
+        "settledWithout": "{count, plural, other {你的论文中有 # 篇未等你的投票就已定案}}",
+        "noneAgain": "你的投票都不需要重投",
+        "noConflict": "没有需要裁决的冲突",
+        "noVotes": "你还没有对任何论文投票",
+        "seeVotes": "{count, plural, =1 {查看你的投票} other {查看你的 # 次投票}}",
+        "join": "以审核人身份加入",
+        "allPapers": "查看所有论文",
+        "noneCanSplit": "这里每篇论文由一票决定，因此不会出现分歧"
+      },
+      "matrix": {
+        "earlierWording": "这里的部分答案是针对此标准改写前的措辞给出的",
+        "nameYou": "{name}（你）",
+        "theirVote": "{name} 的投票",
+        "on": "{name}，{criterion}",
+        "differFor": "显示 {criterion} 上不一致的答案",
+        "show": "{kind, select, model {显示 {who} 为 {criterion} 读到的段落} you {显示你对 {criterion} 的投票和备注} other {显示 {who} 对 {criterion} 的投票和备注}}",
+        "vote": "投票"
+      },
+      "said": {
+        "noNoteYou": "你这次投票没有留备注。",
+        "noNote": "这次投票没有备注。"
+      },
+      "evidence": {
+        "helpTitle": "模型有多确定",
+        "unsureBelow": "低于 65% 为不确定",
+        "help": "模型为每个答案给出 0 到 100% 的把握度。低于 65% 时，请先阅读摘要再依赖该答案。",
+        "unsure": "把握度只有 {sure, number, percent}",
+        "sure": "把握度 {sure, number, percent}"
+      }
+    },
+    "sources": {
+      "add": "添加",
+      "added": "已添加",
+      "in": "在 {name} 中",
+      "andMore": "{name} 及另外 {count, number} 个",
+      "remove": "移除 {name}",
+      "dismiss": "关闭",
+      "columns": {
+        "needNaming": "列尚未命名",
+        "pickEach": "为每个部分选择对应的列。下方显示 {count, plural, other {# 行}}中第一行在该列的内容。",
+        "label": {
+          "title": "标题",
+          "abstract": "摘要",
+          "doi": "DOI",
+          "year": "年份",
+          "authors": "作者"
+        },
+        "pick": "选择列",
+        "notInFile": "此文件中没有",
+        "pickTitle": "选择包含标题的列",
+        "untitledLeftOut": "{count, plural, other {# 行}}没有标题，已排除在外",
+        "noAbstract": "{count, number} 行没有摘要",
+        "addRecords": "{count, plural, other {添加 # 条记录}}",
+        "addItsRecords": "添加记录"
+      },
+      "upload": {
+        "notSent": "文件未能发送，请重试。",
+        "table": "表格",
+        "referenceFile": "文献文件",
+        "onePdf": "一个 PDF",
+        "uploadedPdfs": "{count, plural, other {# 个已上传的 PDF}}",
+        "refused": "<file>{name}</file> 未添加。{why}",
+        "why": {
+          "notReadable": "筛选无法读取这种文件",
+          "twice": "已经是来源",
+          "tooBig": "超过 {mb, number} MB。请拆分后逐个添加",
+          "noTable": "其中没有文献表格",
+          "noReferences": "其中没有文献",
+          "unread": "无法读取",
+          "pdfTooBig": "超过 {mb, number} MB",
+          "unsent": "未能发送",
+          "allUnsent": "未能发送",
+          "priceComing": "PDF 的费用显示后，请再添加一次"
+        },
+        "drop": "将文献文件或 PDF 拖放到这里",
+        "helpTitle": "文件",
+        "fileLimit": "文献文件最大 {mb, number} MB",
+        "pdfLimit": "每个 PDF 最大 {mb, number} MB",
+        "aboutFiles": "文献文件是数据库或文献管理工具导出的文件。其中每条有标题和摘要的记录就是一篇论文。",
+        "aboutPdfs": "PDF 添加后会立即读取其标题和 DOI。如果 Openscholar 的索引中有该 DOI，论文会显示索引中的标题和摘要。否则论文就是这个 PDF 本身。筛选它的人阅读该文件，每个能读取 PDF 的 AI 模型也会阅读它的每一页。只读取文本的模型，或无法处理这么长 PDF 的模型，不会对它投票。扫描件也按同样方式读取。无法打开的文件会被排除在外。",
+        "kinds": "RIS、BibTeX、EndNote、PubMed、Web of Science、CSV、PDF 或列有 DOI 的文本文件，可一次添加任意数量",
+        "pricing": "正在计算 PDF 的费用",
+        "pdfCost": "模型会读取每个 PDF 的前几页以获取标题和 DOI。每个 PDF 最多花费 {credits, plural, other {# 积分}}，添加时扣除",
+        "filesLabel": "要上传的文件",
+        "choose": "选择文件",
+        "sent": "已发送 {sent, number} / {total, number}",
+        "reading": "正在读取"
+      },
+      "pdf": {
+        "read": "已读取 {read, number} / {total, number}",
+        "inIndex": "<n>{count, number}</n> 个在索引中",
+        "knownNoAbstract": "在索引中，无摘要",
+        "fileWithPages": "从 PDF 读取，{count, plural, other {# 页}}",
+        "list": "此来源的 PDF",
+        "pager": "个 PDF",
+        "loading": "正在加载 PDF"
+      },
+      "dois": {
+        "fromFile": "文件中的 DOI",
+        "pasted": "粘贴的 DOI",
+        "notAdded": "DOI 未能添加，请重试。",
+        "label": "DOI",
+        "helpTitle": "粘贴的 DOI",
+        "forms": "可以是单独的 DOI、doi.org 地址，或在参考文献列表中",
+        "takenOnce": "重复粘贴的 DOI 只计一次",
+        "about": "Openscholar 会先在自己的索引中查找每个 DOI，再查 Crossref 和 DataCite，并从中获取论文的标题和摘要。都找不到记录的，以及记录中没有摘要的，会被排除在外，读取完成后列在该来源的行中。",
+        "placeholder": "粘贴 DOI，或任何包含 DOI 的文本",
+        "twice": "{count, plural, other {这些 DOI 已经是来源}}",
+        "none": "粘贴的内容中没有 DOI",
+        "repeats": "{count, number} 个粘贴了不止一次",
+        "addCount": "{count, plural, other {添加 # 个 DOI}}",
+        "add": "添加 DOI"
+      },
+      "zotero": {
+        "gone": "此合集已不在 Zotero 中",
+        "openAbove": "打开 {name}",
+        "myLibrary": "我的文库",
+        "loading": "正在加载 Zotero",
+        "loadingCollections": "正在加载合集",
+        "notConnected": "Zotero 未连接",
+        "connectWhy": "连接后即可从你的 Zotero 文库和 Zotero 群组中选择。",
+        "connect": "连接 Zotero",
+        "withSubCollections": "包括子合集",
+        "aboutUnder": "包括子合集约 {count, number} 个",
+        "library": "Zotero 文库",
+        "findGroup": "查找群组",
+        "yours": "你的",
+        "groups": "群组",
+        "moreGroups": "更多群组",
+        "connected": "已连接",
+        "connectedAs": "已以 {name} 身份连接",
+        "connections": "连接",
+        "findCollection": "查找合集",
+        "findCollectionIn": "在 {library} 中查找合集",
+        "includeSub": "包括子合集",
+        "subHelpTitle": "子合集",
+        "subTakenOnce": "归入其中两个合集的论文只计一次",
+        "subAbout": "Zotero 只计算直接归入某个合集的条目，这里的数量也一样。开启后，添加合集时会连同其下所有合集的论文一起添加。它们的总数约等于 Zotero 中各合集数量之和，筛选读取完成后数字才准确。",
+        "readingCount": "正在读取合集，{read, number} / {total, number}",
+        "reading": "正在读取合集",
+        "failed": "无法读取 Zotero。请重新打开 Zotero 文库。",
+        "everyPaper": "{library} 中的所有论文",
+        "group": "Zotero 群组",
+        "own": "你的 Zotero 文库",
+        "wholeLibrary": "整个文库",
+        "itemsInZotero": "Zotero 中有 {count, plural, other {# 个条目}}",
+        "noneFound": "{library} 中没有名称包含 {text} 的合集。",
+        "noneHere": "{name} 中没有合集。",
+        "noneInLibrary": "{library} 没有合集。",
+        "pager": "个合集"
+      }
+    },
+    "words": {
+      "invitedWaiting": "{count, plural, other {# 位受邀审阅人}}",
+      "peopleHiddenUntilVote": "你投票后才显示人员的投票",
+      "votesWereHiddenSays": "此前只有在论文等待某位审核人自己投票时，才会向其隐藏投票。现在筛选已完成，所有投票均可见。",
+      "votesHiddenPeopleSays": "对于仍在等待某位审核人投票的论文，此筛选会向该审核人隐藏其他人员的投票。模型的投票仅作参考，随时可见。",
+      "decision": {
+        "include": "入选",
+        "maybe": "待定",
+        "exclude": "排除"
+      },
+      "result": {
+        "include": "已入选",
+        "maybe": "待定",
+        "exclude": "已排除",
+        "conflict": "有冲突",
+        "waiting": "等待投票"
+      },
+      "you": "你",
+      "youInline": "你",
+      "someone": "已离开的人",
+      "modelAtEffort": "{name}，{effort}推理强度",
+      "looker": "{member, select, true {不是审核人} other {查看者}}",
+      "person": {
+        "invited": "已通过邮件邀请，加入后即可投票",
+        "invitedFinished": "已通过邮件邀请。对方加入且筛选重新打开后即可投票",
+        "invitedToLook": "已通过邮件邀请，加入后即可查看",
+        "notSent": "邀请未能发送",
+        "invitationEnds": "邀请将于{when}失效",
+        "toInvite": "保存时会收到邀请",
+        "toInviteAtStart": "开始时会收到邀请",
+        "invites": "会通过邮件收到邀请",
+        "guest": "来自此工作区之外",
+        "member": "在此工作区中",
+        "settles": "裁决冲突"
+      },
+      "settler": "{you, select, true {由你裁决} other {由 {name} 裁决}}",
+      "count": {
+        "papers": "{count, plural, other {# 篇论文}}",
+        "newPapers": "{count, plural, other {# 篇新论文}}",
+        "openPapers": "{count, plural, other {# 篇未定论文}}",
+        "sources": "{count, plural, other {# 个来源}}",
+        "people": "{count, plural, other {# 人}}",
+        "models": "{count, plural, other {# 个模型}}",
+        "reviewers": "{count, plural, other {# 名审核人}}",
+        "votes": "{count, plural, other {# 票}}",
+        "criteria": "{count, plural, other {# 条标准}}",
+        "mustHaves": "{count, plural, other {# 条必要条件}}",
+        "conflicts": "{count, plural, other {# 个冲突}}",
+        "questions": "{count, plural, other {# 个问题}}",
+        "duplicates": "{count, plural, other {# 个重复项}}",
+        "pages": "{count, plural, other {# 页}}",
+        "pdfs": "{count, plural, other {# 个 PDF}}",
+        "dois": "{count, plural, other {# 个 DOI}}",
+        "collections": "{count, plural, other {# 个合集}}",
+        "subCollections": "{count, plural, other {# 个子合集}}",
+        "items": "{count, plural, other {# 个条目}}",
+        "rows": "{count, plural, other {# 行}}",
+        "readings": "{count, plural, other {# 次读取}}",
+        "changes": "{count, plural, other {# 处更改}}",
+        "credits": "{count, plural, other {# 积分}}"
+      },
+      "numberWord": "{n, select, 1 {一} 2 {二} 3 {三} 4 {四} 5 {五} 6 {六} 7 {七} 8 {八} 9 {九} 10 {十} other {{n}}}",
+      "quoted": "“{text}”",
+      "leftWhy": {
+        "abstract": "无摘要",
+        "title": "无标题",
+        "doi": "DOI 不存在",
+        "record": "找不到记录",
+        "broken": "无法打开"
+      },
+      "pdf": {
+        "known": "在索引中",
+        "file": "从 PDF 读取",
+        "broken": "无法打开",
+        "waiting": "正在读取"
+      },
+      "removed": {
+        "merged": "已合并重复项",
+        "bare": "无摘要",
+        "unread": "无法读取或找不到"
+      },
+      "otherReason": {
+        "duplicate": "与另一篇论文重复",
+        "other": "其他原因",
+        "unstated": "未说明理由"
+      },
+      "excludeAsk": {
+        "why": "{many, select, true {为什么排除它们？} other {为什么排除它？}}"
+      },
+      "notMet": "未满足{name}",
+      "notMetInFull": "不满足 {name}",
+      "unclearOn": "{name}不确定",
+      "includedIn": "入选 {name}",
+      "every": {
+        "day": "每天",
+        "week": "每周",
+        "month": "每月"
+      },
+      "living": "{every, select, day {每天} week {每周} other {每月}}",
+      "settle": {
+        "label": {
+          "all": "全体一致",
+          "most": "多数一致",
+          "one": "首票决定"
+        },
+        "means": {
+          "mostAdvice": "当分配到该论文的每个人都已投票，且超过半数投法相同时，论文即被决定。模型的票只是建议，只决定没有人负责的论文。没有这样的多数即为分歧。",
+          "allAdvice": "分配到这篇论文的每个人都投票且投法全部相同时，论文即定案。模型的票只是建议，只决定没有人负责的论文。人之间只要有分歧就是冲突。",
+          "all": "分配到这篇论文的每位审核人都投票且投法全部相同时，论文即定案。只要有分歧就是冲突。",
+          "most": "当分配到该论文的每位审阅者都已投票，且超过半数投法相同时，论文即被决定。在模型票计入的情况下，该多数中至少要有一个人。没有这样的多数即为分歧。",
+          "one": "论文由第一票定案，因此不会出现冲突。如果论文分配给了人员，由第一位人员的投票定案。模型的投票只会让没有分配给任何人的论文定案。"
+        },
+        "says": {
+          "single": "由一票定案",
+          "person": "由一人的投票定案",
+          "all": "全体一致时定案",
+          "most": "多数一致时定案",
+          "one": "由第一票定案"
+        }
+      },
+      "started": "{papers, plural, other {# 篇论文}}，来自 {sources, plural, other {# 个来源}}，审核人：{who}",
+      "startedNobody": "尚未添加审核人",
+      "empty": {
+        "all": "还没有论文",
+        "include": "{finished, select, true {没有论文入选} other {还没有入选的论文}}",
+        "maybe": "{finished, select, true {没有论文停留在待定} other {还没有标为待定的论文}}",
+        "exclude": "{finished, select, true {没有论文被排除} other {还没有排除的论文}}",
+        "conflict": "没有有冲突的论文",
+        "waiting": "没有等待投票的论文"
+      },
+      "noVote": {
+        "yet": "尚未投票",
+        "none": "未投票",
+        "failed": "无法读取论文"
+      },
+      "noVoteSays": {
+        "yet": "尚未投票",
+        "none": "论文未等这一票就已定案",
+        "failed": "模型无法读取论文"
+      },
+      "hiddenUntilVote": "你投票后才显示",
+      "hiddenWhileToDo": "论文等待你投票期间隐藏",
+      "votesHiddenSays": "对于仍在等待某位审核人投票的论文，此筛选会向该审核人隐藏其他人的投票。",
+      "ago": {
+        "now": "刚刚",
+        "minutes": "{count} 分钟前",
+        "hours": "{count} 小时前",
+        "yesterday": "昨天",
+        "days": "{count} 天前"
+      }
     }
   }
 }

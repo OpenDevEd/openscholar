@@ -12,13 +12,15 @@ import type { ActionCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 
 import { createError } from "../lib/errors";
-import { ZOTERO_ABSTRACT_MAX, ZOTERO_LIST_PAGE, ZOTERO_NAME_MAX, ZOTERO_PAGE, ZOTERO_TITLE_MAX, checkZoteroIds } from "./libraryValidators";
+import { localPath } from "../lib/env";
+import { ZOTERO_ABSTRACT_MAX, ZOTERO_LIST_PAGE, ZOTERO_NAME_MAX, ZOTERO_PAGE, ZOTERO_PDFS_A_CALL, ZOTERO_TITLE_MAX, checkZoteroIds } from "./libraryValidators";
 import { MAX_AUTHORS } from "../lib/listCaps";
 import { encrypt, decryptApiKey, getKeyPrefix } from "../lib/crypto";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { downloadPdf } from "../../lib/pdf/download";
 import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/assistant/files";
 import { paperKey } from "../../lib/papers/paper-ref";
+import { pageShapeOf, workTypeOf } from "../../lib/screening/files";
 
 const ZOTERO_REQUEST_TOKEN_URL = "https://www.zotero.org/oauth/request";
 const ZOTERO_ACCESS_TOKEN_URL = "https://www.zotero.org/oauth/access";
@@ -100,6 +102,7 @@ type ZoteroItemResponse = {
     publicationTitle?: string;
     collections?: string[];
     itemType: string;
+    thesisType?: string;
     contentType?: string;
     parentItem?: string;
     deleted?: boolean | number | string;
@@ -206,11 +209,6 @@ function buildZoteroUrl(
 /**
  * Start OAuth flow - get request token and return authorize URL.
  */
-// A path on this app the callback may send the person back to.
-export function isSafeReturnPath(value: string): boolean {
-  return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\");
-}
-
 export const startOAuth = action({
   args: {
     callbackUrl: v.string(),
@@ -219,8 +217,9 @@ export const startOAuth = action({
   returns: v.object({
     authorizeUrl: v.string(),
   }),
-  handler: async (ctx, { callbackUrl, returnTo }) => {
-    if (returnTo !== undefined && !isSafeReturnPath(returnTo)) {
+  handler: async (ctx, { callbackUrl, returnTo: asked }) => {
+    const returnTo = asked === undefined ? undefined : (localPath(asked) ?? undefined);
+    if (asked !== undefined && returnTo === undefined) {
       throw createError("VALIDATION_ERROR", "returnTo must be a path on this app");
     }
     const userId = await requireCurrentUserId(ctx);
@@ -390,16 +389,33 @@ async function saveZoteroKey(
 }
 
 
-type ZoteroPage<T> = { page: T[]; next?: number };
+type ZoteroPage<T> = { page: T[]; next?: number; total: number };
 
-/** One page of Zotero's, from `start`, with where the next starts when there are more. */
+const ZOTERO_TRIES = 6;
+
+/**
+ * A request to Zotero that waits where Zotero says to: a refusal for going too fast (429, 503) is tried again after
+ * the seconds it names, and a reply that asks for a pause (`Backoff`) is followed by one. Reading a tree of
+ * collections one after another drew 122 refusals in 1,900 requests, and each was read on the next try.
+ */
+async function zoteroGet(url: URL, apiKey: string): Promise<Response> {
+  for (let tries = 1; ; tries += 1) {
+    const response = await fetch(url.toString(), { headers: buildZoteroHeaders(apiKey) });
+    const slow = (response.status === 429 || response.status === 503) && tries < ZOTERO_TRIES;
+    const wait = Number(response.headers.get(slow ? "Retry-After" : "Backoff")) || (slow ? tries : 0);
+    if (wait) await new Promise((resolve) => setTimeout(resolve, Math.min(wait, 30) * 1000));
+    if (!slow) return response;
+  }
+}
+
+/** One page of Zotero's, from `start`, with where the next starts when there are more, and how many there are in all. */
 async function zoteroPage<T>(path: string, apiKey: string, start: number, what: string): Promise<ZoteroPage<T>> {
   if (!Number.isSafeInteger(start) || start < 0) throw createError("VALIDATION_ERROR", "Read from 0 up.");
-  const response = await fetch(buildZoteroUrl(path, { start, limit: ZOTERO_LIST_PAGE }).toString(), { headers: buildZoteroHeaders(apiKey) });
+  const response = await zoteroGet(buildZoteroUrl(path, { start, limit: ZOTERO_LIST_PAGE }), apiKey);
   if (!response.ok) throw createError("ZOTERO_API_ERROR", `Failed to fetch ${what} from Zotero: ${response.status} ${await response.text()}`);
   const page: T[] = await response.json();
   const total = parseInt(response.headers.get("Total-Results") || "0", 10);
-  return { page, ...(start + page.length < total ? { next: start + page.length } : {}) };
+  return { page, total, ...(start + page.length < total ? { next: start + page.length } : {}) };
 }
 
 /** The person's Zotero API key and the address of their own library or one of their groups, the decryption logged. */
@@ -411,6 +427,38 @@ async function zoteroAccess(ctx: ActionCtx, userId: Id<"users">, groupId?: strin
   await ctx.runMutation(internal.lib.audit.writeAuditLog, { action: "KEY_DECRYPT", userId, metadata: { purpose: "zotero-api-key-decrypt" } });
   return { apiKey, connection, prefix: groupId ? `/groups/${groupId}` : `/users/${connection.zoteroUserId}` };
 }
+
+/** PDFs fetched at a time, as Zotero asks. */
+const PDFS_AT_ONCE = 4;
+
+/**
+ * The PDFs attached to items of the person's own Zotero library, or a group's of theirs, each kept as a file of
+ * theirs with how many pages it has: what a screening reads an item on where Zotero holds no abstract for it
+ * (../screening/gathering.ts). Read the way the assistant reads one (`pdfToChat`), and never kept in the shared
+ * paper PDF store. An item with no PDF attached, or one that doesn't open, is not in what comes back.
+ */
+export const pdfsOf = internalAction({
+  args: { userId: v.id("users"), groupId: v.optional(v.string()), itemKeys: v.array(v.string()) },
+  returns: v.array(v.object({ key: v.string(), file: v.id("_storage"), pages: v.number(), shape: v.optional(v.number()) })),
+  handler: async (ctx, { userId, groupId, itemKeys }): Promise<Array<{ key: string; file: Id<"_storage">; pages: number; shape?: number }>> => {
+    const { apiKey, connection } = await zoteroAccess(ctx, userId, groupId);
+    const kept: Array<{ key: string; file: Id<"_storage">; pages: number; shape?: number }> = [];
+    if (itemKeys.length > ZOTERO_PDFS_A_CALL) throw createError("VALIDATION_ERROR", `Fetch the PDFs of up to ${ZOTERO_PDFS_A_CALL} items at a time.`);
+    const keys = itemKeys;
+    for (let at = 0; at < keys.length; at += PDFS_AT_ONCE) {
+      const read = await Promise.all(keys.slice(at, at + PDFS_AT_ONCE).map(async (key) => {
+        checkZoteroIds({ groupId, itemKey: key });
+        const got = await downloadPdf(groupId ? `zotero://select/groups/${groupId}/items/${key}` : `zotero://select/users/${connection!.zoteroUserId}/items/${key}`, { zoteroConnection: { apiKey, userId: connection!.zoteroUserId }, maxBytes: MAX_PDF_BYTES }).catch(() => null);
+        if (!got?.success || !got.pdfBlob) return null;
+        const bytes = new Uint8Array(await got.pdfBlob.arrayBuffer());
+        const { pages, shape } = await PDFDocument.load(bytes, { updateMetadata: false }).then((file) => ({ pages: file.getPageCount(), shape: file.getPageCount() ? pageShapeOf(file) : undefined })).catch(() => ({ pages: 0, shape: undefined }));
+        return pages ? { key, file: await ctx.storage.store(new Blob([bytes], { type: "application/pdf" })), pages, ...(shape ? { shape } : {}) } : null;
+      }));
+      kept.push(...read.flatMap((one) => one ?? []));
+    }
+    return kept;
+  },
+});
 
 /**
  * The PDF attached to an item of the person's own Zotero library, or a group's of theirs, put in their chat as one of
@@ -455,33 +503,36 @@ export const pdfToChat = internalAction({
 const collectionValidator = v.object({ key: v.string(), name: v.string(), parentCollection: v.union(v.string(), v.null()), numItems: v.number(), numCollections: v.number() });
 type Collection = Infer<typeof collectionValidator>;
 
-/** One page of a person's Zotero collections, or a group's of theirs: every level, each naming the one it sits in. */
+const asCollection = (c: ZoteroCollectionResponse): Collection => ({ key: c.key, name: c.data.name, parentCollection: c.data.parentCollection || null, numItems: c.meta?.numItems || 0, numCollections: c.meta?.numCollections || 0 });
+
+/** One page of a person's Zotero collections, or a group's of theirs: every level, each naming the one it sits in, and how many there are in all. With `under`, one level alone: "top", or the ones inside the collection it names. */
 export const collectionsOf = internalAction({
-  args: { userId: v.id("users"), groupId: v.optional(v.string()), start: v.number() },
-  returns: v.object({ page: v.array(collectionValidator), next: v.optional(v.number()) }),
-  handler: async (ctx, { userId, groupId, start }): Promise<ZoteroPage<Collection>> => {
+  args: { userId: v.id("users"), groupId: v.optional(v.string()), start: v.number(), under: v.optional(v.string()) },
+  returns: v.object({ page: v.array(collectionValidator), next: v.optional(v.number()), total: v.number() }),
+  handler: async (ctx, { userId, groupId, start, under }): Promise<ZoteroPage<Collection>> => {
     const { apiKey, prefix } = await zoteroAccess(ctx, userId, groupId);
-    const { page, next } = await zoteroPage<ZoteroCollectionResponse>(`${prefix}/collections`, apiKey, start, "collections");
-    const shown = page
-      .filter((collection) => !isDeletedFlag(collection.data.deleted))
-      .map((c) => ({ key: c.key, name: c.data.name, parentCollection: c.data.parentCollection || null, numItems: c.meta?.numItems || 0, numCollections: c.meta?.numCollections || 0 }));
-    return { page: shown, ...(next === undefined ? {} : { next }) };
+    if (under !== undefined && under !== "top") checkZoteroIds({ collectionKey: under });
+    const { page, next, total } = await zoteroPage<ZoteroCollectionResponse>(`${prefix}/collections${under === undefined ? "" : under === "top" ? "/top" : `/${under}/collections`}`, apiKey, start, "collections");
+    return { page: page.filter((collection) => !isDeletedFlag(collection.data.deleted)).map(asCollection), total, ...(next === undefined ? {} : { next }) };
   },
 });
 
 const groupValidator = v.object({ id: v.string(), name: v.string(), type: v.string(), numItems: v.number() });
 type Group = Infer<typeof groupValidator>;
 
+const asGroup = (g: ZoteroGroupResponse): Group => ({ id: String(g.id), name: g.data.name, type: g.data.type, numItems: g.meta?.numItems || 0 });
+
 /** One page of the Zotero groups a person is in. */
 export const groupsOf = internalAction({
   args: { userId: v.id("users"), start: v.number() },
-  returns: v.object({ page: v.array(groupValidator), next: v.optional(v.number()) }),
+  returns: v.object({ page: v.array(groupValidator), next: v.optional(v.number()), total: v.number() }),
   handler: async (ctx, { userId, start }): Promise<ZoteroPage<Group>> => {
     const { apiKey, connection } = await zoteroAccess(ctx, userId);
-    const { page, next } = await zoteroPage<ZoteroGroupResponse>(`/users/${connection!.zoteroUserId}/groups`, apiKey, start, "groups");
-    return { page: page.map((g) => ({ id: String(g.id), name: g.data.name, type: g.data.type, numItems: g.meta?.numItems || 0 })), ...(next === undefined ? {} : { next }) };
+    const { page, next, total } = await zoteroPage<ZoteroGroupResponse>(`/users/${connection!.zoteroUserId}/groups`, apiKey, start, "groups");
+    return { page: page.map(asGroup), total, ...(next === undefined ? {} : { next }) };
   },
 });
+
 
 /**
  * Fetch items from Zotero library or collection.
@@ -494,6 +545,7 @@ type ZoteroItem = {
   year?: number;
   doi?: string;
   itemType: string;
+  thesisType?: string;
   venueName?: string;
   numChildren?: number;
 };
@@ -507,7 +559,7 @@ async function itemsFor(ctx: ActionCtx, userId: Id<"users">, { collectionKey, gr
   const { apiKey, prefix } = await zoteroAccess(ctx, userId, groupId);
   const url = buildZoteroUrl(collectionKey ? `${prefix}/collections/${collectionKey}/items/top` : `${prefix}/items/top`, {
     start,
-    limit: Math.min(limit, ZOTERO_PAGE),
+    limit: Math.min(limit, ZOTERO_LIST_PAGE),
     includeTrashed: 0,
     // A file or a note at the top of a library isn't a paper: Zotero leaves out the files, and the notes are left out below.
     itemType: "-attachment",
@@ -516,7 +568,7 @@ async function itemsFor(ctx: ActionCtx, userId: Id<"users">, { collectionKey, gr
     sort: "dateAdded",
     direction: "asc",
   });
-  const response: Response = await fetch(url.toString(), { headers: buildZoteroHeaders(apiKey) });
+  const response: Response = await zoteroGet(url, apiKey);
   if (!response.ok) {
     const text = await response.text();
     console.error("Zotero fetch failed:", response.status, text);
@@ -564,6 +616,7 @@ async function itemsFor(ctx: ActionCtx, userId: Id<"users">, { collectionKey, gr
           year: d.date ? parseInt(d.date.match(/\d{4}/)?.[0] || "", 10) || undefined : undefined,
           doi: d.DOI || undefined,
           itemType: d.itemType,
+          ...(d.thesisType ? { thesisType: d.thesisType } : {}),
           venueName: d.publicationTitle || undefined,
           numChildren: item.meta?.numChildren,
           hasPdfChild,
@@ -591,6 +644,7 @@ export const itemsOf = internalAction({
         year: v.optional(v.number()),
         doi: v.optional(v.string()),
         itemType: v.string(),
+        thesisType: v.optional(v.string()),
         venueName: v.optional(v.string()),
         numChildren: v.optional(v.number()),
         hasPdfChild: v.boolean(),
@@ -603,7 +657,7 @@ export const itemsOf = internalAction({
 });
 
 /**
- * Items `first` to `last` (from 1, at most ZOTERO_PAGE of them) of a person's Zotero library, or of one
+ * Items `first` to `last` (from 1, at most ZOTERO_LIST_PAGE of them, which is the most Zotero gives at once) of a person's Zotero library, or of one
  * collection of it and not its sub-collections, as papers a screening or an extraction reads (#328): each
  * named zotero:user:KEY, or zotero:group:KEY in a group, as extraction names Zotero papers. One page of
  * Zotero's: a job reads the next as it goes on. `ended` once Zotero has no more.
@@ -611,12 +665,12 @@ export const itemsOf = internalAction({
 export const papersOf = internalAction({
   args: { userId: v.id("users"), collectionKey: v.optional(v.string()), groupId: v.optional(v.string()), first: v.number(), last: v.number() },
   returns: v.object({
-    papers: v.array(v.object({ key: v.string(), paper: v.string(), title: v.string(), abstract: v.optional(v.string()), authors: v.array(v.string()), year: v.optional(v.number()), doi: v.optional(v.string()), venue: v.optional(v.string()), pdfUrl: v.string() })),
+    papers: v.array(v.object({ key: v.string(), paper: v.string(), title: v.string(), abstract: v.optional(v.string()), authors: v.array(v.string()), year: v.optional(v.number()), doi: v.optional(v.string()), venue: v.optional(v.string()), workType: v.optional(v.string()), pdfUrl: v.string() })),
     ended: v.boolean(),
     zoteroUserId: v.string(),
   }),
   handler: async (ctx, { userId, collectionKey, groupId, first, last }): Promise<{ papers: Array<{ key: string; paper: string; title: string; abstract?: string; authors: string[]; year?: number; doi?: string; venue?: string; pdfUrl: string }>; ended: boolean; zoteroUserId: string }> => {
-    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last - first + 1 > ZOTERO_PAGE) throw createError("VALIDATION_ERROR", `Read Zotero items from 1 up, at most ${ZOTERO_PAGE} at a time.`);
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 1 || last < first || last - first + 1 > ZOTERO_LIST_PAGE) throw createError("VALIDATION_ERROR", `Read Zotero items from 1 up, at most ${ZOTERO_LIST_PAGE} at a time.`);
     const connection: ZoteroConnection = await ctx.runQuery(internal.zotero.internal.getConnection, { userId });
     if (!connection) throw createError("ZOTERO_NOT_CONNECTED", "Zotero not connected");
     const read = await itemsFor(ctx, userId, { collectionKey, groupId, start: first - 1, limit: last - first + 1, pdfs: false });
@@ -632,6 +686,7 @@ export const papersOf = internalAction({
       ...(item.year === undefined ? {} : { year: item.year }),
       ...(item.doi ? { doi: item.doi.slice(0, ZOTERO_NAME_MAX) } : {}),
       ...(item.venueName ? { venue: item.venueName.slice(0, ZOTERO_NAME_MAX) } : {}),
+      ...(item.itemType ? { workType: workTypeOf(item.itemType, item.thesisType) } : {}),
     }));
     return { papers, ended: read.nextCursor === undefined, zoteroUserId: connection.zoteroUserId };
   },

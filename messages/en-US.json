@@ -18,6 +18,7 @@
     "download": "Download"
   },
   "common": {
+    "showingStartEndOnly": "Showing {start}-{end} {label}",
     "search": "Search",
     "searchPapers": "Search papers",
     "home": "Home",
@@ -201,7 +202,9 @@
     "calendarSelected": "{date}, selected",
     "calendarMonth": "Choose the month",
     "calendarYear": "Choose the year",
-    "calendarNavigation": "Calendar navigation"
+    "calendarNavigation": "Calendar navigation",
+    "aboutCredits": "About {credits}",
+    "aboutCreditsEach": "About {credits} a paper"
   },
   "home": {
     "tagline": "Search, screen and extract evidence from academic research",
@@ -351,7 +354,33 @@
     "verified": "Verified {date}",
     "checkedBeforeSaving": "Credentials are checked before saving.",
     "verifying": "Verifying…",
-    "verifySave": "Verify and save"
+    "verifySave": "Verify and save",
+    "fileAccess": "Who gets the files",
+    "fileAccessHint": "Records made here start with this; their editors can change it.",
+    "fileAccessMeans_open": "Anyone can download the files.",
+    "fileAccessMeans_private": "Only editors can open the files; readers see each record without its file.",
+    "fileAccessMeans_readers": "Readers here can open the files; on Zenodo they stay private.",
+    "fileAccess_open": "Anyone",
+    "fileAccess_private": "Editors only",
+    "fileAccess_readers": "Readers here",
+    "account": "Your Zenodo account",
+    "accountHint": "Records are archived in this Zenodo account, under its name",
+    "accountManage": "Manage in Connections",
+    "accountNone": "No Zenodo account connected",
+    "accountNoneHint": "Connect yours to archive this community's records in it",
+    "accountConnect": "Connect Zenodo",
+    "accountBroken": "Zenodo stopped accepting your connection. Connect it again.",
+    "accountSandbox": "Needs your own Crossref account",
+    "accountSandboxHint": "Records archived in your account keep this community's Crossref DOI, so turn on Crossref with your own credentials. Test DOIs from the sandbox can't go on real Zenodo records.",
+    "archiveDoiHint": "Zenodo DOI: the archived copy gets a DOI of its own. Crossref DOI: the copy shares the record's Crossref DOI.",
+    "accountCrossrefJoin": "How to join Crossref",
+    "accountConnectedAs": "Connected: {name}",
+    "docidHint": "The Africa PID Alliance's identifier, a Handle under 20.500.14351.",
+    "enableDocid": "Use DOCiD",
+    "docidPermanent": "Every DOCiD is a real Handle that can't be deleted, only retired.",
+    "docidEmail": "Account email",
+    "docidCredential": "Password",
+    "docidNoResourceTypes": "DOCiD doesn't let this account file reports as Manuscripts yet, so it can't deposit them. Ask the Africa PID Alliance to allow Manuscripts, then verify and save again."
   },
   "auth": {
     "backToSearch": "Back to search",
@@ -1209,7 +1238,8 @@
       "oql": "title/abstract has (chatgpt) and year >= (2020)",
       "enhance": "e.g., make it more specific about clinical trials...",
       "screeningQuestion": "Add a screening question..."
-    }
+    },
+    "translateCost": "Picking a language translates your words, for {credits} credits"
   },
   "confirmations": {
     "cancelJob": "Cancel this job?",
@@ -1644,12 +1674,12 @@
       "search": "No saved searches yet.",
       "collection": "No collections yet.",
       "saved": "No saved papers yet.",
-      "screening": "No finished screenings yet.",
+      "screening": "No screening has included a paper yet.",
       "evidenceLibrary": "No Evidence Communities yet."
     },
     "papersToScreen": "Papers to screen",
     "paperCount": "{count, plural, one {# paper} other {# papers}}",
-    "whichPapers": "Which of its papers",
+    "whichPapers": "Which papers to take",
     "scope": {
       "range": "A range",
       "page": "This page",
@@ -1721,17 +1751,7 @@
     "savedToLibrary": "<n>{count, number}</n> added to {name} in {library}",
     "notInLibrary": "<n>{count, number}</n> not in {library}",
     "savesToLibrary": "Adds included papers to {name} in {library}",
-    "notInLibraryFilter": "Not in {library}",
-    "libraryProblem": {
-      "role": "Can't add to {name}: you can only view it now",
-      "notFound": "{name} is no longer in {library}",
-      "unreadable": "{library} didn't answer: some papers weren't added"
-    },
-    "pruneProblem": {
-      "role": "Can't remove papers from {name}: you can only view it now",
-      "notFound": "{name} is no longer in {library}",
-      "unreadable": "{library} didn't answer: some papers weren't removed"
-    }
+    "notInLibraryFilter": "Not in {library}"
   },
   "connectionsPage": {
     "connectedApps": "Connected apps",
@@ -1758,7 +1778,12 @@
     "siteSignsOut": "Signed out there until you allow it again",
     "disconnectedTime": "Disconnected {time}",
     "allowAgain": "Allow again",
-    "openSite": "Open {site}"
+    "openSite": "Open {site}",
+    "zenodoAbout": "Archive what you publish in your own account",
+    "zenodoKeeps": "Records already archived stay in your Zenodo account",
+    "zenodoBroken": "Zenodo stopped accepting this connection. Connect it again to archive there.",
+    "zenodoFailed": "Zenodo couldn't be connected. Try again.",
+    "zenodoIn": "Archives what you publish in {name}"
   },
   "evidenceLibraryInstitutions": {
     "picker": {
@@ -3451,6 +3476,7 @@
       "undoFailed": "Couldn't undo that",
       "earlier": "Earlier steps",
       "interrupted": "The reply ended before this finished",
+      "misfit": "The assistant filled in the wrong details, so it didn't run",
       "found": "found",
       "times": "{count, plural, one {time} other {times}}",
       "unfold": "Show each one",
@@ -4504,6 +4530,11 @@
         "where": "Publish"
       }
     },
+    "ownTools": {
+      "findAction": "Look for an action",
+      "runMany": "Make the same change to many records",
+      "changePapers": "Change many papers at once"
+    },
     "asks": {
       "allow": "Allow once",
       "notNow": "Not now",
@@ -4867,6 +4898,7 @@
       "stopped": "stopped it",
       "moved": "moved it here from",
       "shared": "shared it with",
+      "unshared": "stopped sharing it with",
       "viaAssistant": "Through the assistant",
       "today": "Today",
       "yesterday": "Yesterday",
@@ -4914,13 +4946,14 @@
         "messages": "Messages",
         "files": "Files",
         "activity": "Activity",
-        "itsPapers": "Its papers",
+        "itsPapers": "Papers",
         "ratingsInIt": "Ratings in it",
         "publications": "Publications",
         "editors": "Editors",
         "address": "Address",
         "settings": "Settings",
-        "peopleWithRoles": "People with a role"
+        "peopleWithRoles": "People with a role",
+        "votes": "Votes"
       },
       "moveTo": "Move to {workspace}",
       "move": "Move",
@@ -4937,7 +4970,9 @@
         "communitiesFull": "Has as many communities as a workspace can",
         "profilesOff": "Author profiles aren't on here",
         "noProfiles": "You can't make author profiles here"
-      }
+      },
+      "whatElseChanges": "What else changes",
+      "pickToSee": "Pick a workspace to see what moving does."
     },
     "share": {
       "share": "Share",
@@ -4974,7 +5009,9 @@
       "everyone": "Everyone in {workspace}",
       "members": "{count, plural, one {# member} other {# members}}",
       "invited": "Invited {when}",
-      "notSent": "The email didn't send",
+      "sentAgain": "The invitation went to {email} again",
+      "sendAgain": "Send again",
+      "resendTo": "Send the invitation to {name} again",
       "guests": "Guests",
       "guestCount": "{count, plural, one {# guest} other {# guests}}",
       "noLimit": "No limit",
@@ -4987,7 +5024,8 @@
         "author": "{plan} allows {count, plural, one {# guest} other {# guests}} on each author profile",
         "chat": "{plan} allows {count, plural, one {# guest} other {# guests}} on each chat"
       },
-      "failed": "Couldn't change who this is shared with"
+      "failed": "Couldn't change who this is shared with",
+      "canVote": "Can vote"
     },
     "shared": {
       "title": "Shared with me",
@@ -5015,9 +5053,13 @@
       "runUses": "Anything you run on these uses",
       "yourCredits": "your credits",
       "empty": "Nothing shared with you yet",
+      "emptyInvited": "Accept an invitation above, and what it shares shows here.",
       "emptyKind": "Nothing shared with you of this kind yet",
       "emptySearch": "Nothing shared with you matches",
       "leave": "Leave",
+      "leaveTitle": "Leave {name}?",
+      "leaveSays": "You can open it again only once it is shared with you again.",
+      "leaveVotes": "Your votes keep counting. The papers you had not voted on go to other reviewers, or are settled on the votes they already have",
       "leaveFailed": "Couldn't leave it",
       "loading": "Loading what's shared with you",
       "more": "Show more",
@@ -5030,18 +5072,37 @@
         "chat": "{name} shared a chat"
       },
       "pointOwn": "It sits in your own workspace",
+      "pointOwnScreening": "You open it from your own workspace. It is the screening the others vote on too, not a copy",
       "pointCredits": "Work you run on it uses your credits",
       "open": "Open",
       "openFailed": "Couldn't open it",
+      "invitations": "Invitations",
+      "accept": "Accept",
+      "decline": "Decline the invitation to {name}",
+      "declineIt": "Decline",
+      "declined": "Declined the invitation to {name}",
+      "answerFailed": "That didn't go through. Try again.",
       "goneTitle": "This link is no longer open",
       "goneDetail": "Ask whoever shared it to share it again",
       "otherTitle": "This invitation was sent to another address",
-      "otherDetail": "Open it if this account has that address too, or sign in with the one it was sent to"
+      "otherDetail": "Open it if this account has that address too, or sign in with the one it was sent to",
+      "otherAccount": "Sign in with another account",
+      "pointScreening": "{models, select, true {Voting is free. {name} pays for the screening's AI models.} other {Voting is free.}}",
+      "pointLooking": "Looking at it is free",
+      "finishedVote": "Marked finished. You can vote once it is reopened"
     },
     "notEmails": "{count, plural, one {This isn't an email address: {values}. Fix or remove it to create the organization.} other {These aren't email addresses: {values}. Fix or remove them to create the organization.}}",
     "asRole": "as {role}",
     "memberCan": "Members search, save, screen and extract with everything the organization shares.",
-    "adminCan": "Admins can do the same, and also invite and remove people and manage settings and spending."
+    "adminCan": "Admins can do the same, and also invite and remove people and manage settings and spending.",
+    "badge": {
+      "screen": "{count, plural, one {# screening needs you} other {# screenings need you}}",
+      "screenWhy": "Papers to screen, conflicts to settle, questions put to you or invitations to answer",
+      "shared": "{count, plural, one {# invitation waits for your answer} other {# invitations wait for your answer}}",
+      "sharedWhy": "Invitations to screenings, collections, searches, chats, extractions and author profiles",
+      "publish": "{count, plural, one {# report is ready to go live} other {# reports are ready to go live}}",
+      "publishWhy": "{count, plural, one {It goes live once you activate it} other {They go live once you activate them}}"
+    }
   },
   "models": {
     "changeInSettings": "Change in AI settings"
@@ -5059,7 +5120,6 @@
     },
     "find": "Find",
     "everyRecord": "Every record in {library}",
-    "allRecords": "All records",
     "recordsFrom": "Records from {library}",
     "private": "Private",
     "public": "Public",
@@ -5081,7 +5141,7 @@
     "error": {
       "notAddress": "That isn't an address.",
       "notHosted": "Openscholar doesn't run that community.",
-      "private": "That collection is private. Its owner can share it with you.",
+      "private": "That collection is private. Whoever owns it can share it with you.",
       "notFound": "There's nothing at that address.",
       "empty": "That search or collection holds no records.",
       "profile": "Open one of their collections and copy that address.",
@@ -5104,7 +5164,8 @@
       "authorZA": "Author Z-A",
       "titleAZ": "Title A-Z",
       "titleZA": "Title Z-A"
-    }
+    },
+    "pagerItems": "sources"
   },
   "fromLibrary": {
     "title": "From {library}",
@@ -5960,7 +6021,10 @@
     "paperPage": "Paper page",
     "share": "Share",
     "inCommunities": "In these communities",
-    "fieldAverage": "× field average"
+    "fieldAverage": "× field average",
+    "freeToRead": "Free to read",
+    "copyDocid": "Copy the DOCiD",
+    "docidCopied": "DOCiD copied"
   },
   "addedPapers": {
     "name": "Added papers",
@@ -6041,7 +6105,13 @@
     "askPublish": "Publish {count, plural, one {# paper} other {# papers}}",
     "askQueue": "Send {count, plural, one {# paper} other {# papers}} for review",
     "alreadyInIt": "Already in it",
-    "inReview": "In review"
+    "inReview": "In review",
+    "pdfAsk": {
+      "title": "Should {community} get the PDF?",
+      "body": "This report is under {licence}, which doesn't let anyone share it. Openscholar's readers can read the PDF, but {community} gets it only if you agree. Either way, it gets the report.",
+      "yes": "Yes, with the PDF",
+      "no": "No, without it"
+    }
   },
   "communityApplications": {
     "joinName": "Join {name}",
@@ -6133,6 +6203,12 @@
     "sayMore": "Say more about your work in the message below, then send it again."
   },
   "publishReports": {
+    "privateFile": {
+      "title": "This PDF is private",
+      "signedOut": "Only the people publishing this report can open its PDF for now. If it's yours, sign in to open it.",
+      "signedIn": "Only the people publishing this report can open its PDF for now, and this account isn't one of them. Ask whoever sent you the link.",
+      "signIn": "Sign in"
+    },
     "withdrawn": {
       "status": "Withdrawn",
       "copyDoi": "Copy the DOI",
@@ -6145,7 +6221,9 @@
         "working": "Archiving on Zenodo",
         "done": "Archived on Zenodo",
         "failed": "Zenodo refused it",
-        "withdrawn": "Marked withdrawn on Zenodo"
+        "withdrawn": "Marked withdrawn on Zenodo",
+        "doneMine": "Archived in your Zenodo account",
+        "doneSigner": "Archived in the signer's Zenodo account"
       },
       "crossref": {
         "waiting": "Crossref next",
@@ -6153,6 +6231,13 @@
         "done": "Registered with Crossref",
         "failed": "Crossref refused it",
         "withdrawn": "Marked withdrawn at Crossref"
+      },
+      "docid": {
+        "waiting": "DOCiD next",
+        "working": "Registering its DOCiD",
+        "done": "DOCiD registered",
+        "failed": "DOCiD refused it",
+        "withdrawn": "DOCiD shows it retired"
       }
     },
     "signedAgreement": {
@@ -6212,7 +6297,9 @@
       "seeChanges": "See your changes",
       "correct": "Correct the details",
       "takeDownTitle": "Taking it down",
-      "openDoi": "Open the DOI {doi}"
+      "openDoi": "Open the DOI {doi}",
+      "filePrivate": "PDF private",
+      "fileUntil": "PDF private until {date}"
     },
     "stages": {
       "draft": "Draft",
@@ -6416,7 +6503,9 @@
         "places": "Places",
         "funders": "Funders"
       },
-      "emailedAdmins": "Emailed to the organization's admins"
+      "emailedAdmins": "Emailed to the organization's admins",
+      "docidStays": "Its DOCiD can't be deleted. It will show a retired page instead of the report.",
+      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD."
     },
     "common": {
       "failed": "Something went wrong"
@@ -6433,8 +6522,7 @@
       "seriesSaved": "Series name saved",
       "seriesName": "Series name",
       "issn": "ISSN",
-      "issnHint": "Leave empty until the series has one. Bylines say ISSN {pending} until then.",
-      "issnPending": "Pending",
+      "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then.",
       "issnSaved": "ISSN saved",
       "enterSeriesName": "Enter the series' name.",
       "enterByline": "Enter the byline.",
@@ -6442,13 +6530,14 @@
       "bylineNeedsLicence": "The byline needs {licence} in it, which becomes each report's license.",
       "notIssn": "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.",
       "byline": "Byline",
-      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report",
+      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report. {doi} is the identifier it prints: its DOI, or its DOCiD",
       "bylineSaved": "Byline saved",
       "registration": "DOI registration",
       "zenodoSandbox": "Zenodo sandbox",
       "crossrefSandbox": "Crossref sandbox",
+      "docidSandbox": "DOCiD sandbox",
       "off": "Off",
-      "zenodoHint": "Archives each report's PDF. Off, reports register with Crossref alone.",
+      "zenodoHint": "Archives each report's PDF.",
       "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops: Zenodo alone can't give a report its DOI yet.",
       "namespaceHint": "Comes before each report's key in its DOI.",
       "savedHint": "New reports register this way. Reports with a DOI keep theirs.",
@@ -6515,9 +6604,126 @@
       "balances": "Balances",
       "balancesHint": "Each workspace has a publication balance in Autumn, in dollars, which pays these prices before a card does. Give a person or an organization some there, once or refilled every day, week, month or year. An item on a plan gives it to every workspace on it.",
       "openAutumn": "Open Autumn",
-      "priceThree": "NC, ND and own licenses",
-      "priceThreeHint": "What publishing a report under an NC or ND license, or the author's own, costs, in US dollars.",
-      "prices": "Prices"
+      "priceThree": "NC, ND and own open licenses",
+      "priceThreeHint": "What publishing a report under an NC or ND license, or the author's own open one, costs, in US dollars.",
+      "prices": "Prices",
+      "priceClosed": "Own licenses that aren't open",
+      "priceClosedHint": "What publishing a report under the author's own license that doesn't let anyone share it costs, in US dollars.",
+      "intake": {
+        "title": "New reports",
+        "when": "When they open",
+        "hint": {
+          "off": "Nobody can start or activate a report. Reports already started wait in Your reports.",
+          "on": "Anyone signed in can start and activate reports, within the limits below.",
+          "dates": "Open between these dates, within the limits below."
+        },
+        "mode": {
+          "off": "Off",
+          "on": "On",
+          "dates": "Between dates"
+        },
+        "timezone": "Timezone",
+        "timezoneHint": "The dates and calendar periods follow its clock",
+        "opens": "Opens",
+        "opensHint": "Leave empty to open them now",
+        "closes": "Closes",
+        "closesHint": "Leave empty to keep them open",
+        "closePast": "Pick a time still to come.",
+        "closeBeforeOpen": "Pick a time after they open.",
+        "startsIn": "Opens {time}",
+        "left": "Closes {time}",
+        "over": "Over",
+        "limits": "Limits",
+        "addLimit": "Add limit",
+        "noLimits": "No limit. Every report that's ready can be activated.",
+        "limitsHint": "Each limit counts activations. Once one is reached, new reports and activations wait for its next period.",
+        "countLabel": "Activations allowed",
+        "countWrong": "Enter a whole number from 1 to {max}.",
+        "activations": "{count, plural, one {activation} other {activations}}",
+        "periodLabel": "Period",
+        "period": {
+          "day": "a day",
+          "week": "a week",
+          "month": "a month",
+          "total": "in total",
+          "dates": "between the dates"
+        },
+        "resetLabel": "How the period runs",
+        "rolling": {
+          "day": "Last 24 hours",
+          "week": "Last 7 days",
+          "month": "Last 30 days"
+        },
+        "calendar": {
+          "day": "Midnight to midnight",
+          "week": "Monday to Sunday",
+          "month": "Calendar month"
+        },
+        "remove": "Remove limit",
+        "usedLabel": "Activations in this period",
+        "used": "{used} of {count}",
+        "full": "Full",
+        "startsAgain": "Starts again {date}",
+        "frees": "A place frees {date}",
+        "untilClose": "Until they close",
+        "sinceOpen": "Since they opened",
+        "state": {
+          "open": "Open",
+          "openUntil": "Open until {date}",
+          "off": "Off",
+          "opens": "Opens {date}",
+          "ended": "Ended {date}",
+          "full": "Full",
+          "fullUntil": "Full until {date}",
+          "between": "Opens {date}"
+        },
+        "hours": {
+          "title": "Daily hours",
+          "hintAll": "Open all day, every day between the dates.",
+          "hintSet": "Open only during these hours, on the days picked.",
+          "all": "All day",
+          "set": "Set hours",
+          "from": "From",
+          "to": "To",
+          "days": "Days",
+          "timeWrong": "Enter a time, such as 12:00.",
+          "endBeforeStart": "Pick an end time after the start.",
+          "noDays": "Pick at least one day.",
+          "dayLive": "Open now",
+          "dayDone": "Done",
+          "dayClosed": "Closed",
+          "range": "{from} to {to}",
+          "sessions": "{count, plural, one {# day} other {# days}}",
+          "sessionsLeft": "{left} of {count} days left"
+        },
+        "meeting": {
+          "title": "Live session",
+          "label": "Session link",
+          "hint": "Optional. Authors see it on the Publish page.",
+          "url": "Link",
+          "urlHint": "A call, or its sign-up page, on Zoom, Google Meet, Teams or anything else",
+          "urlWrong": "Enter a link that starts with https://.",
+          "name": "Name",
+          "namePlaceholder": "Drop-in help",
+          "nameHint": "Shown beside the button",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call",
+            "zoomSignUp": "Zoom sign-up page"
+          },
+          "kindLabel": "What the link opens",
+          "kind": {
+            "join": "The call",
+            "register": "A sign-up page"
+          },
+          "kindHint": {
+            "join": "Authors can join while new reports are open.",
+            "register": "Authors can sign up at any time, and the service sends them the link to join."
+          }
+        }
+      }
     },
     "flow": {
       "steps": {
@@ -6644,11 +6850,15 @@
           },
           "published": {
             "name": "Not published before",
-            "fix": "If this is your own earlier publication, say so when you ask for a review."
+            "fix": "If this is your own earlier publication, tell the reviewer where it appeared."
           },
           "harm": {
             "name": "No hate speech or harassment",
             "fix": "Take out the passages that attack people, then upload the PDF again."
+          },
+          "rights": {
+            "name": "Rights match the license",
+            "fix": "Take out or change the rights statement in the PDF so it says {licence}, then upload the PDF again."
           },
           "research": {
             "name": "Research, not advertising",
@@ -6731,7 +6941,6 @@
       "yourTitle": "Your title",
       "noDoi": "No DOI yet",
       "issn": "ISSN {issn}",
-      "issnPending": "ISSN pending",
       "live": "Live",
       "seePlans": "See plans",
       "activation": {
@@ -6758,7 +6967,9 @@
           "unknownCode": "{code} isn't a code we know, or it has been used up.",
           "nothingOff": "{code} doesn't take anything off publishing a report.",
           "codeTooLong": "That code is too long to be one of ours.",
-          "applyFirst": "Apply the code, or clear it, to activate."
+          "codeUsed": "You've already used {code}.",
+          "applyFirst": "Apply the code, or clear it, to activate.",
+          "typeFirst": "Type a code first."
         },
         "card": {
           "bankAsked": "Your bank asked to confirm the payment",
@@ -6807,7 +7018,7 @@
       },
       "overview": {
         "title": "Publishing a report with {series}",
-        "intro": "About five minutes from start to finish. This is what each step asks of you.",
+        "intro": "About five minutes from start to finish. If a check flags something, a reviewer looks first, which takes up to three working days. This is what each step asks of you.",
         "introReviewed": "About five minutes of your time. A reviewer then approves the report before it can go live, and you hear by email.",
         "start": "Sign the agreement",
         "agreement": {
@@ -6832,21 +7043,25 @@
         },
         "activate": {
           "title": "Activate",
-          "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
+          "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
+          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
         }
       },
       "licence": {
         "label": "License",
         "by": "Anyone may share and adapt it, crediting you.",
         "bySa": "As CC BY, and what others make from it keeps this license.",
+        "byNc": "As CC BY, but not for commercial use.",
+        "byNd": "As CC BY, but shared only as it is, unchanged.",
+        "byNcSa": "As CC BY-NC, and what others make from it keeps this license.",
+        "byNcNd": "Shared only as it is, unchanged, and not for commercial use.",
+        "ownMeaning": "Your organization's own terms, at their own address.",
         "other": "Another license",
         "otherBody": "Non-commercial, no derivatives, or your own.",
         "which": "Which license",
         "own": "My own license",
         "ownName": "Its name",
         "ownUrl": "Web address of its text",
-        "ownNeeded": "Give your license a name in Latin letters and the web address of its text.",
         "help": {
           "title": "Licenses",
           "about": "About licenses",
@@ -6860,7 +7075,21 @@
           "crossref": "Registers the DOI",
           "zenodo": "Archives a copy",
           "openscholar": "Shows the report"
-        }
+        },
+        "ownOpen": "Does it let anyone share the report?",
+        "ownOpenYes": "Yes, anyone may share it",
+        "ownOpenNo": "No, it holds sharing back",
+        "ownOpenYesBody": "Anyone may read and download the PDF, as with Creative Commons.",
+        "ownOpenNoBody": "Openscholar's readers at most get the PDF: never Zenodo, and a community only if you agree.",
+        "ownName_missing": "Give your license its name.",
+        "ownName_long": "Shorten its name to {max} characters.",
+        "ownName_latin": "Write its name in Latin letters: it's printed in your PDF.",
+        "ownName_known": "That's a Creative Commons license: pick it above instead.",
+        "ownUrl_missing": "Give the web address of its text.",
+        "ownUrl_invalid": "Give a full web address, starting with https://.",
+        "ownOpenMissing": "Say whether it lets anyone share the report.",
+        "chooseOther": "Choose a license",
+        "whichMissing": "Choose which license it is."
       },
       "payment": {
         "payWith": "Pay with",
@@ -6892,7 +7121,145 @@
         "receiptFailed": "The receipt couldn’t be opened. Try again."
       },
       "emailUs": "Email us",
-      "status": "Status"
+      "status": "Status",
+      "fileAccess": {
+        "label": "Who gets the file",
+        "open": "Anyone",
+        "openBody": "On Openscholar, Zenodo and communities.",
+        "private": "Private",
+        "privateBody": "Only people who can change the report.",
+        "embargo": "From a date",
+        "embargoBody": "Private until the day you choose.",
+        "readers": "Openscholar readers",
+        "readersBody": "Read here, kept private on Zenodo.",
+        "opensOn": "Opens on",
+        "meaning": {
+          "open": "Anyone can read and download the PDF, and communities that add the report get it too.",
+          "private": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, and communities get the report without it.",
+          "privateClosed": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, as its license doesn't let anyone share it.",
+          "embargo": "Nobody can download the PDF until {date}. Then it opens on Openscholar and Zenodo by itself, and communities get it too.",
+          "readers": "Anyone can read the PDF on Openscholar. Zenodo keeps it private, as its license doesn't let anyone share it, and a community gets it only if someone who can change the report agrees when adding it."
+        },
+        "oneWay": "Once readers can have the file, it can only open further.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "confirm": "Change it",
+        "confirmTitle": "Change who gets the file?",
+        "confirmLive": "Readers may keep a file once they have had it, so this can't be undone: from now on the file can only open further. Zenodo and Crossref are updated too.",
+        "confirmBefore": "Nothing is public yet: this applies once the report goes live, and can change until then.",
+        "until": "Private until {date}",
+        "readersMost": "Its license doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
+        "short": "Access",
+        "untilPast": "Pick a day after today.",
+        "untilNotSooner": "Pick a day before {date}: an embargo can only end sooner."
+      },
+      "archive": {
+        "label": "Archive",
+        "openscholar": "Openscholar's archive",
+        "openscholarBody": "Kept on Zenodo in Openscholar's account",
+        "own": "Your Zenodo account",
+        "ownBody": "Kept on Zenodo under your name",
+        "connectFirst": "Connect your Zenodo account to keep the report there.",
+        "connect": "Connect Zenodo",
+        "broken": "Zenodo stopped accepting your connection. Connect it again.",
+        "refusedReconnect": "Zenodo stopped accepting your connection, so the report isn't in your account yet. Connect it again and it goes there.",
+        "refusedTeam": "Zenodo refused the copy in your account. Openscholar's team has been told and will send it again.",
+        "help": {
+          "about": "Why reports are archived",
+          "title": "Why a report is archived",
+          "why": "A DOI has to lead to the report for good. Crossref, which registers the DOI, asks for a permanent copy in an archive, and Zenodo keeps it.",
+          "same": "The report keeps its Crossref DOI wherever it is archived.",
+          "policies": "How Zenodo keeps records"
+        },
+        "signers": "The signer's Zenodo account"
+      },
+      "uploadFirst": "Upload your report's PDF to go on.",
+      "signedByMissing": "Type your name to sign.",
+      "agreeMissing": "Tick this box to agree.",
+      "noteForReviewer": "Add a note for the reviewer",
+      "noteIntro": "Your report is with a reviewer. Tell them anything the checks couldn't know, such as where it was published before.",
+      "noteQuestion": "Your note",
+      "sendNote": "Send the note",
+      "yourNote": "Your note for the reviewer",
+      "uploadIntroAdded": "Upload your PDF as it is: we add this line on a last page when it's uploaded.",
+      "identifiers": {
+        "title": "Identifiers",
+        "inByline": "In the byline",
+        "included": "Included",
+        "noExtra": "No extra cost",
+        "gives_crossref": "A DOI, printed on the report",
+        "gives_zenodo": "A permanent copy, under the report's DOI",
+        "gives_zenodoOwn": "A DOI from Zenodo, and a permanent copy",
+        "gives_docid": "A DOCiD, the Africa PID Alliance's Handle",
+        "always_crossref": "Every report published here gets a Crossref DOI. You can't leave it out.",
+        "always_zenodo": "Every report published here is kept on Zenodo. You can't leave it out.",
+        "always_docid": "Every report published here gets a DOCiD. You can't leave it out.",
+        "zenodoTied": "Every Crossref DOI has to lead to a permanent copy, so Zenodo comes with Crossref.",
+        "pickOne": "Pick one.",
+        "pickOnlyOne": "Pick only one.",
+        "pickAtLeast": "Pick at least {count}.",
+        "pickAtMost": "Pick at most {count}.",
+        "pickPrintable": "Pick one that can be printed on the report."
+      },
+      "docidReserved": "Your DOCiD is reserved",
+      "docidReservedBody": "It's your report's from now on, and goes live with it. Put it on your PDF as the line below shows.",
+      "docidMinting": "DOCiD is minting your report's DOCiD",
+      "docidRefused": "DOCiD couldn't mint your report's DOCiD. It said: {said}",
+      "docidAgain": "Ask DOCiD again",
+      "reservedDocid": "Minted by DOCiD",
+      "copyDocid": "Copy the DOCiD",
+      "docidCopied": "DOCiD copied",
+      "intake": {
+        "shut": {
+          "off": "New reports are closed",
+          "notYet": "New reports open {date}",
+          "next": "The next period starts {date}",
+          "over": "This period is over",
+          "between": "New reports open {date}"
+        },
+        "off": {
+          "title": "New reports are closed",
+          "body": "Reports you've started wait here until they open again."
+        },
+        "notYet": {
+          "title": "New reports aren't open yet",
+          "body": "Reports you've started wait here until then."
+        },
+        "over": {
+          "title": "This period is over"
+        },
+        "ended": {
+          "body": "New reports are closed. Reports you've started wait here."
+        },
+        "full": {
+          "body": "Every place in it is taken. Reports you've started wait for the next one.",
+          "last": "Every place in it is taken. Reports you've started wait here."
+        },
+        "opens": "Opens {date}",
+        "closed": "Closed {date}",
+        "next": "Next period {date}",
+        "between": {
+          "title": "New reports open at set hours",
+          "everyDay": "They open every day from {from} to {to}. Reports you've started wait here until then.",
+          "someDays": "They open from {from} to {to} on {days}. Reports you've started wait here until then."
+        },
+        "meeting": {
+          "join": "Join meeting",
+          "opensAt": "The meeting opens {date}",
+          "on": "Open now",
+          "onUntil": "Open now until {time}",
+          "service": {
+            "zoom": "Zoom meeting",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams meeting",
+            "other": "Video call"
+          },
+          "signUp": "Sign up",
+          "signUpOn": "Sign up on {service}",
+          "emailed": "{service} emails you the link to join.",
+          "emailedAny": "Once you sign up, you get the link to join."
+        }
+      }
     },
     "meta": {
       "publish": "Publish | Openscholar",
@@ -6969,6 +7336,13 @@
       "fundersPager": "funders",
       "grants": "Grant numbers",
       "addGrant": "Add a grant number for {name}",
+      "funderType": "Funder type",
+      "funderTypeOf": "Funder type of {name}",
+      "funderTypes": {
+        "grantor": "Grantor",
+        "investor": "Investor",
+        "corporation": "Corporation"
+      },
       "references": "References",
       "referencesPager": "references",
       "editReference": "Edit reference",
@@ -7023,7 +7397,10 @@
       "undo": "Undo",
       "referencesTooBig": "That file is over 2 MB. A reference list is far smaller.",
       "openItsDoi": "Open its DOI",
-      "openReferenceDoi": "Open the DOI of reference {number}"
+      "openReferenceDoi": "Open the DOI of reference {number}",
+      "titleMissing": "Give the report its title.",
+      "authorsMissing": "Name at least one author.",
+      "unchanged": "Change a detail first: nothing has changed yet."
     },
     "kinds": {
       "author": "Author",
@@ -7059,7 +7436,8 @@
       "does": {
         "crossref": "Registers the DOI",
         "zenodo": "Archives a copy",
-        "openscholar": "Shows the report"
+        "openscholar": "Shows the report",
+        "docid": "Gives a Handle"
       },
       "sent": "{name}, sent this: {does}",
       "notSent": "{name}, not sent this: {does}",
@@ -7278,6 +7656,11 @@
           "about": "Who paid for the work, with the grant numbers as printed.",
           "note": "Funders are looked up on OpenAlex and ROR. One found there goes with its ROR ID, and with its Funder Registry ID where it has one. One typed by hand goes as a name alone."
         },
+        "funderType": {
+          "title": "Funder type",
+          "about": "What kind of body funded the work: one that gives grants, one that invests in it, or a company.",
+          "note": "Only DOCiD records it. A funder left as it is goes as a grantor."
+        },
         "references": {
           "title": "References",
           "about": "The works this report cites, as its reference list writes them.",
@@ -7305,7 +7688,7 @@
         },
         "byline": {
           "title": "The series line",
-          "about": "The line every report in this series prints, naming the series, its ISSN and the report's DOI.",
+          "about": "The line every report in this series prints, naming the series and the report's DOI.",
           "note": "It has to be text in the PDF, not a picture, because the checks look for it. Choose Add it for me and Openscholar adds a last page with the line."
         },
         "checks": {
@@ -7315,8 +7698,7 @@
         },
         "issn": {
           "title": "ISSN",
-          "about": "The number that identifies the series, as a journal's does.",
-          "note": "Pending until the series is registered. Your report's DOI works without it."
+          "about": "The number that identifies the series, as a journal's does."
         },
         "activation": {
           "title": "Activating",
@@ -7324,6 +7706,36 @@
           "note": "What's due is paid first: from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
         }
       }
+    },
+    "identifiers": {
+      "title": "Identifiers",
+      "always": "Always",
+      "authorPicks": "Author picks",
+      "off": "Off",
+      "when": "{service}: when",
+      "addOn": "What {service} adds to the price",
+      "hint_crossref": "The DOI printed on the report.",
+      "hint_zenodo": "Keeps the copy a Crossref DOI leads to, so it goes with every Crossref DOI.",
+      "hint_docid": "The Africa PID Alliance's identifier. Every one is a permanent Handle.",
+      "notConnected": "Set it up under Registration to use it.",
+      "turnOnFirst": "Set up {service} under Registration to use it.",
+      "zenodoTied": "Every Crossref DOI has to lead to a permanent copy, so Zenodo is always on while Crossref is used.",
+      "pick": "Authors pick",
+      "pickHint": "From {services}, when they sign.",
+      "anyOf": "Any of them",
+      "atLeastOne": "At least one",
+      "exactlyOne": "Exactly one",
+      "byline": "Printed in the byline",
+      "bylineHint": "The first of these a report has. It has to exist when the author signs.",
+      "mintAtSigning": "Mint at signing",
+      "mintAtSigningHint": "DOCiDs are minted when the author signs. A report that's declined keeps its Handle, which stays reserved with DOCiD.",
+      "notPrintable": "Not printable",
+      "notPrintableWhy": "A DOCiD only exists once it's minted. Turn on Mint at signing to print it in the byline.",
+      "moveUp": "Move {service} up",
+      "moveDown": "Move {service} down",
+      "problem_noService": "Turn on at least one service, or reports get no identifier.",
+      "problem_rule": "The rule asks for more picks than there are services to pick.",
+      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing."
     }
   },
   "people": {
@@ -7443,6 +7855,2002 @@
       "funder": "Funder",
       "archive": "Archive",
       "other": "Other"
+    }
+  },
+  "screening": {
+    "effects": {
+      "counting": "Working out what this does",
+      "countFailed": "Couldn't work out what this does",
+      "countAgain": "Try again",
+      "criterionUnwritten": "the criterion with no question yet",
+      "reopens": "{count, plural, one {# paper goes back to open. The screening stays finished, so nobody votes on it until it is reopened} other {# papers go back to open. The screening stays finished, so nobody votes on them until it is reopened}}",
+      "model": {
+        "startsLater": "{name} starts once the papers arrive",
+        "nothingToRead": "{name} has no papers left to read",
+        "reads": "{name} reads {upTo, select, true {the {count, plural, one {# open paper} other {# open papers}}} other {{all, select, true {all {count, plural, one {# paper} other {# papers}}} other {the {count, plural, one {# paper} other {# papers}} not settled yet}}}}{when, select, gathered { once all the papers arrive} finished { once the screening is reopened} paused { once the models resume} credits { once the workspace has enough credits for its next paper} waiting { once it is this screening's turn} save { as soon as this is saved} other {}}{upTo, select, true {, skipping any settled before it reads them} other {}}"
+      },
+      "person": {
+        "invited": "{name} gets an invitation by email, and papers once they join",
+        "invitedNoneOpen": "{name} gets an invitation by email, and papers that come in after they join. Every paper the screening has now is settled, so none of those goes to them",
+        "dealt": "{name} gets {count, plural, one {# open paper} other {# open papers}}, an even share, and an email saying so",
+        "joinsWithNone": "{name} joins and gets an email saying so. Every open paper already has its reviewers, so none goes to them yet"
+      },
+      "votesStay": "Votes already cast stay as they are",
+      "modelVotes": {
+        "voteHidden": "A model's vote counts as one reviewer's on the papers still open, and is hidden from a reviewer until they vote on the paper",
+        "adviceSeen": "The papers still open that a person has are settled on the people's votes alone, with the models' votes as advice, which a reviewer sees before voting",
+        "advice": "The papers still open that a person has are settled on the people's votes alone, with the models' votes as advice",
+        "vote": "A model's vote counts as one reviewer's on the papers still open"
+      },
+      "conflict": {
+        "all": "Once every vote on a paper is in, votes that differ put it in conflict",
+        "most": "Once every vote on a paper is in, a paper with no majority is in conflict"
+      },
+      "leaving": {
+        "noVote": "{you, select, true {You have cast no vote} other {{name} has cast no vote}}",
+        "votesStop": "{you, select, true {Your} other {{name}'s}} {count, plural, one {# vote stays on record and stops counting} other {# votes stay on record and stop counting}}",
+        "votesKept": "{you, select, true {Your} other {{name}'s}} {count, plural, one {# vote keeps} other {# votes keep}} counting",
+        "papersGo": "{count, plural, one {# paper goes} other {# papers go}} to {takers}, {unvoted, plural, =0 {} other {# {you, select, true {you} other {{name}}} had not voted on, and }}{voted, number} {you, select, true {you} other {{name}}} voted on, where {voted, plural, one {that vote {thrown, select, true {stops counting} other {keeps counting}}} other {those votes {thrown, select, true {stop counting} other {keep counting}}}}",
+        "unvotedGo": "The {count, plural, one {# paper} other {# papers}} {you, select, true {you} other {{name}}} had not voted on {count, plural, one {goes} other {go}} to {takers}",
+        "settled": "{count, plural, one {# paper} other {# papers}} {you, select, true {you} other {{name}}} had not voted on {count, plural, one {is} other {are}} settled on the other votes",
+        "waiting": "{count, plural, one {# paper} other {# papers}} {you, select, true {you} other {{name}}} had not voted on {count, plural, one {waits} other {wait}} for the others' votes"
+      },
+      "settler": {
+        "youLeave": "Conflicts go to {you, select, true {you} other {{name}}} once you leave",
+        "leaves": "{was} settled conflicts. They go to {you, select, true {you} other {{name}}} from now on",
+        "changes": "Conflicts go to {you, select, true {you} other {{name}}} from now on"
+      },
+      "each": {
+        "changes": "From now on each paper goes to {all, select, true {everyone on the screening, {each, plural, one {# person} other {# people}} today} other {{each, plural, one {# person} other {# people}}}}{changed, plural, =0 {} one {. # paper still open {more, select, true {gets {diff, plural, =1 {one more person} other {up to # more people}}} other {needs fewer votes}}} other {. # papers still open {more, select, true {get {diff, plural, =1 {one more person} other {up to # more people}}} other {need fewer votes}}}}. Votes already cast stay as they are",
+        "stillAll": "Each paper still goes to everyone on the screening, {each, plural, one {# person} other {# people}} today. Anyone added later joins every paper still open",
+        "stillShare": "Each paper still goes to {each, plural, one {# person} other {# people}}. Anyone added later takes an even share of the open papers, not every one"
+      },
+      "blind": {
+        "untilVotedAdvice": "A reviewer sees the other people's votes on a paper once they vote on it or it is settled. The models' votes show before then, as advice",
+        "never": "Everyone sees every vote as it is cast",
+        "untilVoted": "A reviewer sees the other votes on a paper once they vote on it or it is settled",
+        "discussion": "A reviewer reads a paper's discussion once they can see its votes"
+      },
+      "criteria": {
+        "modelsAnswerNew": "The models answer the new {count, plural, one {criterion} other {criteria}} on the open papers they have read",
+        "votesStand": "People's votes stay as they are, since they were cast before {count, plural, one {this criterion} other {these criteria}}",
+        "modelsStop": "The models stop answering {name}. People's votes already cast stay as they are",
+        "noLongerAsked": "{name} is no longer asked. Votes already cast stay as they are",
+        "becomesMust": "{name} becomes a must-have. From now on a no on it points to Exclude. People's votes on the papers still open stay, and move to Vote again",
+        "becomesNice": "{name} becomes a nice-to-have. From now on a no on it no longer points to Exclude. People's votes already cast stay as they are",
+        "modelsFollow": "The models' votes follow their answers under the criteria as they now stand, so some may change",
+        "writeQuestion": "Write the criterion's question before saving",
+        "modelsReworded": "The models answer the reworded {name} on papers they read from now on",
+        "reviewersReworded": "Reviewers answer the reworded {name} from now on. Votes already cast stay as they are",
+        "guidance": "{models, select, true {Reviewers and models read} other {Reviewers read}} {name} with its {fresh, select, true {new } other {}}guidance from now on. Answers already given stay",
+        "guidanceRemoved": "Guidance is removed from {name}. Answers already given stay",
+        "termsMarked": "Reviewers see the words marked for {name} in each abstract from now on",
+        "termsRemoved": "No words are marked for {name} any more",
+        "scoring": "Included papers' points and stars are worked out again"
+      },
+      "living": {
+        "checks": "The screening checks {which, select, all {{all, plural, one {its source} other {its # sources}}} other {{sources, number} of its {all, number} sources}} for new papers{when, select, save { as soon as this is saved, then} other {}} {every, select, day {every day} week {every week} other {every month}}",
+        "nothingToCheck": "The screening has no source that gains papers, so there is nothing to check yet",
+        "modelsRead": "Each new paper goes to its reviewers{people, select, true {, and the people among them get an email} other {}}. The models read it when they can{pdfs, select, true {. One read as its PDF costs more} other {}}",
+        "peopleGetEmail": "Each new paper goes to its reviewers, who get an email",
+        "waitsForReviewer": "Each new paper joins the screening, where it waits for a reviewer",
+        "reopens": "A first check runs as soon as this is saved. If it finds new papers, the screening opens again. If not, it stays finished and isn't checked until it is reopened",
+        "stops": "The screening stops checking for new papers. The ones it has stay",
+        "every": "The screening checks for new papers {every, select, day {every day} week {every week} other {every month}} from now on"
+      },
+      "sources": {
+        "promised": "Up to {count, plural, one {# new paper joins} other {# new papers join}} the screening and {count, plural, one {goes} other {go}} to its reviewers. Fewer do where another source already has them or they have no abstract{pdfs, select, true {. A model is charged by the page for one that comes as its PDF, so what these cost shows once the screening has read them} other {}}",
+        "removed": "{count, plural, one {# paper leaves the screening, with its votes kept on record} other {# papers leave the screening, with their votes kept on record}}"
+      },
+      "collection": {
+        "renamed": "The screening's collection is renamed {name} and keeps the papers in it",
+        "stopsSaving": "Included papers stop being saved to a collection{kept, select, true {. {count, plural, one {The one in {from} stays there} other {The # in {from} stay there}}} other {}}",
+        "added": "The {count, plural, one {# paper} other {# papers}} included so far {count, plural, one {is} other {are}} added to {to}{was, select, true {. They stay in {from}} other {}}",
+        "prune": "Excluded papers are taken out of the collection they came from",
+        "keep": "Excluded papers stay in the collection they came from"
+      },
+      "withCredits": "{text}, for up to {credits, plural, one {# credit} other {# credits}}{each, select, true { each} other {}}",
+      "creditsChip": "{credits}{each, select, true { each} other {}}",
+      "moved": "{count, plural, one {# paper} other {# papers}} moved from {from} to {to}",
+      "noChange": "No paper's result changes",
+      "hidden": "{done, select, true {{count, plural, one {The # paper you have yet to vote on may have changed result too. The votes on it stay hidden while it waits for yours.} other {The # papers you have yet to vote on may have changed result too. The votes on them stay hidden while they wait for yours.}}} other {{count, plural, one {What this does to the # paper you have yet to vote on shows once the change is made, because its votes are hidden from you.} other {What this does to the # papers you have yet to vote on shows once the change is made, because their votes are hidden from you.}}}}",
+      "papersLabel": "papers",
+      "more": "{count, number} more",
+      "activity": {
+        "started": "Started the screening",
+        "startedWith": "{sources, plural, =0 {For {who}} other {{sources, plural, one {# source} other {# sources}}, for {who}}}",
+        "renamed": "Renamed it to {name}",
+        "finished": "Marked the screening as finished",
+        "unsettled": "{count, plural, one {# paper was} other {# papers were}} not settled",
+        "checksStopped": "Checks for new papers stopped",
+        "reopened": "Reopened the screening",
+        "paused": "Paused the models",
+        "resumed": "Resumed the models",
+        "movedTo": "Moved it to {to}",
+        "movedAway": "Moved it to another workspace",
+        "movedFrom": "Moved it from {from}",
+        "reviewerAdded": "Added {name} as a reviewer",
+        "reviewerJoined": "Joined as a reviewer",
+        "reviewerRemoved": "Took {name} off the screening",
+        "madeViewer": "Made {name} a viewer",
+        "reminded": "Sent {name} a reminder",
+        "retried": "Sent {name} back to {count, plural, =0 {the papers} one {# paper} other {# papers}} it couldn't read",
+        "papersMoved": "Moved {count, plural, one {# paper} other {# papers}} from {from} to {known, select, true {{to}} other {someone else}}",
+        "papersMovedVotes": "{known, select, true {{to}} other {someone else}} votes on {count, plural, one {it} other {them}} now",
+        "asked": "Asked {name} about {paper}",
+        "aPaper": "a paper",
+        "checkedFound": "Checked for new papers and found {count, plural, one {# paper} other {# papers}}{allNew, select, true {} other {, {added, number} of them new}}",
+        "checkedNone": "Checked for new papers and found none",
+        "scheduledFound": "The scheduled check found {count, plural, one {# paper} other {# papers}}{allNew, select, true {} other {, {added, number} of them new}}",
+        "scheduledNone": "The scheduled check found no new papers",
+        "sourcesReadFound": "Read the sources added or changed and found {count, plural, one {# paper} other {# papers}}{allNew, select, true {} other {, {added, number} of them new}}",
+        "sourcesReadNone": "Read the sources added or changed and found no paper",
+        "known": "{count, plural, one {# was} other {# were}} already in the screening",
+        "leftOut": "{count, plural, one {# was left out} other {# were left out}}",
+        "unread": "{count, plural, one {Couldn't read # source} other {Couldn't read # sources}}",
+        "joined": "{count, plural, one {# paper} other {# papers}} joined the screening",
+        "reopenedByCheck": "The screening is open again",
+        "changed": "Changed {parts}",
+        "changedSettings": "Changed the settings",
+        "setting": {
+          "name": "the name",
+          "question": "the research question",
+          "papers": "the sources",
+          "newPapers": "how it checks for new papers",
+          "criteria": "the criteria",
+          "reviewers": "the reviewers",
+          "decided": "how a paper is settled",
+          "goesTo": "where included papers go"
+        },
+        "changedIt": "Changed it",
+        "added": "Added {what}",
+        "addedPapers": "Added papers",
+        "removed": "Removed {what}",
+        "removedPapers": "Removed papers",
+        "screened": "Screened {count, plural, one {# paper} other {# papers}}",
+        "readAgain": "Read some papers again",
+        "stopped": "Stopped the screening",
+        "shared": "Shared it with {who}",
+        "unshared": "Stopped sharing it with {who}",
+        "sharedSomeone": "Shared it with someone",
+        "votesDiscarded": "Their votes stay on record and stop counting",
+        "votesKept": "{count, plural, one {# vote keeps} other {# votes keep}} counting",
+        "dealt": "{count, plural, one {# open paper} other {# open papers}} went to them",
+        "reads": "It reads {count, plural, one {# paper} other {# papers}}",
+        "papersMovedBy": "{count, plural, one {# paper} other {# papers}} moved {detail}",
+        "left": "{count, plural, one {# paper} other {# papers}} left the screening",
+        "rechecked": "{count, plural, one {# settled paper was} other {# settled papers were}} checked again"
+      }
+    },
+    "files": {
+      "send": {
+        "open": "Send by email",
+        "title": "{count, plural, one {Send this file} other {Send these # files}}",
+        "which": "Files to send",
+        "text": "Text",
+        "to": "To",
+        "toPlaceholder": "colleague@example.org",
+        "note": "A note, if you like",
+        "says": "The files are as you would download them, with what is hidden from you left out. Replies come to you.",
+        "send": "Send",
+        "sent": "{count, plural, one {Sent the file to {to}} other {Sent # files to {to}}}",
+        "failed": "The files weren’t sent",
+        "tooLarge": "{count, plural, one {This file is too large for an email. Download it instead.} other {These files are too large for one email. Send fewer, or download them.}}"
+      },
+      "title": "Export",
+      "description": "The papers, every vote, the PRISMA diagram, a methods paragraph and the whole record",
+      "tabsLabel": "What to export",
+      "tab": {
+        "papers": "Papers",
+        "votes": "Every vote",
+        "flow": "PRISMA",
+        "methods": "Methods paragraph",
+        "record": "Whole record"
+      },
+      "openFinished": "Marked finished with papers still open, so these files leave those papers unsettled",
+      "openRunning": "Not finished yet, so these files hold the results so far",
+      "facts": {
+        "bibtex": "BibTeX goes into Zotero or JabRef",
+        "ris": "RIS goes into EndNote or Mendeley",
+        "csv": "CSV opens in Excel or Google Sheets",
+        "columns": "A column for each criterion",
+        "ids": "Each paper by its Openscholar ID and DOI",
+        "svg": "SVG opens in Inkscape or Illustrator",
+        "png": "PNG goes into Word or Google Docs",
+        "keeping": "For analysis and for keeping"
+      },
+      "papers": {
+        "title": {
+          "include": "{count, plural, one {# included paper} other {# included papers}}",
+          "maybe": "{count, plural, one {# paper} other {# papers}} at Maybe",
+          "exclude": "{count, plural, one {# excluded paper} other {# excluded papers}}",
+          "conflict": "{count, plural, one {# paper} other {# papers}} in conflict",
+          "waiting": "{count, plural, one {# paper} other {# papers}} waiting for votes",
+          "mine": "{count, plural, one {# paper} other {# papers}} you voted Include"
+        },
+        "help": "The papers of one result, or every paper. BibTeX and RIS carry each paper's id here, title, authors, year, journal, DOI and abstract, for a reference manager. The CSV adds where each paper came from, where it stands, why it was excluded, who settled it, how its reviewers voted, and its points. Points are what the reviewers' answers add up to under this screening's scoring. They rank included papers and decide nothing.",
+        "which": "Which papers",
+        "every": "Every paper",
+        "allOfThem": "All of them",
+        "votedInclude": "You voted Include",
+        "yourOwn": "Your own",
+        "seeAll": "See all {count} in Papers",
+        "loading": "Loading papers",
+        "noneMine": "You haven't voted Include on a paper yet."
+      },
+      "votes": {
+        "leftOutPeople": "Any vote another person cast on the {count, plural, one {# paper} other {# papers}} you have yet to vote on is left out, so it can't sway yours. The models' votes are included.",
+        "title": "{votes, plural, one {# vote} other {# votes}} by {voters, plural, one {# reviewer} other {# reviewers}}",
+        "help": "One row for each paper a reviewer was given, with their vote, its reason and note, the answer to each criterion, and where the paper stands now. A reviewer who has yet to vote has a row too, and so has a model that couldn't read the paper. A model isn't given a paper that is only a PDF it can't read, and a reviewer added later isn't given papers settled before they joined.",
+        "leftOut": "Any vote the others cast on the {count, plural, one {# paper} other {# papers}} you have yet to vote on is left out, so it can't sway yours.",
+        "whose": "Whose votes",
+        "everyone": "Everyone",
+        "oneReviewer": "One reviewer",
+        "column": {
+          "paper": "Paper",
+          "reviewer": "Reviewer",
+          "vote": "Vote",
+          "reason": "Reason",
+          "note": "Note",
+          "result": "Result",
+          "voted": "Voted"
+        },
+        "none": "None",
+        "shown": "These are {shown} of the {votes, plural, one {# vote} other {# votes}} cast.",
+        "hiddenRows": "The file has a row for each vote hidden from you, without the vote.",
+        "emptyRows": "The file also has {count, plural, one {# row} other {# rows}} with no vote to show, for {why}.",
+        "emptyWhy": {
+          "yet": "reviewers who have yet to vote",
+          "finished": "reviewers who had not voted when the screening was marked finished",
+          "none": "papers settled without a reviewer's vote",
+          "failed": "papers a model couldn't read"
+        },
+        "seeEvery": "See every vote in Papers"
+      },
+      "flow": {
+        "title": "PRISMA 2020 flow diagram",
+        "help": "The counts fill PRISMA 2020's identification and screening boxes, taken from this screening as it stands now.",
+        "alt": "PRISMA diagram showing {boxes}"
+      },
+      "record": {
+        "title": "The whole record",
+        "help": "One JSON file of the whole screening, with its papers, votes, criteria, reviewers, sources, discussion and changes, and a guide to every column. A model's answers come with the passages it named. What the screening cost is left out.",
+        "part": {
+          "papers": {
+            "name": "Papers",
+            "what": "Each paper with its DOI, abstract, source and where it stands"
+          },
+          "votes": {
+            "name": "Votes",
+            "what": "{hidden, select, true {Each vote with its reason, note and answers, and the sentence a model named. Votes hidden from you are listed without these} other {Each vote with its reason, note and answers, and the sentence a model named}}"
+          },
+          "withoutVote": {
+            "name": "Without a vote",
+            "what": "Why a reviewer given a paper has no vote on it"
+          },
+          "criteria": {
+            "name": "Criteria",
+            "what": "As they are asked, with their guidance, and which are must-haves"
+          },
+          "reviewers": {
+            "name": "Reviewers",
+            "what": "People and models, with when each joined or was taken off"
+          },
+          "sources": {
+            "name": "Sources",
+            "what": "What each brought, before and after duplicates"
+          },
+          "messages": {
+            "name": "Messages",
+            "what": "What reviewers wrote to each other about a paper"
+          },
+          "changes": {
+            "name": "Changes",
+            "what": "The activity log of what was changed, by whom and when"
+          },
+          "columns": {
+            "name": "Columns",
+            "what": "What each column holds in the files from Papers and Every vote"
+          }
+        }
+      },
+      "methods": {
+        "title": "Methods paragraph",
+        "help": "Written from this screening's sources, criteria, reviewers and votes as they stand now. Copy it when it describes the results you want to report."
+      },
+      "hint": {
+        "papers": "BibTeX and RIS go into a reference manager. CSV adds each paper's result, reason and votes.",
+        "votes": "One row for each paper a reviewer was given. Opens in Excel, Google Sheets or R.",
+        "flow": "PNG goes into a document. SVG can be edited.",
+        "record": "For keeping, and for code. Opens in any text editor.",
+        "methods": "Written from the screening as it stands now. Copy it when it describes the results you want to report."
+      },
+      "download": "<wide>Download </wide>{format}",
+      "downloaded": "<wide>Downloaded </wide>{format}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyToast": {
+        "copied": "Copied the methods paragraph",
+        "failed": "Your browser didn't let the page copy",
+        "select": "Select the paragraph and copy it.",
+        "selected": "The paragraph is selected, ready for you to copy."
+      },
+      "notLoaded": "The workspace hasn't loaded yet. Try again in a moment.",
+      "notMade": "The file couldn't be made. Try again."
+    },
+    "form": {
+      "kind": {
+        "search": "Search",
+        "upload": "Upload",
+        "collection": "Library",
+        "screening": "Screening",
+        "evidenceLibrary": "Evidence Community",
+        "zotero": "Zotero",
+        "dois": "DOIs"
+      },
+      "find": {
+        "search": "Find a search",
+        "screening": "Find a screening"
+      },
+      "where": {
+        "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} other {Open in Zotero}}",
+        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} other {Open in Zotero, in a new tab}}",
+        "see": "{where, select, search {See it in the search} library {See it in your library} collection {See it in the collection} screening {See it in the screening} other {See it in Zotero}}",
+        "seeAll": "{where, select, search {See all {count} in the search} library {See all {count} in your library} collection {See all {count} in the collection} screening {See all {count} in the screening} other {See all {count} in Zotero}}"
+      },
+      "edit": {
+        "renamed": "Renamed it to {name}",
+        "question": "Changed the research question",
+        "addedSources": "{count, plural, =1 {Added {names}} =2 {Added {names}} other {Added # sources}}",
+        "removedSources": "{count, plural, =1 {Removed {names}} =2 {Removed {names}} other {Removed # sources}}",
+        "rangedSources": "{count, plural, =1 {Changed which papers {names} brings} =2 {Changed which papers {names} bring} other {Changed which papers # sources bring}}",
+        "madeLiving": "Made it a living screening",
+        "stoppedLiving": "Stopped checking for new papers",
+        "livingEvery": "Changed how often it checks for new papers",
+        "addedCriteria": "{count, plural, =1 {Added {names}} =2 {Added {names}} other {Added # criteria}}",
+        "removedCriteria": "{count, plural, =1 {Removed {names}} =2 {Removed {names}} other {Removed # criteria}}",
+        "changedCriteria": "{count, plural, =1 {Changed {names}} =2 {Changed {names}} other {Changed # criteria}}",
+        "guidance": "{count, plural, =1 {Changed the guidance on {names}} =2 {Changed the guidance on {names}} other {Changed the guidance on # criteria}}",
+        "renamedOne": "{was} to {is}",
+        "renamedCriteria": "{count, plural, =1 {Renamed {names}} =2 {Renamed {names}} other {Renamed # criteria}}",
+        "scoring": "Changed the scoring",
+        "addedReviewers": "{count, plural, =1 {Added {names}} =2 {Added {names}} other {Added # reviewers}}",
+        "removedReviewers": "{count, plural, =1 {Took {names} off} =2 {Took {names} off} other {Took # reviewers off}}",
+        "rule": "Changed how a paper is settled",
+        "seeing": "Changed when reviewers see the other votes",
+        "destination": "Changed where included papers go",
+        "collectionRenamed": "Renamed the screening's collection to {name}",
+        "goesTo": "Included papers go to {name}",
+        "goesNowhere": "Included papers go to no collection"
+      },
+      "untitled": "Untitled screening",
+      "includedPapers": "Included papers",
+      "again": "{name}, again",
+      "inLibrary": "In {name}",
+      "loading": "Loading the form",
+      "onlyMembers": "{personal, select, true {Only {workspace} can change these settings} other {Only members of {workspace} can change these settings}}",
+      "goToOverview": "Go to the Overview",
+      "thisWorkspace": "this workspace",
+      "share": {
+        "readsAll": "{you, select, true {You read every paper} other {{name} reads every paper}}",
+        "about": "{more, select, true {{count, plural, one {About # paper for each person, and a share of the new ones} other {About # papers for each person, and a share of the new ones}}} other {{count, plural, one {About # paper for each person} other {About # papers for each person}}}}",
+        "range": "{more, select, true {{least} to {most} papers for each person, and a share of the new ones} other {{least} to {most} papers for each person}}",
+        "onceJoined": "{count, plural, one {About # paper for each person once everyone invited joins} other {About # papers for each person once everyone invited joins}}"
+      },
+      "unsaved": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+      "unsavedCount": "{count, plural, other {# unsaved}}",
+      "changed": "Changed",
+      "block": {
+        "emptyCriterion": "Write a question for the empty criterion",
+        "needsCriterion": "{many, select, true {Add a criterion for the models} other {Add a criterion for the model}}",
+        "needsMust": "{many, select, true {Make a criterion a must-have for the models} other {Make a criterion a must-have for the model}}",
+        "overModels": "{count, plural, one {A screening runs # model} other {A screening runs up to # models}}",
+        "orphaned": "{many, select, true {{count, plural, one {# paper is only a PDF, which these models can't read. Add a person} other {# papers are only a PDF, which these models can't read. Add a person}}} other {{count, plural, one {# paper is only a PDF, which this model can't read. Add a person} other {# papers are only a PDF, which this model can't read. Add a person}}}}",
+        "creditsShort": "{credits, plural, one {# credit short} other {# credits short}}",
+        "reading": "Reading the papers",
+        "needsName": "Give the screening a name",
+        "addReviewer": "Add a reviewer to start"
+      },
+      "unread": "{count, plural, other {# couldn't be read}}",
+      "toast": {
+        "nothingWritten": "The model found nothing to add to these criteria",
+        "notWritten": "The criteria couldn't be written. Try again.",
+        "removed": "Removed {name}",
+        "undo": "Undo",
+        "failed": "That didn't work. Try again.",
+        "notAdded": "{names} couldn't be added. Add them again from People.",
+        "modelsHeld": "The models haven't started reading yet. Press Resume on the screening to start them.",
+        "guestsHeld": "{names} couldn't be invited, so the models wait for them. Invite them again from People, then resume the models.",
+        "notInvited": "{names} couldn't be invited, so nothing was saved yet, and every change here is still waiting. Save again to try again.",
+        "notStarted": "The screening couldn't be started. Try again.",
+        "saved": "Changes saved",
+        "discarded": "Changes discarded"
+      },
+      "offer": {
+        "allSaved": "All saved papers",
+        "library": "This workspace's library",
+        "finished": "Finished screening",
+        "running": "Screening in progress"
+      },
+      "goes": {
+        "collectionName": "Collection name",
+        "itsCollection": "The screening's collection",
+        "newCollection": "New collection",
+        "addTo": "Add to {name}",
+        "addToIts": "Add to the screening's collection",
+        "nowhere": "Nowhere",
+        "kept": "Kept in the screening",
+        "private": "Private",
+        "keepPrivate": "Keep the new collection private",
+        "aCollection": "A collection",
+        "yourLibrary": "Your library",
+        "aCommunity": "An Evidence Community",
+        "readingCommunity": "Reading the Evidence Community's collections",
+        "prune": "Remove excluded papers from {name}",
+        "excludedLeave": "Excluded papers leave",
+        "othersStay": "Papers at Maybe or in conflict stay"
+      },
+      "part": {
+        "papers": "Papers",
+        "criteria": "Criteria",
+        "reviewers": "Reviewers",
+        "decided": "How a paper is settled",
+        "goesTo": "Where included papers go"
+      },
+      "summary": {
+        "papers": "{state, select, upTo {Up to {papers, plural, one {# paper} other {# papers}}} soFar {{papers, plural, one {# paper} other {# papers}} so far} other {{papers, plural, one {# paper} other {# papers}}}} from {sources, plural, one {# source} other {# sources}}",
+        "noPapers": "No papers yet",
+        "criteria": "{count, plural, one {# criterion} other {# criteria}}, {musts, plural, one {# must-have} other {# must-haves}}",
+        "noCriteria": "No criteria",
+        "invited": "{count, plural, other {# invited}}",
+        "nobody": "Nobody yet",
+        "decided": "{you, select, true {{rule}, and you settle conflicts} other {{rule}, and {name} settles conflicts}}",
+        "withAdvice": "{decided}, with the models' votes as advice"
+      },
+      "filledFrom": "Filled in from <b>{name}</b>",
+      "openIt": "Open it",
+      "partsNav": "Go to a part of the form",
+      "neededToStart": "Needed to start",
+      "neededToSave": "Needed to save",
+      "elsewhere": "{named, select, true {Your unfinished screening {name} is kept in {workspace}, where it was begun.} other {Your unfinished screening is kept in {workspace}, where it was begun.}}",
+      "goOnThere": "Continue there",
+      "name": {
+        "label": "Name",
+        "placeholder": "Such as “School meals and learning”",
+        "question": "Research question <optional>(optional)</optional>",
+        "questionTitle": "Research question",
+        "optional": "Optional",
+        "questionHelp": "The question your review answers. A model can write yes-or-no criteria from it under Criteria.",
+        "questionPlaceholder": "Such as “Do school meals improve learning in primary schools?”"
+      },
+      "papers": {
+        "correctDoi": "Correct it",
+        "correctDoiFor": "The DOI {doi}, as it should be",
+        "tryAgain": "Try again",
+        "cancel": "Cancel",
+        "doiAgain": "The list is read again. A DOI found this time joins the screening",
+        "wholeSource": "reads the whole source",
+        "fromAll": "{capped, select, true {reads the {total, number} in the source until the screening has {most, number} papers} other {reads all {total, number} in the source}}",
+        "fromRange": "{capped, select, true {reads papers {first} to {last} of the {total, number} in the source until the screening has {most, number} papers} other {reads papers {first} to {last} of the {total, number} in the source}}",
+        "gives": "{count, plural, one {# paper} other {# papers}}",
+        "upToSources": "{count, plural, other {Up to # sources}}",
+        "helpFrom": "Add every place the papers come from, such as searches, collections, Evidence Communities, Zotero, files or DOIs. A paper found in two sources is screened once.",
+        "helpRead": "A screening reads a title and an abstract. A record that Openscholar's index knows takes both from there. A paper that comes with its own PDF and has no abstract is read as the PDF.",
+        "helpLeft": "A paper with no abstract and no PDF, a record with no title, a DOI that isn't found and a file that doesn't open can't be screened. Each is left out and listed on its source's row with the reason.",
+        "stillReading": "Still reading",
+        "sourcesLeft": "The sources stay in {workspace}. Add your own to screen papers here.",
+        "found": "{soFar, select, true {<n></n> found so far} other {<n></n> found}}",
+        "leftOut": "<n></n> left out",
+        "merged": "{count, plural, one {<n></n> duplicate merged} other {<n></n> duplicates merged}}",
+        "link": "{upTo, select, true {Up to <n></n> {count, plural, one {paper} other {papers}}} other {<n></n> {count, plural, one {paper} other {papers}}}}",
+        "toScreen": "<n></n> to screen",
+        "readingIt": "Reading it",
+        "stoppedFinished": "Reading stopped when it was finished, and goes on when it is reopened",
+        "leftOutCount": "{count, plural, other {# left out}}",
+        "grew": "{doubled, plural, =0 {{count, plural, other {# more since it started}}} one {{count, plural, other {# more since it started}}, # duplicate merged} other {{count, plural, other {# more since it started}}, # duplicates merged}}",
+        "newTab": "(opens in a new tab)",
+        "removedOnSave": "Removed when you save",
+        "readAsPdf": "{count, plural, one {# read from the PDF} other {# read from PDFs}}",
+        "duplicates": "{count, plural, one {# duplicate merged} other {# duplicates merged}}",
+        "rangeHeld": "Papers {first} to {last} are in this screening already and stay in it, so the range can only take more. To take them out, remove the source.",
+        "checkedEvery": "{every, select, day {Checked every day} week {Checked every week} other {Checked every month}}",
+        "couldntBeRead": "Couldn't be read",
+        "stoppedAfter": "{read, plural, other {Reading stopped at # of {total}}}",
+        "notSaved": "This source couldn't be read.",
+        "readAgain": "Try again",
+        "loadingList": "Loading the list",
+        "keep": "Keep",
+        "remove": "Remove {name}",
+        "of": "Papers of {name}",
+        "everyDeep": "Every paper in it and in the collections under it.",
+        "everyOne": "{count, plural, one {The one paper in it.} other {All # papers in it.}}",
+        "zoteroOrder": "Oldest added to Zotero first",
+        "handoffGone": "The records picked in this Evidence Community can't be loaded any more. Pick them again under Evidence Community.",
+        "addFrom": "Add papers from",
+        "findSource": "Find a source",
+        "noneByName": "Nothing by that name.",
+        "noneOwnIncluded": "None of your own screenings has included a paper yet.",
+        "noneIncluded": "No screening in {workspace} has included a paper yet.",
+        "noSearches": "No saved searches yet.",
+        "nothingHere": "Nothing here yet.",
+        "pagerSources": "sources",
+        "pagerSearches": "searches",
+        "pagerCollections": "collections",
+        "pagerScreenings": "screenings",
+        "pagerLeftOut": "left out",
+        "pagerMerged": "duplicates",
+        "mergedFrom": "Same paper as one from {source}",
+        "mergedSame": "Listed more than once in this source",
+        "mergedElsewhere": "another source",
+        "mergedGone": "The paper it matched has left the screening",
+        "firstPapers": "The first papers of this range",
+        "titleYear": "{title} ({year})",
+        "andMore": "{count, plural, other {and # more}}",
+        "failed": {
+          "zotero": "Your Zotero account is no longer connected. Connect it again, then read the source again.",
+          "provider": "The service this source comes from didn't answer. Read it again in a moment.",
+          "gone": "What this source reads is no longer there.",
+          "noAccess": "Whoever added this source can no longer read it. Add it again yourself.",
+          "stopped": "Reading this source stopped part way. Read it again to go on from where it stopped.",
+          "unread": "This source couldn't be read. Read it again.",
+          "zoteroTheirs": "The Zotero account of whoever added this source is no longer connected. Once they connect it again, read the source again."
+        }
+      },
+      "living": {
+        "title": "Living screening",
+        "factFixed": "Uploaded files and pasted DOIs never gain papers",
+        "factEmail": "Reviewers are told by email",
+        "factCharge": "Models cost credits for each new paper",
+        "help": "Openscholar checks the screening's searches, collections, Evidence Communities, Zotero libraries and other screenings for new papers on the schedule you pick. Only papers that are new are added and go to reviewers.",
+        "check": "Check for new papers",
+        "off": "Off",
+        "checksAll": "{count, plural, one {Checks the source} other {Checks all # sources}}",
+        "checksSome": "{count, plural, other {Checks {growing} of the # sources}}",
+        "nextCheck": "Next check {day}",
+        "finished": "No checks while it is marked finished",
+        "firstCheck": "First check {day}",
+        "firstOnSave": "First check as soon as this is saved",
+        "perNew": "{pdf, select, true {{credits, plural, one {# credit} other {# credits}} a new paper, more if read as a PDF} other {{credits, plural, one {# credit} other {# credits}} a new paper}}",
+        "noneGrow": "None of these sources gains papers. Add a search, a collection, an Evidence Community, a Zotero library or another screening to check.",
+        "addToCheck": "Add a search, a collection, an Evidence Community, a Zotero library or another screening to check.",
+        "lastSpent": "About {spent, plural, one {# credit} other {# credits}} to read the {count, plural, one {# paper} other {# papers}} the last check added"
+      },
+      "criteria": {
+        "wordsHint": "Highlighted in each abstract while people vote, up to {count} words",
+        "wordsLabel": "Marked words",
+        "shortNameHint": "Shown in columns, filters and reasons, up to {count} characters",
+        "guidanceHint": "{models, select, true {What counts and what doesn't, read by reviewers and models} other {What counts and what doesn't, read by reviewers}}",
+        "guidanceLabel": "Guidance",
+        "helpTitle": "Must-have and nice-to-have",
+        "factPeople": "People vote directly",
+        "factModels": "Answers decide models' votes",
+        "help": "Write each criterion as a yes-or-no question. A model answers each one yes, no or unclear. A no on a must-have makes the model vote Exclude, and an unclear makes it vote Maybe. A nice-to-have never makes a model vote Exclude. Guidance under a question says what counts. A reviewer opens it with \"Guidance\" under the question on Screen, and a model reads it with the question. The words you mark for a criterion are marked in each abstract while a person votes.",
+        "import": "{searches, plural, one {{count, plural, one {Add # question from your search} other {Add # questions from your search}}} other {{count, plural, one {Add # question from your searches} other {Add # questions from your searches}}}}",
+        "copyFrom": "Copy from a screening",
+        "copyAdds": "Adds that screening's criteria and their points to these",
+        "write": "Write criteria from the question",
+        "writing": "Writing criteria from the question",
+        "needQuestion": "Write a research question first",
+        "more": "More",
+        "actions": "Criteria actions",
+        "copyCriteriaFrom": "Copy criteria from a screening",
+        "shortName": "Short name",
+        "shortNameOf": "Short name of criterion {n}",
+        "criterion": "Criterion {n}",
+        "questionPlaceholder": "Write a yes-or-no question",
+        "repeated": "That question is already a criterion",
+        "full": "A screening has up to {count} criteria",
+        "guidanceFor": "Guidance for criterion {n}",
+        "guidancePlaceholder": "What counts and what doesn't, in a few words",
+        "wordsFor": "Words to mark for criterion {n}",
+        "wordsFull": "Only the first {count} words are kept",
+        "wordsPlaceholder": "Words with commas between them",
+        "is": "Criterion {n} is",
+        "must": "Must-have",
+        "nice": "Nice to have",
+        "none": "No criteria yet",
+        "newPlaceholder": "A yes-or-no question",
+        "new": "New criterion",
+        "add": "Add"
+      },
+      "scoring": {
+        "title": "Scoring",
+        "factPoints": "Yes, no and unclear each score points",
+        "factStars": "Five star levels",
+        "help": "Points rank the included papers and set the stars they are saved with. They never change a vote.",
+        "pointsEach": "Points for each answer",
+        "criterion": "Criterion",
+        "yes": "Yes",
+        "no": "No",
+        "unclear": "Unclear",
+        "pointsFor": "{answer, select, yes {Points for yes, {name}} no {Points for no, {name}} other {Points for unclear, {name}}}",
+        "starsGroup": "Points each star begins at",
+        "starsBegin": "Stars begin at",
+        "pointsForStars": "{count, plural, one {Points for # star} other {Points for # stars}}",
+        "starsRange": "points, one to five stars"
+      },
+      "reviewers": {
+        "factPeople": "People cost no credits",
+        "factModels": "Models cost credits",
+        "help": "Each reviewer votes Include, Maybe or Exclude on the papers they get. A person reads the title and abstract and votes. A model answers every criterion on every paper it reads, and its answers make its vote.",
+        "aiModel": "Model",
+        "aiModelAt": "Model at {effort} effort",
+        "votesKeep": "{count, plural, one {# vote keeps counting} other {# votes keep counting}}",
+        "pdfsMissed": "{why, select, text {{count, plural, one {Can't read PDFs, so # paper gets no vote from it} other {Can't read PDFs, so # papers get no vote from it}}} other {{count, plural, one {Can't read the longest PDFs, so # paper gets no vote from it} other {Can't read the longest PDFs, so # papers get no vote from it}}}}",
+        "creditsFor": "{credits, plural, one {# credit} other {# credits}} for {count, plural, one {# paper} other {# papers}}",
+        "allRead": "Nothing left to read",
+        "none": "No reviewers yet",
+        "addPerson": "Add a person",
+        "guestsLeft": "{count, plural, one {{names} votes on the screening this is copied from as a guest, and is not on this one. Share it with them once it has started.} other {{names} vote on the screening this is copied from as guests, and are not on this one. Share it with them once it has started.}}",
+        "addModel": "Add a model"
+      },
+      "decided": {
+        "seeingAdvice": "The models' advice shows before a vote",
+        "seeingNothing": "{models, select, true {Nothing is hidden, since one person reads each paper. The models' advice shows before a vote.} other {Nothing is hidden, since one person reads each paper.}}",
+        "votesAgree": "Votes agree",
+        "settled": "Settled",
+        "votesSplit": "Votes split",
+        "help": "A paper is settled when its votes agree as the rule asks. When they don't, it is in conflict, and one person settles it.",
+        "each": "People on each paper",
+        "factModels": "Models read the papers still open",
+        "factEveryone": "Everyone covers people who join later",
+        "eachHelp": "Every model reads the papers still open when it joins. This sets how many people vote on each one. The papers are shared out so each person reads about the same number. A set number stays the same as people join. Everyone means every person on the screening, now and later.",
+        "everyone": "Everyone",
+        "onePerson": "One person, since the first vote decides",
+        "modelVotes": "Models' votes",
+        "countAsVote": "Count like a person's",
+        "adviceOnly": "Advice only",
+        "modelVotesVote": "When the models' votes count like a person's, each is one reviewer's vote, and a paper is settled on the people's and the models' votes together. Where the models alone would outvote every person on it, the paper is in conflict instead.",
+        "modelVotesAdvice": "When they are advice only, a paper a person has is settled on the people's votes alone, and a reviewer sees the models' votes before casting their own.",
+        "modelVotesNever": "Either way, a paper no person is given is settled on the models' votes. Under First vote decides, the models' votes are advice on any paper a person has.",
+        "addModel": "Add a model to choose",
+        "modelsUnderOne": "Advice on papers a person has",
+        "addPerson": "Add a person to choose",
+        "settledWhen": "A paper is settled when",
+        "oneVoteNow": "One vote on each paper for now, so each settles on that vote",
+        "settlingTitle": "Settling a paper",
+        "oneVote": "Every reviewer given a paper has one vote.",
+        "ruleMeans": "<b>{label}.</b> {means}",
+        "settledBy": "Conflicts are settled by",
+        "conflictsTitle": "Conflicts",
+        "conflictsHelp": "This person sees every vote on the paper, and what they pick is its result.",
+        "noConflicts": "No conflicts to settle under this rule",
+        "whoSettles": "Who settles a conflict",
+        "seeVotes": "Reviewers see the other votes",
+        "seeingTitle": "Seeing other votes",
+        "seeingHelp": "After they vote keeps a reviewer from being swayed. Each sees the other votes on a paper once they have voted on it, or once it is settled. Models' votes that are advice only show before then. Anyone who doesn't vote on a paper sees its votes at any time. How far the reviewers agree, and how each voted overall, shows to a reviewer once no paper waits for their vote. A paper's discussion shows when its votes do.",
+        "after": "After they vote",
+        "always": "At any time",
+        "withVotes": "{count, plural, one {With # vote on a paper, for example} other {With # votes on a paper, for example}}",
+        "addReviewer": "Add a reviewer to see how a paper is settled.",
+        "modelSettles": "A model's vote settles only the papers no person is given. On the others, the first person's vote decides.",
+        "oneVoteEach": "One vote settles each paper, so there is no conflict to settle"
+      },
+      "goesHelp": "Papers whose result is Included are added to the collection you pick, in your library or in an Evidence Community, with the stars from Scoring. Nowhere keeps them in the screening only.",
+      "summaryLabel": "Summary",
+      "changes": {
+        "title": "Changes",
+        "helpTitle": "Changing a screening in progress",
+        "factVotes": "Votes already cast are kept",
+        "factRemoved": "Reviewers taken off stay on record",
+        "help": "You can change anything here while the screening is in progress and after it is finished. Nothing is saved until you choose Save changes. What saving does lists the effects first.",
+        "savedNow": "Saved just now",
+        "activity": "Activity",
+        "willDo": "What saving does",
+        "counting": "Working out what saving does",
+        "countFailed": "Couldn't work out what saving does, so it can't be saved yet",
+        "did": "What the save did",
+        "recheck": "Check the settled papers again",
+        "recheckOn": "Every settled paper is checked under the new settings. The ones listed above get another result.",
+        "recheckOff": "{count, plural, one {# settled paper would get another result under the new settings. It keeps its result unless you turn this on.} other {# settled papers would get another result under the new settings. They keep their result unless you turn this on.}}",
+        "none": "No unsaved changes",
+        "checking": "Checking for new papers",
+        "checked": "{of, plural, one {{done} of # source checked} other {{done} of # sources checked}}",
+        "lastAdded": "{count, plural, one {The last check added # new paper} other {The last check added # new papers}}",
+        "lastNothing": "The last check found nothing new",
+        "seePapers": "{count, plural, one {See the # paper} other {See the # papers}}",
+        "partsNav": "Parts of the form"
+      },
+      "cost": {
+        "title": "Cost",
+        "helpTitle": "Models and credits",
+        "factPeople": "People cost no credits",
+        "factAtOnce": "{count, plural, one {# paper at once} other {# papers at once}}",
+        "help": "Each model's cost is its credits for one paper times the papers to screen. A paper that came with its PDF and has no abstract is read from the PDF, every page of it, and costs by the page. {atOnce, select, none {} other {The workspace's plan lets models read {atOnce} papers at once, so a screening started while another's models are reading waits its turn. }}People can vote from the start.",
+        "helpLiving": "A living screening also pays for each new paper a check finds.",
+        "people": "People",
+        "free": "Free",
+        "credits": "{credits, plural, one {# credit} other {# credits}}",
+        "noPapers": "No papers yet",
+        "pdfsRead": "{count, plural, one {# paper is read as a PDF} other {# papers are read as PDFs}}, {pages, plural, one {# page} other {# pages}} in all{capped, select, true {. They cost up to {credits} of these credits.} other {.}}",
+        "pdfsUnpriced": "A new paper that comes as a PDF costs more, by the page. What it costs shows once the screening has read the new sources.",
+        "firstReading": "{count, plural, one {First reading of # PDF, paid as it was added} other {First reading of # PDFs, paid as they were added}}",
+        "upTo": "Up to {credits, plural, one {# credit} other {# credits}}",
+        "answering": "{count, plural, one {Answering the new criterion on papers already read} other {Answering the new criteria on papers already read}}",
+        "rereading": "Reading the papers this change reopens",
+        "atMost": "{still, select, true {{soFar, select, true {Still to pay so far, at most} other {Still to pay, at most}}} other {{soFar, select, true {Total so far, at most} other {Total, at most}}}}",
+        "resumed": "Still to pay once resumed",
+        "still": "Still to pay",
+        "total": "Total",
+        "nothing": "Nothing",
+        "overWallet": "{credits, plural, one {# credit} other {# credits}} more than the workspace has",
+        "walletShare": "{share} of the workspace's credits",
+        "shareOf": "{under, select, true {Under {share} of} other {{share} of}}",
+        "inWorkspace": "{own, select, true {{credits} available} other {{credits} in {workspace}}}",
+        "leftAfter": "{credits} left after",
+        "spent": "{credits} spent so far"
+      },
+      "bar": {
+        "toScreen": "<n></n> <m>{soFar, select, true {{count, plural, one {paper to screen so far} other {papers to screen so far}}} other {{count, plural, one {paper to screen} other {papers to screen}}}}</m>",
+        "cost": "<m>{still, select, true {{soFar, select, true {Still to pay so far, at most} other {Still to pay, at most}}} other {{soFar, select, true {Total so far, at most} other {Total, at most}}}}</m> <b>{credits, plural, one {# credit} other {# credits}}</b>",
+        "peopleOnly": "{handed, select, true {People only, nothing more to pay} other {People only, no credits}}",
+        "addCredits": "Add credits",
+        "start": "Start screening",
+        "toFix": "{count, plural, one {# thing to fix before {saving, select, true {saving} other {starting}}} other {# things to fix before {saving, select, true {saving} other {starting}}}}",
+        "moved": "{count, plural, one {# paper changes result} other {# papers change result}}",
+        "review": "Review",
+        "discard": "Discard",
+        "save": "Save changes",
+        "discardTitle": "{count, plural, one {Discard # unsaved change?} other {Discard # unsaved changes?}}",
+        "keepEditing": "Keep editing"
+      },
+      "page": {
+        "title": "New screening",
+        "helpTitle": "Screening",
+        "factRead": "Title and abstract, or the paper's PDF",
+        "factWho": "People and models",
+        "help": "Your reviewers vote Include, Maybe or Exclude on each paper's title and abstract. A paper that has no abstract and came with its PDF is voted on from the PDF. A rule you choose turns the votes into a result, and a paper the votes split on goes to one person."
+      }
+    },
+    "frame": {
+      "screening": "Screening",
+      "loading": "Loading the screening",
+      "notFound": "Not found",
+      "gone": "This screening was deleted, or isn't shared with you",
+      "more": "More",
+      "failed": "That didn't work. Try again.",
+      "activity": "Activity",
+      "export": "Export",
+      "people": "People",
+      "peopleOn": "People, {count} on this screening",
+      "settings": "Settings",
+      "change": "Change",
+      "join": "Join as a reviewer",
+      "reopen": "Reopen",
+      "resumeModels": "Resume models",
+      "checkNew": "Check for new papers",
+      "checkReopens": "Check, and reopen if new papers come",
+      "addCredits": "Add credits",
+      "markFinished": "Mark as finished",
+      "leaveScreening": "Leave this screening",
+      "tabs": {
+        "label": "Pages of this screening",
+        "overview": "Overview",
+        "screen": "Screen",
+        "papers": "Papers",
+        "unsaved": "Unsaved"
+      },
+      "faces": {
+        "every": "Every reviewer",
+        "takeOut": "{you, select, true {Take yourself out of the filter} other {Take {name} out of the filter}}",
+        "add": "{you, select, true {Add yourself to the filter} other {Add {name} to the filter}}"
+      },
+      "rule": {
+        "peopleHiddenTheirs": "People's votes hidden until each reviewer votes",
+        "peopleHiddenMine": "People's votes hidden until you vote",
+        "advice": "The models' votes are advice",
+        "title": "How a paper is settled",
+        "eachPaper": "{who, select, both {{people, plural, one {# person} other {# people}} and {models, plural, one {# model} other {# models}}} people {{people, plural, one {# person} other {# people}}} other {{models, plural, one {# model} other {# models}}}} on each paper",
+        "noReviewer": "No reviewer yet",
+        "hiddenMine": "Votes hidden until you vote",
+        "hiddenTheirs": "Votes hidden until each reviewer votes",
+        "visible": "Votes visible to all",
+        "visibleFinished": "Votes visible now it is finished",
+        "conflictsGoTo": "Conflicts go to {who}",
+        "checks": "{every, select, day {Checks for new papers every day} week {Checks for new papers every week} other {Checks for new papers every month}}",
+        "chips": "Who votes on each paper, what settles it, and who sees the other votes.",
+        "conflictOpen": "{you, select, true {A paper in conflict stays open until you settle it.} other {A paper in conflict stays open until {name} settles it.}}",
+        "living": "A living screening checks its sources for new papers on a schedule and screens what is new. Uploaded files and pasted DOIs never gain papers.",
+        "livingChip": "{every, select, day {Living<more>, new papers every day</more>} week {Living<more>, new papers every week</more>} other {Living<more>, new papers every month</more>}}"
+      },
+      "role": {
+        "member": "{finished, select, true {You see every paper and every vote, and get no papers to vote on.} other {You see every paper and every vote, and get no papers to vote on. Join as a reviewer to get some.}}",
+        "viewer": "{workspace} shared it with you. You see every paper and every vote, and you get no papers to vote on.",
+        "guest": "Guest",
+        "guestSays": "{personal, select, true {{workspace} shared it with you. You vote on the papers you get. Only {workspace} can change the settings.} other {{workspace} shared it with you. You vote on the papers you get. Only {workspace}'s members can change the settings.}}"
+      },
+      "banner": {
+        "checked": "{done, number} of {of, plural, one {# source} other {# sources}} checked",
+        "arrivedForYou": "{count, plural, one {# new paper for you came in {ago}} other {# new papers for you came in {ago}}}",
+        "nothing": "The last check found no new papers",
+        "counting": "<done></done> of {of, number}",
+        "modelPrice": "{name}, {price}",
+        "creditsHelp": "{you, select, true {A model stops when the workspace can't pay for its next paper. The votes it has cast stay. Add credits, then resume the models, and they carry on from where they stopped.} other {A model stops when the workspace can't pay for its next paper. The votes it has cast stay. The models carry on from where they stopped once a member of {workspace} adds credits and resumes them.}}",
+        "stoppedAt": "<models></models> stopped at {done, number} of {of, plural, one {# paper} other {# papers}}",
+        "finishedOn": "Finished on {day}",
+        "finishedAgo": "Finished {ago}",
+        "finishedTitle": "Finished screening",
+        "finishedHelp": "{member, select, true {The models stop reading and the screening stops checking for new papers. You can still read, export and change it, or reopen it.} other {The models stop reading and the screening stops checking for new papers. You can still read and export it. A member of {workspace} can reopen it.}}",
+        "pausedTitle": "Paused models",
+        "pausedHelp": "{member, select, true {Paused models read nothing and spend no credits. People can keep voting. Resume the models to have them read on.} other {Paused models read nothing and spend no credits. People can keep voting. A member of {workspace} can resume them.}}",
+        "papersRead": "{done, number} of {of, plural, one {# paper} other {# papers}} read",
+        "turnsTitle": "Models take turns",
+        "atATime": "{count, plural, one {# paper at a time} other {# papers at a time}}",
+        "turnsHelp": "{personal, select, true {Your models read} other {The models of {workspace} read}} {count, plural, one {# paper} other {# papers}} at a time, so a screening started while another is reading waits for it. People can vote in the meantime.",
+        "modelReading": "<model>{name}</model> reading",
+        "modelsReading": "{count, plural, one {# model reading} other {# models reading}}",
+        "read": "{done, number} of {of, number}"
+      },
+      "menu": {
+        "emailsOff": "You won't receive emails from this screening",
+        "emailsOn": "You'll receive emails from this screening again",
+        "stopEmails": "Stop receiving emails",
+        "emailAgain": "Start receiving emails",
+        "pauseModels": "Pause models",
+        "duplicate": "Duplicate as a new screening",
+        "move": "Move to another workspace",
+        "delete": "Delete"
+      },
+      "move": {
+        "modelsPaid": "{own, select, true {{count, plural, one {The model is paid from your own credits from now on} other {The models are paid from your own credits from now on}}} other {{count, plural, one {The model is paid from {to}'s credits from now on} other {The models are paid from {to}'s credits from now on}}}}",
+        "reviewersStay": "{own, select, true {The other reviewers stay on it as guests} other {The other reviewers stay on it, as guests where they aren't in {to}}}",
+        "papersStay": "{own, select, true {Papers already saved stay where they are, and papers included from now on are saved in your own library} other {Papers already saved stay where they are, and papers included from now on are saved in {to}'s library}}",
+        "sourcesStay": "{own, select, true {The sources stay in your own workspace, and the screening goes on checking them there} other {The sources stay in {from}, and the screening goes on checking them there}}",
+        "membersLose": "Members of {from} who aren't reviewers on it no longer see it",
+        "nothingElse": "Nothing else changes"
+      },
+      "finish": {
+        "peopleVotesShow": "The people's votes that were hidden from reviewers show to everyone on it",
+        "title": "Mark this screening as finished?",
+        "unsettled": "{count, plural, one {# paper is not settled, and stays as it is} other {# papers are not settled, and stay as they are}}",
+        "votingStops": "Nobody can vote on it until it is reopened",
+        "votesShow": "The votes that were hidden from reviewers show to everyone on it",
+        "modelsStop": "The models stop reading",
+        "checksStop": "It stops checking for new papers",
+        "arrivingStops": "Papers still coming in from the sources stop. Reopening the screening reads on from where they stopped",
+        "movesToFinished": "It moves to Finished in the list, and can be reopened or changed at any time"
+      },
+      "delete": {
+        "collectionStays": "{collection} stays in your Library",
+        "title": "Delete {name}?",
+        "goes": "The votes and settings are deleted with it",
+        "saved": "{count, plural, one {The # paper saved to {collection} stays there} other {The # papers saved to {collection} stay there}}",
+        "final": "This can't be undone"
+      },
+      "leave": {
+        "title": "Leave this screening?",
+        "confirm": "Leave",
+        "votesCount": "{count, plural, one {Your # vote keeps counting} other {Your # votes keep counting}}",
+        "noVotes": "You have cast no vote",
+        "papersGo": "{count, plural, one {The # paper you had not voted on goes to another reviewer, or is settled on the votes it already has} other {The # papers you had not voted on go to other reviewers, or are settled on the votes they already have}}",
+        "fromList": "The screening leaves your list. You can open it again only if it is shared with you again"
+      },
+      "add": {
+        "title": "Add {name} as a reviewer?",
+        "confirm": "Add as reviewer",
+        "noCriteria": "A model votes by answering the criteria, and this screening has none yet. It would include every paper it reads.",
+        "addCriteria": "Add criteria",
+        "noMustHave": "A model excludes a paper only for a must-have it fails, and none of these criteria is a must-have. It would include every paper it reads.",
+        "markMustHave": "Make a criterion a must-have"
+      },
+      "takeOff": {
+        "viewerTitle": "Stop {name} voting?",
+        "title": "Take {name} off this screening?",
+        "makeViewer": "Make them a viewer",
+        "confirm": "Take off",
+        "asViewer": "As a viewer they see every paper and every vote",
+        "stopCounting": "{me, select, true {Stop counting your {count, plural, one {# vote} other {# votes}}} other {Stop counting their {count, plural, one {# vote} other {# votes}}}}",
+        "stopCountingLabel": "{me, select, true {Stop counting your votes} other {Stop counting their votes}}",
+        "discarded": "{me, select, true {Your votes stay on record and stop counting.} other {Their votes stay on record and stop counting.}}",
+        "kept": "{me, select, true {Your votes keep counting.} other {Their votes keep counting.}}"
+      },
+      "credits": {
+        "inWorkspace": "{credits, plural, one {# credit} other {# credits}} in the workspace now",
+        "payFor": "{some, select, true {{credits, plural, one {# credit pays} other {# credits pay}} for about {paid, number} of the {papers, plural, one {# paper} other {# papers}} the model reads. It stops there until credits are added.} other {{credits, plural, one {# credit pays} other {# credits pay}} for none of the {papers, plural, one {# paper} other {# papers}} the model reads. It stops there until credits are added.}}"
+      },
+      "activitySheet": {
+        "says": "Every change to this screening, newest first",
+        "scheduled": "Scheduled check",
+        "earlier": "Show earlier changes",
+        "yourVotes": "Your {count, plural, one {# vote} other {# votes}}"
+      },
+      "peopleDialog": {
+        "helpTitle": "Who is on a screening",
+        "personalIn": "{you, select, true {This screening is in your own workspace, so you see it and can change it.} other {This screening is in {workspace}'s own workspace, and they can change it.}}",
+        "personalElse": "Anyone else has it only once it is shared with them, either as a reviewer, who gets papers and votes, or as a viewer, who sees every paper and every vote.",
+        "membersSee": "Members of {workspace} see this screening and can change it. Those who are reviewers get papers and vote on them.",
+        "outsideHas": "Someone outside {workspace} has it only once it is shared with them, either as a reviewer, who gets papers and votes, or as a viewer, who sees every paper and every vote.",
+        "modelToo": "{you, select, true {A model is a reviewer too. It reads the papers still open and votes, paid from your credits.} other {A model is a reviewer too. It reads the papers still open and votes, paid from the workspace's credits.}}",
+        "close": "Close",
+        "addAs": "Add people as",
+        "finishedAdds": "This screening is finished, so people added here can look at it. To add a reviewer, reopen it, or add them in Settings, where they vote once it is reopened.",
+        "addModel": "Add a model",
+        "membersAdd": "Members of {workspace} add people and change what each may do.",
+        "full": "{own, select, true {Your plan shares} other {{workspace}’s plan shares}} a screening with {count, plural, one {# person} other {# people}} from outside. Take back an invitation, or remove someone in People, to add another.",
+        "fullHere": "{own, select, true {Your plan shares} other {{workspace}’s plan shares}} a screening with {count, plural, one {# person} other {# people}} from outside. Take back an invitation, or remove someone, to add another.",
+        "ownWorkspace": "It is in their own workspace",
+        "everyMember": "Every member",
+        "canChange": "Can see and change the screening",
+        "startedIt": "Started it",
+        "votedOn": "{detail}, voted on {done, number} of {of, number}",
+        "modelRead": "{failed, select, true {{price}, got through {done, number} of {of, number}} other {{price}, read {done, number} of {of, number}}}",
+        "model": "Model",
+        "showMore": "Show more people",
+        "reviewer": "Reviewer",
+        "reviewerCan": "Votes on the papers they get",
+        "viewer": "Viewer",
+        "viewerCan": "Sees every paper and every vote"
+      },
+      "stopEmails": {
+        "title": "Stop receiving emails from this screening?",
+        "says": "You won't get emails about new papers to vote on, conflicts to settle or reminders. Other people's emails don't change. You can start them again from the screening's menu.",
+        "confirm": "Stop receiving emails",
+        "cancel": "Keep receiving",
+        "keepOff": "Keep them off"
+      }
+    },
+    "list": {
+      "title": "Screening",
+      "newScreening": "New screening",
+      "find": "Find a screening",
+      "sort": {
+        "you": "Needs you first",
+        "active": "Recently active",
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "name": "Name"
+      },
+      "show": {
+        "all": "All",
+        "you": "Needs you",
+        "open": "In progress",
+        "finished": "Finished"
+      },
+      "showMenu": "Show",
+      "whichScreenings": "Which screenings",
+      "draft": {
+        "says": "{named, select, true {{name} isn't started yet} other {A new screening isn't started yet}}",
+        "continue": "Continue"
+      },
+      "firstUse": {
+        "noneHere": "No screenings in this workspace yet",
+        "title": "Decide which papers belong in your review",
+        "text": "Bring papers from searches, collections or your own files, set your criteria, and screen them yourself, with colleagues or with AI models."
+      },
+      "legend": {
+        "label": "What each part of a bar means",
+        "settled": "Settled",
+        "notYet": "Not yet"
+      },
+      "column": {
+        "screening": "Screening",
+        "reviewers": "Reviewers",
+        "papers": "Papers",
+        "status": "Status",
+        "lastActivity": "Last activity"
+      },
+      "papersHelp": {
+        "title": "Where the papers stand",
+        "text": "Each bar splits a screening's papers by where they stand now. Press a part of the bar to see those papers."
+      },
+      "loadingScreenings": "Loading screenings",
+      "loadingMenu": "Loading the menu",
+      "needsYouNote": "Papers to screen, conflicts to settle and questions put to you",
+      "startedBy": "<person>{who}</person> <at>{you, select, true {started it {when}} other {started it {when}}}</at>",
+      "everyReviewer": "Every reviewer",
+      "lastActivity": "<label>Last activity </label>{when}",
+      "includedOf": "{included} included of {total}",
+      "settledOf": "{settled} of {total} settled",
+      "forYouToScreen": "{count, plural, other {# for you to screen}}",
+      "conflictsToSettle": "{count, plural, one {# conflict to settle} other {# conflicts to settle}}",
+      "questionsForYou": "{count, plural, one {# question for you} other {# questions for you}}",
+      "waitingForVotes": "{count} waiting for votes",
+      "inConflictFor": "{count} in conflict, for {who} to settle",
+      "upToDate": "Up to date",
+      "allSettled": "{finish, select, true {Every paper is settled, ready to finish} other {Every paper is settled}}",
+      "none": "{show, select, you {Nothing needs you.} finished {No finished screenings.} open {No screenings in progress.} other {No screenings.}}",
+      "noneElse": "Nothing in this workspace needs you.",
+      "needsYouHere": "Needs you in this workspace",
+      "noneCalled": "{show, select, you {Nothing called {name} needs you.} finished {No finished screenings called {name}.} open {No screenings in progress called {name}.} other {No screenings called {name}.}}",
+      "showEvery": "Show every screening",
+      "pagerItems": "screenings",
+      "elsewhere": "Waiting for you in another workspace",
+      "inWorkspace": "In {name}",
+      "more": "More",
+      "moreFor": "More for {name}",
+      "addPerson": "Add a person",
+      "findPerson": "Find a person, or type an email",
+      "nobodyByName": "Nobody else in this workspace by that name.",
+      "alreadyInvited": "They are invited already",
+      "alreadyOn": "They are already on this screening",
+      "nobodyElse": "Nobody else in this workspace to add.",
+      "inviteHint": "Type an email address to invite someone.",
+      "invite": "Invite",
+      "onAlready": "{effort, select, true {{name} is on it already at that effort} other {{name} is on it already}}",
+      "confirm": {
+        "cancel": "Cancel",
+        "what": "What this change does to the screening"
+      },
+      "discussion": {
+        "title": "Discussion",
+        "about": "{models, select, true {Reviewers and the person who settles conflicts talk a paper over here, with everyone on it or with one person. A line to one person is a question, and it stays under Needs you on their Screening page until they answer. A model can't be asked. Press a model's mark in the table to see the passage it read.} other {Reviewers and the person who settles conflicts talk a paper over here, with everyone on it or with one person. A line to one person is a question, and it stays under Needs you on their Screening page until they answer.}}",
+        "blind": "This screening hides what is written about a paper from a reviewer only while the paper still waits for that reviewer's own vote.",
+        "shut": "Reviewers talk a paper over here. It stays out of sight so it can't sway your vote.",
+        "notSent": "That wasn't sent. Try again.",
+        "askedYou": "{name} asked you",
+        "waitingFor": "Waiting for {name}'s answer",
+        "asked": "asked {who}",
+        "readOnly": "{empty, select, true {Nobody has written about this paper yet. } other {}}Only the paper's reviewers and the person who settles conflicts write here.{join, select, true { Join as a reviewer to write.} other {}}",
+        "whoFor": "Who it is for",
+        "to": "To",
+        "everyone": "Everyone",
+        "forOne": "For {name} to answer. Everyone who can see this paper's votes reads it, and it stays under Needs you on {name}'s Screening page until they answer.",
+        "forAll": "Everyone who can see this paper's votes reads it. Pick a name to ask one person a question.",
+        "answerPlaceholder": "Answer {name}",
+        "askPlaceholder": "Ask {name} a question",
+        "allPlaceholder": "Write to everyone on this paper",
+        "answerLabel": "Your answer to {name}",
+        "askLabel": "Your question for {name}",
+        "allLabel": "Your message",
+        "send": "Send",
+        "earlier": "Show earlier messages",
+        "loading": "Reading the discussion"
+      },
+      "pdf": {
+        "showAll": "{count, plural, other {Show all # pages}}",
+        "readAs": "{pages, plural, =0 {Read from the PDF} one {Read from the PDF, # page} other {Read from the PDF, # pages}}",
+        "openTab": "Open the PDF in a new tab",
+        "onItsWay": "The PDF is on its way",
+        "cantShow": "This PDF can't be shown here. Open it in a new tab."
+      },
+      "perPaper": "About {credits, plural, one {# credit} other {# credits}} a paper",
+      "pickerCost": "Credits a paper"
+    },
+    "overview": {
+      "notSaved": "That didn't work. Try again.",
+      "empty": {
+        "arriving": "Papers are on their way",
+        "arrivingSays": "{reviewer, select, true {They show here as they arrive from the sources. You can start screening as soon as the first are in.} other {They show here as they arrive from the sources.}}",
+        "noPaper": "{sources, select, failed {{canChange, select, true {Some sources couldn't be read. Read them again from the sources.} other {Some sources couldn't be read.}}} true {The sources held no paper that can be screened.} other {{canChange, select, true {Add a source to give the reviewers papers.} other {Papers come once a source is added.}}}}",
+        "toSources": "{sources, select, failed {See the sources} true {See the sources} other {Add a source}}"
+      },
+      "progress": {
+        "title": "Progress",
+        "screen": "Screen <num>{count, number}</num> {count, plural, one {paper} other {papers}}",
+        "conflicts": "{settle, select, true {Settle} other {See}} <num>{count, number}</num> {count, plural, one {conflict} other {conflicts}}",
+        "helpTitle": "Where a paper stands",
+        "maybeMeans": "Maybe means it is unclear whether the paper belongs",
+        "conflictUntil": "{you, select, true {In conflict until you settle it} other {In conflict until {name} settles it}}",
+        "settles": "{means} Maybe is a result like the others, so a paper at Maybe counts as settled.",
+        "maybeStays": "A paper at Maybe is not saved with the included papers. It stays under Maybe on the Papers page, and its result can still change when a reviewer changes their vote.",
+        "exportIncluded": "Export included papers",
+        "extract": "Extract from the included papers",
+        "finish": "Mark as finished",
+        "settledOf": "{total, plural, one {of # paper settled} other {of # papers settled}}",
+        "leftOut": "{bare, select, true {{count, number} left out for having no abstract} other {{count, number} left out}}",
+        "capped": "{personal, select, true {Stopped at your plan's paper limit} other {Stopped at the paper limit of {workspace}'s plan}}",
+        "pdfsUnread": "{count, plural, one {# PDF has no reviewer that reads it} other {# PDFs have no reviewer that reads them}}",
+        "merged": "{count, plural, one {# duplicate merged} other {# duplicates merged}}"
+      },
+      "yours": {
+        "stillWaitCount": "{count, plural, one {# of them still waits for other votes} other {# of them still wait for other votes}}",
+        "votes": "Your {count, plural, one {# vote} other {# votes}}",
+        "voted": "{decision, select, include {{count, number} you voted Include} maybe {{count, number} you voted Maybe} other {{count, number} you voted Exclude}}"
+      },
+      "reviewers": {
+        "invitedCount": "{finished, select, true {{count, plural, one {# reviewer invited by email, who votes once they have joined and this is reopened} other {# reviewers invited by email, who vote once they have joined and this is reopened}}} other {{count, plural, one {# reviewer invited by email, who votes once they join} other {# reviewers invited by email, who vote once they join}}}}",
+        "title": "Reviewers",
+        "everyoneDone": "Everyone done in about {weeks, plural, =0 {{days, plural, =1 {a day} other {# days}}} one {# week} other {# weeks}}, at this pace",
+        "move": "Move papers",
+        "helpTitle": "How papers are shared out",
+        "eachOf": "{each, plural, one {# of the {people, plural, other {# people}} votes} other {# of the {people, plural, other {# people}} vote}} on each paper",
+        "everyPerson": "Every person votes on every paper",
+        "modelsRead": "Models read the papers still open",
+        "sharing": "{share, select, true {Each person votes on a share of the papers.} other {Each person votes on every paper.}}{models, select, true { Each model reads the papers still open, and new ones as they are added. It skips a paper that was settled before it joined.} other {}}",
+        "pace": "Under a person's count is when they get through what they have left, if they keep the pace of their last three days.",
+        "reviewer": "Reviewer",
+        "votedOn": "Papers voted on",
+        "agrees": "Agrees with people",
+        "agreesPerson": "A person with the other people on the paper",
+        "agreesModel": "A model with the people, never with a model",
+        "agreesMeans": "How often this reviewer's vote on a paper was the same as a person's vote on it, over every such pair of votes. A low figure is a reviewer who reads the criteria differently from the rest.",
+        "agreesMissed": "Under a model, the papers the screening included that it voted to exclude.",
+        "actions": "Actions",
+        "people": "People",
+        "models": "Models",
+        "takenOff": "Taken off",
+        "invited": "Invited",
+        "thrownOut": "Votes stopped counting",
+        "stillCount": "{count, plural, one {# vote still counts} other {# votes still count}}",
+        "castNone": "Cast no vote",
+        "nobody": "{change, select, true {Nobody votes on these papers yet. Add a person or a model from People, at the top of the page.} other {Nobody votes on these papers yet.}}"
+      },
+      "move": {
+        "title": "Move papers between reviewers",
+        "confirm": "Move {count, plural, one {# paper} other {# papers}}",
+        "confirmBare": "Move",
+        "from": "From",
+        "to": "To",
+        "left": "{count, number} left",
+        "nothingLeft": "Nothing left",
+        "howMany": "Papers to move",
+        "ofMost": "<b>{papers, number}</b> of {most, number} that {you, select, true {you don't} other {{name} doesn't}} already have",
+        "doneAfter": "<b>Everyone done in about {afterWeeks, plural, =0 {{afterDays, plural, =1 {a day} other {# days}}} one {# week} other {# weeks}}</b>{same, select, true {<muted>, the same as now</muted>} other {<muted>, where it is about {beforeWeeks, plural, =0 {{beforeDays, plural, =1 {a day} other {# days}}} one {# week} other {# weeks}} now</muted>}}",
+        "startsAt": "It starts at the number that leaves the two of them with as many papers as each other. The papers furthest down {you, select, true {your} other {{name}'s}} queue go. Votes already cast stay where they are.",
+        "hasAll": "{takerYou, select, true {You already have} other {{taker} already has}} all of {giverYou, select, true {your} other {{giver}'s}} papers.",
+        "noneNear": "{takerYou, select, true {You already have} other {{taker} already has}} the last papers in {giverYou, select, true {your} other {{giver}'s}} queue. Move papers to someone else.",
+        "nobodyElse": "There is nobody else to move papers to.",
+        "doneIn": "Done in about {weeks, plural, =0 {{days, plural, =1 {a day} other {# days}}} one {# week} other {# weeks}}"
+      },
+      "row": {
+        "untilInvitedJoin": "{count, plural, one {Compared once the invited reviewer joins} other {Compared once the # invited reviewers join}}",
+        "reading": "Reading",
+        "creditsSpent": "{credits, plural, one {# credit} other {# credits}} spent",
+        "done": "Done",
+        "reminded": "Reminded {ago}",
+        "activeNow": "Active now",
+        "added": "Added {ago}",
+        "arriving": "Arriving",
+        "doneOf": "<num>{done, number}</num> of {assigned, number}",
+        "idle": "No votes in 3 days",
+        "unreadLabel": "{count, plural, one {# paper it couldn't read} other {# papers it couldn't read}}",
+        "unread": "{count, number} couldn't be read",
+        "unreadSays": "{count, plural, one {It couldn't read this paper, so it has no say in it.} other {It couldn't read these # papers, so it has no say in them.}}",
+        "voted": "{decision, select, include {{count, number} voted Include} maybe {{count, number} voted Maybe} other {{count, number} voted Exclude}}",
+        "noOtherPerson": "No other person to compare with",
+        "aloneOnPapers": "No other person reads their papers",
+        "noPeople": "No people to compare with",
+        "nothingYet": "Nothing to compare yet",
+        "agrees": "{share, number, percent}<muted>{person, select, true { same vote as the others} other { same vote as the people}}</muted>",
+        "missedOf": "Voted Exclude on {missed, number} of {included, number} included",
+        "ofPairs": "of {count, plural, one {# pair of votes} other {# pairs of votes}}",
+        "more": "More",
+        "moreFor": "More for {name}",
+        "seeVotes": "{mine, select, true {See your votes in Papers} other {See their votes in Papers}}",
+        "creditsShort": "{credits, plural, one {# credit short} other {# credits short}}",
+        "remind": "Send a reminder",
+        "moveAway": "Move papers to someone else",
+        "takeOff": "{mine, select, true {Leave this screening} other {Take them off this screening}}"
+      },
+      "unread": {
+        "earlier": "Earlier",
+        "more": "More"
+      },
+      "agreement": {
+        "title": "Agreement between reviewers",
+        "band": {
+          "below": "Below {to, number}",
+          "between": "{from, number} to {to, number}",
+          "above": "{from, number} and up"
+        },
+        "sameOf": "Same vote on {share, number, percent} of {count, plural, one {# paper} other {# papers}}",
+        "kept": "How far the reviewers agree shows once you have voted on every paper of yours. Before that, it would give away how the others voted.",
+        "none": "How far the reviewers agree shows here once two of them have voted on the same papers.",
+        "mean": "Mean pairwise Cohen's kappa",
+        "across": "0 is no better than chance, 1 is full agreement. Across {pairs, plural, one {# pair} other {# pairs}} of reviewers, {range, select, true {{min, number} to {max, number} papers each} other {{min, plural, one {# paper each} other {# papers each}}}}.{left, plural, =0 {} one { The other pair voted one way on every paper, where kappa can't be worked out.} other { The other # pairs voted one way on every paper, where kappa can't be worked out.}}",
+        "splitMost": "Every paper, the most split first",
+        "sameCount": "Same vote on {same, number} of {papers, plural, one {# paper} other {# papers}}",
+        "thin": "{count, plural, one {# pair has} other {# pairs have}} fewer than {least, number} papers in common, too few to compare yet",
+        "allPairs": "Show all {count, number} pairs",
+        "fewerPairs": "Show fewer",
+        "cell": "{a} and {b}, kappa {kappa}, same vote on {share, number, percent} of {papers, plural, one {# paper} other {# papers}}"
+      },
+      "kappa": {
+        "title": "Cohen's kappa",
+        "full": "1.0 same vote every time",
+        "substantial": "0.6 and up substantial",
+        "chance": "0 no better than chance",
+        "worse": "Below 0 worse than chance",
+        "means": "How far two reviewers agree beyond chance, on the papers both have voted on. Methods sections report it. The overall figure is the mean of every pair.",
+        "swings": "On a handful of papers it swings widely, and can fall below 0. It steadies as more papers have both votes.",
+        "none": "n/a",
+        "noneFact": "n/a means both gave the same decision on every paper, so kappa has no value"
+      },
+      "facts": {
+        "startedIt": "started it {ago}"
+      },
+      "included": {
+        "problem": "{why, select, role {You can only view {name} now, so included papers {adding, select, true {aren't added to it} other {aren't taken out of it}}} notFound {{name} is no longer in the community, so included papers {adding, select, true {aren't added to it} other {aren't taken out of it}}} full {Your workspace has as many collections as its plan allows, so included papers aren't saved to {name}. Delete a collection or choose where they go in Settings.} other {The community didn't answer, so some included papers {adding, select, true {weren't added to {name}} other {weren't taken out of {name}}}}}",
+        "title": "Included papers go to",
+        "helpTitle": "Where included papers go",
+        "savedEach": "Saved as each is included",
+        "pruned": "Excluded papers are taken out",
+        "toCollection": "Each paper is saved to this collection when it is included.",
+        "nowhere": "{change, select, true {Included papers stay in the screening and are saved to no collection. Choose a collection to save them to.} other {Included papers stay in the screening and are saved to no collection.}}",
+        "change": "Change",
+        "choose": "Choose a collection",
+        "aCollection": "A collection",
+        "nowhereYet": "Kept in this screening",
+        "count": "<num>{count, number}</num> {saved, select, true {saved so far} other {included}}"
+      },
+      "credits": {
+        "title": "Credits",
+        "helpTitle": "What a screening costs",
+        "modelCost": "{name}, {cost}",
+        "peopleOnly": "People only",
+        "free": "People screen for free. A model is paid for each paper it reads, from this workspace's credits.",
+        "spent": "<num>{count, number}</num> spent",
+        "onceRead": "{credits} once every paper is read",
+        "failed": "{count, plural, one {# reading failed} other {# readings failed}}",
+        "arriving": "Papers are still arriving",
+        "allRead": "Nothing left for the models to read",
+        "takenOff": "{credits} by models taken off",
+        "nothingToPay": "Nothing to pay"
+      },
+      "checks": {
+        "title": "Checks for new papers",
+        "shut": "{change, select, true {A check looks for papers this screening doesn't have yet in its searches, collections, Evidence Communities, Zotero libraries and other screenings. Uploaded files and pasted DOIs never change. Add one of those sources to get new papers.} other {A check looks for papers this screening doesn't have yet in its searches, collections, Evidence Communities, Zotero libraries and other screenings. Uploaded files and pasted DOIs never change. Nothing is checked until one of those sources is added.}}",
+        "helpTitle": "Checking for new papers",
+        "next": "Next check {day}",
+        "skips": "{count, plural, one {Skips # source that never changes} other {Skips # sources that never change}}",
+        "means": "A check reads each source again and adds the papers this screening doesn't have yet. Uploaded files and pasted DOIs never change, so checks skip them.",
+        "checkNow": "Check now",
+        "every": "{every, select, day {Checks every day} week {Checks every week} other {Checks every month}}",
+        "onlyWhenAsked": "Checks only when asked",
+        "schedule": "Check on a schedule",
+        "checkedBy": "{you, select, true {You checked} other {{name} checked}}",
+        "readBy": "{you, select, true {You added or changed sources} other {{name} added or changed sources}}",
+        "scheduled": "Scheduled check",
+        "failed": "Couldn't be finished",
+        "found": "{count, number} found",
+        "alreadyIn": "{count, number} already in it",
+        "leftOut": "{count, plural, one {# left out} other {# left out}}",
+        "unread": "{count, plural, one {Couldn't read # source} other {Couldn't read # sources}}",
+        "added": "{count, number} added",
+        "newFrom": "{count, number} new from {source}",
+        "result": "{result, select, include {{count, number} included} maybe {{count, number} maybe} exclude {{count, number} excluded} conflict {{count, number} in conflict} other {{count, number} waiting for votes}}",
+        "nothingNew": "Nothing new",
+        "showLast": "Show the last {count, number}",
+        "seeEvery": "See every check, {count, number} in all",
+        "atStart": "At the start",
+        "startedWith": "{sources, plural, =0 {No sources} other {{known, select, true {{papers, plural, one {# paper} other {# papers}}} other {Papers}} from {sources, plural, one {# source} other {# sources}}}}",
+        "finished": "{every, select, day {Checks every day again once reopened} week {Checks every week again once reopened} other {Checks every month again once reopened}}"
+      },
+      "flow": {
+        "title": "PRISMA flow",
+        "found": "Found",
+        "removed": "Removed before screening",
+        "papers": "Papers",
+        "included": "Included",
+        "arriving": "Still arriving",
+        "titleAbstract": "Title and abstract",
+        "means": "The counts a review's PRISMA diagram is drawn from, from the papers its sources found to the ones it included.",
+        "download": "Download diagram",
+        "none": "None"
+      }
+    },
+    "papers": {
+      "notSaved": "That wasn't saved. Try again.",
+      "noPapers": {
+        "gathering": "Papers are on their way. They show here as they arrive."
+      },
+      "sort": {
+        "peopleShut": "This screening hides other people's votes on the papers you have yet to vote on, and this order would give them away",
+        "added": "As added",
+        "title": "Title, A to Z",
+        "title-desc": "Title, Z to A",
+        "result": "Result",
+        "newest": "Published, newest first",
+        "split": "Most split votes",
+        "points": "Most points",
+        "shut": "This screening hides other reviewers' votes on the papers you have yet to vote on, and this order would give them away",
+        "byVote": "Kept to one reviewer, the papers come in the order they voted on them",
+        "byVoteMany": "Kept to the papers these reviewers all voted on, they come in the order the first of them voted",
+        "byVoteLabel": "In the order they voted",
+        "bySearch": "While searching, the papers come in the order they best match",
+        "bySearchLabel": "Best match first",
+        "byPlace": "Kept to one reviewer's papers without a vote, they come in the order they were given",
+        "byPlaceLabel": "In the order they were given"
+      },
+      "settledBy": "{you, select, true {Settled by you} other {Settled by {name}}}",
+      "votedToast": "Voted {decision} on {count, plural, one {# paper} other {# papers}}",
+      "votedSince": "{count, plural, one {# was voted on since, and keeps that vote} other {# were voted on since, and keep those votes}}",
+      "settledToast": "Settled {count, number} as {result}",
+      "undo": "Undo",
+      "filter": {
+        "source": "Source",
+        "reviewer": "Reviewer",
+        "reviewers": "Reviewers",
+        "reviewersLabel": "{anyone, select, true {Any reviewer} other {Reviewers {names}}}",
+        "anyone": "Anyone",
+        "people": "People",
+        "models": "Models",
+        "vote": "Vote",
+        "anyVote": "Any vote",
+        "noVote": "No vote",
+        "settled": "Settled the result",
+        "decisions": "Settled",
+        "added": "Added",
+        "anyTime": "Any time",
+        "atStart": "At the start",
+        "afterStart": "After the start",
+        "order": "Order",
+        "result": "Result",
+        "all": "All",
+        "showColumns": "Show columns",
+        "votes": "Votes",
+        "answers": "Answers"
+      },
+      "chip": {
+        "source": "Source {name}",
+        "removed": "removed",
+        "sourceFact": "{kept, plural, one {# paper} other {# papers}}, {merged, plural, one {# duplicate} other {# duplicates}} merged",
+        "votedOnBy": "Voted on by {names}",
+        "waitingFor": "{you, select, true {Waiting for your vote} other {Waiting for {name}'s vote}}",
+        "couldNotRead": "{you, select, true {You couldn't read it} other {{name} couldn't read it}}",
+        "voted": "{you, select, true {You voted {decision}} other {{name} voted {decision}}}",
+        "alsoVotedOnBy": "Also voted on by {names}",
+        "added": "Added {when}",
+        "earlierCheck": "By an earlier check",
+        "remove": "Remove the filter {label}",
+        "clearFilters": "Clear filters"
+      },
+      "find": "Find by title or author",
+      "findLabel": "Find a paper",
+      "export": "Export",
+      "extractIncluded": "Extract from the included papers",
+      "filters": "Filters",
+      "filtersSays": "What narrows the list of papers, and its order",
+      "showPapers": "Show the papers",
+      "showCount": "{count, plural, one {Show # paper} other {Show # papers}}",
+      "marksOnPhone": "Each paper shows one mark for each reviewer it was given to, in the order of the reviewers. Yours is ringed.",
+      "marksInTable": "Each column is a reviewer. Press a face for the papers they voted on.",
+      "hiddenLeftOut": "Their votes on the papers you have yet to vote on are left out of this filter, so they can't sway yours.",
+      "selection": {
+        "selected": "{count, plural, other {# selected}}",
+        "everyPage": "Select every page",
+        "all": "{count, plural, other {Select all #}}",
+        "voteAs": "{count, plural, one {Vote on # waiting for you as} other {Vote on # waiting for you as}}",
+        "notYours": "{count, plural, one {# other isn't waiting for your vote} other {# others aren't waiting for your vote}}",
+        "noneYours": "{count, plural, one {This paper isn't waiting for your vote} other {None of these # is waiting for your vote}}",
+        "settleAs": "{count, plural, other {Settle # in conflict as}}",
+        "ris": "RIS file, for a reference manager",
+        "csvSeen": "CSV file, with the votes you can see",
+        "csvAll": "CSV file, with every vote",
+        "clear": "Clear selection"
+      },
+      "table": {
+        "loading": "Loading papers",
+        "select": "Select {title}",
+        "selectPage": "Select every paper on this page",
+        "paper": "Paper",
+        "answers": "Answers",
+        "votes": "Votes",
+        "reason": "Reason",
+        "result": "Result",
+        "new": "New",
+        "vote": "Vote",
+        "differOn": "Reviewers differ on {name}",
+        "noMatch": "No paper here matches.",
+        "stillOpen": {
+          "waiting": "{count, plural, other {# waiting for votes}}",
+          "conflict": "{count, plural, other {# in conflict}}"
+        },
+        "pageItems": "papers"
+      },
+      "answersHelp": {
+        "says": "Each column is a criterion, and each mark is how a reviewer answered it.",
+        "yes": "Yes",
+        "no": "No",
+        "unclear": "Unclear",
+        "yesSays": "Yes, it meets it",
+        "noSays": "No, it doesn't",
+        "unclearSays": "Unclear from the abstract",
+        "differ": "Reviewers answered it differently"
+      },
+      "reasonHelp": {
+        "includedOnly": "Points on included papers only",
+        "mostCommon": "Points from the most common answer",
+        "stars": "1 to {count, number} stars from {points} points",
+        "says": "Why a paper stands where it does. This is why it was excluded (a criterion, a duplicate, a note or none), the criterion a Maybe is unclear on, how a conflict split, or whose vote it waits for.",
+        "points": "An included paper shows its points and stars. Each criterion earns points from the answer most reviewers gave. A yes earns 1 unless {canChange, select, true {the screening's settings say otherwise} other {the workspace's members set otherwise}}. The stars follow the points."
+      },
+      "menu": {
+        "papersVoted": "{you, select, true {Papers you voted {decision}} other {Papers {name} voted {decision}}}",
+        "papersWaiting": "{you, select, true {Papers waiting for your vote} other {Papers waiting for {name}'s vote}}",
+        "stopPapersWaiting": "{you, select, true {Stop showing only the papers waiting for your vote} other {Stop showing only the papers waiting for {name}'s vote}}"
+      },
+      "marks": {
+        "peopleHidden": "A person voted, hidden while the paper waits for your vote",
+        "title": "Vote marks",
+        "aReviewer": "A reviewer",
+        "aModel": "A model",
+        "voted": "Voted {decision}",
+        "hidden": "Voted, hidden while the paper waits for your vote",
+        "empty": "An empty cell is a paper that isn't theirs to vote on"
+      },
+      "why": {
+        "nobodyCanVote": "No reviewer can vote on it yet",
+        "waitingOnYou": "Waiting for your vote",
+        "waitingOn": "Waiting for",
+        "noVoteFrom": "No vote from"
+      },
+      "pointsOf": "{points, number} of {max, plural, one {# point} other {# points}}",
+      "back": "Back",
+      "panel": {
+        "placeOf": "{at, number} of {of, number}",
+        "notInList": "Not in this list now",
+        "close": "Close",
+        "paper": "Paper",
+        "says": "The abstract, votes and result of this paper",
+        "yourVote": "Your vote",
+        "youVoted": "You voted {decision}",
+        "changeIt": "Change it",
+        "changeVote": "Change your vote",
+        "settledWithoutYou": "Settled without your vote",
+        "waitingForYou": "Waiting for your vote",
+        "settleConflict": "Settle this conflict",
+        "reopen": "Reopen",
+        "waitingToSettle": "{you, select, true {Waiting for you to settle it} other {Waiting for {name} to settle it}}",
+        "everyConflict": "Every conflict",
+        "override": "Override the result",
+        "overrideTitle": "Overriding a result",
+        "votesKept": "Votes kept",
+        "canReopen": "Can be reopened",
+        "overrideSays": "What you pick replaces the result the votes gave. The votes stay on record. Reopen removes what you picked, and the votes decide the result again.",
+        "yetToVote": "{who, select, you {You have yet to vote. What you pick settles the paper without that vote, and takes it off your list.} one {{names} has yet to vote. What you pick settles the paper without that vote, and takes it off their list.} withYou {{names} have yet to vote. What you pick settles the paper without those votes, and takes it off your lists.} other {{names} have yet to vote. What you pick settles the paper without those votes, and takes it off their lists.}}",
+        "cancel": "Cancel",
+        "takeBack": "Take back my vote",
+        "afterYouVote": "After you vote"
+      }
+    },
+    "pieces": {
+      "fromFile": "From the file {name}",
+      "required": "Required",
+      "starsOf": "{count} of {of} stars",
+      "modelsSay": {
+        "checking": {
+          "says": "Checking for new papers",
+          "row": "Waiting for the check"
+        },
+        "gathering": {
+          "says": "Getting the papers",
+          "row": "Waiting for the papers to arrive"
+        },
+        "paused": {
+          "says": "Models paused",
+          "row": "Paused"
+        },
+        "credits": {
+          "says": "Out of credits",
+          "row": "Out of credits"
+        },
+        "waiting": {
+          "says": "Models start after <link>{name}</link>",
+          "row": "Waiting for a turn"
+        }
+      },
+      "modelsReading": "Models reading",
+      "about": "About {title}",
+      "shut": {
+        "reviewer": "For the screening's reviewers",
+        "settler": "For whoever settles conflicts",
+        "member": "For the workspace's members",
+        "sources": "No source gains papers"
+      },
+      "notReviewer": {
+        "shared": "This screening is shared with you to read, so you can't vote on it.",
+        "finished": "You aren't a reviewer on this screening, and it is finished.",
+        "join": "You aren't a reviewer on this screening. Join as a reviewer to vote."
+      },
+      "votesShut": "The other votes stay out of sight so they can't sway yours.",
+      "peopleVotesShut": "{people, plural, =0 {} one {The other person's vote stays out of sight so it can't sway yours.} other {The other people's votes stay out of sight so they can't sway yours.}} {models, plural, one {The model's vote shows as soon as it is cast.} other {The models' votes show as soon as they are cast.}}",
+      "creditsShort": "{short, plural, one {# credit short} other {# credits short}}",
+      "retry": "{papers, plural, one {Try the paper again for {cost, plural, one {# credit} other {# credits}}} other {Try all # papers again for {cost, plural, one {# credit} other {# credits}}}}",
+      "votesBy": "{you, select, true {Your votes} other {Votes by {name}}}",
+      "openPapers": {
+        "conflict": "{count, number} in conflict",
+        "waiting": "{count, number} waiting for votes"
+      },
+      "filterLabel": "{name}, {choice}",
+      "tag": {
+        "ai": "AI",
+        "takenOff": "Taken off"
+      },
+      "voteMark": {
+        "failed": "{who} couldn't read the paper",
+        "hidden": "{who} voted. The vote is hidden until you vote",
+        "none": "{who} has no vote",
+        "yet": "{who} hasn't voted yet",
+        "cast": "{who} voted {decision}"
+      },
+      "votedHidden": "Voted, hidden until you vote",
+      "reasonSign": {
+        "unclear": "Unclear on",
+        "no": "Not met,"
+      },
+      "resultCount": "{result, select, include {{count, number} included} maybe {{count, number} maybe} exclude {{count, number} excluded} conflict {{count, number} in conflict} other {{count, number} waiting for votes}}",
+      "tally": "{decision, select, include {{count, number} include} maybe {{count, number} maybe} other {{count, number} exclude}}",
+      "reviewerN": "Reviewer {n, number}",
+      "answer": {
+        "yes": "Yes",
+        "no": "No",
+        "unclear": "Unclear"
+      },
+      "answerMark": "{label}, {answer}",
+      "votesHelp": {
+        "title": "Reading the votes",
+        "anAnswer": "An answer",
+        "noAnswer": "No answer",
+        "answersDiffer": "Answers differ",
+        "answeredDifferently": "Reviewers answered it differently",
+        "opensAnswer": "Opens what is behind the answer",
+        "body": "Each column is a reviewer and each row a criterion, with their vote in the last row. Press a face for that reviewer's vote and note. Press an answer for what is behind it, which is the passage a model read or a person's vote and note. A model that couldn't read a paper has no say in it.",
+        "lock": "A lock stands where a vote is hidden."
+      },
+      "anotherReason": "Another reason…",
+      "noReason": "No reason",
+      "paperFacts": {
+        "from": "From {name}",
+        "added": "Added {ago}",
+        "cited": "Cited by {count, number}",
+        "fullText": "Find the full text"
+      },
+      "previousPaper": "Previous paper",
+      "nextPaper": "Next paper",
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "discuss": "Discuss",
+      "heldChip": "Kept from before a change",
+      "heldHelp": "This result was settled before the settings changed, and stands as it was. It moves when someone votes on the paper, or when the settled papers are checked again under the new settings.",
+      "noPdfVote": "{names} can't read PDFs, so {count, plural, one {it has} other {they have}} no vote on this paper"
+    },
+    "screen": {
+      "notSaved": "That wasn't saved. Try again.",
+      "yourVote": "Your vote",
+      "result": "Result",
+      "answersDiffer": "Answers differ",
+      "nextAfter": "{settling, select, true {Next paper after each one you settle} other {Next paper after each vote}}",
+      "settleConflicts": "{settle, select, true {Settle {count, plural, one {# conflict} other {# conflicts}}} other {See {count, plural, one {# conflict} other {# conflicts}}}}",
+      "screenPapers": "Screen {count, plural, one {# paper} other {# papers}}",
+      "queue": {
+        "readFurther": "Read further",
+        "noMatchYet": "None of the papers read so far match",
+        "leftWithSource": "The papers here left the screening with their source",
+        "label": "Queue",
+        "todo": "To do",
+        "again": "Vote again",
+        "done": "Done",
+        "conflicts": "Conflicts",
+        "see": "See the queue",
+        "hide": "Hide the queue",
+        "show": "Show the queue",
+        "everyPaper": "Every paper in this queue. Press one to open it.",
+        "noMatch": "Nothing in this queue matches",
+        "showWhole": "Show the whole queue",
+        "find": "Find by title or author",
+        "findLabel": "Find in this queue",
+        "asked": "{count, plural, one {# question for you} other {# questions for you}}",
+        "loading": "Loading papers",
+        "loadingPaper": "Loading the paper"
+      },
+      "row": {
+        "new": "New",
+        "askedYou": "A question for you",
+        "messages": "{count, plural, one {# message} other {# messages}}"
+      },
+      "filter": {
+        "any": "Any",
+        "order": "Order",
+        "dealt": "As added",
+        "fresh": "New papers first",
+        "lean": "Included by the models first",
+        "leanShut": "This screening hides other reviewers' votes on these papers, and this order would give the models' votes away"
+      },
+      "shortcuts": {
+        "title": "Shortcuts",
+        "or": "or",
+        "select": "Select that criterion",
+        "answer": "Answer it yes, no or unclear",
+        "include": "Include",
+        "maybe": "Maybe",
+        "exclude": "Exclude, then say why",
+        "next": "Next paper, without a vote",
+        "previous": "Previous paper",
+        "undo": "{settling, select, true {Undo what you last settled} other {Undo the last vote}}",
+        "queue": "Show or hide the queue",
+        "keys": "Show these shortcuts"
+      },
+      "votes": {
+        "title": "Everyone's votes",
+        "titleAdvice": "Votes and the models' advice",
+        "forSettler": "{you, select, true {For you to settle} other {For {name} to settle}}",
+        "waitingFrom": "from {names}",
+        "more": "{count, plural, other {# more}}",
+        "settledBy": "{you, select, true {Settled by you} other {Settled by {name}}}"
+      },
+      "hint": {
+        "against": "You voted {voted}, but your answers point to {points}.",
+        "againstWhy": "You voted {voted}, but your answers point to {points}. You answered {answer, select, no {No} other {Unclear}} to {many, select, true {criteria {numbers}, which are must-haves} other {criterion {numbers}, a must-have}}.",
+        "pointsWhy": "Your answers point to <b>{points}</b>. You answered {answer, select, no {No} other {Unclear}} to {many, select, true {criteria {numbers}, which are must-haves} other {criterion {numbers}, a must-have}}. Your vote isn't cast yet.",
+        "allMet": "Your answers point to <b>{points}</b>, since every must-have is met. Your vote isn't cast yet.",
+        "againstLine": "You voted {voted}. Your answers point to <b>{points}</b>.",
+        "pointsLine": "Your answers point to <b>{points}</b>. Your vote isn't cast yet."
+      },
+      "paper": {
+        "label": "Paper",
+        "fromSource": "{count, plural, =1 {See the paper from {source}} other {See the # papers from {source}}}",
+        "marked": "<mark>Marked</mark> words are ones the criteria look for."
+      },
+      "criteria": {
+        "yours": "Your answers",
+        "title": "Criteria",
+        "answered": "{answered, number} of {count, number} answered",
+        "mustHaveFact": "Must-have",
+        "guidanceFact": "Guidance says what counts and what doesn't",
+        "markedFact": "Marked words are the ones a criterion looks for",
+        "showsFact": "<mark>Marked</mark>How they show in the abstract",
+        "helpAnswering": "Answering is optional, and a vote alone is enough. A No on a must-have points to Exclude, and that must-have is the reason when you exclude. Otherwise Exclude asks whether there is no reason, a duplicate, or another one you write down.",
+        "helpReading": "The questions each reviewer answers for a paper, and under each how they answered it. A No on a must-have points to Exclude.",
+        "mustHave": "{answering, select, true {A must-have, so a No points to Exclude. Answers are optional and aren't your vote.} other {A must-have, so a No points to Exclude.}}",
+        "guidance": "Guidance",
+        "markedWords": "Marked words",
+        "markedFor": "Marked words for criterion {n, number}",
+        "answerTo": "Your answer to criterion {n, number}",
+        "differFor": "Show the answer that differs on criterion {n, number}",
+        "none": "No criteria yet",
+        "add": "Add criteria"
+      },
+      "bar": {
+        "notInList": "Not in this list now",
+        "atOf": "{at, number} of {count, number}",
+        "left": "{count, plural, other {# left}}",
+        "underMinute": "under a minute",
+        "minutes": "about {minutes, number} min",
+        "hours": "about {hours, number} h",
+        "settledAs": "Settled as",
+        "lastVote": "Your last vote",
+        "lastSettledAs": "Last settled as",
+        "withNote": "Saved with a note",
+        "nowInConflicts": "Now in Conflicts",
+        "more": "More for this paper",
+        "dragRight": "Drag the paper right to Include",
+        "dragLeft": "Drag it left to Exclude",
+        "undo": "Undo",
+        "alsoFailed": "{count, plural, other {and # more}}",
+        "votedDifferently": "{count, plural, other {# voted differently}}"
+      },
+      "shut": {
+        "finished": "{canChange, select, true {This screening is finished, so no more votes are cast. Reopen it to vote again.} other {This screening is finished, so no more votes are cast.}}",
+        "left": "This paper left the screening with its source. The votes on it stay on record and count for nothing",
+        "settler": "{you, select, true {You settle conflicts on this screening. You can read them here.} other {{name} settles conflicts on this screening. You can read them here.}}"
+      },
+      "through": {
+        "conflicts": "Every conflict here is settled",
+        "papers": "You voted on every paper here"
+      },
+      "exclude": {
+        "why": "Why exclude it?",
+        "whyLabel": "Why exclude it",
+        "back": "Back",
+        "pick": "Pick the reason this paper is excluded."
+      },
+      "note": {
+        "label": "Note",
+        "settling": "Note for the record (optional)",
+        "voting": "Note for the others (optional)"
+      },
+      "settle": {
+        "changeTitle": "Change how it is settled",
+        "title": "Settle this conflict",
+        "votedReasons": "Reasons in the votes",
+        "helpTitle": "Settling a conflict",
+        "yourVote": "Your vote as a reviewer",
+        "rule": "Rule",
+        "help": "The reviewers split on this paper. What you pick becomes its result, whatever they voted. Maybe is a result too. It settles the paper as one to look at again."
+      },
+      "empty": {
+        "noConflictPaper": "No paper is in conflict",
+        "onTheirWay": "Papers are on their way",
+        "arrived": "{done, number} of {count, number} are in",
+        "noneYet": "No paper has come to you yet",
+        "noneYours": "None of the papers here is yours to vote on",
+        "givenOut": "{count, plural, one {Each paper goes to # person} other {Each paper goes to # people}}, and the papers here went to others. {next, select, living {New papers are shared with you as they arrive.} move {Papers can be moved to you from the Overview.} other {}}",
+        "allVoted": "You have voted on all your papers",
+        "finished": "This screening is finished",
+        "unvoted": "{count, plural, one {# of your papers has no vote from you} other {# of your papers have no vote from you}}",
+        "noneWaits": "No paper waits for your vote",
+        "settledWithout": "{count, plural, one {# of your papers was settled without it} other {# of your papers were settled without it}}",
+        "noneAgain": "None of your votes needs a new one",
+        "noConflict": "No conflict to settle",
+        "noVotes": "You haven't voted on a paper yet",
+        "seeVotes": "{count, plural, =1 {See your vote} other {See your # votes}}",
+        "join": "Join as a reviewer",
+        "allPapers": "See all the papers",
+        "noneCanSplit": "Each paper here is settled by one vote, so none can be in conflict"
+      },
+      "matrix": {
+        "earlierWording": "Some answers here were given to an earlier wording of this criterion",
+        "nameYou": "{name}, you",
+        "theirVote": "{name}'s vote",
+        "on": "{name}, {criterion}",
+        "differFor": "Show the answer that differs on {criterion}",
+        "show": "{kind, select, model {Show the passage {who} read for {criterion}} you {Show your vote and note on {criterion}} other {Show {who}'s vote and note on {criterion}}}",
+        "vote": "Vote"
+      },
+      "said": {
+        "noNoteYou": "You left no note with this vote.",
+        "noNote": "No note with this vote."
+      },
+      "evidence": {
+        "helpTitle": "How sure the model is",
+        "unsureBelow": "Unsure below 65%",
+        "help": "The model rates each of its answers from 0 to 100%. Below 65%, read the abstract before you rely on that answer.",
+        "unsure": "Only {sure, number, percent} sure",
+        "sure": "{sure, number, percent} sure"
+      }
+    },
+    "sources": {
+      "add": "Add",
+      "added": "Added",
+      "in": "In {name}",
+      "andMore": "{name} and {count, number} more",
+      "remove": "Remove {name}",
+      "dismiss": "Dismiss",
+      "columns": {
+        "needNaming": "Columns not named yet",
+        "pickEach": "Pick the column that holds each part. Under it is what the first of its {count, plural, one {# row} other {# rows}} has there.",
+        "label": {
+          "title": "Title",
+          "abstract": "Abstract",
+          "doi": "DOI",
+          "year": "Year",
+          "authors": "Authors"
+        },
+        "pick": "Pick a column",
+        "notInFile": "Not in this file",
+        "pickTitle": "Pick the column that holds the title",
+        "untitledLeftOut": "{count, plural, one {# row} other {# rows}} without a title left out",
+        "noAbstract": "{count, number} without an abstract",
+        "addRecords": "{count, plural, one {Add # record} other {Add # records}}",
+        "addItsRecords": "Add the records"
+      },
+      "upload": {
+        "notSent": "The file couldn't be sent. Try again.",
+        "table": "Table",
+        "referenceFile": "Reference file",
+        "onePdf": "A PDF",
+        "uploadedPdfs": "{count, plural, one {# uploaded PDF} other {# uploaded PDFs}}",
+        "refused": "<file>{name}</file> wasn't added. {why}",
+        "why": {
+          "notReadable": "Not a kind of file a screening reads",
+          "twice": "Already a source",
+          "tooBig": "Over {mb, number} MB. Split it and add each part",
+          "noTable": "No table of references in it",
+          "noReferences": "No references in it",
+          "unread": "It couldn't be read",
+          "pdfTooBig": "Over {mb, number} MB",
+          "unsent": "It couldn't be sent",
+          "allUnsent": "They couldn't be sent",
+          "priceComing": "Add it again once the price of a PDF shows"
+        },
+        "drop": "Drop reference files or PDFs here",
+        "helpTitle": "Files",
+        "fileLimit": "Reference files up to {mb, number} MB",
+        "pdfLimit": "PDFs up to {mb, number} MB each",
+        "aboutFiles": "A reference file is what a database or a reference manager exports. Each of its records with a title and an abstract is a paper.",
+        "aboutPdfs": "A PDF is read as soon as it is added, for its title and its DOI. Where Openscholar's index holds that DOI, the paper shows with the index's title and abstract. Otherwise the paper is the PDF itself. A person screening it reads the file, and so does each AI model that reads PDFs, every page of it. A model that reads text only, or can't take a PDF that long, gets no vote on it. A scan is read the same way. A file that doesn't open is left out.",
+        "kinds": "RIS, BibTeX, EndNote, PubMed, Web of Science, CSV, PDF, or a text file of DOIs, any number at once",
+        "pricing": "Working out what a PDF costs",
+        "pdfCost": "A model reads each PDF's first pages for its title and DOI. That costs up to {credits, plural, one {# credit} other {# credits}} a PDF, paid as it is added",
+        "filesLabel": "Files to upload",
+        "choose": "Choose files",
+        "sent": "{sent, number} of {total, number} sent",
+        "reading": "Reading it"
+      },
+      "pdf": {
+        "read": "{read, number} of {total, number} read",
+        "inIndex": "<n>{count, number}</n> in the index",
+        "knownNoAbstract": "In the index, no abstract",
+        "fileWithPages": "Read from the PDF, {count, plural, one {# page} other {# pages}}",
+        "list": "The PDFs of this source",
+        "pager": "PDFs",
+        "loading": "Loading the PDFs"
+      },
+      "dois": {
+        "fromFile": "DOIs in a file",
+        "pasted": "Pasted DOIs",
+        "notAdded": "The DOIs couldn't be added. Try again.",
+        "label": "DOIs",
+        "helpTitle": "Pasted DOIs",
+        "forms": "Bare, as doi.org addresses, or inside a reference list",
+        "takenOnce": "A DOI pasted twice is taken once",
+        "about": "Openscholar looks each DOI up in its index, then in Crossref and DataCite, and takes the paper's title and abstract from there. The ones none of them has a record of, and the ones whose record has no abstract, are left out and listed on the source's row once it has been read.",
+        "placeholder": "Paste DOIs, or any text that holds them",
+        "twice": "{count, plural, one {This DOI is already a source} other {These DOIs are already a source}}",
+        "none": "No DOI in what you pasted",
+        "repeats": "{count, number} pasted more than once",
+        "addCount": "{count, plural, one {Add # DOI} other {Add # DOIs}}",
+        "add": "Add DOIs"
+      },
+      "zotero": {
+        "gone": "This collection is no longer in Zotero",
+        "openAbove": "Open {name}",
+        "myLibrary": "My library",
+        "loading": "Loading Zotero",
+        "loadingCollections": "Loading the collections",
+        "notConnected": "Zotero isn't connected",
+        "connectWhy": "Connect it to pick from your Zotero library and Zotero groups.",
+        "connect": "Connect Zotero",
+        "withSubCollections": "With sub-collections",
+        "aboutUnder": "About {count, number} with sub-collections",
+        "library": "Zotero library",
+        "findGroup": "Find a group",
+        "yours": "Yours",
+        "groups": "Groups",
+        "moreGroups": "More groups",
+        "connected": "Connected",
+        "connectedAs": "Connected as {name}",
+        "connections": "Connections",
+        "findCollection": "Find a collection",
+        "findCollectionIn": "Find a collection in {library}",
+        "includeSub": "Include sub-collections",
+        "subHelpTitle": "Sub-collections",
+        "subTakenOnce": "A paper filed in two of them is taken once",
+        "subAbout": "Zotero counts only the items filed directly in a collection, and so does the count here. With this on, a collection is added with the papers of every collection under it. Together they hold about what Zotero counts in each, added up, and the number is exact once the screening has read them.",
+        "readingCount": "Reading the collections, {read, number} of {total, number}",
+        "reading": "Reading the collections",
+        "failed": "Zotero couldn't be read. Open the Zotero library again.",
+        "everyPaper": "Every paper in {library}",
+        "group": "Zotero group",
+        "own": "Your Zotero library",
+        "wholeLibrary": "Whole library",
+        "itemsInZotero": "{count, plural, one {# item} other {# items}} in Zotero",
+        "noneFound": "No collection of {library} has {text} in its name.",
+        "noneHere": "{name} holds no collections.",
+        "noneInLibrary": "{library} has no collections.",
+        "pager": "collections"
+      }
+    },
+    "words": {
+      "invitedWaiting": "{count, plural, one {# invited reviewer} other {# invited reviewers}}",
+      "peopleHiddenUntilVote": "People's votes hidden until you vote",
+      "votesWereHiddenSays": "Votes were hidden from a reviewer only on papers that waited for their own vote. Now the screening is finished, every vote shows.",
+      "votesHiddenPeopleSays": "This screening hides other people's votes from a reviewer only on papers that still wait for that reviewer's own vote. The models' votes are advice, and show at any time.",
+      "decision": {
+        "include": "Include",
+        "maybe": "Maybe",
+        "exclude": "Exclude"
+      },
+      "result": {
+        "include": "Included",
+        "maybe": "Maybe",
+        "exclude": "Excluded",
+        "conflict": "In conflict",
+        "waiting": "Waiting for votes"
+      },
+      "you": "You",
+      "youInline": "you",
+      "someone": "Someone who left",
+      "modelAtEffort": "{name}, {effort} effort",
+      "looker": "{member, select, true {Not a reviewer} other {Viewer}}",
+      "person": {
+        "invited": "Invited by email, votes once they join",
+        "invitedFinished": "Invited by email. Votes once they have joined and this is reopened",
+        "invitedToLook": "Invited by email, sees it once they join",
+        "notSent": "The invitation couldn't be sent",
+        "invitationEnds": "The invitation ends {when}",
+        "toInvite": "Gets an invitation when you save",
+        "toInviteAtStart": "Gets an invitation when you start",
+        "invites": "Gets an invitation by email",
+        "guest": "From outside this workspace",
+        "member": "In this workspace",
+        "settles": "Settles conflicts"
+      },
+      "settler": "{you, select, true {you settle} other {{name} settles}}",
+      "count": {
+        "papers": "{count, plural, one {# paper} other {# papers}}",
+        "newPapers": "{count, plural, one {# new paper} other {# new papers}}",
+        "openPapers": "{count, plural, one {# open paper} other {# open papers}}",
+        "sources": "{count, plural, one {# source} other {# sources}}",
+        "people": "{count, plural, one {# person} other {# people}}",
+        "models": "{count, plural, one {# model} other {# models}}",
+        "reviewers": "{count, plural, one {# reviewer} other {# reviewers}}",
+        "votes": "{count, plural, one {# vote} other {# votes}}",
+        "criteria": "{count, plural, one {# criterion} other {# criteria}}",
+        "mustHaves": "{count, plural, one {# must-have} other {# must-haves}}",
+        "conflicts": "{count, plural, one {# conflict} other {# conflicts}}",
+        "questions": "{count, plural, one {# question} other {# questions}}",
+        "duplicates": "{count, plural, one {# duplicate} other {# duplicates}}",
+        "pages": "{count, plural, one {# page} other {# pages}}",
+        "pdfs": "{count, plural, one {# PDF} other {# PDFs}}",
+        "dois": "{count, plural, one {# DOI} other {# DOIs}}",
+        "collections": "{count, plural, one {# collection} other {# collections}}",
+        "subCollections": "{count, plural, one {# sub-collection} other {# sub-collections}}",
+        "items": "{count, plural, one {# item} other {# items}}",
+        "rows": "{count, plural, one {# row} other {# rows}}",
+        "readings": "{count, plural, one {# reading} other {# readings}}",
+        "changes": "{count, plural, one {# change} other {# changes}}",
+        "credits": "{count, plural, one {# credit} other {# credits}}"
+      },
+      "numberWord": "{n, select, 1 {One} 2 {Two} 3 {Three} 4 {Four} 5 {Five} 6 {Six} 7 {Seven} 8 {Eight} 9 {Nine} 10 {Ten} other {{n}}}",
+      "quoted": "“{text}”",
+      "leftWhy": {
+        "abstract": "No abstract",
+        "title": "No title",
+        "doi": "No such DOI",
+        "record": "No record of it",
+        "broken": "Doesn't open"
+      },
+      "pdf": {
+        "known": "In the index",
+        "file": "Read from the PDF",
+        "broken": "Doesn't open",
+        "waiting": "Reading it"
+      },
+      "removed": {
+        "merged": "Duplicates merged",
+        "bare": "No abstract",
+        "unread": "Could not be read or found"
+      },
+      "otherReason": {
+        "duplicate": "A duplicate of another paper",
+        "other": "Another reason",
+        "unstated": "No reason given"
+      },
+      "excludeAsk": {
+        "why": "{many, select, true {Why exclude them?} other {Why exclude it?}}"
+      },
+      "notMet": "{name} not met",
+      "notMetInFull": "Doesn't meet {name}",
+      "unclearOn": "{name} unclear",
+      "includedIn": "Included in {name}",
+      "every": {
+        "day": "Every day",
+        "week": "Every week",
+        "month": "Every month"
+      },
+      "living": "{every, select, day {Every day} week {Every week} other {Every month}}",
+      "settle": {
+        "label": {
+          "all": "All agree",
+          "most": "Most agree",
+          "one": "First vote decides"
+        },
+        "means": {
+          "mostAdvice": "A paper is settled once every person given it has voted and more than half of them voted the same way. The models' votes are advice, and settle only a paper no person has. With no such majority it is a conflict.",
+          "allAdvice": "A paper is settled once every person given it has voted and all of them voted the same way. The models' votes are advice, and settle only a paper no person has. Any split among the people is a conflict.",
+          "all": "A paper is settled once every reviewer given it has voted and all of them voted the same way. Any split is a conflict.",
+          "most": "A paper is settled once every reviewer given it has voted and more than half of them voted the same way. Where the models' votes count, at least one person has to be in that majority. With no such majority it is a conflict.",
+          "one": "A paper is settled by the first vote on it, so there is never a conflict. Where a person is given the paper, the first person's vote settles it. A model's vote settles only a paper no person has."
+        },
+        "says": {
+          "single": "Settled by one vote",
+          "person": "Settled by one person's vote",
+          "all": "Settled when all agree",
+          "most": "Settled when most agree",
+          "one": "Settled by the first vote"
+        }
+      },
+      "started": "{papers, plural, one {# paper} other {# papers}} from {sources, plural, one {# source} other {# sources}}, for {who}",
+      "startedNobody": "reviewers still to be added",
+      "empty": {
+        "all": "No papers yet",
+        "include": "{finished, select, true {No paper was included} other {Nothing included yet}}",
+        "maybe": "{finished, select, true {No paper was left at Maybe} other {Nothing marked Maybe yet}}",
+        "exclude": "{finished, select, true {No paper was excluded} other {Nothing excluded yet}}",
+        "conflict": "No papers in conflict",
+        "waiting": "No papers waiting for a vote"
+      },
+      "noVote": {
+        "yet": "No vote yet",
+        "none": "No vote",
+        "failed": "Couldn't read the paper"
+      },
+      "noVoteSays": {
+        "yet": "No vote yet",
+        "none": "Paper settled without this vote",
+        "failed": "Model couldn't read the paper"
+      },
+      "hiddenUntilVote": "Hidden until you vote",
+      "hiddenWhileToDo": "Hidden while papers wait for your vote",
+      "votesHiddenSays": "This screening hides other votes from a reviewer only on papers that still wait for that reviewer's own vote.",
+      "ago": {
+        "now": "just now",
+        "minutes": "{count} min ago",
+        "hours": "{count} h ago",
+        "yesterday": "yesterday",
+        "days": "{count} days ago"
+      }
     }
   }
 }

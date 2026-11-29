@@ -55,12 +55,14 @@ export { Buildings2Icon as BuildingsIcon, Buildings2Icon as Building2 } from "@s
 export { HamburgerMenuIcon as MenuIcon } from "@solar-icons/react/bold-duotone/hamburger-menu";
 export { PanelBottomIcon as FooterIcon } from "@solar-icons/react/bold-duotone/panel-bottom";
 export { LetterIcon as MailIcon, LetterIcon as Mail } from "@solar-icons/react/bold-duotone/letter";
+export { BellOffIcon as BellOff } from "@solar-icons/react/bold-duotone/bell-off";
 export { FolderWithFilesIcon as CollectionsIcon } from "@solar-icons/react/bold-duotone/folder-with-files";
 export { MagnifierIcon as SearchIcon, MagnifierIcon as Search } from "@solar-icons/react/bold-duotone/magnifier";
 export { QuoteIcon, QuoteIcon as Quote } from "@solar-icons/react/bold-duotone/quote";
 export { Dialog2Icon as LanguagesIcon, Dialog2Icon as Languages } from "@solar-icons/react/bold-duotone/dialog-2";
 export { Chart2Icon as AnalyticsIcon, Chart2Icon as BarChart3 } from "@solar-icons/react/bold-duotone/chart-2";
 export { LinkIcon, LinkIcon as Link2 } from "@solar-icons/react/bold-duotone/link";
+export { VideocameraIcon as Video } from "@solar-icons/react/bold-duotone/videocamera";
 export { Plane2Icon as PublishIcon, Plane2Icon as Send } from "@solar-icons/react/bold-duotone/plane-2";
 export { TrashBinTrashIcon as TrashIcon, TrashBinTrashIcon as Trash2 } from "@solar-icons/react/bold-duotone/trash-bin-trash";
 export { Book2Icon as BookIcon, Book2Icon as BookOpen } from "@solar-icons/react/bold-duotone/book-2";
@@ -187,6 +189,7 @@ export { MaximizeIcon as Expand } from "@solar-icons/react/bold-duotone/maximize
 export { LeafIcon as Leaf } from "@solar-icons/react/bold-duotone/leaf";
 export { LayoutListIcon as LayoutList } from "@solar-icons/react/bold-duotone/layout-list";
 export { TextItalicIcon as Italic } from "@solar-icons/react/bold-duotone/text-italic";
+export { TextSelectionIcon as Highlighter } from "@solar-icons/react/bold-duotone/text-selection";
 export { QuestionCircleIcon as HelpCircle, QuestionCircleIcon as CircleHelp } from "@solar-icons/react/bold-duotone/question-circle";
 export { HeartPulseIcon as HeartPulse } from "@solar-icons/react/bold-duotone/heart-pulse";
 export { HashtagIcon as Hash } from "@solar-icons/react/bold-duotone/hashtag";
@@ -195,6 +198,7 @@ export { SledgehammerIcon as Hammer } from "@solar-icons/react/bold-duotone/sled
 export { Grid3x3Icon as Grid3X3 } from "@solar-icons/react/bold-duotone/grid-3x3";
 export { SquareAcademicCapIcon as GraduationCap } from "@solar-icons/react/bold-duotone/square-academic-cap";
 export { TransferHorizontalIcon as GitCompare } from "@solar-icons/react/bold-duotone/transfer-horizontal";
+export { BranchingPathsUpIcon as AnswersDiffer } from "@solar-icons/react/bold-duotone/branching-paths-up";
 export { FolderCheckIcon as FolderCheck } from "@solar-icons/react/bold-duotone/folder-check";
 export { TestTubeIcon as FlaskConical } from "@solar-icons/react/bold-duotone/test-tube";
 export { FileRemoveIcon as FileX2, FileRemoveIcon as FileX } from "@solar-icons/react/bold-duotone/file-remove";
@@ -236,4 +240,6 @@ export const ChevronLeft = mirrored(AltArrowLeftBase);
 export const ChevronLeftIcon = ChevronLeft;
 export const ArrowRight = mirrored(ArrowRightBase);
 export const ArrowLeft = mirrored(ArrowLeftBase);
+/** Arrows for a physical direction, as a drag across the screen: the same way round in every language. */
+export { ArrowRightBase as ArrowRightFixed, ArrowLeftBase as ArrowLeftFixed };
 export { WalletIcon as Wallet } from "@solar-icons/react/bold-duotone/wallet";

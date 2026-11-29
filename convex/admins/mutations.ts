@@ -5,6 +5,7 @@ import { createError } from "../lib/errors";
 import { isAdmin, normalizeEmail, requireAdmin } from "./access";
 import { adminText } from "../lib/searchText";
 import { refuseApps } from "../lib/auth";
+import { isEmail } from "../../lib/emails/address";
 
 export const addUser = mutation({
   args: { userId: v.id("users") },
@@ -47,7 +48,7 @@ export const prepareInvite = internalMutation({
   handler: async (ctx, args): Promise<Id<"admins">> => {
     const me = await requireAdmin(ctx);
     const email = normalizeEmail(args.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw createError("VALIDATION_ERROR", "Enter an email address");
+    if (!isEmail(email)) throw createError("VALIDATION_ERROR", "Enter an email address");
     const existing = await findByEmail(ctx, email);
     if (existing?.userId) throw createError("CONFLICT", "Already an admin");
     if (existing) return existing._id;

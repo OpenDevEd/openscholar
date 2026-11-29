@@ -1,5 +1,6 @@
 "use client";
 
+import { useWaitingInvitations, WaitingInvitations } from "@/components/workspaces/shared";
 import { useState } from "react";
 import { ItemPresence } from "@/components/workspaces/presence";
 import { useTranslations } from "next-intl";
@@ -23,7 +24,7 @@ import {
 import { CommandCenterFilters } from "@/components/command-center/command-center-toolbar";
 import { BAR_ACTION, BAR_LABEL } from "@/components/evidence-libraries/configuration/panel-header";
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
-import { ListLoading } from "@/components/evidence-libraries/list-controls";
+import { ListLoading, STALE_ROWS } from "@/components/evidence-libraries/list-controls";
 import { ViewModeSwitch } from "@/components/view-mode-toggle";
 import { JobListItem } from "./job-list-item";
 import type { ViewMode } from "@/lib/types";
@@ -74,6 +75,7 @@ export function ExtractionCommandCenter() {
   const { data: count } = useProtectedQuery(api.extraction.queries.countJobs, inWorkspace(workspaceId, {}));
   const total = text ? undefined : runBy.by ? runBy.countOf(runBy.by) : count;
 
+  const invitations = useWaitingInvitations();
   return (
     <LibraryPageShell
       intro={runBy.filter}
@@ -97,8 +99,11 @@ export function ExtractionCommandCenter() {
         </Button>
       }
     >
-      <div className={cn(jobs.isStale && "pointer-events-none opacity-60")}>
-        {jobs.isLoading ? <ListLoading label={tc("loading")} /> : <CommandCenterList
+      {/* Extractions shared with the person that wait for their answer, above their own. */}
+      <WaitingInvitations rows={invitations} kind="extraction" text={searchFilter} />
+      <div className={cn(jobs.isStale && STALE_ROWS)}>
+        {/* The list waits for the invitations above it too, so they never push it down. */}
+        {jobs.isLoading || invitations === undefined ? <ListLoading label={tc("loading")} /> : <CommandCenterList
           items={jobs.items}
           viewMode={extractionViewMode}
           keyExtractor={(job) => job._id}

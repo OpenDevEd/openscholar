@@ -77,6 +77,15 @@ describe("reviewing", () => {
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "live" });
   });
 
+  it("decides on a report its author went back to look at, putting it back on its checks", async () => {
+    const world = await setup({ humanReview: true });
+    const { key } = await checked(world, [passed("byline")]);
+    await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "details" });
+    expect(stageOf(await row(world.t, key), true)).toBe("review");
+    await decide(world, key, "approve");
+    expect(await read(world.author, world.own, key)).toMatchObject({ step: "done", reopened: false, stage: "ready" });
+  });
+
   it("declines with a note the author reads, once", async () => {
     const world = await setup({ humanReview: true });
     const { key } = await checked(world, [passed("byline")]);
@@ -151,7 +160,7 @@ describe("changes to a live report", () => {
     const world = await setup();
     const report = await live(world);
     const signed = (await row(world.t, report.key)).byline;
-    expect(signed).toBe(`Published in Openscholar Reports (ISSN {pending}), https://doi.org/${(await row(world.t, report.key)).doi}, under CC BY 4.0`);
+    expect(signed).toBe(`Published in Openscholar Reports, https://doi.org/${(await row(world.t, report.key)).doi}, under CC BY 4.0`);
     // Since then the series got its ISSN and a new wording, and a check was dropped.
     await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630", byline: "An Openscholar Report, ISSN {issn}: {doi} ({licence})" } });
     await world.reviewer.mutation(api.reports.settings.removeCheck, { id: "harm" });
@@ -159,7 +168,7 @@ describe("changes to a live report", () => {
     if ("unchanged" in started) throw new Error("the changes were taken for none");
     expect(started.byline).toBe(signed);
     expect(started.version).toBe(1);
-    expect(started.checks.map((check) => check.id)).toEqual(["byline", "published", "harm", "research"]);
+    expect(started.checks.map((check) => check.id)).toEqual(["byline", "published", "harm", "rights", "research"]);
     // A report signed now carries the new line, and its first checks are today's.
     // In the organisation's workspace: the author's own has started its one report today.
     const next = await atDetails(world, world.author, world.lab);

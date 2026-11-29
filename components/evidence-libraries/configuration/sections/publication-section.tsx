@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { ZenodoMark } from "@/components/icons/zenodo-mark";
+import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { useTranslations, useFormatter } from "next-intl";
 import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReturnType } from "convex/server";
-import { FlaskConical, KeyRound, ShieldCheck, PublishIcon } from "@/components/icons";
+import { PersonIcon, ShieldCheck, PublishIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -18,7 +20,6 @@ import { useWithPage } from "../preloads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectTrigger,
@@ -31,6 +32,8 @@ import { Field, FieldError, SectionCard } from "../section-card";
 import { OptionSelect, type PickerOption } from "@/components/shared/option-picker";
 import { COMMON_ZENODO_LICENCES, ZENODO_LICENCES, isZenodoLicence, licenceShortName, zenodoLicenceTitle } from "@/lib/zenodo-licences";
 import { FieldGroup, PanelRow } from "../fields";
+import { DocidAccount } from "./docid-account";
+import { CredentialMode, type ActiveMode } from "./credential-mode";
 
 /**
  * Zenodo's licences as picker rows, the common ones first. A Creative Commons licence goes by its short name with its
@@ -49,47 +52,9 @@ const licenceOptions = (common: string, all: string): PickerOption[] => [
 type Saved = FunctionReturnType<
   typeof api.evidenceLibraries.publicationProviders.get
 >;
-type ActiveMode = "sandbox" | "custom";
 
-function CredentialMode({
-  provider,
-  value,
-  onChange,
-  children,
-}: {
-  provider: string;
-  value: ActiveMode;
-  onChange: (mode: ActiveMode) => void;
-  children: React.ReactNode;
-}) {
-  const t = useTranslations("publicationSettings");
-  return (
-    <Tabs
-      value={value}
-      onValueChange={(mode) => onChange(mode as ActiveMode)}
-      className="gap-4"
-    >
-      <TabsList aria-label={t("credentials", { provider })}>
-        <TabsTrigger value="sandbox">
-          <FlaskConical />
-          {t("sandbox")}
-        </TabsTrigger>
-        <TabsTrigger value="custom">
-          <KeyRound />
-          {t("custom")}
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="sandbox">
-        <PanelRow
-          title={t("sandboxTitle")}
-          hint={t("sandboxHint")}
-          leading={<FlaskConical className="size-4 text-muted-foreground" />}
-        />
-      </TabsContent>
-      <TabsContent value="custom">{children}</TabsContent>
-    </Tabs>
-  );
-}
+/** Zenodo's licences that don't let anyone share the work: their records' files are never public on Zenodo. */
+const CLOSED_ZENODO_LICENCES = new Set(["other-closed", "zenodo-freetoread-1.0"]);
 
 export function PublicationSection({
   libraryId,
@@ -115,6 +80,7 @@ export function PublicationSection({
     >
       {data ? (
         <PublicationForm
+          fileAccess
           key={`${libraryId}:${data.updatedAt}`}
           saved={data}
           disabled={operationRunning}
@@ -133,15 +99,80 @@ export function PublicationSection({
  * The Zenodo and Crossref accounts a publisher registers DOIs with: a community here, and Openscholar Reports on
  * the admin's Publishing page. A community's Crossref can't be on without Zenodo, which archives every file.
  */
+/**
+ * A community's own Zenodo account (#1237): the one its admin connected on Settings > Connections, where its records
+ * are archived under its name, keeping the community's Crossref DOI. A community without its own Crossref credentials
+ * (off, or the sandbox) can't use it: its records would carry no DOI, or a test one.
+ */
+function OwnZenodoAccount({ testCrossref }: { testCrossref: boolean }) {
+  const t = useTranslations("publicationSettings");
+  const account = useZenodoAccount();
+  const connect = useConnectZenodo();
+  const usable = account && !account.broken ? account : null;
+  if (testCrossref)
+    return (
+      <PanelRow
+        title={t("accountSandbox")}
+        // Where its own Crossref account comes from, the one thing it still needs: in the text, which keeps the row's
+        // width on a phone instead of a narrow column beside a link.
+        hint={
+          <>
+            {t("accountSandboxHint")}{" "}
+            <a className="text-primary hover:underline" href="https://www.crossref.org/membership/" target="_blank" rel="noreferrer">
+              {t("accountCrossrefJoin")}
+            </a>
+            {/* The account it would use is said too: without it, an owner went to Settings to see whether one was connected. */}
+            {usable ? (
+              <span className="mt-1 flex min-w-0 items-center gap-1">
+                <PersonIcon className="size-3 shrink-0" />
+                <span className="truncate">{t("accountConnectedAs", { name: usable.name ?? "Zenodo" })}</span>
+              </span>
+            ) : null}
+          </>
+        }
+        leading={<ZenodoMark className="size-8 rounded-lg opacity-60" />}
+      />
+    );
+  return usable ? (
+    <PanelRow
+      title={usable.name ?? "Zenodo"}
+      hint={t("accountHint")}
+      leading={<ZenodoMark className="size-8 rounded-lg" />}
+      action={
+        <a className="text-xs text-primary hover:underline" href="/settings/connections">
+          {t("accountManage")}
+        </a>
+      }
+    />
+  ) : (
+    <PanelRow
+      title={t("accountNone")}
+      hint={t(account?.broken ? "accountBroken" : "accountNoneHint")}
+      leading={<ZenodoMark className="size-8 rounded-lg" />}
+      action={
+        // A window of its own, so the settings typed here stay as they are while Zenodo is connected.
+        <Button size="sm" type="button" onClick={() => void connect(window.location.pathname + window.location.search, { window: true })}>
+          {t("accountConnect")}
+        </Button>
+      }
+    />
+  );
+}
+
 export function PublicationForm({
   saved,
   disabled = false,
   onSave,
   words,
-  crossrefAlone = false,
+  fileAccess = false,
+  docid = false,
 }: {
+  /** Openscholar Reports' form: its DOCiD account too. Communities show the DOCiDs their records come with and never register one. */
+  docid?: boolean;
   saved: Saved;
   disabled?: boolean;
+  /** A community's form: who gets its new records' files is set beside their licence. Reports choose per report. */
+  fileAccess?: boolean;
   /** Verifies the accounts and saves; a refusal's `message` is shown under the form. */
   onSave: (input: {
     settings: PublicationSettings;
@@ -150,32 +181,41 @@ export function PublicationForm({
   }) => Promise<unknown>;
   /** What differs from a community's wording, where the form isn't a community's. */
   words?: { zenodoHint?: string; crossrefHint?: string; namespaceHint?: string; namespacePlaceholder?: string; savedHint?: string };
-  /** Crossref may be on without Zenodo. A community's runtime refuses that; Openscholar Reports chooses. */
-  crossrefAlone?: boolean;
 }) {
   const t = useTranslations("publicationSettings");
   const format = useFormatter();
   const [settings, setSettings] = useState(saved.settings);
+  // Who gets the files of a community's new records: what its licence allows of what was saved (the field below).
+  const openFiles = !CLOSED_ZENODO_LICENCES.has(settings.zenodo.license);
+  const savedFiles = settings.zenodo.defaultFileAccess ?? "open";
+  const fileValue = openFiles ? (savedFiles === "readers" ? "open" : savedFiles) : savedFiles === "open" ? "private" : savedFiles;
   const [credentials, setCredentials] = useState<PublicationSecrets>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refusal is about the settings it was given: any change leaves it behind, so it never stays over ones it isn't about.
+  const change: typeof setSettings = (next) => {
+    setError(null);
+    setSettings(next);
+  };
   const zenodo = settings.zenodo.mode !== "off";
   const crossref = settings.crossref.mode !== "off";
   const dirty =
     JSON.stringify(settings) !== JSON.stringify(saved.settings) ||
     Object.values(credentials).some(Boolean);
   const updateZenodo = (patch: Partial<PublicationSettings["zenodo"]>) =>
-    setSettings((current) => ({
+    change((current) => ({
       ...current,
       zenodo: { ...current.zenodo, ...patch },
     }));
   const updateCrossref = (patch: Partial<PublicationSettings["crossref"]>) =>
-    setSettings((current) => ({
+    change((current) => ({
       ...current,
       crossref: { ...current.crossref, ...patch },
     }));
-  const credential = (key: keyof PublicationSecrets, value: string) =>
+  const credential = (key: keyof PublicationSecrets, value: string) => {
+    setError(null);
     setCredentials((current) => ({ ...current, [key]: value }));
+  };
   const storedHint = saved.updatedAt ? t("storedHint") : undefined;
   async function verify() {
     if (busy || disabled) return;
@@ -212,12 +252,12 @@ export function PublicationForm({
               <img src="/brands/zenodo.svg" alt="Zenodo" className="h-7 w-auto" />
             </span>
           }
-          hint={crossref && !crossrefAlone ? t("zenodoRequired") : (words?.zenodoHint ?? t("zenodoHint"))}
+          hint={crossref ? t("zenodoRequired") : (words?.zenodoHint ?? t("zenodoHint"))}
           action={
             <Switch
               aria-label={t("enableZenodo")}
               checked={zenodo}
-              disabled={crossref && !crossrefAlone}
+              disabled={crossref}
               onCheckedChange={(enabled) =>
                 updateZenodo({ mode: enabled ? "sandbox" : "off" })
               }
@@ -226,10 +266,11 @@ export function PublicationForm({
         >
           {zenodo && (
             <>
-              <CredentialMode
+              <CredentialMode<ActiveMode | "own">
                 provider="Zenodo"
-                value={settings.zenodo.mode as ActiveMode}
+                value={settings.zenodo.mode as ActiveMode | "own"}
                 onChange={(mode) => updateZenodo({ mode })}
+                own={fileAccess ? <OwnZenodoAccount testCrossref={settings.crossref.mode !== "custom"} /> : undefined}
               >
                 <Field label={t("token")} hint={t("tokenHint")}>
                   {(id) => (
@@ -277,34 +318,57 @@ export function PublicationForm({
                     />
                   )}
                 </Field>
-                <Field label={t("archiveDoi")}>
+                {/* Who gets the files of records made here, as the licence allows: an open one lets them go to anyone or
+                    the editors only, one that isn't keeps them private on Zenodo and lets readers here have them or not.
+                    Its hint says what the choice means for readers first: "Editors only" beside an open licence read as a
+                    contradiction to a community admin who walked it. */}
+                {fileAccess ? <Field label={t("fileAccess")} hint={`${t(`fileAccessMeans_${fileValue}`)} ${t("fileAccessHint")}`}>
                   {(id) => (
-                    <Select
-                      value={settings.zenodo.defaultIdentifierPolicy}
-                      onValueChange={(value) =>
-                        updateZenodo({
-                          defaultIdentifierPolicy: value as
-                            | "mint-zenodo"
-                            | "reuse-crossref",
-                        })
-                      }
-                    >
+                    <Select value={fileValue} onValueChange={(mode) => updateZenodo({ defaultFileAccess: mode as "open" | "private" | "readers" })}>
                       <SelectTrigger id={id} className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="mint-zenodo">
-                          {t("zenodoDoi")}
-                        </SelectItem>
-                        {crossref && (
-                          <SelectItem value="reuse-crossref">
-                            {t("crossrefDoi")}
+                        {(openFiles ? (["open", "private"] as const) : (["readers", "private"] as const)).map((mode) => (
+                          <SelectItem key={mode} value={mode}>
+                            {t(`fileAccess_${mode}`)}
                           </SelectItem>
-                        )}
+                        ))}
                       </SelectContent>
                     </Select>
                   )}
-                </Field>
+                </Field> : null}
+                {/* A copy in the community's own account always keeps its Crossref DOI. */}
+                {settings.zenodo.mode !== "own" && (
+                  <Field label={t("archiveDoi")} hint={t("archiveDoiHint")}>
+                    {(id) => (
+                      <Select
+                        value={settings.zenodo.defaultIdentifierPolicy}
+                        onValueChange={(value) =>
+                          updateZenodo({
+                            defaultIdentifierPolicy: value as
+                              | "mint-zenodo"
+                              | "reuse-crossref",
+                          })
+                        }
+                      >
+                        <SelectTrigger id={id} className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="mint-zenodo">
+                            {t("zenodoDoi")}
+                          </SelectItem>
+                          {crossref && (
+                            <SelectItem value="reuse-crossref">
+                              {t("crossrefDoi")}
+                            </SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </Field>
+                )}
               </div>
             </>
           )}
@@ -325,7 +389,7 @@ export function PublicationForm({
               aria-label={t("enableCrossref")}
               checked={crossref}
               onCheckedChange={(enabled) =>
-                setSettings((current) => ({
+                change((current) => ({
                   ...current,
                   crossref: {
                     ...current.crossref,
@@ -334,7 +398,7 @@ export function PublicationForm({
                   zenodo: {
                     ...current.zenodo,
                     mode:
-                      enabled && current.zenodo.mode === "off" && !crossrefAlone
+                      enabled && current.zenodo.mode === "off"
                         ? "sandbox"
                         : current.zenodo.mode,
                     defaultIdentifierPolicy: enabled
@@ -456,6 +520,16 @@ export function PublicationForm({
             </>
           )}
         </FieldGroup>
+        {docid ? (
+          <DocidAccount
+            docid={settings.docid}
+            onChange={(next) => change((current) => ({ ...current, docid: next }))}
+            password={credentials.docidPassword ?? ""}
+            onPassword={(value) => credential("docidPassword", value)}
+            stored={!!saved.custom.docidPassword}
+            keptEmail={saved.custom.docidEmail}
+          />
+        ) : null}
       </fieldset>
       {error && <FieldError>{error}</FieldError>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">

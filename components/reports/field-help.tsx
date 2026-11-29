@@ -7,10 +7,10 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { FadeImage } from "@/components/ui/fade-image";
+import { HELP_POPOVER, HelpButton, HelpFact } from "@/components/ui/help";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { AiIcon, Check, CircleCheck, CircleHelp, ExternalLink, Globe, ListChecks, Lock, Minus, Pencil, Search, type AppIcon } from "@/components/icons";
+import { AiIcon, Check, CircleCheck, ExternalLink, Globe, ListChecks, Lock, Minus, Pencil, Search, type AppIcon } from "@/components/icons";
 import { OpenAlexIcon } from "@/components/icons/openalex-icon";
 import { OrcidIcon, RorIcon } from "@/components/icons/author-service-icons";
 import { LogoMark } from "@/components/logo";
@@ -60,47 +60,50 @@ type Help = {
   filled?: keyof typeof FILLED;
   entry?: keyof typeof ENTRY;
   sources?: readonly SourceKey[];
-  /** Whether each registrar is sent it; a part that is never sent anywhere, such as a step, says neither. */
-  sent?: { crossref: boolean; zenodo: boolean };
+  /** Whether each registrar is sent it; a part that is never sent anywhere, such as a step, says neither. DOCiD is sent only what says so. */
+  sent?: { crossref: boolean; zenodo: boolean; docid?: true };
 };
 const BOTH = { crossref: true, zenodo: true } as const;
+/** Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and funders. */
+const ALL = { crossref: true, zenodo: true, docid: true } as const;
 
 /** Each part's facts. Its title, what it is and its note are in messages/ under publishReports.help.parts. */
 const HELP = {
-  title: { filled: "pdf", entry: "typed", sent: BOTH },
+  title: { filled: "pdf", entry: "typed", sent: ALL },
   subtitle: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
-  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: { crossref: false, zenodo: true } },
+  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: { crossref: false, zenodo: true, docid: true } },
   language: { filled: "pdf", entry: "list", sources: ["iso639"], sent: BOTH },
   date: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
   licence: { sources: ["ccLicences"], sent: BOTH },
-  authors: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefContributors"], sent: BOTH },
-  name: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
+  authors: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefContributors"], sent: ALL },
+  name: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   kind: { note: true, filled: "author", entry: "list", sources: ["crossrefRoles"], sent: BOTH },
-  orcid: { note: true, filled: "matched", entry: "either", sources: ["orcid", "orcidRegister"], sent: BOTH },
-  affiliations: { note: true, filled: "matched", entry: "either", sources: ["openalexInstitutions", "ror", "rorAdd"], sent: BOTH },
+  orcid: { note: true, filled: "matched", entry: "either", sources: ["orcid", "orcidRegister"], sent: ALL },
+  affiliations: { note: true, filled: "matched", entry: "either", sources: ["openalexInstitutions", "ror", "rorAdd"], sent: ALL },
   contributions: { note: true, filled: "pdf", entry: "list", sources: ["credit"], sent: { crossref: true, zenodo: false } },
   corresponding: { note: true, filled: "pdf", entry: "toggle", sources: ["crossrefRoles"], sent: BOTH },
-  abstract: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefAbstracts"], sent: BOTH },
+  abstract: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefAbstracts"], sent: ALL },
   topics: { note: true, filled: "classified", entry: "list", sources: ["openalexTopics"], sent: { crossref: false, zenodo: true } },
   keywords: { note: true, filled: "pdf", entry: "typed", sent: { crossref: false, zenodo: true } },
   sdgs: { note: true, filled: "judged", entry: "list", sources: ["sdgs"], sent: { crossref: false, zenodo: true } },
   design: { note: true, filled: "judged", entry: "list", sources: ["openalexDesigns"], sent: { crossref: false, zenodo: true } },
   places: { filled: "judged", entry: "list", sources: ["iso3166"], sent: { crossref: false, zenodo: true } },
-  funding: { note: true, filled: "matched", entry: "either", sources: ["openalexFunders", "rorFunders", "funderRegistry", "rorAdd"], sent: BOTH },
+  funding: { note: true, filled: "matched", entry: "either", sources: ["openalexFunders", "rorFunders", "funderRegistry", "rorAdd"], sent: ALL },
+  funderType: { note: true, entry: "list", sent: { crossref: false, zenodo: false, docid: true } },
   references: { note: true, filled: "pdf", entry: "pasted", sources: ["doi", "crossrefReferences"], sent: BOTH },
   links: { note: true, filled: "pdf", entry: "either", sources: ["crossrefRelations"], sent: BOTH },
   agreement: { note: true, sources: ["ccLicences"] },
   workspace: { note: true },
   doi: { note: true, filled: "reserved", sources: ["doi"] },
-  byline: { note: true, entry: "chosen", sources: ["issn"] },
+  byline: { note: true, entry: "chosen" },
   checks: { note: true },
-  issn: { note: true, sources: ["issn"] },
+  issn: { sources: ["issn"] },
   activation: { note: true },
 } as const satisfies Record<string, Help>;
 export type HelpKey = keyof typeof HELP;
 
 /** The registrars a report is sent to, as its series has them set: a "?" leaves out the one that isn't used. */
-const Registrars = createContext<{ crossref: boolean; zenodo: boolean }>(BOTH);
+const Registrars = createContext<{ crossref: boolean; zenodo: boolean; docid?: boolean | undefined }>(BOTH);
 export const RegistrarsProvider = Registrars.Provider;
 
 const MARK: Record<Mark, ReactNode> = {
@@ -109,15 +112,6 @@ const MARK: Record<Mark, ReactNode> = {
   ror: <RorIcon />,
   web: <Globe className="size-4 text-muted-foreground" />,
 };
-
-function Fact({ icon: Icon, text }: { icon: AppIcon; text: string }) {
-  return (
-    <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-inset px-2 text-xs font-medium">
-      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-      {text}
-    </span>
-  );
-}
 
 /** Who is sent this part or isn't, with what they do with a report in a few words: few authors know Crossref or Zenodo by name. */
 function Taker({ takes, name, does, href, children }: { takes: boolean; name: string; does: string; href?: string; children: ReactNode }) {
@@ -177,9 +171,7 @@ export function FieldHelp({
   preload("/brands/zenodo.svg", { as: "image" });
   const trigger = (
     <PopoverTrigger asChild>
-      <Button type="button" variant="ghost" size="icon-xs" aria-label={t("aboutLabel", { title })} className={cn("-my-1 size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:text-primary", className)}>
-        <CircleHelp className="size-3.5" />
-      </Button>
+      <HelpButton aria-label={t("aboutLabel", { title })} className={className} />
     </PopoverTrigger>
   );
   return (
@@ -195,7 +187,7 @@ export function FieldHelp({
         trigger
       )}
       {/* On a phone it is never wider than the window: 20rem is, on a narrow one and at large text. */}
-      <PopoverContent side={side ?? (beside ? "right" : "bottom")} align="start" aria-label={t("aboutLabel", { title })} className="w-80 p-0 font-normal text-foreground max-sm:max-w-(--radix-popover-content-available-width)">
+      <PopoverContent side={side ?? (beside ? "right" : "bottom")} align="start" aria-label={t("aboutLabel", { title })} className={HELP_POPOVER}>
         <div className="space-y-3 p-4">
           <div className="space-y-1">
             <p className="text-sm font-semibold">{title}</p>
@@ -203,8 +195,8 @@ export function FieldHelp({
           </div>
           {help.filled || help.entry ? (
             <div className="flex flex-wrap gap-1.5">
-              {help.filled ? <Fact icon={FILLED[help.filled]} text={t(`filled.${help.filled}`)} /> : null}
-              {help.entry ? <Fact icon={ENTRY[help.entry]} text={t(`entry.${help.entry}`)} /> : null}
+              {help.filled ? <HelpFact icon={FILLED[help.filled]}>{t(`filled.${help.filled}`)}</HelpFact> : null}
+              {help.entry ? <HelpFact icon={ENTRY[help.entry]}>{t(`entry.${help.entry}`)}</HelpFact> : null}
             </div>
           ) : null}
           {help.note ? <p className="text-xs/5 text-pretty text-muted-foreground">{t(`parts.${field}.note` as Parameters<typeof t>[0])}</p> : null}
@@ -239,6 +231,11 @@ export function FieldHelp({
               {registrars.zenodo ? (
                 <Taker takes={help.sent.zenodo} name="Zenodo" does={t("does.zenodo")} href="https://zenodo.org/">
                   <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
+                </Taker>
+              ) : null}
+              {registrars.docid ? (
+                <Taker takes={help.sent.docid === true} name="DOCiD" does={t("does.docid")} href="https://docid.africapidalliance.org/">
+                  <FadeImage src="/brands/docid.png" className="h-4 w-[58px]" />
                 </Taker>
               ) : null}
               <Taker takes name="Openscholar" does={t("does.openscholar")}>

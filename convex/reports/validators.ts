@@ -1,9 +1,11 @@
 import { v } from "convex/values";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
+import { FUNDER_TYPES } from "@opendeved/doi-sync-core/docid";
 import { capped } from "../lib/listCaps";
 import { affiliationValidator } from "../lib/validators";
 import { MAX_CHECKS } from "../../lib/reports/settings";
+import { INTAKE_MODES, LIMITS_MAX, PERIODS, RESETS } from "../../lib/reports/intake";
 import { CHANGE_STAGES, DETAIL_CAPS, LICENCE_NAMES, PERSON_KINDS, RELATION_KINDS, REPORTS_PER_PAGE, STAGES, STATUSES, STEPS, PAY_WITH } from "../../lib/reports/report";
 
 /** A check as kept: `lib/reports/settings.ts` says what each part means. */
@@ -31,7 +33,36 @@ export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), nam
 export const seriesValidator = v.object({ name: v.string(), issn: v.string(), byline: v.string() });
 
 /** What publishing a report costs, in whole US dollars: under CC BY or CC BY-SA, and under any other licence. */
-export const pricesValidator = v.object({ standard: v.number(), other: v.number() });
+/** A closed own licence's price, missing from settings saved before it existed, is its default until set. */
+/** Identifier services (plans/identifier-services, lib/reports/identifiers.ts). */
+export const serviceIdValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+const serviceValidator = v.object({ mode: v.union(v.literal("required"), v.literal("optional"), v.literal("off")), price: v.number() });
+export const identifiersValidator = v.object({
+  services: v.object({ crossref: serviceValidator, zenodo: serviceValidator, docid: serviceValidator }),
+  choose: v.object({ min: v.number(), max: v.number() }),
+  citeFirst: capped(v.array(serviceIdValidator), 3),
+  docidAtSigning: v.boolean(),
+});
+
+export const pricesValidator = v.object({ standard: v.number(), other: v.number(), closed: v.optional(v.number()) });
+/** Whether new reports are open, as an admin saves it (lib/reports/intake.ts says what each part means). */
+export const intakeFields = {
+  mode: v.union(...INTAKE_MODES.map((mode) => v.literal(mode))),
+  opensAt: v.union(v.number(), v.null()),
+  closesAt: v.union(v.number(), v.null()),
+  timezone: v.string(),
+  limits: capped(v.array(v.object({ id: v.string(), count: v.number(), period: v.union(...PERIODS.map((period) => v.literal(period))), reset: v.union(...RESETS.map((reset) => v.literal(reset))) })), LIMITS_MAX),
+  /** With dates: the hours they open each day, none being all day. Saved before it existed, a row has none. */
+  hours: v.optional(v.union(v.object({ from: v.number(), to: v.number(), days: capped(v.array(v.number()), 7) }), v.null())),
+  /** The live session authors see on the Publish page. */
+  meeting: v.optional(v.union(v.object({ url: v.string(), name: v.string(), kind: v.union(v.literal("join"), v.literal("register")) }), v.null())),
+};
+export const intakeValidator = v.object({ ...intakeFields, openedAt: v.union(v.number(), v.null()) });
+/** Each limit's `nth` by its id (lib/reports/intake.ts `nthsOf`): what the Publish page works out whether a limit is full from. */
+export const nthsValidator = capped(v.record(v.string(), v.union(v.number(), v.null())), LIMITS_MAX);
+/** Each limit as the admin's meter shows it: the activations counted in its period now, and its `nth`. */
+export const limitUsesValidator = capped(v.array(v.object({ id: v.string(), used: v.number(), nth: v.union(v.number(), v.null()) })), LIMITS_MAX);
+
 /** The one settings row, once an admin changes something. Until then the series runs on `REPORT_DEFAULTS`. */
 export const reportSettingsFields = {
   enabled: v.boolean(),
@@ -47,6 +78,10 @@ export const reportSettingsFields = {
   publicationSavedAt: v.optional(v.number()),
   /** What publishing a report costs, in whole US dollars, by its licence's tier. None saved yet is the defaults (`DEFAULT_PRICES`). */
   prices: v.optional(pricesValidator),
+  /** Which identifier services each report gets; none saved is DEFAULT_IDENTIFIERS (lib/reports/identifiers.ts). */
+  identifiers: v.optional(identifiersValidator),
+  /** Whether new reports are open; none saved is off (`REPORT_DEFAULTS`). */
+  intake: v.optional(intakeValidator),
   // Free activations a day, from before a workspace had a balance in Autumn: cleared by migrations/publicationBalance, then dropped.
   perDay: v.optional(v.number()),
   orgPerDay: v.optional(v.number()),
@@ -66,7 +101,18 @@ const literals = <T extends string>(values: readonly T[]) => v.union(...values.m
 /** What pays for a report: the workspace's publication balance, with a card for the rest, or a card alone. */
 export const payWithValidator = literals(PAY_WITH);
 /** A report's licence: one of the Creative Commons ones by name, or the author's own (`ownLicence`). */
-export const licenceValidator = v.union(literals(LICENCE_NAMES), v.object({ name: v.string(), url: v.string() }));
+export const licenceValidator = v.union(literals(LICENCE_NAMES), v.object({ name: v.string(), url: v.string(), open: v.optional(v.boolean()) }));
+/** The most communities a report's PDF is agreed for: more is written to us about. */
+export const PDF_COMMUNITIES_MAX = 200;
+/** What a community is asked about a report's PDF: its licence, and the communities that were already given it. */
+export const communityPdfQuestionValidator = v.union(v.null(), v.object({ key: v.string(), licence: v.string(), licenceUrl: v.string(), agreed: capped(v.array(v.id("evidenceLibraries")), PDF_COMMUNITIES_MAX) }));
+/** Who may get a report's PDF (`FileAccess`). */
+export const fileAccessValidator = v.union(
+  v.object({ mode: v.literal("open") }),
+  v.object({ mode: v.literal("private") }),
+  v.object({ mode: v.literal("readers") }),
+  v.object({ mode: v.literal("embargo"), until: v.string() }),
+);
 
 export const checkResultValidator = v.object({
   checkId: v.string(),
@@ -106,7 +152,7 @@ export const metadataValidator = v.object({
   sdgs: capped(v.array(v.string()), DETAIL_CAPS.sdgs),
   studyDesigns: capped(v.array(v.string()), DETAIL_CAPS.studyDesigns),
   countries: capped(v.array(v.string()), DETAIL_CAPS.countries),
-  funding: capped(v.array(v.object({ funder: v.object({ id: v.union(v.string(), v.null()), name: v.string(), ror: v.optional(v.string()) }), awards: capped(v.array(v.string()), DETAIL_CAPS.awards) })), DETAIL_CAPS.funding),
+  funding: capped(v.array(v.object({ funder: v.object({ id: v.union(v.string(), v.null()), name: v.string(), ror: v.optional(v.string()) }), awards: capped(v.array(v.string()), DETAIL_CAPS.awards), type: v.optional(literals(FUNDER_TYPES)) })), DETAIL_CAPS.funding),
   references: capped(v.array(v.string()), DETAIL_CAPS.references),
   citations: capped(v.optional(v.array(v.object({ text: v.string(), doi: v.optional(v.string()) }))), DETAIL_CAPS.references),
   relations: capped(v.array(v.object({ kind: literals(RELATION_KINDS.map((kind) => kind.id)), target: v.string() })), DETAIL_CAPS.relations),
@@ -116,7 +162,23 @@ export const stepValidator = literals(STEPS);
 export const statusValidator = literals(STATUSES);
 export const changeStageValidator = literals(CHANGE_STAGES);
 export const stageValidator = literals(STAGES);
-export const registrationValidator = v.object({ crossref: v.boolean(), zenodo: v.boolean(), policy: v.union(v.literal("mint-zenodo"), v.literal("reuse-crossref")) });
+export const registrationValidator = v.object({ crossref: v.boolean(), zenodo: v.boolean(), policy: v.union(v.literal("mint-zenodo"), v.literal("reuse-crossref")), /** It gets a DOCiD (plans/identifier-services). */ docid: v.optional(v.boolean()), /** The identifier its byline prints; none kept is its Crossref DOI. */ cited: v.optional(v.union(v.literal("crossref"), v.literal("docid"))) });
+/**
+ * Where a report's DOCiD stands: the Handle once minted and DOCiD's record of it once deposited, each kept the moment
+ * DOCiD gives it, so a later try never mints or deposits twice; `retired` while its record shows a retired page.
+ */
+export const docidRegistrationValidator = v.object({
+  state: v.union(v.literal("none"), v.literal("queued"), v.literal("registered"), v.literal("failed")),
+  handle: v.optional(v.string()),
+  /** Its Handle was minted on DOCiD's demo, the sandbox: what follows goes there too. Unknown on Handles minted before it was kept. */
+  sandbox: v.optional(v.boolean()),
+  publicationId: v.optional(v.number()),
+  retired: v.optional(v.boolean()),
+  /** A deposit was sent: until DOCiD's record of it is kept, the next try looks for it before sending another. */
+  depositTried: v.optional(v.boolean()),
+});
+/** Each service's registration beyond Crossref's and Zenodo's, which keep their own fields until they move here. */
+export const registrationsValidator = v.object({ docid: v.optional(docidRegistrationValidator) });
 export const depositValidator = v.union(v.literal("none"), v.literal("queued"), v.literal("deposited"), v.literal("failed"));
 export const archiveValidator = v.union(v.literal("none"), v.literal("draft"), v.literal("queued"), v.literal("archived"), v.literal("failed"));
 export const pdfTroubleValidator = v.union(v.literal("unopened"), v.literal("textless"), v.literal("unread"));
@@ -162,6 +224,15 @@ export const reportFields = {
   /** The licence its author chose when signing, which the agreement and byline name: it never changes after. A report
    * signed before authors chose has none, and is CC BY 4.0 (`licenceOf`). */
   licence: v.optional(licenceValidator),
+  /** Who may get its PDF, chosen with the licence and open to change by anyone who may change the report. None is the
+   * licence's own (`fileAccessOf`): anyone, for every report signed before this was asked. */
+  fileAccess: v.optional(fileAccessValidator),
+  /** The day its embargo ends, kept apart so the reports to open are found by it (reports/fileAccess.ts). */
+  fileOpensOn: v.optional(v.string()),
+  /** Whose own Zenodo account its copy is archived in (#1237), chosen when it was signed; none is Openscholar's. */
+  archiveOwnerId: v.optional(v.id("users")),
+  /** The communities whose editors were told the licence and agreed to have the PDF of a report readers alone may get. */
+  pdfCommunities: capped(v.optional(v.array(v.id("evidenceLibraries"))), PDF_COMMUNITIES_MAX),
   /** The promotion code applied to what a card pays for it: chosen with the licence, and open to change until it is activated. */
   voucher: v.optional(v.string()),
   /** The share of what a card pays that the code took off when it was last quoted, 0 to 1: for showing the bill. The charge is always Autumn's own sum. */
@@ -197,6 +268,7 @@ export const reportFields = {
   registration: registrationValidator,
   deposit: depositValidator,
   archive: archiveValidator,
+  registrations: v.optional(registrationsValidator),
   /** Its record on Zenodo once there is one, which a correction edits, and the DOI Zenodo gave it when it mints its own. */
   zenodoRecordId: v.optional(v.string()),
   zenodoDoi: v.optional(v.string()),
@@ -262,6 +334,7 @@ export const reportRowValidator = v.object({
   registration: registrationValidator,
   deposit: depositValidator,
   archive: archiveValidator,
+  registrations: v.optional(registrationsValidator),
   updatedAt: v.number(),
   /** Who signed it. */
   signer: v.string(),
@@ -299,6 +372,9 @@ export const adminReportValidator = v.object({
   /** The organisation whose workspace it is; null for its owner's own. */
   workspace: v.union(v.string(), v.null()),
   signedAt: v.number(),
+  /** The licence it was signed under, and who may get its PDF under it, which a reviewer may change. */
+  licence: licenceValidator,
+  fileAccess: fileAccessValidator,
   onBehalfOfAll: v.boolean(),
   agreementVersion: v.number(),
   checksVersion: v.optional(v.number()),
@@ -314,15 +390,16 @@ export const adminReportValidator = v.object({
   reviews: capped(v.array(v.object({ decision: reviewDecisionValidator, by: v.string(), at: v.number(), note: v.optional(v.string()) })), 50),
   /** What a registrar said when it refused the report, or couldn't be reached. */
   registrationError: v.optional(v.string()),
+  /** Its DOCiD's Handle, once DOCiD gave one. */ docid: v.optional(v.string()),
   /** The emails about it, oldest first: what each was and who it went to. `failed` when it couldn't be sent. */
   emails: capped(v.array(v.object({ event: v.string(), audience: v.union(v.literal("team"), v.literal("author"), v.literal("admins")), at: v.number(), failed: v.optional(v.boolean()) })), 50),
   humanReview: v.boolean(),
 });
-export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), licence: licenceValidator, doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
+export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
 
 /** A live report as its paper page reads it, and one withdrawn after going live as its address says so. */
-export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string() }), pdfUrl: v.union(v.string(), v.null()), coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });
-export const withdrawnReportValidator = v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), title: v.string(), authors: capped(v.array(v.string()), DETAIL_CAPS.authors), year: v.union(v.number(), v.null()), series: v.string(), withdrawnAt: v.number() });
+export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), /** Its DOCiD's Handle, once DOCiD gave one (plans/identifier-services). */ docid: v.optional(v.string()), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string() }), pdfUrl: v.union(v.string(), v.null()), /** Who may get its file: its page says why it offers none. */ fileAccess: fileAccessValidator, coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });
+export const withdrawnReportValidator = v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), docid: v.optional(v.string()), title: v.string(), authors: capped(v.array(v.string()), DETAIL_CAPS.authors), year: v.union(v.number(), v.null()), series: v.string(), withdrawnAt: v.number() });
 
 /** An email about a report, kept on its record: who it went to, what it said, and why it didn't go if it didn't. */
 export const mailAudienceValidator = v.union(v.literal("team"), v.literal("author"), v.literal("admins"));

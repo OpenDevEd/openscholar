@@ -103,7 +103,20 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
   "billing/usage:balance": { kind: "other", words: "credits" },
   "billing/usage:spending": { kind: "other", words: "credits" },
   "billing/usage:listCharges": { kind: "other", words: "credits" },
-  "screening/queries:listJobs": { kind: "screening", words: "screening" },
+  "screening/view:list": { kind: "screening", words: "screening" },
+  "screening/view:get": { kind: "screening", words: "screening" },
+  "screening/view:figures": { kind: "screening", words: "screening" },
+  "screening/view:leftOut": { kind: "screening", words: "screening" },
+  "screening/view:merged": { kind: "screening", words: "screening" },
+  "screening/view:versions": { kind: "screening", words: "screening" },
+  "screening/view:activity": { kind: "screening", words: "screening" },
+  "screening/view:checks": { kind: "screening", words: "screening" },
+  "screening/paperViews:list": { kind: "screening", words: "screening" },
+  "screening/paperViews:paper": { kind: "screening", words: "screening" },
+  "screening/paperViews:queue": { kind: "screening", words: "screening" },
+  "screening/discussion:thread": { kind: "screening", words: "screening" },
+  "screening/discussion:all": { kind: "screening", words: "screening" },
+  // The screening actions from before screenings had reviewers stay named here: the chats that called them still show their cards.
   "library/mutations:saveToLibrary": { kind: "paper", words: "save" },
   "library/mutations:setLibraryRating": { kind: "paper", words: "rate" },
   "library/mutations:removeFromLibrary": { kind: "paper", words: "remove" },
@@ -130,9 +143,6 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
   "research/topics:get": { kind: "topic", words: "readTopic" },
   "research/lookup:names": { kind: "search", words: "nameFilters", searching: true },
   "research/citations:cite": { kind: "paper", words: "cite", searching: true },
-  "screening/papers:answer": { kind: "screening", words: "answer" },
-  "screening/papers:list": { kind: "screening", words: "screening" },
-  "screening/papers:get": { kind: "screening", words: "screening" },
   "extraction/queries:listJobs": { kind: "extraction", words: "extractions" },
   "extraction/queries:countJobs": { kind: "extraction", words: "extractions" },
   "extraction/queries:getJobDetails": { kind: "extraction", words: "extraction" },
@@ -160,11 +170,6 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
   "research/records:countShortcuts": { kind: "search", words: "bookmarks" },
   "research/records:ratings": { kind: "paper", words: "ratings" },
   "research/records:answersOf": { kind: "screening", words: "screening" },
-  "screening/queries:getScreeningJob": { kind: "screening", words: "screening" },
-  "screening/queries:listScreeningResults": { kind: "screening", words: "screening" },
-  "screening/queries:slots": { kind: "screening", words: "screening" },
-  "screening/queries:estimate": { kind: "screening", words: "screeningEstimate" },
-  "screening/start:screen": { kind: "screening", words: "startScreening" },
   "assistant/mentions:find": { kind: "other", words: "findRecords" },
   "assistant/threads:list": { kind: "chat", words: "chats" },
   "assistant/threads:get": { kind: "chat", words: "readChat" },
@@ -181,7 +186,6 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
   "extraction/start:resume": { kind: "extraction", words: "resumeExtraction" },
   "extraction/start:retry": { kind: "extraction", words: "retryExtraction" },
   "extraction/queries/costs:getJobCost": { kind: "extraction", words: "extractionCost" },
-  "screening/mutations:cancelScreeningJob": { kind: "screening", words: "stopScreening" },
   "billing/usage:countCharges": { kind: "other", words: "credits" },
   "wallet/queries:listKeys": { kind: "other", words: "keys" },
   "wallet/queries:countKeys": { kind: "other", words: "keys" },
@@ -233,6 +237,7 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
   "sharing/guests:invited": { kind: "other", words: "guests" },
   "sharing/guests:candidates": { kind: "other", words: "sharePeople" },
   "sharing/invitations:get": { kind: "other", words: "readInvite" },
+  "sharing/invitations:waiting": { kind: "other", words: "myInvites" },
   "sharing/shared:list": { kind: "other", words: "sharedWithMe" },
   "sharing/shared:counts": { kind: "other", words: "sharedWithMe" },
   "sharing/shared:editableCollections": { kind: "other", words: "sharedWithMe" },
@@ -244,6 +249,11 @@ const ACTIONS: Record<string, { kind: Kind; words: Words; searching?: boolean }>
 };
 /** Every action with words of its own, for the test that none the assistant can run is left without. */
 export const WORDED = new Set(Object.keys(ACTIONS));
+/** A tool's name: its action's path, in the characters a tool name takes. */
+export const toolName = (path: string) => path.replace(/[/:]/g, "_");
+/** The action a name the model wrote is: an action's path, or the name of its tool. */
+const NAMED = new Map([...WORDED].filter((key) => !key.includes("#")).flatMap((path) => [[path, path], [toolName(path), path]] as const));
+export const actionNamed = (name: string) => NAMED.get(name);
 /** The actions that put a paper in a collection or take it out, by one argument. */
 const PLACES = new Set(["library/papers:collect", "library/mutations:setPaperInCollection"]);
 /** Whether an action does one of several jobs, which its arguments say. */

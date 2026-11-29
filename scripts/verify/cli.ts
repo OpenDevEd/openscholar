@@ -71,7 +71,8 @@ function ensureEnv(): Record<string, string> {
 /** A port that stays the same for a worktree, so links keep working between runs. */
 async function pickPort(): Promise<number> {
   let port = 3600 + (Number.parseInt(createHash("sha1").update(ROOT).digest("hex").slice(0, 6), 16) % 300);
-  while (await listening(port)) port += 1;
+  // Next refuses the ports browsers block; 3659 (apple-sasl) is the one in this range.
+  while (port === 3659 || (await listening(port))) port += 1;
   return port;
 }
 
@@ -195,7 +196,17 @@ async function signIn(page: Page, url: string, email: string, attempt = 1) {
   try {
     await open(page, url);
     await clerk.loaded({ page });
-    await clerk.signIn({ page, emailAddress: email });
+    // Clerk's sign-in sends a server action before the session exists, which Cloudflare challenges on the deployed
+    // site (docs/agents/project.md, "Bot floods"), and a browser driven by Playwright gets the checkbox. Sending the
+    // check away (Escape), as a person can, fails only that action, and Clerk signs in without it.
+    const signedIn = clerk.signIn({ page, emailAddress: email });
+    let done = false;
+    const settled = signedIn.then(() => { done = true; }, () => { done = true; });
+    while (!done) {
+      await Promise.race([settled, sleep(2_000)]);
+      if (!done) await page.keyboard.press("Escape").catch(() => {});
+    }
+    await signedIn;
   } catch (error) {
     if (attempt === 2) {
       throw new Error(`Signing in as ${email} on ${url} failed twice: ${(error as Error).message.split("\n")[0]}. Clerk's development API is sometimes slow; run it again, or use --anon for a page that needs no account.`);

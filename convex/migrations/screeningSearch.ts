@@ -2,7 +2,7 @@ import { Migrations } from "@convex-dev/migrations";
 import { components, internal } from "../_generated/api";
 import type { DataModel } from "../_generated/dataModel";
 import { internalMutation } from "../lib/functions";
-import { searchTextOf } from "../screening/mutations";
+import { searchTextOf } from "../screening/checks";
 
 /**
  * Gives screening results from before a job's list searched by index the text it searches

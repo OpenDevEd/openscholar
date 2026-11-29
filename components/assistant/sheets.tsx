@@ -4,6 +4,7 @@
 // slides in from the right, and the one underneath steps back, shifts left so its
 // edge peeks out, and dims. Each layer is its own card; nothing sits behind them.
 
+import { useWords } from "@/components/screening/words";
 import { useDeferredValue, useRef, useState, type ReactNode } from "react";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -34,6 +35,7 @@ import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { OrbitMark } from "./orbit-mark";
 import { WorkingText } from "./parts";
+import { stepNameOf, withStepNames } from "./action-names";
 import { KIND, KindTile, type Waiting } from "./steps";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation, useWorkspaceScope } from "@/lib/workspaces/url";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
@@ -159,7 +161,8 @@ function Status({ chat }: { chat: Chat }) {
     );
   }
   if (here.length) return <span className="truncate text-xs font-medium text-foreground/90">{t("here", { count: here.length, names: format.list(here, { type: "conjunction" }) })}</span>;
-  return <span className="truncate text-xs text-muted-foreground">{chat.preview}</span>;
+  // The preview is the newest reply's start, so an action's own name in it shows as its step's, as in the reply (./action-names.ts).
+  return <span className="truncate text-xs text-muted-foreground">{withStepNames(chat.preview, stepNameOf(t))}</span>;
 }
 
 function ChatRow({ chat, index, current, when, onOpen, onShare, onMove }: { chat: Chat; index: number; current: boolean; when: string; onOpen: () => void; onShare: () => void; onMove?: () => void }) {
@@ -371,6 +374,7 @@ export function ShareSheet({ threadId, title, role, onBack }: { threadId: Thread
   const ts = useTranslations("workspaces.share");
   const format = useFormatter();
   const now = useNow();
+  const words = useWords();
   const toast = useAppToast();
   const item = { kind: "chat" as const, id: threadId };
   // The chat's owner shares it. The role came with the chat, so the sheet has its final layout from its first frame.
@@ -447,7 +451,7 @@ export function ShareSheet({ threadId, title, role, onBack }: { threadId: Thread
             avatar: <EmailAvatar />,
             name: invitation.email,
             // Sent a week before it expires, by the server's clock: never later than now by this one's.
-            detail: invitation.delivery === "failed" ? ts("notSent") : ts("invited", { when: format.relativeTime(Math.min(invitation.expiresAt - WEEK, now.getTime()), now) }),
+            detail: words.invitationTrouble({ failed: invitation.delivery === "failed", expiresAt: invitation.expiresAt }) ?? ts("invited", { when: format.relativeTime(Math.min(invitation.expiresAt - WEEK, now.getTime()), now) }),
             role: invitation.role === "editor" ? ("write" as const) : ("read" as const),
             ...managing({ email: invitation.email }),
           })),

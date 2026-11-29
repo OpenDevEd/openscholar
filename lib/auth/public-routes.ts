@@ -49,17 +49,20 @@ function matchesPattern(pathname: string, pattern: string) {
 /**
  * The files and redirects routes serve to anyone, and the only addresses outside /api that aren't pages: a report's PDF,
  * a paper's citation files and cover, a DOI's paper, robots.txt and the sitemaps, the question stage's parts. They need
- * no account, so the proxy never hands them to Clerk. Exact, because a page takes any other address (`/papers/x.php`
- * is a paper page that isn't found) and a page needs Clerk.
+ * no account, so the proxy never hands them to Clerk; nor does Zenodo's sign-in coming back, which its state vouches for.
+ * Exact, because a page takes any other address (`/papers/x.php` is a paper page that isn't found) and a page needs Clerk.
  */
 // The .txt file is the IndexNow key in public/, named in full: another name of the same shape is a page that isn't found.
 export const isPublicFile = (pathname: string) =>
-  /^\/(?:robots\.txt|sitemap\.xml|6be290a44567a13bf59a858fe61708f7\.txt|papers\/sitemap\/\d+\.xml|papers\/doi\/.+|papers\/[^/]+\/(?:report\.pdf|cite\.(?:bib|ris)|cover\.png)|question-stage\/(?:hold|earth\.js))$/.test(pathname);
+  /^\/(?:robots\.txt|sitemap\.xml|6be290a44567a13bf59a858fe61708f7\.txt|papers\/sitemap\/\d+\.xml|papers\/doi\/.+|papers\/[^/]+\/(?:report\.pdf|cite\.(?:bib|ris)|cover\.png)|question-stage\/(?:hold|earth\.js)|settings\/connections\/zenodo)$/.test(pathname);
 
 export function isPublicPath(pathname: string) {
   const normalizedPath = normalizePathname(pathname);
 
   if ((OPEN_INSIDE_PRIVATE as readonly string[]).includes(normalizedPath)) return true;
+  // A report's file before its readers may have it: its route asks who is signed in itself, and tells anyone it won't
+  // open it for that the PDF is private, in place of a sign-in page that says nothing (app/api/reports/files).
+  if (/^\/api\/reports\/files\/[^/]+$/.test(normalizedPath)) return true;
   if (/^\/authors\/[^/]+\/configuration$/.test(normalizedPath)) return false;
   // The Communities page is open, its public communities everyone's (#1090); a community's own pages, and making one, take an account.
   if (/^\/evidence-communities\/.+/.test(normalizedPath)) return false;
@@ -74,7 +77,7 @@ export function isPublicPath(pathname: string) {
  */
 const PAGES_WITH_OWN_LOADING = ["/evidence-communities", "/authors"] as const;
 /** Every page in these sections draws its own frame while loading; a hand-off's page arrives whole from the server. */
-const SECTIONS_WITH_OWN_LOADING = ["/extraction", "/from-library"] as const;
+const SECTIONS_WITH_OWN_LOADING = ["/extraction", "/screening", "/shared", "/from-library"] as const;
 
 export function showsOwnLoading(pathname: string) {
   // An organization's page under /o/<slug> loads as the same page outside it does.

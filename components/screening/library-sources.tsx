@@ -6,9 +6,12 @@
 // collections are rows under it; and the address of any library OpenScholar runs, pasted beside the
 // picker, becomes a row of its own: a search, a collection, someone's collection or a record.
 
+import { SEARCH_PILL } from "./pieces";
+import { searchHistory } from "./address";
 import { FadeRow } from "@/components/ui/fade-row";
 import { useState, type ClipboardEvent, type ReactNode } from "react";
 import { preload } from "react-dom";
+import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import useSWR from "swr";
 import { useAuth } from "@clerk/nextjs";
 import { AnimatePresence, motion } from "motion/react";
@@ -17,7 +20,9 @@ import { CountryFlag } from "@/components/ui/country-flag";
 import { countryCodeOf, getRegionDisplayName } from "@/lib/i18n/region-names";
 import { ArrowUpDown, Building2, CalendarDays, EvidenceLibrariesIcon, Eye, FileText, Folder, Globe, Link2, ListChecks, Lock, Pencil, Search, TopicsIcon, TriangleAlert, UserRound, type AppIcon } from "@/components/icons";
 import { LibraryImage } from "@/components/evidence-libraries/library-image";
-import { ListLoading } from "@/components/evidence-libraries/list-controls";
+import { ListRowsSkeleton, ListSearch } from "@/components/evidence-libraries/list-controls";
+import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
+import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { faceOf } from "@/components/workspaces/run-by";
 import { EASE } from "@/components/settings/model-map";
@@ -35,7 +40,8 @@ import { inWorkspace, useWorkspace, useWorkspaceAction } from "@/lib/workspaces/
 import { Chip } from "./parts";
 import { SourceRow } from "./source-row";
 
-type Filter = "all" | "yours" | "shared" | "library";
+const FILTERS = ["all", "yours", "shared", "library"] as const;
+type Filter = (typeof FILTERS)[number];
 /** Rows one page of the list holds, and a row's height with the line under it, as the other kinds' lists. */
 const PAGE = 5;
 const ROW = 57;
@@ -69,12 +75,18 @@ export function useLibrarySources(opened: HeldRow[] = [], { settled = true }: { 
   // The owners' photos are fetched with the lists, so their faces are there when the list first shows.
   for (const row of contents.flatMap((one) => one.rows ?? [])) if (row.owner?.image) preload(row.owner.image, { as: "image" });
   const libraries: ReaderLibrary[] = [...(listed ?? []), ...held.filter((one, at) => !listed?.some((library) => library.libraryId === one.library.libraryId) && held.findIndex((other) => other.library.libraryId === one.library.libraryId) === at).map(({ library }) => ({ ...library, ways: [], role: null }))];
-  const [picked, setLibraryId] = useState<string | null>(null);
+  // The community picked, what it lists, the search and the page are in the address: each change the list shows is a step in the history, and the letters of a search replace each other.
+  const [where, setWhere] = useQueryStates({ community: parseAsString, communityShow: parseAsStringLiteral(FILTERS), communityFind: parseAsString.withDefault(""), communityPage: parseAsInteger.withDefault(1) }, { history: "push", scroll: false });
+  const picked = where.community;
   // The library picked, else the one the form opened on, else the first.
   const library = libraries.find((one) => one.libraryId === (picked ?? opened[0]?.library.libraryId)) ?? libraries[0];
-  const [filter, setFilter] = useState<Filter>("all");
-  const [words, setWords] = useState("");
-  const [page, setPage] = useState(1);
+  const filter: Filter = where.communityShow ?? "all";
+  const words = where.communityFind;
+  const page = where.communityPage;
+  const setLibraryId = (id: string) => void setWhere({ community: id, communityPage: null });
+  const setFilter = (next: Filter) => void setWhere({ communityShow: next === "all" ? null : next, communityPage: null });
+  const setWords = (next: string) => void setWhere({ communityFind: next || null, communityPage: null }, searchHistory(words, next));
+  const setPage = (next: number) => void setWhere({ communityPage: next === 1 ? null : next });
   return {
     libraries,
     contents,
@@ -149,11 +161,12 @@ export function rowIcon(row: LibraryRow, libraries: Array<Pick<ReaderLibrary, "l
   return ICON[row.what];
 }
 
-/** A row's name: all of a library is every record in it, a search with no words all its records, records a library handed over the records from it. */
+/** A row's name: all of a library is every record in it, a search with no words says so as every search does, records a library handed over the records from it. */
 export function useRowLabel() {
   const t = useTranslations("librarySources");
+  const common = useTranslations("common");
   return (row: LibraryRow) =>
-    row.what === "search" ? row.label || t("allRecords") : row.what === "all" ? t("everyRecord", { library: row.label }) : row.what === "records" && "records" in row.source && row.source.records.length > 1 ? t("recordsFrom", { library: row.label }) : row.label;
+    row.what === "search" ? row.label || common("noQuery") : row.what === "all" ? t("everyRecord", { library: row.label }) : row.what === "records" && "records" in row.source && row.source.records.length > 1 ? t("recordsFrom", { library: row.label }) : row.label;
 }
 
 /** Picks one of the person's libraries: each by its mark and name, with their role there and how many records it holds. */
@@ -162,7 +175,7 @@ export function LibrarySelect({ libraries, value, onChange, totalOf }: { librari
   const format = useFormatter();
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={t("library")} className="h-9 w-full min-w-0 sm:w-64">
+      <SelectTrigger aria-label={t("library")} size="sm" className="w-full min-w-0 rounded-full px-3.5 text-xs sm:w-64">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -187,7 +200,6 @@ export function LibrarySelect({ libraries, value, onChange, totalOf }: { librari
 
 export function LibrarySources({
   state,
-  notice,
   many = false,
   isOn,
   onToggle,
@@ -195,8 +207,6 @@ export function LibrarySources({
   scope,
 }: {
   state: LibrarySourceState;
-  /** Why the source the form was opened on can't be read, said where a pasted address's problem is. */
-  notice?: string;
   /** Extraction takes any number of sources; screening one. */
   many?: boolean;
   isOn: (row: LibraryRow) => boolean;
@@ -215,7 +225,7 @@ export function LibrarySources({
   const [address, setAddress] = useState("");
   const [resolving, setResolving] = useState(false);
   const [pasteProblem, setProblem] = useState<string | null>(null);
-  const problem = pasteProblem ?? notice ?? null;
+  const problem = pasteProblem;
 
   const read = library ? contents.find((one) => one.libraryId === library.libraryId) : undefined;
   const listed = read?.rows ?? [];
@@ -263,9 +273,10 @@ export function LibrarySources({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {library ? <LibrarySelect libraries={libraries} value={library.libraryId} onChange={pick} totalOf={totalOf} /> : null}
+        {/* Before the libraries the person reads are known, the picker's place is held. */}
+        {library ? <LibrarySelect libraries={libraries} value={library.libraryId} onChange={pick} totalOf={totalOf} /> : state.librariesKnown ? null : <SkeletonBar className="h-8 w-full shrink-0 rounded-full sm:w-64" />}
         <div className="relative min-w-[min(14rem,100%)] flex-1">
-          <Link2 aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Link2 aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={address}
             onChange={(e) => {
@@ -287,9 +298,9 @@ export function LibrarySources({
             placeholder={t("address")}
             aria-label={t("address")}
             aria-invalid={pasteProblem ? true : undefined}
-            className="h-9 ps-9 pe-9"
+            className="h-8 rounded-full bg-card ps-8 pe-8 text-sm"
           />
-          {resolving ? <Spinner className="absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /> : null}
+          {resolving ? <Spinner className="absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" /> : null}
         </div>
       </div>
       <AnimatePresence initial={false}>
@@ -303,7 +314,7 @@ export function LibrarySources({
         ) : null}
       </AnimatePresence>
 
-      {library ? (
+      {library || !state.librariesKnown ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Pills
@@ -315,30 +326,25 @@ export function LibrarySources({
               }}
               options={(["all", "yours", "shared", "library"] as const).map((id) => ({ id, label: t(`filter.${id}`) }))}
             />
-            <div className="relative min-w-40 flex-1">
-              <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={words}
-                onChange={(e) => {
-                  setWords(e.target.value);
-                  setPage(1);
-                }}
-                placeholder={t("find")}
-                aria-label={t("find")}
-                className="h-9 ps-8"
-              />
-            </div>
+            <ListSearch
+              box="min-w-40 flex-1"
+              value={words}
+              onChange={(e) => setWords(e.target.value)}
+              placeholder={t("find")}
+              aria-label={t("find")}
+              className={SEARCH_PILL}
+            />
           </div>
 
-          {/* A full page's height while there are pages, so the pager stays put on a short last page; its rows slide in over the spinner when the library answers after the tab opened. */}
+          {/* A full page's height while there are pages, so the pager stays put on a short last page; its rows take the place of the placeholder rows when the library answers after the tab opened. */}
           <AutoHeight>
           <div style={pages > 1 ? { minHeight: PAGE * ROW + 1 } : undefined}>
-            {!state.loaded ? (
-              <div className={LIST}><ListLoading compact label={tc("loading")} /></div>
+            {!state.loaded || !library ? (
+              <ListRowsSkeleton rows={PAGE} height={ROW} label={tc("loading")} className={LIST} />
             ) : read?.problem && !(filter === "all" && here.length) ? (
-              <p className={cn(LIST, "px-4 py-8 text-center text-sm text-muted-foreground")}>{t(read.problem === "outdated" ? "outdated" : "unread", { library: library.name })}</p>
+              <p className={cn(LIST, "px-4 py-6 text-center text-sm text-muted-foreground")}>{t(read.problem === "outdated" ? "outdated" : "unread", { library: library.name })}</p>
             ) : shown.length === 0 ? (
-              <p className={cn(LIST, "px-4 py-8 text-center text-sm text-muted-foreground")}>{needle ? t("empty.found") : t(`empty.${filter}`, { library: library.name })}</p>
+              <p className={cn(LIST, "px-4 py-6 text-center text-sm text-muted-foreground")}>{needle ? t("empty.found") : t(`empty.${filter}`, { library: library.name })}</p>
             ) : (
               <div className={LIST} role={many ? "group" : "radiogroup"} aria-label={t("kind")}>
                 {shown.map((row) => (
@@ -360,10 +366,11 @@ export function LibrarySources({
             )}
           </div>
           </AutoHeight>
-          {pages > 1 ? <PageStepper page={at} pageCount={pages} canPrevious={at > 1} canNext={at < pages} onPrevious={() => setPage(at - 1)} onNext={() => setPage(at + 1)} /> : null}
+          {/* Paged as the other source tabs are, with the range it shows and how many there are. */}
+          {pages > 1 ? <CommandCenterPagination className="pt-1" currentPage={at} itemLabel={t("pagerItems")} steps={{ canPrevious: at > 1, canNext: at < pages, onPrevious: () => setPage(at - 1), onNext: () => setPage(at + 1), offset: (at - 1) * PAGE, shown: shown.length, total: rows.length, pageCount: pages }} /> : null}
         </>
       ) : (
-        <p className={cn(LIST, "px-4 py-8 text-center text-sm text-muted-foreground")}>{ts("noSets.evidenceLibrary")}</p>
+        <p className={cn(LIST, "px-4 py-6 text-center text-sm text-muted-foreground")}>{ts("noSets.evidenceLibrary")}</p>
       )}
     </div>
   );

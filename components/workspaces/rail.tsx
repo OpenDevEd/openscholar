@@ -5,7 +5,9 @@
 // running screening or extraction fills a ring around its icon and its label becomes the
 // progress, so it's visible from any page. Everything a page already lists stays on that page.
 
+import { useWaitingInvitations } from "./shared";
 import React, { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { SCREENINGS_PATH } from "@/lib/screening/links";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
@@ -128,6 +130,9 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const searchParams = useSearchParams();
   const here = useWorkspace();
   const loaded = useCurrentWorkspace();
+  // Invitations waiting for the person's answer: counted on Screening for screenings, and on Shared for every kind, so one is found without its email.
+  const invitations = useWaitingInvitations() ?? [];
+  const invitedToScreen = invitations.filter((one) => one.kind === "screening").length;
   // Read here, where the rail always is, so the card opens with the list in it.
   const workspaces = useWorkspaces();
   // A workspace picked in the card is the rail's from the click on, as the mock switched: its tile
@@ -202,7 +207,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const hasBookmarkSyntax = /(\w[\w-]*)\.\.\./g.test(activeQuery);
 
   const is = (p: string) => (p === "/" ? path === "/" || path.startsWith("/results") : path === p || path.startsWith(`${p}/`));
-  const { data: screening } = useProtectedQuery(api.screening.queries.getActiveScreeningJobProgress, inWorkspace(here, {}));
+  const { data: screening } = useProtectedQuery(api.screening.view.rail, inWorkspace(here, {}));
   const { data: extraction } = useProtectedQuery(api.extraction.queries.jobs.runningJob, inWorkspace(here, {}));
   const tint = current ? workspaceTint(current) : undefined;
   const item = (props: Omit<React.ComponentProps<typeof RailItem>, "onClick">) => <RailItem {...props} onClick={onClose} />;
@@ -254,7 +259,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
               {item({ href: "/library", icon: LibraryIcon, label: tc("library"), active: is("/library") })}
               {/* Publish (plans/publish-reports), drawn from the first frame when it showed last time; switched on since, it opens its place. */}
               <AnimatePresence initial={false}>
-                {publishes && signedIn ? <Opening key="publish">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined })}</Opening> : null}
+                {publishes && signedIn ? <Opening key="publish">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined, badgeSays: { title: t("badge.publish", { count: toActivate }), detail: t("badge.publishWhy", { count: toActivate }) } })}</Opening> : null}
               </AnimatePresence>
               {item({ href: "/history", icon: HistoryIcon, label: tc("history"), active: is("/history") })}
               {item({
@@ -266,11 +271,15 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
                 tooltip: hasBookmarkSyntax ? <KeywordExpansionPreview query={activeQuery} /> : undefined,
               })}
               {item({
-                href: "/screening",
+                href: SCREENINGS_PATH,
                 icon: ListChecks,
                 label: t("screen"),
-                active: is("/screening"),
-                running: screening ? { done: screening.processedPapers + screening.failedPapers, total: screening.totalPapers, what: tc("screening"), percent: screening.percentComplete } : undefined,
+                active: is(SCREENINGS_PATH),
+                // The ring is a screening's models reading. People voting is no run to wait on, so an open screening with nothing left to read shows none.
+                running: screening?.reading ? { done: screening.reading.done, total: screening.reading.total, what: tc("screening"), percent: Math.floor((screening.reading.done / screening.reading.total) * 100) } : undefined,
+                // How many screenings wait for the person, in whichever workspace: the list says where.
+                badge: (screening?.waiting ?? 0) + invitedToScreen || undefined,
+                badgeSays: { title: t("badge.screen", { count: (screening?.waiting ?? 0) + invitedToScreen }), detail: t("badge.screenWhy") },
               })}
               {/* Drawn from the first frame when the person's features are known from last time; ones read after open their place. */}
               <AnimatePresence initial={false}>
@@ -287,7 +296,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
                 ) : null}
                 <Opening key="communities">{item({ href: "/evidence-communities", icon: EvidenceLibrariesIcon, label: t("communities"), active: is("/evidence-communities") })}</Opening>
                 {/* What's shared with you is in your own workspace (#653), which the address says from the first frame. */}
-                {slug === null ? <Opening key="shared">{item({ href: "/shared", icon: Share2, label: t("shared.nav"), active: is("/shared") })}</Opening> : null}
+                {/* In an organization's workspace too while an invitation waits: what it shares then sits in the person's own workspace, which Shared opens. */}
+                {slug === null || invitations.length ? <Opening key="shared">{item({ href: "/shared", icon: Share2, label: t("shared.nav"), active: is("/shared"), badge: invitations.length || undefined, badgeSays: { title: t("badge.shared", { count: invitations.length }), detail: t("badge.sharedWhy") } })}</Opening> : null}
               </AnimatePresence>
 
               <div className="my-1.5 h-px w-8 bg-foreground/10" />
@@ -507,6 +517,7 @@ function RailItem({
   onClick,
   running,
   badge,
+  badgeSays,
   tooltip,
 }: {
   href: string;
@@ -517,6 +528,8 @@ function RailItem({
   /** A job running here: the ring fills, and the label becomes its progress, a percent when one is given. */
   running?: { done: number; total: number; what: string; percent?: number };
   badge?: number;
+  /** What the count is for, said on hover: what waits, and what the person does about it. */
+  badgeSays?: { title: string; detail: string };
   tooltip?: React.ReactNode;
 }) {
   const t = useTranslations("workspaces");
@@ -544,7 +557,8 @@ function RailItem({
       </span>
     </Link>
   );
-  if (!running && !tooltip) return link;
+  const says = badge ? badgeSays : undefined;
+  if (!running && !tooltip && !says) return link;
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
@@ -553,9 +567,19 @@ function RailItem({
           {tooltip}
         </TooltipContent>
       ) : (
-        <TooltipContent side="right" className="flex items-center gap-2">
-          <span className="font-medium">{running!.what}</span>
-          <span className="tabular-nums opacity-70">{t("doneOf", { done: running!.done, total: running!.total })}</span>
+        <TooltipContent side="right" className="flex max-w-64 flex-col items-start gap-0.5 py-2">
+          {running ? (
+            <span className="flex items-center gap-2">
+              <span className="font-medium">{running.what}</span>
+              <span className="tabular-nums opacity-70">{t("doneOf", { done: running.done, total: running.total })}</span>
+            </span>
+          ) : null}
+          {says ? (
+            <>
+              <span className="font-medium tabular-nums">{says.title}</span>
+              <span className="opacity-70">{says.detail}</span>
+            </>
+          ) : null}
         </TooltipContent>
       )}
     </Tooltip>

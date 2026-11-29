@@ -18,11 +18,7 @@ import { assertApprovedQueriesUnchanged } from "../evidenceLibraries/approvedQue
 import { isAcceptableSavedConfigurationTarget } from "../evidenceLibraries/operationState";
 import { seedCreditsForTest } from "../billing/billing.test-support";
 import { setupExtractionPaperWorkpool } from "../extraction/queue/workpool.test-support";
-import { createJob, insertJob } from "../screening/createJob.test-support";
-import { searchTextOf } from "../screening/mutations";
-import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { screeningInputs } from "../extraction/sources/screening.test-support";
-import { madeBy } from "../workspaces/actor.test-support";
 import { ensureWorkspace } from "../workspaces/create";
 import { organizationOfLibrary } from "../../tests/helpers/evidence-library-setup-fixture";
 import { paperOf } from "../lib/paperRef.test-support";
@@ -143,7 +139,8 @@ describe("at the largest sizes the product allows", { tags: ["size"] }, () => {
     const rows = parts.flatMap(({ text }) => text.trimEnd().split("\n").slice(1));
     expect(rows).toHaveLength(MAX_SIZE.libraryItems);
     expect(parts.every(({ text }) => text.startsWith("\ufeffabstract,"))).toBe(true);
-    expect(new Set(rows.map((row) => row.match(/https:\/\/openalex\.org\/W\d+/)?.[0])).size).toBe(MAX_SIZE.libraryItems);
+    // The OpenAlex ID column holds the bare ID (W123), a field of its own between commas.
+    expect(new Set(rows.map((row) => row.match(/,(W\d+),/)?.[1])).size).toBe(MAX_SIZE.libraryItems);
   }, 600_000);
 
   it("a library's filtered counts are exact for every filter, from its counts or along the narrowest", async () => {
@@ -379,31 +376,6 @@ describe("at the largest sizes the product allows", { tags: ["size"] }, () => {
     expect(await average("libraryItems")).toBeGreaterThan(2_000);
   });
 
-  it("a 1,000-paper, 50-question screening job exports every result, and reads its largest page", async () => {
-    const t = convexTest(schema);
-    const { userId, as } = await seedAccount(t);
-    const questions = Array.from({ length: MAX_SIZE.questionsPerJob }, (_, i) => ({ key: `q${i}`, question: `${text(180, i)}?` }));
-    const jobId = await t.run((ctx) => insertJob(ctx, {
-      userId, status: "completed", totalPapers: 1_000, questions,
-      scoringConfig: { rules: questions.map(({ key }) => ({ questionKey: key, yesPoints: 1, noPoints: 0, nullPoints: 0 })), starThresholds: [{ minScore: 1, stars: 5 }] },
-      createdAt: 1, updatedAt: 1,
-    }));
-    await insertMany(t, "screeningResults", Array.from({ length: 1_000 }, (_, i) => ({
-      jobId, ...paperOf(`openalex:W${i}`), title: text(160, i), abstract: text(2_000, i), authors: Array.from({ length: 8 }, (_, a) => text(24, a)), publicationYear: 2020, doi: `10.1234/${i}`,
-      status: "completed", answers: Object.fromEntries(questions.map(({ key }, q) => [key, (i + q) % 3 === 0 ? null : (i + q) % 2 === 0])), score: 25, stars: 5, qualified: true, createdAt: 1,
-    })), 250);
-
-    const csv = await exportParts(t, as, { kind: "screening", jobId }, "csv");
-    expect(csv.parts).toHaveLength(1);
-    expect(csv.text.split("\n")).toHaveLength(1_000 + 1);
-    const json = await exportParts(t, as, { kind: "screening", jobId });
-    expect(json.parts).toHaveLength(1);
-    expect(JSON.parse(json.text).results).toHaveLength(1_000);
-    // The workbook reads the largest page a read allows.
-    const page = await as.query(api.screening.queries.listScreeningResults, { jobId, paginationOpts: { cursor: null, numItems: 1_000 } });
-    expect(page.page).toHaveLength(200);
-  }, 300_000);
-
   it("a search's answers read 200 papers at a time, and a question's answers leave every paper, at 50 questions a paper", async () => {
     vi.useFakeTimers();
     try {
@@ -445,103 +417,6 @@ describe("at the largest sizes the product allows", { tags: ["size"] }, () => {
       vi.useRealTimers();
     }
   }, 300_000);
-
-  it("a screening job's list reads its largest page, at 50 questions a paper, and a changed answer rescoring it (#421)", async () => {
-    const t = convexTest(schema);
-    const { userId, as } = await seedAccount(t, "max_outcomes_user");
-    const questions = Array.from({ length: MAX_SIZE.questionsPerJob }, (_, i) => ({ key: `q${i}`, question: `${text(180, i)}?` }));
-    const { jobId, screeningId } = await t.run(async (ctx) => {
-      const screeningId = await ctx.db.insert("screenings", { workspaceId: await personalWorkspaceOf(ctx, userId), version: 1, createdAt: 1 });
-      const jobId = await ctx.db.insert("screeningJobs", {
-        ...(await madeBy(ctx, userId)), status: "completed", totalPapers: 120, questions, screeningId,
-        scoringConfig: { rules: questions.map(({ key }) => ({ questionKey: key, yesPoints: 1, noPoints: 0, nullPoints: 0 })), starThresholds: [{ minScore: 1, stars: 5 }], minimumScore: 1 },
-        createdAt: 1, updatedAt: 1,
-      });
-      await ctx.db.insert("screeningJobProgress", { jobId, completed: 120, skipped: 0, failed: 0, qualified: 120, unclear: 0, tallies: questions.map(({ key }) => ({ key, yes: 120, no: 0, unclear: 0 })) });
-      return { jobId, screeningId };
-    });
-    const answers = questions.map(({ question }) => ({ question, answer: true, setBy: "model" as const, updatedAt: 1, model: { answer: true, confidence: 0.9, at: 1 } }));
-    const ids = Array.from({ length: 120 }, (_, i) => `https://openalex.org/W${i}`);
-    await insertMany(t, "screeningResults", ids.map((id, i) => ({ jobId, ...paperOf(id), title: i === 119 ? `needle ${text(150, i)}` : text(160, i), abstract: text(2_000, i), authors: Array.from({ length: 8 }, (_, a) => text(24, a)), status: "completed", score: 50, stars: 5, qualified: true, outcome: "included", counted: { qualified: true, outcome: "included", answers: Object.fromEntries(questions.map(({ key }) => [key, true])) }, answersVersion: 1, createdAt: 1 })).map((row) => ({ ...row, searchText: searchTextOf(row) })), 60);
-    await insertMany(t, "screeningAnswers", ids.map((paperId) => ({ screeningId, paperId, answers, version: 1 })), 60);
-    await insertMany(t, "screeningAnswerHistory", ids.map((paperId) => ({ screeningId, paperId, answers, version: 1, at: 1 })), 60);
-
-    const page = await as.query(api.screening.papers.list, { jobId, outcome: "included", paginationOpts: { cursor: null, numItems: 1_000 } });
-    expect(page.page).toHaveLength(50);
-    expect(page.page[0].answers).toHaveLength(MAX_SIZE.questionsPerJob);
-    const found = await as.query(api.screening.papers.list, { jobId, outcome: "included", text: "NEEDLE", paginationOpts: { cursor: null, numItems: 10 } });
-    expect(found.page).toHaveLength(1);
-    expect(await as.mutation(api.screening.papers.answer, { jobId, paperId: ids[0], questionKey: "q0", answer: false })).toMatchObject({ outcome: "included" });
-    expect((await as.query(api.screening.queries.getScreeningJob, { jobId }))?.tallies?.[0]).toEqual({ key: "q0", yes: 119, no: 1, unclear: 0 });
-  }, 300_000);
-
-  it("a job reads the last 1,000 papers of a 10,000-paper collection of long abstracts (#341)", async () => {
-    vi.useFakeTimers();
-    try {
-      const t = convexTest(schema);
-      setupScreeningWorkpool(t);
-      const { userId, as } = await seedAccount(t, "max_sets_user");
-      await t.run((ctx) => seedCreditsForTest(ctx, { userId, paid: 10_000_000 }));
-      const { collectionId } = await seedLibrary(t, userId, { abstractChars: 2_000 });
-
-      const { jobId } = await as.action(api.screening.start.screen, {
-        set: { kind: "collection", collectionId }, first: MAX_SIZE.libraryItems - 1_000 + 1, last: MAX_SIZE.libraryItems,
-        questions: [{ key: "q0", question: "Randomized?" }],
-        scoringConfig: { rules: [{ questionKey: "q0", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [{ minScore: 1, stars: 5 }], minimumScore: 1 },
-        saveTo: { kind: "none" },
-      });
-      // Its papers are read after it starts: the reading, not the watch on it 15 minutes on.
-      vi.advanceTimersByTime(1);
-      await t.finishInProgressScheduledFunctions();
-
-      // Newest saved first, so the last 1,000 are the first 1,000 saved, from W999 down.
-      const job = await t.run((ctx) => ctx.db.get("screeningJobs", jobId));
-      expect(job).toMatchObject({ totalPapers: 1_000, first: 9_001, last: 10_000 });
-      const [first] = await t.run((ctx) => ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).take(1));
-      expect(first.paperKey).toBe("openalex:W999");
-    } finally {
-      vi.useRealTimers();
-    }
-  }, 600_000);
-
-  it("a job on a search reuses its page's answers for 1,000 papers at 50 questions, and counts them (#341)", async () => {
-    vi.useFakeTimers();
-    try {
-      const t = convexTest(schema);
-      setupScreeningWorkpool(t);
-      const clerkId = "max_reuse_user";
-      const { userId, as } = await seedAccount(t, clerkId);
-      await t.run((ctx) => seedCreditsForTest(ctx, { userId, paid: 10_000_000 }));
-      const asked = Array.from({ length: MAX_SIZE.questionsPerJob }, (_, i) => `${text(180, i)}?`);
-      const ids = Array.from({ length: 1_000 }, (_, i) => `https://openalex.org/W${i}`);
-      const at = new Date(Date.UTC(2026, 8, 1)).toISOString();
-      const search = { id: "reused", query: "tutoring", field: "title" as const, count: ids.length, queryHistoryCount: 0, questionCount: 0, questionText: "", screeningQuestions: asked.map((question) => ({ question })), screeningResponses: [], createdAt: at, updatedAt: at };
-      await as.mutation(api.research.records.change, { accountId: clerkId, requestId: "create", command: { kind: "createSearch", search } });
-      const screeningId = await t.run(async (ctx) => {
-        const rowWorkspace = await personalWorkspaceOf(ctx, userId);
-        const row = (await ctx.db.query("searches").withIndex("by_workspace_and_localId", (q) => q.eq("workspaceId", rowWorkspace).eq("localId", "reused")).unique())!;
-        return ctx.db.insert("screenings", { workspaceId: await personalWorkspaceOf(ctx, userId), searchId: row._id, version: 1, createdAt: 1 });
-      });
-      const answers = asked.map((question) => ({ question, answer: true, setBy: "model" as const, updatedAt: 1, model: { answer: true, confidence: 0.9, at: 1 } }));
-      await insertMany(t, "screeningAnswers", ids.map((paperId) => ({ screeningId, paperId, answers, version: 1 })), 100);
-      await insertMany(t, "screeningAnswerHistory", ids.map((paperId) => ({ screeningId, paperId, answers, version: 1, at: 1 })), 100);
-      const questions = asked.map((question, i) => ({ key: `q${i}`, question }));
-
-      const { jobId } = await createJob(as, {
-        set: { kind: "search", searchId: "reused" }, saveTo: { kind: "none" },
-        papers: ids.map((paper, i) => ({ paper, title: text(160, i), abstract: text(2_000, i), authors: Array.from({ length: 8 }, (_, a) => text(24, a)) })),
-        questions,
-        scoringConfig: { rules: questions.map(({ key }) => ({ questionKey: key, yesPoints: 1, noPoints: 0, nullPoints: 0 })), starThresholds: [{ minScore: 1, stars: 5 }], minimumScore: 1 },
-      });
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-
-      expect(await as.query(api.screening.queries.getScreeningJob, { jobId })).toMatchObject({
-        status: "completed", processedPapers: ids.length, outcomes: { included: ids.length }, credits: { spent: 0, estimate: 0 },
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-  }, 600_000);
 
   // A filtered page reads on until it has a page or its allowance of rows runs out; the next read carries on.
   it("an admin search that matches none of 1,200 admins in one read (#636), and a user picker where all 1,200 users are admins, read in steps (#424)", async () => {

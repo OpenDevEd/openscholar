@@ -2,17 +2,23 @@
 // the DOI a community is given for a link to that page. Only a live report, or one withdrawn after going live, is
 // ever read here: a report that never went live has no page and nothing finds it.
 import { v } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
-import { getCurrentUser } from "../lib/auth";
+import { getCurrentUser, getIdentity } from "../lib/auth";
+import { appClientId } from "../lib/appCalls";
+import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
 import { reportSettings } from "./settings";
 import { seriesOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { REPORTS_PER_READ, fullTitle, isAuthor, licenceName } from "../../lib/reports/report";
+import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, readersGetFile } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
+
+/** A report's DOCiD, once DOCiD gave it one. */
+const docidOf = (report: Doc<"reports">) => (report.registrations?.docid?.handle ? { docid: report.registrations.docid.handle } : {});
 
 /**
  * What a report's address shows, to anyone: a live report's details, its PDF and its cover, or that it was withdrawn,
@@ -28,18 +34,43 @@ export const get = query({
     if (!metadata) return null;
     const { series } = await reportSettings(ctx);
     if (report.status !== "live") {
-      return { state: "withdrawn" as const, key, doi: report.doi, title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: seriesOf(report, series).name, withdrawnAt: report.withdrawnAt! };
+      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: seriesOf(report, series).name, withdrawnAt: report.withdrawnAt! };
     }
     return {
       state: "live" as const,
       key,
       doi: report.doi,
+      ...docidOf(report),
       metadata,
       series: seriesOf(report, series),
-      pdfUrl: report.pdf ? await ctx.storage.getUrl(report.pdf.file) : null,
-      coverUrl: report.cover ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
+      // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
+      pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
+      fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
+      // The cover is a picture of the PDF's first page: shown only to those who may have the PDF.
+      coverUrl: report.cover && readersGetFile(report) ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
       updatedAt: report.updatedAt,
     };
+  },
+});
+
+/**
+ * A report's PDF or first-page picture, for whoever its workspace's page shows the file to (those who may change the
+ * report, and anyone there once its readers get it) and Openscholar's reviewers; null for anyone else. Read by
+ * convex/reports/files.ts `kept` as the person asking, which sends the bytes, so the file store's own address, which
+ * works for anyone it is passed to, never leaves the server. Never to an app signed in as someone: an admin's token
+ * held by an app would otherwise open every report's.
+ */
+export const keptFile = internalQuery({
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
+  returns: v.union(v.null(), v.id("_storage")),
+  handler: async (ctx, { key, part }) => {
+    const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
+    const report = user ? await byKey(ctx, key) : null;
+    const file = part === "pdf" ? report?.pdf?.file : report?.cover?.file;
+    if (!user || !report || !file) return null;
+    const actor = await actorIn(ctx, user, report.workspaceId);
+    const sees = (actor && (mayChange(actor, report) || readersGetFile(report))) || (await isAdmin(ctx, user._id));
+    return sees ? file : null;
   },
 });
 
@@ -52,7 +83,7 @@ export const keyByDoi = query({
   returns: v.union(v.string(), v.null()),
   handler: async (ctx, { doi }) => {
     // A DOI is stored as it was reserved, in lower case.
-    const report = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi.trim().toLowerCase())).unique();
+    const report = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi.trim().toLowerCase())).first();
     return report && (report.status === "live" || report.withdrawnAt !== undefined) ? report.key : null;
   },
 });
@@ -104,7 +135,7 @@ export const record = internalQuery({
       type: metadata.type,
       language: metadata.language,
       doi: report.doi,
-      openAccess: true,
+      openAccess: licenceOpen(licenceOf(report)) && !fileHidden(fileAccessOf(licenceOf(report), report.fileAccess)),
       ...(metadata.abstract.trim() && { abstract: metadata.abstract.length > 6_000 ? `${metadata.abstract.slice(0, 6_000)}…` : metadata.abstract }),
     };
   },
@@ -113,11 +144,13 @@ export const record = internalQuery({
 const communityReportValidator = v.union(
   v.null(),
   // Withdrawn after going live: a community that holds it withdraws it too, and is told nothing more of it.
-  v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), version: v.string() }),
+  v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), docid: v.optional(v.string()), version: v.string() }),
   v.object({
     state: v.literal("live"),
     key: v.string(),
     doi: v.string(),
+    /** Its DOCiD's Handle, which the community shows and keeps as it came (EL-41). */
+    docid: v.optional(v.string()),
     /** When anything this answer says of the report last changed, as an ISO time: a community that holds an earlier one takes this one. */
     version: v.string(),
     title: v.string(),
@@ -148,9 +181,9 @@ const communityReportValidator = v.union(
  * that never went live. In the order asked.
  */
 export const forCommunity = internalQuery({
-  args: { dois: v.array(v.string()) },
+  args: { dois: v.array(v.string()), /** The community asking, which gets a file readers alone may have only when it was agreed. */ libraryId: v.string() },
   returns: v.array(communityReportValidator),
-  handler: async (ctx, { dois }) => {
+  handler: async (ctx, { dois, libraryId }) => {
     const { series, row: settings } = await reportSettings(ctx);
     // The series' name is part of the answer, and it is the settings' to change.
     const version = (at: number) => new Date(Math.max(at, settings?.updatedAt ?? 0)).toISOString();
@@ -158,15 +191,17 @@ export const forCommunity = internalQuery({
       // A report's details can be large, and a query reads at most 16 MiB: the caller asks a few at a time.
       dois.slice(0, REPORTS_PER_READ).map(async (doi) => {
         // A DOI is stored as it was reserved, in lower case.
-        const report = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi.trim().toLowerCase())).unique();
+        // A report with only a DOCiD has no DOI, and is never found by one.
+        const report = doi.trim() ? await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi.trim().toLowerCase())).first() : null;
         if (!report) return null;
-        if (report.status !== "live") return report.withdrawnAt === undefined ? null : { state: "withdrawn" as const, key: report.key, doi: report.doi, version: version(report.updatedAt) };
+        if (report.status !== "live") return report.withdrawnAt === undefined ? null : { state: "withdrawn" as const, key: report.key, doi: report.doi, ...docidOf(report), version: version(report.updatedAt) };
         const { metadata } = await detailsOf(ctx, report._id);
         if (!metadata) return null;
         return {
           state: "live" as const,
           key: report.key,
           doi: report.doi,
+          ...docidOf(report),
           // Every change to a report moves its `updatedAt`: an edit made while it was withdrawn, and its reinstatement, too.
           version: version(report.updatedAt),
           title: metadata.title,
@@ -185,7 +220,7 @@ export const forCommunity = internalQuery({
           funding: metadata.funding,
           relations: metadata.relations,
           series: seriesOf(report, series).name,
-          hasPdf: report.pdf !== undefined,
+          hasPdf: report.pdf !== undefined && communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false),
         };
       }),
     );

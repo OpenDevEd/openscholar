@@ -4,7 +4,7 @@
 // papers or a screening. Screening picks one; extraction takes several. Picked, a row opens to how
 // many of its papers to read.
 
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Check, type AppIcon } from "@/components/icons";
@@ -89,17 +89,19 @@ export type Scope = "range" | "page" | "all";
  * results page being read (a search opened from it), or all. `summary` takes the range's place
  * when the papers aren't a range.
  */
-export function PaperScope({ search, page = search, scope, onScope, range, onRange, total, most = total, label, summary }: {
+export function PaperScope({ search, page = search, scope, onScope, range, onRange, total, most = total, held, label, summary }: {
   search: boolean;
   /** Whether the results page being read is a choice: a search opened from its page. */
   page?: boolean;
   scope: Scope;
   onScope: (scope: Scope) => void;
   range: [number, number];
-  onRange: Dispatch<SetStateAction<[number, number]>>;
+  onRange: (range: [number, number]) => void;
   total: number;
   /** How far the range may reach, where the plan has room for fewer than `total`. */
   most?: number;
+  /** The papers of it that are taken already and stay, with the words that say so: the range can then only take more. */
+  held?: { range: [number, number]; note: ReactNode };
   /** The slider's name. */
   label: string;
   summary: ReactNode;
@@ -117,53 +119,64 @@ export function PaperScope({ search, page = search, scope, onScope, range, onRan
           { id: "all" as const, label: search ? t("scope.allResults") : t("scope.allPapers") },
         ]}
       />
-      {scope === "range" ? <RangeFields value={range} onChange={onRange} total={total} most={most} labels={{ slider: label, from: t("rangeFrom"), to: t("rangeTo"), of: t("rangeOf", { total }), first: t("firstPaper"), last: t("lastPaper") }} /> : summary}
+      {scope === "range" ? <RangeFields value={range} onChange={onRange} total={total} most={most} held={held} labels={{ slider: label, from: t("rangeFrom"), to: t("rangeTo"), of: t("rangeOf", { total }), first: t("firstPaper"), last: t("lastPaper") }} /> : summary}
     </>
   );
 }
 
 /**
  * Papers `value[0]` to `value[1]` of a source's `total`: a slider for the rough pick and typeable
- * ends for an exact one, since over thousands of papers a drag can't land on one. A typed end
- * moves the range once it's a paper the range can end on, and snaps into it when the field is left.
- * Each change is worked out from the range as it stands, so a slider move just after a field
- * snaps starts from the snap.
+ * ends for an exact one, since over thousands of papers a drag can't land on one. The range changes
+ * once a change is let go of, when the slider is released or a field is left: whatever reads the
+ * range (a count, a preview, the server reading the source) then runs once a change, never once a
+ * step of a drag or a key typed.
  */
-export function RangeFields({ value, onChange, total, most = total, labels }: {
+export function RangeFields({ value, onChange, total, most = total, held, labels }: {
   value: [number, number];
-  onChange: Dispatch<SetStateAction<[number, number]>>;
+  onChange: (range: [number, number]) => void;
   total: number;
   /** How far the range may reach, where the plan has room for fewer than `total`. */
   most?: number;
+  /** The papers taken already, which no end of the range may leave out, and the words that say so under it. */
+  held?: { range: [number, number]; note: ReactNode };
   labels: { slider: string; from: string; to: string; of: string; first: string; last: string };
 }) {
   const top = Math.max(1, Math.min(total, most));
-  const [first, last] = value;
+  // A drag under way: where the slider's ends were when it began (`from`) and where they are now (`at`). Shown, and
+  // not yet the range. An end the drag hasn't moved stays the range's, so a field that snapped in the same moment the
+  // slider was pressed is kept; and both ends are followed, so a thumb dragged past the other moves only what it passed.
+  const [dragged, setDragged] = useState<{ from: number[]; at: number[] } | null>(null);
   // The end being typed, as typed, so a half-typed number isn't rewritten under the cursor.
   const [typing, setTyping] = useState<{ end: 0 | 1; text: string } | null>(null);
-  /** Moves one end to `n`, kept between the papers the range as it stands lets that end reach. */
-  const move = (end: 0 | 1, n: number) =>
-    onChange((current) => {
-      const [a, b] = [Math.min(current[0], top), Math.min(current[1], top)];
-      return end === 0 ? [Math.min(b, Math.max(1, n)), b] : [a, Math.min(top, Math.max(a, n))];
-    });
+  /** `range` with one end moved to `n`, kept between the papers the other end and the papers held let that end reach. */
+  const moved = ([a, b]: [number, number], end: 0 | 1, n: number): [number, number] => {
+    [a, b] = [Math.min(a, top), Math.min(b, top)];
+    return end === 0 ? [Math.min(b, held?.range[0] ?? b, Math.max(1, n)), b] : [a, Math.min(top, Math.max(a, held?.range[1] ?? a, n))];
+  };
+  /** The range with each end the slider moved, from `from` to `at`, set where it now is. */
+  const slid = ({ from, at }: { from: number[]; at: number[] }) =>
+    ([0, 1] as const).reduce((range, end) => (at[end] !== from[end] ? moved(range, end, at[end]!) : range), value);
+  const [first, last] = dragged ? slid(dragged) : value;
+  /** Sets the range to `range` where it differs. */
+  const commit = (range: [number, number]) => (range[0] !== value[0] || range[1] !== value[1]) && onChange(range);
+  // A key moves the slider a step and is let go of at once, so each step is the range. The slider tells it
+  // committed before it tells it moved, so a key's move is taken where it moves, and its commit passed over.
+  const keyed = useRef(false);
   const field = (end: 0 | 1, label: string) => {
-    const [low, high] = end === 0 ? [1, last] : [first, top];
+    const [low, high] = end === 0 ? [1, Math.min(last, held?.range[0] ?? last)] : [Math.max(first, held?.range[1] ?? first), top];
     return (
       <Input
         type="number"
         min={low}
         max={high}
-        value={typing?.end === end ? typing.text : value[end]}
-        onChange={(e) => {
-          setTyping({ end, text: e.target.value });
-          const n = Number(e.target.value);
-          if (e.target.value && Number.isInteger(n) && n >= low && n <= high) move(end, n);
-        }}
+        value={typing?.end === end ? typing.text : [first, last][end]}
+        onChange={(e) => setTyping({ end, text: e.target.value })}
         onFocus={(e) => e.target.select()}
         onBlur={() => {
-          if (typing?.end === end) move(end, Math.round(Number(typing.text)) || 0);
           setTyping(null);
+          if (typing?.end !== end) return;
+          // What was typed snaps into what that end can reach: an emptied field to the nearest it can.
+          commit(moved(value, end, Math.round(Number(typing.text)) || 0));
         }}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         aria-label={label}
@@ -173,7 +186,25 @@ export function RangeFields({ value, onChange, total, most = total, labels }: {
   };
   return (
     <div className="space-y-3">
-      <Slider min={1} max={top} step={1} value={[first, last]} onValueChange={(v) => (v[0] !== first ? move(0, v[0]!) : move(1, v[1]!))} aria-label={labels.slider} />
+      <Slider
+        min={1}
+        max={top}
+        step={1}
+        value={[first, last]}
+        onKeyDown={() => (keyed.current = true)}
+        onPointerDown={() => (keyed.current = false)}
+        onValueChange={(next) => {
+          if (keyed.current) commit(slid({ from: [first, last], at: next }));
+          else setDragged({ from: dragged?.from ?? [first, last], at: next });
+        }}
+        // Released after a drag.
+        onValueCommit={(next) => {
+          if (keyed.current) return;
+          setDragged(null);
+          commit(slid(dragged ?? { from: [first, last], at: next }));
+        }}
+        aria-label={labels.slider}
+      />
       <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {labels.from}
         {field(0, labels.first)}
@@ -181,6 +212,7 @@ export function RangeFields({ value, onChange, total, most = total, labels }: {
         {field(1, labels.last)}
         {labels.of}
       </span>
+      {held ? <p className="text-xs text-muted-foreground">{held.note}</p> : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@
  * saved first, as the library page lists them; a job's in the order it took them.
  */
 import { v, type Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { internalQuery, type ActionCtx } from "../lib/functions";
 import { createError } from "../lib/errors";
@@ -15,7 +15,7 @@ import { paperSetValidator, screeningPaperInputValidator } from "../screening/va
 import { checkRange, type SearchPaper } from "./search";
 import { authorMetadata, sourceMetadata } from "../../lib/library/paper-metadata";
 import { screeningRevision } from "../screening/accounting";
-import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
+import { type InWorkspace } from "../workspaces/actor";
 import { findItem } from "../library/find";
 
 type PaperSet = Infer<typeof paperSetValidator>;
@@ -42,6 +42,8 @@ const fromLibrary = (item: Doc<"libraryItems">): SearchPaper => ({
 const fromResult = (paper: Doc<"screeningResults">): SearchPaper => ({
   ...sourceMetadata(paper),
   paper: paper.paperKey, ...(paper.crossRefs ? { crossRefs: paper.crossRefs } : {}), title: paper.title, abstract: paper.abstract, authors: paper.authors, publicationYear: paper.publicationYear, doi: paper.doi, venue: paper.venue, citedByCount: paper.citedByCount,
+  // A paper that is only its PDF goes on as that PDF: with no abstract, the file is what it is screened on.
+  ...(paper.file ? { file: paper.file, ...(paper.pages === undefined ? {} : { pages: paper.pages }) } : {}),
 });
 
 /** Papers the workspace's library holds, by key, as a set reads them; a key it doesn't hold is left out. A step reads `SAVED_A_READ` at most. */
@@ -68,12 +70,14 @@ export const page = internalQuery({
     if (set.kind === "screening") {
       const job = await ctx.db.get("screeningJobs", set.jobId);
       if (!job || !(job.workspaceId === workspaceId)) throw createError("NOT_FOUND", "Screening not found");
+      // One the old-screening migration is still bringing over holds only some of its papers as they will stand: nothing is read from it until it is whole.
+      if (job.shape !== 2) throw createError("CONFLICT", "This screening is being updated. Try again in a minute.");
       if (revision !== undefined && revision !== await screeningRevision(ctx, job)) {
         throw createError("CONFLICT", "Screening decisions changed. Remove this source and select it again to review the current Included papers.");
       }
       const read = await ctx.db
         .query("screeningResults")
-        .withIndex("by_job_and_outcome", (q) => q.eq("jobId", set.jobId).eq("outcome", "included"))
+        .withIndex("by_job_and_result", (q) => q.eq("jobId", set.jobId).eq("result", "include"))
         .paginate(opts);
       return { page: read.page.map(fromResult), isDone: read.isDone, continueCursor: read.continueCursor };
     }

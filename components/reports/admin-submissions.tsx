@@ -10,6 +10,7 @@ import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { FileAccessChange } from "@/components/reports/file-access-choice";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -257,6 +258,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
 function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report open now; null when none is. */ report: Report | null; /** The one last open, shown while the dialog closes. */ last: Report | null; onClose: () => void; /** Opens the report's details in the form. */ onEdit: () => void }) {
   const decideReport = useMutation(api.reports.review.decide);
   const decideItsChanges = useMutation(api.reports.review.decideChanges);
+  const setFileAccess = useMutation(api.reports.review.setFileAccess);
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
@@ -437,6 +439,11 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 <Fact icon={Hash} label={t("doi")} wide>
                   <span className="font-mono text-xs">{s.doi}</span>
                 </Fact>
+                {s.docid ? (
+                  <Fact icon={Hash} label="DOCiD" wide>
+                    <span className="font-mono text-xs">{s.docid}</span>
+                  </Fact>
+                ) : null}
                 <Fact icon={FileText} label={t("pdf")}>
                   {s.pdf?.url ? (
                     <a href={s.pdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
@@ -461,6 +468,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   {t("passed", { passed: s.results?.filter((r) => r.pass).length ?? 0, total: s.results?.length ?? 0 })} {s.checksVersion ? <Tag>v{s.checksVersion}</Tag> : null}
                 </Fact>
               </div>
+              {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. */}
+              <FileAccessChange licence={s.licence} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (
@@ -593,6 +602,13 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   <AlertDialogTitle>{asking ? t(`ask.${asking}.title`) : ""}</AlertDialogTitle>
                   <AlertDialogDescription>{asking ? t(`ask.${asking}.says`) : ""}</AlertDialogDescription>
                 </AlertDialogHeader>
+                {/* A DOCiD can't be deleted: taking the report down leaves it showing a retired page. */}
+                {s?.docid && asking !== "decline-changes" ? (
+                  <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-pretty text-muted-foreground">
+                    <img src="/brands/docid.png" alt="DOCiD" className="mt-px h-3.5 w-auto shrink-0" />
+                    {t(asking === "withdraw" ? "docidStays" : "docidStaysReserved")}
+                  </p>
+                ) : null}
                 <Field label={t("noteLabel")} counter={`${note.length} / ${REVIEW_TEXT_MAX}`}>
                   {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={REVIEW_TEXT_MAX} placeholder={t("notePlaceholder")} autoFocus={finePointer()} />}
                 </Field>

@@ -18,6 +18,9 @@ import { ModelPicker } from "@/components/models/model-picker";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
 import { PublicationForm } from "@/components/evidence-libraries/configuration/sections/publication-section";
+import { IdentifierSettings } from "@/components/reports/identifier-settings";
+import { NewReportSettings, useIntakeAdmin } from "@/components/reports/new-report-settings";
+import { chosenOf, connectedOf, routeOf, withAccounts, type ServiceId } from "@/lib/reports/identifiers";
 import { MarkdownContent } from "@/components/markdown-content";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -81,15 +84,16 @@ function Row({ label, hint, children, wide = false }: { label: string; hint?: st
 export function AdminPublishingSettings() {
   const { data: settings } = useProtectedQuery(api.reports.settings.admin, {});
   const links = useQuery(api.admins.queries.links, {});
-  if (!settings || links === undefined) return <Enter ready={false}>{null}</Enter>;
+  const intake = useIntakeAdmin();
+  if (!settings || links === undefined || !intake.data) return <Enter ready={false}>{null}</Enter>;
   return (
     <Enter ready>
-      <SettingsView settings={settings} autumn={links.autumn ?? null} />
+      <SettingsView settings={settings} autumn={links.autumn ?? null} intake={{ ...intake, data: intake.data }} />
     </Enter>
   );
 }
 
-function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's dashboard. */ autumn: string | null }) {
+function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Autumn's dashboard. */ autumn: string | null; /** New reports, read with the settings. */ intake: ComponentProps<typeof NewReportSettings> }) {
   const [nav, setNav] = useQueryStates(NAV);
   const t = useTranslations("publishReports.settings");
   const format = useFormatter();
@@ -131,8 +135,8 @@ function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's d
     return refused ? (toast.error(refused), Promise.resolve(false)) : save({ series: part }, saved);
   };
 
-  const { zenodo, crossref } = settings.publication;
-  const registers = canRegister(settings.publication);
+  const { zenodo, crossref, docid } = settings.publication;
+  const registers = canRegister(settings.publication, settings.identifiers);
   const sampleDoi = crossrefDoiOf(settings.publication, "R100015");
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   const editing: CheckRow | "new" | null = nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
@@ -162,6 +166,8 @@ function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's d
         </ul>
       </Zone>
 
+      <NewReportSettings {...intake} />
+
       <PriceSettings prices={settings.prices} autumn={autumn} />
 
       <Zone label={t("series")}>
@@ -169,35 +175,36 @@ function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's d
           <Row label={t("series")}>
             <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-64" ariaLabel={t("seriesName")} />
           </Row>
-          <Row label={t("issn")} hint={t("issnHint", { pending: "{pending}" })}>
-            <SavedInput value={settings.series.issn} placeholder={t("issnPending")} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
+          <Row label={t("issn")} hint={t("issnHint")}>
+            <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
           </Row>
           <Row label={t("byline")} hint={t("bylineHint", { series: "{series}", issn: "{issn}", doi: "{doi}", licence: "{licence}" })} wide>
             <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
             <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
               <FileText className="mt-px size-3.5 shrink-0" />
-              <span className="min-w-0 break-words">{bylineOf(settings.series, sampleDoi ?? "…", DEFAULT_LICENCE)}</span>
+              <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
             </p>
           </Row>
         </ul>
       </Zone>
 
-      {/* The form a community's settings use. Here Crossref can be on alone: Openscholar chooses whether Zenodo archives its reports. */}
+      {/* The form a community's settings use, with the same rule: Crossref needs Zenodo, which keeps every report's copy. */}
       <Zone
         label={t("registration")}
         aside={
           <span className="flex flex-wrap items-center justify-end gap-2">
             {zenodo.mode !== "off" ? <StatusChip tone={zenodo.mode === "sandbox" ? "warning" : "success"}>{zenodo.mode === "sandbox" ? t("zenodoSandbox") : "Zenodo"}</StatusChip> : null}
             {crossref.mode !== "off" ? <StatusChip tone={crossref.mode === "sandbox" ? "warning" : "success"}>{crossref.mode === "sandbox" ? t("crossrefSandbox") : "Crossref"}</StatusChip> : null}
+            {docid && docid.mode !== "off" ? <StatusChip tone={docid.mode === "sandbox" ? "warning" : "success"}>{docid.mode === "sandbox" ? t("docidSandbox") : "DOCiD"}</StatusChip> : null}
             {registers ? null : <StatusChip tone="neutral">{t("off")}</StatusChip>}
           </span>
         }
       >
-        <div className="space-y-5 rounded-2xl border border-border-subtle p-4">
+        <div className="@container/settings space-y-5 rounded-2xl border border-border-subtle p-4">
           <PublicationForm
+            docid
             key={settings.publicationSavedAt}
             saved={{ settings: settings.publication, updatedAt: settings.publicationSavedAt, verifiedAt: settings.publicationSavedAt, custom: settings.publicationCustom }}
-            crossrefAlone
             words={{
               zenodoHint: t("zenodoHint"),
               crossrefHint: t("crossrefHint"),
@@ -213,6 +220,8 @@ function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's d
           </p>
         </div>
       </Zone>
+
+      <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
 
       <Zone label={t("metadata")}>
         <div className="space-y-2">
@@ -264,13 +273,20 @@ function SettingsView({ settings, autumn }: { settings: Settings; /** Autumn's d
       </Zone>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
 
+/** Each price by the licences it is for: Creative Commons' open ones, the rest and open own licences, and own ones that aren't open. */
+const PRICE_ROWS = [
+  { which: "standard", label: "priceOne", hint: "priceHint" },
+  { which: "other", label: "priceThree", hint: "priceThreeHint" },
+  { which: "closed", label: "priceClosed", hint: "priceClosedHint" },
+] as const;
+
 /**
- * What publishing a report costs, by its licence, and where the balances that pay it are given: the two prices are
+ * What publishing a report costs, by its licence, and where the balances that pay it are given: the prices are
  * saved here, and each workspace's publication balance is Autumn's.
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
@@ -284,11 +300,11 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
   return (
     <Zone label={t("prices")}>
       <ul className={LIST}>
-        {(["standard", "other"] as const).map((which) => (
-          <Row key={which} label={t(which === "standard" ? "priceOne" : "priceThree")} hint={t(which === "standard" ? "priceHint" : "priceThreeHint")}>
+        {PRICE_ROWS.map(({ which, label, hint }) => (
+          <Row key={which} label={t(label)} hint={t(hint)}>
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="text-sm text-muted-foreground">$</span>
-              <SavedInput value={String(now[which])} onSave={save(which)} ariaLabel={t(which === "standard" ? "priceOne" : "priceThree")} className="w-20 text-end tabular-nums" />
+              <SavedInput value={String(now[which])} onSave={save(which)} ariaLabel={t(label)} className="w-20 text-end tabular-nums" />
             </span>
           </Row>
         ))}
@@ -307,7 +323,7 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
 }
 
 /** An input that saves when it loses focus or Enter is pressed. */
-function SavedInput({ value, onSave, className, placeholder, ariaLabel }: { value: string; /** Resolves false when the value was refused: the box then shows what is saved. */ onSave: (v: string) => Promise<boolean>; className?: string; placeholder?: string; ariaLabel?: string }) {
+function SavedInput({ value, onSave, className, ariaLabel }: { value: string; /** Resolves false when the value was refused: the box then shows what is saved. */ onSave: (v: string) => Promise<boolean>; className?: string; ariaLabel?: string }) {
   const [draft, setDraft] = useState(value);
   const [was, setWas] = useState(value);
   if (value !== was) {
@@ -323,7 +339,6 @@ function SavedInput({ value, onSave, className, placeholder, ariaLabel }: { valu
   return (
     <Input
       value={draft}
-      placeholder={placeholder}
       aria-label={ariaLabel}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
@@ -470,7 +485,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
   );
 }
 
-function AgreementDialog({ open, agreement, series, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; onClose: () => void }) {
+function AgreementDialog({ open, agreement, series, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
   const setAgreement = useMutation(api.reports.settings.setAgreement);
   const { user } = useUser();
   const [today] = useState(() => new Date());
@@ -511,7 +526,7 @@ function AgreementDialog({ open, agreement, series, onClose }: { open: boolean; 
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { name: user?.fullName ?? "", date: today, byline: bylineOf(series, "…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE })} />
+              <MarkdownContent content={fillAgreement(text, { name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />

@@ -10,13 +10,13 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
-import { checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
+import { changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings } from "./settings";
-import { adminReportValidator, adminRowsValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
+import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
 
 /** Reports one page of the reviewers' list holds, and the newest of each status the list reads. */
 export const REVIEW_PER_PAGE = 8;
@@ -31,11 +31,12 @@ const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex(
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
 async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof adminRowValidator>> {
-  const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, updatedAt } = report;
+  const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
   const first = (await detailsOf(ctx, report._id)).metadata?.authors.find(isAuthor);
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
+    ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
     ...(asked && { asked }),
@@ -44,7 +45,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof 
     ...((report.title ?? report.pdf?.name) && { title: report.title ?? report.pdf?.name }),
     withdrawn: report.withdrawnAt !== undefined,
     signer: report.signedBy.name,
-    coverUrl: report.cover ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
+    coverUrl: report.cover ? (fileOut(report) ? await ctx.storage.getUrl(report.cover.file) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
     ...(report.pdf && { pdfAt: report.pdf.at }),
     ...(first?.name && { first: { name: first.name, ...(first.affiliations[0]?.country && { country: first.affiliations[0].country }) } }),
   };
@@ -126,11 +127,13 @@ export const get = query({
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,
       signedAt: report.signedAt,
+      licence: licenceOf(report),
+      fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
       onBehalfOfAll: report.signedBy.onBehalfOfAll,
       agreementVersion: report.agreementVersion,
       ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
       ...(report.run && { run: { at: report.run.at, changes: report.run.changes === true } }),
-      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: await ctx.storage.getUrl(report.pdf.file) } }),
+      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
       ...(details.metadata && { metadata: details.metadata }),
       ...(details.results && { results: details.results }),
       ...(details.reviewRequest && { reviewRequest: details.reviewRequest }),
@@ -139,9 +142,24 @@ export const get = query({
       ...(report.correctedAt !== undefined && { correctedAt: report.correctedAt }),
       reviews: reviews.reverse().map(({ decision, by, at, note }) => ({ decision, by: reviewers.get(by)!, at, ...(note && { note }) })),
       ...(report.registrationError && { registrationError: report.registrationError }),
+      ...(report.registrations?.docid?.handle && { docid: report.registrations.docid.handle }),
       emails: emails.reverse().map(({ event, audience, at, error }) => ({ event, audience, at, ...(error && { failed: true }) })),
       humanReview: settings.humanReview,
     };
+  },
+});
+
+/** Who may get a report's PDF, changed by a reviewer, as its licence allows: as its author changes it (`changeFileAccess`). */
+export const setFileAccess = mutation({
+  args: { key: v.string(), fileAccess: fileAccessValidator },
+  returns: v.null(),
+  handler: async (ctx, { key, fileAccess }) => {
+    await refuseApps(ctx);
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    if (!report) throw createError("NOT_FOUND", "This report was discarded.");
+    await changeFileAccess(ctx, report, fileAccess);
+    return null;
   },
 });
 
@@ -164,7 +182,9 @@ export const decide = mutation({
     // A word is given on the report as the reviewer saw it. Another reviewer's decision, or its author's change,
     // since then is shown to them first: two reviewers never overrule each other without knowing.
     if (report && seenAt !== undefined && report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it: another reviewer decided on it, or its author changed it. It shows that now.");
-    if (!report || report.step !== "done") throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
+    // One its author went back to look at, with nothing changed, still waits for this word, which puts it back on its checks.
+    if (!report || (report.step !== "done" && !report.reopened)) throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
+    const back = report.reopened ? { step: "done" as const, reopened: undefined } : {};
     if (report.pdf?.at !== seenPdfAt) throw createError("CONFLICT", "The author uploaded a new PDF since you opened this. It is the one shown now.");
     const stage = stageOf(report, (await reportSettings(ctx)).humanReview);
     const words = said(note);
@@ -197,14 +217,14 @@ export const decide = mutation({
     if (decision === "approve") {
       if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", "This report doesn't need approving any more. Its author can activate it.");
       // Approving lets the author activate it; the author decides when it goes live.
-      await touch(ctx, report, { approved: true });
+      await touch(ctx, report, { approved: true, ...back });
       await record(ctx, report._id, reviewer._id, "approve");
       await notify(ctx, report._id, "approved");
       await becameReady(ctx, report._id);
       return null;
     }
     // Declined, it is no longer approved, whoever approved it before.
-    await touch(ctx, report, { status: "declined", note: words, approved: undefined });
+    await touch(ctx, report, { status: "declined", note: words, approved: undefined, ...back });
     await record(ctx, report._id, reviewer._id, "decline", words);
     await notify(ctx, report._id, "declined");
     return null;

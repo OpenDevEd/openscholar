@@ -25,7 +25,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { OrcidIcon } from "@/components/icons/author-service-icons";
 import { OpenAlexIcon } from "@/components/icons/openalex-icon";
-import { Award, ArrowUpRight, BookOpen, Calendar, Check, ChevronRight, Compass, Copy, FileText, Globe, Library, LockOpen, MessageSquare, Target, TriangleAlert, Users } from "@/components/icons";
+import { Award, ArrowUpRight, BookOpen, Calendar, Check, ChevronRight, Compass, Copy, FileText, Globe, Library, LockOpen, MessageSquare, RefreshCw, Target, TriangleAlert, Users } from "@/components/icons";
 import { useFeatureFlag } from "@/lib/feature-flags/hook";
 import { chatAbout } from "@/lib/assistant/place";
 import { topicHref } from "@/lib/topics/links";
@@ -35,6 +35,7 @@ import { paperPath } from "@/lib/papers/page-address";
 import { abstractSections } from "@/lib/papers/abstract-sections";
 import { cn } from "@/lib/utils";
 import { readPaperListsLater } from "@/app/actions/paper-lists";
+import { PassNotEarned } from "@/lib/visitor-pass";
 import type { PaperLists } from "@/lib/papers/paper-page-data";
 import type { CommunityCopy } from "@/lib/papers/community-copies";
 import { useLiveCopies } from "@/components/papers/use-live-copies";
@@ -59,7 +60,7 @@ type Props = {
   /** The keys they're found by, which the page follows for records published while it's open. */
   copyKeys: string[];
   /** What a report published on Openscholar has beyond a paper's record: sections under the authors and in the sidebar, its PDF's cover, and what only its workspace does. */
-  extra?: { main?: ReactNode; side?: ReactNode; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
+  extra?: { main?: ReactNode; side?: ReactNode; /** Under the DOI: a report's other identifiers, such as its DOCiD. */ identifiers?: ReactNode; /** Under the cover: a report's PDF held back. */ fileNote?: ReactNode; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
 };
 
 /** A paper's own page: everything our index and OpenAlex hold about it, at an address search engines and people can open. */
@@ -102,22 +103,24 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
       <header className="relative isolate overflow-hidden p-5 sm:p-8">
         <IntroGlow rings={false} />
         <div className="grid gap-6 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
-          <PaperCover
-            className="w-28 sm:w-auto sm:self-start"
-            kind={look.kind}
-            ink={look.ink}
-            title={title}
-            authors={detail.authors.map((author) => author.name)}
-            source={detail.journal?.name ?? detail.publisher}
-            year={paper.publication_year ?? null}
-            type={paper.type ?? null}
-            // A community's picture of its PDF's first page opens that PDF.
-            // An Openscholar Report wears the cover Openscholar made of its own PDF.
-            image={extra?.cover ?? communityCover?.cover ?? null}
-            shape={extra?.cover ? (extra.coverShape ?? null) : null}
-            href={communityCover?.pdf ?? pdf ?? doi}
-            pdf={!!communityCover?.pdf || !!pdf}
-          />
+          <div className="w-28 sm:w-auto sm:self-start">
+            <PaperCover
+              kind={look.kind}
+              ink={look.ink}
+              title={title}
+              authors={detail.authors.map((author) => author.name)}
+              source={detail.journal?.name ?? detail.publisher}
+              year={paper.publication_year ?? null}
+              type={paper.type ?? null}
+              // A community's picture of its PDF's first page opens that PDF.
+              // An Openscholar Report wears the cover Openscholar made of its own PDF.
+              image={extra?.cover ?? communityCover?.cover ?? null}
+              shape={extra?.cover ? (extra.coverShape ?? null) : null}
+              href={communityCover?.pdf ?? pdf ?? doi}
+              pdf={!!communityCover?.pdf || !!pdf}
+            />
+            {extra?.fileNote}
+          </div>
           <div className="flex min-w-0 flex-col">
             <HeaderChips paper={paper} detail={detail} licence={extra?.licence} />
             {/* The bar's heading is the title; this is the title at reading size. */}
@@ -136,6 +139,7 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
               </p>
             ) : null}
             {detail.ids.doi ? <DoiLine doi={detail.ids.doi} /> : null}
+            {extra?.identifiers}
             <AutoHeight>
             {communities.length ? (
               <div className="flex flex-wrap items-center gap-2 pt-5" aria-label={tAuthors("evidenceLibraries")}>
@@ -265,16 +269,28 @@ function Lists({ paper, lists: { similar, references } }: { paper: PaperResult; 
 
 /**
  * The lists as the browser reads them, for a visitor the server ran no searches for. They open their place at the
- * column's foot as they arrive and fade in; a read that fails leaves the page without them, as the server's does.
+ * column's foot as they arrive and fade in; a read that fails leaves the page without them, as the server's does. One
+ * stopped for a check the visitor didn't pass says so in their place, with Try again, as the overview and search do.
  */
 function LaterLists({ paper, id }: { paper: PaperResult; id: string }) {
-  // Asked once: a browser Cloudflare won't give its pass, or a visitor who sent its check away, isn't asked again.
-  const { data } = useSWR(["paper-lists", id], ([, asked]) => readPaperListsLater(asked), { revalidateOnFocus: false, shouldRetryOnError: false });
+  const t = useTranslations("overview");
+  // Asked once: a browser Cloudflare won't give its pass, or a visitor who sent its check away, isn't asked again
+  // until Try again.
+  const { data, error, isValidating, mutate } = useSWR(["paper-lists", id], ([, asked]) => readPaperListsLater(asked), { revalidateOnFocus: false, shouldRetryOnError: false });
   return (
     // The column spaces its parts with a margin under each but the last. Empty, this takes that margin back, so the
     // column ends where it would without lists; filled, the same space is its own, above its first section.
     <AutoHeight className="-mt-10">
-      {data?.similar.length || data?.references.length ? <div className="fade-enter space-y-10 pt-10"><Lists paper={paper} lists={data} /></div> : null}
+      {data?.similar.length || data?.references.length ? (
+        <div className="fade-enter space-y-10 pt-10"><Lists paper={paper} lists={data} /></div>
+      ) : error instanceof PassNotEarned && !isValidating ? (
+        <div role="status" className="fade-enter flex flex-wrap items-center gap-3 pt-10 text-sm text-muted-foreground">
+          <span className="flex-1">{t("failed.verify")}</span>
+          <Button size="sm" variant="outline" onClick={() => void mutate()}>
+            <RefreshCw /> {t("tryAgain")}
+          </Button>
+        </div>
+      ) : null}
     </AutoHeight>
   );
 }
@@ -319,7 +335,8 @@ function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: P
       {detail.retracted ? <span className={`${CHIP} bg-destructive/10 text-destructive`}><TriangleAlert aria-hidden className="size-3.5" />{t("retracted")}</span> : null}
       {dated || paper.publication_year ? <span className={CHIP}><Calendar aria-hidden className="size-3.5" />{dated ? format.dateTime(dated.at, dateStyleOf(dated.parts, "short")) : paper.publication_year}</span> : null}
       {paper.type ? <span className={CHIP}><FileText aria-hidden className="size-3.5" />{workType(paper.type)}</span> : null}
-      {paper.open_access?.is_oa ? <span className={`${CHIP} bg-success/15 ink-success`}><LockOpen aria-hidden className="size-3.5" />{t("openAccess")}</span> : null}
+      {/* Bronze is free to read without a licence that lets anyone share it: "Open access" read as leave to pass it on. */}
+      {paper.open_access?.is_oa ? <span className={`${CHIP} bg-success/15 ink-success`}><LockOpen aria-hidden className="size-3.5" />{t(paper.open_access.oa_status === "bronze" ? "freeToRead" : "openAccess")}</span> : null}
       {license?.url ? (
         <a href={license.url} target="_blank" rel="noreferrer license" className={`${CHIP} hover:text-foreground`}>{license.name}</a>
       ) : license ? (

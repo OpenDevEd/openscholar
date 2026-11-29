@@ -1,6 +1,7 @@
 // A report in Openscholar Reports (plans/publish-reports): the steps it goes through, where it stands, and the rules
 // its pages and its Convex functions share. Nothing here reads a database or the clock.
 
+import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
 
 export type Answer = "yes" | "no" | "unclear";
@@ -99,8 +100,11 @@ export type Author = {
 };
 /** An OpenAlex topic from our catalog (T…, or a subfield or field), with how sure the reader was. */
 export type Topic = { id: string; name: string; score: number };
-/** A funder: OpenAlex's where it has it (F…), with its ROR ID (https://ror.org/…) where OpenAlex or ROR know it, or the name as typed. */
-export type Funding = { funder: { id: string | null; name: string; ror?: string }; awards: string[] };
+/**
+ * A funder: OpenAlex's where it has it (F…), with its ROR ID (https://ror.org/…) where OpenAlex or ROR know it, or the name
+ * as typed, and what kind of funder it is, for DOCiD: a grantor where it isn't said.
+ */
+export type Funding = { funder: { id: string | null; name: string; ror?: string }; awards: string[]; type?: FunderType };
 export const RELATION_KINDS = [
   { id: "data", name: "Data" },
   { id: "code", name: "Code" },
@@ -169,8 +173,11 @@ export const LICENCES = {
 } as const;
 export type LicenceName = keyof typeof LICENCES;
 export const LICENCE_NAMES = Object.keys(LICENCES) as LicenceName[];
-/** A licence of the author's own: its name and the address of its text. */
-export type OwnLicence = { name: string; url: string };
+/**
+ * A licence of the author's own: its name, the address of its text, and whether it lets anyone read and share the
+ * report. One signed before authors said is open.
+ */
+export type OwnLicence = { name: string; url: string; open?: boolean };
 export type Licence = LicenceName | OwnLicence;
 /** What a report signed before authors chose is published under. */
 export const DEFAULT_LICENCE: LicenceName = "CC BY 4.0";
@@ -184,16 +191,86 @@ export const CODE_MAX = 100;
 export const licenceOf = (report: { licence?: Licence | undefined }): Licence => report.licence ?? DEFAULT_LICENCE;
 export const licenceName = (licence: Licence) => (typeof licence === "string" ? licence : licence.name);
 export const licenceUrl = (licence: Licence) => (typeof licence === "string" ? LICENCES[licence].url : licence.url);
-/** Which of the two prices a licence is published at: an author's own costs what the dearer Creative Commons ones do. */
-export type LicenceTier = "standard" | "other";
-export const tierOf = (licence: Licence): LicenceTier => (typeof licence === "string" ? LICENCES[licence].tier : "other");
+/** Whether a licence lets anyone read and share the report: every Creative Commons one does, an author's own may not. */
+export const licenceOpen = (licence: Licence) => typeof licence === "string" || licence.open !== false;
+/**
+ * Which price a licence is published at: an author's own costs what the dearer Creative Commons ones do while it is
+ * open, and its own price when it isn't (closed).
+ */
+export type LicenceTier = "standard" | "other" | "closed";
+export const tierOf = (licence: Licence): LicenceTier => (typeof licence === "string" ? LICENCES[licence].tier : licenceOpen(licence) ? "other" : "closed");
 /** What publishing a report costs, in whole US dollars, by its licence's tier: set on Admin > Publications. */
 export type Prices = Record<LicenceTier, number>;
-export const DEFAULT_PRICES: Prices = { standard: 10, other: 30 };
+export const DEFAULT_PRICES: Prices = { standard: 10, other: 30, closed: 100 };
 /** The most a price can be set to, and the least: a whole number of dollars. */
 export const PRICE_MAX = 10_000;
 export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 1 && dollars <= PRICE_MAX;
 export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licence)];
+/**
+ * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
+ * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.
+ */
+export const pickedLicence = (pick: Licence): Licence =>
+  typeof pick === "string" ? pick : { name: pick.name.trim() || "…", url: pick.url.trim() || "…", ...(pick.open !== undefined && { open: pick.open }) };
+
+/**
+ * Who may get a report's PDF. `open`: anyone, on Openscholar, Zenodo and every community. `private`: only the people
+ * who may change the report. `embargo`: nobody until `until` (YYYY-MM-DD, UTC), then anyone. `readers`: Openscholar's
+ * readers, under a licence that doesn't let anyone share it; never Zenodo's, and a community only when someone who may
+ * change the report agrees. The report, its details and its DOI stay public in every case.
+ */
+export type FileAccess = { mode: "open" } | { mode: "private" } | { mode: "readers" } | { mode: "embargo"; until: string };
+export type FileAccessMode = FileAccess["mode"];
+/** What a licence lets its file be: an open one anything but readers-only, one that isn't readers-only or private. */
+export const fileAccessModes = (licence: Licence): readonly FileAccessMode[] => (licenceOpen(licence) ? ["open", "private", "embargo"] : ["readers", "private"]);
+/** The access a report's file has: the one chosen, when its licence allows it, else the licence's own (open or private). */
+export function fileAccessOf(licence: Licence, chosen: FileAccess | null | undefined): FileAccess {
+  if (chosen && fileAccessModes(licence).includes(chosen.mode)) return chosen;
+  return licenceOpen(licence) ? { mode: "open" } : { mode: "private" };
+}
+/**
+ * Whether a live report's file may go from `from` to `to`: only ever more open. Once readers could have it (anyone,
+ * Openscholar's readers, or an embargo that ended), it stays theirs: its licence lets them keep and share it, so no
+ * later choice could take it back. A private file may open to anyone, to Openscholar's readers or from a date; an
+ * embargo may open now or on an earlier day.
+ */
+export function opensFurther(from: FileAccess, to: FileAccess) {
+  if (from.mode === "private") return to.mode !== "private";
+  if (from.mode === "embargo") return to.mode === "open" || (to.mode === "embargo" && to.until < from.until);
+  return false;
+}
+/** Today in UTC, YYYY-MM-DD: the day an embargo is counted in. */
+export const utcDay = (at = new Date()) => at.toISOString().slice(0, 10);
+/** A day that exists, written YYYY-MM-DD: 2027-02-30 isn't one. */
+export function isCalendarDay(day: string) {
+  const at = new Date(`${day}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
+/**
+ * Whether Openscholar's readers can't get the file: kept private, or under an embargo. An embargo is over the hour after
+ * its day begins, when the report is opened for good (convex/reports/fileAccess.ts), so this asks no clock.
+ */
+export const fileHidden = (access: FileAccess) => access.mode === "private" || access.mode === "embargo";
+/** A file access as a report keeps it, with the day an embargo ends beside it, so the reports to open can be found. */
+export const keptAccess = (fileAccess: FileAccess) => ({ fileAccess, fileOpensOn: fileAccess.mode === "embargo" ? fileAccess.until : undefined });
+/** Whether Openscholar's readers get a report's file on `today`: it has one, and its access doesn't keep it from them. */
+export const readersGetFile = (report: { pdf?: unknown; licence?: Licence | undefined; fileAccess?: FileAccess | undefined }) =>
+  report.pdf !== undefined && !fileHidden(fileAccessOf(licenceOf(report), report.fileAccess));
+/** Whether a report's file is out for everyone: live, and its readers get it. Only then is the file store's own address handed out. */
+export const fileOut = (report: Parameters<typeof readersGetFile>[0] & { status: Status }) => report.status === "live" && readersGetFile(report);
+/**
+ * Where a report's file opens for those who see it before its readers may (its workspace, Openscholar's reviewers): an
+ * address that asks who they are each time (app/api/reports/files). The file store's own address works for anyone it is
+ * passed to, for good, so a private or embargoed PDF copied from its owner's page would be anyone's.
+ */
+export const keptFileAddress = (key: string, part: "pdf" | "cover", at: number) => `/api/reports/files/${key}?${part === "cover" ? "part=cover&" : ""}at=${at}`;
+/** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
+export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {
+  if (access.mode === "open") return undefined;
+  return access.mode === "embargo" ? { restricted: true, until: access.until } : { restricted: true };
+}
+/** Whether a community gets the file: when anyone may, or when someone who may change the report agreed. */
+export const communityGetsFile = (access: FileAccess, agreed: boolean) => (access.mode === "readers" ? agreed : !fileHidden(access));
 
 /** What pays for a report: the workspace's publication balance, with a card for what it can't cover, or a card alone. */
 export const PAY_WITH = ["balance", "card"] as const;
@@ -257,11 +334,19 @@ const PRINTABLE = /^[\x20-\x7E\u00A0-\u00FF\u0152\u0153\u0160\u0161\u0178\u017D\
  * An author's own licence as it may be kept: a name the byline can print, and a web address for its text. Null when
  * it can't be.
  */
-export function ownLicence(name: string, url: string): OwnLicence | null {
+export function ownLicence(name: string, url: string, open = true): OwnLicence | null {
+  const wrong = ownLicenceProblems(name, url);
+  return wrong.name || wrong.url ? null : { name: name.trim(), url: url.trim(), open };
+}
+
+/** What keeps an own licence from being one, field by field: what the agreement step says under each. */
+export type OwnLicenceProblems = { name?: "missing" | "long" | "latin" | "known"; url?: "missing" | "invalid" };
+export function ownLicenceProblems(name: string, url: string): OwnLicenceProblems {
   const named = name.trim();
   const address = url.trim();
-  if (!named || named.length > LICENCE_NAME_MAX || !PRINTABLE.test(named) || LICENCE_NAMES.some((known) => known.toLowerCase() === named.toLowerCase())) return null;
-  return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(address) && address.length <= DETAIL_TEXT.link ? { name: named, url: address } : null;
+  const nameWrong = !named ? "missing" : named.length > LICENCE_NAME_MAX ? "long" : !PRINTABLE.test(named) ? "latin" : LICENCE_NAMES.some((known) => known.toLowerCase() === named.toLowerCase()) ? "known" : null;
+  const urlWrong = !address ? "missing" : /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(address) && address.length <= DETAIL_TEXT.link ? null : "invalid";
+  return { ...(nameWrong && { name: nameWrong }), ...(urlWrong && { url: urlWrong }) };
 }
 
 /** An ORCID iD with its check digit right (ISO 7064 11-2), as 0000-0002-1825-0097. */
@@ -321,10 +406,12 @@ export const STAGES = ["draft", "review", "ready", "live", "failed", "declined"]
  * so switching review off releases the reports waiting only for it. */
 export type Stage = (typeof STAGES)[number];
 /** What a report's standing is told from: `flagged` is that one of its checks didn't pass. */
-export type Standing = { step: Step; status: Status; approved?: boolean; flagged?: boolean };
+export type Standing = { step: Step; status: Status; approved?: boolean; flagged?: boolean; reopened?: boolean };
 export function stageOf(report: Standing, humanReview: boolean): Stage {
   // Sent back for a new PDF, a report is being worked on again: nothing about its last checks is waiting on anyone.
-  if (report.step !== "done") return "draft";
+  // One its author only went back to look at, with nothing changed (`reopened`), still waits as it did: in review,
+  // ready, or failed with a reviewer asked.
+  if (report.step !== "done" && !report.reopened) return "draft";
   // A reviewer may approve a report whatever its checks said: it is then its author's to activate.
   if (report.status === "failed") return report.approved ? "ready" : "failed";
   if (report.status !== "passed") return report.status;
@@ -356,22 +443,35 @@ export type Archive = "none" | "draft" | "queued" | "archived" | "failed";
 /** How a report registers, fixed when its DOI is reserved, as a community's record is once it's sent to Zenodo:
  * with Crossref alone, with Zenodo alone under the DOI Zenodo reserves, or with both, the file archived on Zenodo
  * under the Crossref DOI or under one of Zenodo's. */
-export type Registration = { crossref: boolean; zenodo: boolean; policy: "mint-zenodo" | "reuse-crossref" };
-export type Provider = "zenodo" | "crossref";
+export type Registration = { crossref: boolean; zenodo: boolean; policy: "mint-zenodo" | "reuse-crossref"; docid?: boolean | undefined; cited?: "crossref" | "docid" | undefined };
+export type Provider = "zenodo" | "crossref" | "docid";
+/** Where a report's DOCiD stands (convex/reports/validators.ts `docidRegistrationValidator`). */
+export type DocidState = "none" | "queued" | "registered" | "failed";
+export type Registrations = { docid?: { state: DocidState; handle?: string | undefined; publicationId?: number | undefined; retired?: boolean | undefined } | undefined };
 export type RegistrationStep = { provider: Provider; state: "waiting" | "working" | "done" | "failed" };
+/** The identifier a report prints in its byline and shows as its own: its DOCiD where that is the one it cites, else its DOI. Null while a DOCiD it cites isn't minted yet. */
+export type Printed = { kind: "DOI" | "DOCiD"; value: string; url: string; short: string };
+/** A DOCiD's address: a Handle, opened on hdl.handle.net. */
+export const handleUrl = (handle: string) => `https://hdl.handle.net/${handle}`;
+export function printedOf(r: { doi: string; registration: Registration; registrations?: Registrations | undefined }): Printed | null {
+  const handle = r.registrations?.docid?.handle;
+  if (r.registration.cited === "docid" || !r.doi) return handle ? { kind: "DOCiD", value: handle, url: `https://hdl.handle.net/${handle}`, short: `hdl.handle.net/${handle}` } : null;
+  return { kind: "DOI", value: r.doi, url: `https://doi.org/${r.doi}`, short: `doi.org/${r.doi}` };
+}
+
 /** The order a live report registers in. Reusing the Crossref DOI, Zenodo archives once Crossref has it, as in a
  * community; with a DOI of its own, Zenodo goes first and Crossref's record links to the archive. */
 export function providersOf(r: Registration): Provider[] {
-  if (!r.crossref) return ["zenodo"];
-  if (!r.zenodo) return ["crossref"];
-  return r.policy === "reuse-crossref" ? ["crossref", "zenodo"] : ["zenodo", "crossref"];
+  const base: Provider[] = r.crossref && r.zenodo ? (r.policy === "reuse-crossref" ? ["crossref", "zenodo"] : ["zenodo", "crossref"]) : r.crossref ? ["crossref"] : r.zenodo ? ["zenodo"] : [];
+  // DOCiD goes last, so its deposit carries the DOI Crossref or Zenodo registered.
+  return r.docid ? [...base, "docid"] : base;
 }
 /** Each registration of a live report and where it stands; one waits while the one before it isn't done. */
-export function stepsOf(report: { registration: Registration; deposit: Deposit; archive: Archive }): RegistrationStep[] {
+export function stepsOf(report: { registration: Registration; deposit: Deposit; archive: Archive; registrations?: Registrations | undefined }): RegistrationStep[] {
   let before = true;
   return providersOf(report.registration).map((provider) => {
-    const at = provider === "crossref" ? report.deposit : report.archive;
-    const done = at === "deposited" || at === "archived";
+    const at = provider === "crossref" ? report.deposit : provider === "zenodo" ? report.archive : (report.registrations?.docid?.state ?? "none");
+    const done = at === "deposited" || at === "archived" || at === "registered";
     const state = done ? "done" : at === "failed" ? "failed" : before ? "working" : "waiting";
     before &&= done;
     return { provider, state };
@@ -391,7 +491,7 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Goals", (m) => m.sdgs.join(", ")],
   ["Study designs", (m) => m.studyDesigns.join(", ")],
   ["Places", (m) => m.countries.join(", ")],
-  ["Funding", (m) => m.funding.map((f) => [f.funder.name, ...f.awards].join(", ")).join("\n")],
+  ["Funding", (m) => m.funding.map((f) => [f.funder.name, f.type && f.type !== "grantor" ? f.type : "", ...f.awards].filter(Boolean).join(", ")).join("\n")],
   ["References", (m) => (m.citations ?? m.references.map((doi) => ({ text: "", doi }))).map((c) => [c.text, c.doi].filter(Boolean).join(", ")).join("\n")],
   ["Links", (m) => m.relations.map((r) => `${r.kind}: ${r.target}`).join("\n")],
 ];

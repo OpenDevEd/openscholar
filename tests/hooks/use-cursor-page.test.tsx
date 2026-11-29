@@ -26,6 +26,8 @@ vi.mock("@/components/providers/convex-provider", () => ({ useAuthReadiness: () 
 
 const query = { name: "collections:list" } as unknown as FunctionReference<"query", "public", Args, Page>;
 const page = (items: string[], continueCursor: string, isDone = false): Page => ({ page: items, isDone, continueCursor });
+// Whether the hook read a page like this one: after a full page it also reads one row past it, so the last read isn't always the page's.
+const readAs = (options: Partial<Args["paginationOpts"]>) => server.reads.some((one) => Object.entries(options).every(([key, value]) => one.paginationOpts[key as keyof Args["paginationOpts"]] === value));
 
 beforeEach(() => {
   server.reads = [];
@@ -79,7 +81,37 @@ describe("useCursorPage", () => {
     server.pages.set("|null", page(["a"], "c0"));
     rerender({ size: 1 });
     expect(result.current).toMatchObject({ items: ["a"], page: 1, canPrevious: false, offset: 0 });
-    expect(server.reads.at(-1)?.paginationOpts).toMatchObject({ cursor: null, numItems: 1 });
+    expect(readAs({ cursor: null, numItems: 1 })).toBe(true);
+  });
+
+  it("says another list's rows are up from the moment another list is asked for, even before any rows arrived", () => {
+    server.pages.delete("|null");
+    server.pages.delete("x|null");
+    const { result, rerender } = renderHook(({ search, list }) => useCursorPage(query, { search }, 2, { list }), { initialProps: { search: undefined as string | undefined, list: "all" } });
+    expect(result.current).toMatchObject({ isLoading: true, isOther: false });
+    // Another tab asked for while the first is still read: whatever is open belongs to the tab before.
+    rerender({ search: "x", list: "mine" });
+    expect(result.current).toMatchObject({ isLoading: true, isOther: true });
+    server.pages.set("x|null", page(["x"], "", true));
+    rerender({ search: "x", list: "mine" });
+    expect(result.current).toMatchObject({ items: ["x"], isOther: false });
+  });
+
+  it("keeps the rows of the same list up, dimmed, for another search, and says they aren't another list's", () => {
+    server.pages.delete("x|null");
+    const { result, rerender } = renderHook(({ search }) => useCursorPage(query, { search }, 2, { list: "all" }), { initialProps: { search: undefined as string | undefined } });
+    rerender({ search: "x" });
+    expect(result.current).toMatchObject({ items: ["a", "b"], isStale: true, isOther: false });
+  });
+
+  it("lets go of its rows when it isn't read, so a list asked for after it is another's until it is read", () => {
+    const { result, rerender } = renderHook(({ skip, list }) => useCursorPage(query, skip ? "skip" : {}, 2, { list }), { initialProps: { skip: false, list: "all" } });
+    expect(result.current).toMatchObject({ items: ["a", "b"], isOther: false });
+    rerender({ skip: true, list: "you" });
+    expect(result.current).toMatchObject({ items: [], isOther: false });
+    server.pages.delete("|null");
+    rerender({ skip: false, list: "all" });
+    expect(result.current).toMatchObject({ items: [], isLoading: true, isOther: true });
   });
 
   it("steps back from a page its rows were all deleted from", () => {
@@ -90,17 +122,24 @@ describe("useCursorPage", () => {
     expect(result.current).toMatchObject({ items: ["a", "b"], page: 1, canPrevious: false });
   });
 
-  it("stops offering next on a full last page once the page after it came back empty", () => {
-    // The list ends exactly on a full page, which the server can't tell until it reads past it.
+  it("offers no next on a full last page, from the row past it it reads first", () => {
+    // The list ends exactly on a full page, which the server can't tell until it reads past it: one row past it says.
     server.pages.set("|c1", page(["c", "d"], "c2"));
     server.pages.set("|c2", page([], "", true));
     const { result } = renderHook(() => useCursorPage(query, {}, 2));
     act(() => result.current.next());
-    expect(result.current).toMatchObject({ items: ["c", "d"], page: 2, canNext: true });
-    act(() => result.current.next());
     expect(result.current).toMatchObject({ items: ["c", "d"], page: 2, canNext: false, canPrevious: true });
     act(() => result.current.previous());
     expect(result.current).toMatchObject({ items: ["a", "b"], page: 1, canNext: true });
+  });
+
+  it("keeps a full first page shown while the row past it is read again after the page moved", () => {
+    // A vote takes a paper out of a queue: the page reads on and stops elsewhere, and the look past it starts again.
+    const { result, rerender } = renderHook(() => useCursorPage(query, {}, 2));
+    expect(result.current).toMatchObject({ items: ["a", "b"], isLoading: false, canNext: true });
+    server.pages.set("|null", page(["b", "c"], "c9"));
+    rerender();
+    expect(result.current).toMatchObject({ items: ["b", "c"], isLoading: false, canNext: true });
   });
 
   it("offers next again on the last page once a row is added after it", () => {
@@ -128,7 +167,7 @@ describe("useCursorPage", () => {
     server.pages.set("|null|1", page(["a", "b"], "c1"));
     rerender();
     expect(result.current.items).toEqual(["a", "b"]);
-    expect(server.reads.at(-1)?.paginationOpts).toMatchObject({ cursor: null, id: 1 });
+    expect(readAs({ cursor: null, id: 1 })).toBe(true);
   });
 
   it("reads a page again from its start when rows added inside it grow it past its size", () => {
@@ -136,7 +175,7 @@ describe("useCursorPage", () => {
     server.pages.set("|null|0", page(["a", "a2", "b"], "c1"));
     const { result } = renderHook(() => useCursorPage(query, {}, 2));
     expect(result.current.items).toEqual(["a", "b"]);
-    expect(server.reads.at(-1)?.paginationOpts).toMatchObject({ cursor: null, id: 1 });
+    expect(readAs({ cursor: null, id: 1 })).toBe(true);
   });
 
   it("reads on from a short page that isn't the end, asking only for the rows it lacks", () => {
@@ -154,9 +193,12 @@ describe("useCursorPage", () => {
   it("hands useQueries the same request while nothing changes, though `api.*` gives a new reference each read", () => {
     // useQueries subscribes again for every new request object, which re-renders without end.
     const { rerender } = renderHook(() => useCursorPage({ name: "collections:list" } as unknown as typeof query, {}, 2));
+    // The first full page adds the read of one row past it, once; from then nothing changes.
+    rerender();
+    const settled = new Set(server.requests).size;
     rerender();
     rerender();
-    expect(new Set(server.requests).size).toBe(1);
+    expect(new Set(server.requests).size).toBe(settled);
   });
 
   it("reads a filled page again when rows added to an earlier read push it past its size", () => {

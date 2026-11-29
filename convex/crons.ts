@@ -3,11 +3,35 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
+// A living screening looks in its sources again every day, week or month (screening/living.ts): within the hour after its check is due.
+crons.interval(
+  "check living screenings",
+  { hours: 1 },
+  internal.screening.living.due,
+  {},
+);
+
+// A screening given sources and never started goes after a week untouched (screening/screenings.ts).
+crons.interval(
+  "clear screenings never started",
+  { hours: 24 },
+  internal.screening.screenings.sweepDrafts,
+  {},
+);
+
 // The public directory's record counts (#1090): an import runs inside the community, which doesn't tell us.
 crons.interval(
   "refresh community record counts",
   { hours: 24 },
   internal.evidenceLibraries.directory.refreshAllRecords,
+  {},
+);
+
+// A report's file opens on its embargo's day (reports/fileAccess.ts): within the hour after midnight UTC.
+crons.interval(
+  "open embargoed report files",
+  { hours: 1 },
+  internal.reports.fileAccess.openEmbargoes,
   {},
 );
 

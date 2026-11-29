@@ -18,6 +18,7 @@
     "download": "Laai af"
   },
   "common": {
+    "showingStartEndOnly": "Wys {label} {start}-{end}",
     "search": "Soek",
     "searchPapers": "Soek artikels",
     "home": "Tuis",
@@ -187,7 +188,7 @@
     "question": "Vraag",
     "response": "Antwoord",
     "generate": "Genereer",
-    "screen": "Skerm",
+    "screen": "Sif",
     "redirecting": "Stuur deur...",
     "planUpdated": "Plan opgedateer",
     "openBillingPortal": "Maak faktureringsportaal oop",
@@ -201,7 +202,9 @@
     "calendarSelected": "{date}, gekies",
     "calendarMonth": "Kies die maand",
     "calendarYear": "Kies die jaar",
-    "calendarNavigation": "Kalendernavigasie"
+    "calendarNavigation": "Kalendernavigasie",
+    "aboutCredits": "Ongeveer {credits}",
+    "aboutCreditsEach": "Ongeveer {credits} per artikel"
   },
   "home": {
     "tagline": "Soek, sif en onttrek bewyse uit akademiese navorsing",
@@ -351,7 +354,33 @@
     "verified": "Nagegaan op {date}",
     "checkedBeforeSaving": "Geloofsbriewe word voor stoor nagegaan.",
     "verifying": "Gaan na…",
-    "verifySave": "Gaan na en stoor"
+    "verifySave": "Gaan na en stoor",
+    "fileAccess": "Wie kry die lêers",
+    "fileAccessHint": "Rekords wat hier gemaak word, begin hiermee; hul redakteurs kan dit verander.",
+    "fileAccessMeans_open": "Enigiemand kan die lêers aflaai.",
+    "fileAccessMeans_private": "Net redakteurs kan die lêers oopmaak; lesers sien elke rekord sonder sy lêer.",
+    "fileAccessMeans_readers": "Lesers hier kan die lêers oopmaak; op Zenodo bly hulle privaat.",
+    "fileAccess_open": "Enigiemand",
+    "fileAccess_private": "Net redakteurs",
+    "fileAccess_readers": "Lesers hier",
+    "account": "Jou Zenodo-rekening",
+    "accountHint": "Rekords word in hierdie Zenodo-rekening geargiveer, onder sy naam",
+    "accountManage": "Bestuur in Koppelings",
+    "accountNone": "Geen Zenodo-rekening gekoppel nie",
+    "accountNoneHint": "Koppel joune om hierdie gemeenskap se rekords daarin te argiveer",
+    "accountConnect": "Koppel Zenodo",
+    "accountBroken": "Zenodo aanvaar nie meer jou koppeling nie. Koppel dit weer.",
+    "accountSandbox": "Het jou eie Crossref-rekening nodig",
+    "accountSandboxHint": "Rekords wat in jou rekening geargiveer word, behou hierdie gemeenskap se Crossref-DOI, dus skakel Crossref aan met jou eie besonderhede. Toets-DOI's uit die sandput kan nie op regte Zenodo-rekords gaan nie.",
+    "archiveDoiHint": "Zenodo-DOI: die geargiveerde kopie kry sy eie DOI. Crossref-DOI: die kopie deel die rekord se Crossref-DOI.",
+    "accountCrossrefJoin": "Hoe om by Crossref aan te sluit",
+    "accountConnectedAs": "Gekoppel: {name}",
+    "docidHint": "Die Africa PID Alliance se identifiseerder, 'n Handle onder 20.500.14351.",
+    "enableDocid": "Gebruik DOCiD",
+    "docidPermanent": "Elke DOCiD is 'n regte Handle wat nie uitgevee kan word nie, net teruggetrek.",
+    "docidEmail": "Rekening se e-pos",
+    "docidCredential": "Wagwoord",
+    "docidNoResourceTypes": "DOCiD laat hierdie rekening nog nie toe om verslae as Manuscripts te liasseer nie, so dit kan dit nie deponeer nie. Vra die Africa PID Alliance om Manuscripts toe te laat, verifieer en stoor dan weer."
   },
   "auth": {
     "backToSearch": "Terug na soektog",
@@ -1210,7 +1239,8 @@
       "oql": "title/abstract has (chatgpt) and year >= (2020)",
       "enhance": "bv. maak dit meer spesifiek oor kliniese proewe...",
       "screeningQuestion": "Voeg ’n siftingsvraag by..."
-    }
+    },
+    "translateCost": "As jy ’n taal kies, word jou woorde vertaal, vir {credits} krediete"
   },
   "confirmations": {
     "cancelJob": "Kanselleer hierdie taak?",
@@ -1722,17 +1752,7 @@
     "savedToLibrary": "<n>{count, number}</n> bygevoeg by {name} in {library}",
     "notInLibrary": "<n>{count, number}</n> nie in {library} nie",
     "savesToLibrary": "Voeg ingesluite artikels by {name} in {library}",
-    "notInLibraryFilter": "Nie in {library} nie",
-    "libraryProblem": {
-      "role": "Kan nie by {name} voeg nie: jy kan dit nou net sien",
-      "notFound": "{name} is nie meer in {library} nie",
-      "unreadable": "{library} het nie geantwoord nie: sommige artikels is nie bygevoeg nie"
-    },
-    "pruneProblem": {
-      "role": "Kan nie artikels uit {name} verwyder nie: jy kan dit nou net sien",
-      "notFound": "{name} is nie meer in {library} nie",
-      "unreadable": "{library} het nie geantwoord nie: sommige artikels is nie verwyder nie"
-    }
+    "notInLibraryFilter": "Nie in {library} nie"
   },
   "connectionsPage": {
     "connectedApps": "Gekoppelde programme",
@@ -1759,7 +1779,12 @@
     "siteSignsOut": "Daar afgemeld totdat jy dit weer toelaat",
     "disconnectedTime": "Ontkoppel {time}",
     "allowAgain": "Laat weer toe",
-    "openSite": "Maak {site} oop"
+    "openSite": "Maak {site} oop",
+    "zenodoAbout": "Argiveer wat jy publiseer in jou eie rekening",
+    "zenodoKeeps": "Rekords wat reeds geargiveer is, bly in jou Zenodo-rekening",
+    "zenodoBroken": "Zenodo aanvaar nie meer hierdie koppeling nie. Koppel dit weer om daar te argiveer.",
+    "zenodoFailed": "Zenodo kon nie gekoppel word nie. Probeer weer.",
+    "zenodoIn": "Argiveer wat jy publiseer in {name}"
   },
   "evidenceLibraryInstitutions": {
     "picker": {
@@ -3452,6 +3477,7 @@
       "undoFailed": "Kon nie dit ongedaan maak nie",
       "earlier": "Vroeëre stappe",
       "interrupted": "Die antwoord het geëindig voordat hierdie klaar was",
+      "misfit": "Die assistent het die verkeerde besonderhede ingevul, so dit het nie geloop nie",
       "found": "gevind",
       "times": "{count, plural, one {keer} other {keer}}",
       "unfold": "Wys elkeen",
@@ -4505,6 +4531,11 @@
         "where": "Publiseer"
       }
     },
+    "ownTools": {
+      "findAction": "Soek ’n aksie",
+      "runMany": "Maak dieselfde verandering aan baie rekords",
+      "changePapers": "Verander baie artikels gelyk"
+    },
     "asks": {
       "allow": "Laat eenkeer toe",
       "notNow": "Nie nou nie",
@@ -4868,6 +4899,7 @@
       "stopped": "het dit gestop",
       "moved": "het dit hiernatoe verskuif van",
       "shared": "het dit met gedeel",
+      "unshared": "het opgehou om dit te deel met",
       "viaAssistant": "Deur die assistent",
       "today": "Vandag",
       "yesterday": "Gister",
@@ -4921,7 +4953,8 @@
         "editors": "Redigeerders",
         "address": "Adres",
         "settings": "Instellings",
-        "peopleWithRoles": "Mense met ’n rol"
+        "peopleWithRoles": "Mense met ’n rol",
+        "votes": "Stemme"
       },
       "moveTo": "Skuif na {workspace}",
       "move": "Skuif",
@@ -4938,7 +4971,9 @@
         "communitiesFull": "Het soveel gemeenskappe as wat ’n werkruimte kan hê",
         "profilesOff": "Outeursprofiele is nie hier aan nie",
         "noProfiles": "Jy kan nie hier outeursprofiele maak nie"
-      }
+      },
+      "whatElseChanges": "Wat nog verander",
+      "pickToSee": "Kies 'n werkruimte om te sien wat die skuif doen."
     },
     "share": {
       "share": "Deel",
@@ -4975,7 +5010,9 @@
       "everyone": "Almal in {workspace}",
       "members": "{count, plural, one {# lid} other {# lede}}",
       "invited": "Uitgenooi {when}",
-      "notSent": "Die e-pos is nie gestuur nie",
+      "sentAgain": "Die uitnodiging is weer aan {email} gestuur",
+      "sendAgain": "Stuur weer",
+      "resendTo": "Stuur die uitnodiging weer aan {name}",
       "guests": "Gaste",
       "guestCount": "{count, plural, one {# gas} other {# gaste}}",
       "noLimit": "Geen limiet nie",
@@ -4988,7 +5025,8 @@
         "author": "{plan} laat {count, plural, one {# gas} other {# gaste}} op elke outeurprofiel toe",
         "chat": "{plan} laat {count, plural, one {# gas} other {# gaste}} op elke gesprek toe"
       },
-      "failed": "Kon nie verander wie dit mee gedeel word nie"
+      "failed": "Kon nie verander wie dit mee gedeel word nie",
+      "canVote": "Kan stem"
     },
     "shared": {
       "title": "Met my gedeel",
@@ -5016,9 +5054,13 @@
       "runUses": "Alles wat jy hierop uitvoer, gebruik",
       "yourCredits": "jou krediete",
       "empty": "Niks met jou gedeel nog nie",
+      "emptyInvited": "Aanvaar ’n uitnodiging hierbo, en wat dit deel, wys hier.",
       "emptyKind": "Niks van hierdie soort met jou gedeel nog nie",
       "emptySearch": "Niks wat met jou gedeel is, pas nie",
       "leave": "Verlaat",
+      "leaveTitle": "Verlaat {name}?",
+      "leaveSays": "Jy kan dit eers weer oopmaak wanneer dit weer met jou gedeel word.",
+      "leaveVotes": "Jou stemme tel steeds. Die artikels waarop jy nie gestem het nie, gaan na ander beoordelaars, of word besleg op die stemme wat hulle reeds het",
       "leaveFailed": "Kon dit nie verlaat nie",
       "loading": "Laai wat met jou gedeel is",
       "more": "Wys meer",
@@ -5031,18 +5073,37 @@
         "chat": "{name} het ’n gesprek gedeel"
       },
       "pointOwn": "Dit is in jou eie werkruimte",
+      "pointOwnScreening": "Jy maak dit uit jou eie werkruimte oop. Dit is dieselfde siftering waarop die ander ook stem, nie ’n kopie nie",
       "pointCredits": "Werk wat jy hierop uitvoer, gebruik jou krediete",
       "open": "Maak oop",
       "openFailed": "Kon nie dit oopmaak nie",
+      "invitations": "Uitnodigings",
+      "accept": "Aanvaar",
+      "decline": "Wys die uitnodiging na {name} van die hand",
+      "declineIt": "Wys van die hand",
+      "declined": "Die uitnodiging na {name} is van die hand gewys",
+      "answerFailed": "Dit het nie deurgegaan nie. Probeer weer.",
       "goneTitle": "Hierdie skakel is nie meer oop nie",
       "goneDetail": "Vra wie dit gedeel het om dit weer te deel",
       "otherTitle": "Hierdie uitnodiging is na ’n ander adres gestuur",
-      "otherDetail": "Maak dit oop as hierdie rekening daardie adres ook het, of meld aan met die adres waarna dit gestuur is"
+      "otherDetail": "Maak dit oop as hierdie rekening daardie adres ook het, of meld aan met die adres waarna dit gestuur is",
+      "otherAccount": "Meld aan met ’n ander rekening",
+      "pointScreening": "{models, select, true {Stem is gratis. {name} betaal vir die sifting se KI-modelle.} other {Stem is gratis.}}",
+      "pointLooking": "Om daarna te kyk is gratis",
+      "finishedVote": "As klaar gemerk. Jy kan stem sodra dit heropen word"
     },
     "notEmails": "{count, plural, one {Dit is nie 'n e-posadres nie: {values}. Maak dit reg of verwyder dit om die organisasie te skep.} other {Dit is nie e-posadresse nie: {values}. Maak hulle reg of verwyder hulle om die organisasie te skep.}}",
     "asRole": "as {role}",
     "memberCan": "Lede soek, stoor, sif en onttrek met alles wat die organisasie deel.",
-    "adminCan": "Admins kan dieselfde doen, en ook mense nooi en verwyder en instellings en besteding bestuur."
+    "adminCan": "Admins kan dieselfde doen, en ook mense nooi en verwyder en instellings en besteding bestuur.",
+    "badge": {
+      "screen": "{count, plural, one {# sifting het jou nodig} other {# siftings het jou nodig}}",
+      "screenWhy": "Artikels om te sif, konflikte om te besleg, vrae aan jou of uitnodigings om te beantwoord",
+      "shared": "{count, plural, one {# uitnodiging wag vir jou antwoord} other {# uitnodigings wag vir jou antwoord}}",
+      "sharedWhy": "Uitnodigings na siftings, versamelings, soektogte, geselsies, onttrekkings en outeurprofiele",
+      "publish": "{count, plural, one {# verslag is gereed om te publiseer} other {# verslae is gereed om te publiseer}}",
+      "publishWhy": "{count, plural, one {Dit word gepubliseer sodra jy dit aktiveer} other {Hulle word gepubliseer sodra jy hulle aktiveer}}"
+    }
   },
   "models": {
     "changeInSettings": "Verander in KI-instellings"
@@ -5060,7 +5121,6 @@
     },
     "find": "Vind",
     "everyRecord": "Elke rekord in {library}",
-    "allRecords": "Alle rekords",
     "recordsFrom": "Rekords van {library}",
     "private": "Privaat",
     "public": "Openbaar",
@@ -5105,7 +5165,8 @@
       "authorZA": "Outeur Z-A",
       "titleAZ": "Titel A-Z",
       "titleZA": "Titel Z-A"
-    }
+    },
+    "pagerItems": "bronne"
   },
   "fromLibrary": {
     "title": "Vanaf {library}",
@@ -5961,7 +6022,10 @@
     "paperPage": "Artikelblad",
     "share": "Deel",
     "inCommunities": "In hierdie gemeenskappe",
-    "fieldAverage": "× veldgemiddeld"
+    "fieldAverage": "× veldgemiddeld",
+    "freeToRead": "Gratis om te lees",
+    "copyDocid": "Kopieer die DOCiD",
+    "docidCopied": "DOCiD gekopieer"
   },
   "addedPapers": {
     "name": "Bygevoegde artikels",
@@ -6042,7 +6106,13 @@
     "askPublish": "Publiseer {count, plural, one {# artikel} other {# artikels}}",
     "askQueue": "Stuur {count, plural, one {# artikel} other {# artikels}} vir hersiening",
     "alreadyInIt": "Reeds daarin",
-    "inReview": "In hersiening"
+    "inReview": "In hersiening",
+    "pdfAsk": {
+      "title": "Moet {community} die PDF kry?",
+      "body": "Hierdie verslag is onder {licence}, wat niemand toelaat om dit te deel nie. Openscholar se lesers kan die PDF lees, maar {community} kry dit net as jy instem. Hoe ook al, dit kry die verslag.",
+      "yes": "Ja, met die PDF",
+      "no": "Nee, daarsonder"
+    }
   },
   "communityApplications": {
     "joinName": "Sluit aan by {name}",
@@ -6134,6 +6204,12 @@
     "sayMore": "Vertel meer oor jou werk in die boodskap hieronder, en stuur dit dan weer."
   },
   "publishReports": {
+    "privateFile": {
+      "title": "Hierdie PDF is privaat",
+      "signedOut": "Net die mense wat hierdie verslag publiseer, kan die PDF nou oopmaak. As dit joune is, meld aan om dit oop te maak.",
+      "signedIn": "Net die mense wat hierdie verslag publiseer, kan die PDF nou oopmaak, en hierdie rekening is nie een van hulle nie. Vra wie ook al vir jou die skakel gestuur het.",
+      "signIn": "Meld aan"
+    },
     "withdrawn": {
       "status": "Teruggetrek",
       "copyDoi": "Kopieer DOI",
@@ -6146,7 +6222,9 @@
         "working": "Word in Zenodo geargiveer",
         "done": "In Zenodo geargiveer",
         "failed": "Zenodo het dit geweier",
-        "withdrawn": "As teruggetrek in Zenodo aangeteken"
+        "withdrawn": "As teruggetrek in Zenodo aangeteken",
+        "doneMine": "Geargiveer in jou Zenodo-rekening",
+        "doneSigner": "Geargiveer in die ondertekenaar se Zenodo-rekening"
       },
       "crossref": {
         "waiting": "Crossref is volgende",
@@ -6154,6 +6232,13 @@
         "done": "By Crossref geregistreer",
         "failed": "Crossref het dit geweier",
         "withdrawn": "As teruggetrek by Crossref aangeteken"
+      },
+      "docid": {
+        "waiting": "DOCiD volgende",
+        "working": "Registreer sy DOCiD",
+        "done": "By DOCiD geregistreer",
+        "failed": "DOCiD het dit geweier",
+        "withdrawn": "DOCiD wys dit teruggetrek"
       }
     },
     "signedAgreement": {
@@ -6213,7 +6298,9 @@
       "seeChanges": "Sien jou wysigings",
       "correct": "Korrigeer besonderhede",
       "takeDownTitle": "Om dit te laat verwyder",
-      "openDoi": "Maak die DOI {doi} oop"
+      "openDoi": "Maak die DOI {doi} oop",
+      "filePrivate": "PDF privaat",
+      "fileUntil": "PDF privaat tot {date}"
     },
     "stages": {
       "draft": "Konsep",
@@ -6417,7 +6504,9 @@
         "places": "Plekke",
         "funders": "Befondsers"
       },
-      "emailedAdmins": "E-pos na die organisasie se admins gestuur"
+      "emailedAdmins": "E-pos na die organisasie se admins gestuur",
+      "docidStays": "Sy DOCiD kan nie uitgevee word nie. Dit sal 'n bladsy wys dat dit teruggetrek is, in plaas van die verslag.",
+      "docidStaysReserved": "Sy DOCiD, toegeken toe dit onderteken is, kan nie uitgevee word nie. Dit bly by DOCiD gereserveer."
     },
     "common": {
       "failed": "Iets het skeefgeloop"
@@ -6434,8 +6523,7 @@
       "seriesSaved": "Reeksnaam gestoor",
       "seriesName": "Reeksnaam",
       "issn": "ISSN",
-      "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan sê die eienaarsreël ISSN {pending}.",
-      "issnPending": "hangende",
+      "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan laat die eienaarsreël die ISSN uit.",
       "issnSaved": "ISSN gestoor",
       "enterSeriesName": "Tik die reeks se naam.",
       "enterByline": "Tik die eienaarsreël.",
@@ -6443,13 +6531,14 @@
       "bylineNeedsLicence": "Die reël het {licence} nodig, wat elke verslag se lisensie word.",
       "notIssn": "Dit is nie 'n ISSN nie. Een lyk soos 2049-3630, en sy laaste syfer kontroleer die res.",
       "byline": "Eienaarsreël",
-      "bylineHint": "{series}, {issn}, {doi} en {licence} word vir elke verslag ingevul",
+      "bylineHint": "{series}, {issn}, {doi} en {licence} word vir elke verslag ingevul. {doi} is die identifiseerder wat dit druk: sy DOI of sy DOCiD",
       "bylineSaved": "Eienaarsreël gestoor",
       "registration": "DOI-registrasie",
       "zenodoSandbox": "Zenodo-toetsomgewing",
       "crossrefSandbox": "Crossref-toetsomgewing",
+      "docidSandbox": "DOCiD-toetsomgewing",
       "off": "Af",
-      "zenodoHint": "Argiveer elke verslag se PDF. As dit af is, word verslae net by Crossref geregistreer.",
+      "zenodoHint": "Argiveer elke verslag se PDF.",
       "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering: Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
       "namespaceHint": "Kom voor elke verslag se sleutel in die DOI.",
       "savedHint": "Nuwe verslae word so geregistreer. Verslae wat reeds 'n DOI het, hou dit.",
@@ -6516,9 +6605,126 @@
       "balances": "Saldo's",
       "balancesHint": "Elke werkruimte het ’n publikasiebalans in Autumn, in dollar, wat hierdie pryse betaal voordat ’n kaart dit doen. Gee daar balans aan ’n persoon of ’n organisasie, een keer of elke dag, week, maand of jaar aangevul. ’n Item op ’n plan gee dit aan elke werkruimte op daardie plan.",
       "openAutumn": "Maak Autumn oop",
-      "priceThree": "NC, ND en eie lisensies",
-      "priceThreeHint": "Wat dit kos om ’n verslag onder ’n NC- of ND-lisensie, of die outeur se eie lisensie, te publiseer, in Amerikaanse dollar.",
-      "prices": "Pryse"
+      "priceThree": "NC, ND en eie oop lisensies",
+      "priceThreeHint": "Wat dit kos om 'n verslag onder 'n NC- of ND-lisensie, of die outeur se eie oop lisensie, te publiseer, in Amerikaanse dollar.",
+      "prices": "Pryse",
+      "priceClosed": "Eie lisensies wat nie oop is nie",
+      "priceClosedHint": "Wat dit kos om 'n verslag onder die outeur se eie lisensie wat niemand toelaat om dit te deel nie, te publiseer, in Amerikaanse dollar.",
+      "intake": {
+        "title": "Nuwe verslae",
+        "when": "Wanneer hulle oop is",
+        "hint": {
+          "off": "Niemand kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "on": "Enigiemand wat aangemeld is, kan verslae begin en aktiveer, binne die perke hieronder.",
+          "dates": "Oop tussen hierdie datums, binne die perke hieronder."
+        },
+        "mode": {
+          "off": "Af",
+          "on": "Aan",
+          "dates": "Tussen datums"
+        },
+        "timezone": "Tydsone",
+        "timezoneHint": "Die datums en kalendertydperke volg sy horlosie",
+        "opens": "Gaan oop",
+        "opensHint": "Laat leeg om hulle nou oop te maak",
+        "closes": "Sluit",
+        "closesHint": "Laat leeg om hulle oop te hou",
+        "closePast": "Kies 'n tyd wat nog moet kom.",
+        "closeBeforeOpen": "Kies 'n tyd nadat hulle oopgaan.",
+        "startsIn": "Gaan oop {time}",
+        "left": "Sluit {time}",
+        "over": "Verby",
+        "limits": "Perke",
+        "addLimit": "Voeg perk by",
+        "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan geaktiveer word.",
+        "limitsHint": "Elke perk tel aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
+        "countLabel": "Toegelate aktiverings",
+        "countWrong": "Tik 'n heelgetal van 1 tot {max}.",
+        "activations": "{count, plural, one {aktivering} other {aktiverings}}",
+        "periodLabel": "Tydperk",
+        "period": {
+          "day": "per dag",
+          "week": "per week",
+          "month": "per maand",
+          "total": "altesaam",
+          "dates": "tussen die datums"
+        },
+        "resetLabel": "Hoe die tydperk loop",
+        "rolling": {
+          "day": "Laaste 24 uur",
+          "week": "Laaste 7 dae",
+          "month": "Laaste 30 dae"
+        },
+        "calendar": {
+          "day": "Middernag tot middernag",
+          "week": "Maandag tot Sondag",
+          "month": "Kalendermaand"
+        },
+        "remove": "Verwyder perk",
+        "usedLabel": "Aktiverings in hierdie tydperk",
+        "used": "{used} van {count}",
+        "full": "Vol",
+        "startsAgain": "Begin weer {date}",
+        "frees": "'n Plek kom vry {date}",
+        "untilClose": "Totdat hulle sluit",
+        "sinceOpen": "Sedert hulle oopgegaan het",
+        "state": {
+          "open": "Oop",
+          "openUntil": "Oop tot {date}",
+          "off": "Af",
+          "opens": "Gaan oop {date}",
+          "ended": "Geëindig {date}",
+          "full": "Vol",
+          "fullUntil": "Vol tot {date}",
+          "between": "Gaan oop {date}"
+        },
+        "hours": {
+          "title": "Daaglikse ure",
+          "hintAll": "Heeldag oop, elke dag tussen die datums.",
+          "hintSet": "Net oop gedurende hierdie ure, op die gekose dae.",
+          "all": "Heeldag",
+          "set": "Stel ure",
+          "from": "Van",
+          "to": "Tot",
+          "days": "Dae",
+          "timeWrong": "Tik 'n tyd in, soos 12:00.",
+          "endBeforeStart": "Kies 'n eindtyd ná die begin.",
+          "noDays": "Kies ten minste een dag.",
+          "dayLive": "Nou oop",
+          "dayDone": "Klaar",
+          "dayClosed": "Gesluit",
+          "range": "{from} tot {to}",
+          "sessions": "{count, plural, one {# dag} other {# dae}}",
+          "sessionsLeft": "{left} van {count} dae oor"
+        },
+        "meeting": {
+          "title": "Regstreekse sessie",
+          "label": "Sessieskakel",
+          "hint": "Opsioneel. Outeurs sien dit op die Publiseer-bladsy.",
+          "url": "Skakel",
+          "urlHint": "'n Oproep, of sy inskrywingsbladsy, op Zoom, Google Meet, Teams of enigiets anders",
+          "urlWrong": "Tik 'n skakel in wat met https:// begin.",
+          "name": "Naam",
+          "namePlaceholder": "Inloophulp",
+          "nameHint": "Langs die knoppie gewys",
+          "service": {
+            "zoom": "Zoom-vergadering",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams-vergadering",
+            "other": "Video-oproep",
+            "zoomSignUp": "Zoom-inskrywingsbladsy"
+          },
+          "kindLabel": "Wat die skakel oopmaak",
+          "kind": {
+            "join": "Die oproep",
+            "register": "'n Inskrywingsbladsy"
+          },
+          "kindHint": {
+            "join": "Outeurs kan aansluit terwyl nuwe verslae oop is.",
+            "register": "Outeurs kan enige tyd inskryf, en die diens stuur vir hulle die skakel om aan te sluit."
+          }
+        }
+      }
     },
     "flow": {
       "steps": {
@@ -6645,11 +6851,15 @@
           },
           "published": {
             "name": "Nog nie vantevore gepubliseer nie",
-            "fix": "As dit jou eie vroeëre publikasie is, sê so wanneer jy om 'n hersiening vra."
+            "fix": "As dit jou eie vroeëre publikasie is, sê vir die beoordelaar waar dit verskyn het."
           },
           "harm": {
             "name": "Geen haatspraak of teistering nie",
             "fix": "Haal die gedeeltes uit wat mense aanval, en laai dan die PDF weer op."
+          },
+          "rights": {
+            "name": "Regte stem ooreen met die lisensie",
+            "fix": "Haal die regteverklaring in die PDF uit of verander dit sodat dit {licence} sê, en laai dan die PDF weer op."
           },
           "research": {
             "name": "Navorsing, nie advertensie nie",
@@ -6732,7 +6942,6 @@
       "yourTitle": "Jou titel",
       "noDoi": "Nog geen DOI nie",
       "issn": "ISSN {issn}",
-      "issnPending": "ISSN hangende",
       "live": "Gepubliseer",
       "seePlans": "Sien planne",
       "activation": {
@@ -6759,7 +6968,9 @@
           "unknownCode": "{code} is nie ’n kode wat ons ken nie, of dit is opgebruik.",
           "nothingOff": "{code} neem niks af van die prys om ’n verslag te publiseer nie.",
           "codeTooLong": "Daardie kode is te lank om een van ons s’n te wees.",
-          "applyFirst": "Pas die kode toe, of vee dit uit, om te aktiveer."
+          "codeUsed": "Jy het {code} reeds gebruik.",
+          "applyFirst": "Pas die kode toe, of vee dit uit, om te aktiveer.",
+          "typeFirst": "Tik eers 'n kode."
         },
         "card": {
           "bankAsked": "Jou bank het gevra om die betaling te bevestig",
@@ -6808,7 +7019,7 @@
       },
       "overview": {
         "title": "Publiseer 'n verslag by {series}",
-        "intro": "Omtrent vyf minute van begin tot einde. Dit is wat elke stap van jou vra.",
+        "intro": "Omtrent vyf minute van begin tot einde. As 'n kontrole iets uitlig, kyk 'n beoordelaar eers, wat tot drie werksdae neem. Dit is wat elke stap van jou vra.",
         "introReviewed": "Omtrent vyf minute van jou tyd. Daarna keur 'n hersiener die verslag goed voordat dit kan verskyn, en jy kry 'n e-pos.",
         "start": "Teken die ooreenkoms",
         "agreement": {
@@ -6833,21 +7044,25 @@
         },
         "activate": {
           "title": "Aktiveer",
-          "bodyPrices": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "bodyCard": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig."
+          "bodyPrices": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
+          "bodyCard": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig."
         }
       },
       "licence": {
         "label": "Lisensie",
         "by": "Enigiemand mag dit deel en aanpas, met erkenning aan jou.",
         "bySa": "Soos CC BY, en wat ander daaruit maak, behou hierdie lisensie.",
+        "byNc": "Soos CC BY, maar nie vir kommersiële gebruik nie.",
+        "byNd": "Soos CC BY, maar net gedeel soos dit is, onveranderd.",
+        "byNcSa": "Soos CC BY-NC, en wat ander daarvan maak, behou hierdie lisensie.",
+        "byNcNd": "Net gedeel soos dit is, onveranderd, en nie vir kommersiële gebruik nie.",
+        "ownMeaning": "Jou organisasie se eie voorwaardes, by hul eie adres.",
         "other": "’n Ander lisensie",
         "otherBody": "Nie-kommersieel, geen afgeleide werke, of jou eie.",
         "which": "Watter lisensie",
         "own": "My eie lisensie",
         "ownName": "Sy naam",
         "ownUrl": "Webadres van sy teks",
-        "ownNeeded": "Gee jou lisensie ’n naam in Latynse letters en die webadres van sy teks.",
         "help": {
           "title": "Lisensies",
           "about": "Oor lisensies",
@@ -6861,7 +7076,21 @@
           "crossref": "Registreer die DOI",
           "zenodo": "Argiveer ’n kopie",
           "openscholar": "Wys die verslag"
-        }
+        },
+        "ownOpen": "Laat dit enigiemand toe om die verslag te deel?",
+        "ownOpenYes": "Ja, enigiemand mag dit deel",
+        "ownOpenNo": "Nee, dit hou deel terug",
+        "ownOpenYesBody": "Enigiemand mag die PDF lees en aflaai, soos met Creative Commons.",
+        "ownOpenNoBody": "Hoogstens Openscholar se lesers kry die PDF: nooit Zenodo nie, en 'n gemeenskap net as jy instem.",
+        "ownName_missing": "Gee jou lisensie sy naam.",
+        "ownName_long": "Verkort sy naam tot {max} karakters.",
+        "ownName_latin": "Skryf sy naam in Latynse letters: dit word in jou PDF gedruk.",
+        "ownName_known": "Dis 'n Creative Commons-lisensie: kies dit eerder hierbo.",
+        "ownUrl_missing": "Gee die webadres van sy teks.",
+        "ownUrl_invalid": "Gee 'n volledige webadres wat met https:// begin.",
+        "ownOpenMissing": "Sê of dit enigiemand toelaat om die verslag te deel.",
+        "chooseOther": "Kies 'n lisensie",
+        "whichMissing": "Kies watter lisensie dit is."
       },
       "payment": {
         "payWith": "Betaal met",
@@ -6893,7 +7122,145 @@
         "receiptFailed": "Die kwitansie kon nie oopgemaak word nie. Probeer weer."
       },
       "emailUs": "E-pos ons",
-      "status": "Status"
+      "status": "Status",
+      "fileAccess": {
+        "label": "Wie kry die lêer",
+        "open": "Enigiemand",
+        "openBody": "Op Openscholar, Zenodo en in gemeenskappe.",
+        "private": "Privaat",
+        "privateBody": "Net mense wat die verslag kan verander.",
+        "embargo": "Vanaf 'n datum",
+        "embargoBody": "Privaat tot die dag wat jy kies.",
+        "readers": "Openscholar-lesers",
+        "readersBody": "Hier gelees, privaat op Zenodo.",
+        "opensOn": "Maak oop op",
+        "meaning": {
+          "open": "Enigiemand kan die PDF lees en aflaai, en gemeenskappe wat die verslag byvoeg, kry dit ook.",
+          "private": "Die verslag se bladsy en DOI bly publiek, maar net mense wat dit kan verander, kan die PDF oopmaak. Zenodo hou dit privaat, en gemeenskappe kry die verslag daarsonder.",
+          "privateClosed": "Die verslag se bladsy en DOI bly publiek, maar net mense wat dit kan verander, kan die PDF oopmaak. Zenodo hou dit privaat, want sy lisensie laat niemand toe om dit te deel nie.",
+          "embargo": "Niemand kan die PDF voor {date} aflaai nie. Dan maak dit vanself op Openscholar en Zenodo oop, en gemeenskappe kry dit ook.",
+          "readers": "Enigiemand kan die PDF op Openscholar lees. Zenodo hou dit privaat, want sy lisensie laat niemand toe om dit te deel nie, en 'n gemeenskap kry dit net as iemand wat die verslag kan verander, instem wanneer dit bygevoeg word."
+        },
+        "oneWay": "Sodra lesers die lêer kan kry, kan dit net verder oopmaak.",
+        "save": "Stoor",
+        "cancel": "Kanselleer",
+        "confirm": "Verander dit",
+        "confirmTitle": "Verander wie die lêer kry?",
+        "confirmLive": "Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie: van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.",
+        "confirmBefore": "Niks is nog publiek nie: dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
+        "until": "Privaat tot {date}",
+        "readersMost": "Sy lisensie laat nie toe dat enigiemand dit deel nie, dus is Openscholar se lesers die meeste wat die lêer kan kry.",
+        "short": "Toegang",
+        "untilPast": "Kies 'n dag ná vandag.",
+        "untilNotSooner": "Kies 'n dag voor {date}: 'n embargo kan net vroeër eindig."
+      },
+      "archive": {
+        "label": "Argief",
+        "openscholar": "Openscholar se argief",
+        "openscholarBody": "Op Zenodo in Openscholar se rekening bewaar",
+        "own": "Jou Zenodo-rekening",
+        "ownBody": "Op Zenodo onder jou naam bewaar",
+        "connectFirst": "Koppel jou Zenodo-rekening om die verslag daar te bewaar.",
+        "connect": "Koppel Zenodo",
+        "broken": "Zenodo aanvaar nie meer jou koppeling nie. Koppel dit weer.",
+        "refusedReconnect": "Zenodo het opgehou om jou verbinding te aanvaar, so die verslag is nog nie in jou rekening nie. Verbind dit weer en dit gaan soontoe.",
+        "refusedTeam": "Zenodo het die kopie in jou rekening geweier. Openscholar se span is ingelig en sal dit weer stuur.",
+        "help": {
+          "about": "Waarom verslae geargiveer word",
+          "title": "Waarom 'n verslag geargiveer word",
+          "why": "'n DOI moet vir altyd na die verslag lei. Crossref, wat die DOI registreer, vra 'n permanente afskrif in 'n argief, en Zenodo bewaar dit.",
+          "same": "Die verslag behou sy Crossref-DOI waar dit ook al geargiveer word.",
+          "policies": "Hoe Zenodo rekords bewaar"
+        },
+        "signers": "Die ondertekenaar se Zenodo-rekening"
+      },
+      "uploadFirst": "Laai jou verslag se PDF op om voort te gaan.",
+      "signedByMissing": "Tik jou naam om te teken.",
+      "agreeMissing": "Merk hierdie blokkie om in te stem.",
+      "noteForReviewer": "Voeg 'n nota vir die beoordelaar by",
+      "noteIntro": "Jou verslag is by 'n beoordelaar. Vertel hulle enigiets wat die kontroles nie kon weet nie, soos waar dit voorheen gepubliseer is.",
+      "noteQuestion": "Jou nota",
+      "sendNote": "Stuur die nota",
+      "yourNote": "Jou nota vir die beoordelaar",
+      "uploadIntroAdded": "Laai jou PDF op soos dit is: ons voeg hierdie reël op 'n laaste bladsy by wanneer dit opgelaai word.",
+      "identifiers": {
+        "title": "Identifiseerders",
+        "inByline": "In die reël",
+        "included": "Ingesluit",
+        "noExtra": "Geen ekstra koste",
+        "gives_crossref": "'n DOI, op die verslag gedruk",
+        "gives_zenodo": "'n Permanente kopie, onder die verslag se DOI",
+        "gives_zenodoOwn": "'n DOI van Zenodo, en 'n permanente kopie",
+        "gives_docid": "'n DOCiD, die Africa PID Alliance se Handle",
+        "always_crossref": "Elke verslag wat hier gepubliseer word, kry 'n Crossref-DOI. Jy kan dit nie weglaat nie.",
+        "always_zenodo": "Elke verslag wat hier gepubliseer word, word op Zenodo bewaar. Jy kan dit nie weglaat nie.",
+        "always_docid": "Elke verslag wat hier gepubliseer word, kry 'n DOCiD. Jy kan dit nie weglaat nie.",
+        "zenodoTied": "Elke Crossref-DOI moet na 'n permanente kopie lei, so Zenodo kom saam met Crossref.",
+        "pickOne": "Kies een.",
+        "pickOnlyOne": "Kies net een.",
+        "pickAtLeast": "Kies ten minste {count}.",
+        "pickAtMost": "Kies hoogstens {count}.",
+        "pickPrintable": "Kies een wat op die verslag gedruk kan word."
+      },
+      "docidReserved": "Jou DOCiD is gereserveer",
+      "docidReservedBody": "Dit behoort van nou af aan jou verslag en gaan saam daarmee lewendig. Sit dit op jou PDF soos die reël hieronder wys.",
+      "docidMinting": "DOCiD ken jou verslag se DOCiD toe",
+      "docidRefused": "DOCiD kon nie jou verslag se DOCiD toeken nie. Dit het gesê: {said}",
+      "docidAgain": "Vra DOCiD weer",
+      "reservedDocid": "Deur DOCiD toegeken",
+      "copyDocid": "Kopieer die DOCiD",
+      "docidCopied": "DOCiD gekopieer",
+      "intake": {
+        "shut": {
+          "off": "Nuwe verslae is gesluit",
+          "notYet": "Nuwe verslae gaan oop {date}",
+          "next": "Die volgende tydperk begin {date}",
+          "over": "Hierdie tydperk is verby",
+          "between": "Nuwe verslae gaan oop {date}"
+        },
+        "off": {
+          "title": "Nuwe verslae is gesluit",
+          "body": "Verslae wat jy begin het, wag hier totdat hulle weer oopgaan."
+        },
+        "notYet": {
+          "title": "Nuwe verslae is nog nie oop nie",
+          "body": "Verslae wat jy begin het, wag tot dan hier."
+        },
+        "over": {
+          "title": "Hierdie tydperk is verby"
+        },
+        "ended": {
+          "body": "Nuwe verslae is gesluit. Verslae wat jy begin het, wag hier."
+        },
+        "full": {
+          "body": "Elke plek daarin is gevat. Verslae wat jy begin het, wag vir die volgende tydperk.",
+          "last": "Elke plek daarin is gevat. Verslae wat jy begin het, wag hier."
+        },
+        "opens": "Gaan oop {date}",
+        "closed": "Gesluit {date}",
+        "next": "Volgende tydperk {date}",
+        "between": {
+          "title": "Nuwe verslae gaan op vaste ure oop",
+          "everyDay": "Hulle gaan elke dag van {from} tot {to} oop. Verslae wat jy begin het, wag tot dan hier.",
+          "someDays": "Hulle gaan van {from} tot {to} op {days} oop. Verslae wat jy begin het, wag tot dan hier."
+        },
+        "meeting": {
+          "join": "Sluit by vergadering aan",
+          "opensAt": "Die vergadering gaan oop {date}",
+          "on": "Nou oop",
+          "onUntil": "Nou oop tot {time}",
+          "service": {
+            "zoom": "Zoom-vergadering",
+            "meet": "Google Meet",
+            "teams": "Microsoft Teams-vergadering",
+            "other": "Video-oproep"
+          },
+          "signUp": "Skryf in",
+          "signUpOn": "Skryf in op {service}",
+          "emailed": "{service} e-pos vir jou die skakel om aan te sluit.",
+          "emailedAny": "Sodra jy inskryf, kry jy die skakel om aan te sluit."
+        }
+      }
     },
     "meta": {
       "publish": "Publiseer | Openscholar",
@@ -6970,6 +7337,13 @@
       "fundersPager": "befondsers",
       "grants": "Toekenningsnommers",
       "addGrant": "Voeg toekenningsnommer vir {name} by",
+      "funderType": "Soort befondser",
+      "funderTypeOf": "Soort befondser vir {name}",
+      "funderTypes": {
+        "grantor": "Toekenner",
+        "investor": "Belegger",
+        "corporation": "Maatskappy"
+      },
       "references": "Verwysings",
       "referencesPager": "verwysings",
       "editReference": "Wysig verwysing",
@@ -7024,7 +7398,10 @@
       "undo": "Ontdoen",
       "referencesTooBig": "Daardie lêer is groter as 2 MB. ’n Verwysingslys is baie kleiner.",
       "openItsDoi": "Maak sy DOI oop",
-      "openReferenceDoi": "Maak die DOI van verwysing {number} oop"
+      "openReferenceDoi": "Maak die DOI van verwysing {number} oop",
+      "titleMissing": "Gee die verslag sy titel.",
+      "authorsMissing": "Noem ten minste een outeur.",
+      "unchanged": "Verander eers 'n besonderheid: niks het nog verander nie."
     },
     "kinds": {
       "author": "Skrywer",
@@ -7060,7 +7437,8 @@
       "does": {
         "crossref": "Registreer die DOI",
         "zenodo": "Argiveer ’n kopie",
-        "openscholar": "Wys die verslag"
+        "openscholar": "Wys die verslag",
+        "docid": "Gee 'n Handle"
       },
       "sent": "{name}, kry dit: {does}",
       "notSent": "{name}, kry dit nie: {does}",
@@ -7279,6 +7657,11 @@
           "about": "Wie vir die werk betaal het, met die toekenningsnommers soos gedruk.",
           "note": "Befondsers word op OpenAlex en ROR opgesoek. Een wat daar gevind word, gaan met sy ROR-ID, en met sy Funder Registry-ID as hy een het. Een wat met die hand getik is, gaan net as ’n naam."
         },
+        "funderType": {
+          "title": "Soort befondser",
+          "about": "Watter soort liggaam die werk befonds het: een wat toekennings gee, een wat daarin belê, of 'n maatskappy.",
+          "note": "Net DOCiD hou dit by. 'n Befondser wat so gelaat word, gaan as 'n toekenner."
+        },
         "references": {
           "title": "Verwysings",
           "about": "Die werke wat hierdie verslag aanhaal, soos sy verwysingslys hulle skryf.",
@@ -7306,7 +7689,7 @@
         },
         "byline": {
           "title": "Die reeksreël",
-          "about": "Die reël wat elke verslag in hierdie reeks druk, met die reeks se naam, sy ISSN en die verslag se DOI.",
+          "about": "Die reël wat elke verslag in hierdie reeks druk, met die reeks se naam en die verslag se DOI.",
           "note": "Dit moet teks in die PDF wees, nie ’n prent nie, want die toetse soek daarna. Kies Voeg dit vir my by en Openscholar voeg ’n laaste bladsy met die reël by."
         },
         "checks": {
@@ -7316,8 +7699,7 @@
         },
         "issn": {
           "title": "ISSN",
-          "about": "Die nommer wat die reeks identifiseer, soos ’n tydskrif s’n.",
-          "note": "Hangende totdat die reeks geregistreer is. Jou verslag se DOI werk daarsonder."
+          "about": "Die nommer wat die reeks identifiseer, soos ’n tydskrif s’n."
         },
         "activation": {
           "title": "Aktiveer",
@@ -7325,6 +7707,36 @@
           "note": "Wat verskuldig is, word eers betaal: uit jou werkruimte se publikasiebalans, per kaart, of albei. ’n Koeponkode verminder wat die kaart betaal. ’n Kaartbetaling word eers vir jou gewys om te bevestig, en jy kan dit daar met ’n ander kaart betaal."
         }
       }
+    },
+    "identifiers": {
+      "title": "Identifiseerders",
+      "always": "Altyd",
+      "authorPicks": "Outeur kies",
+      "off": "Af",
+      "when": "{service}: wanneer",
+      "addOn": "Wat {service} by die prys voeg",
+      "hint_crossref": "Die DOI wat op die verslag gedruk word.",
+      "hint_zenodo": "Bewaar die kopie waarna 'n Crossref-DOI lei, so dit kom saam met elke Crossref-DOI.",
+      "hint_docid": "Die Africa PID Alliance se identifiseerder. Elkeen is 'n permanente Handle.",
+      "notConnected": "Stel dit onder Registrasie op om dit te gebruik.",
+      "turnOnFirst": "Stel {service} onder Registrasie op om dit te gebruik.",
+      "zenodoTied": "Elke Crossref-DOI moet na 'n permanente kopie lei, so Zenodo is altyd aan solank Crossref gebruik word.",
+      "pick": "Outeurs kies",
+      "pickHint": "Uit {services}, wanneer hulle onderteken.",
+      "anyOf": "Enige daarvan",
+      "atLeastOne": "Ten minste een",
+      "exactlyOne": "Presies een",
+      "byline": "In die reël gedruk",
+      "bylineHint": "Die eerste hiervan wat 'n verslag het. Dit moet bestaan wanneer die outeur onderteken.",
+      "mintAtSigning": "Ken toe by ondertekening",
+      "mintAtSigningHint": "DOCiD's word toegeken wanneer die outeur onderteken. 'n Verslag wat afgekeur word, hou sy Handle, wat by DOCiD gereserveer bly.",
+      "notPrintable": "Nie drukbaar nie",
+      "notPrintableWhy": "'n DOCiD bestaan eers sodra dit toegeken is. Skakel Ken toe by ondertekening aan om dit in die reël te druk.",
+      "moveUp": "Skuif {service} op",
+      "moveDown": "Skuif {service} af",
+      "problem_noService": "Skakel ten minste een diens aan, anders kry verslae geen identifiseerder nie.",
+      "problem_rule": "Die reël vra meer keuses as wat daar dienste is.",
+      "problem_nothingPrinted": "Sommige keuses laat niks vir die reël om te druk nie. Sit Crossref eerste, of ken DOCiD's by ondertekening toe."
     }
   },
   "people": {
@@ -7444,6 +7856,2002 @@
       "funder": "Befondser",
       "archive": "Argief",
       "other": "Ander"
+    }
+  },
+  "screening": {
+    "effects": {
+      "counting": "Bereken wat dit doen",
+      "countFailed": "Kon nie bereken wat dit doen nie",
+      "countAgain": "Probeer weer",
+      "criterionUnwritten": "die kriterium wat nog geen vraag het nie",
+      "reopens": "{count, plural, one {# artikel is weer oop. Die siftering bly klaar, so niemand stem daarop totdat dit heropen word nie} other {# artikels is weer oop. Die siftering bly klaar, so niemand stem daarop totdat dit heropen word nie}}",
+      "model": {
+        "startsLater": "{name} begin sodra die artikels aankom",
+        "nothingToRead": "{name} het geen artikels oor om te lees nie",
+        "reads": "{name} lees {upTo, select, true {die {count, plural, one {# oop artikel} other {# oop artikels}}} other {{all, select, true {{count, plural, one {die # artikel} other {al # artikels}}} other {die {count, plural, one {# artikel} other {# artikels}} wat nog nie beslis is nie}}}}{when, select, gathered { sodra al die artikels aangekom het} finished { sodra die siftering heropen word} paused { sodra die modelle hervat} credits { sodra die werkruimte genoeg krediete vir die volgende artikel het} waiting { sodra dit hierdie siftering se beurt is} save { sodra dit gestoor is} other {}}{upTo, select, true {, en slaan enige oor wat beslis is voordat dit hulle lees} other {}}"
+      },
+      "person": {
+        "invited": "{name} kry ’n uitnodiging per e-pos, en artikels sodra hulle aansluit",
+        "invitedNoneOpen": "{name} kry ’n uitnodiging per e-pos, en artikels wat inkom nadat hulle aangesluit het. Elke artikel wat die siftering nou het, is beslis, so geeneen daarvan gaan na hulle nie",
+        "dealt": "{name} kry {count, plural, one {# oop artikel} other {# oop artikels}}, ’n gelyke deel, en ’n e-pos wat dit sê",
+        "joinsWithNone": "{name} sluit aan en kry ’n e-pos wat dit sê. Elke oop artikel het reeds sy beoordelaars, so nog geeneen gaan na hulle nie"
+      },
+      "votesStay": "Stemme wat reeds uitgebring is, bly soos hulle is",
+      "modelVotes": {
+        "voteHidden": "’n Model se stem tel soos een beoordelaar s’n op die artikels wat nog oop is, en is vir ’n beoordelaar versteek totdat hulle op die artikel stem",
+        "adviceSeen": "Die artikels wat nog oop is en wat ’n persoon het, word net op die mense se stemme beslis, met die modelle se stemme as advies wat ’n beoordelaar sien voordat hulle stem",
+        "advice": "Die artikels wat nog oop is en wat ’n persoon het, word net op die mense se stemme beslis, met die modelle se stemme as advies",
+        "vote": "’n Model se stem tel soos een beoordelaar s’n op die artikels wat nog oop is"
+      },
+      "conflict": {
+        "all": "Sodra elke stem op ’n artikel in is, plaas stemme wat verskil dit in konflik",
+        "most": "Sodra elke stem op ’n artikel in is, is ’n artikel sonder ’n meerderheid in konflik"
+      },
+      "leaving": {
+        "noVote": "{you, select, true {Jy het geen stem uitgebring nie} other {{name} het geen stem uitgebring nie}}",
+        "votesStop": "{you, select, true {Jou} other {{name} se}} {count, plural, one {# stem bly op rekord en tel nie meer nie} other {# stemme bly op rekord en tel nie meer nie}}",
+        "votesKept": "{you, select, true {Jou} other {{name} se}} {count, plural, one {# stem tel} other {# stemme tel}} steeds",
+        "papersGo": "{count, plural, one {# artikel gaan} other {# artikels gaan}} na {takers}, {unvoted, plural, =0 {} other {# waarop {you, select, true {jy} other {{name}}} nie gestem het nie, en }}{voted, number} waarop {you, select, true {jy} other {{name}}} gestem het, waar {voted, plural, one {daardie stem {thrown, select, true {ophou tel} other {bly tel}}} other {daardie stemme {thrown, select, true {ophou tel} other {bly tel}}}}",
+        "unvotedGo": "Die {count, plural, one {# artikel} other {# artikels}} waarop {you, select, true {jy} other {{name}}} nie gestem het nie, gaan na {takers}",
+        "settled": "{count, plural, one {# artikel} other {# artikels}} waarop {you, select, true {jy} other {{name}}} nie gestem het nie, word op die ander stemme beslis",
+        "waiting": "{count, plural, one {# artikel} other {# artikels}} waarop {you, select, true {jy} other {{name}}} nie gestem het nie, wag vir die ander se stemme"
+      },
+      "settler": {
+        "youLeave": "Konflikte gaan na {you, select, true {jou} other {{name}}} sodra jy weggaan",
+        "leaves": "{was} het konflikte beslis. Hulle gaan voortaan na {you, select, true {jou} other {{name}}}",
+        "changes": "Konflikte gaan voortaan na {you, select, true {jou} other {{name}}}"
+      },
+      "each": {
+        "changes": "Voortaan gaan elke artikel na {all, select, true {almal op die siftering, vandag {each, plural, one {# persoon} other {# mense}}} other {{each, plural, one {# persoon} other {# mense}}}}{changed, plural, =0 {} one {. # artikel wat nog oop is, {more, select, true {kry {diff, plural, =1 {nog een persoon} other {tot # meer mense}}} other {het minder stemme nodig}}} other {. # artikels wat nog oop is, {more, select, true {kry {diff, plural, =1 {nog een persoon} other {tot # meer mense}}} other {het minder stemme nodig}}}}. Stemme wat reeds uitgebring is, bly soos hulle is",
+        "stillAll": "Elke artikel gaan steeds na almal op die siftering, vandag {each, plural, one {# persoon} other {# mense}}. Enigiemand wat later bygevoeg word, sluit aan by elke artikel wat nog oop is",
+        "stillShare": "Elke artikel gaan steeds na {each, plural, one {# persoon} other {# mense}}. Enigiemand wat later bygevoeg word, kry ’n gelyke deel van die oop artikels, nie elkeen nie"
+      },
+      "blind": {
+        "untilVotedAdvice": "’n Beoordelaar sien die ander mense se stemme op ’n artikel sodra hulle daarop stem of dit beslis is. Die modelle se stemme wys al voor dit, as advies",
+        "never": "Almal sien elke stem soos dit uitgebring word",
+        "untilVoted": "’n Beoordelaar sien die ander stemme op ’n artikel sodra hulle daarop stem of dit beslis is",
+        "discussion": "’n Beoordelaar lees ’n artikel se bespreking sodra hulle sy stemme kan sien"
+      },
+      "criteria": {
+        "modelsAnswerNew": "Die modelle beantwoord {count, plural, one {die nuwe kriterium} other {die nuwe kriteria}} op die oop artikels wat hulle gelees het",
+        "votesStand": "Mense se stemme bly soos hulle is, omdat hulle voor {count, plural, one {hierdie kriterium} other {hierdie kriteria}} uitgebring is",
+        "modelsStop": "Die modelle hou op om {name} te beantwoord. Mense se stemme wat reeds uitgebring is, bly soos hulle is",
+        "noLongerAsked": "{name} word nie meer gevra nie. Stemme wat reeds uitgebring is, bly soos hulle is",
+        "becomesMust": "{name} word ’n vereiste. Voortaan dui ’n nee daarop op Sluit uit. Mense se stemme op die artikels wat nog oop is, bly, en skuif na Stem weer",
+        "becomesNice": "{name} word wenslik. Voortaan dui ’n nee daarop nie meer op Sluit uit nie. Mense se stemme wat reeds uitgebring is, bly soos hulle is",
+        "modelsFollow": "Die modelle se stemme volg hulle antwoorde volgens die kriteria soos hulle nou is, so sommige kan verander",
+        "writeQuestion": "Skryf die kriterium se vraag voordat jy stoor",
+        "modelsReworded": "Die modelle beantwoord die herformuleerde {name} op artikels wat hulle voortaan lees",
+        "reviewersReworded": "Beoordelaars beantwoord voortaan die herformuleerde {name}. Stemme wat reeds uitgebring is, bly soos hulle is",
+        "guidance": "{models, select, true {Beoordelaars en modelle lees} other {Beoordelaars lees}} voortaan {name} met sy {fresh, select, true {nuwe } other {}}riglyne. Antwoorde wat reeds gegee is, bly",
+        "guidanceRemoved": "Die riglyne word van {name} verwyder. Antwoorde wat reeds gegee is, bly",
+        "termsMarked": "Beoordelaars sien voortaan die woorde wat vir {name} gemerk is in elke opsomming",
+        "termsRemoved": "Geen woorde word meer vir {name} gemerk nie",
+        "scoring": "Ingesluite artikels se punte en sterre word weer uitgewerk"
+      },
+      "living": {
+        "checks": "Die siftering kontroleer {which, select, all {{all, plural, one {sy bron} other {sy # bronne}}} other {{sources, number} van sy {all, number} bronne}} vir nuwe artikels{when, select, save { sodra dit gestoor is, en dan} other {}} {every, select, day {elke dag} week {elke week} other {elke maand}}",
+        "nothingToCheck": "Die siftering het geen bron wat artikels bykry nie, so daar is nog niks om na te gaan nie",
+        "modelsRead": "Elke nuwe artikel gaan na sy beoordelaars{people, select, true {, en die mense onder hulle kry ’n e-pos} other {}}. Die modelle lees dit wanneer hulle kan{pdfs, select, true {. Een wat as sy PDF gelees word, kos meer} other {}}",
+        "peopleGetEmail": "Elke nuwe artikel gaan na sy beoordelaars, wat ’n e-pos kry",
+        "waitsForReviewer": "Elke nuwe artikel sluit by die siftering aan, waar dit vir ’n beoordelaar wag",
+        "reopens": "’n Eerste kontrole loop sodra dit gestoor is. As dit nuwe artikels vind, gaan die siftering weer oop. Indien nie, bly dit klaar en word dit nie gekontroleer totdat dit heropen word nie",
+        "stops": "Die siftering hou op om vir nuwe artikels te kontroleer. Dié wat dit het, bly",
+        "every": "Die siftering kontroleer voortaan {every, select, day {elke dag} week {elke week} other {elke maand}} vir nuwe artikels"
+      },
+      "sources": {
+        "promised": "Tot {count, plural, one {# nuwe artikel} other {# nuwe artikels}} sluit by die siftering aan en gaan na sy beoordelaars. Minder doen dit waar ’n ander bron hulle reeds het of hulle geen opsomming het nie{pdfs, select, true {. ’n Model word per bladsy gehef vir een wat as sy PDF kom, dus wys hulle koste sodra die siftering hulle gelees het} other {}}",
+        "removed": "{count, plural, one {# artikel verlaat die siftering, met sy stemme op rekord behou} other {# artikels verlaat die siftering, met hul stemme op rekord behou}}"
+      },
+      "collection": {
+        "renamed": "Die siftering se versameling word na {name} hernoem en hou die artikels daarin",
+        "stopsSaving": "Ingesluite artikels word nie meer in ’n versameling gestoor nie{kept, select, true {. {count, plural, one {Die een in {from} bly daar} other {Die # in {from} bly daar}}} other {}}",
+        "added": "Die {count, plural, one {# artikel} other {# artikels}} wat tot dusver ingesluit is, word by {to} gevoeg{was, select, true {. Hulle bly in {from}} other {}}",
+        "prune": "Uitgesluite artikels word uit die versameling gehaal waaruit hulle gekom het",
+        "keep": "Uitgesluite artikels bly in die versameling waaruit hulle gekom het"
+      },
+      "withCredits": "{text}, vir tot {credits, plural, one {# krediet} other {# krediete}}{each, select, true { elk} other {}}",
+      "creditsChip": "{credits}{each, select, true { elk} other {}}",
+      "moved": "{count, plural, one {# artikel} other {# artikels}} van {from} na {to} geskuif",
+      "noChange": "Geen artikel se uitslag verander nie",
+      "hidden": "{done, select, true {{count, plural, one {# artikel waarop jy nog moet stem, het dalk ook van uitslag verander. Die stemme daarop bly versteek terwyl dit vir joune wag.} other {# artikels waarop jy nog moet stem, het dalk ook van uitslag verander. Die stemme daarop bly versteek terwyl hulle vir joune wag.}}} other {{count, plural, one {Wat dit doen aan # artikel waarop jy nog moet stem, verskyn sodra die verandering gemaak is, want die stemme daarop is vir jou versteek.} other {Wat dit doen aan die # artikels waarop jy nog moet stem, verskyn sodra die verandering gemaak is, want die stemme daarop is vir jou versteek.}}}}",
+      "papersLabel": "artikels",
+      "more": "nog {count, number}",
+      "activity": {
+        "started": "Het die siftering begin",
+        "startedWith": "{sources, plural, =0 {Vir {who}} other {{sources, plural, one {# bron} other {# bronne}}, vir {who}}}",
+        "renamed": "Het dit na {name} hernoem",
+        "finished": "Het die siftering as klaar gemerk",
+        "unsettled": "{count, plural, one {# artikel is} other {# artikels is}} nie beslis nie",
+        "checksStopped": "Kontroles vir nuwe artikels het opgehou",
+        "reopened": "Het die siftering heropen",
+        "paused": "Het die modelle onderbreek",
+        "resumed": "Het die modelle hervat",
+        "movedTo": "Het dit na {to} geskuif",
+        "movedAway": "Het dit na ’n ander werkruimte geskuif",
+        "movedFrom": "Het dit uit {from} geskuif",
+        "reviewerAdded": "Het {name} as beoordelaar bygevoeg",
+        "reviewerJoined": "Het as beoordelaar aangesluit",
+        "reviewerRemoved": "Het {name} van die siftering afgehaal",
+        "madeViewer": "Het {name} ’n kyker gemaak",
+        "reminded": "Het {name} ’n herinnering gestuur",
+        "retried": "Het {name} teruggestuur na {count, plural, =0 {die artikels} one {die # artikel} other {die # artikels}} wat dit nie kon lees nie",
+        "papersMoved": "Het {count, plural, one {# artikel} other {# artikels}} van {from} na {known, select, true {{to}} other {iemand anders}} geskuif",
+        "papersMovedVotes": "{known, select, true {{to}} other {iemand anders}} stem nou op {count, plural, one {dit} other {hulle}}",
+        "asked": "Het {name} oor {paper} gevra",
+        "aPaper": "’n artikel",
+        "checkedFound": "Het vir nuwe artikels gekontroleer en {count, plural, one {# artikel} other {# artikels}} gevind{allNew, select, true {} other {, waarvan {added, number} nuut is}}",
+        "checkedNone": "Het vir nuwe artikels gekontroleer en niks gevind nie",
+        "scheduledFound": "Die geskeduleerde kontrole het {count, plural, one {# artikel} other {# artikels}} gevind{allNew, select, true {} other {, waarvan {added, number} nuut is}}",
+        "scheduledNone": "Die geskeduleerde kontrole het geen nuwe artikels gevind nie",
+        "sourcesReadFound": "Het die bronne gelees wat bygevoeg of verander is en {count, plural, one {# artikel} other {# artikels}} gevind{allNew, select, true {} other {, {added, number} daarvan nuut}}",
+        "sourcesReadNone": "Het die bronne gelees wat bygevoeg of verander is en geen artikel gevind nie",
+        "known": "{count, plural, one {# was} other {# was}} reeds in die siftering",
+        "leftOut": "{count, plural, one {# is uitgelaat} other {# is uitgelaat}}",
+        "unread": "{count, plural, one {Kon # bron nie lees nie} other {Kon # bronne nie lees nie}}",
+        "joined": "{count, plural, one {# artikel het} other {# artikels het}} by die siftering aangesluit",
+        "reopenedByCheck": "Die siftering is weer oop",
+        "changed": "Het {parts} verander",
+        "changedSettings": "Het die instellings verander",
+        "setting": {
+          "name": "die naam",
+          "question": "die navorsingsvraag",
+          "papers": "die bronne",
+          "newPapers": "hoe dit vir nuwe artikels kontroleer",
+          "criteria": "die kriteria",
+          "reviewers": "die beoordelaars",
+          "decided": "hoe ’n artikel beslis word",
+          "goesTo": "waarheen ingesluite artikels gaan"
+        },
+        "changedIt": "Het dit verander",
+        "added": "Het {what} bygevoeg",
+        "addedPapers": "Het artikels bygevoeg",
+        "removed": "Het {what} verwyder",
+        "removedPapers": "Het artikels verwyder",
+        "screened": "Het {count, plural, one {# artikel} other {# artikels}} gesif",
+        "readAgain": "Het sommige artikels weer gelees",
+        "stopped": "Het die siftering gestop",
+        "shared": "Het dit met {who} gedeel",
+        "unshared": "Het opgehou om dit met {who} te deel",
+        "sharedSomeone": "Het dit met iemand gedeel",
+        "votesDiscarded": "Hul stemme bly op rekord en tel nie meer nie",
+        "votesKept": "{count, plural, one {# stem tel} other {# stemme tel}} steeds",
+        "dealt": "{count, plural, one {# oop artikel het} other {# oop artikels het}} na hulle gegaan",
+        "reads": "Dit lees {count, plural, one {# artikel} other {# artikels}}",
+        "papersMovedBy": "{count, plural, one {# artikel} other {# artikels}} geskuif {detail}",
+        "left": "{count, plural, one {# artikel het} other {# artikels het}} die siftering verlaat",
+        "rechecked": "{count, plural, one {# beslisde artikel is} other {# beslisde artikels is}} weer nagegaan"
+      }
+    },
+    "files": {
+      "send": {
+        "open": "Stuur per e-pos",
+        "title": "{count, plural, one {Stuur hierdie lêer} other {Stuur hierdie # lêers}}",
+        "which": "Lêers om te stuur",
+        "text": "Teks",
+        "to": "Aan",
+        "toPlaceholder": "kollega@example.org",
+        "note": "’n Nota, as jy wil",
+        "says": "Die lêers is soos jy hulle sou aflaai, sonder wat vir jou versteek is. Antwoorde kom na jou.",
+        "send": "Stuur",
+        "sent": "{count, plural, one {Lêer na {to} gestuur} other {# lêers na {to} gestuur}}",
+        "failed": "Die lêers is nie gestuur nie",
+        "tooLarge": "{count, plural, one {Hierdie lêer is te groot vir 'n e-pos. Laai dit eerder af.} other {Hierdie lêers is saam te groot vir een e-pos. Stuur minder, of laai hulle af.}}"
+      },
+      "title": "Voer uit",
+      "description": "Die artikels, elke stem, die PRISMA-diagram, ’n metodeparagraaf en die hele rekord",
+      "tabsLabel": "Wat om uit te voer",
+      "tab": {
+        "papers": "Artikels",
+        "votes": "Elke stem",
+        "flow": "PRISMA",
+        "methods": "Metodeparagraaf",
+        "record": "Hele rekord"
+      },
+      "openFinished": "As klaar gemerk terwyl artikels nog oop is, so hierdie lêers laat daardie artikels onbeslis",
+      "openRunning": "Nog nie klaar nie, so hierdie lêers bevat die uitslae tot dusver",
+      "facts": {
+        "bibtex": "BibTeX gaan in Zotero of JabRef in",
+        "ris": "RIS gaan in EndNote of Mendeley in",
+        "csv": "CSV maak in Excel of Google Sheets oop",
+        "columns": "’n Kolom vir elke kriterium",
+        "ids": "Elke artikel volgens sy Openscholar-ID en DOI",
+        "svg": "SVG maak in Inkscape of Illustrator oop",
+        "png": "PNG gaan in Word of Google Docs in",
+        "keeping": "Vir ontleding en om te bewaar"
+      },
+      "papers": {
+        "title": {
+          "include": "{count, plural, one {# ingesluite artikel} other {# ingesluite artikels}}",
+          "maybe": "{count, plural, one {# artikel} other {# artikels}} by Miskien",
+          "exclude": "{count, plural, one {# uitgesluite artikel} other {# uitgesluite artikels}}",
+          "conflict": "{count, plural, one {# artikel} other {# artikels}} in konflik",
+          "waiting": "{count, plural, one {# artikel wag} other {# artikels wag}} vir stemme",
+          "mine": "{count, plural, one {# artikel} other {# artikels}} waarop jy Sluit in gestem het"
+        },
+        "help": "Die artikels van een uitslag, of elke artikel. BibTeX en RIS dra elke artikel se id hier, titel, outeurs, jaar, joernaal, DOI en opsomming, vir ’n verwysingsbestuurder. Die CSV voeg by waar elke artikel vandaan kom, waar dit staan, hoekom dit uitgesluit is, wie dit beslis het, hoe sy beoordelaars gestem het, en sy punte. Punte is wat die beoordelaars se antwoorde onder hierdie siftering se puntetelling optel. Hulle rangskik ingesluite artikels en beslis niks nie.",
+        "which": "Watter artikels",
+        "every": "Elke artikel",
+        "allOfThem": "Almal",
+        "votedInclude": "Jy het Sluit in gestem",
+        "yourOwn": "Jou eie",
+        "seeAll": "Sien al {count} in Artikels",
+        "loading": "Laai artikels",
+        "noneMine": "Jy het nog op geen artikel Sluit in gestem nie."
+      },
+      "votes": {
+        "leftOutPeople": "Enige stem wat ’n ander persoon uitgebring het op die {count, plural, one {# artikel} other {# artikels}} waarop jy nog moet stem, word uitgelaat sodat dit joune nie kan beïnvloed nie. Die modelle se stemme is ingesluit.",
+        "title": "{votes, plural, one {# stem} other {# stemme}} deur {voters, plural, one {# beoordelaar} other {# beoordelaars}}",
+        "help": "Een ry vir elke artikel wat ’n beoordelaar gekry het, met hul stem, die rede en nota daarby, die antwoord op elke kriterium, en waar die artikel nou staan. ’n Beoordelaar wat nog moet stem, het ook ’n ry, en so ook ’n model wat die artikel nie kon lees nie. ’n Model kry nie ’n artikel wat net ’n PDF is wat dit nie kan lees nie, en ’n beoordelaar wat later bygevoeg word, kry nie artikels wat beslis is voordat hulle aangesluit het nie.",
+        "leftOut": "Enige stem wat die ander uitgebring het op die {count, plural, one {# artikel} other {# artikels}} waarop jy nog moet stem, word uitgelaat sodat dit joune nie kan beïnvloed nie.",
+        "whose": "Wie se stemme",
+        "everyone": "Almal",
+        "oneReviewer": "Een beoordelaar",
+        "column": {
+          "paper": "Artikel",
+          "reviewer": "Beoordelaar",
+          "vote": "Stem",
+          "reason": "Rede",
+          "note": "Nota",
+          "result": "Uitslag",
+          "voted": "Gestem"
+        },
+        "none": "Geen",
+        "shown": "Dit is {shown} van die {votes, plural, one {# stem} other {# stemme}} wat uitgebring is.",
+        "hiddenRows": "Die lêer het ’n ry vir elke stem wat vir jou versteek is, sonder die stem.",
+        "emptyRows": "Die lêer het ook {count, plural, one {# ry} other {# rye}} sonder ’n stem om te wys, vir {why}.",
+        "emptyWhy": {
+          "yet": "beoordelaars wat nog moet stem",
+          "finished": "beoordelaars wat nie gestem het nie toe die siftering as klaar gemerk is",
+          "none": "artikels wat sonder ’n beoordelaar se stem beslis is",
+          "failed": "artikels wat ’n model nie kon lees nie"
+        },
+        "seeEvery": "Sien elke stem in Artikels"
+      },
+      "flow": {
+        "title": "PRISMA 2020-vloeidiagram",
+        "help": "Die getalle vul PRISMA 2020 se identifikasie- en sifteringsblokke in, geneem uit hierdie siftering soos dit nou staan.",
+        "alt": "PRISMA-diagram wat {boxes} wys"
+      },
+      "record": {
+        "title": "Die hele rekord",
+        "help": "Een JSON-lêer van die hele siftering, met sy artikels, stemme, kriteria, beoordelaars, bronne, bespreking en veranderinge, en ’n gids tot elke kolom. ’n Model se antwoorde kom saam met die gedeeltes wat dit genoem het. Wat die siftering gekos het, word uitgelaat.",
+        "part": {
+          "papers": {
+            "name": "Artikels",
+            "what": "Elke artikel met sy DOI, opsomming, bron en waar dit staan"
+          },
+          "votes": {
+            "name": "Stemme",
+            "what": "{hidden, select, true {Elke stem met sy rede, nota en antwoorde, en die sin wat ’n model genoem het. Stemme wat vir jou versteek is, word daarsonder gelys} other {Elke stem met sy rede, nota en antwoorde, en die sin wat ’n model genoem het}}"
+          },
+          "withoutVote": {
+            "name": "Sonder ’n stem",
+            "what": "Hoekom ’n beoordelaar wat ’n artikel gekry het, geen stem daarop het nie"
+          },
+          "criteria": {
+            "name": "Kriteria",
+            "what": "Soos hulle gevra word, met hul riglyne, en watter vereistes is"
+          },
+          "reviewers": {
+            "name": "Beoordelaars",
+            "what": "Mense en modelle, met wanneer elkeen aangesluit het of afgehaal is"
+          },
+          "sources": {
+            "name": "Bronne",
+            "what": "Wat elkeen gebring het, voor en na duplikate"
+          },
+          "messages": {
+            "name": "Boodskappe",
+            "what": "Wat beoordelaars oor ’n artikel aan mekaar geskryf het"
+          },
+          "changes": {
+            "name": "Veranderinge",
+            "what": "Die aktiwiteitslog van wat verander is, deur wie en wanneer"
+          },
+          "columns": {
+            "name": "Kolomme",
+            "what": "Wat elke kolom bevat in die lêers van Artikels en Elke stem"
+          }
+        }
+      },
+      "methods": {
+        "title": "Metodeparagraaf",
+        "help": "Geskryf uit hierdie siftering se bronne, kriteria, beoordelaars en stemme soos hulle nou staan. Kopieer dit wanneer dit die uitslae beskryf wat jy wil rapporteer."
+      },
+      "hint": {
+        "papers": "BibTeX en RIS gaan in ’n verwysingsbestuurder in. CSV voeg elke artikel se uitslag, rede en stemme by.",
+        "votes": "Een ry vir elke artikel wat ’n beoordelaar gekry het. Maak in Excel, Google Sheets of R oop.",
+        "flow": "PNG gaan in ’n dokument in. SVG kan geredigeer word.",
+        "record": "Om te bewaar, en vir kode. Maak in enige teksredigeerder oop.",
+        "methods": "Geskryf uit die siftering soos dit nou staan. Kopieer dit wanneer dit die uitslae beskryf wat jy wil rapporteer."
+      },
+      "download": "<wide>Aflaai </wide>{format}",
+      "downloaded": "<wide>Afgelaai </wide>{format}",
+      "copy": "Kopieer",
+      "copied": "Gekopieer",
+      "copyToast": {
+        "copied": "Die metodeparagraaf is gekopieer",
+        "failed": "Jou blaaier het nie die bladsy toegelaat om te kopieer nie",
+        "select": "Kies die paragraaf en kopieer dit.",
+        "selected": "Die paragraaf is gekies en gereed om te kopieer."
+      },
+      "notLoaded": "Die werkruimte het nog nie gelaai nie. Probeer oor ’n oomblik weer.",
+      "notMade": "Die lêer kon nie gemaak word nie. Probeer weer."
+    },
+    "form": {
+      "kind": {
+        "search": "Soektog",
+        "upload": "Oplaai",
+        "collection": "Biblioteek",
+        "screening": "Siftering",
+        "evidenceLibrary": "Evidence Community",
+        "zotero": "Zotero",
+        "dois": "DOI’s"
+      },
+      "find": {
+        "search": "Soek ’n soektog",
+        "screening": "Soek ’n siftering"
+      },
+      "where": {
+        "open": "{where, select, search {Maak in die soektog oop} library {Maak in jou biblioteek oop} collection {Maak in die versameling oop} screening {Maak in die siftering oop} other {Maak in Zotero oop}}",
+        "openNewTab": "{where, select, search {Maak in die soektog oop, in ’n nuwe oortjie} library {Maak in jou biblioteek oop, in ’n nuwe oortjie} collection {Maak in die versameling oop, in ’n nuwe oortjie} screening {Maak in die siftering oop, in ’n nuwe oortjie} other {Maak in Zotero oop, in ’n nuwe oortjie}}",
+        "see": "{where, select, search {Sien dit in die soektog} library {Sien dit in jou biblioteek} collection {Sien dit in die versameling} screening {Sien dit in die siftering} other {Sien dit in Zotero}}",
+        "seeAll": "{where, select, search {Sien al {count} in die soektog} library {Sien al {count} in jou biblioteek} collection {Sien al {count} in die versameling} screening {Sien al {count} in die siftering} other {Sien al {count} in Zotero}}"
+      },
+      "edit": {
+        "renamed": "Het dit na {name} hernoem",
+        "question": "Het die navorsingsvraag verander",
+        "addedSources": "{count, plural, =1 {Het {names} bygevoeg} =2 {Het {names} bygevoeg} other {Het # bronne bygevoeg}}",
+        "removedSources": "{count, plural, =1 {Het {names} verwyder} =2 {Het {names} verwyder} other {Het # bronne verwyder}}",
+        "rangedSources": "{count, plural, =1 {Het verander watter artikels {names} bring} =2 {Het verander watter artikels {names} bring} other {Het verander watter artikels # bronne bring}}",
+        "madeLiving": "Het dit ’n lewende siftering gemaak",
+        "stoppedLiving": "Het opgehou om vir nuwe artikels te kontroleer",
+        "livingEvery": "Het verander hoe gereeld dit vir nuwe artikels kontroleer",
+        "addedCriteria": "{count, plural, =1 {Het {names} bygevoeg} =2 {Het {names} bygevoeg} other {Het # kriteria bygevoeg}}",
+        "removedCriteria": "{count, plural, =1 {Het {names} verwyder} =2 {Het {names} verwyder} other {Het # kriteria verwyder}}",
+        "changedCriteria": "{count, plural, =1 {Het {names} verander} =2 {Het {names} verander} other {Het # kriteria verander}}",
+        "guidance": "{count, plural, =1 {Het die riglyne by {names} verander} =2 {Het die riglyne by {names} verander} other {Het die riglyne by # kriteria verander}}",
+        "renamedOne": "{was} na {is}",
+        "renamedCriteria": "{count, plural, =1 {Het {names} hernoem} =2 {Het {names} hernoem} other {Het # kriteria hernoem}}",
+        "scoring": "Het die puntetelling verander",
+        "addedReviewers": "{count, plural, =1 {Het {names} bygevoeg} =2 {Het {names} bygevoeg} other {Het # beoordelaars bygevoeg}}",
+        "removedReviewers": "{count, plural, =1 {Het {names} afgehaal} =2 {Het {names} afgehaal} other {Het # beoordelaars afgehaal}}",
+        "rule": "Het verander hoe ’n artikel beslis word",
+        "seeing": "Het verander wanneer beoordelaars die ander stemme sien",
+        "destination": "Het verander waarheen ingesluite artikels gaan",
+        "collectionRenamed": "Het die siftering se versameling na {name} hernoem",
+        "goesTo": "Ingesluite artikels gaan na {name}",
+        "goesNowhere": "Ingesluite artikels gaan na geen versameling nie"
+      },
+      "untitled": "Siftering sonder titel",
+      "includedPapers": "Ingesluite artikels",
+      "again": "{name}, weer",
+      "inLibrary": "In {name}",
+      "loading": "Laai die vorm",
+      "onlyMembers": "{personal, select, true {Net {workspace} kan hierdie instellings verander} other {Net lede van {workspace} kan hierdie instellings verander}}",
+      "goToOverview": "Gaan na die Oorsig",
+      "thisWorkspace": "hierdie werkruimte",
+      "share": {
+        "readsAll": "{you, select, true {Jy lees elke artikel} other {{name} lees elke artikel}}",
+        "about": "{more, select, true {{count, plural, one {Omtrent # artikel vir elke persoon, en ’n deel van die nuwes} other {Omtrent # artikels vir elke persoon, en ’n deel van die nuwes}}} other {{count, plural, one {Omtrent # artikel vir elke persoon} other {Omtrent # artikels vir elke persoon}}}}",
+        "range": "{more, select, true {{least} tot {most} artikels vir elke persoon, en ’n deel van die nuwes} other {{least} tot {most} artikels vir elke persoon}}",
+        "onceJoined": "{count, plural, one {Ongeveer # artikel per persoon sodra almal wat genooi is aangesluit het} other {Ongeveer # artikels per persoon sodra almal wat genooi is aangesluit het}}"
+      },
+      "unsaved": "{count, plural, one {# ongestoorde verandering} other {# ongestoorde veranderinge}}",
+      "unsavedCount": "{count, plural, other {# ongestoor}}",
+      "changed": "Verander",
+      "block": {
+        "emptyCriterion": "Skryf ’n vraag vir die leë kriterium",
+        "needsCriterion": "{many, select, true {Voeg ’n kriterium vir die modelle by} other {Voeg ’n kriterium vir die model by}}",
+        "needsMust": "{many, select, true {Maak ’n maatstaf ’n moet vir die modelle} other {Maak ’n maatstaf ’n moet vir die model}}",
+        "overModels": "{count, plural, one {’n Siftering gebruik # model} other {’n Siftering gebruik tot # modelle}}",
+        "orphaned": "{many, select, true {{count, plural, one {# artikel is net ’n PDF, wat hierdie modelle nie kan lees nie. Voeg ’n persoon by} other {# artikels is net ’n PDF, wat hierdie modelle nie kan lees nie. Voeg ’n persoon by}}} other {{count, plural, one {# artikel is net ’n PDF, wat hierdie model nie kan lees nie. Voeg ’n persoon by} other {# artikels is net ’n PDF, wat hierdie model nie kan lees nie. Voeg ’n persoon by}}}}",
+        "creditsShort": "{credits, plural, one {# krediet kort} other {# krediete kort}}",
+        "reading": "Lees die artikels",
+        "needsName": "Gee die siftering ’n naam",
+        "addReviewer": "Voeg ’n beoordelaar by om te begin"
+      },
+      "unread": "{count, plural, other {# kon nie gelees word nie}}",
+      "toast": {
+        "nothingWritten": "Die model het niks gevind om by hierdie kriteria te voeg nie",
+        "notWritten": "Die kriteria kon nie geskryf word nie. Probeer weer.",
+        "removed": "{name} verwyder",
+        "undo": "Ongedaan maak",
+        "failed": "Dit het nie gewerk nie. Probeer weer.",
+        "notAdded": "{names} kon nie bygevoeg word nie. Probeer weer onder Mense.",
+        "modelsHeld": "Die modelle het nog nie begin lees nie. Druk Hervat in die siftering om hulle te laat begin.",
+        "guestsHeld": "{names} kon nie uitgenooi word nie, dus wag die modelle vir hulle. Nooi hulle weer uit onder Mense en hervat dan die modelle.",
+        "notInvited": "{names} kon nie uitgenooi word nie, dus is nog niks gestoor nie, en elke verandering hier wag nog. Stoor weer om weer te probeer.",
+        "notStarted": "Die siftering kon nie begin word nie. Probeer weer.",
+        "saved": "Veranderinge gestoor",
+        "discarded": "Veranderinge weggegooi"
+      },
+      "offer": {
+        "allSaved": "Alle gestoorde artikels",
+        "library": "Hierdie werkruimte se biblioteek",
+        "finished": "Voltooide siftering",
+        "running": "Siftering aan die gang"
+      },
+      "goes": {
+        "collectionName": "Versamelingnaam",
+        "itsCollection": "Die siftering se versameling",
+        "newCollection": "Nuwe versameling",
+        "addTo": "Voeg by {name}",
+        "addToIts": "Voeg by die siftering se versameling",
+        "nowhere": "Nêrens",
+        "kept": "In die siftering gehou",
+        "private": "Privaat",
+        "keepPrivate": "Hou die nuwe versameling privaat",
+        "aCollection": "’n Versameling",
+        "yourLibrary": "Jou biblioteek",
+        "aCommunity": "’n Evidence Community",
+        "readingCommunity": "Lees die Evidence Community se versamelings",
+        "prune": "Verwyder uitgesluite artikels uit {name}",
+        "excludedLeave": "Uitgesluite artikels gaan uit",
+        "othersStay": "Artikels by Miskien of in konflik bly"
+      },
+      "part": {
+        "papers": "Artikels",
+        "criteria": "Kriteria",
+        "reviewers": "Beoordelaars",
+        "decided": "Hoe ’n artikel beslis word",
+        "goesTo": "Waarheen ingesluite artikels gaan"
+      },
+      "summary": {
+        "papers": "{state, select, upTo {Tot {papers, plural, one {# artikel} other {# artikels}}} soFar {{papers, plural, one {# artikel} other {# artikels}} tot dusver} other {{papers, plural, one {# artikel} other {# artikels}}}} uit {sources, plural, one {# bron} other {# bronne}}",
+        "noPapers": "Nog geen artikels nie",
+        "criteria": "{count, plural, one {# kriterium} other {# kriteria}}, {musts, plural, one {# vereiste} other {# vereistes}}",
+        "noCriteria": "Geen kriteria nie",
+        "invited": "{count, plural, other {# uitgenooi}}",
+        "nobody": "Nog niemand nie",
+        "decided": "{you, select, true {{rule}, en jy besleg konflikte} other {{rule}, en {name} besleg konflikte}}",
+        "withAdvice": "{decided}, met die modelle se stemme as advies"
+      },
+      "filledFrom": "Ingevul uit <b>{name}</b>",
+      "openIt": "Maak dit oop",
+      "partsNav": "Gaan na ’n deel van die vorm",
+      "neededToStart": "Nodig om te begin",
+      "neededToSave": "Nodig om te stoor",
+      "elsewhere": "{named, select, true {Jou onvoltooide siftering {name} word in {workspace} gehou, waar dit begin is.} other {Jou onvoltooide siftering word in {workspace} gehou, waar dit begin is.}}",
+      "goOnThere": "Gaan daar voort",
+      "name": {
+        "label": "Naam",
+        "placeholder": "Soos “Skoolmaaltye en leer”",
+        "question": "Navorsingsvraag <optional>(opsioneel)</optional>",
+        "questionTitle": "Navorsingsvraag",
+        "optional": "Opsioneel",
+        "questionHelp": "Die vraag wat jou oorsig beantwoord. ’n Model kan onder Kriteria ja-of-nee-kriteria daaruit skryf.",
+        "questionPlaceholder": "Soos “Verbeter skoolmaaltye leer in laerskole?”"
+      },
+      "papers": {
+        "correctDoi": "Korrigeer dit",
+        "correctDoiFor": "Die DOI {doi}, soos dit moet wees",
+        "tryAgain": "Probeer weer",
+        "cancel": "Kanselleer",
+        "doiAgain": "Die lys word weer gelees. ’n DOI wat hierdie keer gevind word, sluit by die keuring aan",
+        "wholeSource": "lees die hele bron",
+        "fromAll": "{capped, select, true {lees die {total, number} in die bron totdat die siftering {most, number} artikels het} other {lees al {total, number} in die bron}}",
+        "fromRange": "{capped, select, true {lees artikels {first} tot {last} van die {total, number} in die bron totdat die siftering {most, number} artikels het} other {lees artikels {first} tot {last} van die {total, number} in die bron}}",
+        "gives": "{count, plural, one {# artikel} other {# artikels}}",
+        "upToSources": "{count, plural, other {Tot # bronne}}",
+        "helpFrom": "Voeg elke plek by waar die artikels vandaan kom, soos soektogte, versamelings, Evidence Communities, Zotero, lêers of DOI’s. ’n Artikel wat in twee bronne gevind word, word een keer gesif.",
+        "helpRead": "’n Siftering lees ’n titel en ’n opsomming. ’n Rekord wat Openscholar se indeks ken, neem albei daarvandaan. ’n Artikel wat met sy eie PDF kom en geen opsomming het nie, word as die PDF gelees.",
+        "helpLeft": "’n Artikel sonder opsomming en sonder PDF, ’n rekord sonder titel, ’n DOI wat nie gevind word nie en ’n lêer wat nie oopgaan nie, kan nie gesif word nie. Elkeen word uitgelaat en met die rede op sy bron se ry gelys.",
+        "stillReading": "Lees nog",
+        "sourcesLeft": "Sy bronne bly in {workspace}. Voeg jou eie by om hul artikels hier te sif.",
+        "found": "{soFar, select, true {<n></n> tot dusver gevind} other {<n></n> gevind}}",
+        "leftOut": "<n></n> uitgelaat",
+        "merged": "{count, plural, one {<n></n> duplikaat saamgevoeg} other {<n></n> duplikate saamgevoeg}}",
+        "link": "{upTo, select, true {Tot <n></n> {count, plural, one {artikel} other {artikels}}} other {<n></n> {count, plural, one {artikel} other {artikels}}}}",
+        "toScreen": "<n></n> om te sif",
+        "readingIt": "Word gelees",
+        "stoppedFinished": "Die lees het gestop toe dit afgehandel is, en gaan voort wanneer dit heropen word",
+        "leftOutCount": "{count, plural, other {# uitgelaat}}",
+        "grew": "{doubled, plural, =0 {{count, plural, other {# meer sedert dit begin het}}} one {{count, plural, other {# meer sedert dit begin het}}, # duplikaat saamgevoeg} other {{count, plural, other {# meer sedert dit begin het}}, # duplikate saamgevoeg}}",
+        "newTab": "(maak in ’n nuwe oortjie oop)",
+        "removedOnSave": "Verwyder wanneer jy stoor",
+        "readAsPdf": "{count, plural, one {# uit die PDF gelees} other {# uit PDF’e gelees}}",
+        "duplicates": "{count, plural, one {# duplikaat saamgevoeg} other {# duplikate saamgevoeg}}",
+        "rangeHeld": "Artikels {first} tot {last} is reeds in hierdie siftering en bly daarin, dus kan die reeks net groter word. Om hulle uit te haal, verwyder die bron.",
+        "checkedEvery": "{every, select, day {Elke dag gekontroleer} week {Elke week gekontroleer} other {Elke maand gekontroleer}}",
+        "couldntBeRead": "Kon nie gelees word nie",
+        "stoppedAfter": "{read, plural, other {Lees het by # van {total} gestop}}",
+        "notSaved": "Hierdie bron kon nie gelees word nie.",
+        "readAgain": "Probeer weer",
+        "loadingList": "Laai die lys",
+        "keep": "Hou",
+        "remove": "Verwyder {name}",
+        "of": "Artikels van {name}",
+        "everyDeep": "Elke artikel daarin en in die versamelings daaronder.",
+        "everyOne": "{count, plural, one {Die een artikel daarin.} other {Al # artikels daarin.}}",
+        "zoteroOrder": "Eerste by Zotero gevoeg eerste",
+        "handoffGone": "Die rekords wat in hierdie Evidence Community gekies is, kan nie meer gelaai word nie. Kies hulle weer onder Evidence Community.",
+        "addFrom": "Voeg artikels by uit",
+        "findSource": "Soek ’n bron",
+        "noneByName": "Niks met daardie naam nie.",
+        "noneOwnIncluded": "Geeneen van jou eie sifterings het nog ’n artikel ingesluit nie.",
+        "noneIncluded": "Geen siftering in {workspace} het nog ’n artikel ingesluit nie.",
+        "noSearches": "Nog geen gestoorde soektogte nie.",
+        "nothingHere": "Nog niks hier nie.",
+        "pagerSources": "bronne",
+        "pagerSearches": "soektogte",
+        "pagerCollections": "versamelings",
+        "pagerScreenings": "sifterings",
+        "pagerLeftOut": "uitgelaat",
+        "pagerMerged": "duplikate",
+        "mergedFrom": "Dieselfde artikel as een uit {source}",
+        "mergedSame": "Meer as een keer in hierdie bron gelys",
+        "mergedElsewhere": "’n ander bron",
+        "mergedGone": "Die artikel waarmee dit ooreengestem het, het die siftering verlaat",
+        "firstPapers": "Die eerste artikels van hierdie reeks",
+        "titleYear": "{title} ({year})",
+        "andMore": "{count, plural, other {en nog #}}",
+        "failed": {
+          "zotero": "Jou Zotero-rekening is nie meer gekoppel nie. Koppel dit weer en lees dan die bron weer.",
+          "provider": "Die diens waarvandaan hierdie bron kom, het nie geantwoord nie. Lees dit oor 'n oomblik weer.",
+          "gone": "Wat hierdie bron lees, is nie meer daar nie.",
+          "noAccess": "Wie hierdie bron bygevoeg het, kan dit nie meer lees nie. Voeg dit self weer by.",
+          "stopped": "Die lees van hierdie bron het halfpad gestop. Lees dit weer om voort te gaan waar dit gestop het.",
+          "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer.",
+          "zoteroTheirs": "Die Zotero-rekening van wie hierdie bron bygevoeg het, is nie meer gekoppel nie. Sodra hulle dit weer koppel, lees die bron weer."
+        }
+      },
+      "living": {
+        "title": "Lewende siftering",
+        "factFixed": "Opgelaaide lêers en geplakte DOI’s kry nooit artikels by nie",
+        "factEmail": "Beoordelaars word per e-pos ingelig",
+        "factCharge": "Modelle kos krediete vir elke nuwe artikel",
+        "help": "Openscholar kontroleer die siftering se soektogte, versamelings, Evidence Communities, Zotero-biblioteke en ander sifterings vir nuwe artikels volgens die skedule wat jy kies. Net artikels wat nuut is, word bygevoeg en gaan na beoordelaars.",
+        "check": "Kontroleer vir nuwe artikels",
+        "off": "Af",
+        "checksAll": "{count, plural, one {Kontroleer die bron} other {Kontroleer al # bronne}}",
+        "checksSome": "{count, plural, other {Kontroleer {growing} van die # bronne}}",
+        "nextCheck": "Volgende kontrole {day}",
+        "finished": "Geen kontroles terwyl dit as klaar gemerk is",
+        "firstCheck": "Eerste kontrole {day}",
+        "firstOnSave": "Eerste kontrole sodra dit gestoor is",
+        "perNew": "{pdf, select, true {{credits, plural, one {# krediet} other {# krediete}} per nuwe artikel, meer as dit as ’n PDF gelees word} other {{credits, plural, one {# krediet} other {# krediete}} per nuwe artikel}}",
+        "noneGrow": "Geeneen van hierdie bronne kry artikels by nie. Voeg ’n soektog, ’n versameling, ’n Evidence Community, ’n Zotero-biblioteek of ’n ander siftering by om te kontroleer.",
+        "addToCheck": "Voeg ’n soektog, ’n versameling, ’n Evidence Community, ’n Zotero-biblioteek of ’n ander siftering by om te kontroleer.",
+        "lastSpent": "Sowat {spent, plural, one {# krediet} other {# krediete}} om die {count, plural, one {# artikel} other {# artikels}} te lees wat die laaste kontrole bygevoeg het"
+      },
+      "criteria": {
+        "helpTitle": "Vereiste en wenslik",
+        "factPeople": "Mense stem direk",
+        "factModels": "Antwoorde bepaal modelle se stemme",
+        "help": "Skryf elke maatstaf as ’n ja-of-nee-vraag. ’n Model beantwoord elkeen met ja, nee of onduidelik. ’n Nee op ’n moet-maatstaf laat die model vir Sluit uit stem, en ’n onduidelik vir Miskien. ’n Mag-maatstaf laat ’n model nooit vir Sluit uit stem nie. Leiding onder ’n vraag sê wat tel. ’n Beoordelaar maak dit met \"Leiding\" onder die vraag op Screen oop, en ’n model lees dit saam met die vraag. Die woorde wat jy vir ’n maatstaf merk, word in elke opsomming gemerk terwyl iemand stem.",
+        "import": "{searches, plural, one {{count, plural, one {Voeg # vraag uit jou soektog by} other {Voeg # vrae uit jou soektog by}}} other {{count, plural, one {Voeg # vraag uit jou soektogte by} other {Voeg # vrae uit jou soektogte by}}}}",
+        "copyFrom": "Kopieer uit ’n siftering",
+        "copyAdds": "Voeg daardie siftering se kriteria en hul punte by hierdie",
+        "write": "Skryf kriteria uit die vraag",
+        "writing": "Skryf kriteria uit die vraag",
+        "needQuestion": "Skryf eers ’n navorsingsvraag",
+        "more": "Meer",
+        "actions": "Kriteria-aksies",
+        "copyCriteriaFrom": "Kopieer kriteria uit ’n siftering",
+        "shortName": "Kort naam",
+        "shortNameOf": "Kort naam van kriterium {n}",
+        "criterion": "Kriterium {n}",
+        "questionPlaceholder": "Skryf ’n ja-of-nee-vraag",
+        "wordsHint": "Uitgelig in elke opsomming terwyl mense stem, tot {count} woorde",
+        "wordsLabel": "Gemerkte woorde",
+        "shortNameHint": "Gewys in kolomme, filters en redes, tot {count} karakters",
+        "guidanceHint": "{models, select, true {Wat tel en wat nie, gelees deur beoordelaars en modelle} other {Wat tel en wat nie, gelees deur beoordelaars}}",
+        "guidanceLabel": "Riglyne",
+        "repeated": "Daardie vraag is reeds ’n kriterium",
+        "full": "’n Keuring het hoogstens {count} kriteria",
+        "guidanceFor": "Riglyne vir kriterium {n}",
+        "guidancePlaceholder": "Wat tel en wat nie, in ’n paar woorde",
+        "wordsFor": "Woorde om te merk vir kriterium {n}",
+        "wordsFull": "Net die eerste {count} woorde word gehou",
+        "wordsPlaceholder": "Woorde met kommas tussen hulle",
+        "is": "Kriterium {n} is",
+        "must": "Vereiste",
+        "nice": "Wenslik",
+        "none": "Nog geen kriteria nie",
+        "newPlaceholder": "’n Ja-of-nee-vraag",
+        "new": "Nuwe kriterium",
+        "add": "Voeg by"
+      },
+      "scoring": {
+        "title": "Puntetelling",
+        "factPoints": "Ja, nee en onduidelik kry elk punte",
+        "factStars": "Vyf stervlakke",
+        "help": "Punte rangskik die ingesluite artikels en bepaal die sterre waarmee hulle gestoor word. Hulle verander nooit ’n stem nie.",
+        "pointsEach": "Punte vir elke antwoord",
+        "criterion": "Kriterium",
+        "yes": "Ja",
+        "no": "Nee",
+        "unclear": "Onduidelik",
+        "pointsFor": "{answer, select, yes {Punte vir ja, {name}} no {Punte vir nee, {name}} other {Punte vir onduidelik, {name}}}",
+        "starsGroup": "Punte waar elke ster begin",
+        "starsBegin": "Sterre begin by",
+        "pointsForStars": "{count, plural, one {Punte vir # ster} other {Punte vir # sterre}}",
+        "starsRange": "punte, een tot vyf sterre"
+      },
+      "reviewers": {
+        "factPeople": "Mense kos geen krediete nie",
+        "factModels": "Modelle kos krediete",
+        "help": "Elke beoordelaar stem Sluit in, Miskien of Sluit uit op die artikels wat hulle kry. ’n Persoon lees die titel en opsomming en stem. ’n Model beantwoord elke kriterium op elke artikel wat dit lees, en sy antwoorde maak sy stem.",
+        "aiModel": "Model",
+        "aiModelAt": "Model met {effort} inspanning",
+        "votesKeep": "{count, plural, one {# stem tel steeds} other {# stemme tel steeds}}",
+        "pdfsMissed": "{why, select, text {{count, plural, one {Kan nie PDF’e lees nie, so # artikel kry geen stem daarvan nie} other {Kan nie PDF’e lees nie, so # artikels kry geen stem daarvan nie}}} other {{count, plural, one {Kan nie die langste PDF’e lees nie, so # artikel kry geen stem daarvan nie} other {Kan nie die langste PDF’e lees nie, so # artikels kry geen stem daarvan nie}}}}",
+        "creditsFor": "{credits, plural, one {# krediet} other {# krediete}} vir {count, plural, one {# artikel} other {# artikels}}",
+        "allRead": "Niks oor om te lees nie",
+        "none": "Nog geen beoordelaars nie",
+        "addPerson": "Voeg ’n persoon by",
+        "guestsLeft": "{count, plural, one {{names} stem as gas op die siftering waarvan hierdie een gekopieer is, en is nie op hierdie een nie. Deel dit met hulle sodra dit begin het.} other {{names} stem as gaste op die siftering waarvan hierdie een gekopieer is, en is nie op hierdie een nie. Deel dit met hulle sodra dit begin het.}}",
+        "addModel": "Voeg ’n model by"
+      },
+      "decided": {
+        "seeingAdvice": "Die modelle se advies wys voor 'n stem",
+        "seeingNothing": "{models, select, true {Niks is versteek nie, want een persoon lees elke artikel. Die modelle se advies wys voor 'n stem.} other {Niks is versteek nie, want een persoon lees elke artikel.}}",
+        "votesAgree": "Stemme stem ooreen",
+        "settled": "Beslis",
+        "votesSplit": "Stemme verdeel",
+        "help": "’n Artikel is beslis wanneer sy stemme ooreenstem soos die reël vra. Wanneer nie, is dit in konflik, en een persoon beslis dit.",
+        "each": "Mense op elke artikel",
+        "factModels": "Modelle lees die artikels wat nog oop is",
+        "factEveryone": "Almal sluit mense in wat later aansluit",
+        "eachHelp": "Elke model lees die artikels wat nog oop is wanneer dit aansluit. Dit stel hoeveel mense op elkeen stem. Die artikels word verdeel sodat elke persoon omtrent dieselfde aantal lees. ’n Vaste getal bly dieselfde soos mense aansluit. Almal beteken elke persoon op die siftering, nou en later.",
+        "everyone": "Almal",
+        "onePerson": "Een persoon, want die eerste stem beslis",
+        "modelVotes": "Modelle se stemme",
+        "countAsVote": "Tel soos ’n persoon s’n",
+        "adviceOnly": "Net advies",
+        "modelVotesVote": "Wanneer die modelle se stemme soos ’n persoon s’n tel, is elkeen een beoordelaar se stem, en ’n artikel word op die mense en die modelle se stemme saam beslis. Waar die modelle alleen elke persoon op die artikel sou uitstem, is die artikel eerder in konflik.",
+        "modelVotesAdvice": "Wanneer dit net advies is, word ’n artikel wat ’n persoon het, net op die mense se stemme beslis, en ’n beoordelaar sien die modelle se stemme voordat hulle hul eie uitbring.",
+        "modelVotesNever": "Hoe ook al, ’n artikel wat geen persoon kry nie, word op die modelle se stemme beslis. Onder “Eerste stem beslis” is die modelle se stemme advies op enige artikel wat ’n persoon het.",
+        "addModel": "Voeg ’n model by om te kies",
+        "modelsUnderOne": "Advies op artikels wat ’n persoon het",
+        "addPerson": "Voeg ’n persoon by om te kies",
+        "settledWhen": "’n Artikel is beslis wanneer",
+        "oneVoteNow": "Vir nou een stem op elke artikel, so elkeen word op daardie stem besleg",
+        "settlingTitle": "Hoe ’n artikel beslis word",
+        "oneVote": "Elke beoordelaar wat ’n artikel kry, het een stem.",
+        "ruleMeans": "<b>{label}.</b> {means}",
+        "settledBy": "Konflikte word beslis deur",
+        "conflictsTitle": "Konflikte",
+        "conflictsHelp": "Hierdie persoon sien elke stem op die artikel, en wat hulle kies, is sy uitslag.",
+        "noConflicts": "Geen konflikte om onder hierdie reël te beslis nie",
+        "whoSettles": "Wie ’n konflik beslis",
+        "seeVotes": "Beoordelaars sien die ander stemme",
+        "seeingTitle": "Hoe ander stemme gesien word",
+        "seeingHelp": "Nadat hulle stem keer dat ’n beoordelaar beïnvloed word. Elkeen sien die ander stemme op ’n artikel sodra hulle daarop gestem het, of sodra dit beslis is. Modelle se stemme wat net advies is, wys al voor dit. Enigiemand wat nie op ’n artikel stem nie, sien sy stemme enige tyd. Hoe ver die beoordelaars saamstem, en hoe elkeen oor die algemeen gestem het, wys vir ’n beoordelaar sodra geen artikel meer op hulle stem wag nie. ’n Artikel se bespreking wys wanneer sy stemme wys.",
+        "after": "Nadat hulle stem",
+        "always": "Enige tyd",
+        "withVotes": "{count, plural, one {Met # stem op ’n artikel, byvoorbeeld} other {Met # stemme op ’n artikel, byvoorbeeld}}",
+        "addReviewer": "Voeg ’n beoordelaar by om te sien hoe ’n artikel beslis word.",
+        "modelSettles": "’n Model se stem beslis net die artikels wat geen persoon kry nie. Op die ander beslis die eerste persoon se stem.",
+        "oneVoteEach": "Een stem besleg elke artikel, so daar is geen konflik om te besleg nie"
+      },
+      "goesHelp": "Artikels met die uitslag Ingesluit word by die versameling gevoeg wat jy kies, in jou biblioteek of in ’n Evidence Community, met die sterre uit Puntetelling. Nêrens hou hulle net in die siftering.",
+      "summaryLabel": "Opsomming",
+      "changes": {
+        "title": "Veranderinge",
+        "helpTitle": "Hoe om ’n siftering te verander wat aan die gang is",
+        "factVotes": "Stemme wat reeds uitgebring is, word behou",
+        "factRemoved": "Beoordelaars wat afgehaal is, bly op rekord",
+        "help": "Jy kan enigiets hier verander terwyl die siftering aan die gang is en nadat dit klaar is. Niks word gestoor voordat jy Stoor veranderinge kies nie. Wat stoor doen, lys eers die gevolge.",
+        "savedNow": "So pas gestoor",
+        "activity": "Aktiwiteit",
+        "willDo": "Wat stoor doen",
+        "counting": "Bereken wat stoor doen",
+        "countFailed": "Kon nie bereken wat stoor doen nie, so dit kan nog nie gestoor word nie",
+        "did": "Wat die stoor gedoen het",
+        "recheck": "Gaan die beslisde artikels weer na",
+        "recheckOn": "Elke beslisde artikel word onder die nuwe instellings nagegaan. Dié wat hierbo gelys is, kry ’n ander uitslag.",
+        "recheckOff": "{count, plural, one {# beslisde artikel sou onder die nuwe instellings ’n ander uitslag kry. Dit behou sy uitslag tensy jy dit aanskakel.} other {# beslisde artikels sou onder die nuwe instellings ’n ander uitslag kry. Hulle behou hul uitslag tensy jy dit aanskakel.}}",
+        "none": "Geen ongestoorde veranderinge nie",
+        "checking": "Kontroleer vir nuwe artikels",
+        "checked": "{of, plural, one {{done} van # bron gekontroleer} other {{done} van # bronne gekontroleer}}",
+        "lastAdded": "{count, plural, one {Die laaste kontrole het # nuwe artikel bygevoeg} other {Die laaste kontrole het # nuwe artikels bygevoeg}}",
+        "lastNothing": "Die laaste kontrole het niks nuuts gevind nie",
+        "seePapers": "{count, plural, one {Sien die # artikel} other {Sien die # artikels}}",
+        "partsNav": "Dele van die vorm"
+      },
+      "cost": {
+        "title": "Koste",
+        "helpTitle": "Modelle en krediete",
+        "factPeople": "Mense kos geen krediete nie",
+        "factAtOnce": "{count, plural, one {# artikel op een slag} other {# artikels op een slag}}",
+        "help": "Elke model se koste is sy krediete vir een artikel maal die artikels om te sif. ’n Artikel wat met sy PDF gekom het en geen opsomming het nie, word uit die PDF gelees, elke bladsy daarvan, en kos per bladsy. {atOnce, select, none {} other {Die werkruimte se plan laat modelle {atOnce} artikels op een slag lees, so ’n siftering wat begin word terwyl ’n ander se modelle lees, wag sy beurt af. }}Mense kan van die begin af stem.",
+        "helpLiving": "’n Lewende siftering betaal ook vir elke nuwe artikel wat ’n kontrole vind.",
+        "people": "Mense",
+        "free": "Gratis",
+        "credits": "{credits, plural, one {# krediet} other {# krediete}}",
+        "noPapers": "Nog geen artikels nie",
+        "pdfsRead": "{count, plural, one {# artikel word as ’n PDF gelees} other {# artikels word as PDF’e gelees}}, {pages, plural, one {# bladsy} other {# bladsye}} altesaam{capped, select, true {. Hulle kos tot {credits} van hierdie krediete.} other {.}}",
+        "pdfsUnpriced": "’n Nuwe artikel wat as ’n PDF kom, kos meer, per bladsy. Wat dit kos, wys sodra die siftering die nuwe bronne gelees het.",
+        "firstReading": "{count, plural, one {Eerste lesing van # PDF, betaal toe dit bygevoeg is} other {Eerste lesing van # PDF’e, betaal toe hulle bygevoeg is}}",
+        "upTo": "Tot {credits, plural, one {# krediet} other {# krediete}}",
+        "answering": "{count, plural, one {Beantwoord die nuwe kriterium op artikels wat reeds gelees is} other {Beantwoord die nuwe kriteria op artikels wat reeds gelees is}}",
+        "rereading": "Lees die artikels wat hierdie verandering heropen",
+        "atMost": "{still, select, true {{soFar, select, true {Nog te betaal tot dusver, hoogstens} other {Nog te betaal, hoogstens}}} other {{soFar, select, true {Totaal tot dusver, hoogstens} other {Totaal, hoogstens}}}}",
+        "resumed": "Nog te betaal sodra hervat",
+        "still": "Nog te betaal",
+        "total": "Totaal",
+        "nothing": "Niks",
+        "overWallet": "{credits, plural, one {# krediet} other {# krediete}} meer as wat die werkruimte het",
+        "walletShare": "{share} van die werkruimte se krediete",
+        "shareOf": "{under, select, true {Onder {share} van} other {{share} van}}",
+        "inWorkspace": "{own, select, true {{credits} beskikbaar} other {{credits} in {workspace}}}",
+        "leftAfter": "{credits} oor daarna",
+        "spent": "{credits} tot dusver bestee"
+      },
+      "bar": {
+        "toScreen": "<n></n> <m>{soFar, select, true {{count, plural, one {artikel om te sif tot dusver} other {artikels om te sif tot dusver}}} other {{count, plural, one {artikel om te sif} other {artikels om te sif}}}}</m>",
+        "cost": "<m>{still, select, true {{soFar, select, true {Nog te betaal tot dusver, hoogstens} other {Nog te betaal, hoogstens}}} other {{soFar, select, true {Totaal tot dusver, hoogstens} other {Totaal, hoogstens}}}}</m> <b>{credits, plural, one {# krediet} other {# krediete}}</b>",
+        "peopleOnly": "{handed, select, true {Net mense, niks meer om te betaal nie} other {Net mense, geen krediete nie}}",
+        "addCredits": "Voeg krediete by",
+        "start": "Begin siftering",
+        "toFix": "{count, plural, one {# ding om reg te stel voor {saving, select, true {jy stoor} other {jy begin}}} other {# dinge om reg te stel voor {saving, select, true {jy stoor} other {jy begin}}}}",
+        "moved": "{count, plural, one {# artikel verander van uitslag} other {# artikels verander van uitslag}}",
+        "review": "Hersien",
+        "discard": "Gooi weg",
+        "save": "Stoor veranderinge",
+        "discardTitle": "{count, plural, one {Gooi # ongestoorde verandering weg?} other {Gooi # ongestoorde veranderinge weg?}}",
+        "keepEditing": "Hou aan redigeer"
+      },
+      "page": {
+        "title": "Nuwe siftering",
+        "helpTitle": "Siftering",
+        "factRead": "Titel en opsomming, of die artikel se PDF",
+        "factWho": "Mense en modelle",
+        "help": "Jou beoordelaars stem Sluit in, Miskien of Sluit uit op elke artikel se titel en opsomming. ’n Artikel wat geen opsomming het nie en met sy PDF gekom het, word uit die PDF op gestem. ’n Reël wat jy kies, maak van die stemme ’n uitslag, en ’n artikel waaroor die stemme verdeel is, gaan na een persoon."
+      }
+    },
+    "frame": {
+      "screening": "Siftering",
+      "loading": "Laai die siftering",
+      "notFound": "Nie gevind nie",
+      "gone": "Hierdie siftering is uitgevee, of word nie met jou gedeel nie",
+      "more": "Meer",
+      "failed": "Dit het nie gewerk nie. Probeer weer.",
+      "activity": "Aktiwiteit",
+      "export": "Voer uit",
+      "people": "Mense",
+      "peopleOn": "Mense, {count} op hierdie siftering",
+      "settings": "Instellings",
+      "change": "Verander",
+      "join": "Sluit as beoordelaar aan",
+      "reopen": "Heropen",
+      "resumeModels": "Hervat modelle",
+      "checkNew": "Kontroleer vir nuwe artikels",
+      "checkReopens": "Kyk, en heropen as nuwe artikels kom",
+      "addCredits": "Voeg krediete by",
+      "markFinished": "Merk as klaar",
+      "leaveScreening": "Verlaat hierdie siftering",
+      "tabs": {
+        "label": "Bladsye van hierdie siftering",
+        "overview": "Oorsig",
+        "screen": "Sif",
+        "papers": "Artikels",
+        "unsaved": "Nie gestoor nie"
+      },
+      "faces": {
+        "every": "Elke beoordelaar",
+        "takeOut": "{you, select, true {Haal jouself uit die filter} other {Haal {name} uit die filter}}",
+        "add": "{you, select, true {Voeg jouself by die filter} other {Voeg {name} by die filter}}"
+      },
+      "rule": {
+        "peopleHiddenTheirs": "Mense se stemme versteek totdat elke beoordelaar stem",
+        "peopleHiddenMine": "Mense se stemme versteek totdat jy stem",
+        "advice": "Die modelle se stemme is advies",
+        "title": "Hoe ’n artikel beslis word",
+        "eachPaper": "{who, select, both {{people, plural, one {# persoon} other {# mense}} en {models, plural, one {# model} other {# modelle}}} people {{people, plural, one {# persoon} other {# mense}}} other {{models, plural, one {# model} other {# modelle}}}} op elke artikel",
+        "noReviewer": "Nog geen beoordelaar nie",
+        "hiddenMine": "Stemme versteek totdat jy stem",
+        "hiddenTheirs": "Stemme versteek totdat elke beoordelaar stem",
+        "visible": "Stemme sigbaar vir almal",
+        "visibleFinished": "Stemme sigbaar noudat dit klaar is",
+        "conflictsGoTo": "Konflikte gaan na {who}",
+        "checks": "{every, select, day {Kontroleer elke dag vir nuwe artikels} week {Kontroleer elke week vir nuwe artikels} other {Kontroleer elke maand vir nuwe artikels}}",
+        "chips": "Wie op elke artikel stem, wat dit beslis en wie die ander stemme sien.",
+        "conflictOpen": "{you, select, true {’n Artikel in konflik bly oop totdat jy dit beslis.} other {’n Artikel in konflik bly oop totdat {name} dit beslis.}}",
+        "living": "’n Lewende siftering kontroleer sy bronne volgens ’n skedule vir nuwe artikels en sif wat nuut is. Opgelaaide lêers en geplakte DOI’s kry nooit artikels by nie.",
+        "livingChip": "{every, select, day {Lewend<more>, nuwe artikels elke dag</more>} week {Lewend<more>, nuwe artikels elke week</more>} other {Lewend<more>, nuwe artikels elke maand</more>}}"
+      },
+      "role": {
+        "member": "{finished, select, true {Jy sien elke artikel en elke stem, en kry geen artikels om op te stem nie.} other {Jy sien elke artikel en elke stem, en kry geen artikels om op te stem nie. Sluit as beoordelaar aan om ’n paar te kry.}}",
+        "viewer": "{workspace} het dit met jou gedeel. Jy sien elke artikel en elke stem, en jy kry geen artikels om op te stem nie.",
+        "guest": "Gas",
+        "guestSays": "{personal, select, true {{workspace} het dit met jou gedeel. Jy stem op die artikels wat jy kry. Net {workspace} kan die instellings verander.} other {{workspace} het dit met jou gedeel. Jy stem op die artikels wat jy kry. Net {workspace} se lede kan die instellings verander.}}"
+      },
+      "banner": {
+        "checked": "{done, number} van {of, plural, one {# bron} other {# bronne}} gekontroleer",
+        "arrivedForYou": "{count, plural, one {# nuwe artikel vir jou het {ago} ingekom} other {# nuwe artikels vir jou het {ago} ingekom}}",
+        "nothing": "Die laaste kontrole het geen nuwe artikels gevind nie",
+        "counting": "<done></done> van {of, number}",
+        "modelPrice": "{name}, {price}",
+        "creditsHelp": "{you, select, true {’n Model stop wanneer die werkruimte nie vir sy volgende artikel kan betaal nie. Die stemme wat dit uitgebring het, bly. Voeg krediete by en hervat dan die modelle, en hulle gaan voort waar hulle gestop het.} other {’n Model stop wanneer die werkruimte nie vir sy volgende artikel kan betaal nie. Die stemme wat dit uitgebring het, bly. Die modelle gaan voort waar hulle gestop het sodra ’n lid van {workspace} krediete byvoeg en hulle hervat.}}",
+        "stoppedAt": "<models></models> het gestop by {done, number} van {of, plural, one {# artikel} other {# artikels}}",
+        "finishedOn": "Klaar op {day}",
+        "finishedAgo": "{ago} klaar",
+        "finishedTitle": "Voltooide siftering",
+        "finishedHelp": "{member, select, true {Die modelle hou op lees en die siftering hou op om vir nuwe artikels te kontroleer. Jy kan dit steeds lees, uitvoer en verander, of dit heropen.} other {Die modelle hou op lees en die siftering hou op om vir nuwe artikels te kontroleer. Jy kan dit steeds lees en uitvoer. ’n Lid van {workspace} kan dit heropen.}}",
+        "pausedTitle": "Onderbreekte modelle",
+        "pausedHelp": "{member, select, true {Onderbreekte modelle lees niks en bestee geen krediete nie. Mense kan aanhou stem. Hervat die modelle sodat hulle verder lees.} other {Onderbreekte modelle lees niks en bestee geen krediete nie. Mense kan aanhou stem. ’n Lid van {workspace} kan hulle hervat.}}",
+        "papersRead": "{done, number} van {of, plural, one {# artikel} other {# artikels}} gelees",
+        "turnsTitle": "Modelle neem beurte",
+        "atATime": "{count, plural, one {# artikel op een slag} other {# artikels op een slag}}",
+        "turnsHelp": "{personal, select, true {Jou modelle lees} other {Die modelle van {workspace} lees}} {count, plural, one {# artikel} other {# artikels}} op een slag, so ’n siftering wat begin word terwyl ’n ander lees, wag daarvoor. Mense kan intussen stem.",
+        "modelReading": "<model>{name}</model> lees",
+        "modelsReading": "{count, plural, one {# model lees} other {# modelle lees}}",
+        "read": "{done, number} van {of, number}"
+      },
+      "menu": {
+        "emailsOff": "Jy sal nie meer e-posse van hierdie siftering ontvang nie",
+        "emailsOn": "Jy sal weer e-posse van hierdie siftering ontvang",
+        "stopEmails": "Stop e-posse",
+        "emailAgain": "Ontvang weer e-posse",
+        "pauseModels": "Onderbreek modelle",
+        "duplicate": "Dupliseer as ’n nuwe siftering",
+        "move": "Skuif na ’n ander werkruimte",
+        "delete": "Vee uit"
+      },
+      "move": {
+        "modelsPaid": "{own, select, true {{count, plural, one {Die model word voortaan uit jou eie krediete betaal} other {Die modelle word voortaan uit jou eie krediete betaal}}} other {{count, plural, one {Die model word voortaan uit {to} se krediete betaal} other {Die modelle word voortaan uit {to} se krediete betaal}}}}",
+        "reviewersStay": "{own, select, true {Die ander beoordelaars bly daarop as gaste} other {Die ander beoordelaars bly daarop, as gaste waar hulle nie in {to} is nie}}",
+        "papersStay": "{own, select, true {Artikels wat reeds gestoor is, bly waar hulle is, en artikels wat voortaan ingesluit word, word in jou eie biblioteek gestoor} other {Artikels wat reeds gestoor is, bly waar hulle is, en artikels wat voortaan ingesluit word, word in {to} se biblioteek gestoor}}",
+        "sourcesStay": "{own, select, true {Die bronne bly in jou eie werkruimte, en die siftering gaan voort om hulle daar te kontroleer} other {Die bronne bly in {from}, en die siftering gaan voort om hulle daar te kontroleer}}",
+        "membersLose": "Lede van {from} wat nie beoordelaars op hierdie siftering is nie, sien dit nie meer nie",
+        "nothingElse": "Niks anders verander nie"
+      },
+      "finish": {
+        "peopleVotesShow": "Die mense se stemme wat vir beoordelaars versteek was, word vir almal daarop gewys",
+        "title": "Merk hierdie siftering as klaar?",
+        "unsettled": "{count, plural, one {# artikel is nie beslis nie, en bly soos dit is} other {# artikels is nie beslis nie, en bly soos hulle is}}",
+        "votingStops": "Niemand kan daarop stem totdat dit heropen word nie",
+        "votesShow": "Die stemme wat vir beoordelaars versteek was, word vir almal daarop gewys",
+        "modelsStop": "Die modelle hou op lees",
+        "checksStop": "Dit hou op om vir nuwe artikels te kontroleer",
+        "arrivingStops": "Artikels wat nog uit sy bronne aankom, hou op aankom. Heropen dit om voort te lees van waar hulle gestop het",
+        "movesToFinished": "Dit skuif na Klaar in die lys, en kan enige tyd heropen of verander word"
+      },
+      "delete": {
+        "collectionStays": "{collection} bly in jou Biblioteek",
+        "title": "Vee {name} uit?",
+        "goes": "Die stemme en instellings word saam uitgevee",
+        "saved": "{count, plural, one {Die # artikel wat in {collection} gestoor is, bly daar} other {Die # artikels wat in {collection} gestoor is, bly daar}}",
+        "final": "Dit kan nie ongedaan gemaak word nie"
+      },
+      "leave": {
+        "title": "Verlaat hierdie siftering?",
+        "confirm": "Verlaat",
+        "votesCount": "{count, plural, one {Jou # stem tel steeds} other {Jou # stemme tel steeds}}",
+        "noVotes": "Jy het geen stem uitgebring nie",
+        "papersGo": "{count, plural, one {Die # artikel waarop jy nie gestem het nie, gaan na ’n ander beoordelaar, of word beslis op die stemme wat dit reeds het} other {Die # artikels waarop jy nie gestem het nie, gaan na ander beoordelaars, of word beslis op die stemme wat hulle reeds het}}",
+        "fromList": "Die siftering verlaat jou lys. Jy kan dit net weer oopmaak as dit weer met jou gedeel word"
+      },
+      "add": {
+        "title": "Voeg {name} as beoordelaar by?",
+        "confirm": "Voeg as beoordelaar by",
+        "noCriteria": "’n Model stem deur die kriteria te beantwoord, en hierdie siftering het nog geen nie. Dit sou elke artikel insluit wat dit lees.",
+        "addCriteria": "Voeg kriteria by",
+        "noMustHave": "’n Model sluit ’n artikel net uit vir ’n vereiste waaraan dit nie voldoen nie, en geeneen van hierdie kriteria is ’n vereiste nie. Dit sou elke artikel insluit wat dit lees.",
+        "markMustHave": "Maak ’n kriterium ’n vereiste"
+      },
+      "takeOff": {
+        "viewerTitle": "Laat {name} ophou stem?",
+        "title": "Haal {name} van hierdie siftering af?",
+        "makeViewer": "Maak hulle ’n kyker",
+        "confirm": "Haal af",
+        "asViewer": "As kyker sien hulle elke artikel en elke stem",
+        "stopCounting": "{me, select, true {Hou op om jou {count, plural, one {# stem} other {# stemme}} te tel} other {Hou op om hul {count, plural, one {# stem} other {# stemme}} te tel}}",
+        "stopCountingLabel": "{me, select, true {Hou op om jou stemme te tel} other {Hou op om hul stemme te tel}}",
+        "discarded": "{me, select, true {Jou stemme bly op rekord en tel nie meer nie.} other {Hul stemme bly op rekord en tel nie meer nie.}}",
+        "kept": "{me, select, true {Jou stemme tel steeds.} other {Hul stemme tel steeds.}}"
+      },
+      "credits": {
+        "inWorkspace": "{credits, plural, one {# krediet} other {# krediete}} nou in die werkruimte",
+        "payFor": "{some, select, true {{credits, plural, one {# krediet betaal} other {# krediete betaal}} vir omtrent {paid, number} van die {papers, plural, one {# artikel} other {# artikels}} wat die model lees. Dit stop daar totdat krediete bygevoeg word.} other {{credits, plural, one {# krediet betaal} other {# krediete betaal}} vir geeneen van die {papers, plural, one {# artikel} other {# artikels}} wat die model lees nie. Dit stop daar totdat krediete bygevoeg word.}}"
+      },
+      "activitySheet": {
+        "says": "Elke verandering aan hierdie siftering, nuutste eerste",
+        "scheduled": "Geskeduleerde kontrole",
+        "earlier": "Wys vroeëre veranderinge",
+        "yourVotes": "Jou {count, plural, one {# stem} other {# stemme}}"
+      },
+      "peopleDialog": {
+        "helpTitle": "Wie op ’n siftering is",
+        "personalIn": "{you, select, true {Hierdie siftering is in jou eie werkruimte, so jy sien dit en kan dit verander.} other {Hierdie siftering is in {workspace} se eie werkruimte, en hulle kan dit verander.}}",
+        "personalElse": "Enigiemand anders het dit eers sodra dit met hulle gedeel word, óf as beoordelaar, wat artikels kry en stem, óf as kyker, wat elke artikel en elke stem sien.",
+        "membersSee": "Lede van {workspace} sien hierdie siftering en kan dit verander. Dié wat beoordelaars is, kry artikels en stem daarop.",
+        "outsideHas": "Iemand buite {workspace} het dit eers sodra dit met hulle gedeel word, óf as beoordelaar, wat artikels kry en stem, óf as kyker, wat elke artikel en elke stem sien.",
+        "modelToo": "{you, select, true {’n Model is ook ’n beoordelaar. Dit lees die artikels wat nog oop is en stem, betaal uit jou krediete.} other {’n Model is ook ’n beoordelaar. Dit lees die artikels wat nog oop is en stem, betaal uit die werkruimte se krediete.}}",
+        "close": "Maak toe",
+        "addAs": "Voeg mense by as",
+        "finishedAdds": "Hierdie siftering is klaar, so mense wat hier bygevoeg word, kan daarna kyk. Om ’n beoordelaar by te voeg, heropen dit, of voeg hulle in Instellings by, waar hulle stem sodra dit heropen is.",
+        "addModel": "Voeg ’n model by",
+        "membersAdd": "Lede van {workspace} voeg mense by en verander wat elkeen mag doen.",
+        "full": "{own, select, true {Jou plan deel} other {{workspace} se plan deel}} ’n siftering met {count, plural, one {# persoon} other {# mense}} van buite. Trek ’n uitnodiging terug, of verwyder iemand in Mense, om nog een by te voeg.",
+        "fullHere": "{own, select, true {Jou plan deel} other {{workspace} se plan deel}} ’n siftering met {count, plural, one {# persoon} other {# mense}} van buite. Trek ’n uitnodiging terug, of verwyder iemand, om nog een by te voeg.",
+        "ownWorkspace": "Dit is in hul eie werkruimte",
+        "everyMember": "Elke lid",
+        "canChange": "Kan dit sien en verander",
+        "startedIt": "Het dit begin",
+        "votedOn": "{detail}, op {done, number} van {of, number} gestem",
+        "modelRead": "{failed, select, true {{price}, deur {done, number} van {of, number} gekom} other {{price}, {done, number} van {of, number} gelees}}",
+        "model": "Model",
+        "showMore": "Wys meer mense",
+        "reviewer": "Beoordelaar",
+        "reviewerCan": "Stem op die artikels wat hulle kry",
+        "viewer": "Kyker",
+        "viewerCan": "Sien elke artikel en elke stem"
+      },
+      "stopEmails": {
+        "title": "Hou op om e-posse van hierdie siftering te ontvang?",
+        "says": "Jy sal nie e-posse kry oor nuwe artikels om op te stem, konflikte om te besleg of herinneringe nie. Ander mense se e-posse verander nie. Jy kan hulle weer aanskakel in die siftering se kieslys.",
+        "confirm": "Stop e-posse",
+        "cancel": "Hou aan ontvang",
+        "keepOff": "Hou hulle af"
+      }
+    },
+    "list": {
+      "title": "Siftering",
+      "newScreening": "Nuwe siftering",
+      "find": "Soek ’n siftering",
+      "sort": {
+        "you": "Wat jou nodig het eerste",
+        "active": "Onlangs aktief",
+        "newest": "Nuutste",
+        "oldest": "Oudste",
+        "name": "Naam"
+      },
+      "show": {
+        "all": "Almal",
+        "you": "Het jou nodig",
+        "open": "Aan die gang",
+        "finished": "Klaar"
+      },
+      "showMenu": "Wys",
+      "whichScreenings": "Watter sifterings",
+      "draft": {
+        "says": "{named, select, true {{name} is nog nie begin nie} other {’n Nuwe siftering is nog nie begin nie}}",
+        "continue": "Gaan voort"
+      },
+      "firstUse": {
+        "noneHere": "Nog geen sifterings in hierdie werkruimte nie",
+        "title": "Besluit watter artikels in jou oorsig hoort",
+        "text": "Bring artikels uit soektogte, versamelings of jou eie lêers, stel jou kriteria op en sif hulle self, saam met kollegas of met KI-modelle."
+      },
+      "legend": {
+        "label": "Wat elke deel van ’n balk beteken",
+        "settled": "Beslis",
+        "notYet": "Nog nie"
+      },
+      "column": {
+        "screening": "Siftering",
+        "reviewers": "Beoordelaars",
+        "papers": "Artikels",
+        "status": "Status",
+        "lastActivity": "Laaste aktiwiteit"
+      },
+      "papersHelp": {
+        "title": "Waar die artikels staan",
+        "text": "Elke balk verdeel ’n siftering se artikels volgens waar hulle nou staan. Druk ’n deel van die balk om daardie artikels te sien."
+      },
+      "loadingScreenings": "Laai sifterings",
+      "loadingMenu": "Laai die kieslys",
+      "needsYouNote": "Artikels om te sif, konflikte om te beslis en vrae aan jou",
+      "startedBy": "<person>{who}</person> <at>{you, select, true {het dit {when} begin} other {het dit {when} begin}}</at>",
+      "everyReviewer": "Elke beoordelaar",
+      "lastActivity": "<label>Laaste aktiwiteit </label>{when}",
+      "includedOf": "{included} van {total} ingesluit",
+      "settledOf": "{settled} van {total} beslis",
+      "forYouToScreen": "{count, plural, other {# vir jou om te sif}}",
+      "conflictsToSettle": "{count, plural, one {# konflik om te beslis} other {# konflikte om te beslis}}",
+      "questionsForYou": "{count, plural, one {# vraag vir jou} other {# vrae vir jou}}",
+      "waitingForVotes": "{count} wag vir stemme",
+      "inConflictFor": "{count} in konflik, vir {who} om te beslis",
+      "upToDate": "Op datum",
+      "allSettled": "{finish, select, true {Elke artikel is beslis, gereed om af te sluit} other {Elke artikel is beslis}}",
+      "none": "{show, select, you {Niks het jou nodig nie.} finished {Geen voltooide sifterings nie.} open {Geen sifterings aan die gang nie.} other {Geen sifterings nie.}}",
+      "noneElse": "Niks in hierdie werkruimte het jou nodig nie.",
+      "needsYouHere": "Het jou nodig in hierdie werkruimte",
+      "noneCalled": "{show, select, you {Niks genaamd {name} het jou nodig nie.} finished {Geen voltooide sifterings genaamd {name} nie.} open {Geen sifterings aan die gang genaamd {name} nie.} other {Geen sifterings genaamd {name} nie.}}",
+      "showEvery": "Wys elke siftering",
+      "pagerItems": "sifterings",
+      "elsewhere": "Wag vir jou in ’n ander werkruimte",
+      "inWorkspace": "In {name}",
+      "more": "Meer",
+      "moreFor": "Meer vir {name}",
+      "addPerson": "Voeg ’n persoon by",
+      "findPerson": "Soek ’n persoon, of tik ’n e-posadres",
+      "nobodyByName": "Niemand anders in hierdie werkruimte met daardie naam nie.",
+      "alreadyInvited": "Hulle is reeds uitgenooi",
+      "alreadyOn": "Hulle is reeds op hierdie keuring",
+      "nobodyElse": "Niemand anders in hierdie werkruimte om by te voeg nie.",
+      "inviteHint": "Tik ’n e-posadres om iemand uit te nooi.",
+      "invite": "Nooi uit",
+      "onAlready": "{effort, select, true {{name} is reeds daarop met daardie inspanning} other {{name} is reeds daarop}}",
+      "confirm": {
+        "cancel": "Kanselleer",
+        "what": "Wat hierdie verandering aan die siftering doen"
+      },
+      "discussion": {
+        "title": "Bespreking",
+        "about": "{models, select, true {Beoordelaars en die persoon wat konflikte beslis, bespreek ’n artikel hier, met almal daarop of met een persoon. ’n Reël aan een persoon is ’n vraag, en dit bly onder Het jou nodig op hul Siftering-bladsy totdat hulle antwoord. ’n Model kan nie gevra word nie. Druk ’n model se merk in die tabel om die gedeelte te sien wat dit gelees het.} other {Beoordelaars en die persoon wat konflikte beslis, bespreek ’n artikel hier, met almal daarop of met een persoon. ’n Reël aan een persoon is ’n vraag, en dit bly onder Het jou nodig op hul Siftering-bladsy totdat hulle antwoord.}}",
+        "blind": "Hierdie siftering versteek wat oor ’n artikel geskryf is vir ’n beoordelaar net solank die artikel nog vir daardie beoordelaar se eie stem wag.",
+        "shut": "Beoordelaars bespreek ’n artikel hier. Dit bly uit sig sodat dit jou stem nie kan beïnvloed nie.",
+        "notSent": "Dit is nie gestuur nie. Probeer weer.",
+        "askedYou": "{name} het jou gevra",
+        "waitingFor": "Wag vir {name} se antwoord",
+        "asked": "het {who} gevra",
+        "readOnly": "{empty, select, true {Niemand het nog oor hierdie artikel geskryf nie. } other {}}Net die artikel se beoordelaars en die persoon wat konflikte beslis, skryf hier.{join, select, true { Sluit as beoordelaar aan om te skryf.} other {}}",
+        "whoFor": "Vir wie dit is",
+        "to": "Aan",
+        "everyone": "Almal",
+        "forOne": "Vir {name} om te antwoord. Almal wat hierdie artikel se stemme kan sien, lees dit, en dit bly onder Het jou nodig op {name} se Siftering-bladsy totdat hulle antwoord.",
+        "forAll": "Almal wat hierdie artikel se stemme kan sien, lees dit. Kies ’n naam om een persoon ’n vraag te vra.",
+        "answerPlaceholder": "Antwoord {name}",
+        "askPlaceholder": "Vra {name} ’n vraag",
+        "allPlaceholder": "Skryf aan almal op hierdie artikel",
+        "answerLabel": "Jou antwoord aan {name}",
+        "askLabel": "Jou vraag aan {name}",
+        "allLabel": "Jou boodskap",
+        "send": "Stuur",
+        "earlier": "Wys vroeëre boodskappe",
+        "loading": "Lees die bespreking"
+      },
+      "pdf": {
+        "showAll": "{count, plural, one {Wys die # bladsy} other {Wys al # bladsye}}",
+        "readAs": "{pages, plural, =0 {Uit die PDF gelees} one {Uit die PDF gelees, # bladsy} other {Uit die PDF gelees, # bladsye}}",
+        "openTab": "Maak die PDF in ’n nuwe oortjie oop",
+        "onItsWay": "Die PDF is op pad",
+        "cantShow": "Hierdie PDF kan nie hier gewys word nie. Maak dit in ’n nuwe oortjie oop."
+      },
+      "perPaper": "Omtrent {credits, plural, one {# krediet} other {# krediete}} per artikel",
+      "pickerCost": "Krediete per artikel"
+    },
+    "overview": {
+      "notSaved": "Dit het nie gewerk nie. Probeer weer.",
+      "empty": {
+        "arriving": "Die artikels is op pad",
+        "arrivingSays": "{reviewer, select, true {Hulle verskyn hier soos hulle uit die bronne aankom. Jy kan begin sif sodra die eerstes hier is.} other {Hulle verskyn hier soos hulle uit die bronne aankom.}}",
+        "noPaper": "{sources, select, failed {{canChange, select, true {Sommige bronne kon nie gelees word nie. Lees hulle weer vanaf die bronne.} other {Sommige bronne kon nie gelees word nie.}}} true {Die bronne het geen artikel bevat wat gesif kan word nie.} other {{canChange, select, true {Voeg ’n bron by om die beoordelaars artikels te gee.} other {Artikels kom sodra ’n bron bygevoeg is.}}}}",
+        "toSources": "{sources, select, failed {Sien die bronne} true {Sien die bronne} other {Voeg ’n bron by}}"
+      },
+      "progress": {
+        "title": "Vordering",
+        "screen": "Sif <num>{count, number}</num> {count, plural, one {artikel} other {artikels}}",
+        "conflicts": "{settle, select, true {Beslis} other {Sien}} <num>{count, number}</num> {count, plural, one {konflik} other {konflikte}}",
+        "helpTitle": "Waar ’n artikel staan",
+        "maybeMeans": "Miskien beteken dit is onduidelik of die artikel hoort",
+        "conflictUntil": "{you, select, true {In konflik totdat jy dit beslis} other {In konflik totdat {name} dit beslis}}",
+        "settles": "{means} Miskien is ’n uitslag soos die ander, so ’n artikel by Miskien tel as beslis.",
+        "maybeStays": "’n Artikel by Miskien word nie saam met die ingesluite artikels gestoor nie. Dit bly onder Miskien op die Artikels-bladsy, en sy uitslag kan steeds verander wanneer ’n beoordelaar hul stem verander.",
+        "exportIncluded": "Voer ingesluite artikels uit",
+        "extract": "Onttrek uit die ingesluite artikels",
+        "finish": "Merk as klaar",
+        "settledOf": "{total, plural, one {van # artikel beslis} other {van # artikels beslis}}",
+        "leftOut": "{bare, select, true {{count, number} uitgelaat omdat hulle geen opsomming het nie} other {{count, number} uitgelaat}}",
+        "capped": "{personal, select, true {Gestop by jou plan se artikellimiet} other {Gestop by die artikellimiet van {workspace} se plan}}",
+        "pdfsUnread": "{count, plural, one {# PDF het geen beoordelaar wat dit lees nie} other {# PDF’e het geen beoordelaar wat hulle lees nie}}",
+        "merged": "{count, plural, one {# duplikaat saamgevoeg} other {# duplikate saamgevoeg}}"
+      },
+      "yours": {
+        "stillWaitCount": "{count, plural, one {# daarvan wag nog vir ander stemme} other {# daarvan wag nog vir ander stemme}}",
+        "votes": "Jou {count, plural, one {# stem} other {# stemme}}",
+        "voted": "{decision, select, include {{count, number} waarop jy Sluit in gestem het} maybe {{count, number} waarop jy Miskien gestem het} other {{count, number} waarop jy Sluit uit gestem het}}"
+      },
+      "reviewers": {
+        "invitedCount": "{finished, select, true {{count, plural, one {# beoordelaar per e-pos uitgenooi, wat stem sodra hulle aangesluit het en dit heropen is} other {# beoordelaars per e-pos uitgenooi, wat stem sodra hulle aangesluit het en dit heropen is}}} other {{count, plural, one {# beoordelaar per e-pos uitgenooi, wat stem sodra hulle aansluit} other {# beoordelaars per e-pos uitgenooi, wat stem sodra hulle aansluit}}}}",
+        "title": "Beoordelaars",
+        "everyoneDone": "Almal klaar oor omtrent {weeks, plural, =0 {{days, plural, =1 {’n dag} other {# dae}}} one {# week} other {# weke}}, teen hierdie tempo",
+        "move": "Skuif artikels",
+        "helpTitle": "Hoe artikels verdeel word",
+        "eachOf": "{each, plural, one {# van die {people, plural, other {# mense}} stem} other {# van die {people, plural, other {# mense}} stem}} op elke artikel",
+        "everyPerson": "Elke persoon stem op elke artikel",
+        "modelsRead": "Modelle lees die artikels wat nog oop is",
+        "sharing": "{share, select, true {Elke persoon stem op ’n deel van die artikels.} other {Elke persoon stem op elke artikel.}}{models, select, true { Elke model lees die artikels wat nog oop is, en nuwes soos hulle bygevoeg word. Dit slaan ’n artikel oor wat beslis is voordat dit aangesluit het.} other {}}",
+        "pace": "Onder ’n persoon se telling is wanneer hulle deur hul oorblywende werk kom, as hulle die tempo van hul laaste drie dae hou.",
+        "reviewer": "Beoordelaar",
+        "votedOn": "Artikels op gestem",
+        "agrees": "Stem ooreen met mense",
+        "agreesPerson": "’n Persoon met die ander mense op die artikel",
+        "agreesModel": "’n Model met die mense, nooit met ’n model nie",
+        "agreesMeans": "Hoe dikwels hierdie beoordelaar se stem op ’n artikel dieselfde was as ’n persoon se stem daarop, oor elke sulke paar stemme. ’n Lae syfer is ’n beoordelaar wat die kriteria anders lees as die res.",
+        "agreesMissed": "Onder ’n model, die artikels wat die siftering ingesluit het en waarop dit gestem het om uit te sluit.",
+        "actions": "Aksies",
+        "people": "Mense",
+        "models": "Modelle",
+        "takenOff": "Afgehaal",
+        "invited": "Uitgenooi",
+        "thrownOut": "Stemme tel nie meer nie",
+        "stillCount": "{count, plural, one {# stem tel steeds} other {# stemme tel steeds}}",
+        "castNone": "Geen stem uitgebring nie",
+        "nobody": "{change, select, true {Niemand stem nog op hierdie artikels nie. Voeg ’n persoon of ’n model by onder Mense, bo-aan die bladsy.} other {Niemand stem nog op hierdie artikels nie.}}"
+      },
+      "move": {
+        "title": "Skuif artikels tussen beoordelaars",
+        "confirm": "Skuif {count, plural, one {# artikel} other {# artikels}}",
+        "confirmBare": "Skuif",
+        "from": "Van",
+        "to": "Na",
+        "left": "{count, number} oor",
+        "nothingLeft": "Niks oor nie",
+        "howMany": "Artikels om te skuif",
+        "ofMost": "<b>{papers, number}</b> van {most, number} wat {you, select, true {jy nog nie het nie} other {{name} nog nie het nie}}",
+        "doneAfter": "<b>Almal klaar oor omtrent {afterWeeks, plural, =0 {{afterDays, plural, =1 {’n dag} other {# dae}}} one {# week} other {# weke}}</b>{same, select, true {<muted>, dieselfde as nou</muted>} other {<muted>, waar dit nou omtrent {beforeWeeks, plural, =0 {{beforeDays, plural, =1 {’n dag} other {# dae}}} one {# week} other {# weke}} is</muted>}}",
+        "startsAt": "Dit begin by die getal wat die twee met ewe veel artikels laat. Die artikels heel onder in {you, select, true {jou} other {{name} se}} ry gaan. Stemme wat reeds uitgebring is, bly waar hulle is.",
+        "hasAll": "{takerYou, select, true {Jy het reeds} other {{taker} het reeds}} al {giverYou, select, true {jou} other {{giver} se}} artikels.",
+        "noneNear": "{takerYou, select, true {Jy het reeds} other {{taker} het reeds}} die laaste artikels in {giverYou, select, true {jou} other {{giver} se}} tou. Skuif artikels na iemand anders.",
+        "nobodyElse": "Daar is niemand anders om artikels na te skuif nie.",
+        "doneIn": "Klaar oor omtrent {weeks, plural, =0 {{days, plural, =1 {’n dag} other {# dae}}} one {# week} other {# weke}}"
+      },
+      "row": {
+        "untilInvitedJoin": "{count, plural, one {Vergelyk sodra die genooide beoordelaar aansluit} other {Vergelyk sodra die # genooide beoordelaars aansluit}}",
+        "reading": "Lees",
+        "creditsSpent": "{credits, plural, one {# krediet} other {# krediete}} bestee",
+        "done": "Klaar",
+        "reminded": "{ago} herinner",
+        "activeNow": "Nou aktief",
+        "added": "{ago} bygevoeg",
+        "arriving": "Kom aan",
+        "doneOf": "<num>{done, number}</num> van {assigned, number}",
+        "idle": "Geen stemme in 3 dae nie",
+        "unreadLabel": "{count, plural, one {# artikel wat dit nie kon lees nie} other {# artikels wat dit nie kon lees nie}}",
+        "unread": "{count, number} kon nie gelees word nie",
+        "unreadSays": "{count, plural, one {Dit kon nie hierdie artikel lees nie, so dit het geen sê daaroor nie.} other {Dit kon nie hierdie # artikels lees nie, so dit het geen sê daaroor nie.}}",
+        "voted": "{decision, select, include {{count, number} het Sluit in gestem} maybe {{count, number} het Miskien gestem} other {{count, number} het Sluit uit gestem}}",
+        "noOtherPerson": "Geen ander persoon om mee te vergelyk nie",
+        "aloneOnPapers": "Geen ander persoon lees hul artikels nie",
+        "noPeople": "Geen mense om mee te vergelyk nie",
+        "nothingYet": "Nog niks om te vergelyk nie",
+        "agrees": "{share, number, percent}<muted>{person, select, true { dieselfde stem as die ander} other { dieselfde stem as die mense}}</muted>",
+        "missedOf": "Het Sluit uit gestem op {missed, number} van {included, number} ingesluites",
+        "ofPairs": "van {count, plural, one {# paar stemme} other {# pare stemme}}",
+        "more": "Meer",
+        "moreFor": "Meer vir {name}",
+        "seeVotes": "{mine, select, true {Sien jou stemme in Artikels} other {Sien hul stemme in Artikels}}",
+        "creditsShort": "{credits, plural, one {# krediet kort} other {# krediete kort}}",
+        "remind": "Stuur ’n herinnering",
+        "moveAway": "Skuif artikels na iemand anders",
+        "takeOff": "{mine, select, true {Verlaat hierdie siftering} other {Haal hulle van hierdie siftering af}}"
+      },
+      "unread": {
+        "earlier": "Vroeër",
+        "more": "Meer"
+      },
+      "agreement": {
+        "title": "Ooreenstemming tussen beoordelaars",
+        "band": {
+          "below": "Onder {to, number}",
+          "between": "{from, number} tot {to, number}",
+          "above": "{from, number} en hoër"
+        },
+        "sameOf": "{share, number, percent} dieselfde van {count, plural, one {# artikel} other {# artikels}}",
+        "kept": "Hoe ver die beoordelaars saamstem, verskyn sodra jy op elkeen van jou artikels gestem het. Voor dit sou dit verklap hoe die ander gestem het.",
+        "none": "Hoe ver die beoordelaars saamstem, verskyn hier sodra twee van hulle op dieselfde artikels gestem het.",
+        "mean": "Gemiddelde paarsgewyse Cohen se kappa",
+        "across": "0 is nie beter as toeval nie, 1 is volle ooreenstemming. Oor {pairs, plural, one {# paar} other {# pare}} beoordelaars, {range, select, true {{min, number} tot {max, number} artikels elk} other {{min, plural, one {# artikel elk} other {# artikels elk}}}}.{left, plural, =0 {} one { Die ander paar het op elke artikel dieselfde gestem, en dan kan kappa nie bereken word nie.} other { Die ander # pare het op elke artikel dieselfde gestem, en dan kan kappa nie bereken word nie.}}",
+        "splitMost": "Elke artikel, die mees verdeelde eerste",
+        "sameCount": "Dieselfde stem op {same, number} van {papers, plural, one {# artikel} other {# artikels}}",
+        "thin": "{count, plural, one {# paar het} other {# pare het}} minder as {least, number} artikels in gemeen, te min om nou te vergelyk",
+        "allPairs": "Wys al {count, number} pare",
+        "fewerPairs": "Wys minder",
+        "cell": "{a} en {b}, kappa {kappa}, dieselfde stem op {share, number, percent} van {papers, plural, one {# artikel} other {# artikels}}"
+      },
+      "kappa": {
+        "title": "Cohen se kappa",
+        "full": "1,0 elke keer dieselfde stem",
+        "substantial": "0,6 en hoër aansienlik",
+        "chance": "0 nie beter as toeval nie",
+        "worse": "Onder 0 slegter as toeval",
+        "means": "Hoe ver twee beoordelaars bo toeval saamstem, op die artikels waarop albei gestem het. Metode-afdelings rapporteer dit. Die algehele syfer is die gemiddelde van elke paar.",
+        "swings": "Op ’n handvol artikels swaai dit wyd, en kan dit onder 0 val. Dit stabiliseer soos meer artikels albei stemme het.",
+        "none": "n.v.t.",
+        "noneFact": "n.v.t. beteken albei het by elke artikel dieselfde besluit geneem, so kappa het geen waarde nie"
+      },
+      "facts": {
+        "startedIt": "het dit {ago} begin"
+      },
+      "included": {
+        "problem": "{why, select, role {Jy kan {name} nou net bekyk, so ingesluite artikels {adding, select, true {word nie daarby gevoeg nie} other {word nie daaruit gehaal nie}}} notFound {{name} is nie meer in die Evidence Community nie, so ingesluite artikels {adding, select, true {word nie daarby gevoeg nie} other {word nie daaruit gehaal nie}}} full {Jou werkruimte het soveel versamelings as wat sy plan toelaat, so ingesluite artikels word nie in {name} gestoor nie. Skrap 'n versameling of kies in Instellings waarheen hulle gaan.} other {Die Evidence Community het nie geantwoord nie, so sommige ingesluite artikels {adding, select, true {is nie by {name} gevoeg nie} other {is nie uit {name} gehaal nie}}}}",
+        "title": "Ingesluite artikels gaan na",
+        "helpTitle": "Waarheen ingesluite artikels gaan",
+        "savedEach": "Gestoor soos elkeen ingesluit word",
+        "pruned": "Uitgesluite artikels word uitgehaal",
+        "toCollection": "Elke artikel word in hierdie versameling gestoor wanneer dit ingesluit word.",
+        "nowhere": "{change, select, true {Ingesluite artikels bly in die siftering en word in geen versameling gestoor nie. Kies ’n versameling om hulle in te stoor.} other {Ingesluite artikels bly in die siftering en word in geen versameling gestoor nie.}}",
+        "change": "Verander",
+        "choose": "Kies ’n versameling",
+        "aCollection": "’n Versameling",
+        "nowhereYet": "In hierdie siftering gehou",
+        "count": "<num>{count, number}</num> {saved, select, true {tot dusver gestoor} other {ingesluit}}"
+      },
+      "credits": {
+        "title": "Krediete",
+        "helpTitle": "Wat ’n siftering kos",
+        "modelCost": "{name}, {cost}",
+        "peopleOnly": "Net mense",
+        "free": "Mense sif gratis. ’n Model word betaal vir elke artikel wat dit lees, uit hierdie werkruimte se krediete.",
+        "spent": "<num>{count, number}</num> bestee",
+        "onceRead": "{credits} sodra elke artikel gelees is",
+        "failed": "{count, plural, one {# lesing het misluk} other {# lesings het misluk}}",
+        "arriving": "Die artikels kom nog aan",
+        "allRead": "Niks bly oor vir die modelle om te lees nie",
+        "takenOff": "{credits} deur modelle wat afgehaal is",
+        "nothingToPay": "Niks om te betaal nie"
+      },
+      "checks": {
+        "title": "Kontroles vir nuwe artikels",
+        "shut": "{change, select, true {’n Kontrole soek in hierdie siftering se soektogte, versamelings, Evidence Communities, Zotero-biblioteke en ander sifterings na artikels wat dit nog nie het nie. Opgelaaide lêers en geplakte DOI’s verander nooit nie. Voeg een van daardie bronne by om nuwe artikels te kry.} other {’n Kontrole soek in hierdie siftering se soektogte, versamelings, Evidence Communities, Zotero-biblioteke en ander sifterings na artikels wat dit nog nie het nie. Opgelaaide lêers en geplakte DOI’s verander nooit nie. Niks word nagegaan totdat een van daardie bronne bygevoeg is nie.}}",
+        "helpTitle": "Kontroles vir nuwe artikels",
+        "next": "Volgende kontrole {day}",
+        "skips": "{count, plural, one {Slaan # bron oor wat nooit verander nie} other {Slaan # bronne oor wat nooit verander nie}}",
+        "means": "’n Kontrole lees elke bron weer en voeg die artikels by wat hierdie siftering nog nie het nie. Opgelaaide lêers en geplakte DOI’s verander nooit nie, so kontroles slaan hulle oor.",
+        "checkNow": "Kontroleer nou",
+        "every": "{every, select, day {Kontroleer elke dag} week {Kontroleer elke week} other {Kontroleer elke maand}}",
+        "onlyWhenAsked": "Kontroleer net wanneer gevra",
+        "schedule": "Kontroleer volgens ’n skedule",
+        "checkedBy": "{you, select, true {Jy het gekontroleer} other {{name} het gekontroleer}}",
+        "readBy": "{you, select, true {Jy het bronne bygevoeg of verander} other {{name} het bronne bygevoeg of verander}}",
+        "scheduled": "Geskeduleerde kontrole",
+        "failed": "Kon nie voltooi word nie",
+        "found": "{count, number} gevind",
+        "alreadyIn": "{count, number} reeds daarin",
+        "leftOut": "{count, plural, one {# uitgelaat} other {# uitgelaat}}",
+        "unread": "{count, plural, one {Kon # bron nie lees nie} other {Kon # bronne nie lees nie}}",
+        "added": "{count, number} bygevoeg",
+        "newFrom": "{count, number} nuut uit {source}",
+        "result": "{result, select, include {{count, number} ingesluit} maybe {{count, number} miskien} exclude {{count, number} uitgesluit} conflict {{count, number} in konflik} other {{count, number} wag vir stemme}}",
+        "nothingNew": "Niks nuuts nie",
+        "showLast": "Wys die laaste {count, number}",
+        "seeEvery": "Sien elke kontrole, {count, number} altesaam",
+        "atStart": "By die begin",
+        "startedWith": "{sources, plural, =0 {Geen bronne} other {{known, select, true {{papers, plural, one {# artikel} other {# artikels}}} other {Artikels}} uit {sources, plural, one {# bron} other {# bronne}}}}",
+        "finished": "{every, select, day {Kyk weer elke dag sodra dit heropen is} week {Kyk weer elke week sodra dit heropen is} other {Kyk weer elke maand sodra dit heropen is}}"
+      },
+      "flow": {
+        "title": "PRISMA-vloei",
+        "found": "Gevind",
+        "removed": "Voor siftering verwyder",
+        "papers": "Artikels",
+        "included": "Ingesluit",
+        "arriving": "Kom nog aan",
+        "titleAbstract": "Titel en opsomming",
+        "means": "Die getalle waaruit ’n oorsig se PRISMA-diagram geteken word, van die artikels wat sy bronne gevind het tot dié wat dit ingesluit het.",
+        "download": "Laai diagram af",
+        "none": "Geen"
+      }
+    },
+    "papers": {
+      "notSaved": "Dit is nie gestoor nie. Probeer weer.",
+      "noPapers": {
+        "gathering": "Die artikels is op pad. Hulle verskyn hier soos hulle aankom."
+      },
+      "sort": {
+        "peopleShut": "Hierdie siftering versteek ander mense se stemme op die artikels waarop jy nog moet stem, en hierdie volgorde sou hulle verklap",
+        "added": "Soos bygevoeg",
+        "title": "Titel, A tot Z",
+        "title-desc": "Titel, Z tot A",
+        "result": "Uitslag",
+        "newest": "Gepubliseer, nuutste eerste",
+        "split": "Mees verdeelde stemme",
+        "points": "Meeste punte",
+        "shut": "Hierdie siftering versteek ander beoordelaars se stemme op die artikels waarop jy nog moet stem, en hierdie volgorde sou hulle verklap",
+        "byVote": "Vernou tot een beoordelaar, kom die artikels in die volgorde waarin daardie beoordelaar daarop gestem het",
+        "byVoteMany": "Beperk tot die artikels waaroor al hierdie beoordelaars gestem het, kom hulle in die volgorde waarin die eerste van hulle gestem het",
+        "byVoteLabel": "Soos daarop gestem",
+        "bySearch": "Terwyl jy soek, kom die artikels in die volgorde waarin hulle die beste pas",
+        "bySearchLabel": "Beste passing eerste",
+        "byPlace": "Vernou tot een beoordelaar se artikels sonder ’n stem, kom hulle in die volgorde waarin hulle aan daardie beoordelaar gegee is",
+        "byPlaceLabel": "Soos gegee"
+      },
+      "settledBy": "{you, select, true {Deur jou beslis} other {Deur {name} beslis}}",
+      "votedToast": "{decision} gestem op {count, plural, one {# artikel} other {# artikels}}",
+      "votedSince": "{count, plural, one {Op # is intussen gestem, en dit hou daardie stem} other {Op # is intussen gestem, en hulle hou daardie stemme}}",
+      "settledToast": "{count, number} beslis as {result}",
+      "undo": "Ongedaan maak",
+      "filter": {
+        "source": "Bron",
+        "reviewer": "Beoordelaar",
+        "reviewers": "Beoordelaars",
+        "reviewersLabel": "{anyone, select, true {Enige beoordelaar} other {Beoordelaars {names}}}",
+        "anyone": "Enigiemand",
+        "people": "Mense",
+        "models": "Modelle",
+        "vote": "Stem",
+        "anyVote": "Enige stem",
+        "noVote": "Geen stem nie",
+        "settled": "Het die uitslag beslis",
+        "decisions": "Beslis",
+        "added": "Bygevoeg",
+        "anyTime": "Enige tyd",
+        "atStart": "By die begin",
+        "afterStart": "Na die begin",
+        "order": "Volgorde",
+        "result": "Uitslag",
+        "all": "Almal",
+        "showColumns": "Wys kolomme",
+        "votes": "Stemme",
+        "answers": "Antwoorde"
+      },
+      "chip": {
+        "source": "Bron {name}",
+        "removed": "verwyder",
+        "sourceFact": "{kept, plural, one {# artikel} other {# artikels}}, {merged, plural, one {# duplikaat} other {# duplikate}} saamgevoeg",
+        "votedOnBy": "Deur {names} op gestem",
+        "waitingFor": "{you, select, true {Wag vir jou stem} other {Wag vir {name} se stem}}",
+        "couldNotRead": "{you, select, true {Jy kon dit nie lees nie} other {{name} kon dit nie lees nie}}",
+        "voted": "{you, select, true {Jy het {decision} gestem} other {{name} het {decision} gestem}}",
+        "alsoVotedOnBy": "Ook deur {names} op gestem",
+        "added": "{when} bygevoeg",
+        "earlierCheck": "Deur ’n vroeëre kontrole",
+        "remove": "Verwyder die filter {label}",
+        "clearFilters": "Vee filters uit"
+      },
+      "find": "Soek op titel of outeur",
+      "findLabel": "Soek ’n artikel",
+      "export": "Voer uit",
+      "extractIncluded": "Onttrek uit die ingesluite artikels",
+      "filters": "Filters",
+      "filtersSays": "Wat die lys artikels vernou, en die volgorde daarvan",
+      "showPapers": "Wys die artikels",
+      "showCount": "{count, plural, one {Wys # artikel} other {Wys # artikels}}",
+      "marksOnPhone": "Elke artikel wys een merk vir elke beoordelaar aan wie dit gegee is, in die volgorde van die beoordelaars. Joune is omkring.",
+      "marksInTable": "Elke kolom is ’n beoordelaar. Druk ’n gesig vir die artikels waarop hulle gestem het.",
+      "hiddenLeftOut": "Hul stemme op die artikels waarop jy nog moet stem, word uit hierdie filter gelaat sodat hulle joune nie kan beïnvloed nie.",
+      "selection": {
+        "selected": "{count, plural, other {# gekies}}",
+        "everyPage": "Kies elke bladsy",
+        "all": "{count, plural, other {Kies al #}}",
+        "voteAs": "{count, plural, other {Stem op # wat vir jou wag as}}",
+        "notYours": "{count, plural, one {# ander wag nie vir jou stem nie} other {# ander wag nie vir jou stem nie}}",
+        "noneYours": "{count, plural, one {Hierdie artikel wag nie vir jou stem nie} other {Nie een van hierdie # wag vir jou stem nie}}",
+        "settleAs": "{count, plural, other {Beslis # in konflik as}}",
+        "ris": "RIS-lêer, vir ’n verwysingsbestuurder",
+        "csvSeen": "CSV-lêer, met die stemme wat jy kan sien",
+        "csvAll": "CSV-lêer, met elke stem",
+        "clear": "Vee keuse uit"
+      },
+      "table": {
+        "loading": "Laai artikels",
+        "select": "Kies {title}",
+        "selectPage": "Kies elke artikel op hierdie bladsy",
+        "paper": "Artikel",
+        "answers": "Antwoorde",
+        "votes": "Stemme",
+        "reason": "Rede",
+        "result": "Uitslag",
+        "new": "Nuut",
+        "vote": "Stem",
+        "differOn": "Beoordelaars verskil oor {name}",
+        "noMatch": "Geen artikel hier pas nie.",
+        "stillOpen": {
+          "waiting": "{count, plural, other {# wag vir stemme}}",
+          "conflict": "{count, plural, other {# in konflik}}"
+        },
+        "pageItems": "artikels"
+      },
+      "answersHelp": {
+        "says": "Elke kolom is ’n kriterium, en elke merk is hoe ’n beoordelaar dit beantwoord het.",
+        "yes": "Ja",
+        "no": "Nee",
+        "unclear": "Onduidelik",
+        "yesSays": "Ja, dit voldoen daaraan",
+        "noSays": "Nee, dit voldoen nie",
+        "unclearSays": "Onduidelik uit die opsomming",
+        "differ": "Beoordelaars het dit verskillend beantwoord"
+      },
+      "reasonHelp": {
+        "includedOnly": "Punte net op ingesluite artikels",
+        "mostCommon": "Punte uit die mees algemene antwoord",
+        "stars": "1 tot {count, number} sterre uit {points} punte",
+        "says": "Hoekom ’n artikel staan waar dit staan. Dit is hoekom dit uitgesluit is (’n kriterium, ’n duplikaat, ’n nota of niks), die kriterium waaroor ’n Miskien onduidelik is, hoe ’n konflik verdeel het, of wie se stem dit op wag.",
+        "points": "’n Ingesluite artikel wys sy punte en sterre. Elke kriterium verdien punte uit die antwoord wat die meeste beoordelaars gegee het. ’n Ja verdien 1 tensy {canChange, select, true {die siftering se instellings anders sê} other {die werkruimte se lede dit anders stel}}. Die sterre volg die punte."
+      },
+      "menu": {
+        "papersVoted": "{you, select, true {Artikels waarop jy {decision} gestem het} other {Artikels waarop {name} {decision} gestem het}}",
+        "papersWaiting": "{you, select, true {Artikels wat vir jou stem wag} other {Artikels wat vir {name} se stem wag}}",
+        "stopPapersWaiting": "{you, select, true {Hou op om net die artikels te wys wat vir jou stem wag} other {Hou op om net die artikels te wys wat vir {name} se stem wag}}"
+      },
+      "marks": {
+        "peopleHidden": "’n Persoon het gestem, versteek solank die artikel vir jou stem wag",
+        "title": "Stemmerke",
+        "aReviewer": "’n Beoordelaar",
+        "aModel": "’n Model",
+        "voted": "{decision} gestem",
+        "hidden": "Gestem, versteek solank die artikel vir jou stem wag",
+        "empty": "’n Leë sel is ’n artikel wat nie hulle s’n is om op te stem nie"
+      },
+      "why": {
+        "nobodyCanVote": "Geen beoordelaar kan nog daarop stem nie",
+        "waitingOnYou": "Wag vir jou stem",
+        "waitingOn": "Wag vir",
+        "noVoteFrom": "Geen stem van"
+      },
+      "pointsOf": "{points, number} van {max, plural, one {# punt} other {# punte}}",
+      "back": "Terug",
+      "panel": {
+        "placeOf": "{at, number} van {of, number}",
+        "notInList": "Nie meer in hierdie lys nie",
+        "close": "Maak toe",
+        "paper": "Artikel",
+        "says": "Die opsomming, stemme en uitslag van hierdie artikel",
+        "yourVote": "Jou stem",
+        "youVoted": "Jy het {decision} gestem",
+        "changeIt": "Verander dit",
+        "changeVote": "Verander jou stem",
+        "settledWithoutYou": "Sonder jou stem beslis",
+        "waitingForYou": "Wag vir jou stem",
+        "settleConflict": "Beslis hierdie konflik",
+        "reopen": "Heropen",
+        "waitingToSettle": "{you, select, true {Wag dat jy dit beslis} other {Wag dat {name} dit beslis}}",
+        "everyConflict": "Elke konflik",
+        "override": "Oorheers die uitslag",
+        "overrideTitle": "Hoe om ’n uitslag te oorheers",
+        "votesKept": "Stemme behou",
+        "canReopen": "Kan heropen word",
+        "overrideSays": "Wat jy kies, vervang die uitslag wat die stemme gegee het. Die stemme bly op rekord. Heropen verwyder wat jy gekies het, en die stemme bepaal weer die uitslag.",
+        "yetToVote": "{who, select, you {Jy moet nog stem. Wat jy kies, beslis die artikel sonder daardie stem, en haal dit van jou lys af.} one {{names} moet nog stem. Wat jy kies, beslis die artikel sonder daardie stem, en haal dit van hul lys af.} withYou {{names} moet nog stem. Wat jy kies, beslis die artikel sonder daardie stemme, en haal dit van julle lyste af.} other {{names} moet nog stem. Wat jy kies, beslis die artikel sonder daardie stemme, en haal dit van hul lyste af.}}",
+        "cancel": "Kanselleer",
+        "takeBack": "Trek my stem terug",
+        "afterYouVote": "Nadat jy gestem het"
+      }
+    },
+    "pieces": {
+      "fromFile": "Uit die lêer {name}",
+      "required": "Verpligtend",
+      "starsOf": "{count} van {of} sterre",
+      "modelsSay": {
+        "checking": {
+          "says": "Kyk vir nuwe artikels",
+          "row": "Wag vir die kontrole"
+        },
+        "gathering": {
+          "says": "Haal die artikels",
+          "row": "Wag dat die artikels aankom"
+        },
+        "paused": {
+          "says": "Modelle onderbreek",
+          "row": "Onderbreek"
+        },
+        "credits": {
+          "says": "Krediete op",
+          "row": "Krediete op"
+        },
+        "waiting": {
+          "says": "Modelle begin na <link>{name}</link>",
+          "row": "Wag vir ’n beurt"
+        }
+      },
+      "modelsReading": "Modelle lees",
+      "about": "Oor {title}",
+      "shut": {
+        "reviewer": "Vir die siftering se beoordelaars",
+        "settler": "Vir wie ook al konflikte beslis",
+        "member": "Vir die werkruimte se lede",
+        "sources": "Geen bron kry artikels by nie"
+      },
+      "notReviewer": {
+        "shared": "Hierdie siftering is met jou gedeel om te lees, so jy kan nie daaroor stem nie.",
+        "finished": "Jy is nie ’n beoordelaar op hierdie siftering nie, en dit is klaar.",
+        "join": "Jy is nie ’n beoordelaar op hierdie siftering nie. Sluit as beoordelaar aan om te stem."
+      },
+      "votesShut": "Die ander stemme bly uit sig sodat hulle joune nie kan beïnvloed nie.",
+      "peopleVotesShut": "{people, plural, =0 {} one {Die ander persoon se stem bly uit sig sodat dit joune nie kan beïnvloed nie.} other {Die ander mense se stemme bly uit sig sodat hulle joune nie kan beïnvloed nie.}} {models, plural, one {Die model se stem wys sodra dit uitgebring is.} other {Die modelle se stemme wys sodra hulle uitgebring is.}}",
+      "creditsShort": "{short, plural, one {# krediet kort} other {# krediete kort}}",
+      "retry": "{papers, plural, one {Probeer die artikel weer vir {cost, plural, one {# krediet} other {# krediete}}} other {Probeer al # artikels weer vir {cost, plural, one {# krediet} other {# krediete}}}}",
+      "votesBy": "{you, select, true {Jou stemme} other {Stemme deur {name}}}",
+      "openPapers": {
+        "conflict": "{count, number} in konflik",
+        "waiting": "{count, number} wag vir stemme"
+      },
+      "filterLabel": "{name}, {choice}",
+      "tag": {
+        "ai": "KI",
+        "takenOff": "Afgehaal"
+      },
+      "voteMark": {
+        "failed": "{who} kon nie die artikel lees nie",
+        "hidden": "{who} het gestem. Die stem is versteek totdat jy stem",
+        "none": "{who} het geen stem nie",
+        "yet": "{who} het nog nie gestem nie",
+        "cast": "{who} het {decision} gestem"
+      },
+      "votedHidden": "Gestem, versteek totdat jy stem",
+      "reasonSign": {
+        "unclear": "Onduidelik oor",
+        "no": "Nie voldoen nie,"
+      },
+      "resultCount": "{result, select, include {{count, number} ingesluit} maybe {{count, number} miskien} exclude {{count, number} uitgesluit} conflict {{count, number} in konflik} other {{count, number} wag vir stemme}}",
+      "tally": "{decision, select, include {{count, number} sluit in} maybe {{count, number} miskien} other {{count, number} sluit uit}}",
+      "reviewerN": "Beoordelaar {n, number}",
+      "answer": {
+        "yes": "Ja",
+        "no": "Nee",
+        "unclear": "Onduidelik"
+      },
+      "answerMark": "{label}, {answer}",
+      "votesHelp": {
+        "title": "Hoe om die stemme te lees",
+        "anAnswer": "’n Antwoord",
+        "noAnswer": "Geen antwoord nie",
+        "answersDiffer": "Antwoorde verskil",
+        "answeredDifferently": "Beoordelaars het dit verskillend beantwoord",
+        "opensAnswer": "Maak oop wat agter die antwoord sit",
+        "body": "Elke kolom is ’n beoordelaar en elke ry ’n kriterium, met hul stem in die laaste ry. Druk ’n gesig vir daardie beoordelaar se stem en nota. Druk ’n antwoord vir wat daaragter sit, naamlik die gedeelte wat ’n model gelees het, of ’n persoon se stem en nota. ’n Model wat ’n artikel nie kon lees nie, het geen sê daaroor nie.",
+        "lock": "’n Slot staan waar ’n stem versteek is."
+      },
+      "anotherReason": "’n Ander rede…",
+      "noReason": "Geen rede nie",
+      "paperFacts": {
+        "from": "Uit {name}",
+        "added": "{ago} bygevoeg",
+        "cited": "{count, number} keer aangehaal",
+        "fullText": "Vind die volteks"
+      },
+      "previousPaper": "Vorige artikel",
+      "nextPaper": "Volgende artikel",
+      "messages": "{count, plural, one {# boodskap} other {# boodskappe}}",
+      "discuss": "Bespreek",
+      "heldChip": "Behou van voor ’n verandering",
+      "heldHelp": "Hierdie uitslag is besleg voordat die instellings verander het, en bly soos dit was. Dit verander wanneer iemand oor die artikel stem, of wanneer die beslegte artikels weer onder die nuwe instellings nagegaan word.",
+      "noPdfVote": "{names} kan nie PDF's lees nie, so {count, plural, one {dit het} other {hulle het}} geen stem oor hierdie artikel nie"
+    },
+    "screen": {
+      "notSaved": "Dit is nie gestoor nie. Probeer weer.",
+      "yourVote": "Jou stem",
+      "result": "Uitslag",
+      "answersDiffer": "Antwoorde verskil",
+      "nextAfter": "{settling, select, true {Volgende artikel na elkeen wat jy beslis} other {Volgende artikel na elke stem}}",
+      "settleConflicts": "{settle, select, true {Beslis {count, plural, one {# konflik} other {# konflikte}}} other {Sien {count, plural, one {# konflik} other {# konflikte}}}}",
+      "screenPapers": "Sif {count, plural, one {# artikel} other {# artikels}}",
+      "queue": {
+        "readFurther": "Lees verder",
+        "noMatchYet": "Geen van die artikels wat tot dusver gelees is, pas nie",
+        "leftWithSource": "Die artikels hier het die keuring saam met hulle bron verlaat",
+        "label": "Ry",
+        "todo": "Om te doen",
+        "again": "Stem weer",
+        "done": "Klaar",
+        "conflicts": "Konflikte",
+        "see": "Sien die ry",
+        "hide": "Versteek die ry",
+        "show": "Wys die ry",
+        "everyPaper": "Elke artikel in hierdie ry. Druk een om dit oop te maak.",
+        "noMatch": "Niks in hierdie ry pas nie",
+        "showWhole": "Wys die hele ry",
+        "find": "Soek op titel of outeur",
+        "findLabel": "Soek in hierdie ry",
+        "asked": "{count, plural, one {# vraag vir jou} other {# vrae vir jou}}",
+        "loading": "Laai artikels",
+        "loadingPaper": "Laai die artikel"
+      },
+      "row": {
+        "new": "Nuut",
+        "askedYou": "’n Vraag vir jou",
+        "messages": "{count, plural, one {# boodskap} other {# boodskappe}}"
+      },
+      "filter": {
+        "any": "Enige",
+        "order": "Volgorde",
+        "dealt": "Soos bygevoeg",
+        "fresh": "Nuwe artikels eerste",
+        "lean": "Deur die modelle ingesluit eerste",
+        "leanShut": "Hierdie siftering versteek ander beoordelaars se stemme op hierdie artikels, en hierdie volgorde sou die modelle se stemme verklap"
+      },
+      "shortcuts": {
+        "title": "Kortpaaie",
+        "or": "of",
+        "select": "Kies daardie kriterium",
+        "answer": "Antwoord dit ja, nee of onduidelik",
+        "include": "Sluit in",
+        "maybe": "Miskien",
+        "exclude": "Sluit uit, en sê dan hoekom",
+        "next": "Volgende artikel, sonder ’n stem",
+        "previous": "Vorige artikel",
+        "undo": "{settling, select, true {Maak ongedaan wat jy laaste beslis het} other {Maak die laaste stem ongedaan}}",
+        "queue": "Wys of versteek die ry",
+        "keys": "Wys hierdie kortpaaie"
+      },
+      "votes": {
+        "title": "Almal se stemme",
+        "titleAdvice": "Stemme en die modelle se advies",
+        "forSettler": "{you, select, true {Vir jou om te beslis} other {Vir {name} om te beslis}}",
+        "waitingFrom": "van {names}",
+        "more": "{count, plural, other {nog #}}",
+        "settledBy": "{you, select, true {Deur jou beslis} other {Deur {name} beslis}}"
+      },
+      "hint": {
+        "against": "Jy het {voted} gestem, maar jou antwoorde dui op {points}.",
+        "againstWhy": "Jy het {voted} gestem, maar jou antwoorde dui op {points}. Jy het {answer, select, no {Nee} other {Onduidelik}} geantwoord op {many, select, true {kriteria {numbers}, wat vereistes is} other {kriterium {numbers}, ’n vereiste}}.",
+        "pointsWhy": "Jou antwoorde dui op <b>{points}</b>. Jy het {answer, select, no {Nee} other {Onduidelik}} geantwoord op {many, select, true {kriteria {numbers}, wat vereistes is} other {kriterium {numbers}, ’n vereiste}}. Jou stem is nog nie uitgebring nie.",
+        "allMet": "Jou antwoorde dui op <b>{points}</b>, omdat aan elke vereiste voldoen is. Jou stem is nog nie uitgebring nie.",
+        "againstLine": "Jy het {voted} gestem. Jou antwoorde dui op <b>{points}</b>.",
+        "pointsLine": "Jou antwoorde dui op <b>{points}</b>. Jou stem is nog nie uitgebring nie."
+      },
+      "paper": {
+        "label": "Artikel",
+        "fromSource": "{count, plural, =1 {Sien die artikel uit {source}} other {Sien die # artikels uit {source}}}",
+        "marked": "<mark>Gemerkte</mark> woorde is dié waarna die kriteria soek."
+      },
+      "criteria": {
+        "yours": "Jou antwoorde",
+        "title": "Kriteria",
+        "answered": "{answered, number} van {count, number} beantwoord",
+        "mustHaveFact": "Vereiste",
+        "guidanceFact": "Riglyne sê wat tel en wat nie",
+        "markedFact": "Gemerkte woorde is dié waarna ’n kriterium soek",
+        "showsFact": "<mark>Gemerk</mark>Hoe hulle in die opsomming lyk",
+        "helpAnswering": "Antwoord is opsioneel, en ’n stem alleen is genoeg. ’n Nee op ’n moet-maatstaf wys na Sluit uit, en daardie maatstaf is die rede wanneer jy uitsluit. Andersins vra Sluit uit net of daar ’n rede is. Geen, ’n duplikaat of ’n ander een wat jy neerskryf.",
+        "helpReading": "Die vrae wat elke beoordelaar vir ’n artikel beantwoord, en onder elkeen hoe hulle dit beantwoord het. ’n Nee op ’n vereiste dui op Sluit uit.",
+        "mustHave": "{answering, select, true {’n Vereiste, so ’n Nee dui op Sluit uit. Antwoorde is opsioneel en is nie jou stem nie.} other {’n Vereiste, so ’n Nee dui op Sluit uit.}}",
+        "guidance": "Riglyne",
+        "markedWords": "Gemerkte woorde",
+        "markedFor": "Gemerkte woorde vir kriterium {n, number}",
+        "answerTo": "Jou antwoord op kriterium {n, number}",
+        "differFor": "Wys die antwoord wat verskil op kriterium {n, number}",
+        "none": "Nog geen kriteria nie",
+        "add": "Voeg kriteria by"
+      },
+      "bar": {
+        "notInList": "Nie meer in hierdie lys nie",
+        "atOf": "{at, number} van {count, number}",
+        "left": "{count, plural, other {# oor}}",
+        "underMinute": "minder as ’n minuut",
+        "minutes": "omtrent {minutes, number} min",
+        "hours": "omtrent {hours, number} h",
+        "settledAs": "Beslis as",
+        "lastVote": "Jou laaste stem",
+        "lastSettledAs": "Laas beslis as",
+        "withNote": "Met ’n nota gestoor",
+        "nowInConflicts": "Nou in Konflikte",
+        "more": "Meer vir hierdie artikel",
+        "dragRight": "Sleep die artikel regs vir Sluit in",
+        "dragLeft": "Sleep dit links vir Sluit uit",
+        "undo": "Ongedaan maak",
+        "alsoFailed": "{count, plural, other {en nog #}}",
+        "votedDifferently": "{count, plural, other {# het anders gestem}}"
+      },
+      "shut": {
+        "finished": "{canChange, select, true {Hierdie siftering is klaar, so geen stemme word meer uitgebring nie. Maak dit weer oop om weer te stem.} other {Hierdie siftering is klaar, so geen stemme word meer uitgebring nie.}}",
+        "left": "Hierdie artikel het die keuring saam met sy bron verlaat. Sy stemme bly aangeteken en tel vir niks",
+        "settler": "{you, select, true {Jy beslis konflikte op hierdie siftering. Jy kan hulle hier lees.} other {{name} beslis konflikte op hierdie siftering. Jy kan hulle hier lees.}}"
+      },
+      "through": {
+        "conflicts": "Elke konflik hier is beslis",
+        "papers": "Jy het op elke artikel hier gestem"
+      },
+      "exclude": {
+        "why": "Hoekom sluit jy dit uit?",
+        "whyLabel": "Hoekom jy dit uitsluit",
+        "back": "Terug",
+        "pick": "Kies die rede waarom hierdie artikel uitgesluit word."
+      },
+      "note": {
+        "label": "Nota",
+        "settling": "Nota vir die rekord (opsioneel)",
+        "voting": "Nota vir die ander (opsioneel)"
+      },
+      "settle": {
+        "changeTitle": "Verander hoe dit beslis is",
+        "title": "Beslis hierdie konflik",
+        "votedReasons": "Redes in die stemme",
+        "helpTitle": "Hoe om ’n konflik te beslis",
+        "yourVote": "Jou stem as beoordelaar",
+        "rule": "Reël",
+        "help": "Die beoordelaars verskil oor hierdie artikel. Wat jy kies, word sy uitslag, ongeag hoe hulle gestem het. Miskien is ook ’n uitslag. Dit beslis die artikel as een om weer na te kyk."
+      },
+      "empty": {
+        "noConflictPaper": "Geen artikel is in konflik nie",
+        "onTheirWay": "Die artikels is op pad",
+        "arrived": "{done, number} van {count, number} is hier",
+        "noneYet": "Geen artikel het nog by jou uitgekom nie",
+        "noneYours": "Geen van die artikels hier is joune om op te stem nie",
+        "givenOut": "{count, plural, one {Elke artikel gaan na # persoon} other {Elke artikel gaan na # mense}}, en die artikels hier is aan ander gegee. {next, select, living {Nuwe artikels word met jou gedeel soos hulle aankom.} move {Artikels kan vanaf die Oorsig na jou geskuif word.} other {}}",
+        "allVoted": "Jy het op al jou artikels gestem",
+        "finished": "Hierdie siftering is klaar",
+        "unvoted": "{count, plural, one {# van jou artikels het nie jou stem nie} other {# van jou artikels het nie jou stem nie}}",
+        "noneWaits": "Geen artikel wag vir jou stem nie",
+        "settledWithout": "{count, plural, one {# van jou artikels is daarsonder beslis} other {# van jou artikels is daarsonder beslis}}",
+        "noneAgain": "Geen van jou stemme het ’n nuwe een nodig nie",
+        "noConflict": "Geen konflik om te beslis nie",
+        "noVotes": "Jy het nog op geen artikel gestem nie",
+        "seeVotes": "{count, plural, =1 {Sien jou stem} other {Sien jou # stemme}}",
+        "join": "Sluit as beoordelaar aan",
+        "allPapers": "Sien al die artikels",
+        "noneCanSplit": "Elke artikel hier word deur een stem besleg, so geeneen kan in konflik wees nie"
+      },
+      "matrix": {
+        "earlierWording": "Sommige antwoorde hier is op 'n vroeëre bewoording van hierdie kriterium gegee",
+        "nameYou": "{name}, jy",
+        "theirVote": "{name} se stem",
+        "on": "{name}, {criterion}",
+        "differFor": "Wys die antwoord wat verskil op {criterion}",
+        "show": "{kind, select, model {Wys die gedeelte wat {who} vir {criterion} gelees het} you {Wys jou stem en nota op {criterion}} other {Wys {who} se stem en nota op {criterion}}}",
+        "vote": "Stem"
+      },
+      "said": {
+        "noNoteYou": "Jy het geen nota by hierdie stem gelaat nie.",
+        "noNote": "Geen nota by hierdie stem nie."
+      },
+      "evidence": {
+        "helpTitle": "Hoe seker die model is",
+        "unsureBelow": "Onseker onder 65%",
+        "help": "Die model gee elkeen van sy antwoorde ’n telling van 0 tot 100%. Onder 65%, lees die opsomming voordat jy op daardie antwoord staatmaak.",
+        "unsure": "Net {sure, number, percent} seker",
+        "sure": "{sure, number, percent} seker"
+      }
+    },
+    "sources": {
+      "add": "Voeg by",
+      "added": "Bygevoeg",
+      "in": "In {name}",
+      "andMore": "{name} en nog {count, number}",
+      "remove": "Verwyder {name}",
+      "dismiss": "Maak toe",
+      "columns": {
+        "needNaming": "Kolomme nog nie benoem nie",
+        "pickEach": "Kies die kolom wat elke deel bevat. Daaronder is wat die eerste van sy {count, plural, one {# ry} other {# rye}} daar het.",
+        "label": {
+          "title": "Titel",
+          "abstract": "Opsomming",
+          "doi": "DOI",
+          "year": "Jaar",
+          "authors": "Outeurs"
+        },
+        "pick": "Kies ’n kolom",
+        "notInFile": "Nie in hierdie lêer nie",
+        "pickTitle": "Kies die kolom wat die titel bevat",
+        "untitledLeftOut": "{count, plural, one {# ry} other {# rye}} sonder ’n titel uitgelaat",
+        "noAbstract": "{count, number} sonder ’n opsomming",
+        "addRecords": "{count, plural, one {Voeg # rekord by} other {Voeg # rekords by}}",
+        "addItsRecords": "Voeg die rekords by"
+      },
+      "upload": {
+        "notSent": "Die lêer kon nie gestuur word nie. Probeer weer.",
+        "table": "Tabel",
+        "referenceFile": "Verwysingslêer",
+        "onePdf": "’n PDF",
+        "uploadedPdfs": "{count, plural, one {# opgelaaide PDF} other {# opgelaaide PDF’e}}",
+        "refused": "<file>{name}</file> is nie bygevoeg nie. {why}",
+        "why": {
+          "notReadable": "Nie ’n soort lêer wat ’n siftering lees nie",
+          "twice": "Reeds ’n bron",
+          "tooBig": "Groter as {mb, number} MB. Verdeel dit en voeg elke deel by",
+          "noTable": "Geen tabel van verwysings daarin nie",
+          "noReferences": "Geen verwysings daarin nie",
+          "unread": "Dit kon nie gelees word nie",
+          "pdfTooBig": "Groter as {mb, number} MB",
+          "unsent": "Dit kon nie gestuur word nie",
+          "allUnsent": "Hulle kon nie gestuur word nie",
+          "priceComing": "Voeg dit weer by sodra die koste van ’n PDF wys"
+        },
+        "drop": "Los verwysingslêers of PDF’e hier",
+        "helpTitle": "Lêers",
+        "fileLimit": "Verwysingslêers tot {mb, number} MB",
+        "pdfLimit": "PDF’e tot {mb, number} MB elk",
+        "aboutFiles": "’n Verwysingslêer is wat ’n databasis of ’n verwysingsbestuurder uitvoer. Elkeen van sy rekords met ’n titel en ’n opsomming is ’n artikel.",
+        "aboutPdfs": "’n PDF word gelees sodra dit bygevoeg word, vir sy titel en sy DOI. Waar Openscholar se indeks daardie DOI het, verskyn die artikel met die indeks se titel en opsomming. Anders is die artikel die PDF self. ’n Persoon wat dit sif, lees die lêer, en so ook elke KI-model wat PDF’e lees, elke bladsy daarvan. ’n Model wat net teks lees, of nie so ’n lang PDF kan neem nie, kry geen stem daarop nie. ’n Skandering word op dieselfde manier gelees. ’n Lêer wat nie oopgaan nie, word uitgelaat.",
+        "kinds": "RIS, BibTeX, EndNote, PubMed, Web of Science, CSV, PDF of ’n tekslêer met DOI’s, enige aantal gelyk",
+        "pricing": "Bereken wat ’n PDF kos",
+        "pdfCost": "’n Model lees elke PDF se eerste bladsye vir sy titel en DOI. Dit kos tot {credits, plural, one {# krediet} other {# krediete}} per PDF, betaal wanneer dit bygevoeg word",
+        "filesLabel": "Lêers om op te laai",
+        "choose": "Kies lêers",
+        "sent": "{sent, number} van {total, number} gestuur",
+        "reading": "Word gelees"
+      },
+      "pdf": {
+        "read": "{read, number} van {total, number} gelees",
+        "inIndex": "<n>{count, number}</n> in die indeks",
+        "knownNoAbstract": "In die indeks, geen opsomming nie",
+        "fileWithPages": "Uit die PDF gelees, {count, plural, one {# bladsy} other {# bladsye}}",
+        "list": "Die PDF’e van hierdie bron",
+        "pager": "PDF’e",
+        "loading": "Laai die PDF’e"
+      },
+      "dois": {
+        "fromFile": "DOI’s in ’n lêer",
+        "pasted": "Geplakte DOI’s",
+        "notAdded": "Die DOI’s kon nie bygevoeg word nie. Probeer weer.",
+        "label": "DOI’s",
+        "helpTitle": "Geplakte DOI’s",
+        "forms": "Kaal, as doi.org-adresse, of binne ’n verwysingslys",
+        "takenOnce": "’n DOI wat twee keer geplak is, word een keer geneem",
+        "about": "Openscholar soek elke DOI in sy indeks op, dan in Crossref en DataCite, en neem die artikel se titel en opsomming daarvandaan. Dié waarvan geeneen ’n rekord het nie, en dié waarvan die rekord geen opsomming het nie, word uitgelaat en op die bron se ry gelys sodra dit gelees is.",
+        "placeholder": "Plak DOI’s, of enige teks wat hulle bevat",
+        "twice": "{count, plural, one {Hierdie DOI is reeds ’n bron} other {Hierdie DOI’s is reeds ’n bron}}",
+        "none": "Geen DOI in wat jy geplak het nie",
+        "repeats": "{count, number} meer as een keer geplak",
+        "addCount": "{count, plural, one {Voeg # DOI by} other {Voeg # DOI’s by}}",
+        "add": "Voeg DOI’s by"
+      },
+      "zotero": {
+        "gone": "Hierdie versameling is nie meer in Zotero nie",
+        "openAbove": "Maak {name} oop",
+        "myLibrary": "My biblioteek",
+        "loading": "Laai Zotero",
+        "loadingCollections": "Laai die versamelings",
+        "notConnected": "Zotero is nie gekoppel nie",
+        "connectWhy": "Koppel dit om uit jou Zotero-biblioteek en Zotero-groepe te kies.",
+        "connect": "Koppel Zotero",
+        "withSubCollections": "Met subversamelings",
+        "aboutUnder": "Omtrent {count, number} met subversamelings",
+        "library": "Zotero-biblioteek",
+        "findGroup": "Soek ’n groep",
+        "yours": "Joune",
+        "groups": "Groepe",
+        "moreGroups": "Meer groepe",
+        "connected": "Gekoppel",
+        "connectedAs": "Gekoppel as {name}",
+        "connections": "Koppelings",
+        "findCollection": "Soek ’n versameling",
+        "findCollectionIn": "Soek ’n versameling in {library}",
+        "includeSub": "Sluit subversamelings in",
+        "subHelpTitle": "Subversamelings",
+        "subTakenOnce": "’n Artikel wat in twee van hulle geliasseer is, word een keer geneem",
+        "subAbout": "Zotero tel net die items wat direk in ’n versameling geliasseer is, en so ook die telling hier. Met dit aan word ’n versameling bygevoeg met die artikels van elke versameling daaronder. Saam bevat hulle omtrent wat Zotero in elkeen tel, bymekaargetel, en die getal is presies sodra die siftering hulle gelees het.",
+        "readingCount": "Lees die versamelings, {read, number} van {total, number}",
+        "reading": "Lees die versamelings",
+        "failed": "Zotero kon nie gelees word nie. Maak die Zotero-biblioteek weer oop.",
+        "everyPaper": "Elke artikel in {library}",
+        "group": "Zotero-groep",
+        "own": "Jou Zotero-biblioteek",
+        "wholeLibrary": "Hele biblioteek",
+        "itemsInZotero": "{count, plural, one {# item} other {# items}} in Zotero",
+        "noneFound": "Geen versameling van {library} het {text} in sy naam nie.",
+        "noneHere": "{name} bevat geen versamelings nie.",
+        "noneInLibrary": "{library} het geen versamelings nie.",
+        "pager": "versamelings"
+      }
+    },
+    "words": {
+      "invitedWaiting": "{count, plural, one {# genooide beoordelaar} other {# genooide beoordelaars}}",
+      "peopleHiddenUntilVote": "Mense se stemme versteek totdat jy stem",
+      "votesWereHiddenSays": "Stemme was vir ’n beoordelaar net versteek op artikels wat vir hul eie stem gewag het. Noudat die siftering klaar is, wys elke stem.",
+      "votesHiddenPeopleSays": "Hierdie siftering versteek ander mense se stemme vir ’n beoordelaar net op artikels wat nog vir daardie beoordelaar se eie stem wag. Die modelle se stemme is advies en wys enige tyd.",
+      "decision": {
+        "include": "Sluit in",
+        "maybe": "Miskien",
+        "exclude": "Sluit uit"
+      },
+      "result": {
+        "include": "Ingesluit",
+        "maybe": "Miskien",
+        "exclude": "Uitgesluit",
+        "conflict": "In konflik",
+        "waiting": "Wag vir stemme"
+      },
+      "you": "Jy",
+      "youInline": "jy",
+      "someone": "Iemand wat weg is",
+      "modelAtEffort": "{name}, {effort} inspanning",
+      "looker": "{member, select, true {Nie ’n beoordelaar nie} other {Kyker}}",
+      "person": {
+        "invited": "Per e-pos uitgenooi, stem sodra hulle aansluit",
+        "invitedFinished": "Per e-pos uitgenooi. Stem sodra hulle aangesluit het en dit heropen is",
+        "invitedToLook": "Per e-pos uitgenooi, sien dit sodra hulle aansluit",
+        "notSent": "Die uitnodiging kon nie gestuur word nie",
+        "invitationEnds": "Die uitnodiging verval {when}",
+        "toInvite": "Kry ’n uitnodiging wanneer jy stoor",
+        "toInviteAtStart": "Kry ’n uitnodiging wanneer jy begin",
+        "invites": "Kry ’n uitnodiging per e-pos",
+        "guest": "Van buite hierdie werkruimte",
+        "member": "In hierdie werkruimte",
+        "settles": "Beslis konflikte"
+      },
+      "settler": "{you, select, true {jy beslis} other {{name} beslis}}",
+      "count": {
+        "papers": "{count, plural, one {# artikel} other {# artikels}}",
+        "newPapers": "{count, plural, one {# nuwe artikel} other {# nuwe artikels}}",
+        "openPapers": "{count, plural, one {# oop artikel} other {# oop artikels}}",
+        "sources": "{count, plural, one {# bron} other {# bronne}}",
+        "people": "{count, plural, one {# persoon} other {# mense}}",
+        "models": "{count, plural, one {# model} other {# modelle}}",
+        "reviewers": "{count, plural, one {# beoordelaar} other {# beoordelaars}}",
+        "votes": "{count, plural, one {# stem} other {# stemme}}",
+        "criteria": "{count, plural, one {# kriterium} other {# kriteria}}",
+        "mustHaves": "{count, plural, one {# vereiste} other {# vereistes}}",
+        "conflicts": "{count, plural, one {# konflik} other {# konflikte}}",
+        "questions": "{count, plural, one {# vraag} other {# vrae}}",
+        "duplicates": "{count, plural, one {# duplikaat} other {# duplikate}}",
+        "pages": "{count, plural, one {# bladsy} other {# bladsye}}",
+        "pdfs": "{count, plural, one {# PDF} other {# PDF’e}}",
+        "dois": "{count, plural, one {# DOI} other {# DOI’s}}",
+        "collections": "{count, plural, one {# versameling} other {# versamelings}}",
+        "subCollections": "{count, plural, one {# subversameling} other {# subversamelings}}",
+        "items": "{count, plural, one {# item} other {# items}}",
+        "rows": "{count, plural, one {# ry} other {# rye}}",
+        "readings": "{count, plural, one {# lesing} other {# lesings}}",
+        "changes": "{count, plural, one {# verandering} other {# veranderinge}}",
+        "credits": "{count, plural, one {# krediet} other {# krediete}}"
+      },
+      "numberWord": "{n, select, 1 {Een} 2 {Twee} 3 {Drie} 4 {Vier} 5 {Vyf} 6 {Ses} 7 {Sewe} 8 {Agt} 9 {Nege} 10 {Tien} other {{n}}}",
+      "quoted": "“{text}”",
+      "leftWhy": {
+        "abstract": "Geen opsomming nie",
+        "title": "Geen titel nie",
+        "doi": "Geen sodanige DOI nie",
+        "record": "Geen rekord daarvan nie",
+        "broken": "Gaan nie oop nie"
+      },
+      "pdf": {
+        "known": "In die indeks",
+        "file": "Uit die PDF gelees",
+        "broken": "Gaan nie oop nie",
+        "waiting": "Word gelees"
+      },
+      "removed": {
+        "merged": "Duplikate saamgevoeg",
+        "bare": "Geen opsomming nie",
+        "unread": "Kon nie gelees of gevind word nie"
+      },
+      "otherReason": {
+        "duplicate": "’n Duplikaat van ’n ander artikel",
+        "other": "’n Ander rede",
+        "unstated": "Geen rede gegee nie"
+      },
+      "excludeAsk": {
+        "why": "{many, select, true {Hoekom sluit jy hulle uit?} other {Hoekom sluit jy dit uit?}}"
+      },
+      "notMet": "{name} nie voldoen nie",
+      "notMetInFull": "Voldoen nie aan {name} nie",
+      "unclearOn": "{name} onduidelik",
+      "includedIn": "Ingesluit in {name}",
+      "every": {
+        "day": "Elke dag",
+        "week": "Elke week",
+        "month": "Elke maand"
+      },
+      "living": "{every, select, day {Elke dag} week {Elke week} other {Elke maand}}",
+      "settle": {
+        "label": {
+          "all": "Almal stem saam",
+          "most": "Die meeste stem saam",
+          "one": "Eerste stem beslis"
+        },
+        "means": {
+          "mostAdvice": "’n Artikel is beslis sodra elke persoon wat dit gekry het, gestem het en meer as die helfte dieselfde gestem het. Die modelle se stemme is raad en beslis net ’n artikel wat geen persoon het nie. Sonder so ’n meerderheid is dit ’n konflik.",
+          "allAdvice": "’n Artikel is beslis sodra elke persoon wat dit gekry het, gestem het en almal dieselfde gestem het. Die modelle se stemme is raad en beslis net ’n artikel wat geen persoon het nie. Enige verdeling tussen die mense is ’n konflik.",
+          "all": "’n Artikel is beslis sodra elke beoordelaar wat dit gekry het, gestem het en almal dieselfde gestem het. Enige verdeling is ’n konflik.",
+          "most": "’n Artikel is besleg sodra elke beoordelaar aan wie dit gegee is gestem het en meer as die helfte dieselfde gestem het. Waar die modelle se stemme tel, moet minstens een persoon in daardie meerderheid wees. Sonder so ’n meerderheid is dit ’n konflik.",
+          "one": "’n Artikel word deur die eerste stem daarop beslis, so daar is nooit ’n konflik nie. Waar ’n persoon die artikel kry, beslis die eerste persoon se stem dit. ’n Model se stem beslis net ’n artikel wat geen persoon het nie."
+        },
+        "says": {
+          "single": "Beslis deur een stem",
+          "person": "Beslis deur een persoon se stem",
+          "all": "Beslis wanneer almal saamstem",
+          "most": "Beslis wanneer die meeste saamstem",
+          "one": "Beslis deur die eerste stem"
+        }
+      },
+      "started": "{papers, plural, one {# artikel} other {# artikels}} uit {sources, plural, one {# bron} other {# bronne}}, vir {who}",
+      "startedNobody": "beoordelaars wat nog bygevoeg moet word",
+      "empty": {
+        "all": "Nog geen artikels nie",
+        "include": "{finished, select, true {Geen artikel is ingesluit nie} other {Nog niks ingesluit nie}}",
+        "maybe": "{finished, select, true {Geen artikel is by Miskien gelaat nie} other {Nog niks as Miskien gemerk nie}}",
+        "exclude": "{finished, select, true {Geen artikel is uitgesluit nie} other {Nog niks uitgesluit nie}}",
+        "conflict": "Geen artikels in konflik nie",
+        "waiting": "Geen artikels wat vir ’n stem wag nie"
+      },
+      "noVote": {
+        "yet": "Nog geen stem nie",
+        "none": "Geen stem nie",
+        "failed": "Kon nie die artikel lees nie"
+      },
+      "noVoteSays": {
+        "yet": "Nog geen stem nie",
+        "none": "Artikel beslis sonder hierdie stem",
+        "failed": "Model kon nie die artikel lees nie"
+      },
+      "hiddenUntilVote": "Versteek totdat jy stem",
+      "hiddenWhileToDo": "Versteek terwyl artikels vir jou stem wag",
+      "votesHiddenSays": "Hierdie siftering versteek ander stemme vir ’n beoordelaar net op artikels wat nog vir daardie beoordelaar se eie stem wag.",
+      "ago": {
+        "now": "so pas",
+        "minutes": "{count} min gelede",
+        "hours": "{count} h gelede",
+        "yesterday": "gister",
+        "days": "{count} dae gelede"
+      }
     }
   }
 }
