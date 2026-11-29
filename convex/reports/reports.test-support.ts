@@ -1,6 +1,7 @@
 // What the reports' tests share: publishing switched on, people in and out of an organisation, and a report taken
 // to each step by the functions its pages call.
 import { register as registerPresence } from "@convex-dev/presence/test";
+import { register as registerWorkpool } from "@convex-dev/workpool/test";
 import { convexTest } from "convex-test";
 import { expect } from "vitest";
 import { api, internal } from "../_generated/api";
@@ -20,6 +21,8 @@ export async function setup({ humanReview = false } = {}) {
   const t = convexTest(schema);
   // A report's page keeps its person in its room, which a finished reading asks about (./readingState.ts `mailIfAway`).
   registerPresence(t);
+  // A finished reading queues its references' lookup on Crossref's pool (./referenceLookup.ts), which never runs here.
+  registerWorkpool(t as never, "crossrefWorkpool");
   const seeded = await t.run(async (ctx) => {
     const person = (clerkId: string) => ctx.db.insert("users", { clerkId, email: `${clerkId}@test.local`, firstName: clerkId, state: "active" as const, createdAt: 1, updatedAt: 1 });
     const [authorId, adminId, memberId, strangerId] = await Promise.all(["author", "orgadmin", "member", "stranger"].map(person));
