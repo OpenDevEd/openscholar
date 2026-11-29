@@ -15,7 +15,7 @@ import { createError } from "../lib/errors";
 import { callOptions } from "../../lib/ai/core/call-options";
 import { isDecisionModel, paperState } from "../../lib/ai/decisions";
 import type { Answer, ChangeStage, CheckResult, Metadata } from "../../lib/reports/report";
-import { CHECK_SAID, CHECK_WHERE, carries, doiIn, licenceName, linkHref } from "../../lib/reports/report";
+import { CHECK_SAID, carries, licenceName } from "../../lib/reports/report";
 import { DEFAULT_CHECKS, type Check } from "../../lib/reports/settings";
 import { storedBytes } from "./pdfBytes";
 import { alreadyPublished, decide, reportSays, type Candidate, type CheckModel, type Community } from "./published";
@@ -49,9 +49,8 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
   // What to do about it, for the author, when it fails.
   const failed = check.fix?.trim() ? { fix: fill(check.fix) } : {};
   if (check.builtIn === "already-published") {
-    // A report that names another version of itself says where it was published before: no search is needed to find it.
-    const named = metadata.relations.map((relation) => ({ relation, href: linkHref(relation.target) })).find(({ relation, href }) => relation.kind === "version" && href && doiIn(href) !== report.doi.toLowerCase());
-    if (named) return { ...base, ...failed, pass: false, evidence: { title: named.relation.target, url: named.href!, where: CHECK_WHERE.ownLinks }, reasoning: CHECK_SAID.namesVersion };
+    // Only what the search finds holds a report back: other versions its author lists, on ResearchGate or their own site,
+    // are where it is already available, which publishing it here is for.
     // With its PDF's text, which a report with no abstract is compared by.
     const found = await alreadyPublished({ ...metadata, text }, report.doi, on, communities, ours, report.key);
     return found
