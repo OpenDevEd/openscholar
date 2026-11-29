@@ -58,6 +58,7 @@ export default function SwitchesPage() {
                       <span className="block text-xs text-muted-foreground">{t(`flags.${copy}.hint`)}</span>
                     </span>
                     <Switch
+                      className="mt-px self-start"
                       checked={on(key)}
                       onCheckedChange={(enabled) =>
                         setEnabled({ key, enabled }).catch((error: unknown) => {

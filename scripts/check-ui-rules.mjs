@@ -32,6 +32,7 @@
 // the lines and moves it when the text wraps. `self-start` on the picture keeps
 // it on the title's line, and changes nothing while the picture is the taller
 // of the two. A picture after the text, such as a chevron, may stay centred.
+// A switch or checkbox on either side of such a title sits at its top too.
 // new-el runs the same rule (tools/uiRules.ts); keep them in step.
 //
 // step-nav: a publishing step's NextButton goes in StepNav's `next`
@@ -291,6 +292,8 @@ const SPOKEN = new Set(["placeholder", "aria-label", "aria-description", "title"
 
 // A picture beside text: an icon, an avatar, a cover or an image.
 const PICTURE = /^(img|Image|PaperCover|PublicationCover)$|(Icon|Avatar|Flag|Tile)$/;
+// A control that sits beside its label: a switch, a checkbox or a radio.
+const CONTROL = /^(Switch|Checkbox|RadioGroupItem)$/;
 const PICTURE_VALUE = /^(icon|avatar|cover|logo|picture|image)$|(Icon|Avatar|Cover|Logo)$/;
 // Where icons come from: the app's own set re-exports lucide-react's.
 const ICON_MODULE = /^(@\/components\/icons(\/.*)?|lucide-react|@hugeicons\/.+|@solar-icons\/.+)$/;
@@ -312,7 +315,7 @@ const FIX = {
   coolify: "\"Coolify\" is our hosting tool, not something people see; say what is happening instead.",
   "entity-name": "a name people can act on is bare text; use AuthorHoverCard, InstitutionHoverCard or TopicHoverCard, or a link or filter (see FilterName).",
   "country-flag": "a country is named without its flag; put CountryFlag from components/ui/country-flag before it.",
-  "icon-top": "an icon or picture is centred beside a title with a line under it; put self-start on it (and mt-0.5 on a size-4 icon, to sit on a text-sm line).",
+  "icon-top": "an icon, picture, switch or checkbox is centred beside a title with a line under it; put self-start on it, with the margin that centres it on a text-sm line: mt-0.5 on a size-4 icon, mt-px on a Switch, mt-0.75 on a small one.",
   "grid-scroll": "a scrolling grid with no columns sizes its column to its widest unwrapped line and scrolls sideways; add grid-cols-[minmax(0,1fr)] (or its real columns).",
   "step-nav": "a step's NextButton sits outside StepNav; pass it as StepNav's next, with Back as onBack (components/reports/form.tsx), so both share the step's bottom row.",
 };
@@ -609,6 +612,15 @@ function check(file) {
     const pictures = at < 0 ? [] : children[at].filter(isPicture);
     return pictures.length > 0 && !pictures.every(anchored) && children.slice(at + 1).some((slot) => slot.some(stacks)) ? pictures[0] : undefined;
   };
+  // A switch or checkbox beside its stacked label, before or after it. A row with more parts, such as a
+  // model's price and meter, keeps them all centred on one line, so the control stays with them.
+  const floatingControl = (row) => {
+    const children = slots(row);
+    if (children.length !== 2) return undefined;
+    const at = children.findIndex((slot) => slot.some((element) => CONTROL.test(tagOf(element))));
+    const controls = at < 0 ? [] : children[at].filter((element) => CONTROL.test(tagOf(element)));
+    return controls.length > 0 && !controls.every(anchored) && children[1 - at].some(stacks) ? controls[0] : undefined;
+  };
   const readsValue = (node) => ts.isPropertyAccessExpression(node) || (ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
   const namesEntity = (node) => (ts.isPropertyAccessExpression(node) ? ENTITY_FIELD.has(node.name.text) && ENTITY_HOLDER.test(lastName(node.expression)) : false) || ENTITY_VARIABLE.test(lastName(node));
   const visit = (node) => {
@@ -634,7 +646,7 @@ function check(file) {
       if (COOLIFY.test(node.text)) report(node, "coolify");
       if (LOADING.test(node.text.trim()) && !screenReaderOnly(node)) report(node, "loading-text");
     }
-    const floating = ts.isJsxElement(node) && centresRow(node) ? floatingPicture(node) : undefined;
+    const floating = ts.isJsxElement(node) && centresRow(node) ? (floatingPicture(node) ?? floatingControl(node)) : undefined;
     if (floating) report(floating, "icon-top");
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === "AvatarFallback") {
       if (node.children.some(rendersText)) report(node, "initials");
@@ -715,4 +727,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons centred beside two lines, scrolling grids without columns or step footers outside StepNav.");
+console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons or switches centred beside two lines, scrolling grids without columns or step footers outside StepNav.");
