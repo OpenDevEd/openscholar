@@ -260,8 +260,11 @@ async function reportPdf(ctx: ActionCtx, { userId, workspaceId }: { userId: Id<"
   const found: Infer<typeof paperRecordValidator> | null = await ctx.runQuery(internal.reports.paper.record, { key });
   if (!found) throw createError("NOT_FOUND", "Openscholar Reports has no live report by that key.");
   if (asked && !sameTitle(asked, found.title)) throw createError("VALIDATION_ERROR", `${key} is "${found.title}" in Openscholar Reports, not "${asked}". Check the report's key, and read it again.`);
+  // Asked before it is fetched, so a file held back is never looked for elsewhere, nor remembered as missing once it opens.
+  if (!(await ctx.runQuery(internal.reports.paper.offersPdf, { key }))) throw createError("VALIDATION_ERROR", "This report's page offers no PDF: its file is kept for the people who can change the report, or held until a date. Ask the person to attach its PDF to the chat.");
   const url = `${requireAppUrl()}/papers/${key}/report.pdf`;
-  const got = await paperPdf(ctx, { userId, workspaceId, scope: await chatScope(ctx, call), kind: "chat" }, { doi: found.doi, url }, { maxBytes: PROVIDER_PDF_BYTES, bytes: false, charge: "self", allowHttp: false });
+  // Its own address alone: a copy found by its DOI elsewhere isn't the file its page offers.
+  const got = await paperPdf(ctx, { userId, workspaceId, scope: await chatScope(ctx, call), kind: "chat" }, { url }, { maxBytes: PROVIDER_PDF_BYTES, bytes: false, charge: "self", allowHttp: false });
   if ("error" in got) throw createError(got.credits ? "INSUFFICIENT_CREDITS" : "VALIDATION_ERROR", `${got.error} Ask the person to attach its PDF to the chat.`);
   if (!got.key) throw createError("VALIDATION_ERROR", "This report's PDF can't be kept to send. Ask the person to attach its PDF to the chat.");
   return { id: found.id, title: found.title, paperPdf: url, stored: got.key };
