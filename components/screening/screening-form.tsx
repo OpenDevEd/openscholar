@@ -20,7 +20,7 @@ import { ListEmpty, ListLoading, ListRowsSkeleton, ListSearch, STALE_ROWS } from
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
 import { PageWrapper } from "@/components/PageWrapper";
 import { LibrarySelect, useLibrarySources, useRowLabel } from "./library-sources";
-import { AnimatedNumber, Chip, Meter, SOURCE_ICON } from "./parts";
+import { AnimatedNumber, Chip, CollectionName, Meter, SOURCE_ICON } from "./parts";
 import { PaperScope, PickMark } from "./source-row";
 import { EASE } from "@/components/settings/model-map";
 import { LIST, Segmented } from "@/components/settings/parts";
@@ -331,11 +331,12 @@ const inSavedOrder = <T extends { id?: string; key?: string }>(list: T[], saved:
  * A criterion's short name. What is typed stays here while the field has the keyboard, so an emptied
  * field shows the name the criterion falls back to: its question's own words.
  */
-function ShortName({ criterion, n, onChange }: { criterion: Criterion; n: number; onChange: (short: string) => void }) {
+function ShortName({ id, criterion, n, onChange }: { id: string; criterion: Criterion; n: number; onChange: (short: string) => void }) {
   const [typing, setTyping] = useState<string | null>(null);
   const t = useTranslations("screening.form");
   return (
     <Input
+      id={id}
       value={typing ?? criterion.short}
       maxLength={SHORT_NAME_LENGTH}
       placeholder={shortOf(criterion.text)}
@@ -349,12 +350,13 @@ function ShortName({ criterion, n, onChange }: { criterion: Criterion; n: number
 
 /** A part of a criterion under its question: its name, and in a quieter voice what it does, over its field. */
 // The name is the field's label: pressing it puts the cursor in the field.
-function CriterionPart({ label, hint, paired = false, children }: { label: string; hint: string; /** Side by side with another part, sharing its rows: the name in one, the field in the next. */ paired?: boolean; children: ReactNode }) {
+function CriterionPart({ id, label, hint, paired = false, children }: { /** The field's, which its name is the label of. */ id: string; label: string; hint: string; /** Side by side with another part, sharing its rows: the name in one, the field in the next. */ paired?: boolean; children: ReactNode }) {
+  // What the part is for sits behind its "?", as every other part of the form says it. The name labels the field by its id, beside the "?" rather than around it, which would make the button its field.
   return (
-    <label className={cn("block min-w-0 space-y-1", paired && "@2xl/criteria:row-span-2 @2xl/criteria:grid @2xl/criteria:grid-rows-subgrid @2xl/criteria:space-y-0")}>
-      <span className="flex flex-wrap items-baseline gap-x-2 text-xs"><span className="font-medium text-foreground">{label}</span><span className="text-muted-foreground">{hint}</span></span>
+    <div className={cn("block min-w-0 space-y-1", paired && "@2xl/criteria:row-span-2 @2xl/criteria:grid @2xl/criteria:grid-rows-subgrid @2xl/criteria:space-y-0")}>
+      <span className="flex items-center gap-1.5 text-xs"><label htmlFor={id} className="font-medium text-foreground">{label}</label><Help title={label}>{hint}</Help></span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -966,19 +968,19 @@ export function ScreeningForm({ id }: { id?: string }) {
   const another = { ...draft.destination, kind: "new" as const, name: "", collection: undefined };
   const onAnother = draft.destination.kind === "new" && !onOwn;
   // Every place the included papers can go, all at once: its own collection or a new one first, the ones there are, and nowhere last.
+  const ownName = ownCollection ? words.collectionName(saved!) : undefined;
   const places = [
-    ...(ownCollection ? [<Destination key="own" on={onOwn} onPick={() => set({ destination: { ...ownCollection, prune: draft.destination.prune } })} icon={Folder} name={words.collectionName(saved!) ?? t("goes.itsCollection")} facts={<Chip>{words.count("papers", open?.counts.include ?? 0)}</Chip>} />] : []),
+    ...(ownCollection ? [<Destination key="own" on={onOwn} onPick={() => set({ destination: { ...ownCollection, prune: draft.destination.prune } })} icon={ownName ? undefined : Folder} name={ownName ? <CollectionName name={ownName} count={words.count("papers", open?.counts.include ?? 0)} /> : t("goes.itsCollection")} facts={ownName ? undefined : <Chip>{words.count("papers", open?.counts.include ?? 0)}</Chip>} />] : []),
     <Destination key="new" on={onAnother} onPick={() => { if (!onAnother) set({ destination: another }); }} icon={FolderPlus} name={t("goes.newCollection")} below={onAnother ? nameField(t("goes.collectionName"), suggested) : null} />,
     // The workspace's collections are read after the page: two rows hold their place, and the list slides to its length.
     ...(destinations.isLoading ? [<ListRowsSkeleton key="loading" rows={2} height={57} label={t("papers.loadingList")} />] : []),
     ...destinations.items.filter((collection) => collection._id !== ownCollection?.collection).map((collection) => (
-      <Destination key={collection._id} on={draft.destination.collection === collection._id} onPick={() => set({ destination: { ...draft.destination, kind: "collection", name: collection.name, collection: collection._id } })} icon={Folder} name={t("goes.addTo", { name: collection.name })} facts={<Chip>{words.count("papers", collection.itemCount)}</Chip>} />
+      <Destination key={collection._id} on={draft.destination.collection === collection._id} onPick={() => set({ destination: { ...draft.destination, kind: "collection", name: collection.name, collection: collection._id } })} name={t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={collection.name} count={words.count("papers", collection.itemCount)} /> })} />
     )),
     <Destination key="none" on={draft.destination.kind === "none"} onPick={() => set({ destination: { ...draft.destination, kind: "none", collection: undefined } })} icon={Ban} name={t("goes.nowhere")} facts={<Chip>{t("goes.kept")}</Chip>} />,
   ];
-  // Every source excluded papers can leave, named together: the switch takes them out of each of them.
+  // Every source excluded papers can leave: the switch takes them out of each of them.
   const prunable = draft.sources.filter(prunes);
-  const fromCollection = prunable.length ? { name: words.listed(prunable.map((source) => source.name)) } : undefined;
   // In a community: one of the person's collections there that they can change, or a new one of theirs.
   const there = draft.destination.kind === "community" ? draft.destination.community : undefined;
   const community = communities.libraries.find((one) => one.libraryId === there?.libraryId) ?? communities.libraries[0];
@@ -1008,10 +1010,10 @@ export function ScreeningForm({ id }: { id?: string }) {
     />,
     ...theirs.map((row) => {
       const collection = "readerCollection" in row.source ? (row.source.readerCollection ?? "") : "";
-      return <Destination key={collection} on={there?.collection === collection} onPick={() => toCommunity(community.libraryId, collection, row.label)} icon={row.private ? Lock : Folder} name={t("goes.addTo", { name: row.label })} facts={<Chip>{words.count("papers", row.records)}</Chip>} />;
+      return <Destination key={collection} on={there?.collection === collection} onPick={() => toCommunity(community.libraryId, collection, row.label)} name={t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={row.label} icon={row.private ? Lock : Folder} count={words.count("papers", row.records)} /> })} />;
     }),
     // One it was sent to that the community no longer lists among the first, or that is its own already.
-    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={Folder} name={draft.destination.name ? t("goes.addTo", { name: draft.destination.name }) : t("goes.addToIts")} />] : []),
+    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={draft.destination.name ? undefined : Folder} name={draft.destination.name ? t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={draft.destination.name} icon={there.private ? Lock : Folder} /> }) : t("goes.addToIts")} />] : []),
   ] : [];
 
   // The summary beside the form: one line for each part, which opens it.
@@ -1475,17 +1477,16 @@ export function ScreeningForm({ id }: { id?: string }) {
                               </TooltipHint>
                             </span>
                           </div>
-                          {/* Each part says what it is and who reads it, on its own line over the field: no sign to guess at. */}
-                          <CriterionPart label={t("criteria.guidanceLabel")} hint={t("criteria.guidanceHint", { models: String(models.length > 0) })}>
-                            <Textarea rows={1} value={criterion.note ?? ""} onChange={(event) => patchCriterion(criterion.key, { note: event.target.value || undefined })} aria-label={t("criteria.guidanceFor", { n: i + 1 })} maxLength={GUIDANCE_LENGTH} placeholder={t("criteria.guidancePlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" />
+                          <CriterionPart id={`guidance-${criterion.key}`} label={t("criteria.guidanceLabel")} hint={t("criteria.guidanceHint", { models: String(models.length > 0) })}>
+                            <Textarea id={`guidance-${criterion.key}`} rows={1} value={criterion.note ?? ""} onChange={(event) => patchCriterion(criterion.key, { note: event.target.value || undefined })} aria-label={t("criteria.guidanceFor", { n: i + 1 })} maxLength={GUIDANCE_LENGTH} placeholder={t("criteria.guidancePlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" />
                           </CriterionPart>
                           {/* Two short fields side by side where there is room, one under the other on a phone. Side by side they share their rows, so a name whose line wraps never sets one field lower than the other. */}
                           <div className="grid gap-x-4 gap-y-3 @2xl/criteria:grid-cols-2 @2xl/criteria:grid-rows-[auto_auto] @2xl/criteria:gap-y-1">
-                            <CriterionPart paired label={t("criteria.shortName")} hint={t("criteria.shortNameHint", { count: SHORT_NAME_LENGTH })}>
-                              <ShortName criterion={criterion} n={i + 1} onChange={(short) => patchCriterion(criterion.key, { short })} />
+                            <CriterionPart paired id={`short-${criterion.key}`} label={t("criteria.shortName")} hint={t("criteria.shortNameHint", { count: SHORT_NAME_LENGTH })}>
+                              <ShortName id={`short-${criterion.key}`} criterion={criterion} n={i + 1} onChange={(short) => patchCriterion(criterion.key, { short })} />
                             </CriterionPart>
-                            <CriterionPart paired label={t("criteria.wordsLabel")} hint={t("criteria.wordsHint", { count: MAX_TERMS })}>
-                              <MarkedWords criterion={criterion} n={i + 1} onChange={(terms) => patchCriterion(criterion.key, { terms })} />
+                            <CriterionPart paired id={`words-${criterion.key}`} label={t("criteria.wordsLabel")} hint={t("criteria.wordsHint", { count: MAX_TERMS })}>
+                              <MarkedWords id={`words-${criterion.key}`} criterion={criterion} n={i + 1} onChange={(terms) => patchCriterion(criterion.key, { terms })} />
                             </CriterionPart>
                           </div>
                         </div>
@@ -1709,14 +1710,15 @@ export function ScreeningForm({ id }: { id?: string }) {
               {there ? (communities.loaded ? communityPlaces : <ListRowsSkeleton rows={3} height={57} label={t("goes.readingCommunity")} />) : places}
             </div>
             </AutoHeight>
-            {fromCollection ? (
-              <label className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-card px-4 py-3">
-                <span className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-sm font-medium [overflow-wrap:anywhere]">{t("goes.prune", { name: fromCollection.name })}</span>
-                  <span className="flex flex-wrap gap-1.5"><Chip icon={X}>{t("goes.excludedLeave")}</Chip><Chip>{t("goes.othersStay")}</Chip></span>
-                </span>
-                <Switch checked={draft.destination.prune} onCheckedChange={(prune) => set({ destination: { ...draft.destination, prune } })} aria-label={t("goes.prune", { name: fromCollection.name })} />
-              </label>
+            {/* The switch sits on its title's line; each collection it takes papers out of is named under it. */}
+            {prunable.length ? (
+              <div className="space-y-2 rounded-2xl border border-border-subtle bg-card px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5"><label htmlFor="prune" className="cursor-pointer text-sm font-medium">{t("goes.prune", { count: prunable.length })}</label><Help title={t("goes.prune", { count: prunable.length })} facts={<><HelpFact icon={X}>{t("goes.excludedLeave")}</HelpFact><HelpFact>{t("goes.othersStay")}</HelpFact></>}>{t("goes.pruneHelp")}</Help></span>
+                  <Switch id="prune" checked={draft.destination.prune} onCheckedChange={(prune) => set({ destination: { ...draft.destination, prune } })} aria-describedby="prune-from" />
+                </div>
+                <div id="prune-from" className="flex flex-wrap gap-1.5">{prunable.map((source) => <CollectionName key={source.id} name={source.name} />)}</div>
+              </div>
             ) : null}
           </Section>
         </div>
@@ -1972,15 +1974,15 @@ function RuleRow({ name, help, detail, children }: { name: string; help: ReactNo
 }
 
 /** One place the included papers can go, as a radio row. `below` is what the choice asks for once picked, under the row. */
-function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boolean; onPick: () => void; icon: AppIcon; name: string; facts?: ReactNode; below?: ReactNode }) {
+function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boolean; onPick: () => void; /** None where its name is a collection's, which carries its own. */ icon?: AppIcon; name: ReactNode; facts?: ReactNode; below?: ReactNode }) {
   return (
     <div className={cn("transition-colors", on && "bg-primary/5")}>
       <div role="radio" aria-checked={on} tabIndex={0} onClick={onPick} onKeyDown={(event) => (event.key === " " || event.key === "Enter") && event.target === event.currentTarget && onPick()} className={cn("flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset", !on && "hover:bg-muted")}>
-        {/* The icon sits on the name's line: on a phone, where the name runs onto a second line and its count goes under it, it stays on the first. */}
+        {/* On a phone, where a name runs onto a second line, the icon and the count stay on its first. */}
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-          <span className="flex h-5 shrink-0 items-center"><Icon className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} /></span>
-          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
-            <span className="min-w-0 max-w-full truncate text-sm font-medium sm:flex-1 max-sm:line-clamp-2 max-sm:whitespace-normal">{name}</span>
+          {Icon ? <span className="flex h-5 shrink-0 items-center"><Icon className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} /></span> : null}
+          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:items-start">
+            <span className="flex min-w-0 max-w-full flex-1 items-baseline gap-1.5 text-sm font-medium">{name}</span>
             {facts}
           </div>
         </div>
@@ -1990,6 +1992,9 @@ function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boole
     </div>
   );
 }
+
+/** The words around a collection's name in "Add to": a phone gives the row to the name, and they stay in what the row is called. */
+const addToVerb = (chunks: ReactNode) => <span className="shrink-0 whitespace-nowrap max-sm:sr-only">{chunks}</span>;
 
 /** Opens the screening's record of past changes. A screening's settings are inside its frame, which has that record. */
 function PastChanges() {
@@ -2009,7 +2014,7 @@ function Settler({ person, you }: { person: Person | undefined; you: boolean }) 
  * The words a criterion marks in each abstract for whoever votes, typed with commas between them. What is typed
  * stays here while the field has the keyboard, so a comma just typed isn't taken away.
  */
-function MarkedWords({ criterion, n, onChange }: { criterion: Criterion; n: number; onChange: (terms: string[]) => void }) {
+function MarkedWords({ id, criterion, n, onChange }: { id: string; criterion: Criterion; n: number; onChange: (terms: string[]) => void }) {
   const [typing, setTyping] = useState<string | null>(null);
   const t = useTranslations("screening.form");
   const words = (text: string) => [...new Set(text.split(",").map((term) => term.trim()).filter(Boolean))];
@@ -2018,7 +2023,7 @@ function MarkedWords({ criterion, n, onChange }: { criterion: Criterion; n: numb
   const over = typing !== null && words(typing).length > MAX_TERMS;
   return (
     <span className="block space-y-1">
-      <Textarea rows={1} value={typing ?? criterion.terms.join(", ")} onChange={(event) => { setTyping(event.target.value); onChange(read(event.target.value)); }} onBlur={() => setTyping(null)} aria-label={t("criteria.wordsFor", { n })} placeholder={t("criteria.wordsPlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" aria-invalid={over || undefined} />
+      <Textarea id={id} rows={1} value={typing ?? criterion.terms.join(", ")} onChange={(event) => { setTyping(event.target.value); onChange(read(event.target.value)); }} onBlur={() => setTyping(null)} aria-label={t("criteria.wordsFor", { n })} placeholder={t("criteria.wordsPlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" aria-invalid={over || undefined} />
       {over ? <span className="block text-xs text-destructive">{t("criteria.wordsFull", { count: MAX_TERMS })}</span> : null}
     </span>
   );

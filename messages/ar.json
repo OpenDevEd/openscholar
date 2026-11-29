@@ -8277,7 +8277,7 @@
         "collectionName": "اسم المجموعة",
         "itsCollection": "مجموعة الفرز",
         "newCollection": "مجموعة جديدة",
-        "addTo": "إضافة إلى {name}",
+        "addTo": "<verb>إضافة إلى</verb> <name></name>",
         "addToIts": "إضافة إلى مجموعة الفرز",
         "nowhere": "لا مكان",
         "kept": "تبقى في الفرز",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "مكتبتك",
         "aCommunity": "Evidence Community",
         "readingCommunity": "جارٍ قراءة مجموعات Evidence Community",
-        "prune": "إزالة الأوراق المستبعدة من {name}",
+        "prune": "{count, plural, one {إزالة الأوراق المستبعدة من هذه المجموعة} other {إزالة الأوراق المستبعدة من هذه المجموعات}}",
         "excludedLeave": "الأوراق المستبعدة تغادر",
-        "othersStay": "الأوراق في «ربما» أو المتعارضة تبقى"
+        "othersStay": "الأوراق في «ربما» أو المتعارضة تبقى",
+        "pruneHelp": "كل ورقة يستبعدها الفرز تُزال من المجموعة التي جاءت منها، وتعود إليها إذا غيّرت إجابةٌ معدّلة قرارها إلى التضمين."
       },
       "part": {
         "papers": "الأوراق",

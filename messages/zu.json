@@ -8276,7 +8276,7 @@
         "collectionName": "Igama leqoqo",
         "itsCollection": "Iqoqo lokuskrini",
         "newCollection": "Iqoqo elisha",
-        "addTo": "Engeza ku-{name}",
+        "addTo": "<verb>Engeza ku-</verb><name></name>",
         "addToIts": "Engeza eqoqweni lokuskrini",
         "nowhere": "Akukho ndawo",
         "kept": "Kugcinwe ekuskrinini",
@@ -8286,9 +8286,10 @@
         "yourLibrary": "Umtapo wakho wolwazi",
         "aCommunity": "I-Evidence Community",
         "readingCommunity": "Kufundwa amaqoqo e-Evidence Community",
-        "prune": "Susa amaphepha akhishiwe ku-{name}",
+        "prune": "{count, plural, one {Susa amaphepha akhishiwe kuleli qoqo} other {Susa amaphepha akhishiwe kulawa maqoqo}}",
         "excludedLeave": "Amaphepha akhishiwe ayahamba",
-        "othersStay": "Amaphepha aku-Mhlawumbe noma angqubuzanayo ayahlala"
+        "othersStay": "Amaphepha aku-Mhlawumbe noma angqubuzanayo ayahlala",
+        "pruneHelp": "Iphepha ngalinye elikhishwa ukuhlola lisuswa eqoqweni elivela kulo, futhi libuyiselwa uma impendulo eshintshiwe ilifaka."
       },
       "part": {
         "papers": "Amaphepha",
