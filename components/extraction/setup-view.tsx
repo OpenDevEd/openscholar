@@ -381,6 +381,8 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
           </AutoHeight>
         </Zone>
 
+        {/* Where the header has no room for Write questions beside its name, the button takes a line of its own when it arrives: the section slides to it. */}
+        <AutoHeight>
         <Zone
           label={ts("questions")}
           aside={
@@ -418,6 +420,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
             </div>
           </div>
         </Zone>
+        </AutoHeight>
 
         {pdfCapability ? (
           <Zone label={t("usePdfsTitle")}>

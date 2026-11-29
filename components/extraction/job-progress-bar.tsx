@@ -104,7 +104,7 @@ export function JobProgressBar({
             initial={false}
             animate={{ width: `${(arriving / total) * 100}%` }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className={`ml-auto h-full rounded-full ${HATCH}`}
+            className={`ms-auto h-full rounded-full ${HATCH}`}
           />
         ) : null}
       </div>
