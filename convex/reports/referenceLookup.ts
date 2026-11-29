@@ -16,7 +16,8 @@ const LOOKUP_MS = 4 * 60_000;
 /** Starts looking up the DOIs of the references a reading just saved that print none. A lookup started before for the report stops. */
 export async function startLookup(ctx: MutationCtx, detailsId: Id<"reportDetails">, reportId: Id<"reports">, citations: Reference[]) {
   const texts = citations.flatMap((c) => (c.doi || !c.text.trim() ? [] : [c.text]));
-  if (!texts.length) return;
+  // With none to look up, a lookup of the details these replace is over too: its progress isn't theirs.
+  if (!texts.length) return void (await ctx.db.patch("reportDetails", detailsId, { lookup: undefined }));
   const at = Date.now();
   await ctx.db.patch("reportDetails", detailsId, { lookup: { at, until: at + LOOKUP_MS, total: texts.length, checked: 0, found: 0, checking: [] } });
   // The references as read go with it: one the author changes before it starts is theirs, not looked up.

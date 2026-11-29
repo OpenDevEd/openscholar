@@ -38,9 +38,16 @@ describe("the lookup of a report's references' DOIs", () => {
     expect((await detailsRow()).lookup).toMatchObject({ checked: 3, found: 1, checking: [] });
     // The registration that waited for it is sent as it ends.
     expect(await registeredAt(false)).toBe(Date.now());
+
     // A form whose list was made before that DOI was found sends it without; the DOI stays.
     await save(corrected);
     expect((await detailsRow()).metadata!.citations).toEqual(expected);
     expect((await detailsRow()).metadata!.references).toEqual(["10.2307/2937943", "10.1080/00220389908422614", "10.1016/s0304-3878(00)00064-x"]);
+
+    // Read again from a PDF whose references all print their DOIs, the report has no lookup.
+    const { _id: detailsId } = await detailsRow();
+    await world.t.run((ctx) => ctx.db.patch("reportDetails", detailsId, { metadata: undefined, lookup: { ...lookup, until: Date.now() + 60_000 } }));
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations: [citations[2]!], references: [citations[2]!.doi] } });
+    expect((await detailsRow()).lookup).toBeUndefined();
   });
 });
