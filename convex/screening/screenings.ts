@@ -18,7 +18,7 @@ import { actorIn, requireMakerOrAdmin } from "../workspaces/actor";
 import { usableFor } from "../../lib/ai/tasks";
 import { defaultPoints, defaultStars, EVERY_MS, MAX_SOURCES, shortOf, type Criterion } from "../../lib/screening/rules";
 import { requireMember } from "./access";
-import { MAX_REVIEWERS, MAX_SOURCE_ROWS, countDealt, keepVersion, placeGuests, dealNew, readingModel, readsOf, reviewersOf, sourcesOf, touched, votesOf, papersOf } from "./dealing";
+import { MAX_REVIEWERS, MAX_SOURCE_ROWS, countDealt, keepVersion, placeGuests, dealNew, readingModel, readsOf, reviewersOf, sourcesOf, touched, votesOf, papersOf, papersAStep } from "./dealing";
 import { own } from "./files";
 import { readInTurn } from "./living";
 import { modelsLimit, startWaitingVotes } from "./slots";
@@ -187,7 +187,7 @@ export const sync = workspaceMutation({
   },
 });
 
-/** Papers one step gives to the reviewers of a screening that was read before it started. */
+/** The most papers one step gives to the reviewers of a screening that was read before it started. */
 const DEAL_STEP = 100;
 
 /**
@@ -204,7 +204,8 @@ export const deal = internalMutation({
     const reviewers = await reviewersOf(ctx, jobId);
     const reads = await readsOf(ctx, reviewers);
     const dealt = new Map<Id<"screeningReviewers">, number>();
-    const page = await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ cursor, numItems: DEAL_STEP });
+    // As many papers as the votes they make fit one transaction: a paper of a screening that gives each to everyone is one vote a person.
+    const page = await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ cursor, numItems: papersAStep(reviewers.length, DEAL_STEP) });
     for (const paper of page.page) if (!paper.withdrawn && !(await votesOf(ctx, paper._id)).length) await dealNew(ctx, job, paper, reviewers, reads, dealt);
     await countDealt(ctx, dealt);
     if (dealt.size && reviewers.some(readingModel)) await startWaitingVotes(ctx, job.workspaceId);

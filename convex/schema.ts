@@ -1865,7 +1865,9 @@ export default defineSchema({
   })
     .index("by_result", ["resultId"])
     .index("by_result_and_to_and_open", ["resultId", "to", "open"])
-    .index("by_job_and_to_and_open", ["jobId", "to", "open"]),
+    .index("by_job_and_to_and_open", ["jobId", "to", "open"])
+    // A screening's discussion in the order it was written, which nothing a reply changes moves: the whole record reads it so.
+    .index("by_job", ["jobId"]),
 
   // A person's settings on one screening: its emails turned off.
   // `conflictsAt`: when they were last told conflicts wait for them, which is at most once a day.

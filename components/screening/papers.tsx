@@ -184,6 +184,8 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
   /** Narrows or reorders the table. A list read another way is another list, which starts from its first page. */
   const go = (next: Parameters<typeof setPlace>[0]) => void setPlace(next);
   const clearFilters = () => go({ source: null, reviewer: null, voted: null, with: null, reason: null, added: null, q: null });
+  // An empty list's Clear filters shows papers again: the result tab back to All too, which the toolbar's, beside the tabs, leaves as it is.
+  const clearAll = () => go({ source: null, reviewer: null, voted: null, with: null, reason: null, added: null, q: null, result: null });
   // Opening a paper and closing it are steps Back returns from. Going from one open paper to another changes the address in place.
   // Each paper opened, by a click or a step, is a step in the browser's history: Back goes to the one that was open before.
   const show = (paperId: string) => void setPlace({ paper: paperId });
@@ -852,7 +854,7 @@ function Papers({ open, onExport }: { open: Open; onExport: (tab: ExportTab) => 
                   <div className="flex flex-wrap justify-center gap-2">
                     {/* Where more of the list is still to read, nothing found yet is said as such, with the way on, as Screen says it. */}
                     {listed.canNext && !otherList ? <Button variant="outline" size="sm" onClick={() => listed.next()}>{screenWords("queue.readFurther")}</Button> : null}
-                    <Button variant="outline" size="sm" onClick={clearFilters}>{t("chip.clearFilters")}</Button>
+                    <Button variant="outline" size="sm" onClick={clearAll}>{t("chip.clearFilters")}</Button>
                   </div>
                 ) : (
                   <>

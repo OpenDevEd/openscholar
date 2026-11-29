@@ -31,6 +31,9 @@ export const sourceReader = internalQuery({
   },
 });
 
+/** The papers of a sample the screening takes: one with no abstract is left out of it, so the first titles shown are of papers it screens. */
+const screenable = <T extends { abstract?: string }>(papers: T[]) => papers.filter((paper) => paper.abstract?.trim());
+
 export const sample = workspaceAction({
   args: { set: sourceSetValidator, first: v.number(), sourceId: v.optional(v.id("screeningSources")) },
   returns: sampleValidator,
@@ -46,9 +49,9 @@ export const sample = workspaceAction({
       // Typed here: the generated API's types depend on this module, so inference would loop.
       const found: SavedSearchRequest = await ctx.runQuery(internal.paperSets.search.readSearch, { ...reader, searchId: set.searchId });
       const snapshot = snapshotOf(found);
-      if (to <= PAGE_SIZE || numbered(snapshot.request, to)) papers = (await searchPapers(ctx, reader, { searchId: set.searchId, first: from, last: to }, snapshot)).papers;
+      if (to <= PAGE_SIZE || numbered(snapshot.request, to)) papers = screenable((await searchPapers(ctx, reader, { searchId: set.searchId, first: from, last: to }, snapshot)).papers);
     } else if (set.kind === "collection" || set.kind === "saved" || set.kind === "screening") {
-      papers = (await heldPapers(ctx, reader, set, { first: from, last: to })).papers;
+      papers = screenable((await heldPapers(ctx, reader, set, { first: from, last: to })).papers);
     } else if (set.kind === "zotero") {
       // With the collections under it, the first papers are the collection's own, as its reading starts there.
       const read: { papers: Array<{ title: string; year?: number }> } = await ctx.runAction(internal.zotero.actions.papersOf, { userId: reader.userId, ...(set.collectionKey ? { collectionKey: set.collectionKey } : {}), ...(set.groupId ? { groupId: set.groupId } : {}), first: from, last: to });

@@ -236,6 +236,8 @@ export const queueAction = defineUserQuery({
     const needle = text?.trim() ?? "";
     // A finished screening takes no vote, so nothing is to do in it: the queue is as empty as its count says (./dealing.ts `waitsOn`).
     const todo = job.finishedAt === undefined;
+    // Nor is any vote asked for again in it, found by its words or not.
+    if (queue === "again" && !todo) return NONE;
     if (needle) {
       // Found by its words, best match first, then kept to the queue.
       const mine = (row: PaperView) => row.cast.find((one) => one.reviewer === actor.userId);
@@ -253,14 +255,17 @@ export const queueAction = defineUserQuery({
     }
     if (!reviewer || (queue === "todo" && !todo)) return NONE;
     const votes = ctx.db.query("screeningVotes");
+    const cast = stream(ctx.db, schema).query("screeningVotes");
     // Where votes are hidden until the person votes, an order by the models' votes would give them away, unless the models only advise: then their votes show anyway.
     const lean = order === "lean" && leansOpen(job.rule!);
     const read =
       queue === "todo"
         ? await (lean ? votes.withIndex("by_reviewer_and_status_and_lean_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("status", "waiting")) : votes.withIndex("by_reviewer_and_status_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("status", "waiting"))).order(order === "fresh" ? "desc" : "asc").paginate(options)
         : queue === "again"
-          ? await votes.withIndex("by_reviewer_and_flagged_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("flagged", true)).paginate(options)
-          : await (voted ? votes.withIndex("by_reviewer_and_status_and_decision_and_at", (q) => q.eq("reviewerId", reviewer._id).eq("status", "cast").eq("decision", voted)) : votes.withIndex("by_reviewer_and_status_and_at", (q) => q.eq("reviewerId", reviewer._id).eq("status", "cast"))).order("desc").paginate(options);
+          ? // A finished screening asks no vote again: none can be cast in it until it is reopened.
+            job.finishedAt !== undefined ? NONE : await votes.withIndex("by_reviewer_and_flagged_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("flagged", true)).paginate(options)
+          : // A vote on a paper whose source was taken out counts for nothing (discarded) and is in no queue: passed over here, so a page of them never shows empty.
+            await (voted ? cast.withIndex("by_reviewer_and_status_and_decision_and_at", (q) => q.eq("reviewerId", reviewer._id).eq("status", "cast").eq("decision", voted)) : cast.withIndex("by_reviewer_and_status_and_at", (q) => q.eq("reviewerId", reviewer._id).eq("status", "cast"))).order("desc").filterWith(async (vote) => vote.counted?.status !== "discarded").paginate({ ...options, maximumRowsRead: FILTER_ROWS });
     return await papersOfVotes(ctx, looking, read);
   },
 });
