@@ -334,9 +334,9 @@ export const create = workspaceAction({
   // Typed here: the generated API's types depend on this module, so inference would loop.
   handler: async (ctx, actor, args): Promise<{ jobId: Id<"screeningJobs"> }> => {
     const { saveTo } = args;
-    // A community collection it saves to, or takes papers out of, is one the person changes there: checked, or made, before the screening is.
-    const pruned = args.prune ? args.sources.flatMap((source) => (source.set.kind === "evidenceLibrary" && "readerCollection" in source.set.source && source.set.source.readerCollection ? [{ libraryId: source.set.libraryId, collection: source.set.source.readerCollection }] : []))[0] : undefined;
-    const pruneName = pruned ? await ctx.runAction(internal.evidenceLibraries.sourceActions.requireEditable, { userId: actor.userId, ...pruned }) : undefined;
+    // A community collection it saves to, or takes papers out of, is one the person changes there: checked, or made, before the screening is. Each one it takes papers out of is checked.
+    const pruned = args.prune ? args.sources.flatMap((source) => (source.set.kind === "evidenceLibrary" && "readerCollection" in source.set.source && source.set.source.readerCollection && !("search" in source.set.source) ? [{ libraryId: source.set.libraryId, collection: source.set.source.readerCollection }] : [])) : [];
+    const [pruneName] = await Promise.all(pruned.map((one) => ctx.runAction(internal.evidenceLibraries.sourceActions.requireEditable, { userId: actor.userId, ...one })));
     const libraryDestination = saveTo.kind === "libraryCollection" || saveTo.kind === "newLibraryCollection" ? await ctx.runAction(internal.evidenceLibraries.sourceActions.destination, { userId: actor.userId, saveTo }) : undefined;
     return await ctx.runMutation(internal.screening.screenings.open, { userId: actor.userId, workspaceId: actor.workspaceId, author: "user", ...args, ...(libraryDestination ? { libraryDestination } : {}), ...(pruneName ? { pruneName } : {}) });
   },

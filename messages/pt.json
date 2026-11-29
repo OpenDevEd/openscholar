@@ -8277,7 +8277,7 @@
         "collectionName": "Nome da coleção",
         "itsCollection": "A coleção da triagem",
         "newCollection": "Nova coleção",
-        "addTo": "Adicionar a {name}",
+        "addTo": "<verb>Adicionar a</verb> <name></name>",
         "addToIts": "Adicionar à coleção da triagem",
         "nowhere": "Em nenhum lado",
         "kept": "Fica na triagem",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "A sua biblioteca",
         "aCommunity": "Uma Evidence Community",
         "readingCommunity": "A ler as coleções da Evidence Community",
-        "prune": "Remover os artigos excluídos de {name}",
+        "prune": "{count, plural, one {Remover os artigos excluídos desta coleção} other {Remover os artigos excluídos destas coleções}}",
         "excludedLeave": "Os artigos excluídos saem",
-        "othersStay": "Os artigos em Talvez ou em conflito ficam"
+        "othersStay": "Os artigos em Talvez ou em conflito ficam",
+        "pruneHelp": "Cada artigo que a triagem exclui sai da coleção de onde veio, e volta se uma resposta alterada acabar por incluí-lo."
       },
       "part": {
         "papers": "Artigos",

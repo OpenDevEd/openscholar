@@ -4,9 +4,10 @@
 import { useEffect, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { Asterisk, Star, type AppIcon } from "@/components/icons";
+import { Asterisk, Folder, Star, type AppIcon } from "@/components/icons";
 import { RECORD_KINDS } from "@/components/record-kinds";
 import { cn } from "@/lib/utils";
+import { TooltipHint } from "@/components/ui/tooltip";
 import type { Infer } from "convex/values";
 import type { paperSetValidator } from "@/convex/screening/validators";
 type PaperSet = Infer<typeof paperSetValidator>;
@@ -28,6 +29,19 @@ export function Chip({ icon: Icon, children, className }: { icon?: AppIcon; chil
       {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
       {children}
     </span>
+  );
+}
+
+/** A collection's name among words, with how many papers it holds where that is known: set apart from them, cut to one line and read in full on hover when cut, or whole on a phone, where several names can begin alike and the count runs on after the last word. */
+export function CollectionName({ name, icon: Icon = Folder, count }: { name: string; icon?: AppIcon; count?: string }) {
+  return (
+    <TooltipHint label={name} onlyWhenClipped>
+      <span className="inline-flex min-h-6 min-w-0 max-w-full items-start rounded-md border border-border-subtle bg-background px-2 py-0.5 align-middle text-sm font-medium text-foreground max-sm:block">
+        <Icon className="me-1.5 mt-[3px] size-3.5 shrink-0 text-muted-foreground max-sm:inline max-sm:mt-0 max-sm:align-[-2px]" />
+        <span className="self-baseline truncate max-sm:inline max-sm:overflow-visible max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]">{name}</span>
+        {count ? <span className="ms-1.5 shrink-0 self-baseline whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground">{count}</span> : null}
+      </span>
+    </TooltipHint>
   );
 }
 

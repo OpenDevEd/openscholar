@@ -20,7 +20,7 @@ import { ListEmpty, ListLoading, ListRowsSkeleton, ListSearch, STALE_ROWS } from
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
 import { PageWrapper } from "@/components/PageWrapper";
 import { LibrarySelect, useLibrarySources, useRowLabel } from "./library-sources";
-import { AnimatedNumber, Chip, Meter, SOURCE_ICON } from "./parts";
+import { AnimatedNumber, Chip, CollectionName, Meter, SOURCE_ICON } from "./parts";
 import { PaperScope, PickMark } from "./source-row";
 import { EASE } from "@/components/settings/model-map";
 import { LIST, Segmented } from "@/components/settings/parts";
@@ -967,19 +967,19 @@ export function ScreeningForm({ id }: { id?: string }) {
   const another = { ...draft.destination, kind: "new" as const, name: "", collection: undefined };
   const onAnother = draft.destination.kind === "new" && !onOwn;
   // Every place the included papers can go, all at once: its own collection or a new one first, the ones there are, and nowhere last.
+  const ownName = ownCollection ? words.collectionName(saved!) : undefined;
   const places = [
-    ...(ownCollection ? [<Destination key="own" on={onOwn} onPick={() => set({ destination: { ...ownCollection, prune: draft.destination.prune } })} icon={Folder} name={words.collectionName(saved!) ?? t("goes.itsCollection")} facts={<Chip>{words.count("papers", open?.counts.include ?? 0)}</Chip>} />] : []),
+    ...(ownCollection ? [<Destination key="own" on={onOwn} onPick={() => set({ destination: { ...ownCollection, prune: draft.destination.prune } })} icon={ownName ? undefined : Folder} name={ownName ? <CollectionName name={ownName} count={words.count("papers", open?.counts.include ?? 0)} /> : t("goes.itsCollection")} facts={ownName ? undefined : <Chip>{words.count("papers", open?.counts.include ?? 0)}</Chip>} />] : []),
     <Destination key="new" on={onAnother} onPick={() => { if (!onAnother) set({ destination: another }); }} icon={FolderPlus} name={t("goes.newCollection")} below={onAnother ? nameField(t("goes.collectionName"), suggested) : null} />,
     // The workspace's collections are read after the page: two rows hold their place, and the list slides to its length.
     ...(destinations.isLoading ? [<ListRowsSkeleton key="loading" rows={2} height={57} label={t("papers.loadingList")} />] : []),
     ...destinations.items.filter((collection) => collection._id !== ownCollection?.collection).map((collection) => (
-      <Destination key={collection._id} on={draft.destination.collection === collection._id} onPick={() => set({ destination: { ...draft.destination, kind: "collection", name: collection.name, collection: collection._id } })} icon={Folder} name={t("goes.addTo", { name: collection.name })} facts={<Chip>{words.count("papers", collection.itemCount)}</Chip>} />
+      <Destination key={collection._id} on={draft.destination.collection === collection._id} onPick={() => set({ destination: { ...draft.destination, kind: "collection", name: collection.name, collection: collection._id } })} name={t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={collection.name} count={words.count("papers", collection.itemCount)} /> })} />
     )),
     <Destination key="none" on={draft.destination.kind === "none"} onPick={() => set({ destination: { ...draft.destination, kind: "none", collection: undefined } })} icon={Ban} name={t("goes.nowhere")} facts={<Chip>{t("goes.kept")}</Chip>} />,
   ];
-  // Every source excluded papers can leave, named together: the switch takes them out of each of them.
+  // Every source excluded papers can leave: the switch takes them out of each of them.
   const prunable = draft.sources.filter(prunes);
-  const fromCollection = prunable.length ? { name: words.listed(prunable.map((source) => source.name)) } : undefined;
   // In a community: one of the person's collections there that they can change, or a new one of theirs.
   const there = draft.destination.kind === "community" ? draft.destination.community : undefined;
   const community = communities.libraries.find((one) => one.libraryId === there?.libraryId) ?? communities.libraries[0];
@@ -1009,10 +1009,10 @@ export function ScreeningForm({ id }: { id?: string }) {
     />,
     ...theirs.map((row) => {
       const collection = "readerCollection" in row.source ? (row.source.readerCollection ?? "") : "";
-      return <Destination key={collection} on={there?.collection === collection} onPick={() => toCommunity(community.libraryId, collection, row.label)} icon={row.private ? Lock : Folder} name={t("goes.addTo", { name: row.label })} facts={<Chip>{words.count("papers", row.records)}</Chip>} />;
+      return <Destination key={collection} on={there?.collection === collection} onPick={() => toCommunity(community.libraryId, collection, row.label)} name={t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={row.label} icon={row.private ? Lock : Folder} count={words.count("papers", row.records)} /> })} />;
     }),
     // One it was sent to that the community no longer lists among the first, or that is its own already.
-    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={Folder} name={draft.destination.name ? t("goes.addTo", { name: draft.destination.name }) : t("goes.addToIts")} />] : []),
+    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={draft.destination.name ? undefined : Folder} name={draft.destination.name ? t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={draft.destination.name} /> }) : t("goes.addToIts")} />] : []),
   ] : [];
 
   // The summary beside the form: one line for each part, which opens it.
@@ -1709,14 +1709,15 @@ export function ScreeningForm({ id }: { id?: string }) {
               {there ? (communities.loaded ? communityPlaces : <ListRowsSkeleton rows={3} height={57} label={t("goes.readingCommunity")} />) : places}
             </div>
             </AutoHeight>
-            {fromCollection ? (
-              <label className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-card px-4 py-3">
-                <span className="min-w-0 flex-1 space-y-1.5">
-                  <span className="block text-sm font-medium [overflow-wrap:anywhere]">{t("goes.prune", { name: fromCollection.name })}</span>
-                  <span className="flex flex-wrap gap-1.5"><Chip icon={X}>{t("goes.excludedLeave")}</Chip><Chip>{t("goes.othersStay")}</Chip></span>
-                </span>
-                <Switch checked={draft.destination.prune} onCheckedChange={(prune) => set({ destination: { ...draft.destination, prune } })} aria-label={t("goes.prune", { name: fromCollection.name })} />
-              </label>
+            {/* The switch sits on its title's line; each collection it takes papers out of is named under it. */}
+            {prunable.length ? (
+              <div className="space-y-2 rounded-2xl border border-border-subtle bg-card px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5"><label htmlFor="prune" className="cursor-pointer text-sm font-medium">{t("goes.prune", { count: prunable.length })}</label><Help title={t("goes.prune", { count: prunable.length })} facts={<><HelpFact icon={X}>{t("goes.excludedLeave")}</HelpFact><HelpFact>{t("goes.othersStay")}</HelpFact></>}>{t("goes.pruneHelp")}</Help></span>
+                  <Switch id="prune" checked={draft.destination.prune} onCheckedChange={(prune) => set({ destination: { ...draft.destination, prune } })} aria-describedby="prune-from" />
+                </div>
+                <div id="prune-from" className="flex flex-wrap gap-1.5">{prunable.map((source) => <CollectionName key={source.id} name={source.name} />)}</div>
+              </div>
             ) : null}
           </Section>
         </div>
@@ -1972,15 +1973,15 @@ function RuleRow({ name, help, detail, children }: { name: string; help: ReactNo
 }
 
 /** One place the included papers can go, as a radio row. `below` is what the choice asks for once picked, under the row. */
-function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boolean; onPick: () => void; icon: AppIcon; name: string; facts?: ReactNode; below?: ReactNode }) {
+function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boolean; onPick: () => void; /** None where its name is a collection's, which carries its own. */ icon?: AppIcon; name: ReactNode; facts?: ReactNode; below?: ReactNode }) {
   return (
     <div className={cn("transition-colors", on && "bg-primary/5")}>
       <div role="radio" aria-checked={on} tabIndex={0} onClick={onPick} onKeyDown={(event) => (event.key === " " || event.key === "Enter") && event.target === event.currentTarget && onPick()} className={cn("flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset", !on && "hover:bg-muted")}>
-        {/* The icon sits on the name's line: on a phone, where the name runs onto a second line and its count goes under it, it stays on the first. */}
+        {/* On a phone, where a name runs onto a second line, the icon and the count stay on its first. */}
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-          <span className="flex h-5 shrink-0 items-center"><Icon className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} /></span>
-          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
-            <span className="min-w-0 max-w-full truncate text-sm font-medium sm:flex-1 max-sm:line-clamp-2 max-sm:whitespace-normal">{name}</span>
+          {Icon ? <span className="flex h-5 shrink-0 items-center"><Icon className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} /></span> : null}
+          <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:items-start">
+            <span className="flex min-w-0 max-w-full flex-1 items-baseline gap-1.5 whitespace-nowrap text-sm font-medium">{name}</span>
             {facts}
           </div>
         </div>
@@ -1990,6 +1991,9 @@ function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boole
     </div>
   );
 }
+
+/** The words around a collection's name in "Add to": a phone gives the row to the name, and they stay in what the row is called. */
+const addToVerb = (chunks: ReactNode) => <span className="max-sm:sr-only">{chunks}</span>;
 
 /** Opens the screening's record of past changes. A screening's settings are inside its frame, which has that record. */
 function PastChanges() {
