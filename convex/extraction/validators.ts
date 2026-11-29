@@ -360,6 +360,8 @@ export const extractionJobFields = {
   chatStep: v.optional(v.id("assistantSteps")),
   /** Set while its setup reads and saves its papers, a step at a time (convex/extraction/actions.ts). */
   setup: v.optional(setupPlaceValidator),
+  /** The papers it was given when it started: its page counts them in while its setup reads them. */
+  expectedPapers: v.optional(v.number()),
 };
 
 export const extractionJobValidator = v.object({

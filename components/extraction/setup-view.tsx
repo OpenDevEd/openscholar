@@ -48,7 +48,8 @@ import { PdfUpload } from "./pdf-upload";
 import { LibrarySources, useLibrarySources, useRowLabel } from "@/components/screening/library-sources";
 import { LIBRARY_SOURCE_MAX } from "@/lib/evidence-libraries/source-address";
 import { isFrozen, rowKey, setOfRow, type HeldRow } from "@/lib/evidence-libraries/reader-sources";
-import { STALE_ROWS } from "@/components/evidence-libraries/list-controls";
+import { ListRowsSkeleton, STALE_ROWS } from "@/components/evidence-libraries/list-controls";
+import { AutoHeight } from "@/components/ui/auto-height";
 
 /** The sources the page offers; a Zotero set is one a chat starts an extraction from. */
 type Kind = Exclude<PickedSource["set"]["kind"], "zotero"> | "pdf";
@@ -168,7 +169,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
   const [draft, setDraft] = useState("");
   const [draftType, setDraftType] = useState<ExtractionQuestionType>("string");
   const [generating, setGenerating] = useState(false);
-  const { execute: generateQuestions, isConfigured: canGenerate, credits: writeCredits } = useGenerateExtractionQuestions();
+  const { execute: generateQuestions, isConfigured: canGenerate, isReady: writeReady, credits: writeCredits } = useGenerateExtractionQuestions();
   const add = () => {
     const text = draft.trim();
     if (!text || draftJob.questions.some((q) => q.question.toLowerCase() === text.toLowerCase())) return;
@@ -203,8 +204,8 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
   const spend = useSpendable();
   const { balance } = spend;
   const credits = estimate ?? 0;
-  // Nothing picked or asked costs nothing, which the balance covers.
-  const enough = credits <= balance;
+  // Nothing picked or asked costs nothing, which the balance covers. Until the balance is read, nothing is said against it.
+  const enough = !spend.loaded || credits <= balance;
   const over = total > paperLimit;
   const startJob = useWorkspaceMutation(api.extraction.mutations.startJob);
   const describeSource = useWorkspaceAction(api.evidenceLibraries.library.source);
@@ -230,15 +231,14 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
       }
     });
 
-  // Laid out once everything it sizes itself from has arrived, so nothing grows after it shows.
-  const loaded = !searches.isLoading && !collections.isLoading && !screenings.isLoading && savedCount !== undefined && collectionCount !== undefined && libraries.loaded && spend.loaded;
   const pickedOf = (k: Kind) => groups.filter((g) => g.kind === k).length;
 
   const pager = (list: { page: number; canPrevious: boolean; canNext: boolean; previous: () => void; next: () => void; hasPages: boolean }, pageCount?: number) =>
     list.hasPages ? <PageStepper className="pt-3" page={list.page} pageCount={pageCount} canPrevious={list.canPrevious} canNext={list.canNext} onPrevious={list.previous} onNext={list.next} /> : null;
 
   return (
-    <Enter ready={loaded}>
+    // Shown at once: each part that waits on its data holds its place, and a list slides to its rows once they arrive.
+    <Enter ready>
       <div className="space-y-8">
         {/* The job's name heads the page, written where it shows. */}
         <div className="space-y-1">
@@ -271,9 +271,9 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
             }))}
           />
 
-          <div className="mt-3">
+          <AutoHeight className="mt-3">
             {shown === "search" ? (
-              <List rows={searches.items.length} empty={ts("noSets.search")} stale={searches.isStale} pages={searches.hasPages} label={t("selectPapers")}>
+              <List loading={searches.isLoading} rows={searches.items.length} empty={ts("noSets.search")} stale={searches.isStale} pages={searches.hasPages} label={t("selectPapers")}>
                 {searches.items.map((search) => {
                   const key = `search:${search.id}`;
                   const source = picked(key);
@@ -299,7 +299,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
                 })}
               </List>
             ) : shown === "collection" ? (
-              <List rows={collections.items.length} empty={ts("noSets.collection")} stale={collections.isStale} pages={collections.hasPages} label={t("selectPapers")}>
+              <List loading={collections.isLoading} rows={collections.items.length} empty={ts("noSets.collection")} stale={collections.isStale} pages={collections.hasPages} label={t("selectPapers")}>
                 {collections.items.map((c) => {
                   const key = `collection:${c._id}`;
                   const source = picked(key);
@@ -311,7 +311,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
                 })}
               </List>
             ) : shown === "saved" ? (
-              <List rows={1} label={t("selectPapers")}>
+              <List loading={savedCount === undefined} rows={1} label={t("selectPapers")}>
                 {(() => {
                   const key = "saved";
                   const source = picked(key);
@@ -324,7 +324,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
                 })()}
               </List>
             ) : shown === "screening" ? (
-              <List rows={included.length} empty={ts("noSets.screening")} stale={screenings.isStale} pages={screenings.hasPages} label={t("selectPapers")}>
+              <List loading={screenings.isLoading} rows={included.length} empty={ts("noSets.screening")} stale={screenings.isStale} pages={screenings.hasPages} label={t("selectPapers")}>
                 {included.map((job) => {
                   const key = `screening:${job.id}`;
                   const source = picked(key);
@@ -378,17 +378,28 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
               <PdfUpload />
             )}
             {shown === "search" ? pager(searches) : shown === "collection" ? pager(collections, collectionCount === undefined ? undefined : Math.max(1, Math.ceil(collectionCount / SOURCE_PAGE))) : shown === "screening" ? pager(screenings) : null}
-          </div>
+          </AutoHeight>
         </Zone>
 
+        {/* Where the header has no room for Write questions beside its name, the button takes a line of its own when it arrives: the section slides to it. */}
+        <AutoHeight>
         <Zone
           label={ts("questions")}
           aside={
-            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={generate} disabled={generating || !canGenerate || !groups.length}>
-              <AiIcon working={generating} />
-              {t("writeQuestions")}
-              <ButtonCredits credits={writeCredits} />
-            </Button>
+            // Shown once its price is read, so it never widens in place: it fades in where it will stay, in a row that keeps its height.
+            <span className="flex h-7 items-center">
+              <AnimatePresence initial={false}>
+                {writeReady ? (
+                  <motion.span key="write" className="flex" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }}>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={generate} disabled={generating || !canGenerate || !groups.length}>
+                      <AiIcon working={generating} />
+                      {t("writeQuestions")}
+                      <ButtonCredits credits={writeCredits} />
+                    </Button>
+                  </motion.span>
+                ) : null}
+              </AnimatePresence>
+            </span>
           }
         >
           <div className={LIST}>
@@ -409,6 +420,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
             </div>
           </div>
         </Zone>
+        </AutoHeight>
 
         {pdfCapability ? (
           <Zone label={t("usePdfsTitle")}>
@@ -423,12 +435,13 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
         ) : null}
 
         {/* What it runs on, from AI settings: one model for written answers, and for yes or no the decision model screening uses, when it's one. */}
-        {textModel ? <ModelsInUse label={t("models")} uses={[{ label: t("textModel"), model: textModel }, { label: t("yesNoModel"), model: yesNoModel ?? textModel }]} /> : null}
+        {/* Its models are read from AI settings after the form shows: their place, with the gap above it, opens as they arrive. */}
+        <AutoHeight className="mt-0!">{textModel ? <div className="pt-8"><ModelsInUse label={t("models")} uses={[{ label: t("textModel"), model: textModel }, { label: t("yesNoModel"), model: yesNoModel ?? textModel }]} /></div> : null}</AutoHeight>
 
         {/* Stops short of the assistant's button in the screen's corner from the first frame, where the page's column reaches
             it (below 1320px). On a phone its Start button wraps to the left, clear of it, and the bar keeps its width. */}
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-4 rounded-2xl border border-border-subtle bg-background p-4 shadow-lg sm:max-[82.5rem]:me-18">
-          <CreditCheck credits={credits} balance={balance} enough={enough} cap={spend.cap} />
+          <CreditCheck credits={credits} balance={spend.loaded ? balance : undefined} enough={enough} cap={spend.cap} />
           {why ? (
             <TooltipHint label={why}>
               <span tabIndex={0} className="rounded-md">
@@ -439,7 +452,7 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
               </span>
             </TooltipHint>
           ) : (
-            <Button disabled={starting || estimate === undefined} onClick={start}>
+            <Button disabled={starting || estimate === undefined || !spend.loaded} onClick={start}>
               <AiIcon working={starting} />
               {starting ? tc("starting") : t("extractFrom", { count: total })}
             </Button>
@@ -507,8 +520,10 @@ function Tray({ groups, total, limit, onRemove }: { groups: Group[]; total: numb
   );
 }
 
-/** A kind's list in its box, keeping a full page's height while it has pages, so the pager stays put. */
-function List({ rows, empty, stale = false, pages = false, label, children }: { rows: number; empty?: string; stale?: boolean; pages?: boolean; label: string; children: ReactNode }) {
+/** A kind's list in its box, keeping a full page's height while it has pages, so the pager stays put. While it loads, a page of placeholder rows. */
+function List({ loading = false, rows, empty, stale = false, pages = false, label, children }: { loading?: boolean; rows: number; empty?: string; stale?: boolean; pages?: boolean; label: string; children: ReactNode }) {
+  // Its rows take their line on top of their height, as the real rows do, so the box is the same height when they arrive.
+  if (loading) return <ListRowsSkeleton rows={empty ? SOURCE_PAGE : rows} height={SOURCE_ROW - 1} label={label} className={cn(LIST, "*:box-content")} />;
   if (!rows) return <p className={cn(LIST, "px-4 py-8 text-center text-sm text-muted-foreground")}>{empty}</p>;
   return (
     <div style={pages ? { minHeight: SOURCE_PAGE * SOURCE_ROW + 1 } : undefined}>
