@@ -29,6 +29,7 @@ import { makersIn, makerValidator } from "../../workspaces/makers";
 /** A job as its list shows it: who ran it, in an organization, and its papers done so far, from the counts its workers keep. */
 const listedJobValidator = v.object({ ...extractionJobValidator.fields, by: v.optional(makerValidator), done: v.number() });
 import { MAX_QUESTIONS_PER_JOB } from "../validators";
+import { papersArriving } from "../../../lib/extraction/arriving";
 
 async function resolveReadableJob(
   ctx: QueryCtx,
@@ -212,6 +213,7 @@ export const runningJob = workspaceQuery({
     if (!job) return null;
     const counts = (await countsRow(ctx, job._id))?.counts;
     const done = counts ? (counts.processed ?? 0) + (counts.failed ?? 0) : (job.processedPapers ?? 0) + (job.failedPapers ?? 0);
-    return { jobId: job._id, name: job.name, done, total: job.totalPapers ?? 0 };
+    // While its papers are still arriving, the ring counts against the papers it was given, never "0 of 0".
+    return { jobId: job._id, name: job.name, done, total: papersArriving(job)?.of ?? job.totalPapers ?? 0 };
   },
 });

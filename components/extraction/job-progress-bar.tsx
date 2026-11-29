@@ -20,7 +20,9 @@
  */
 
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { HATCH } from "@/components/screening/pieces";
 
 export interface JobProgressBarProps {
   /** Human-readable job name used as aria-label. */
@@ -33,6 +35,10 @@ export interface JobProgressBarProps {
   total: number;
   /** The job finished, so the answered part turns green. */
   complete?: boolean;
+  /** Papers its setup has still to read, hatched at the end of the bar; it shrinks away as they land. */
+  arriving?: number;
+  /** What the caption says in place of its count, such as the papers still arriving. */
+  caption?: ReactNode;
 }
 
 function percentFromCounts(
@@ -56,6 +62,8 @@ export function JobProgressBar({
   failed,
   total,
   complete = false,
+  arriving,
+  caption,
 }: JobProgressBarProps) {
   const t = useTranslations("jobStatus");
   const percent = percentFromCounts(processed, failed, total);
@@ -91,9 +99,18 @@ export function JobProgressBar({
             className="h-full rounded-full bg-destructive"
           />
         ) : null}
+        {arriving !== undefined ? (
+          <motion.div
+            initial={false}
+            animate={{ width: `${(arriving / total) * 100}%` }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className={`ml-auto h-full rounded-full ${HATCH}`}
+          />
+        ) : null}
       </div>
-      <span aria-hidden className="shrink-0 text-xs tabular-nums text-muted-foreground">
-        {t("progressOfPapers", { processed: processedPlusFailed, total })}
+      {/* One width from a tablet up, whatever it says, so the bar never resizes as its words or figures change. */}
+      <span aria-hidden={caption ? undefined : true} className="shrink-0 text-xs tabular-nums text-muted-foreground sm:w-52 sm:text-end">
+        {caption ?? t("progressOfPapers", { processed: processedPlusFailed, total })}
       </span>
     </div>
   );

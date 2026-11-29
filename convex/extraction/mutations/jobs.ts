@@ -145,6 +145,7 @@ export async function startJobFor(ctx: MutationCtx, writer: InWorkspace, args: O
     runEpoch: 0,
     // Its setup reads its sources from the first (../actions.ts).
     setup: { position: 0, read: 0, papers: 0, processable: 0 },
+    expectedPapers: bucketLimits.effectiveCount,
     usePdfs: args.usePdfs ?? false,
     ...stamp,
     ...(spend ? { spendHold: spend.hold, spendCap: spend.cap } : {}),
@@ -225,7 +226,7 @@ export const duplicateJobAction = defineUserMutation({
     for (const item of bucketItems) {
       if (item.source === "screening" && item.screeningSelection) await checkScreeningSelection(ctx, workspaceId, item.screeningSelection.jobId, item.screeningSelection.revision);
     }
-    assertBucketWithinLimits(bucketItems, await planLimit(ctx, workspaceId, "request_papers"));
+    const { effectiveCount } = assertBucketWithinLimits(bucketItems, await planLimit(ctx, workspaceId, "request_papers"));
 
     const now = Date.now();
 
@@ -246,6 +247,7 @@ export const duplicateJobAction = defineUserMutation({
       totalPapers: 0,
       runEpoch: 0,
       setup: { position: 0, read: 0, papers: 0, processable: 0 },
+      expectedPapers: effectiveCount,
       usePdfs: oldJob.usePdfs ?? false,
       ...dupStamp,
       createdAt: now,

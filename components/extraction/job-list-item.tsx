@@ -6,6 +6,7 @@ import Link from "@/components/workspace-link";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import { JobStatusIcon } from "./job-status-icon";
+import { papersArriving } from "@/lib/extraction/arriving";
 import { ExtractionIcon } from "@/components/icons";
 import { Ring } from "@/components/ui/progress-ring";
 import { Entry, EntryAside, ENTRY_OPEN, isGrid, isRoomy } from "@/components/command-center/entry";
@@ -38,6 +39,7 @@ export function JobListItem({ job, viewMode, face, done = 0, presence }: JobList
   const t = useTranslations("extraction");
   const tc = useTranslations("common");
   const tJob = useTranslations("jobStatus");
+  const tScreeningPage = useTranslations("screeningPage");
   const format = useFormatter();
   const now = useNow();
 
@@ -78,7 +80,8 @@ export function JobListItem({ job, viewMode, face, done = 0, presence }: JobList
   );
   const size = (
     <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-      {tJob("papersCount", { count: job.totalPapers ?? 0 })}
+      {/* A new job whose papers are still arriving says so, never "0 papers". */}
+      {papersArriving(job) ? tScreeningPage("phase.reading") : tJob("papersCount", { count: job.totalPapers ?? 0 })}
     </span>
   );
   const description = job.description ? <p className="truncate text-xs text-muted-foreground">{job.description}</p> : null;
