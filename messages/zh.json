@@ -6296,7 +6296,6 @@
       "studyDesign": "研究设计",
       "seeChanges": "查看您的修改",
       "correct": "更正信息",
-      "takeDownTitle": "撤下报告",
       "openDoi": "打开 DOI {doi}",
       "filePrivate": "PDF 不公开",
       "fileUntil": "PDF 在 {date} 前不公开"
@@ -6904,7 +6903,6 @@
       "startedBy": "{name}开始了此报告。只有此人和工作区管理员可以修改它。",
       "startedBySomeone": "此工作区中的某人开始了此报告。只有此人和工作区管理员可以修改它。",
       "openPage": "打开其页面",
-      "takeDown": "如需撤下报告，请写信至 <mail>{email}</mail> 并注明其编号 {key}。我们会在三个工作日内答复。报告的页面和 DOI 会保留，并注明该报告已撤回。",
       "waitingIn": "{name} 中有 {count} 份报告等待您激活。",
       "waitingOwn": "您自己的工作区中有 {count} 份报告等待您激活。",
       "waitingOpen": "打开",
