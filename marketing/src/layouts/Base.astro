@@ -50,9 +50,12 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   {/* The publithon dock (AfewDock.astro): set before the first frame. */}
   <script is:inline>{
     /* The dock comes in once a visit and stays put after that, unless it was hidden. */
-    const visit = () => { try { if (sessionStorage.getItem("afew-dock-seen")) document.documentElement.classList.add("dock-seen"); if (sessionStorage.getItem("afew-dock") === "hidden") document.documentElement.classList.add("dock-hidden"); } catch {} };
-    /* Again whenever the page is shown: one the browser kept, or prerendered, may be older than the choice. */
-    visit(); addEventListener("pageshow", visit); addEventListener("pagereveal", visit);
+    const visit = (seen = true) => { try { if (seen && sessionStorage.getItem("afew-dock-seen")) document.documentElement.classList.add("dock-seen"); if (sessionStorage.getItem("afew-dock") === "hidden") document.documentElement.classList.add("dock-hidden"); } catch {} };
+    /* Again whenever the page is shown: one the browser kept, or prerendered, may be older than the choice. A page
+       loaded the usual way is shown after its own dock has marked the visit seen, and taking that as an earlier page
+       would cut the dock's entrance short, so only a kept or prerendered page reads seen again. */
+    const kept = (e) => visit(!!e.persisted || performance.getEntriesByType("navigation")[0]?.activationStart > 0);
+    visit(); addEventListener("pageshow", kept); addEventListener("pagereveal", kept);
     /* Publithon times in the reader's own clock: every [data-lt] not yet done, from its data-at (the first session
        when it has none). Each component calls this right after its markup, so the first frame is already local. */
     const hm = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
