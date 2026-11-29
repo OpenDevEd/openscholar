@@ -58,7 +58,8 @@ supported process changed. Read the page back before claiming success.
   | No "Coolify" in text people read | `check:ui-rules` (`coolify`) |
   | A name people can act on uses its hover card, link or filter | `check:ui-rules` (`entity-name`) |
   | A country shows its flag | `check:ui-rules` (`country-flag`) |
-  | An icon or picture beside a title with a line under it sits at the title's top | `check:ui-rules` (`icon-top`) |
+  | An icon, picture, switch or checkbox beside a title with a line under it sits at the title's top | `check:ui-rules` (`icon-top`) |
+  | A part that collapses by its height takes its parent's gap, `space-y` or divider line with it | `check:ui-rules` (`collapse-gap`) |
   | A scrolling grid sets its columns, so a long line never scrolls it sideways | `check:ui-rules` (`grid-scroll`) |
   | A publishing step's Back and Next share one row at its foot, through `StepNav` | `check:ui-rules` (`step-nav`) |
   | Nothing moves or flashes as data arrives | `npm run verify -- shift` |
@@ -88,6 +89,15 @@ The assistant can do everything a user can, through the same actions
 - Reading at scale runs through OpenScholar's own features (screening,
   extraction, findings), not general-purpose sub-agents. A sub-agent task that
   recurs becomes a feature.
+
+## Features a model runs
+
+- When a model is in the loop, give it the source file and lookup tools (ROR,
+  DOCiD, search) and let it decide. Code only checks what it returns.
+- Before writing parsing, matching or lookup code for such a feature, say why
+  the model can't do that job. Example: the user asked on 2026-11-29 why the
+  report form's institutions, people and funder types came from our code
+  instead of a model that could query ROR and DOCiD itself.
 
 ## Development services
 
