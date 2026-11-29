@@ -460,7 +460,8 @@ export const getAction = defineUserQuery({
       sourcesOf(ctx, jobId),
       job.targetCollectionId ? ctx.db.get("collections", job.targetCollectionId) : null,
     ]);
-    const flagged = reviewer ? (await ctx.db.query("screeningVotes").withIndex("by_reviewer_and_flagged_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("flagged", true)).take(FLAGGED_COUNTED + 1)).length : 0;
+    // A finished screening asks no vote again (./paperViews.ts `queue`).
+    const flagged = reviewer && job.finishedAt === undefined ? (await ctx.db.query("screeningVotes").withIndex("by_reviewer_and_flagged_and_place", (q) => q.eq("reviewerId", reviewer._id).eq("flagged", true)).take(FLAGGED_COUNTED + 1)).length : 0;
     const guest = member ? null : ((await grantOf(ctx, jobId, actor.userId))?.role ?? null);
     // The first look in its sources is the screening starting: only a later one "brought new papers".
     const lately = await laterChecks(ctx, jobId);

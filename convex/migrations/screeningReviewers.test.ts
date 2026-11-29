@@ -129,7 +129,11 @@ describe("a screening from before screenings had reviewers", () => {
     });
 
     await made.t.mutation(internal.migrations.screeningReviewers.one, { jobId });
+    // Until its papers are brought over it is no screening with reviewers: no list or page reads it half done. Run again, it makes nothing twice.
+    expect((await made.t.run((ctx) => ctx.db.get("screeningJobs", jobId)))?.shape).toBeUndefined();
+    await made.t.mutation(internal.migrations.screeningReviewers.one, { jobId });
     await runAll(made.t, vi.runAllTimers);
+    expect(await made.t.run(async (ctx) => ({ shape: (await ctx.db.get("screeningJobs", jobId))?.shape, reviewers: (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).length, sources: (await ctx.db.query("screeningSources").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).length }))).toEqual({ shape: 2, reviewers: 1, sources: 1 });
 
     const after = await standingOf(made.t, jobId);
     expect(after.papers.map((one) => one.result)).toEqual(["include", "exclude"]);

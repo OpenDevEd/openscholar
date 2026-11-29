@@ -14,6 +14,15 @@ describe("project", () => {
     expect(project(paper, [cast("ann", "person", "include", 1)], { ...team, invited: 0 }, rule, criteria, { models: false }).result).toBe("include");
   });
 
+  it("never includes a paper on a must-have its model wasn't asked: it waits for the model to read it again", () => {
+    const team = { people: [], models: ["m"] };
+    // The model excluded it under c1; c1 then gave way to a new must-have, c2, it has no answer to.
+    const replaced = [{ key: "c2", must: true }];
+    const model: Place = { reviewer: "m", kind: "model", status: "cast", at: 1, answers: { c1: "no" } };
+    expect(project({ ...paper, result: "exclude" }, [model], team, { each: 1, settle: "one" }, replaced, { models: false }).result).toBe("maybe");
+    expect(project({ ...paper, result: "exclude" }, [{ ...model, answers: { c1: "no", c2: "yes" } }], team, { each: 1, settle: "one" }, replaced, { models: false }).result).toBe("include");
+  });
+
   it("doesn't let a model settle papers nobody it waits for has joined to read", () => {
     const team = { people: [], models: ["m"], invited: 1 };
     expect(project(paper, [cast("m", "model", "exclude", 1)], team, { each: 1, settle: "one" }, criteria, { models: false }).result).toBe("waiting");

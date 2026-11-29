@@ -39,7 +39,9 @@ export type Projected = {
 /** A place as the rule reads it. A model's decision follows its answers under the criteria as they are; a person's is the one they gave. */
 export function ballotOf(place: Place, criteria: Pick<Criterion, "key" | "must">[]): Ballot & { decision?: Decision } {
   if (place.status !== "cast") return { status: place.status, kind: place.kind };
-  const voted = place.kind === "model" && place.answers ? decide(place.answers, criteria) : { decision: place.decision, reason: place.reason };
+  // A model's answers that leave out a must-have, one added or made a must-have since it read the paper, decide nothing on it: the paper stays open until the model reads it again, never included on an answer it didn't give.
+  const unasked = place.kind === "model" && place.answers !== undefined && criteria.some((criterion) => criterion.must && place.answers![criterion.key] === undefined);
+  const voted = unasked ? { decision: "maybe" as const, reason: undefined } : place.kind === "model" && place.answers ? decide(place.answers, criteria) : { decision: place.decision, reason: place.reason };
   return { status: "cast", decision: voted.decision, reason: voted.reason, at: place.at, answers: place.answers, kind: place.kind };
 }
 

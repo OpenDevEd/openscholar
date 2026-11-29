@@ -52,13 +52,20 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
   const stars = thresholds.every((one): one is number => one !== undefined) ? thresholds : defaultStars(criteria.length);
   const ended = job.completedAt ?? job.updatedAt;
   const model = job.serverModelId ? await ctx.db.get("models", job.serverModelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
-  const reviewerId = await ctx.db.insert("screeningReviewers", { jobId: job._id, kind: "model", ...(model ? { modelId: model._id } : {}), ...(job.serverEffort ? { effort: job.serverEffort } : {}), addedAt: job.createdAt, addedBy: job.createdBy, dealt: 0 });
-  const sourceId = job.set
+  // A run cut short is taken up again: what it made is used, and the papers it placed are passed over (`papers`).
+  const made = {
+    reviewer: (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", job._id)).first())?._id,
+    source: (await ctx.db.query("screeningSources").withIndex("by_job", (q) => q.eq("jobId", job._id)).first()) ?? undefined,
+    check: (await ctx.db.query("screeningChecks").withIndex("by_job", (q) => q.eq("jobId", job._id)).first())?._id,
+  };
+  const reviewerId = made.reviewer ?? (await ctx.db.insert("screeningReviewers", { jobId: job._id, kind: "model", ...(model ? { modelId: model._id } : {}), ...(job.serverEffort ? { effort: job.serverEffort } : {}), addedAt: job.createdAt, addedBy: job.createdBy, dealt: 0 }));
+  const sourceId = made.source?._id ?? (job.set
     ? await ctx.db.insert("screeningSources", { jobId: job._id, set: job.set, name: job.label ?? job.name ?? "Papers", ...(job.first === undefined ? {} : { first: job.first }), ...(job.last === undefined ? {} : { last: job.last }), addedAt: job.createdAt, addedBy: job.createdBy, ...(job.reading ? cutShort(job.readPlace?.read ?? 0) : { state: "done" as const, read: job.totalPapers, taken: job.totalPapers }), duplicates: 0, left: 0, total: job.totalPapers, checkedAt: ended })
-    : undefined;
-  const checkId = await ctx.db.insert("screeningChecks", { jobId: job._id, at: job.createdAt, by: job.createdBy, state: "done", from: 0, found: job.totalPapers, added: job.totalPapers, beat: ended, endedAt: ended });
+    : undefined);
+  const checkId = made.check ?? (await ctx.db.insert("screeningChecks", { jobId: job._id, at: job.createdAt, by: job.createdBy, state: "done", from: 0, found: job.totalPapers, added: job.totalPapers, beat: ended, endedAt: ended }));
+  const partial = job.reading === true || made.source?.failureCode === "stopped";
+  // It becomes a screening with reviewers once its last paper is brought over (`papers`): no page, list or extraction reads it half done.
   await ctx.db.patch("screeningJobs", job._id, {
-    shape: 2,
     name: job.name ?? job.label ?? "Screening",
     criteria,
     stars,
@@ -81,7 +88,7 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
     }
     for (const row of await ctx.db.query("assistantJobs").withIndex("by_job", (q) => q.eq("jobId", job._id)).take(DOCKED)) await ctx.db.delete("assistantJobs", row._id);
   }
-  await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0, ...(job.reading ? { partial: true as const } : {}) });
+  await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId: job._id, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: null, place: 0, ...(partial ? { partial: true as const } : {}) });
 }
 
 /** A step of a screening's papers: each gets its place, its source and the result it keeps, and the model's vote on it. */
@@ -140,11 +147,11 @@ export const papers = internalMutation({
     if (reviewer && made) await ctx.db.patch("screeningReviewers", reviewerId, { dealt: reviewer.dealt + made });
     if (made) await bookkeepLater(ctx);
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: page.continueCursor, place: place + page.page.length, ...(partial ? { partial } : {}) });
-    else if (partial) {
-      // All its papers are counted: the screening and its source hold those, and its source reads on from where it stopped.
+    else {
+      // All its papers are brought over: it is a screening with reviewers now. One cut short holds the papers it took, and its source reads on from where it stopped.
       const held = place + page.page.length;
-      await ctx.db.patch("screeningJobs", jobId, { totalPapers: held });
-      if (sourceId) await ctx.db.patch("screeningSources", sourceId, { taken: held });
+      await ctx.db.patch("screeningJobs", jobId, { shape: 2, ...(partial ? { totalPapers: held } : {}) });
+      if (partial && sourceId) await ctx.db.patch("screeningSources", sourceId, { taken: held });
     }
     return null;
   },

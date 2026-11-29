@@ -64,18 +64,18 @@ export const allAction = defineUserQuery({
   path: "screening/discussion:all",
   description: "Lists everything a screening's reviewers wrote to each other about its papers, a page at a time, each line with the paper it is about, who wrote it, when, and who it asks where it is a question. What was written about a paper is left out for a reviewer while that paper waits for their own vote.",
   args: { jobId: v.id("screeningJobs"), paginationOpts: paginationOptsValidator },
-  returns: paginationResultValidator(v.object({ id: v.id("screeningMessages"), paperId: v.id("screeningResults"), by: person, at: v.number(), text: v.string(), to: v.optional(person) })),
+  returns: paginationResultValidator(v.object({ id: v.id("screeningMessages"), paperId: v.id("screeningResults"), by: person, at: v.number(), text: v.string(), to: v.optional(person), /** A question still waiting for its answer. */ open: v.optional(v.literal(true)) })),
   run: async (ctx, actor, { jobId, paginationOpts }) => {
     const readable = await readerOf(ctx, actor, jobId);
     if (!readable) return { page: [], isDone: true, continueCursor: "" };
-    const read = await ctx.db.query("screeningMessages").withIndex("by_job_and_to_and_open", (q) => q.eq("jobId", jobId)).paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, LINES) });
+    const read = await ctx.db.query("screeningMessages").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, LINES) });
     // Each paper the page speaks of is looked at once: whether the person may read what was written about it.
     const papers = [...new Set(read.page.map((line) => line.resultId))];
     const shown = await Promise.all(papers.map(readable));
     const seen = new Set(papers.filter((_, at) => shown[at] !== null));
     const lines = read.page.filter((line) => seen.has(line.resultId));
     const people = await peopleIn(ctx, lines);
-    return { ...read, page: lines.map((line) => ({ id: line._id, paperId: line.resultId, by: people.get(line.by)!, at: line._creationTime, text: line.text, ...(line.to ? { to: people.get(line.to)! } : {}) })) };
+    return { ...read, page: lines.map((line) => ({ id: line._id, paperId: line.resultId, by: people.get(line.by)!, at: line._creationTime, text: line.text, ...(line.to ? { to: people.get(line.to)! } : {}), ...(line.open ? { open: true as const } : {}) })) };
   },
 });
 export const all = userQuery(allAction);

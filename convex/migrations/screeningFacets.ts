@@ -55,7 +55,8 @@ export const verifyPage = internalQuery({
   args: { table: tableValidator, cursor: v.union(v.string(), v.null()) },
   returns: v.object({ missing: v.number(), isDone: v.boolean(), continueCursor: v.string() }),
   handler: async (ctx, { table, cursor }) => {
-    const opts = { cursor, numItems: 100 };
+    // A vote is checked under every narrowing of its paper, stale entries included: a page of them reads far more of the counts than a page of papers.
+    const opts = { cursor, numItems: table === "screeningVotes" ? 20 : 100 };
     const missing = async (entries: ReturnType<typeof paperEntries>) =>
       (await screeningCounts.countBatch(ctx, entries.map(({ namespace, key, id }) => ({ namespace, bounds: { lower: { key, id, inclusive: true }, upper: { key, id, inclusive: true } } })) as never, { stale: true })).filter((count) => count !== 1).length;
     if (table === "screeningResults") {

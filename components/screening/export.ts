@@ -566,7 +566,7 @@ export async function recordOf(convex: ConvexReactClient, workspaceId: Id<"works
     // The votes that were cast and are kept from the person: who cast them shows on the page, and here.
     hidden_votes: rows.flatMap(({ paper, reviewer, kept }) => (kept ? [{ paper_id: paper.id, reviewer_id: reviewer.id }] : [])),
     // What was written about papers that left with their source goes with them: the file names no paper it doesn't hold.
-    discussion: said.filter((line) => papers.some((paper) => paper.id === line.paperId)).map((line) => ({ paper_id: line.paperId, by: line.by.name, to: line.to?.name ?? null, at: iso(line.at), text: line.text })),
+    discussion: said.filter((line) => papers.some((paper) => paper.id === line.paperId)).map((line) => ({ paper_id: line.paperId, by: line.by.name, to: line.to?.name ?? null, at: iso(line.at), text: line.text, ...(line.to ? { answered: !line.open } : {}) })),
     activity: logged.map((row) => { const says = changeSays(english, row); return { at: iso(row.at), by: row.by.name, what: says.what, effect: says.effect ?? null }; }),
   };
 }
