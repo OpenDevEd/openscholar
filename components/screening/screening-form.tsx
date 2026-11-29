@@ -152,6 +152,9 @@ const startsWith = (list: string, first: string) => {
   const [all, some] = [JSON.parse(list) as unknown[], JSON.parse(first) as unknown[]];
   return some.length <= all.length && some.every((one, at) => JSON.stringify(one) === JSON.stringify(all[at]));
 };
+const MOCK_LAYOUTS = ["now", "a", "b", "c"] as const;
+/** MOCK: layout B's columns: source, range, duplicates, left out, to screen, remove. */
+const GRID_B = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 sm:grid-cols-[minmax(0,1fr)_8.5rem_5.5rem_5rem_5rem_2rem]";
 /** A source the server hasn't read yet, as its row shows it. */
 const READING: NonNullable<Source["read"]> = { state: "waiting", read: 0, taken: 0, duplicates: 0, left: 0, bare: 0, filed: 0, filePages: 0 };
 const sourceOf = (source: Source) => ({ set: source.set as never, name: source.untitled ? "" : source.name, ...(source.detail ? { detail: source.detail } : {}), ...(source.filters?.length && source.kind !== "dois" ? { facts: source.filters } : {}), ...(source.scope === "range" ? { first: source.range[0], last: source.range[1] } : {}) });
@@ -389,6 +392,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const [fromSearch] = useQueryState("search");
   // What a community handed over opens the form on it (app/from-library): its source as the person may read it now, and its yes-or-no questions as criteria.
   const [fromHandoff] = useQueryState("handoff");
+  // MOCK: three layouts of the Papers section beside the current one, picked from the address.
+  const [mockLayout, setMockLayout] = useQueryState("layout", parseAsStringLiteral(MOCK_LAYOUTS).withDefault("a"));
   const openHandoff = useWorkspaceAction(api.evidenceLibraries.handoffs.open);
   const handedOver = useSWR(!id && fromHandoff && workspaceId ? ["library-handoff", workspaceId, fromHandoff] : null, () => openHandoff({ handoffId: fromHandoff! }), { revalidateOnFocus: false });
   const handed = handedOver.data && !("gone" in handedOver.data) && "row" in handedOver.data.found ? { ...handedOver.data.found, fields: handedOver.data.fields } : null;
@@ -707,6 +712,75 @@ export function ScreeningForm({ id }: { id?: string }) {
   // A new screening's sources are still being read: every count of its papers is of what has been read so far, and says so.
   const reading = fresh && sources.some((source) => source.read?.state === "waiting" || source.read?.state === "reading");
   const soFar = String(reading);
+  // MOCK: the screening's own figures, said once for the whole screening: never on a source.
+  const leftAll = leftTotal(sources);
+  const dupAll = Math.max(0, found - promises);
+  const foundAll = found + leftAll;
+  const pastLimit = most === null ? 0 : Math.max(0, promises - most);
+  const full = most !== null && promises >= most;
+  const limitText = most === null ? null : full ? `Full. A screening on this plan holds ${words.num(most)} papers, and the sources are read from the top until it has them.` : `${words.num(papers)} of the ${words.num(most)} papers a screening on this plan holds`;
+  const limitEl = most === null ? null : (
+    <div className="space-y-1.5">
+      <p className="text-xs text-muted-foreground">{limitText}</p>
+      <Meter value={papers} max={most} className="sm:w-64" fill={full ? "bg-warning" : "bg-primary"} />
+    </div>
+  );
+  const mockFootA = (
+    <div className="flex items-center gap-3 bg-muted/40 px-4 py-3">
+      <div className="min-w-0 flex-1">{limitEl ?? <p className="text-sm font-medium">Total</p>}</div>
+      <div className="shrink-0 text-end leading-tight">
+        <p className="text-base font-semibold tabular-nums text-primary">{words.num(papers)}</p>
+        <p className="text-xs text-muted-foreground">to screen</p>
+      </div>
+      <span aria-hidden className="size-8 shrink-0" />
+    </div>
+  );
+  const mockFootB = (
+    <>
+      <div className={cn(GRID_B, "bg-muted/40 py-2.5")}>
+        <span className="text-sm font-medium">Total</span>
+        <span className="max-sm:hidden" />
+        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(dupAll)}</span>
+        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(leftAll)}</span>
+        <span className="text-sm font-semibold tabular-nums text-primary sm:text-end">{words.num(papers)}</span>
+        <span className="max-sm:hidden" />
+      </div>
+      {limitEl ? <div className="px-4 py-3">{limitEl}</div> : null}
+    </>
+  );
+  const funnel = [
+    { label: "Found in the sources", n: foundAll, fill: "bg-foreground/25", minus: false },
+    { label: "Duplicates merged", n: dupAll, fill: "bg-foreground/15", minus: true },
+    { label: "Left out", n: leftAll, fill: "bg-warning/70", minus: true },
+    ...(pastLimit ? [{ label: "Past the plan's limit", n: pastLimit, fill: "bg-warning/70", minus: true }] : []),
+  ];
+  const mockFunnel = (
+    <div className="space-y-3 rounded-2xl border border-border-subtle bg-card p-4">
+      {funnel.map((step) => (
+        <div key={step.label} className="space-y-1">
+          <div className="flex items-baseline justify-between gap-3 text-xs">
+            <span className="text-muted-foreground">{step.label}</span>
+            <span className="tabular-nums">{step.minus && step.n ? "−" : ""}{words.num(step.n)}</span>
+          </div>
+          <Meter value={step.n} max={foundAll} fill={step.fill} />
+        </div>
+      ))}
+      <div className="space-y-1 border-t border-border-subtle pt-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-sm font-medium">To screen</span>
+          <span className="text-lg font-semibold tabular-nums text-primary">{words.num(papers)}</span>
+        </div>
+        <Meter value={papers} max={foundAll} />
+      </div>
+      {limitText ? <p className="text-xs text-muted-foreground">{limitText}</p> : null}
+    </div>
+  );
+  const mockSwitch = (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-primary/40 px-3 py-2 text-xs text-muted-foreground">
+      <span>Mock layout</span>
+      <Segmented label="Mock layout" value={mockLayout} onChange={(next) => void setMockLayout(next)} options={[{ id: "now", label: "Now" }, { id: "a", label: "A. Rows" }, { id: "b", label: "B. Table" }, { id: "c", label: "C. Funnel" }]} />
+    </div>
+  );
   // The PDFs it was handed, each read once as it was added, which the workspace paid for then.
   const handedPdfs = fresh ? sources.reduce((sum, source) => sum + (source.set?.kind === "pdf" ? baseTotal(source) : 0), 0) : 0;
   // Why it can't start yet. It may start with no papers, and wait for them. While a source is still being read nobody knows how many papers it starts with, or what its models will cost: it starts once they are all read.
@@ -1094,9 +1168,13 @@ export function ScreeningForm({ id }: { id?: string }) {
               <>
                 {/* What the sources held, what of that can't be screened, what two of them both held, and what is left. */}
                 {reading ? <Chip><Spinner className="size-3" />{t("papers.stillReading")}</Chip> : null}
-                <Chip>{t.rich("papers.found", { soFar, n: () => <AnimatedNumber value={found + leftTotal(sources)} /> })}</Chip>
-                {leftTotal(sources) ? <Chip>{t.rich("papers.leftOut", { n: () => <AnimatedNumber value={leftTotal(sources)} /> })}</Chip> : null}
-                {found - promises > 0 ? <Chip>{t.rich("papers.merged", { count: found - promises, n: () => <AnimatedNumber value={found - promises} /> })}</Chip> : null}
+                {mockLayout === "now" ? (
+                  <>
+                    <Chip>{t.rich("papers.found", { soFar, n: () => <AnimatedNumber value={found + leftTotal(sources)} /> })}</Chip>
+                    {leftTotal(sources) ? <Chip>{t.rich("papers.leftOut", { n: () => <AnimatedNumber value={leftTotal(sources)} /> })}</Chip> : null}
+                    {found - promises > 0 ? <Chip>{t.rich("papers.merged", { count: found - promises, n: () => <AnimatedNumber value={found - promises} /> })}</Chip> : null}
+                  </>
+                ) : null}
                 {/* A running screening's papers open on its Papers page, under the same name the summary gives them. */}
                 {saved && papers ? (
                   <LinkChip href={papersHref(saved.id)} tone="primary">{t.rich("papers.link", { upTo: String(upTo), count: papers, n: () => <AnimatedNumber value={papers} /> })}</LinkChip>
@@ -1113,9 +1191,16 @@ export function ScreeningForm({ id }: { id?: string }) {
               {sourcesLeft ? <p className="flex items-start gap-2 text-sm text-muted-foreground"><FileText aria-hidden className="mt-0.5 size-4 shrink-0" /><span>{t("papers.sourcesLeft", { workspace: copied!.workspace.name })}</span></p> : null}
               <div className="min-w-0 space-y-3">
                 {/* The list and what stands in for it when it is empty are different heights: the frame around them slides from one to the other. */}
+                {mockSwitch}
                 <AutoHeight>
                 {sourceRows.length ? (
+                  <div className={cn(mockLayout === "c" && "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]")}>
                   <div className={cn(LIST, "bg-card")}>
+                    {mockLayout === "b" ? (
+                      <div className={cn(GRID_B, "py-2 text-xs font-medium text-muted-foreground max-sm:hidden")}>
+                        <span>Source</span><span>Range</span><span className="text-end">Duplicates</span><span className="text-end">Left out</span><span className="text-end">To screen</span><span />
+                      </div>
+                    ) : null}
                     <AnimatePresence initial={false}>
                       {sourceRows.map(({ source, gone }) => {
                         const Icon = kindIcon(source.kind);
@@ -1155,13 +1240,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                                           <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")} />
                                         </button>
                                       ) : <span className="text-muted-foreground">{keptOf(source) === baseTotal(source) && capped.capped === "false" ? t("papers.wholeSource") : t("papers.fromAll", { total: baseTotal(source), ...capped })}</span>;
-                        return (
-                          <motion.div key={source.id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={cn("overflow-hidden", DIVIDED_ROW)}>
-                            {/* What arrives once it is read (a line of counts under the bar on a phone, a chip) slides the row open rather than pushing the rows under it. */}
-                            <AutoHeight>
-                            <div className={cn("flex min-h-14 items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors max-sm:flex-wrap", gone && TONE.warning.panel)}>
-                              <span className="flex size-9 shrink-0 items-center justify-center self-start rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>
-                              <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-6rem)]">
+                        const nameEl = (
                                 <div className="flex min-w-0 items-center gap-1">
                                   {gone ? (
                                     <p className="truncate text-sm font-medium text-muted-foreground line-through max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</p>
@@ -1182,6 +1261,113 @@ export function ScreeningForm({ id }: { id?: string }) {
                                     </TooltipHint>
                                   ) : null}
                                 </div>
+                        );
+                        const chipsEl = source.read?.filed || grew > 0 || stopped || (source.set?.kind === "pdf" && !own) || source.filters?.length || source.facts?.length || (draft.living && GROWS.includes(source.kind)) ? (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {source.read?.filed ? <Chip icon={FileText}>{t("papers.readAsPdf", { count: source.read.filed })}</Chip> : null}
+                                        {grew > 0 && own ? (
+                                          <LinkChip href={papersHref(own, { source: source.id, ...((source.updates?.length ?? 0) === 1 ? { added: String(source.updates![0]!.at) } : { sort: "added" }) })} tone="primary" icon={RefreshCw}>{grewText}</LinkChip>
+                                        ) : grew > 0 ? (
+                                          <StateChip tone="primary" icon={RefreshCw}>{grewText}</StateChip>
+                                        ) : draft.living && GROWS.includes(source.kind) ? <Chip icon={RefreshCw}>{t("papers.checkedEvery", { every: draft.living.every })}</Chip> : null}
+                                        {stopped ? <StateChip tone="destructive" icon={TriangleAlert}>{source.read!.read ? t("papers.stoppedAfter", { read: source.read!.read, total: words.num(source.total) }) : t("papers.couldntBeRead")}</StateChip> : null}
+                                        {source.set?.kind === "pdf" && !own ? <PdfFacts batch={source.set.batch} /> : null}
+                                        {source.filters?.map((filter) => <Chip key={filter}>{filter}</Chip>)}
+                                        {source.facts?.map((fact) => (/not in the index/.test(fact) ? <Chip key={fact}>{fact}</Chip> : <Chip key={fact} icon={Check}>{fact}</Chip>))}
+                                      </div>
+                                    ) : null;
+                        // Why, on its own line: what the person can do about it, or that it went wrong in Openscholar.
+                        const failedEl = stopped && !gone ? <p className="text-xs text-destructive">{t(`papers.failed.${source.read!.failureCode ?? "unread"}`)}</p> : null;
+                        const endEl = gone ? (
+                                <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => keepSource(source)}><Undo2 />{t("papers.keep")}</Button>
+                              ) : (
+                                <>
+                                  {stopped && (own || rowOf(source)) ? <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => void readSourceAgain({ sourceId: own ? (source.id as Id<"screeningSources">) : rowOf(source)!.sourceId }).catch(failed)}><RefreshCw />{t("papers.readAgain")}</Button> : null}
+                                  <TooltipHint label={t("papers.remove", { name: source.name })}>
+                                    <Button variant="ghost" size="icon" className="size-8 shrink-0 self-start text-muted-foreground" aria-label={t("papers.remove", { name: source.name })} onClick={() => removeSource(source)}><Trash2 /></Button>
+                                  </TooltipHint>
+                                </>
+                              );
+                        // MOCK: the pieces the three new layouts arrange. None of them says the plan's limit: the section says it once.
+                        const toggle = (part: "papers" | "left" | "merged") => setOpenSource(open === part ? null : { id: source.id, part });
+                        const holds = heldBy(source);
+                        const noun = source.kind === "search" ? "results" : "papers";
+                        const scopeText = (short: boolean) => source.scope === "range" ? `${short ? "" : "Papers "}${words.num(source.range[0])} to ${words.num(source.range[1])} of ${words.num(baseTotal(source))}` : holds === null ? "Every paper, sub-collections too" : `All ${words.num(holds)}${short ? "" : ` ${noun}`}`;
+                        const scopeEl = (short: boolean) => baseTotal(source) > 1 ? (
+                          <button type="button" aria-expanded={isOpen} onClick={() => toggle("papers")} className="inline-flex items-center gap-0.5 rounded-sm text-start text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+                            {scopeText(short)}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")} />
+                          </button>
+                        ) : <span className="text-muted-foreground">{scopeText(short)}</span>;
+                        const leftEl = (label: string) => !busy && leftOut ? (rowOf(source) ? (
+                          <button type="button" aria-expanded={open === "left"} onClick={() => toggle("left")} className="inline-flex items-center gap-1 rounded-sm ink-warning outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50">
+                            {label}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "left" && "rotate-180")} />
+                          </button>
+                        ) : <span className="ink-warning">{label}</span>) : null;
+                        const mergedEl = (label: string) => !busy && doubled > 0 && taken(source) ? (
+                          <button type="button" aria-expanded={open === "merged"} disabled={!rowOf(source)} onClick={() => toggle("merged")} className="inline-flex items-center gap-1 rounded-sm text-muted-foreground outline-none enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+                            {label}{rowOf(source) ? <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "merged" && "rotate-180")} /> : null}
+                          </button>
+                        ) : null;
+                        const countEl = own && keptOf(source) ? <NextLink href={papersHref(own, { source: source.id })} className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">{words.num(keptOf(source))}</NextLink> : words.num(keptOf(source));
+                        const readingEl = <Chip className="h-5"><Spinner className="size-3" />Reading the source</Chip>;
+                        const iconEl = <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>;
+                        const removedEl = <div className="flex"><StateChip tone="warning" icon={Trash2}>{t("papers.removedOnSave")}</StateChip></div>;
+                        const haltedEl = halted ? <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />{halted}</p> : null;
+                        const mockRow = mockLayout === "b" ? (
+                          <div className={cn(GRID_B, "py-2.5 transition-colors", gone && TONE.warning.panel)}>
+                            <div className="flex min-w-0 items-start gap-3">
+                              {iconEl}
+                              <div className="min-w-0 flex-1 space-y-1 self-center">{nameEl}{gone ? removedEl : null}{haltedEl}{gone ? null : chipsEl}{failedEl}</div>
+                            </div>
+                            {gone ? <span className="max-sm:hidden sm:col-span-4" /> : (
+                              <>
+                                <span className="text-xs tabular-nums"><span className="text-muted-foreground sm:hidden">Range </span>{scopeEl(true)}</span>
+                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">Duplicates </span>{busy ? null : mergedEl(words.num(doubled)) ?? <span className="text-muted-foreground">0</span>}</span>
+                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">Left out </span>{busy ? null : leftEl(words.num(leftOut)) ?? <span className="text-muted-foreground">0</span>}</span>
+                                <span className={cn("text-sm font-semibold tabular-nums sm:text-end", keptOf(source) ? "text-primary" : "text-muted-foreground")}><span className="text-xs font-normal text-muted-foreground sm:hidden">To screen </span>{busy ? <Spinner className="inline size-3.5" /> : countEl}</span>
+                              </>
+                            )}
+                            <span className="flex justify-end max-sm:col-start-2 max-sm:row-start-1">{endEl}</span>
+                          </div>
+                        ) : (
+                          <div className={cn("flex items-start gap-3 px-4 py-3 transition-colors", gone && TONE.warning.panel)}>
+                            {iconEl}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              {nameEl}
+                              {gone ? removedEl : (
+                                <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                                  {scopeEl(false)}
+                                  {mergedEl(t("papers.duplicates", { count: doubled }))}
+                                  {leftEl(t("papers.leftOutCount", { count: leftOut }))}
+                                </div>
+                              )}
+                              {haltedEl}
+                              {gone ? null : chipsEl}
+                              {failedEl}
+                            </div>
+                            {gone ? null : busy ? <span className="shrink-0 self-center">{readingEl}</span> : mockLayout === "a" ? (
+                              <div className="shrink-0 text-end leading-tight">
+                                <p className={cn("text-base font-semibold tabular-nums", keptOf(source) ? "text-primary" : "text-muted-foreground")}>{countEl}</p>
+                                <p className="text-xs text-muted-foreground">to screen</p>
+                              </div>
+                            ) : (
+                              <div className="shrink-0 text-end leading-tight">
+                                <p className="text-base font-semibold tabular-nums">{words.num(taken(source) + leftOut)}</p>
+                                <p className="text-xs text-muted-foreground">found</p>
+                              </div>
+                            )}
+                            {endEl}
+                          </div>
+                        );
+                        return (
+                          <motion.div key={source.id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={cn("overflow-hidden", DIVIDED_ROW)}>
+                            {/* What arrives once it is read (a line of counts under the bar on a phone, a chip) slides the row open rather than pushing the rows under it. */}
+                            <AutoHeight>
+                            {mockLayout === "now" ? (
+                            <div className={cn("flex min-h-14 items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors max-sm:flex-wrap", gone && TONE.warning.panel)}>
+                              <span className="flex size-9 shrink-0 items-center justify-center self-start rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>
+                              <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-6rem)]">
+                                {nameEl}
                                 {gone ? <div className="flex"><StateChip tone="warning" icon={Trash2}>{t("papers.removedOnSave")}</StateChip></div> : (
                                   <>
                                     {/* One line says what the source gives the screening and where it comes from: the papers it brings, the part of it taken (which is also where the range is changed), and what of that was merged or left out, each opening its list. While it is read, the same lines hold their height, so nothing under them moves when its figures arrive. */}
@@ -1222,36 +1408,14 @@ export function ScreeningForm({ id }: { id?: string }) {
                                       ) : null}
                                     </div>
                                     {/* What else is true of it, where something is: the rest keep their chips. */}
-                                    {source.read?.filed || grew > 0 || stopped || (source.set?.kind === "pdf" && !own) || source.filters?.length || source.facts?.length || (draft.living && GROWS.includes(source.kind)) ? (
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {source.read?.filed ? <Chip icon={FileText}>{t("papers.readAsPdf", { count: source.read.filed })}</Chip> : null}
-                                        {grew > 0 && own ? (
-                                          <LinkChip href={papersHref(own, { source: source.id, ...((source.updates?.length ?? 0) === 1 ? { added: String(source.updates![0]!.at) } : { sort: "added" }) })} tone="primary" icon={RefreshCw}>{grewText}</LinkChip>
-                                        ) : grew > 0 ? (
-                                          <StateChip tone="primary" icon={RefreshCw}>{grewText}</StateChip>
-                                        ) : draft.living && GROWS.includes(source.kind) ? <Chip icon={RefreshCw}>{t("papers.checkedEvery", { every: draft.living.every })}</Chip> : null}
-                                        {stopped ? <StateChip tone="destructive" icon={TriangleAlert}>{source.read!.read ? t("papers.stoppedAfter", { read: source.read!.read, total: words.num(source.total) }) : t("papers.couldntBeRead")}</StateChip> : null}
-                                        {source.set?.kind === "pdf" && !own ? <PdfFacts batch={source.set.batch} /> : null}
-                                        {source.filters?.map((filter) => <Chip key={filter}>{filter}</Chip>)}
-                                        {source.facts?.map((fact) => (/not in the index/.test(fact) ? <Chip key={fact}>{fact}</Chip> : <Chip key={fact} icon={Check}>{fact}</Chip>))}
-                                      </div>
-                                    ) : null}
+                                    {chipsEl}
                                   </>
                                 )}
-                                {/* Why, on its own line: what the person can do about it, or that it went wrong in Openscholar. */}
-                                {stopped && !gone ? <p className="text-xs text-destructive">{t(`papers.failed.${source.read!.failureCode ?? "unread"}`)}</p> : null}
+                                {failedEl}
                               </div>
-                              {gone ? (
-                                <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => keepSource(source)}><Undo2 />{t("papers.keep")}</Button>
-                              ) : (
-                                <>
-                                  {stopped && (own || rowOf(source)) ? <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => void readSourceAgain({ sourceId: own ? (source.id as Id<"screeningSources">) : rowOf(source)!.sourceId }).catch(failed)}><RefreshCw />{t("papers.readAgain")}</Button> : null}
-                                  <TooltipHint label={t("papers.remove", { name: source.name })}>
-                                    <Button variant="ghost" size="icon" className="size-8 shrink-0 self-start text-muted-foreground" aria-label={t("papers.remove", { name: source.name })} onClick={() => removeSource(source)}><Trash2 /></Button>
-                                  </TooltipHint>
-                                </>
-                              )}
+                              {endEl}
                             </div>
+                            ) : mockRow}
                             </AutoHeight>
                             <AnimatePresence initial={false}>
                               {open ? (
@@ -1283,10 +1447,10 @@ export function ScreeningForm({ id }: { id?: string }) {
                                       total={baseTotal(source)}
                                       held={heldRange(source)}
                                       label={t("papers.of", { name: source.name })}
-                                      summary={<p className="text-xs text-muted-foreground">{heldBy(source) === null ? t("papers.everyDeep") : t("papers.everyOne", { count: heldBy(source)! })}</p>}
+                                      summary={mockLayout === "now" ? <p className="text-xs text-muted-foreground">{heldBy(source) === null ? t("papers.everyDeep") : t("papers.everyOne", { count: heldBy(source)! })}</p> : null}
                                     />
                                     {/* While it is read, the titles hold the room its range promises: nothing arrives under the row once it is open. */}
-                                    {SAMPLED.has(source.kind) && source.set && promised(source) ? <SampleTitles set={source.set} sourceId={id ? rowOf(source)?.sourceId : undefined} first={source.scope === "range" ? source.range[0] : 1} taken={most === null ? promised(source) : Math.min(most, promised(source))} /> : null}
+                                    {mockLayout === "now" && SAMPLED.has(source.kind) && source.set && promised(source) ? <SampleTitles set={source.set} sourceId={id ? rowOf(source)?.sourceId : undefined} first={source.scope === "range" ? source.range[0] : 1} taken={most === null ? promised(source) : Math.min(most, promised(source))} /> : null}
                                     {source.set?.kind === "pdf" && !own ? <div className="border-t border-border-subtle pt-3"><PdfFiles batch={source.set.batch} total={baseTotal(source)} /></div> : null}
                                     {link && promised(source) ? (
                                       <p className="border-t border-border-subtle pt-3 text-xs">
@@ -1305,6 +1469,9 @@ export function ScreeningForm({ id }: { id?: string }) {
                         );
                       })}
                     </AnimatePresence>
+                    {mockLayout === "a" ? mockFootA : mockLayout === "b" ? mockFootB : null}
+                  </div>
+                  {mockLayout === "c" ? mockFunnel : null}
                   </div>
                 ) : (
                   <EmptyNote>{t("summary.noPapers")}</EmptyNote>
