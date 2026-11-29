@@ -60,7 +60,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
       const at = new Date(el.dataset.at || "2026-11-30T12:00:00Z"), k = el.dataset.lt;
       el.textContent = k === "range" ? `${hm(at)} to ${hm(new Date(+at + 36e5))}` : k === "start" ? hm(at) : k === "zone" ? "your time"
         : k === "day" ? at.toLocaleDateString("en-GB", { weekday: "short" }) : k === "wdate" ? at.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "") : k === "dnum" ? at.toLocaleDateString("en-GB", { day: "numeric" })
-        : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.to).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
+        : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.end).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
       el.dataset.ltDone = "";
     } }; }</script>
   <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
