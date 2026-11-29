@@ -128,8 +128,8 @@ export const mailIfAway = internalMutation({
   handler: async (ctx, { reportId, at, unread }) => {
     const report = await ctx.db.get("reports", reportId);
     const by = report?.pdf?.by;
-    // A PDF replaced since, or a report that went on, was seen.
-    if (!report?.pdf || !by || report.pdf.at !== at || report.step === "done") return null;
+    // A PDF replaced since, or a report that went on, was seen; so was one whose page was open once it was read.
+    if (!report?.pdf || !by || report.pdf.at !== at || report.step === "done" || report.pdf.seen) return null;
     if (await onReport(ctx, report.workspaceId, report.key, by)) return null;
     await notify(ctx, reportId, "details-ready", { to: by, unread });
     return null;

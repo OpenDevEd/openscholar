@@ -192,6 +192,8 @@ export const pdfValidator = v.object({
   at: v.number(),
   /** Who uploaded it, or asked for it to be read again: told by email that its details are ready when they left before its reading finished. */
   by: v.optional(v.id("users")),
+  /** That person's page was open once its reading had finished, so they saw its details and aren't emailed. */
+  seen: v.optional(v.literal(true)),
   /** Known once it has been opened. */
   pages: v.optional(v.number()),
   /** Its text, which the checks read, kept as a file beside it. */

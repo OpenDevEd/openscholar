@@ -32,7 +32,7 @@ const openedOn = async (world: World, key: string) => {
 };
 
 describe("the emails about a report", () => {
-  it("tell whoever uploaded a PDF that its details are ready once they have left its page, and nobody while it is open", async () => {
+  it("tell whoever uploaded a PDF that its details are ready when they left before its reading finished, and nobody who saw them", async () => {
     const world = await setup();
     // The author starts a report in the organisation and its admin uploads the PDF.
     const upload = async (title: string) => {
@@ -50,15 +50,14 @@ describe("the emails about a report", () => {
       return sent.map((job) => (job.args[0] as { report: { authorEmail: string | null } }).report.authorEmail);
     };
 
-    // Its page still open, nothing is sent.
+    // Its page open when the reading finished beats at once, and its details were seen: nothing is sent, even when the
+    // page is closed straight after.
     const watched = await upload("Watched");
     await beat(watched.key);
     await watched.finish();
-    vi.advanceTimersByTime(20_000);
-    await world.t.finishInProgressScheduledFunctions();
-    await beat(watched.key);
-    vi.advanceTimersByTime(15_000);
-    await world.t.finishInProgressScheduledFunctions();
+    const token = await beat(watched.key);
+    await world.orgAdmin.mutation(api.presence.leave, { sessionToken: token });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await readyFor(watched.key)).toEqual([]);
 
     // Its page closed before the reading finished, the admin who uploaded it hears, not the author who started it.

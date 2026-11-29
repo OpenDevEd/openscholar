@@ -15,7 +15,7 @@ import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { requireFeature } from "./featureFlags/guard";
 import { requireAuth } from "./lib/auth";
 import { createError } from "./lib/errors";
@@ -67,6 +67,7 @@ export const heartbeat = workspaceMutation({
   returns: v.string(),
   handler: async (ctx, { userId, workspaceId }, { kind, id, sessionId }) => {
     if (!(await opens(ctx, userId, kind)) || !(await placeIn(ctx, workspaceId, kind, id))) throw createError("NOT_FOUND", "That item isn't in this workspace.");
+    if (kind === "report") await sawReading(ctx, id, userId);
     return (await presence.heartbeat(ctx, roomOf(workspaceId, kind, id), userId, sessionId, PRESENCE_HEARTBEAT_MS)).sessionToken;
   },
 });
@@ -132,6 +133,17 @@ export const forgetChatRoom = internalMutation({
 /** The first `limit` people who have a chat open now. */
 export async function chatViewers(ctx: QueryCtx, threadId: Id<"assistantThreads">, limit: number): Promise<Id<"users">[]> {
   return (await presence.listRoom(ctx, threadId, true, limit)).map((viewer) => viewer.userId);
+}
+
+/**
+ * A report's page beating for whoever uploaded its PDF once its reading has finished shows them its details: they
+ * aren't emailed that the details are ready (./reports/readingState.ts `mailIfAway`). The page beats again at once
+ * when the reading finishes.
+ */
+async function sawReading(ctx: MutationCtx, key: string, userId: Id<"users">) {
+  const report = await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
+  const pdf = report?.pdf;
+  if (report && pdf?.by === userId && pdf.pages !== undefined && !pdf.seen) await ctx.db.patch("reports", report._id, { pdf: { ...pdf, seen: true } });
 }
 
 /** Whether the person has a report's page on Publish open now, in any tab. */
