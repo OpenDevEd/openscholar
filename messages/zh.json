@@ -8286,7 +8286,7 @@
         "yourLibrary": "你的文库",
         "aCommunity": "一个 Evidence Community",
         "readingCommunity": "正在读取 Evidence Community 的合集",
-        "prune": "{count, plural, one {从这个合集中移除排除的论文} other {从这些合集中移除排除的论文}}",
+        "prune": "{count, plural, =1 {从这个合集中移除排除的论文} other {从这些合集中移除排除的论文}}",
         "excludedLeave": "排除的论文移出",
         "othersStay": "待定或有冲突的论文保留",
         "pruneHelp": "筛选排除的每篇论文都会移出它所在的合集；如果改动后的回答又将其纳入，它会回到合集中。"

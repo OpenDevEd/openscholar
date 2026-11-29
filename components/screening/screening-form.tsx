@@ -331,11 +331,12 @@ const inSavedOrder = <T extends { id?: string; key?: string }>(list: T[], saved:
  * A criterion's short name. What is typed stays here while the field has the keyboard, so an emptied
  * field shows the name the criterion falls back to: its question's own words.
  */
-function ShortName({ criterion, n, onChange }: { criterion: Criterion; n: number; onChange: (short: string) => void }) {
+function ShortName({ id, criterion, n, onChange }: { id: string; criterion: Criterion; n: number; onChange: (short: string) => void }) {
   const [typing, setTyping] = useState<string | null>(null);
   const t = useTranslations("screening.form");
   return (
     <Input
+      id={id}
       value={typing ?? criterion.short}
       maxLength={SHORT_NAME_LENGTH}
       placeholder={shortOf(criterion.text)}
@@ -349,11 +350,11 @@ function ShortName({ criterion, n, onChange }: { criterion: Criterion; n: number
 
 /** A part of a criterion under its question: its name, and in a quieter voice what it does, over its field. */
 // The name is the field's label: pressing it puts the cursor in the field.
-function CriterionPart({ label, hint, paired = false, children }: { label: string; hint: string; /** Side by side with another part, sharing its rows: the name in one, the field in the next. */ paired?: boolean; children: ReactNode }) {
-  // What the part is for sits behind its "?", as every other part of the form says it. Each field names itself to a screen reader (`aria-label`): a label around a "?" would take the button for its field.
+function CriterionPart({ id, label, hint, paired = false, children }: { /** The field's, which its name is the label of. */ id: string; label: string; hint: string; /** Side by side with another part, sharing its rows: the name in one, the field in the next. */ paired?: boolean; children: ReactNode }) {
+  // What the part is for sits behind its "?", as every other part of the form says it. The name labels the field by its id, beside the "?" rather than around it, which would make the button its field.
   return (
     <div className={cn("block min-w-0 space-y-1", paired && "@2xl/criteria:row-span-2 @2xl/criteria:grid @2xl/criteria:grid-rows-subgrid @2xl/criteria:space-y-0")}>
-      <span className="flex items-center gap-1.5 text-xs"><span className="font-medium text-foreground">{label}</span><Help title={label}>{hint}</Help></span>
+      <span className="flex items-center gap-1.5 text-xs"><label htmlFor={id} className="font-medium text-foreground">{label}</label><Help title={label}>{hint}</Help></span>
       {children}
     </div>
   );
@@ -1012,7 +1013,7 @@ export function ScreeningForm({ id }: { id?: string }) {
       return <Destination key={collection} on={there?.collection === collection} onPick={() => toCommunity(community.libraryId, collection, row.label)} name={t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={row.label} icon={row.private ? Lock : Folder} count={words.count("papers", row.records)} /> })} />;
     }),
     // One it was sent to that the community no longer lists among the first, or that is its own already.
-    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={draft.destination.name ? undefined : Folder} name={draft.destination.name ? t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={draft.destination.name} /> }) : t("goes.addToIts")} />] : []),
+    ...(there && there.collection !== "new" && !theirs.some((row) => "readerCollection" in row.source && row.source.readerCollection === there.collection) ? [<Destination key={there.collection} on onPick={() => {}} icon={draft.destination.name ? undefined : Folder} name={draft.destination.name ? t.rich("goes.addTo", { verb: addToVerb, name: () => <CollectionName name={draft.destination.name} icon={there.private ? Lock : Folder} /> }) : t("goes.addToIts")} />] : []),
   ] : [];
 
   // The summary beside the form: one line for each part, which opens it.
@@ -1476,16 +1477,16 @@ export function ScreeningForm({ id }: { id?: string }) {
                               </TooltipHint>
                             </span>
                           </div>
-                          <CriterionPart label={t("criteria.guidanceLabel")} hint={t("criteria.guidanceHint", { models: String(models.length > 0) })}>
-                            <Textarea rows={1} value={criterion.note ?? ""} onChange={(event) => patchCriterion(criterion.key, { note: event.target.value || undefined })} aria-label={t("criteria.guidanceFor", { n: i + 1 })} maxLength={GUIDANCE_LENGTH} placeholder={t("criteria.guidancePlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" />
+                          <CriterionPart id={`guidance-${criterion.key}`} label={t("criteria.guidanceLabel")} hint={t("criteria.guidanceHint", { models: String(models.length > 0) })}>
+                            <Textarea id={`guidance-${criterion.key}`} rows={1} value={criterion.note ?? ""} onChange={(event) => patchCriterion(criterion.key, { note: event.target.value || undefined })} aria-label={t("criteria.guidanceFor", { n: i + 1 })} maxLength={GUIDANCE_LENGTH} placeholder={t("criteria.guidancePlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" />
                           </CriterionPart>
                           {/* Two short fields side by side where there is room, one under the other on a phone. Side by side they share their rows, so a name whose line wraps never sets one field lower than the other. */}
                           <div className="grid gap-x-4 gap-y-3 @2xl/criteria:grid-cols-2 @2xl/criteria:grid-rows-[auto_auto] @2xl/criteria:gap-y-1">
-                            <CriterionPart paired label={t("criteria.shortName")} hint={t("criteria.shortNameHint", { count: SHORT_NAME_LENGTH })}>
-                              <ShortName criterion={criterion} n={i + 1} onChange={(short) => patchCriterion(criterion.key, { short })} />
+                            <CriterionPart paired id={`short-${criterion.key}`} label={t("criteria.shortName")} hint={t("criteria.shortNameHint", { count: SHORT_NAME_LENGTH })}>
+                              <ShortName id={`short-${criterion.key}`} criterion={criterion} n={i + 1} onChange={(short) => patchCriterion(criterion.key, { short })} />
                             </CriterionPart>
-                            <CriterionPart paired label={t("criteria.wordsLabel")} hint={t("criteria.wordsHint", { count: MAX_TERMS })}>
-                              <MarkedWords criterion={criterion} n={i + 1} onChange={(terms) => patchCriterion(criterion.key, { terms })} />
+                            <CriterionPart paired id={`words-${criterion.key}`} label={t("criteria.wordsLabel")} hint={t("criteria.wordsHint", { count: MAX_TERMS })}>
+                              <MarkedWords id={`words-${criterion.key}`} criterion={criterion} n={i + 1} onChange={(terms) => patchCriterion(criterion.key, { terms })} />
                             </CriterionPart>
                           </div>
                         </div>
@@ -1981,7 +1982,7 @@ function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boole
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           {Icon ? <span className="flex h-5 shrink-0 items-center"><Icon className={cn("size-4", on ? "text-primary" : "text-muted-foreground")} /></span> : null}
           <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:items-start">
-            <span className="flex min-w-0 max-w-full flex-1 items-baseline gap-1.5 whitespace-nowrap text-sm font-medium">{name}</span>
+            <span className="flex min-w-0 max-w-full flex-1 items-baseline gap-1.5 text-sm font-medium">{name}</span>
             {facts}
           </div>
         </div>
@@ -1993,7 +1994,7 @@ function Destination({ on, onPick, icon: Icon, name, facts, below }: { on: boole
 }
 
 /** The words around a collection's name in "Add to": a phone gives the row to the name, and they stay in what the row is called. */
-const addToVerb = (chunks: ReactNode) => <span className="max-sm:sr-only">{chunks}</span>;
+const addToVerb = (chunks: ReactNode) => <span className="shrink-0 whitespace-nowrap max-sm:sr-only">{chunks}</span>;
 
 /** Opens the screening's record of past changes. A screening's settings are inside its frame, which has that record. */
 function PastChanges() {
@@ -2013,7 +2014,7 @@ function Settler({ person, you }: { person: Person | undefined; you: boolean }) 
  * The words a criterion marks in each abstract for whoever votes, typed with commas between them. What is typed
  * stays here while the field has the keyboard, so a comma just typed isn't taken away.
  */
-function MarkedWords({ criterion, n, onChange }: { criterion: Criterion; n: number; onChange: (terms: string[]) => void }) {
+function MarkedWords({ id, criterion, n, onChange }: { id: string; criterion: Criterion; n: number; onChange: (terms: string[]) => void }) {
   const [typing, setTyping] = useState<string | null>(null);
   const t = useTranslations("screening.form");
   const words = (text: string) => [...new Set(text.split(",").map((term) => term.trim()).filter(Boolean))];
@@ -2022,7 +2023,7 @@ function MarkedWords({ criterion, n, onChange }: { criterion: Criterion; n: numb
   const over = typing !== null && words(typing).length > MAX_TERMS;
   return (
     <span className="block space-y-1">
-      <Textarea rows={1} value={typing ?? criterion.terms.join(", ")} onChange={(event) => { setTyping(event.target.value); onChange(read(event.target.value)); }} onBlur={() => setTyping(null)} aria-label={t("criteria.wordsFor", { n })} placeholder={t("criteria.wordsPlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" aria-invalid={over || undefined} />
+      <Textarea id={id} rows={1} value={typing ?? criterion.terms.join(", ")} onChange={(event) => { setTyping(event.target.value); onChange(read(event.target.value)); }} onBlur={() => setTyping(null)} aria-label={t("criteria.wordsFor", { n })} placeholder={t("criteria.wordsPlaceholder")} className="min-h-8 resize-none py-1.5 text-sm field-sizing-content" aria-invalid={over || undefined} />
       {over ? <span className="block text-xs text-destructive">{t("criteria.wordsFull", { count: MAX_TERMS })}</span> : null}
     </span>
   );
