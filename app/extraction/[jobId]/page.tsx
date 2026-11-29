@@ -39,6 +39,8 @@ import { PageWrapper } from "@/components/PageWrapper";
 import { ListEmpty, ListLoading } from "@/components/evidence-libraries/list-controls";
 import { LibraryPageShell, PageFrameLoading } from "@/components/evidence-libraries/library-page-shell";
 import { JobStatusIcon } from "@/components/extraction/job-status-icon";
+import { GettingPapersCaption, PapersOnTheirWay } from "@/components/extraction/getting-papers";
+import { papersArriving } from "@/lib/extraction/arriving";
 import { CommandCenterContainer } from "@/components/command-center";
 import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { cn } from "@/lib/utils";
@@ -100,6 +102,7 @@ export default function JobDetailPage() {
   const tExtraction = useTranslations('extraction');
   const tc = useTranslations('common');
   const tPdf = useTranslations('pdfViewer');
+  const tScreeningPage = useTranslations("screeningPage");
   const format = useFormatter();
   const now = useNow();
   
@@ -449,6 +452,9 @@ export default function JobDetailPage() {
       failed: tJob("statusFailed"),
       cancelled: tJob("statusCancelled"),
     } as Record<string, string>)[job.status ?? "pending"] ?? (job.status ?? "pending").replace(/_/g, " ");
+  // Until its setup has read every paper, a new job's papers are on their way: said, never "No results found".
+  const arriving = papersArriving(job);
+  const statusShown = arriving ? tScreeningPage("phase.reading") : statusLabel;
   const jobProgressSafe = jobProgress?.status === "ok" ? jobProgress : null;
   const resolvedProgress = jobProgressSafe
     ? {
@@ -506,7 +512,7 @@ export default function JobDetailPage() {
               titleAside={
                 <JobStatusIcon
                   status={job.status ?? "pending"}
-                  label={statusLabel}
+                  label={statusShown}
                 />
               }
               tabs={<ResultsViewSwitch value={pickedView} onChange={setViewMode} />}
@@ -667,7 +673,7 @@ export default function JobDetailPage() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <FileText className="size-3.5" />
-                {tJob('papersCount', { count: format.number(job.totalPapers ?? 0) })}
+                {tJob('papersCount', { count: format.number(arriving?.of ?? job.totalPapers ?? 0) })}
               </span>
               {/* Left out with full texts off, since there was nothing of theirs to read: said, so the count above isn't a mystery. */}
               {job.skippedPapers ? (
@@ -696,7 +702,9 @@ export default function JobDetailPage() {
               jobName={job.name}
               processed={resolvedProgress.processed}
               failed={resolvedProgress.failed}
-              total={resolvedProgress.total}
+              total={arriving?.of ?? resolvedProgress.total}
+              arriving={arriving ? arriving.of - arriving.done : undefined}
+              caption={arriving ? <GettingPapersCaption arriving={arriving} /> : undefined}
               complete={job.status === "completed"}
             />
             {job.status === "completed" && (
@@ -787,6 +795,8 @@ export default function JobDetailPage() {
                       >
                         {tJob('noMatches')}
                       </ListEmpty>
+                    ) : arriving ? (
+                      <PapersOnTheirWay arriving={arriving} />
                     ) : (
                       <ListEmpty
                         icon={FileText}

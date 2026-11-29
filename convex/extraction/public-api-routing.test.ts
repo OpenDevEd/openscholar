@@ -10,6 +10,7 @@ import {
   seedCreditsForTest,
 } from "../billing/billing.test-support";
 import { madeBy } from "../workspaces/actor.test-support";
+import { papersArriving } from "../../lib/extraction/arriving";
 
 /**
  * Safety net SN-1 (P3 plan): pin the PUBLIC `api.extraction.{mutations,queries}`
@@ -226,6 +227,8 @@ describe("startJob — extraction mode", () => {
         .collect();
 
       expect(job?.status).toBe("pending");
+      // Its page says its one paper is on its way until setup has read it.
+      expect(papersArriving(job!)).toEqual({ done: 0, of: 1 });
       expect(questions).toHaveLength(1);
       expect(sources).toHaveLength(1);
       expect(
@@ -299,6 +302,7 @@ describe("duplicateJob", () => {
 
       expect(newJob?.name).toBe("Base (Copy)");
       expect(newJob?.status).toBe("pending");
+      expect(papersArriving(newJob!)).toEqual({ done: 0, of: 1 });
       expect(questions).toHaveLength(1);
       expect(sources).toHaveLength(1);
       expect(

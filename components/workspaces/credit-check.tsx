@@ -7,6 +7,7 @@
 import { useNow, useTranslations } from "next-intl";
 import { Coins } from "@/components/icons";
 import { AnimatedNumber, Meter } from "@/components/screening/parts";
+import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -32,7 +33,7 @@ export function useSpendable() {
   return { loaded: account !== undefined && (!org || allowance !== undefined), balance: Math.min(pool, allowance?.left ?? pool), pool, cap: allowance?.cap, left: allowance?.left };
 }
 
-export function CreditCheck({ credits, balance, enough, cap }: { credits: number; balance: number; enough: boolean; /** The person's cap in an organization, which the balance is within. */ cap?: number }) {
+export function CreditCheck({ credits, balance, enough, cap }: { credits: number; /** Undefined while it loads: its place is held. */ balance: number | undefined; enough: boolean; /** The person's cap in an organization, which the balance is within. */ cap?: number }) {
   const t = useTranslations("screeningPage");
   const tw = useTranslations("workspaces");
   const workspace = useCurrentWorkspace();
@@ -54,12 +55,16 @@ export function CreditCheck({ credits, balance, enough, cap }: { credits: number
               </span>
             </TooltipHint>
           ) : null}
-          <span className={cn("shrink-0 tabular-nums transition-colors", !enough && "text-destructive")}>
-            {t.rich("balanceLeft", { balance: Math.floor(balance), n: () => <AnimatedNumber value={Math.max(0, Math.floor(balance) - credits)} /> })}
-          </span>
+          {balance === undefined ? (
+            <SkeletonBar className="my-0.5 w-28" />
+          ) : (
+            <span className={cn("shrink-0 tabular-nums transition-colors", !enough && "text-destructive")}>
+              {t.rich("balanceLeft", { balance: Math.floor(balance), n: () => <AnimatedNumber value={Math.max(0, Math.floor(balance) - credits)} /> })}
+            </span>
+          )}
         </span>
       </p>
-      <Meter value={Math.min(credits, balance)} max={Math.max(1, balance)} fill={enough ? "bg-primary" : "bg-destructive"} />
+      <Meter value={Math.min(credits, balance ?? 0)} max={Math.max(1, balance ?? 0)} fill={enough ? "bg-primary" : "bg-destructive"} />
     </div>
   );
 }
