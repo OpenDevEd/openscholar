@@ -20,9 +20,10 @@ export function StepNav({ onBack, backDisabled, between, next }: { onBack?: () =
     <div className="@container/nav mt-auto flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:gap-3">
       {/* On a phone what goes between has a row of its own, above; on a wide page it sits between Back and the way on. */}
       {between ? <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:order-2 sm:ms-auto">{between}</div> : null}
-      {/* Back and the way on share one row at every width: a long way on wraps its own words (NextButton), never the row,
-          and where even that is too narrow (a small phone, large text) Back keeps its arrow and its name only for screen readers. */}
-      <div className="flex items-center gap-3 sm:contents">
+      {/* Back and the way on share one row while both fit: a way on too long beside Back takes a line of its own under it,
+          its words on one line, and wraps them only where even that line is too narrow (a small phone, large text), where
+          Back also keeps its arrow and its name only for screen readers. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:contents">
         {onBack ? (
           <Button variant="ghost" className="-ms-3 shrink-0 text-muted-foreground sm:order-1" disabled={backDisabled} onClick={onBack}>
             <ArrowLeft /> <span className="@max-[18rem]/nav:sr-only">{t("back")}</span>
