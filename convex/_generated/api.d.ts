@@ -421,6 +421,7 @@ import type * as reports_published from "../reports/published.js";
 import type * as reports_reader from "../reports/reader.js";
 import type * as reports_reading from "../reports/reading.js";
 import type * as reports_readingState from "../reports/readingState.js";
+import type * as reports_referenceLookup from "../reports/referenceLookup.js";
 import type * as reports_references from "../reports/references.js";
 import type * as reports_registering from "../reports/registering.js";
 import type * as reports_registrar from "../reports/registrar.js";
@@ -977,6 +978,7 @@ declare const fullApi: ApiFromModules<{
   "reports/reader": typeof reports_reader;
   "reports/reading": typeof reports_reading;
   "reports/readingState": typeof reports_readingState;
+  "reports/referenceLookup": typeof reports_referenceLookup;
   "reports/references": typeof reports_references;
   "reports/registering": typeof reports_registering;
   "reports/registrar": typeof reports_registrar;

@@ -7,7 +7,7 @@ import type { MutationCtx } from "../lib/functions";
 import { providersOf } from "../../lib/reports/report";
 
 /**
- * Sends a report to its registrars as it now stands: each of them takes it again. Every asking has its own number,
+ * Sends a report to its registrars as it now stands, once the lookup of its references' DOIs is over: each of them takes it again. Every asking has its own number,
  * which the registering action carries from start to finish, so an answer about the record as it stood before is
  * never taken for the record as it stands now.
  */
@@ -24,7 +24,12 @@ export async function register(ctx: MutationCtx, report: Pick<Doc<"reports">, "_
     registrationTries: undefined,
     depositSent: undefined,
   });
-  await ctx.scheduler.runAfter(0, internal.reports.registrar.register, { reportId: report._id, rev });
+  // A lookup of its references' DOIs still going on is waited for, so the registrars get the DOIs it finds: it sends the
+  // report again when it ends, and this asking is the one at its deadline, should it stop without a word (./referenceLookup.ts).
+  const details = await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).unique();
+  const wait = details?.lookup ? details.lookup.until - Date.now() : 0;
+  if (wait > 0) await ctx.db.patch("reportDetails", details!._id, { lookup: { ...details!.lookup!, held: true } });
+  await ctx.scheduler.runAfter(Math.max(0, wait), internal.reports.registrar.register, { reportId: report._id, rev });
   // Whatever changed what the registrars hold changed what a saved copy shows: its copies follow (./saved.ts).
   await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });
 }

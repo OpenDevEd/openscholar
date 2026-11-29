@@ -792,6 +792,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
   const toTop = () => window.scrollTo({ top: 0 });
   // A run that has gone on too long is given up on here, so its author can run the checks again.
   const runStuck = usePassed(report?.run ? report.run.at + STUCK_MS : undefined);
+  // A lookup of the references' DOIs is over once it says so, or at its deadline when its server stopped without a word.
+  const lookupOver = usePassed(report?.lookup?.until);
   const running = !!report?.run && !runStuck;
   const live = report?.step === "done" && report.status === "live";
   // A first run reads a report at its details; a run on changes reads a live one, which stays live meanwhile.
@@ -874,6 +876,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
                 // The details of another PDF are another form.
                 key={report.pdf.at}
                 initial={report.metadata}
+                lookup={report.lookup && { ...report.lookup, running: !lookupOver && report.lookup.checked < report.lookup.total }}
                 onRun={async (metadata: Metadata) => {
                   toTop();
                   trouble.say(null);

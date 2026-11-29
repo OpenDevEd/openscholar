@@ -8,6 +8,7 @@ import { requireAdmin } from "../admins/access";
 import { actorValidator } from "../workspaces/actor";
 import { createError } from "../lib/errors";
 import { notify } from "./mail";
+import { startLookup } from "./referenceLookup";
 import { onReport } from "../presence";
 import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
@@ -104,7 +105,10 @@ export const finish = internalMutation({
     if (text) await ctx.db.insert("reportFiles", { file: text, reportId });
     const profile = (await ctx.db.get("users", report.ownerId))?.profile;
     const kept = held ?? keptDetails(signerFilledIn(metadata!, report.signedBy.name, profile), licenceOf(report));
-    if (!held) await ctx.db.patch("reportDetails", details._id, { metadata: kept });
+    if (!held) {
+      await ctx.db.patch("reportDetails", details._id, { metadata: kept });
+      await startLookup(ctx, details._id, reportId, kept.citations ?? []);
+    }
     // An author who went back to the DOI while the PDF was being read stays there: the reading moves on only a
     // report still waiting at its upload.
     const step = report.step === "doi" ? "doi" : lacksByline ? "upload" : "details";
