@@ -151,7 +151,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("publishButton")}</span>
                 <span className="block text-xs text-muted-foreground">{t(registers ? "publishOn" : "publishOff")}</span>
               </span>
-              <Switch checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void update({ enabled }).catch(failed)} />
+              <Switch className="mt-px self-start" checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void update({ enabled }).catch(failed)} />
             </label>
           </li>
           <li>
@@ -160,7 +160,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("humanReview")}</span>
                 <span className="block text-xs text-muted-foreground">{t("humanReviewHint")}</span>
               </span>
-              <Switch checked={settings.humanReview} onCheckedChange={(humanReview) => void update({ humanReview }).catch(failed)} />
+              <Switch className="mt-px self-start" checked={settings.humanReview} onCheckedChange={(humanReview) => void update({ humanReview }).catch(failed)} />
             </label>
           </li>
         </ul>
@@ -450,7 +450,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
               <span className="block text-sm font-medium">{t("blocksPublishing")}</span>
               <span className="block text-xs text-muted-foreground">{t(form.blocking ? "blocksOn" : "blocksOff")}</span>
             </span>
-            <Switch checked={form.blocking} onCheckedChange={(blocking) => set("blocking", blocking)} />
+            <Switch className="mt-px self-start" checked={form.blocking} onCheckedChange={(blocking) => set("blocking", blocking)} />
           </label>
           <Field label={t("answer")}>{(id) => <pre id={id} className="overflow-x-auto rounded-xl bg-inset px-3.5 py-3 font-mono text-xs/5">{JSON.stringify(sample, null, 2)}</pre>}</Field>
         </div>

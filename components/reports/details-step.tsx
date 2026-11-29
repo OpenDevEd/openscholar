@@ -30,14 +30,15 @@ import { FUNDER_TYPES, type FunderType } from "@opendeved/doi-sync-core/docid";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { AiIcon, ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, Building2, CircleX, ExternalLink, Pencil, Plus, ShieldCheck, Trash2, UserRound } from "@/components/icons";
+import { AiIcon, ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, Building2, CircleX, ExternalLink, Link2, Pencil, Plus, ShieldCheck, Trash2, UserRound } from "@/components/icons";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { searchTopicCatalog, topicName } from "@/lib/topics/search";
 import { useFunderNames, rememberFunderNames } from "@/lib/openalex/use-record-names";
 import { useKindName, useRelationName, useRoleDetail, useRoleName } from "@/components/reports/words";
-import { CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
+import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
 
@@ -435,7 +436,10 @@ export function DetailsStep({
   version,
   writing: writingFor,
   registrars,
+  lookup,
 }: {
+  /** How far the lookup of the DOIs of the references read from the PDF has got (convex/reports/referenceLookup.ts): `running` until it's over. */
+  lookup?: { total: number; checked: number; found: number; checking: string[]; running: boolean };
   /** The report an abstract is written from, and the workspace its author asks from; none for a reviewer. Without it the form offers none. */
   writing?: { key: string; workspaceId?: Id<"workspaces"> };
   /** The registrars the report is sent to, so each part's "?" leaves out one that isn't used, and DOCiD's funder types show where it is one. */
@@ -472,7 +476,8 @@ export function DetailsStep({
   // Only the fields changed in this form are its own; the rest follow the report as it is now. Another tab's newer
   // title is then shown here, and sent back unchanged with this form's next save instead of being written over.
   const [own, setOwn] = useState<Partial<Metadata>>({});
-  const m: Metadata = { ...initial, ...own };
+  // A DOI found since this form's own list of references was made shows on it, and goes with what the form sends.
+  const m: Metadata = withFoundDois({ ...initial, ...own }, initial);
   const t = useTranslations("publishReports.details");
   const tPeople = useTranslations("people");
   const format = useFormatter();
@@ -495,7 +500,7 @@ export function DetailsStep({
   };
   useImperativeHandle(ref, () => ({ flush: sendNow }));
   const change = (update: (was: Metadata) => Metadata) => {
-    const was: Metadata = { ...initial, ...held.current.own };
+    const was: Metadata = withFoundDois({ ...initial, ...held.current.own }, initial);
     const next = update(was);
     const own = { ...held.current.own, ...Object.fromEntries(Object.entries(next).filter(([field, value]) => value !== was[field as keyof Metadata])) };
     // Told once, at the first change: the report's own details can arrive anew at any time, so what the form was
@@ -539,6 +544,8 @@ export function DetailsStep({
   // The works cited as their list writes them; a report read before these were kept has its DOIs alone. `references`
   // stays the DOIs among them, which the checks and registrars read.
   const cited: Reference[] = m.citations ?? m.references.map((doi) => ({ text: "", doi }));
+  // References with a DOI when the form opened: one found after lights its row as it arrives.
+  const [hadDoi] = useState(() => new Set(cited.flatMap((reference) => (reference.doi ? [reference.text] : []))));
   const setCited = (next: Reference[]) => change((was) => ({ ...was, citations: next, references: next.flatMap((reference) => reference.doi ?? []) }));
   // A reference open to be corrected in its row, as it is being typed. Enter or leaving the field keeps it; Escape, or
   // emptying it, leaves the reference as it was.
@@ -550,7 +557,8 @@ export function DetailsStep({
     setEditing({ at, from: reference, text: reference.text || reference.doi! });
   };
   // Found again by what it was: a reference removed meanwhile, here or in another tab, moves the rest up a row.
-  const sameAs = (from: Reference) => (reference: Reference) => reference.text === from.text && reference.doi === from.doi;
+  // A DOI found for it while it is open doesn't make it another reference.
+  const sameAs = (from: Reference) => (reference: Reference) => reference.text === from.text && (reference.doi === from.doi || !from.doi);
   const editRow = !editing ? -1 : cited[editing.at] && sameAs(editing.from)(cited[editing.at]!) ? editing.at : cited.findIndex(sameAs(editing.from));
   const endEdit = () => {
     if (!editing) return;
@@ -911,15 +919,46 @@ export function DetailsStep({
           ) : null}
         </Section>
 
-        <Section title={t("references")} help="references" aside={<span className="text-xs tabular-nums text-muted-foreground">{format.number(cited.length)}</span>}>
+        <Section
+          title={t("references")}
+          help="references"
+          aside={
+            <>
+              <span className="text-xs tabular-nums text-muted-foreground">{format.number(cited.length)}</span>
+              {/* While the references read from the PDF are looked up, how far it has got; then how many it linked. */}
+              {lookup?.total ? (
+                <span className="ms-auto flex h-5 items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+                  {lookup.running ? (
+                    <span key="looking" className="flex items-center gap-1.5">
+                      <AiIcon working className="size-3.5 text-primary" />
+                      {t("findingDois")}
+                      <span role="progressbar" aria-label={t("findingDois")} aria-valuemin={0} aria-valuemax={lookup.total} aria-valuenow={lookup.checked} className="h-1 w-14 overflow-hidden rounded-full bg-muted">
+                        <motion.span className="block h-full origin-left rounded-full bg-primary" initial={false} animate={{ scaleX: lookup.checked / lookup.total }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
+                      </span>
+                    </span>
+                  ) : (
+                    <motion.span key="found" className="flex items-center gap-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                      <Link2 className="size-3.5 text-primary" />
+                      {t("doisFound", { count: lookup.found })}
+                    </motion.span>
+                  )}
+                </span>
+              ) : null}
+            </>
+          }
+        >
           {cited.length ? (
             <Paged pager={refs} rowHeight={REF_ROW} label={t("referencesPager")}>
               <ul className="divide-y divide-border-subtle overflow-hidden rounded-2xl border border-border-subtle">
                 {shownRefs.map((reference, at) => {
                   const i = refsFrom + at;
                   const href = reference.doi ? `https://doi.org/${reference.doi}` : undefined;
+                  const found = !!reference.doi && !hadDoi.has(reference.text);
+                  const waiting = !reference.doi && !!lookup?.running && lookup.checking.includes(reference.text);
                   return (
-                    <li key={i} style={{ height: REF_ROW - 1 }} className="flex items-center gap-2 px-3">
+                    <li key={i} style={{ height: REF_ROW - 1 }} className="relative flex items-center gap-2 px-3">
+                      {/* A DOI just found lights its row for a moment. */}
+                      {found ? <motion.span key={reference.doi} aria-hidden className="pointer-events-none absolute inset-0 bg-primary/10" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1.6, ease: "easeOut" }} /> : null}
                       <span className="w-7 shrink-0 text-end text-xs tabular-nums text-muted-foreground">{format.number(i + 1)}</span>
                       {editRow === i ? (
                         <Input
@@ -954,15 +993,22 @@ export function DetailsStep({
                           </Button>
                         </TooltipHint>
                       )}
-                      {href ? (
-                        <TooltipHint label={t("openItsDoi")}>
-                          <Button asChild variant="ghost" size="icon-xs" className="text-muted-foreground">
-                            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("openReferenceDoi", { number: format.number(i + 1) })}>
-                              <ExternalLink />
-                            </a>
-                          </Button>
-                        </TooltipHint>
-                      ) : null}
+                      {/* Its DOI's place is kept, so one found doesn't move the row: while it is looked up a spinner holds it. */}
+                      <span className="flex size-6 shrink-0 items-center justify-center">
+                        {href ? (
+                          <motion.span key={href} className="flex" initial={found ? { opacity: 0, scale: 0.6 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 22 }}>
+                            <TooltipHint label={t("openItsDoi")}>
+                              <Button asChild variant="ghost" size="icon-xs" className="text-muted-foreground">
+                                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("openReferenceDoi", { number: format.number(i + 1) })}>
+                                  <ExternalLink />
+                                </a>
+                              </Button>
+                            </TooltipHint>
+                          </motion.span>
+                        ) : waiting ? (
+                          <Spinner className="size-3.5 text-muted-foreground" aria-label={t("findingItsDoi")} />
+                        ) : null}
+                      </span>
                       <TooltipHint label={t("removeReference")}>
                         <Button type="button" variant="ghost" size="icon-xs" aria-label={t("remove", { name: reference.text || reference.doi! })} className="text-muted-foreground hover:text-destructive" onClick={() => setCited(cited.filter((_, other) => other !== i))}>
                           <Trash2 />
