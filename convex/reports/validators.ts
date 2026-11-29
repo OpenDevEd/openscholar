@@ -190,6 +190,10 @@ export const pdfValidator = v.object({
   bytes: v.number(),
   /** When it was uploaded, which tells one upload's reading from the next one's. */
   at: v.number(),
+  /** Who uploaded it, or asked for it to be read again: told by email that its details are ready when they left before its reading finished. */
+  by: v.optional(v.id("users")),
+  /** That person's page was open once its reading had finished, so they saw its details and aren't emailed. */
+  seen: v.optional(v.literal(true)),
   /** Known once it has been opened. */
   pages: v.optional(v.number()),
   /** Its text, which the checks read, kept as a file beside it. */
@@ -304,6 +308,11 @@ export const changesValidator = v.object({
   declined: v.optional(v.object({ at: v.number(), note: v.optional(v.string()) })),
 });
 
+/** References a lookup takes together (./references.ts). */
+export const LOOKUP_CHUNK = 9;
+/** A lookup of a reference list's DOIs: when it started and must end (sooner once it's done), how many references it has gone through of how many, how many DOIs it found, and the references it is looking up now. */
+export const referenceLookupValidator = v.object({ at: v.number(), until: v.number(), total: v.number(), checked: v.number(), found: v.number(), checking: capped(v.array(v.string()), LOOKUP_CHUNK), /** A registration is waiting for it to end. */ held: v.optional(v.literal(true)) });
+
 export const reportDetailFields = {
   reportId: v.id("reports"),
   metadata: v.optional(metadataValidator),
@@ -317,6 +326,8 @@ export const reportDetailFields = {
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
   /** Changes its author made to a live report's details that haven't gone live. */
   correction: v.optional(changesValidator),
+  /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
+  lookup: v.optional(referenceLookupValidator),
 };
 
 /** A report as a list shows it. */

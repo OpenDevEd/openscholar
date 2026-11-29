@@ -273,6 +273,7 @@ export function TranslationSettingsMenu({
             </div>
             <Switch
               size="sm"
+              className="mt-0.75 self-start"
               checked={autoTranslateResults}
               onCheckedChange={handleAutoTranslateChange}
               disabled={disabled}

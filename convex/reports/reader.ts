@@ -11,8 +11,8 @@ import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { orcidName } from "../../lib/people/identifiers";
-import { withDois } from "./references";
 import { matchDetails } from "./matching";
+import { withKnownDois } from "./references";
 import { CREDIT_ROLES, DETAIL_TEXT, LIST_NUMBER, REPORT_TYPES, REPORT_LANGUAGES, RELATION_KINDS, doiWithin, referenceFrom, isOrcid, type Affiliation, type Funding, type Metadata, type Topic, dateParts } from "../../lib/reports/report";
 
 /** The model a reading runs on, as the server resolved it, and the effort it reads at. */
@@ -146,12 +146,12 @@ const orcidOf = (printed: string) => (isOrcid(printed.trim().toUpperCase()) ? pr
 const dateOf = (stated: string) => (dateParts(stated) ? stated : "");
 
 /**
- * How long a reading may take in all before it stops looking up references (./references.ts): the model's two tries
- * (READ_MS each) and the matching end well within the four minutes after which the page calls it stuck (RUN_STUCK_MS).
+ * How long a reading may take in all: the model's two tries (READ_MS each) and the matching end well within the four
+ * minutes after which the page calls it stuck (RUN_STUCK_MS). Its references' DOIs are looked up after it (./referenceLookup.ts).
  */
 const READING_MS = 200_000;
-/** The most of that the reference lookup takes, however early the reading got to it. */
-const LOOKUP_MS = 60_000;
+/** The most that checking the printed DOIs on doi.org takes. */
+const CHECKING_MS = 20_000;
 /** The most the matching takes: OpenAlex, ROR and ORCID read side by side, then Jev's choices. */
 const MATCHING_MS = 90_000;
 /** A reference list goes under one of these headings, in the languages Openscholar's authors write in. */
@@ -194,10 +194,11 @@ export async function readDetails({ pdf, text, fileName, ownDoi, reader }: { /**
 }
 
 /**
- * The details from what the model read: checked, classified, matched to the registers, and its references given the
- * DOIs of the works they cite, looked up until `deadline`.
+ * The details from what the model read: checked, classified and matched to the registers until `deadline`. Its
+ * references keep the DOIs they print that doi.org knows; the rest are looked up once the details are saved
+ * (./referenceLookup.ts).
  */
-export async function detailsFrom(read: Reading, text: string, ownDoi: string, deadline = Date.now() + LOOKUP_MS): Promise<Metadata> {
+export async function detailsFrom(read: Reading, text: string, ownDoi: string, deadline = Date.now() + MATCHING_MS): Promise<Metadata> {
   const authors = read.authors
     .filter((a) => a.name.trim())
     .map((a) => ({ ...a, name: a.name.trim(), orcid: orcidOf(a.orcid), affiliations: [...new Set(a.affiliations.map((n) => n.trim()).filter(Boolean))] }));
@@ -216,7 +217,7 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
   const [classified, matched, citations] = await Promise.all([
     classify(read.title, about),
     matchDetails({ text, authors, funders: funding.map((f) => f.name.trim()), otherNames, deadline: Math.min(deadline, Date.now() + MATCHING_MS) }),
-    withDois(printed, Math.min(deadline, Date.now() + LOOKUP_MS)).then((cited) => cited.filter((c) => c.doi?.toLowerCase() !== own)),
+    withKnownDois(printed, Math.min(deadline, Date.now() + CHECKING_MS)),
   ]);
   // A person with an ORCID iD says how their own name splits: their record wins over any reading of it.
   const named = await Promise.all(

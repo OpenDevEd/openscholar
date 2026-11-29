@@ -7,7 +7,7 @@ import { createError } from "../lib/errors";
 import { slugPick } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
 import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow";
-import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf } from "../../lib/reports/report";
+import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { seriesOf } from "../../lib/reports/settings";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
@@ -74,7 +74,7 @@ export const start = internalMutation({
       if (report.step !== "details") throw createError("CONFLICT", "This report isn't waiting for its checks any more.");
       // Details typed over another PDF's, as a tab left open across a new upload would send, are never checked.
       if (report.pdf?.at !== from.pdfAt) throw createError("CONFLICT", "A new PDF replaced the one these details were read from. Check the details it was read into.");
-      await ctx.db.patch("reportDetails", details._id, { metadata: checkedDetails(metadata, licenceOf(report)), running: [] });
+      await ctx.db.patch("reportDetails", details._id, { metadata: checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)), running: [] });
       // Its details are as they are sent now: the checks they left are no longer theirs to go back to.
       await touch(ctx, report, { run: { id: runId, at: Date.now() }, title: metadata.title.trim(), reopened: undefined });
     }
