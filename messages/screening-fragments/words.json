@@ -65,14 +65,14 @@
     "abstract": "No abstract",
     "title": "No title",
     "doi": "No such DOI",
-    "record": "No record of it",
+    "record": "No record found",
     "broken": "Doesn't open"
   },
   "pdf": {
     "known": "In the index",
     "file": "Read from the PDF",
     "broken": "Doesn't open",
-    "waiting": "Reading it"
+    "waiting": "Reading the PDF"
   },
   "removed": {
     "merged": "Duplicates merged",

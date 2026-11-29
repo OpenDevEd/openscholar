@@ -9,12 +9,13 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, ChevronRight, ChevronsUpDown, Coins, FileSpreadsheet, FileText, FileX, Folder, Hash, Library, Plus, Trash2, TriangleAlert, Upload, UserRound, Users, X, type AppIcon } from "@/components/icons";
+import { Check, ChevronRight, ExternalLink, ChevronsUpDown, Coins, FileSpreadsheet, FileText, FileX, Folder, Hash, Library, Plus, Trash2, TriangleAlert, Upload, UserRound, Users, X, type AppIcon } from "@/components/icons";
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { ListRowsSkeleton, ListSearch, STALE_ROWS } from "@/components/evidence-libraries/list-controls";
 import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { ZoteroIcon } from "@/components/icons/zotero-icon";
-import { LibrarySources, useLibrarySources, useRowLabel } from "./library-sources";
+import { LibrarySources, RowFacts, rowIcon, useLibrarySources, useRowLabel } from "./library-sources";
+import { sourceAddress } from "@/lib/evidence-libraries/source-address";
 import { Chip, Meter, RequiredMark } from "./parts";
 import { Button } from "@/components/ui/button";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -40,6 +41,7 @@ import { inWorkspace, useWorkspace as usePageWorkspace, useWorkspaceAction, useW
 import { useCursorPage, useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { parseAsArrayOf, parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { searchHistory } from "./address";
+import { zoteroHref } from "./links";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { hash, type Source, type SourceSet } from "./data";
 import { Help, INLINE_LINK, StateChip, SEARCH_PILL } from "./pieces";
@@ -53,8 +55,10 @@ const ROW = 57;
 export type Added = { ref: string; name: string; detail: string; total: number; set: SourceSet; filters?: string[]; untitled?: boolean };
 type Offer = Pick<Added, "name" | "detail" | "total" | "filters">;
 
-export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd, onOpen, count = true }: {
+export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd, onOpen, href, count = true }: {
   offer: Offer;
+  /** Where the source lives, opened from its name in a new tab. */
+  href?: string | null;
   /** Its name as it is drawn, where that is more than the text: a search's query with its terms marked, or "No query". */
   label?: ReactNode;
   icon: AppIcon;
@@ -64,7 +68,7 @@ export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd,
   trail?: ReactNode;
   added: boolean;
   onAdd: () => void;
-  /** Where it holds more to pick from: its name is then the way in. */
+  /** Where it holds more to pick from: the line under its name, which says how much, is the way in. */
   onOpen?: () => void;
   /** Whether how many papers it holds is known before it is read. Where it isn't, no count shows, and it can be added whatever the number says. */
   count?: boolean;
@@ -72,26 +76,31 @@ export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd,
   const t = useTranslations("screening.sources");
   const words = useWords();
   const name = "truncate max-sm:line-clamp-2 max-sm:whitespace-normal";
+  const tf = useTranslations("screening.form.papers");
   const second = Boolean(trail || offer.detail || offer.filters?.length || chips);
+  // What it holds to pick from, which is the way in.
+  const openUnder = <button type="button" onClick={onOpen} className="inline-flex min-w-0 items-center gap-0.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"><span className="truncate">{offer.detail}</span><ChevronRight aria-hidden className="size-3 shrink-0 rtl:rotate-180" /></button>;
   return (
     <div className="flex min-h-14 items-center gap-x-3 gap-y-1.5 px-1 py-2.5 max-sm:flex-wrap">
       <div className="min-w-0 flex-1 max-sm:basis-full">
         {/* The icon is part of the name's line, so it sits on it whether or not a second line follows. */}
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex h-5 shrink-0 items-center"><Icon className="size-4 text-muted-foreground" /></span>
-          {onOpen ? (
-            <button type="button" onClick={onOpen} className="flex min-w-0 items-center gap-1 rounded text-start text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">
+          {href ? (
+            <a href={href} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1.5 rounded text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">
               <span className={name}>{label ?? offer.name}</span>
-              <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
+              <ExternalLink aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="sr-only">{tf("newTab")}</span>
+            </a>
           ) : (
             <p className={cn("min-w-0 text-sm font-medium", name)}>{label ?? offer.name}</p>
           )}
         </div>
         {trail ? (
-          <div className="ps-7">{trail}</div>
+          // A collection found by its name says where it sits, and still opens to what is under it.
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 ps-7 text-xs text-muted-foreground">{trail}{onOpen && offer.detail ? openUnder : null}</div>
         ) : second ? (
-          <p className="flex min-w-0 flex-wrap items-center gap-1.5 ps-7 text-xs text-muted-foreground"><span className="truncate">{offer.detail}</span>{offer.filters?.map((filter) => <Chip key={filter} className="h-5 px-1.5 @max-xl:hidden">{filter}</Chip>)}{chips ? <span className="flex shrink-0 items-center gap-1.5">{chips}</span> : null}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 ps-7 text-xs text-muted-foreground">{onOpen ? openUnder : <span className="truncate">{offer.detail}</span>}{offer.filters?.map((filter) => <Chip key={filter} className="h-5 px-1.5 @max-xl:hidden">{filter}</Chip>)}{chips ? <span className="flex shrink-0 items-center gap-1.5">{chips}</span> : null}</p>
         ) : null}
       </div>
       {/* A row that says where it sits has that for its second line: what else it has to say stands where its count would. */}
@@ -655,10 +664,11 @@ export function ZoteroTab({ sources, onAdd }: { sources: Source[]; onAdd: (added
       <div inert={listed.isStale || resolving} className={cn("divide-y divide-border-subtle", (listed.isStale || resolving) && STALE_ROWS)}>
         {/* Where the list stands: all of the library, or the collection opened from it with the steps that lead back up. It can be added as it is. A name being looked for is looked for in the whole library. */}
         {words || gone || resolving ? null : here ? (
-          <OfferRow offer={{ name: here.name, detail: "", total: here.papers }} icon={Folder} trail={trailOf(path.slice(0, -1))} added={added(here)} onAdd={() => add(here)} {...counted(here)} />
+          <OfferRow offer={{ name: here.name, detail: "", total: here.papers }} href={zoteroHref({ groupId: library.id, collectionKey: here.key })} icon={Folder} trail={trailOf(path.slice(0, -1))} added={added(here)} onAdd={() => add(here)} {...counted(here)} />
         ) : (
           <OfferRow
             offer={{ name: t("zotero.everyPaper", { library: library.name }), detail: library.id ? t("zotero.group") : t("zotero.own"), total: library.papers ?? 0 }}
+            href={zoteroHref({ groupId: library.id })}
             icon={Library}
             added={added()}
             // Zotero counts a library's items, attached files and notes among them: how many are papers is known once it is read.
@@ -681,6 +691,7 @@ export function ZoteroTab({ sources, onAdd }: { sources: Source[]; onAdd: (added
             <OfferRow
               key={one.key}
               offer={{ name: one.name, detail: one.inside ? shared.count("subCollections", one.inside) : "", total: one.papers }}
+              href={zoteroHref({ groupId: library.id, collectionKey: one.key })}
               icon={Folder}
               // A collection found by its name says where it sits.
               trail={words && one.above?.length ? trailOf(aboveOf(one)) : undefined}
@@ -719,5 +730,25 @@ export function CommunityTab({ sources, onAdd }: { sources: Source[]; onAdd: (ad
     const ref = `evidenceLibrary:${rowKey(row)}`;
     if (!added(ref)) onAdd({ ref, name: labelOf(row), ...(row.what === "search" && !row.label ? { untitled: true } : {}), detail: t("in", { name: library.name }), total: row.records, set: setOfRow(row as Parameters<typeof setOfRow>[0]) as SourceSet });
   };
-  return <LibrarySources state={libraries} isOn={(row) => added(`evidenceLibrary:${rowKey(row)}`)} onToggle={(row, library) => add(row, library)} onPasted={(held) => add(held.row, held.library)} scope={() => null} />;
+  const isAdded = (row: LibraryRow) => added(`evidenceLibrary:${rowKey(row)}`);
+  // Each row is added with its button and opens in the community from its name, as every other tab's rows do.
+  return (
+    <LibrarySources
+      state={libraries}
+      isOn={isAdded}
+      onToggle={(row, library) => add(row, library)}
+      onPasted={(held) => add(held.row, held.library)}
+      scope={() => null}
+      row={(row, library, pasted) => (
+        <OfferRow
+          offer={{ name: labelOf(row), detail: "", total: row.records }}
+          href={sourceAddress(library.address, row.source)}
+          icon={rowIcon(row, libraries.libraries)}
+          chips={<RowFacts row={row} pasted={pasted} address={library.address} />}
+          added={isAdded(row)}
+          onAdd={() => add(row, library)}
+        />
+      )}
+    />
+  );
 }

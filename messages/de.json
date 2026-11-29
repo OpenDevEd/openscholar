@@ -7960,16 +7960,16 @@
       "activity": {
         "started": "Hat das Screening gestartet",
         "startedWith": "{sources, plural, =0 {Für {who}} other {{sources, plural, one {# Quelle} other {# Quellen}}, für {who}}}",
-        "renamed": "Hat es in {name} umbenannt",
+        "renamed": "Hat das Screening in {name} umbenannt",
         "finished": "Hat das Screening als abgeschlossen markiert",
         "unsettled": "{count, plural, one {# Artikel war} other {# Artikel waren}} nicht entschieden",
         "checksStopped": "Die Abfrage neuer Artikel wurde beendet",
         "reopened": "Hat das Screening wieder geöffnet",
         "paused": "Hat die Modelle pausiert",
         "resumed": "Hat die Modelle fortgesetzt",
-        "movedTo": "Hat es nach {to} verschoben",
-        "movedAway": "Hat es in einen anderen Arbeitsbereich verschoben",
-        "movedFrom": "Hat es aus {from} verschoben",
+        "movedTo": "Hat das Screening nach {to} verschoben",
+        "movedAway": "Hat das Screening in einen anderen Arbeitsbereich verschoben",
+        "movedFrom": "Hat das Screening aus {from} verschoben",
         "reviewerAdded": "Hat {name} als Reviewer hinzugefügt",
         "reviewerJoined": "Ist als Reviewer beigetreten",
         "reviewerRemoved": "Hat {name} aus dem Screening entfernt",
@@ -7997,13 +7997,13 @@
           "name": "den Namen",
           "question": "die Forschungsfrage",
           "papers": "die Quellen",
-          "newPapers": "wie es neue Artikel abfragt",
+          "newPapers": "wie das Screening nach neuen Artikeln sucht",
           "criteria": "die Kriterien",
           "reviewers": "die Reviewer",
           "decided": "wie ein Artikel entschieden wird",
           "goesTo": "wohin eingeschlossene Artikel gehen"
         },
-        "changedIt": "Hat es geändert",
+        "changedIt": "Hat das Screening geändert",
         "added": "Hat {what} hinzugefügt",
         "addedPapers": "Hat Artikel hinzugefügt",
         "removed": "Hat {what} entfernt",
@@ -8011,9 +8011,9 @@
         "screened": "Hat {count, plural, one {# Artikel} other {# Artikel}} geprüft",
         "readAgain": "Hat einige Artikel erneut gelesen",
         "stopped": "Hat das Screening gestoppt",
-        "shared": "Hat es mit {who} geteilt",
-        "unshared": "Freigabe für {who} beendet",
-        "sharedSomeone": "Hat es mit jemandem geteilt",
+        "shared": "Hat das Screening mit {who} geteilt",
+        "unshared": "Hat das Screening nicht mehr mit {who} geteilt",
+        "sharedSomeone": "Hat das Screening mit jemandem geteilt",
         "votesDiscarded": "Die Stimmen dieser Person bleiben gespeichert und zählen nicht mehr",
         "votesKept": "{count, plural, one {# Stimme zählt} other {# Stimmen zählen}} weiter",
         "dealt": "{count, plural, one {# offener Artikel ging} other {# offene Artikel gingen}} an diese Person",
@@ -8195,17 +8195,15 @@
       },
       "where": {
         "open": "{where, select, search {In der Suche öffnen} library {In Ihrer Bibliothek öffnen} collection {In der Sammlung öffnen} screening {Im Screening öffnen} other {In Zotero öffnen}}",
-        "openNewTab": "{where, select, search {In der Suche öffnen, in neuem Tab} library {In Ihrer Bibliothek öffnen, in neuem Tab} collection {In der Sammlung öffnen, in neuem Tab} screening {Im Screening öffnen, in neuem Tab} other {In Zotero öffnen, in neuem Tab}}",
-        "see": "{where, select, search {In der Suche ansehen} library {In Ihrer Bibliothek ansehen} collection {In der Sammlung ansehen} screening {Im Screening ansehen} other {In Zotero ansehen}}",
-        "seeAll": "{where, select, search {Alle {count} in der Suche ansehen} library {Alle {count} in Ihrer Bibliothek ansehen} collection {Alle {count} in der Sammlung ansehen} screening {Alle {count} im Screening ansehen} other {Alle {count} in Zotero ansehen}}"
+        "openNewTab": "{where, select, search {In der Suche öffnen, in neuem Tab} library {In Ihrer Bibliothek öffnen, in neuem Tab} collection {In der Sammlung öffnen, in neuem Tab} screening {Im Screening öffnen, in neuem Tab} other {In Zotero öffnen, in neuem Tab}}"
       },
       "edit": {
-        "renamed": "In {name} umbenannt",
+        "renamed": "Hat das Screening in {name} umbenannt",
         "question": "Forschungsfrage geändert",
         "addedSources": "{count, plural, =1 {{names} hinzugefügt} =2 {{names} hinzugefügt} other {# Quellen hinzugefügt}}",
         "removedSources": "{count, plural, =1 {{names} entfernt} =2 {{names} entfernt} other {# Quellen entfernt}}",
         "rangedSources": "{count, plural, =1 {Geändert, welche Artikel {names} liefert} =2 {Geändert, welche Artikel {names} liefern} other {Geändert, welche Artikel # Quellen liefern}}",
-        "madeLiving": "Zu einem fortlaufenden Screening gemacht",
+        "madeLiving": "Hat das fortlaufende Screening eingeschaltet",
         "stoppedLiving": "Abfrage neuer Artikel beendet",
         "livingEvery": "Geändert, wie oft es neue Artikel abfragt",
         "addedCriteria": "{count, plural, =1 {{names} hinzugefügt} =2 {{names} hinzugefügt} other {# Kriterien hinzugefügt}}",
@@ -8310,7 +8308,7 @@
         "withAdvice": "{decided}, Stimmen der Modelle als Empfehlung"
       },
       "filledFrom": "Ausgefüllt aus <b>{name}</b>",
-      "openIt": "Öffnen",
+      "openIt": "Original öffnen",
       "partsNav": "Zu einem Teil des Formulars",
       "neededToStart": "Zum Starten nötig",
       "neededToSave": "Zum Speichern nötig",
@@ -8326,34 +8324,24 @@
         "questionPlaceholder": "Etwa „Verbessert Schulessen das Lernen in Grundschulen?“"
       },
       "papers": {
-        "correctDoi": "Korrigieren",
+        "correctDoi": "DOI korrigieren",
         "correctDoiFor": "Die DOI {doi}, wie sie sein soll",
         "tryAgain": "Erneut versuchen",
         "cancel": "Abbrechen",
         "doiAgain": "Die Liste wird erneut gelesen. Eine DOI, die diesmal gefunden wird, kommt ins Screening",
-        "wholeSource": "liest die ganze Quelle",
-        "fromAll": "{capped, select, true {liest die {total, number} in der Quelle, bis das Screening {most, number} Artikel hat} other {liest alle {total, number} in der Quelle}}",
-        "fromRange": "{capped, select, true {liest Artikel {first} bis {last} der {total, number} in der Quelle, bis das Screening {most, number} Artikel hat} other {liest Artikel {first} bis {last} der {total, number} in der Quelle}}",
-        "gives": "{count, plural, one {# Artikel} other {# Artikel}}",
         "upToSources": "{count, plural, other {Bis zu # Quellen}}",
         "helpFrom": "Fügen Sie jeden Ort hinzu, aus dem die Artikel kommen, etwa Suchen, Sammlungen, Evidence Communities, Zotero, Dateien oder DOIs. Ein Artikel, der in zwei Quellen steht, wird einmal geprüft.",
         "helpRead": "Ein Screening liest Titel und Abstract. Ein Eintrag, den der Index von Openscholar kennt, übernimmt beides von dort. Ein Artikel, der mit eigenem PDF kommt und kein Abstract hat, wird als PDF gelesen.",
         "helpLeft": "Ein Artikel ohne Abstract und ohne PDF, ein Eintrag ohne Titel, eine DOI, die nicht gefunden wird, und eine Datei, die sich nicht öffnen lässt, können nicht geprüft werden. Jedes davon wird ausgelassen und in der Zeile seiner Quelle mit Grund aufgeführt.",
         "stillReading": "Wird noch gelesen",
         "sourcesLeft": "Seine Quellen bleiben in {workspace}. Fügen Sie eigene hinzu, um deren Artikel hier zu screenen.",
-        "found": "{soFar, select, true {<n></n> bisher gefunden} other {<n></n> gefunden}}",
-        "leftOut": "<n></n> ausgelassen",
-        "merged": "{count, plural, one {<n></n> Duplikat zusammengeführt} other {<n></n> Duplikate zusammengeführt}}",
         "link": "{upTo, select, true {Bis zu <n></n> {count, plural, one {Artikel} other {Artikel}}} other {<n></n> {count, plural, one {Artikel} other {Artikel}}}}",
         "toScreen": "<n></n> zu prüfen",
-        "readingIt": "Wird gelesen",
         "stoppedFinished": "Das Lesen stoppte beim Abschließen und geht beim erneuten Öffnen weiter",
-        "leftOutCount": "{count, plural, other {# ausgelassen}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {# mehr seit dem Start}}} one {{count, plural, other {# mehr seit dem Start}}, # Duplikat zusammengeführt} other {{count, plural, other {# mehr seit dem Start}}, # Duplikate zusammengeführt}}",
         "newTab": "(öffnet in neuem Tab)",
         "removedOnSave": "Wird beim Speichern entfernt",
         "readAsPdf": "{count, plural, one {# aus dem PDF gelesen} other {# aus PDFs gelesen}}",
-        "duplicates": "{count, plural, one {# Duplikat zusammengeführt} other {# Duplikate zusammengeführt}}",
         "rangeHeld": "Die Artikel {first} bis {last} sind bereits in diesem Screening und bleiben darin, der Bereich kann also nur größer werden. Um sie herauszunehmen, entfernen Sie die Quelle.",
         "checkedEvery": "{every, select, day {Jeden Tag abgefragt} week {Jede Woche abgefragt} other {Jeden Monat abgefragt}}",
         "couldntBeRead": "Nicht lesbar",
@@ -8364,8 +8352,6 @@
         "keep": "Behalten",
         "remove": "{name} entfernen",
         "of": "Artikel von {name}",
-        "everyDeep": "Alle Artikel darin und in den Sammlungen darunter.",
-        "everyOne": "{count, plural, one {Der eine Artikel darin.} other {Alle # Artikel darin.}}",
         "zoteroOrder": "Zuerst die frühesten zu Zotero hinzugefügten",
         "handoffGone": "Die in dieser Evidence Community gewählten Einträge lassen sich nicht mehr laden. Wählen Sie sie unter Evidence Community erneut.",
         "addFrom": "Artikel hinzufügen aus",
@@ -8385,9 +8371,6 @@
         "mergedSame": "Mehrfach in dieser Quelle aufgeführt",
         "mergedElsewhere": "einer anderen Quelle",
         "mergedGone": "Der Artikel, mit dem er übereinstimmte, hat das Screening verlassen",
-        "firstPapers": "Die ersten Artikel dieses Bereichs",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {und # weitere}}",
         "failed": {
           "zotero": "Dein Zotero-Konto ist nicht mehr verbunden. Verbinde es erneut und lies die Quelle dann noch einmal.",
           "provider": "Der Dienst, aus dem diese Quelle stammt, hat nicht geantwortet. Lies sie gleich noch einmal.",
@@ -8396,7 +8379,18 @@
           "stopped": "Das Lesen dieser Quelle hat mittendrin aufgehört. Lies sie erneut, um dort weiterzumachen.",
           "unread": "Diese Quelle konnte nicht gelesen werden. Lies sie erneut.",
           "zoteroTheirs": "Das Zotero-Konto der Person, die diese Quelle hinzugefügt hat, ist nicht mehr verbunden. Sobald sie es wieder verbindet, lies die Quelle noch einmal."
-        }
+        },
+        "columnSource": "Quelle",
+        "columnRange": "Bereich",
+        "columnDuplicates": "Duplikate",
+        "columnLeftOut": "Ausgelassen",
+        "columnToScreen": "Zu prüfen",
+        "total": "Gesamt",
+        "rangeAll": "Alle {total}",
+        "rangeSome": "{first} bis {last} von {total}",
+        "rangeDeep": "Alle Artikel, auch in Untersammlungen",
+        "readingSource": "Die Quelle wird gelesen",
+        "limit": "{full, select, true {{named, select, true {{most} Artikel sind die Grenze des Tarifs {plan}} other {{most} Artikel sind die Grenze dieses Tarifs}}} other {{named, select, true {<n></n> von {most} Artikeln, der Grenze des Tarifs {plan}} other {<n></n> von {most} Artikeln, der Grenze dieses Tarifs}}}}"
       },
       "living": {
         "title": "Fortlaufendes Screening",
@@ -8409,7 +8403,7 @@
         "checksAll": "{count, plural, one {Fragt die Quelle ab} other {Fragt alle # Quellen ab}}",
         "checksSome": "{count, plural, other {Fragt {growing} der # Quellen ab}}",
         "nextCheck": "Nächste Abfrage {day}",
-        "finished": "Keine Prüfungen, solange es als abgeschlossen markiert ist",
+        "finished": "Keine Prüfungen, solange das Screening als abgeschlossen markiert ist",
         "firstCheck": "Erste Abfrage {day}",
         "firstOnSave": "Erste Abfrage, sobald dies gespeichert ist",
         "perNew": "{pdf, select, true {{credits, plural, one {# Credit} other {# Credits}} pro neuem Artikel, mehr, wenn er als PDF gelesen wird} other {{credits, plural, one {# Credit} other {# Credits}} pro neuem Artikel}}",
@@ -8647,7 +8641,7 @@
         "hiddenMine": "Stimmen verborgen, bis Sie abstimmen",
         "hiddenTheirs": "Stimmen verborgen, bis jeder Reviewer abstimmt",
         "visible": "Stimmen für alle sichtbar",
-        "visibleFinished": "Stimmen sichtbar, seit es abgeschlossen ist",
+        "visibleFinished": "Stimmen sichtbar, da das Screening abgeschlossen ist",
         "conflictsGoTo": "Konflikte gehen an {who}",
         "checks": "{every, select, day {Fragt jeden Tag neue Artikel ab} week {Fragt jede Woche neue Artikel ab} other {Fragt jeden Monat neue Artikel ab}}",
         "chips": "Wer über jeden Artikel abstimmt, was ihn entscheidet und wer die anderen Stimmen sieht.",
@@ -8708,7 +8702,7 @@
         "votingStops": "Niemand kann darüber abstimmen, bis es wieder geöffnet ist",
         "votesShow": "Die Stimmen, die vor Reviewern verborgen waren, werden für alle Beteiligten sichtbar",
         "modelsStop": "Die Modelle hören auf zu lesen",
-        "checksStop": "Es fragt keine neuen Artikel mehr ab",
+        "checksStop": "Das Screening sucht nicht mehr nach neuen Artikeln",
         "arrivingStops": "Papers, die noch aus den Quellen eintreffen, kommen nicht mehr an. Öffnen Sie es wieder, um dort weiterzulesen, wo sie aufgehört haben",
         "movesToFinished": "Es wandert in der Liste zu Abgeschlossen und kann jederzeit wieder geöffnet oder geändert werden"
       },
@@ -8770,10 +8764,10 @@
         "membersAdd": "Mitglieder von {workspace} fügen Personen hinzu und ändern, was jede tun darf.",
         "full": "{own, select, true {Ihr Tarif erlaubt} other {Der Tarif von {workspace} erlaubt}}, ein Screening mit {count, plural, one {# Person} other {# Personen}} von außerhalb zu teilen. Ziehen Sie eine Einladung zurück oder entfernen Sie jemanden unter Personen, um eine weitere Person hinzuzufügen.",
         "fullHere": "{own, select, true {Ihr Tarif erlaubt} other {Der Tarif von {workspace} erlaubt}}, ein Screening mit {count, plural, one {# Person} other {# Personen}} von außerhalb zu teilen. Ziehen Sie eine Einladung zurück oder entfernen Sie jemanden, um eine weitere Person hinzuzufügen.",
-        "ownWorkspace": "Es ist in deren eigenem Arbeitsbereich",
+        "ownWorkspace": "Das Screening liegt in ihrem eigenen Arbeitsbereich",
         "everyMember": "Alle Mitglieder",
         "canChange": "Kann es sehen und ändern",
-        "startedIt": "Hat es gestartet",
+        "startedIt": "Hat das Screening gestartet",
         "votedOn": "{detail}, über {done, number} von {of, number} abgestimmt",
         "modelRead": "{failed, select, true {{price}, {done, number} von {of, number} geschafft} other {{price}, {done, number} von {of, number} gelesen}}",
         "model": "Modell",
@@ -8883,7 +8877,7 @@
         "waitingFor": "Wartet auf die Antwort von {name}",
         "asked": "hat {who} gefragt",
         "readOnly": "{empty, select, true {Noch hat niemand über diesen Artikel geschrieben. } other {}}Nur die Reviewer des Artikels und die Person, die Konflikte entscheidet, schreiben hier.{join, select, true { Treten Sie als Reviewer bei, um zu schreiben.} other {}}",
-        "whoFor": "Für wen",
+        "whoFor": "Für wen die Nachricht ist",
         "to": "An",
         "everyone": "Alle",
         "forOne": "Zur Antwort durch {name}. Alle, die die Stimmen zu diesem Artikel sehen können, lesen es, und es bleibt auf der Screening-Seite von {name} unter Für Sie, bis {name} antwortet.",
@@ -8997,7 +8991,7 @@
         "idle": "Seit 3 Tagen keine Stimmen",
         "unreadLabel": "{count, plural, one {# Artikel, den es nicht lesen konnte} other {# Artikel, die es nicht lesen konnte}}",
         "unread": "{count, number} nicht lesbar",
-        "unreadSays": "{count, plural, one {Es konnte diesen Artikel nicht lesen und hat darüber nicht mitzureden.} other {Es konnte diese # Artikel nicht lesen und hat darüber nicht mitzureden.}}",
+        "unreadSays": "{count, plural, one {Dieses Modell konnte den Artikel nicht lesen, daher fehlt seine Stimme.} other {Dieses Modell konnte diese # Artikel nicht lesen, daher fehlen seine Stimmen dazu.}}",
         "voted": "{decision, select, include {{count, number} für Einschließen gestimmt} maybe {{count, number} für Vielleicht gestimmt} other {{count, number} für Ausschließen gestimmt}}",
         "noOtherPerson": "Keine andere Person zum Vergleich",
         "aloneOnPapers": "Niemand sonst liest diese Paper",
@@ -9049,7 +9043,7 @@
         "noneFact": "k. A. heißt, beide trafen bei jedem Artikel dieselbe Entscheidung, also hat Kappa keinen Wert"
       },
       "facts": {
-        "startedIt": "hat es {ago} gestartet"
+        "startedIt": "hat das Screening {ago} gestartet"
       },
       "included": {
         "problem": "{why, select, role {Sie können {name} jetzt nur noch ansehen, daher werden eingeschlossene Artikel {adding, select, true {nicht dort hinzugefügt} other {nicht daraus entfernt}}} notFound {{name} ist nicht mehr in der Evidence Community, daher werden eingeschlossene Artikel {adding, select, true {nicht dort hinzugefügt} other {nicht daraus entfernt}}} full {Ihr Arbeitsbereich hat so viele Sammlungen, wie sein Tarif erlaubt, daher werden eingeschlossene Artikel nicht in {name} gespeichert. Löschen Sie eine Sammlung oder wählen Sie in den Einstellungen, wohin sie gehen.} other {Die Evidence Community hat nicht geantwortet, daher wurden einige eingeschlossene Artikel {adding, select, true {nicht zu {name} hinzugefügt} other {nicht aus {name} entfernt}}}}",
@@ -9095,7 +9089,7 @@
         "scheduled": "Geplante Abfrage",
         "failed": "Konnte nicht abgeschlossen werden",
         "found": "{count, number} gefunden",
-        "alreadyIn": "{count, number} bereits enthalten",
+        "alreadyIn": "{count, number} bereits im Screening",
         "leftOut": "{count, plural, one {# ausgelassen} other {# ausgelassen}}",
         "unread": "{count, plural, one {Konnte # Quelle nicht lesen} other {Konnte # Quellen nicht lesen}}",
         "added": "{count, number} hinzugefügt",
@@ -9235,10 +9229,10 @@
         "yes": "Ja",
         "no": "Nein",
         "unclear": "Unklar",
-        "yesSays": "Ja, erfüllt",
-        "noSays": "Nein, nicht erfüllt",
+        "yesSays": "Ja, der Artikel erfüllt das Kriterium",
+        "noSays": "Nein, der Artikel erfüllt das Kriterium nicht",
         "unclearSays": "Aus dem Abstract unklar",
-        "differ": "Die Reviewer haben unterschiedlich geantwortet"
+        "differ": "Die Prüfenden haben das Kriterium unterschiedlich beantwortet"
       },
       "reasonHelp": {
         "includedOnly": "Punkte nur bei eingeschlossenen Artikeln",
@@ -9262,7 +9256,7 @@
         "empty": "Eine leere Zelle ist ein Artikel, über den dieser Reviewer nicht abstimmt"
       },
       "why": {
-        "nobodyCanVote": "Noch kann kein Reviewer darüber abstimmen",
+        "nobodyCanVote": "Noch kann niemand über diesen Artikel abstimmen",
         "waitingOnYou": "Wartet auf Ihre Stimme",
         "waitingOn": "Wartet auf",
         "noVoteFrom": "Keine Stimme von"
@@ -9277,7 +9271,7 @@
         "says": "Abstract, Stimmen und Ergebnis dieses Artikels",
         "yourVote": "Ihre Stimme",
         "youVoted": "Sie haben für {decision} gestimmt",
-        "changeIt": "Ändern",
+        "changeIt": "Stimme ändern",
         "changeVote": "Ihre Stimme ändern",
         "settledWithoutYou": "Ohne Ihre Stimme entschieden",
         "waitingForYou": "Wartet auf Ihre Stimme",
@@ -9375,7 +9369,7 @@
         "anAnswer": "Eine Antwort",
         "noAnswer": "Keine Antwort",
         "answersDiffer": "Antworten weichen ab",
-        "answeredDifferently": "Die Reviewer haben unterschiedlich geantwortet",
+        "answeredDifferently": "Die Prüfenden haben das Kriterium unterschiedlich beantwortet",
         "opensAnswer": "Zeigt, was hinter der Antwort steht",
         "body": "Jede Spalte ist ein Reviewer und jede Zeile ein Kriterium, in der letzten Zeile steht die Stimme. Klicken Sie auf ein Gesicht für die Stimme und Notiz dieses Reviewers. Klicken Sie auf eine Antwort für das, was dahinter steht, also die Textstelle, die ein Modell gelesen hat, oder die Stimme und Notiz einer Person. Ein Modell, das einen Artikel nicht lesen konnte, hat darüber nicht mitzureden.",
         "lock": "Ein Schloss steht dort, wo eine Stimme verborgen ist."
@@ -9442,7 +9436,7 @@
         "title": "Tastenkürzel",
         "or": "oder",
         "select": "Dieses Kriterium auswählen",
-        "answer": "Mit Ja, Nein oder Unklar beantworten",
+        "answer": "Das Kriterium mit Ja, Nein oder Unklar beantworten",
         "include": "Einschließen",
         "maybe": "Vielleicht",
         "exclude": "Ausschließen, dann den Grund angeben",
@@ -9506,7 +9500,7 @@
         "nowInConflicts": "Jetzt unter Konflikte",
         "more": "Mehr zu diesem Artikel",
         "dragRight": "Ziehen Sie den Artikel nach rechts für Einschließen",
-        "dragLeft": "Nach links ziehen für Ausschließen",
+        "dragLeft": "Artikel nach links ziehen zum Ausschließen",
         "undo": "Rückgängig",
         "alsoFailed": "{count, plural, other {und # weitere}}",
         "votedDifferently": "{count, plural, one {# hat anders gestimmt} other {# haben anders gestimmt}}"
@@ -9521,8 +9515,8 @@
         "papers": "Sie haben über alle Artikel hier abgestimmt"
       },
       "exclude": {
-        "why": "Warum ausschließen?",
-        "whyLabel": "Warum ausschließen",
+        "why": "Warum diesen Artikel ausschließen?",
+        "whyLabel": "Warum diesen Artikel ausschließen",
         "back": "Zurück",
         "pick": "Wählen Sie den Grund, aus dem dieser Artikel ausgeschlossen wird."
       },
@@ -9532,7 +9526,7 @@
         "voting": "Notiz für die anderen (optional)"
       },
       "settle": {
-        "changeTitle": "Entscheidung ändern",
+        "changeTitle": "Ändern, wie dieser Artikel entschieden wird",
         "title": "Diesen Konflikt entscheiden",
         "votedReasons": "Gründe aus den Stimmen",
         "helpTitle": "Einen Konflikt entscheiden",
@@ -9617,11 +9611,11 @@
           "notReadable": "Keine Dateiart, die ein Screening liest",
           "twice": "Bereits eine Quelle",
           "tooBig": "Über {mb, number} MB. Teilen Sie sie auf und fügen Sie jeden Teil hinzu",
-          "noTable": "Keine Literaturtabelle darin",
-          "noReferences": "Keine Literaturangaben darin",
-          "unread": "Sie konnte nicht gelesen werden",
+          "noTable": "Keine Literaturtabelle in der Datei",
+          "noReferences": "Keine Literaturangaben in der Datei",
+          "unread": "Die Datei konnte nicht gelesen werden",
           "pdfTooBig": "Über {mb, number} MB",
-          "unsent": "Sie konnte nicht gesendet werden",
+          "unsent": "Die Datei konnte nicht gesendet werden",
           "allUnsent": "Sie konnten nicht gesendet werden",
           "priceComing": "Fügen Sie es noch einmal hinzu, sobald der Preis eines PDFs angezeigt wird"
         },
@@ -9637,7 +9631,7 @@
         "filesLabel": "Hochzuladende Dateien",
         "choose": "Dateien wählen",
         "sent": "{sent, number} von {total, number} gesendet",
-        "reading": "Wird gelesen"
+        "reading": "Die Datei wird gelesen"
       },
       "pdf": {
         "read": "{read, number} von {total, number} gelesen",
@@ -9777,7 +9771,7 @@
         "known": "Im Index",
         "file": "Aus dem PDF gelesen",
         "broken": "Lässt sich nicht öffnen",
-        "waiting": "Wird gelesen"
+        "waiting": "Das PDF wird gelesen"
       },
       "removed": {
         "merged": "Duplikate zusammengeführt",

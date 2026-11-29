@@ -9,7 +9,7 @@ import type { MutationCtx } from "../lib/functions";
 import { normalDoi } from "../../lib/papers/paper-ref";
 import { plainTitle } from "../../lib/papers/paper-ref";
 import { MAX_AUTHORS } from "../lib/listCaps";
-import { firstCheck } from "./dealing";
+import { firstCheck, sourcesOf } from "./dealing";
 
 /** How long a check may go without a step before its reading is set off again (./gathering.ts `watch`). */
 export const QUIET_MS = 15 * 60_000;
@@ -25,6 +25,8 @@ export const titleKeyOf = (title: string, year: number | undefined) => `${plainT
  * one it has goes on where it ended, so none of its papers counts as one a later check brought.
  */
 export async function readOn(ctx: MutationCtx, job: Doc<"screeningJobs">, by: Id<"users">) {
+  // A screening not started yet whose sources a change is taking out reads nothing until their papers are gone: the step that takes the last of them out reads on (./screenings.ts `rewind`).
+  if (job.status === "draft" && (await sourcesOf(ctx, job._id)).some((source) => source.removedAt !== undefined)) return;
   const check = await firstCheck(ctx, job._id);
   if (!check) return void (await startCheck(ctx, job, by));
   if (check.state === "running") return;
