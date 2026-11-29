@@ -13,7 +13,7 @@ import { Check, ChevronDown, Eye, Folder, Lock, Mail, PenLine, Plus, Search, Sha
 import { IconButton } from "@/components/assistant/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { EASE } from "@/components/settings/model-map";
-import { LIST, Paged, Segmented, Tile } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, Paged, Segmented, Tile } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -159,10 +159,12 @@ function NewCollection({ paper, close, onCreated, creating, setCreating }: { pap
             </div>
             <AnimatePresence initial={false}>
               {twin ? (
-                <motion.div key="twin" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="overflow-hidden ps-[3.75rem]">
-                  <StatusChip tone="warning" icon={Folder}>
-                    {org && workspace ? t("collectionNameTakenIn", { workspace: workspace.name }) : t("collectionNameTaken")}
-                  </StatusChip>
+                <motion.div key="twin" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="-mt-2 overflow-hidden ps-[3.75rem]">
+                  <div className="pt-2">
+                    <StatusChip tone="warning" icon={Folder}>
+                      {org && workspace ? t("collectionNameTakenIn", { workspace: workspace.name }) : t("collectionNameTaken")}
+                    </StatusChip>
+                  </div>
                 </motion.div>
               ) : null}
             </AnimatePresence>
@@ -467,37 +469,39 @@ function ManageCollections({ manage, close, onNew }: { manage: Manage; close: ()
               <ul className={LIST}>
                 <AnimatePresence initial={false}>
                   {shown.map((c) => (
-                    <motion.li key={c._id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className="flex items-center gap-3 p-2.5">
-                      <Tile icon={Folder} tint={FOLDER_TINT} />
-                      {editing === c._id ? (
-                        <Input
-                          // eslint-disable-next-line jsx-a11y/no-autofocus -- renaming starts in the field
-                          autoFocus
-                          onFocus={(e) => e.currentTarget.select()}
-                          value={draft}
-                          onChange={(e) => setDraft(e.target.value)}
-                          onBlur={() => commit(c.name)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") commit(c.name);
-                            if (e.key === "Escape") {
-                              e.stopPropagation();
-                              setEditing(null);
-                            }
-                          }}
-                          aria-label={t("newName", { name: c.name })}
-                          maxLength={120}
-                          className="h-9 flex-1"
-                        />
-                      ) : (
-                        <span className="min-w-0 flex-1" onDoubleClick={() => rename(c._id, c.name)}>
-                          <TooltipHint label={c.name} onlyWhenClipped>
-                            <span className="block truncate text-sm font-medium">{c.name}</span>
-                          </TooltipHint>
-                          <span className="block text-xs tabular-nums text-muted-foreground">{t("collectionItemCount", { count: c.itemCount })}</span>
-                        </span>
-                      )}
-                      <IconButton small label={`${t("renameCollection")}: ${c.name}`} icon={<PenLine className="size-3.5" />} onClick={() => rename(c._id, c.name)} />
-                      <IconButton small label={`${t("deleteCollection")}: ${c.name}`} icon={<Trash2 className="size-3.5" />} onClick={() => remove(c._id, c.name)} />
+                    <motion.li key={c._id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
+                      <div className="flex items-center gap-3 p-2.5">
+                        <Tile icon={Folder} tint={FOLDER_TINT} />
+                        {editing === c._id ? (
+                          <Input
+                            // eslint-disable-next-line jsx-a11y/no-autofocus -- renaming starts in the field
+                            autoFocus
+                            onFocus={(e) => e.currentTarget.select()}
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onBlur={() => commit(c.name)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") commit(c.name);
+                              if (e.key === "Escape") {
+                                e.stopPropagation();
+                                setEditing(null);
+                              }
+                            }}
+                            aria-label={t("newName", { name: c.name })}
+                            maxLength={120}
+                            className="h-9 flex-1"
+                          />
+                        ) : (
+                          <span className="min-w-0 flex-1" onDoubleClick={() => rename(c._id, c.name)}>
+                            <TooltipHint label={c.name} onlyWhenClipped>
+                              <span className="block truncate text-sm font-medium">{c.name}</span>
+                            </TooltipHint>
+                            <span className="block text-xs tabular-nums text-muted-foreground">{t("collectionItemCount", { count: c.itemCount })}</span>
+                          </span>
+                        )}
+                        <IconButton small label={`${t("renameCollection")}: ${c.name}`} icon={<PenLine className="size-3.5" />} onClick={() => rename(c._id, c.name)} />
+                        <IconButton small label={`${t("deleteCollection")}: ${c.name}`} icon={<Trash2 className="size-3.5" />} onClick={() => remove(c._id, c.name)} />
+                      </div>
                     </motion.li>
                   ))}
                 </AnimatePresence>

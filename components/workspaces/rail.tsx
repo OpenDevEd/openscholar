@@ -259,7 +259,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
               {item({ href: "/library", icon: LibraryIcon, label: tc("library"), active: is("/library") })}
               {/* Publish (plans/publish-reports), drawn from the first frame when it showed last time; switched on since, it opens its place. */}
               <AnimatePresence initial={false}>
-                {publishes && signedIn ? <Opening key="publish">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined, badgeSays: { title: t("badge.publish", { count: toActivate }), detail: t("badge.publishWhy", { count: toActivate }) } })}</Opening> : null}
+                {publishes && signedIn ? <Opening key="publish" className="-mt-0.5"><div className="pt-0.5">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined, badgeSays: { title: t("badge.publish", { count: toActivate }), detail: t("badge.publishWhy", { count: toActivate }) } })}</div></Opening> : null}
               </AnimatePresence>
               {item({ href: "/history", icon: HistoryIcon, label: tc("history"), active: is("/history") })}
               {item({
@@ -284,20 +284,22 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
               {/* Drawn from the first frame when the person's features are known from last time; ones read after open their place. */}
               <AnimatePresence initial={false}>
                 {extracts ? (
-                  <Opening key="extract">
-                    {item({
-                      href: "/extraction",
-                      icon: ExtractionIcon,
-                      label: t("extract"),
-                      active: is("/extraction"),
-                      running: extraction ? { done: extraction.done, total: extraction.total, what: extraction.name } : undefined,
-                    })}
+                  <Opening key="extract" className="-mt-0.5">
+                    <div className="pt-0.5">
+                      {item({
+                        href: "/extraction",
+                        icon: ExtractionIcon,
+                        label: t("extract"),
+                        active: is("/extraction"),
+                        running: extraction ? { done: extraction.done, total: extraction.total, what: extraction.name } : undefined,
+                      })}
+                    </div>
                   </Opening>
                 ) : null}
-                <Opening key="communities">{item({ href: "/evidence-communities", icon: EvidenceLibrariesIcon, label: t("communities"), active: is("/evidence-communities") })}</Opening>
+                <Opening key="communities" className="-mt-0.5"><div className="pt-0.5">{item({ href: "/evidence-communities", icon: EvidenceLibrariesIcon, label: t("communities"), active: is("/evidence-communities") })}</div></Opening>
                 {/* What's shared with you is in your own workspace (#653), which the address says from the first frame. */}
                 {/* In an organization's workspace too while an invitation waits: what it shares then sits in the person's own workspace, which Shared opens. */}
-                {slug === null || invitations.length ? <Opening key="shared">{item({ href: "/shared", icon: Share2, label: t("shared.nav"), active: is("/shared"), badge: invitations.length || undefined, badgeSays: { title: t("badge.shared", { count: invitations.length }), detail: t("badge.sharedWhy") } })}</Opening> : null}
+                {slug === null || invitations.length ? <Opening key="shared" className="-mt-0.5"><div className="pt-0.5">{item({ href: "/shared", icon: Share2, label: t("shared.nav"), active: is("/shared"), badge: invitations.length || undefined, badgeSays: { title: t("badge.shared", { count: invitations.length }), detail: t("badge.sharedWhy") } })}</div></Opening> : null}
               </AnimatePresence>
 
               <div className="my-1.5 h-px w-8 bg-foreground/10" />

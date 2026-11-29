@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
-import { LIST, Segmented, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, Segmented, Zone } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
@@ -163,7 +163,7 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
         })}
         <AnimatePresence initial={false}>
           {optional.length ? (
-            <motion.li key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="overflow-hidden">
+            <motion.li key="pick" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
                 <span className="min-w-0">
                   <span className="block text-sm font-medium">{t("pick")}</span>

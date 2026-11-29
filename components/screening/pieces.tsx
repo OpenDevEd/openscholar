@@ -335,8 +335,8 @@ export function Section({ id, title, help, aside, problems = [], className, chil
       <AnimatePresence initial={false}>
         {/* Keyed by which problem it is, not by its words: a figure in one that changes, such as the credits short, changes the line in place, and one fixed leaves without another taking its line. */}
         {problems.map((problem) => (
-          <motion.p key={problem.id} role="alert" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }} className="flex items-start gap-1.5 overflow-hidden text-sm font-medium ink-destructive">
-            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{problem.text}
+          <motion.p key={problem.id} role="alert" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }} className="-mt-3 overflow-hidden">
+            <span className="flex items-start gap-1.5 pt-3 text-sm font-medium ink-destructive"><TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{problem.text}</span>
           </motion.p>
         ))}
       </AnimatePresence>
@@ -552,19 +552,6 @@ export function QuestionName({ question, label, className, children }: { questio
     </QuestionHint>
   );
 }
-
-/**
- * For a part that opens and closes by growing from no height and shrinking back to it, where it is a row of a divided
- * list. The list draws a line under each of its rows, and at no height that line still takes a pixel, until the row has
- * left: the jump in the last frame of closing. So the row gives the pixel back with a margin and holds one inside
- * instead, which shrinks with the rest. Closed, it takes no room at all.
- *
- * The same goes for any space a parent puts around its children. In a flex parent with a gap, the part's wrapper takes
- * the gap off with a negative margin (`-mt-3` in a `gap-3`) and its content carries it as padding (`pt-3`). A grid's gap
- * can't be taken off that way, since a row's track never goes below nothing: there the rows are set apart by their
- * cells' margins and the part has none (the votes table in screen.tsx).
- */
-export const DIVIDED_ROW = "-mb-px after:block after:h-px";
 
 /** A fact with its name: the name quiet, the fact in the text's own weight. What "Name: fact" would say, drawn with weight in place of a colon. */
 export function Named({ name, children }: { name: string; children: ReactNode }) {

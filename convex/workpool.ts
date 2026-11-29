@@ -46,3 +46,9 @@ export const extractionPaperPool = new Workpool(
     },
   },
 );
+
+// Reports' reference lookups take turns through this one worker, a chunk at a time, because Crossref
+// turns searches away past about one a second (measured 2026-11-29,
+// convex/reports/references.ts `SEARCH_GAP_MS`). Each lookup queues its next chunk
+// once one is searched, so lookups started together share Crossref evenly (convex/reports/referenceLookup.ts).
+export const crossrefPool = new Workpool(components.crossrefWorkpool, { maxParallelism: 1 });

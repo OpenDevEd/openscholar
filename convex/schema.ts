@@ -74,7 +74,7 @@ import { billingAccountFields, billingCatalogValidator, billingUsageFields } fro
 import { assistantLimitFields, assistantSpenderFields, assistantThreadFields, assistantStepFields, assistantStepResultFields, assistantJobEndFields, assistantJobFields, assistantStepUndoFields, assistantFileFields } from "./assistant/validators";
 import { PDF_BANDS } from "../lib/pricing/estimate";
 import { customPicksValidator, effortValidator, longPromptValidator, modelChoiceValidator, modelEffortsValidator, modelModalitiesValidator, modelParametersValidator } from "./aiModelConfig/validators";
-import { checksValidator, payWithValidator, reportDetailFields, reportFields, reportFileFields, reportReviewFields, reportSettingsFields, reportEmailFields } from "./reports/validators";
+import { checksValidator, payWithValidator, reportDetailFields, reportFields, reportFileFields, reportLookupChunkFields, reportReviewFields, reportSettingsFields, reportEmailFields } from "./reports/validators";
 import { fieldValidator, paperAnswersValidator, removalsValidator, shortcutValidator, storedSearchValidator, undoCommandValidator } from "../lib/research/records";
 
 
@@ -673,6 +673,7 @@ export default defineSchema({
     .index("by_status_and_title", ["status", "title"])
     .searchIndex("search_title", { searchField: "title", filterFields: ["status"] }),
   reportDetails: defineTable(reportDetailFields).index("by_reportId", ["reportId"]),
+  reportLookupChunks: defineTable(reportLookupChunkFields).index("by_report_at_n", ["reportId", "at", "n"]),
   reportReviews: defineTable(reportReviewFields).index("by_reportId", ["reportId"]),
   reportEmails: defineTable(reportEmailFields).index("by_reportId", ["reportId"]),
   reportFiles: defineTable(reportFileFields).index("by_file", ["file"]),
