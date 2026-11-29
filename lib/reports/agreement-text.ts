@@ -30,6 +30,8 @@ The Work is: [title], by [authors], [number of pages], [date of completion] (the
 
 3.3. The Author grants Openscholar a non-exclusive, worldwide, irrevocable licence to publish, host, archive and distribute the Work, and to register and publish its metadata.
 
+3.4. Whatever licence the Work is published under, the Author permits Openscholar to reformat the Work, and to publish it in other formats, to make it easier to access and read. Reformatting does not change the Work’s content.
+
 ## 4. Author’s warranties
 
 4.1. The Author confirms that:
