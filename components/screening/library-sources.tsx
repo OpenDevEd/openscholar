@@ -9,7 +9,7 @@
 import { SEARCH_PILL } from "./pieces";
 import { searchHistory } from "./address";
 import { FadeRow } from "@/components/ui/fade-row";
-import { useState, type ClipboardEvent, type ReactNode } from "react";
+import { Fragment, useState, type ClipboardEvent, type ReactNode } from "react";
 import { preload } from "react-dom";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import useSWR from "swr";
@@ -205,6 +205,7 @@ export function LibrarySources({
   onToggle,
   onPasted,
   scope,
+  row: drawRow,
 }: {
   state: LibrarySourceState;
   /** Extraction takes any number of sources; screening one. */
@@ -215,6 +216,8 @@ export function LibrarySources({
   onPasted: (held: HeldRow) => void;
   /** What opens under a picked row: how many of its records to read. */
   scope: (row: LibraryRow) => ReactNode;
+  /** Draws each row itself, where a form adds a source with a button rather than picking it: the rows are then a plain list. */
+  row?: (row: LibraryRow, library: HeldRow["library"], pasted: boolean) => ReactNode;
 }) {
   const t = useTranslations("librarySources");
   const ts = useTranslations("screeningPage");
@@ -346,6 +349,9 @@ export function LibrarySources({
             ) : shown.length === 0 ? (
               <p className={cn(LIST, "px-4 py-6 text-center text-sm text-muted-foreground")}>{needle ? t("empty.found") : t(`empty.${filter}`, { library: library.name })}</p>
             ) : (
+              drawRow ? (
+              <div className="divide-y divide-border-subtle">{shown.map((row) => <Fragment key={rowKey(row)}>{drawRow(row, library, here.some((one) => rowKey(one) === rowKey(row)))}</Fragment>)}</div>
+              ) : (
               <div className={LIST} role={many ? "group" : "radiogroup"} aria-label={t("kind")}>
                 {shown.map((row) => (
                   <SourceRow
@@ -363,6 +369,7 @@ export function LibrarySources({
                   </SourceRow>
                 ))}
               </div>
+              )
             )}
           </div>
           </AutoHeight>

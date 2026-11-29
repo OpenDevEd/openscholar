@@ -7959,16 +7959,16 @@
       "activity": {
         "started": "A démarré le criblage",
         "startedWith": "{sources, plural, =0 {Pour {who}} other {{sources, plural, one {# source} other {# sources}}, pour {who}}}",
-        "renamed": "L'a renommé en {name}",
+        "renamed": "A renommé le criblage en {name}",
         "finished": "A marqué le criblage comme terminé",
         "unsettled": "{count, plural, one {# article n'était pas tranché} other {# articles n'étaient pas tranchés}}",
         "checksStopped": "La recherche de nouveaux articles s'est arrêtée",
         "reopened": "A rouvert le criblage",
         "paused": "A mis les modèles en pause",
         "resumed": "A fait reprendre les modèles",
-        "movedTo": "L'a déplacé vers {to}",
-        "movedAway": "L'a déplacé vers un autre espace de travail",
-        "movedFrom": "L'a déplacé depuis {from}",
+        "movedTo": "A déplacé le criblage vers {to}",
+        "movedAway": "A déplacé le criblage vers un autre espace de travail",
+        "movedFrom": "A déplacé le criblage depuis {from}",
         "reviewerAdded": "A ajouté {name} comme évaluateur",
         "reviewerJoined": "A rejoint comme évaluateur",
         "reviewerRemoved": "A retiré {name} du criblage",
@@ -7996,13 +7996,13 @@
           "name": "le nom",
           "question": "la question de recherche",
           "papers": "les sources",
-          "newPapers": "la façon dont il vérifie l'arrivée de nouveaux articles",
+          "newPapers": "la façon dont le criblage cherche de nouveaux articles",
           "criteria": "les critères",
           "reviewers": "les évaluateurs",
           "decided": "la façon dont un article est tranché",
           "goesTo": "la destination des articles inclus"
         },
-        "changedIt": "L'a modifié",
+        "changedIt": "A modifié le criblage",
         "added": "A ajouté {what}",
         "addedPapers": "A ajouté des articles",
         "removed": "A retiré {what}",
@@ -8010,9 +8010,9 @@
         "screened": "A criblé {count, plural, one {# article} other {# articles}}",
         "readAgain": "A relu certains articles",
         "stopped": "A arrêté le criblage",
-        "shared": "L'a partagé avec {who}",
-        "unshared": "A cessé de le partager avec {who}",
-        "sharedSomeone": "L'a partagé avec quelqu'un",
+        "shared": "A partagé le criblage avec {who}",
+        "unshared": "A cessé de partager le criblage avec {who}",
+        "sharedSomeone": "A partagé le criblage avec quelqu'un",
         "votesDiscarded": "Ses votes restent consignés et ne comptent plus",
         "votesKept": "{count, plural, one {# vote continue} other {# votes continuent}} de compter",
         "dealt": "{count, plural, one {# article ouvert lui a été confié} other {# articles ouverts lui ont été confiés}}",
@@ -8194,17 +8194,15 @@
       },
       "where": {
         "open": "{where, select, search {Ouvrir dans la recherche} library {Ouvrir dans votre bibliothèque} collection {Ouvrir dans la collection} screening {Ouvrir dans le criblage} other {Ouvrir dans Zotero}}",
-        "openNewTab": "{where, select, search {Ouvrir dans la recherche, dans un nouvel onglet} library {Ouvrir dans votre bibliothèque, dans un nouvel onglet} collection {Ouvrir dans la collection, dans un nouvel onglet} screening {Ouvrir dans le criblage, dans un nouvel onglet} other {Ouvrir dans Zotero, dans un nouvel onglet}}",
-        "see": "{where, select, search {Le voir dans la recherche} library {Le voir dans votre bibliothèque} collection {Le voir dans la collection} screening {Le voir dans le criblage} other {Le voir dans Zotero}}",
-        "seeAll": "{where, select, search {Voir les {count} dans la recherche} library {Voir les {count} dans votre bibliothèque} collection {Voir les {count} dans la collection} screening {Voir les {count} dans le criblage} other {Voir les {count} dans Zotero}}"
+        "openNewTab": "{where, select, search {Ouvrir dans la recherche, dans un nouvel onglet} library {Ouvrir dans votre bibliothèque, dans un nouvel onglet} collection {Ouvrir dans la collection, dans un nouvel onglet} screening {Ouvrir dans le criblage, dans un nouvel onglet} other {Ouvrir dans Zotero, dans un nouvel onglet}}"
       },
       "edit": {
-        "renamed": "L'a renommé {name}",
+        "renamed": "A renommé le criblage en {name}",
         "question": "A modifié la question de recherche",
         "addedSources": "{count, plural, =1 {A ajouté {names}} =2 {A ajouté {names}} other {A ajouté # sources}}",
         "removedSources": "{count, plural, =1 {A retiré {names}} =2 {A retiré {names}} other {A retiré # sources}}",
         "rangedSources": "{count, plural, =1 {A changé les articles qu'apporte {names}} =2 {A changé les articles qu'apportent {names}} other {A changé les articles qu'apportent # sources}}",
-        "madeLiving": "En a fait un criblage vivant",
+        "madeLiving": "A activé le criblage vivant",
         "stoppedLiving": "A cessé de chercher de nouveaux articles",
         "livingEvery": "A changé la fréquence de recherche de nouveaux articles",
         "addedCriteria": "{count, plural, =1 {A ajouté {names}} =2 {A ajouté {names}} other {A ajouté # critères}}",
@@ -8309,7 +8307,7 @@
         "withAdvice": "{decided}, avec les votes des modèles comme avis"
       },
       "filledFrom": "Rempli à partir de <b>{name}</b>",
-      "openIt": "L'ouvrir",
+      "openIt": "Ouvrir l'original",
       "partsNav": "Aller à une partie du formulaire",
       "neededToStart": "Nécessaire pour démarrer",
       "neededToSave": "Nécessaire pour enregistrer",
@@ -8325,34 +8323,24 @@
         "questionPlaceholder": "Par exemple « Les repas scolaires améliorent-ils l'apprentissage à l'école primaire ? »"
       },
       "papers": {
-        "correctDoi": "Le corriger",
+        "correctDoi": "Corriger le DOI",
         "correctDoiFor": "Le DOI {doi}, tel qu’il doit être",
         "tryAgain": "Réessayer",
         "cancel": "Annuler",
         "doiAgain": "La liste est relue. Un DOI trouvé cette fois rejoint le tri",
-        "wholeSource": "lit toute la source",
-        "fromAll": "{capped, select, true {lit les {total, number} de la source jusqu'à ce que le criblage compte {most, number} articles} other {lit les {total, number} de la source}}",
-        "fromRange": "{capped, select, true {lit les articles {first} à {last} des {total, number} de la source jusqu'à ce que le criblage compte {most, number} articles} other {lit les articles {first} à {last} des {total, number} de la source}}",
-        "gives": "{count, plural, one {# article} other {# articles}}",
         "upToSources": "{count, plural, other {Jusqu'à # sources}}",
         "helpFrom": "Ajoutez chaque endroit d'où viennent les articles, comme des recherches, collections, Evidence Communities, Zotero, fichiers ou DOI. Un article trouvé dans deux sources n'est criblé qu'une fois.",
         "helpRead": "Un criblage lit un titre et un résumé. Une notice que connaît l'index d'Openscholar en tire les deux. Un article qui arrive avec son propre PDF et n'a pas de résumé est lu depuis le PDF.",
         "helpLeft": "Un article sans résumé ni PDF, une notice sans titre, un DOI introuvable et un fichier qui ne s'ouvre pas ne peuvent pas être criblés. Chacun est écarté et listé sur la ligne de sa source avec la raison.",
         "stillReading": "Lecture en cours",
         "sourcesLeft": "Ses sources restent dans {workspace}. Ajoutez les vôtres pour cribler leurs articles ici.",
-        "found": "{soFar, select, true {<n></n> trouvés jusqu'ici} other {<n></n> trouvés}}",
-        "leftOut": "<n></n> écartés",
-        "merged": "{count, plural, one {<n></n> doublon fusionné} other {<n></n> doublons fusionnés}}",
         "link": "{upTo, select, true {Jusqu'à <n></n> {count, plural, one {article} other {articles}}} other {<n></n> {count, plural, one {article} other {articles}}}}",
         "toScreen": "<n></n> à cribler",
-        "readingIt": "Lecture en cours",
         "stoppedFinished": "La lecture s’est arrêtée à la fin du criblage et reprend à sa réouverture",
-        "leftOutCount": "{count, plural, one {# écarté} other {# écartés}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {# de plus depuis le démarrage}}} one {{count, plural, other {# de plus depuis le démarrage}}, # doublon fusionné} other {{count, plural, other {# de plus depuis le démarrage}}, # doublons fusionnés}}",
         "newTab": "(s'ouvre dans un nouvel onglet)",
         "removedOnSave": "Retiré à l'enregistrement",
         "readAsPdf": "{count, plural, one {# lu depuis le PDF} other {# lus depuis des PDF}}",
-        "duplicates": "{count, plural, one {# doublon fusionné} other {# doublons fusionnés}}",
         "rangeHeld": "Les articles {first} à {last} sont déjà dans ce criblage et y restent : la plage ne peut que s'élargir. Pour les retirer, retirez la source.",
         "checkedEvery": "{every, select, day {Vérifié chaque jour} week {Vérifié chaque semaine} other {Vérifié chaque mois}}",
         "couldntBeRead": "Illisible",
@@ -8363,8 +8351,6 @@
         "keep": "Garder",
         "remove": "Retirer {name}",
         "of": "Articles de {name}",
-        "everyDeep": "Chaque article qu'elle contient et ceux des collections en dessous.",
-        "everyOne": "{count, plural, one {Le seul article qui s'y trouve.} other {Les # articles qui s'y trouvent.}}",
         "zoteroOrder": "Les plus anciens ajouts à Zotero d'abord",
         "handoffGone": "Les notices choisies dans cette Evidence Community ne peuvent plus être chargées. Choisissez-les de nouveau sous Evidence Community.",
         "addFrom": "Ajouter des articles depuis",
@@ -8384,9 +8370,6 @@
         "mergedSame": "Présent plus d'une fois dans cette source",
         "mergedElsewhere": "une autre source",
         "mergedGone": "L'article auquel il correspondait a quitté le criblage",
-        "firstPapers": "Les premiers articles de cette plage",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, one {et # autre} other {et # autres}}",
         "failed": {
           "zotero": "Votre compte Zotero n'est plus connecté. Reconnectez-le, puis relisez la source.",
           "provider": "Le service dont vient cette source n'a pas répondu. Relisez-la dans un instant.",
@@ -8395,7 +8378,18 @@
           "stopped": "La lecture de cette source s'est arrêtée en cours de route. Relisez-la pour reprendre là où elle s'est arrêtée.",
           "unread": "Cette source n'a pas pu être lue. Relisez-la.",
           "zoteroTheirs": "Le compte Zotero de la personne qui a ajouté cette source n'est plus connecté. Une fois qu'elle l'aura reconnecté, relisez la source."
-        }
+        },
+        "columnSource": "Source",
+        "columnRange": "Plage",
+        "columnDuplicates": "Doublons",
+        "columnLeftOut": "Écartés",
+        "columnToScreen": "À cribler",
+        "total": "Total",
+        "rangeAll": "Les {total}",
+        "rangeSome": "{first} à {last} sur {total}",
+        "rangeDeep": "Tous les articles, sous-collections comprises",
+        "readingSource": "Lecture de la source",
+        "limit": "{full, select, true {{named, select, true {{most} articles, la limite du forfait {plan}} other {{most} articles, la limite de ce forfait}}} other {{named, select, true {{papers} articles sur {most}, la limite du forfait {plan}} other {{papers} articles sur {most}, la limite de ce forfait}}}}"
       },
       "living": {
         "title": "Criblage vivant",
@@ -8408,7 +8402,7 @@
         "checksAll": "{count, plural, one {Vérifie la source} other {Vérifie toutes les # sources}}",
         "checksSome": "{count, plural, other {Vérifie {growing} des # sources}}",
         "nextCheck": "Prochaine vérification {day}",
-        "finished": "Aucune vérification tant qu'il est marqué comme terminé",
+        "finished": "Aucune vérification tant que le criblage est marqué comme terminé",
         "firstCheck": "Première vérification {day}",
         "firstOnSave": "Première vérification dès l'enregistrement",
         "perNew": "{pdf, select, true {{credits, plural, one {# crédit} other {# crédits}} par nouvel article, plus s'il est lu depuis un PDF} other {{credits, plural, one {# crédit} other {# crédits}} par nouvel article}}",
@@ -8646,7 +8640,7 @@
         "hiddenMine": "Votes masqués jusqu'à votre vote",
         "hiddenTheirs": "Votes masqués jusqu'au vote de chaque évaluateur",
         "visible": "Votes visibles par tous",
-        "visibleFinished": "Votes visibles maintenant qu'il est terminé",
+        "visibleFinished": "Votes visibles maintenant que le criblage est terminé",
         "conflictsGoTo": "Désaccords confiés à {who}",
         "checks": "{every, select, day {Cherche de nouveaux articles chaque jour} week {Cherche de nouveaux articles chaque semaine} other {Cherche de nouveaux articles chaque mois}}",
         "chips": "Qui vote sur chaque article, ce qui le tranche et qui voit les autres votes.",
@@ -8707,7 +8701,7 @@
         "votingStops": "Personne ne peut voter dessus tant qu'il n'est pas rouvert",
         "votesShow": "Les votes qui étaient masqués aux évaluateurs deviennent visibles par toutes les personnes du criblage",
         "modelsStop": "Les modèles cessent de lire",
-        "checksStop": "Il ne cherche plus de nouveaux articles",
+        "checksStop": "Le criblage cesse de chercher de nouveaux articles",
         "arrivingStops": "Les articles qui arrivent encore de ses sources cessent d’arriver. Rouvrez-le pour reprendre la lecture là où elle s’est arrêtée",
         "movesToFinished": "Il passe dans Terminés dans la liste, et peut être rouvert ou modifié à tout moment"
       },
@@ -8769,10 +8763,10 @@
         "membersAdd": "Les membres de {workspace} ajoutent des personnes et changent ce que chacune peut faire.",
         "full": "{own, select, true {Votre forfait permet} other {Le forfait de {workspace} permet}} de partager un criblage avec {count, plural, one {# personne extérieure} other {# personnes extérieures}}. Retirez une invitation, ou retirez quelqu’un dans Personnes, pour en ajouter une autre.",
         "fullHere": "{own, select, true {Votre forfait permet} other {Le forfait de {workspace} permet}} de partager un criblage avec {count, plural, one {# personne extérieure} other {# personnes extérieures}}. Retirez une invitation, ou retirez quelqu’un, pour en ajouter une autre.",
-        "ownWorkspace": "Il est dans son espace de travail personnel",
+        "ownWorkspace": "Le criblage est dans son propre espace de travail",
         "everyMember": "Tous les membres",
         "canChange": "Peut le voir et le modifier",
-        "startedIt": "L'a démarré",
+        "startedIt": "A lancé le criblage",
         "votedOn": "{detail}, {done, number} sur {of, number} votés",
         "modelRead": "{failed, select, true {{price}, a traité {done, number} sur {of, number}} other {{price}, a lu {done, number} sur {of, number}}}",
         "model": "Modèle",
@@ -8882,7 +8876,7 @@
         "waitingFor": "En attente de la réponse de {name}",
         "asked": "a demandé à {who}",
         "readOnly": "{empty, select, true {Personne n'a encore écrit sur cet article. } other {}}Seuls les évaluateurs de l'article et la personne qui tranche les désaccords écrivent ici.{join, select, true { Rejoignez-le comme évaluateur pour écrire.} other {}}",
-        "whoFor": "À qui il s'adresse",
+        "whoFor": "À qui s'adresse le message",
         "to": "À",
         "everyone": "Tout le monde",
         "forOne": "Pour que {name} réponde. Toute personne qui voit les votes de cet article le lit, et il reste sous Vous attendent sur la page Criblage de {name} jusqu'à sa réponse.",
@@ -8996,7 +8990,7 @@
         "idle": "Aucun vote depuis 3 jours",
         "unreadLabel": "{count, plural, one {# article qu'il n'a pas pu lire} other {# articles qu'il n'a pas pu lire}}",
         "unread": "{count, number} illisibles",
-        "unreadSays": "{count, plural, one {Il n'a pas pu lire cet article, il ne compte donc pas dans sa décision.} other {Il n'a pas pu lire ces # articles, il ne compte donc pas dans leur décision.}}",
+        "unreadSays": "{count, plural, one {Ce modèle n'a pas pu lire cet article, son vote manque donc.} other {Ce modèle n'a pas pu lire ces # articles, ses votes sur eux manquent donc.}}",
         "voted": "{decision, select, include {{count, number} votés Inclure} maybe {{count, number} votés Peut-être} other {{count, number} votés Exclure}}",
         "noOtherPerson": "Aucune autre personne avec qui comparer",
         "aloneOnPapers": "Personne d’autre ne lit ses articles",
@@ -9048,7 +9042,7 @@
         "noneFact": "n/d signifie que les deux ont pris la même décision pour chaque article, donc kappa n’a pas de valeur"
       },
       "facts": {
-        "startedIt": "l'a démarré {ago}"
+        "startedIt": "a lancé le criblage {ago}"
       },
       "included": {
         "problem": "{why, select, role {Vous ne pouvez plus que consulter {name}, donc les articles inclus {adding, select, true {n'y sont pas ajoutés} other {n'en sont pas retirés}}} notFound {{name} n'est plus dans l'Evidence Community, donc les articles inclus {adding, select, true {n'y sont pas ajoutés} other {n'en sont pas retirés}}} full {Votre espace de travail a autant de collections que son forfait le permet, donc les articles inclus ne sont pas enregistrés dans {name}. Supprimez une collection ou choisissez où ils vont dans les Paramètres.} other {L'Evidence Community n'a pas répondu, donc certains articles inclus {adding, select, true {n'ont pas été ajoutés à {name}} other {n'ont pas été retirés de {name}}}}}",
@@ -9094,7 +9088,7 @@
         "scheduled": "Vérification programmée",
         "failed": "N'a pas pu aboutir",
         "found": "{count, number} trouvés",
-        "alreadyIn": "{count, number} déjà présents",
+        "alreadyIn": "{count, number} déjà dans le criblage",
         "leftOut": "{count, plural, one {# écarté} other {# écartés}}",
         "unread": "{count, plural, one {N'a pas pu lire # source} other {N'a pas pu lire # sources}}",
         "added": "{count, number} ajoutés",
@@ -9234,10 +9228,10 @@
         "yes": "Oui",
         "no": "Non",
         "unclear": "Incertain",
-        "yesSays": "Oui, il le remplit",
-        "noSays": "Non, il ne le remplit pas",
+        "yesSays": "Oui, l'article remplit le critère",
+        "noSays": "Non, l'article ne remplit pas le critère",
         "unclearSays": "Incertain d'après le résumé",
-        "differ": "Les évaluateurs y ont répondu différemment"
+        "differ": "Les évaluateurs ont répondu différemment au critère"
       },
       "reasonHelp": {
         "includedOnly": "Points sur les articles inclus uniquement",
@@ -9261,7 +9255,7 @@
         "empty": "Une case vide est un article sur lequel il ne lui revient pas de voter"
       },
       "why": {
-        "nobodyCanVote": "Aucun évaluateur ne peut encore voter dessus",
+        "nobodyCanVote": "Aucun évaluateur ne peut encore voter sur cet article",
         "waitingOnYou": "En attente de votre vote",
         "waitingOn": "En attente de",
         "noVoteFrom": "Pas de vote de"
@@ -9276,7 +9270,7 @@
         "says": "Le résumé, les votes et le résultat de cet article",
         "yourVote": "Votre vote",
         "youVoted": "Vous avez voté {decision}",
-        "changeIt": "Le modifier",
+        "changeIt": "Modifier votre vote",
         "changeVote": "Modifier votre vote",
         "settledWithoutYou": "Tranché sans votre vote",
         "waitingForYou": "En attente de votre vote",
@@ -9374,7 +9368,7 @@
         "anAnswer": "Une réponse",
         "noAnswer": "Pas de réponse",
         "answersDiffer": "Réponses divergentes",
-        "answeredDifferently": "Les évaluateurs y ont répondu différemment",
+        "answeredDifferently": "Les évaluateurs ont répondu différemment au critère",
         "opensAnswer": "Ouvre ce qui fonde la réponse",
         "body": "Chaque colonne est un évaluateur et chaque ligne un critère, avec son vote sur la dernière ligne. Appuyez sur un visage pour voir le vote et la remarque de cet évaluateur. Appuyez sur une réponse pour voir ce qui la fonde, c'est-à-dire le passage qu'un modèle a lu, ou le vote et la remarque d'une personne. Un modèle qui n'a pas pu lire un article ne compte pas dans sa décision.",
         "lock": "Un cadenas remplace un vote masqué."
@@ -9441,7 +9435,7 @@
         "title": "Raccourcis",
         "or": "ou",
         "select": "Sélectionner ce critère",
-        "answer": "Y répondre oui, non ou incertain",
+        "answer": "Répondre au critère par oui, non ou pas clair",
         "include": "Inclure",
         "maybe": "Peut-être",
         "exclude": "Exclure, puis dire pourquoi",
@@ -9505,7 +9499,7 @@
         "nowInConflicts": "Maintenant dans Désaccords",
         "more": "Plus pour cet article",
         "dragRight": "Faites glisser l'article à droite vers Inclure",
-        "dragLeft": "Faites-le glisser à gauche vers Exclure",
+        "dragLeft": "Faites glisser l'article à gauche pour l'exclure",
         "undo": "Annuler",
         "alsoFailed": "{count, plural, one {et # autre} other {et # autres}}",
         "votedDifferently": "{count, plural, one {# a voté autrement} other {# ont voté autrement}}"
@@ -9520,8 +9514,8 @@
         "papers": "Vous avez voté sur tous les articles ici"
       },
       "exclude": {
-        "why": "Pourquoi l'exclure ?",
-        "whyLabel": "Pourquoi l'exclure",
+        "why": "Pourquoi exclure cet article ?",
+        "whyLabel": "Pourquoi exclure cet article",
         "back": "Retour",
         "pick": "Choisissez la raison pour laquelle cet article est exclu."
       },
@@ -9531,7 +9525,7 @@
         "voting": "Remarque pour les autres (facultatif)"
       },
       "settle": {
-        "changeTitle": "Trancher autrement",
+        "changeTitle": "Modifier la façon dont cet article est tranché",
         "title": "Trancher ce désaccord",
         "votedReasons": "Motifs donnés dans les votes",
         "helpTitle": "Trancher un désaccord",
@@ -9616,11 +9610,11 @@
           "notReadable": "Un type de fichier qu'un criblage ne lit pas",
           "twice": "Déjà une source",
           "tooBig": "Plus de {mb, number} Mo. Découpez-le et ajoutez chaque partie",
-          "noTable": "Aucun tableau de références dedans",
-          "noReferences": "Aucune référence dedans",
-          "unread": "Il n'a pas pu être lu",
+          "noTable": "Aucun tableau de références dans le fichier",
+          "noReferences": "Aucune référence dans le fichier",
+          "unread": "Le fichier n'a pas pu être lu",
           "pdfTooBig": "Plus de {mb, number} Mo",
-          "unsent": "Il n'a pas pu être envoyé",
+          "unsent": "Le fichier n'a pas pu être envoyé",
           "allUnsent": "Ils n'ont pas pu être envoyés",
           "priceComing": "Ajoutez-le de nouveau une fois le prix d'un PDF affiché"
         },
@@ -9636,7 +9630,7 @@
         "filesLabel": "Fichiers à importer",
         "choose": "Choisir des fichiers",
         "sent": "{sent, number} sur {total, number} envoyés",
-        "reading": "Lecture en cours"
+        "reading": "Lecture du fichier"
       },
       "pdf": {
         "read": "{read, number} sur {total, number} lus",
@@ -9769,14 +9763,14 @@
         "abstract": "Pas de résumé",
         "title": "Pas de titre",
         "doi": "DOI introuvable",
-        "record": "Aucune notice",
+        "record": "Aucune notice trouvée",
         "broken": "Ne s'ouvre pas"
       },
       "pdf": {
         "known": "Dans l'index",
         "file": "Lu depuis le PDF",
         "broken": "Ne s'ouvre pas",
-        "waiting": "Lecture en cours"
+        "waiting": "Lecture du PDF"
       },
       "removed": {
         "merged": "Doublons fusionnés",

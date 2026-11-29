@@ -441,7 +441,11 @@ export const fill = internalMutation({
         const own = twin.sourceId === sourceId && (paper.record === undefined || twin.record === undefined ? twin.paperKey === identity.paperKey : twin.record === paper.record);
         if (!own && (await merge(title, twin._id, named))) duplicates++;
         // A paper merged on its title takes the DOI it lacked from the record merged into it: a later record with that DOI is the same paper.
-        if (!own && !twin.doiKey && keys.doiKey) await ctx.db.patch("screeningResults", twin._id, { doiKey: keys.doiKey, ...(twin.doi ? {} : { doi: paper.doi ?? paper.crossRefs?.doi }) });
+        if (!own && !twin.doiKey && keys.doiKey) {
+          await ctx.db.patch("screeningResults", twin._id, { doiKey: keys.doiKey, ...(twin.doi ? {} : { doi: paper.doi ?? paper.crossRefs?.doi }) });
+          const gave = await ctx.db.query("screeningMerged").withIndex("by_source_and_paperKey", (q) => q.eq("sourceId", sourceId).eq("paperKey", named)).first();
+          if (gave) await ctx.db.patch("screeningMerged", gave._id, { gaveDoi: twin.doi ? "key" : "both" });
+        }
         // A paper already excluded, met in a collection read since, leaves it too where the screening takes excluded papers out: it would otherwise stay there for good, as its result never changes again.
         if (!own && job.prune && twin.result === "exclude" && !twin.withdrawn) {
           const source = await ctx.db.get("screeningSources", sourceId);

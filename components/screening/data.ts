@@ -303,6 +303,8 @@ export type Screening = {
   workspace: Workspace;
   /** How many of its papers have arrived, while they are still being fetched from its sources. */
   gathered?: number;
+  /** Sources a change is still taking out of a screening not started yet, papers and all (convex/screening/screenings.ts `rewind`). */
+  going?: true;
   /** A living screening looks in its sources again on a schedule, and screens only what is new. */
   living?: { every: Every; next: number };
   /** A check under way: how many of the sources it looks in again have answered. */

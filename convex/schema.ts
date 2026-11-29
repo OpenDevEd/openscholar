@@ -1794,6 +1794,8 @@ export default defineSchema({
     // The reading of its source that last met it (`screeningSources.pass`), and the last one before it that was whole: while the source is read again, its list shows what that one met (./screening/view.ts `merged`).
     pass: v.number(),
     before: v.optional(v.number()),
+    // The DOI it gave the paper it was merged into, which had none: its key, or its key and the DOI itself. A source taken out of a screening not started yet takes it back (./screening/screenings.ts `rewind`).
+    gaveDoi: v.optional(v.union(v.literal("key"), v.literal("both"))),
   })
     .index("by_source_and_pass", ["sourceId", "pass"])
     .index("by_source_and_paperKey", ["sourceId", "paperKey"])

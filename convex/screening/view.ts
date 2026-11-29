@@ -429,6 +429,8 @@ export const getAction = defineUserQuery({
       blind: v.union(v.literal("after"), v.literal("always")),
       modelVotes: modelVotesValidator,
       sources: sourceViewsValidator,
+      // Not started yet, with sources a change is still taking out (./screenings.ts `rewind`): it reads on once they are gone.
+      going: v.optional(v.literal(true)),
       // Where its included papers go.
       destination: v.object({ kind: v.union(v.literal("none"), v.literal("new"), v.literal("collection"), v.literal("community")), name: v.optional(v.string()), collectionId: v.optional(v.id("collections")), libraryId: v.optional(v.id("evidenceLibraries")), libraryCollection: v.optional(v.string()), prune: v.boolean(), problem: v.optional(libraryWriteProblemValidator), pruneProblem: v.optional(libraryWriteProblemValidator) }),
       // The papers its workspace's models read at once, as its plan gives.
@@ -486,6 +488,7 @@ export const getAction = defineUserQuery({
       each: rule.each,
       blind: rule.blind,
       modelVotes: rule.models ?? "vote",
+      ...(job.status === "draft" && sources.some((source) => source.removedAt !== undefined) ? { going: true as const } : {}),
       sources: sources.map((source) => ({ id: source._id, set: source.set, name: source.name, ...(source.detail ? { detail: source.detail } : {}), ...(source.facts?.length ? { facts: source.facts } : {}), ...(source.first === undefined ? {} : { first: source.first }), ...(source.last === undefined ? {} : { last: source.last }), addedAt: source.addedAt, ...(source.removedAt === undefined ? {} : { removedAt: source.removedAt }), state: source.state, ...(source.failure ? { failure: source.failure } : {}), ...(source.failureCode ? { failureCode: source.failureCode === "zotero" && source.addedBy !== actor.userId ? ("zoteroTheirs" as const) : source.failureCode } : {}), ...(source.total === undefined ? {} : { total: source.total }), read: source.read, taken: source.taken, duplicates: source.duplicates, left: source.left, bare: source.bare ?? 0, filed: source.filed ?? 0, filePages: source.filePages ?? 0, ...(source.fileSpread ? { fileSpread: source.fileSpread } : {}), ...(source.capped ? { capped: true as const } : {}), ...(source.checkedAt === undefined ? {} : { checkedAt: source.checkedAt }) })),
       destination: job.libraryDestination
         ? { kind: "community" as const, name: job.libraryDestination.name, libraryId: job.libraryDestination.libraryId, libraryCollection: job.libraryDestination.collection, prune: job.prune === true, ...(job.libraryWriteProblem ? { problem: job.libraryWriteProblem } : {}), ...(job.libraryPruneProblem ? { pruneProblem: job.libraryPruneProblem } : {}) }

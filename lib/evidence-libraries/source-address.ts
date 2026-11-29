@@ -66,6 +66,11 @@ export function parseSourceAddress(address: string): SourceAddress {
     if (onlyCollection) return { origin, source: { libraryCollection: collections[0]! } };
     return isSearch(search) ? { origin, source: { search: search.toString() } } : { origin, source: { library: true } };
   }
+  // A reader's collection by its id alone, as Openscholar links one: the community opens it on whoever's profile holds it.
+  if (parts[0] === "profile" && parts.length === 1 && url.searchParams.get("collectionId")) {
+    const collectionId = url.searchParams.get("collectionId")!;
+    return isSearch(search) ? { origin, source: { search: search.toString(), readerCollection: collectionId } } : { origin, source: { readerCollection: collectionId } };
+  }
   if (parts[0] === "profile" && parts.length === 2) {
     const collectionId = url.searchParams.get("collectionId");
     // A reader's bookmarks are theirs alone.
@@ -73,4 +78,18 @@ export function parseSourceAddress(address: string): SourceAddress {
     return isSearch(search) ? { origin, source: { search: search.toString(), readerCollection: collectionId } } : { origin, source: { readerCollection: collectionId } };
   }
   return { error: "unknownPage" };
+}
+
+/**
+ * The community's own page for a source, the way `parseSourceAddress` reads one back: its search page for the whole
+ * library, a collection or a search, a record's page for one record, and the reader's profile for a reader's
+ * collection. Several records together have no page.
+ */
+export function sourceAddress(address: string, source: LibrarySource): string | null {
+  const base = address.replace(/\/$/, "");
+  if ("search" in source) return source.readerCollection ? `${base}/profile?collectionId=${encodeURIComponent(source.readerCollection)}&${source.search}` : `${base}/lib?${source.search}`;
+  if ("readerCollection" in source) return `${base}/profile?collectionId=${encodeURIComponent(source.readerCollection)}`;
+  if ("libraryCollection" in source) return `${base}/lib?collections=${encodeURIComponent(source.libraryCollection)}`;
+  if ("records" in source) return source.records.length === 1 ? `${base}/lib/${source.records[0]}` : null;
+  return `${base}/lib`;
 }

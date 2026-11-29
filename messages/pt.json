@@ -7960,16 +7960,16 @@
       "activity": {
         "started": "Iniciou a triagem",
         "startedWith": "{sources, plural, =0 {Para {who}} other {{sources, plural, one {# fonte} other {# fontes}}, para {who}}}",
-        "renamed": "Mudou o nome para {name}",
+        "renamed": "Mudou o nome da triagem para {name}",
         "finished": "Marcou a triagem como terminada",
         "unsettled": "{count, plural, one {# artigo não ficou decidido} other {# artigos não ficaram decididos}}",
         "checksStopped": "A procura de artigos novos parou",
         "reopened": "Reabriu a triagem",
         "paused": "Pausou os modelos",
         "resumed": "Retomou os modelos",
-        "movedTo": "Moveu-a para {to}",
-        "movedAway": "Moveu-a para outro espaço de trabalho",
-        "movedFrom": "Moveu-a de {from}",
+        "movedTo": "Moveu a triagem para {to}",
+        "movedAway": "Moveu a triagem para outro espaço de trabalho",
+        "movedFrom": "Moveu a triagem de {from}",
         "reviewerAdded": "Adicionou {name} como revisor",
         "reviewerJoined": "Juntou-se como revisor",
         "reviewerRemoved": "Retirou {name} da triagem",
@@ -7997,13 +7997,13 @@
           "name": "o nome",
           "question": "a pergunta de investigação",
           "papers": "as fontes",
-          "newPapers": "a forma como verifica se há artigos novos",
+          "newPapers": "como a triagem procura artigos novos",
           "criteria": "os critérios",
           "reviewers": "os revisores",
           "decided": "a forma como um artigo é decidido",
           "goesTo": "para onde vão os artigos incluídos"
         },
-        "changedIt": "Alterou-a",
+        "changedIt": "Alterou a triagem",
         "added": "Adicionou {what}",
         "addedPapers": "Adicionou artigos",
         "removed": "Removeu {what}",
@@ -8011,9 +8011,9 @@
         "screened": "Fez a triagem de {count, plural, one {# artigo} other {# artigos}}",
         "readAgain": "Voltou a ler alguns artigos",
         "stopped": "Parou a triagem",
-        "shared": "Partilhou-a com {who}",
-        "unshared": "Deixou de compartilhar com {who}",
-        "sharedSomeone": "Partilhou-a com alguém",
+        "shared": "Partilhou a triagem com {who}",
+        "unshared": "Deixou de partilhar a triagem com {who}",
+        "sharedSomeone": "Partilhou a triagem com alguém",
         "votesDiscarded": "Os seus votos ficam registados e deixam de contar",
         "votesKept": "{count, plural, one {# voto continua} other {# votos continuam}} a contar",
         "dealt": "{count, plural, one {# artigo em aberto foi} other {# artigos em aberto foram}} para essa pessoa",
@@ -8195,17 +8195,15 @@
       },
       "where": {
         "open": "{where, select, search {Abrir na pesquisa} library {Abrir na sua biblioteca} collection {Abrir na coleção} screening {Abrir na triagem} other {Abrir no Zotero}}",
-        "openNewTab": "{where, select, search {Abrir na pesquisa, num novo separador} library {Abrir na sua biblioteca, num novo separador} collection {Abrir na coleção, num novo separador} screening {Abrir na triagem, num novo separador} other {Abrir no Zotero, num novo separador}}",
-        "see": "{where, select, search {Ver na pesquisa} library {Ver na sua biblioteca} collection {Ver na coleção} screening {Ver na triagem} other {Ver no Zotero}}",
-        "seeAll": "{where, select, search {Ver todos os {count} na pesquisa} library {Ver todos os {count} na sua biblioteca} collection {Ver todos os {count} na coleção} screening {Ver todos os {count} na triagem} other {Ver todos os {count} no Zotero}}"
+        "openNewTab": "{where, select, search {Abrir na pesquisa, num novo separador} library {Abrir na sua biblioteca, num novo separador} collection {Abrir na coleção, num novo separador} screening {Abrir na triagem, num novo separador} other {Abrir no Zotero, num novo separador}}"
       },
       "edit": {
-        "renamed": "Mudou o nome para {name}",
+        "renamed": "Mudou o nome da triagem para {name}",
         "question": "Alterou a pergunta de investigação",
         "addedSources": "{count, plural, =1 {Adicionou {names}} =2 {Adicionou {names}} other {Adicionou # fontes}}",
         "removedSources": "{count, plural, =1 {Removeu {names}} =2 {Removeu {names}} other {Removeu # fontes}}",
         "rangedSources": "{count, plural, =1 {Alterou os artigos que {names} traz} =2 {Alterou os artigos que {names} trazem} other {Alterou os artigos que # fontes trazem}}",
-        "madeLiving": "Tornou-a uma triagem viva",
+        "madeLiving": "Ativou a triagem viva",
         "stoppedLiving": "Deixou de procurar artigos novos",
         "livingEvery": "Alterou a frequência com que procura artigos novos",
         "addedCriteria": "{count, plural, =1 {Adicionou {names}} =2 {Adicionou {names}} other {Adicionou # critérios}}",
@@ -8310,7 +8308,7 @@
         "withAdvice": "{decided}, com os votos dos modelos como conselho"
       },
       "filledFrom": "Preenchido a partir de <b>{name}</b>",
-      "openIt": "Abrir",
+      "openIt": "Abrir o original",
       "partsNav": "Ir para uma parte do formulário",
       "neededToStart": "Necessário para iniciar",
       "neededToSave": "Necessário para guardar",
@@ -8326,34 +8324,24 @@
         "questionPlaceholder": "Por exemplo, «As refeições escolares melhoram a aprendizagem no ensino básico?»"
       },
       "papers": {
-        "correctDoi": "Corrigir",
+        "correctDoi": "Corrigir o DOI",
         "correctDoiFor": "O DOI {doi}, como deve ser",
         "tryAgain": "Tentar de novo",
         "cancel": "Cancelar",
         "doiAgain": "A lista é lida de novo. Um DOI encontrado desta vez entra na triagem",
-        "wholeSource": "lê a fonte inteira",
-        "fromAll": "{capped, select, true {lê os {total, number} na fonte até a triagem ter {most, number} artigos} other {lê todos os {total, number} na fonte}}",
-        "fromRange": "{capped, select, true {lê os artigos {first} a {last} dos {total, number} na fonte até a triagem ter {most, number} artigos} other {lê os artigos {first} a {last} dos {total, number} na fonte}}",
-        "gives": "{count, plural, one {# artigo} other {# artigos}}",
         "upToSources": "{count, plural, other {Até # fontes}}",
         "helpFrom": "Adicione todos os sítios de onde vêm os artigos, como pesquisas, coleções, Evidence Communities, Zotero, ficheiros ou DOI. Um artigo encontrado em duas fontes é triado uma só vez.",
         "helpRead": "Uma triagem lê um título e um resumo. Um registo que o índice do Openscholar conhece vai buscar ambos lá. Um artigo que vem com o seu próprio PDF e não tem resumo é lido a partir do PDF.",
         "helpLeft": "Um artigo sem resumo nem PDF, um registo sem título, um DOI que não é encontrado e um ficheiro que não abre não podem ser triados. Cada um fica de fora e aparece na linha da sua fonte com o motivo.",
         "stillReading": "Ainda a ler",
         "sourcesLeft": "As fontes ficam em {workspace}. Adicione as suas para fazer a triagem dos artigos aqui.",
-        "found": "{soFar, select, true {<n></n> encontrados até agora} other {<n></n> encontrados}}",
-        "leftOut": "<n></n> de fora",
-        "merged": "{count, plural, one {<n></n> duplicado fundido} other {<n></n> duplicados fundidos}}",
         "link": "{upTo, select, true {Até <n></n> {count, plural, one {artigo} other {artigos}}} other {<n></n> {count, plural, one {artigo} other {artigos}}}}",
         "toScreen": "<n></n> a triar",
-        "readingIt": "A ler",
         "stoppedFinished": "A leitura parou ao terminar e continua quando for reaberta",
-        "leftOutCount": "{count, plural, other {# de fora}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {mais # desde o início}}} one {{count, plural, other {mais # desde o início}}, # duplicado fundido} other {{count, plural, other {mais # desde o início}}, # duplicados fundidos}}",
         "newTab": "(abre num novo separador)",
         "removedOnSave": "Removido quando guardar",
         "readAsPdf": "{count, plural, one {# lido a partir do PDF} other {# lidos a partir dos PDF}}",
-        "duplicates": "{count, plural, one {# duplicado fundido} other {# duplicados fundidos}}",
         "rangeHeld": "Os artigos {first} a {last} já estão nesta triagem e ficam nela, por isso o intervalo só pode alargar-se. Para os retirar, remova a fonte.",
         "checkedEvery": "{every, select, day {Verificada todos os dias} week {Verificada todas as semanas} other {Verificada todos os meses}}",
         "couldntBeRead": "Não foi possível ler",
@@ -8364,8 +8352,6 @@
         "keep": "Manter",
         "remove": "Remover {name}",
         "of": "Artigos de {name}",
-        "everyDeep": "Todos os artigos nela e nas coleções abaixo dela.",
-        "everyOne": "{count, plural, one {O único artigo que contém.} other {Todos os # artigos que contém.}}",
         "zoteroOrder": "Os adicionados há mais tempo ao Zotero primeiro",
         "handoffGone": "Já não é possível carregar os registos escolhidos nesta Evidence Community. Escolha-os de novo em Evidence Community.",
         "addFrom": "Adicionar artigos de",
@@ -8385,9 +8371,6 @@
         "mergedSame": "Aparece mais de uma vez nesta fonte",
         "mergedElsewhere": "outra fonte",
         "mergedGone": "O artigo com que coincidia saiu da triagem",
-        "firstPapers": "Os primeiros artigos deste intervalo",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {e mais #}}",
         "failed": {
           "zotero": "Sua conta do Zotero não está mais conectada. Conecte-a de novo e leia a fonte outra vez.",
           "provider": "O serviço de onde vem esta fonte não respondeu. Leia-a de novo daqui a pouco.",
@@ -8396,7 +8379,18 @@
           "stopped": "A leitura desta fonte parou no meio. Leia-a de novo para continuar de onde parou.",
           "unread": "Não foi possível ler esta fonte. Leia-a de novo.",
           "zoteroTheirs": "A conta do Zotero de quem adicionou esta fonte não está mais conectada. Quando a pessoa conectá-la de novo, leia a fonte outra vez."
-        }
+        },
+        "columnSource": "Fonte",
+        "columnRange": "Intervalo",
+        "columnDuplicates": "Duplicados",
+        "columnLeftOut": "De fora",
+        "columnToScreen": "A triar",
+        "total": "Total",
+        "rangeAll": "Todos os {total}",
+        "rangeSome": "{first} a {last} de {total}",
+        "rangeDeep": "Todos os artigos, também os das subcoleções",
+        "readingSource": "A ler a fonte",
+        "limit": "{full, select, true {{named, select, true {{most} artigos é o limite do plano {plan}} other {{most} artigos é o limite deste plano}}} other {{named, select, true {{papers} de {most} artigos, o limite do plano {plan}} other {{papers} de {most} artigos, o limite deste plano}}}}"
       },
       "living": {
         "title": "Triagem viva",
@@ -8409,7 +8403,7 @@
         "checksAll": "{count, plural, one {Verifica a fonte} other {Verifica todas as # fontes}}",
         "checksSome": "{count, plural, other {Verifica {growing} das # fontes}}",
         "nextCheck": "Próxima verificação {day}",
-        "finished": "Sem verificações enquanto estiver marcado como concluído",
+        "finished": "Sem verificações enquanto a triagem estiver marcada como concluída",
         "firstCheck": "Primeira verificação {day}",
         "firstOnSave": "Primeira verificação assim que isto for guardado",
         "perNew": "{pdf, select, true {{credits, plural, one {# crédito} other {# créditos}} por artigo novo, mais se for lido como PDF} other {{credits, plural, one {# crédito} other {# créditos}} por artigo novo}}",
@@ -8647,7 +8641,7 @@
         "hiddenMine": "Votos ocultos até votar",
         "hiddenTheirs": "Votos ocultos até cada revisor votar",
         "visible": "Votos visíveis para todos",
-        "visibleFinished": "Votos visíveis agora que está terminada",
+        "visibleFinished": "Votos visíveis agora que a triagem terminou",
         "conflictsGoTo": "Os conflitos vão para {who}",
         "checks": "{every, select, day {Procura artigos novos todos os dias} week {Procura artigos novos todas as semanas} other {Procura artigos novos todos os meses}}",
         "chips": "Quem vota em cada artigo, o que o decide e quem vê os outros votos.",
@@ -8708,7 +8702,7 @@
         "votingStops": "Ninguém pode votar nela até ser reaberta",
         "votesShow": "Os votos que estavam ocultos para os revisores ficam visíveis para todos os que estão nela",
         "modelsStop": "Os modelos deixam de ler",
-        "checksStop": "Deixa de procurar artigos novos",
+        "checksStop": "A triagem deixa de procurar artigos novos",
         "arrivingStops": "Os artigos que ainda chegam das fontes deixam de chegar. Reabra-a para continuar a leitura de onde parou",
         "movesToFinished": "Passa para Terminadas na lista, e pode ser reaberta ou alterada a qualquer momento"
       },
@@ -8770,10 +8764,10 @@
         "membersAdd": "Os membros de {workspace} adicionam pessoas e alteram o que cada uma pode fazer.",
         "full": "{own, select, true {O seu plano partilha} other {O plano de {workspace} partilha}} uma triagem com {count, plural, one {# pessoa} other {# pessoas}} de fora. Retire um convite, ou remova alguém em Pessoas, para adicionar outra.",
         "fullHere": "{own, select, true {O seu plano partilha} other {O plano de {workspace} partilha}} uma triagem com {count, plural, one {# pessoa} other {# pessoas}} de fora. Retire um convite, ou remova alguém, para adicionar outra.",
-        "ownWorkspace": "Está no espaço de trabalho pessoal dessa pessoa",
+        "ownWorkspace": "A triagem está no seu próprio espaço de trabalho",
         "everyMember": "Todos os membros",
         "canChange": "Pode ver e alterar",
-        "startedIt": "Iniciou-a",
+        "startedIt": "Iniciou a triagem",
         "votedOn": "{detail}, votou em {done, number} de {of, number}",
         "modelRead": "{failed, select, true {{price}, conseguiu ler {done, number} de {of, number}} other {{price}, leu {done, number} de {of, number}}}",
         "model": "Modelo",
@@ -8883,7 +8877,7 @@
         "waitingFor": "À espera da resposta de {name}",
         "asked": "perguntou a {who}",
         "readOnly": "{empty, select, true {Ainda ninguém escreveu sobre este artigo. } other {}}Só os revisores do artigo e a pessoa que resolve os conflitos escrevem aqui.{join, select, true { Junte-se como revisor para escrever.} other {}}",
-        "whoFor": "Para quem é",
+        "whoFor": "Para quem é a mensagem",
         "to": "Para",
         "everyone": "Todos",
         "forOne": "Para {name} responder. Todos os que podem ver os votos deste artigo leem-na, e fica em «Precisa de si» na página de Triagem de {name} até responder.",
@@ -8997,7 +8991,7 @@
         "idle": "Sem votos há 3 dias",
         "unreadLabel": "{count, plural, one {# artigo que não conseguiu ler} other {# artigos que não conseguiu ler}}",
         "unread": "{count, number} não puderam ser lidos",
-        "unreadSays": "{count, plural, one {Não conseguiu ler este artigo, por isso não tem voto nele.} other {Não conseguiu ler estes # artigos, por isso não tem voto neles.}}",
+        "unreadSays": "{count, plural, one {Este modelo não conseguiu ler este artigo, por isso falta o seu voto.} other {Este modelo não conseguiu ler estes # artigos, por isso faltam os seus votos neles.}}",
         "voted": "{decision, select, include {{count, number} votaram Incluir} maybe {{count, number} votaram Talvez} other {{count, number} votaram Excluir}}",
         "noOtherPerson": "Não há outra pessoa para comparar",
         "aloneOnPapers": "Nenhuma outra pessoa lê os artigos dessa pessoa",
@@ -9049,7 +9043,7 @@
         "noneFact": "n/d significa que ambos tomaram a mesma decisão em todos os artigos, por isso o kappa não tem valor"
       },
       "facts": {
-        "startedIt": "iniciou-a {ago}"
+        "startedIt": "iniciou a triagem {ago}"
       },
       "included": {
         "problem": "{why, select, role {Agora só pode ver {name}, por isso os artigos incluídos {adding, select, true {não são adicionados lá} other {não são retirados de lá}}} notFound {{name} já não está na comunidade, por isso os artigos incluídos {adding, select, true {não são adicionados lá} other {não são retirados de lá}}} full {Seu espaço de trabalho tem tantas coleções quanto o plano permite, então os artigos incluídos não são salvos em {name}. Exclua uma coleção ou escolha para onde eles vão nas Configurações.} other {A comunidade não respondeu, por isso alguns artigos incluídos {adding, select, true {não foram adicionados a {name}} other {não foram retirados de {name}}}}}",
@@ -9235,10 +9229,10 @@
         "yes": "Sim",
         "no": "Não",
         "unclear": "Incerto",
-        "yesSays": "Sim, cumpre-o",
-        "noSays": "Não, não o cumpre",
+        "yesSays": "Sim, o artigo cumpre o critério",
+        "noSays": "Não, o artigo não cumpre o critério",
         "unclearSays": "Incerto a partir do resumo",
-        "differ": "Os revisores responderam de forma diferente"
+        "differ": "Os revisores responderam ao critério de forma diferente"
       },
       "reasonHelp": {
         "includedOnly": "Pontos só nos artigos incluídos",
@@ -9262,7 +9256,7 @@
         "empty": "Uma célula vazia é um artigo em que esse revisor não vota"
       },
       "why": {
-        "nobodyCanVote": "Ainda nenhum revisor pode votar nele",
+        "nobodyCanVote": "Nenhum revisor pode votar neste artigo ainda",
         "waitingOnYou": "À espera do seu voto",
         "waitingOn": "À espera de",
         "noVoteFrom": "Sem voto de"
@@ -9277,7 +9271,7 @@
         "says": "O resumo, os votos e o resultado deste artigo",
         "yourVote": "O seu voto",
         "youVoted": "Votou {decision}",
-        "changeIt": "Alterar",
+        "changeIt": "Alterar o seu voto",
         "changeVote": "Alterar o seu voto",
         "settledWithoutYou": "Decidido sem o seu voto",
         "waitingForYou": "À espera do seu voto",
@@ -9375,7 +9369,7 @@
         "anAnswer": "Uma resposta",
         "noAnswer": "Sem resposta",
         "answersDiffer": "As respostas divergem",
-        "answeredDifferently": "Os revisores responderam de forma diferente",
+        "answeredDifferently": "Os revisores responderam ao critério de forma diferente",
         "opensAnswer": "Abre o que está por trás da resposta",
         "body": "Cada coluna é um revisor e cada linha um critério, com o voto na última linha. Prima uma cara para ver o voto e a nota desse revisor. Prima uma resposta para ver o que está por trás dela, ou seja, a passagem que um modelo leu ou o voto e a nota de uma pessoa. Um modelo que não conseguiu ler um artigo não tem voto nele.",
         "lock": "Um cadeado aparece onde um voto está oculto."
@@ -9442,7 +9436,7 @@
         "title": "Atalhos",
         "or": "ou",
         "select": "Selecionar esse critério",
-        "answer": "Responder sim, não ou incerto",
+        "answer": "Responder ao critério com sim, não ou pouco claro",
         "include": "Incluir",
         "maybe": "Talvez",
         "exclude": "Excluir e depois dizer porquê",
@@ -9506,7 +9500,7 @@
         "nowInConflicts": "Agora em Conflitos",
         "more": "Mais para este artigo",
         "dragRight": "Arraste o artigo para a direita para Incluir",
-        "dragLeft": "Arraste-o para a esquerda para Excluir",
+        "dragLeft": "Arraste o artigo para a esquerda para excluir",
         "undo": "Anular",
         "alsoFailed": "{count, plural, other {e mais #}}",
         "votedDifferently": "{count, plural, one {# votou de forma diferente} other {# votaram de forma diferente}}"
@@ -9521,8 +9515,8 @@
         "papers": "Votou em todos os artigos aqui"
       },
       "exclude": {
-        "why": "Porquê excluí-lo?",
-        "whyLabel": "Porquê excluí-lo",
+        "why": "Porquê excluir este artigo?",
+        "whyLabel": "Porquê excluir este artigo",
         "back": "Voltar",
         "pick": "Escolha o motivo por que este artigo é excluído."
       },
@@ -9532,7 +9526,7 @@
         "voting": "Nota para os outros (opcional)"
       },
       "settle": {
-        "changeTitle": "Alterar como está resolvido",
+        "changeTitle": "Alterar como este artigo é decidido",
         "title": "Resolver este conflito",
         "votedReasons": "Motivos dados nos votos",
         "helpTitle": "Resolver um conflito",
@@ -9617,11 +9611,11 @@
           "notReadable": "Não é um tipo de ficheiro que uma triagem lê",
           "twice": "Já é uma fonte",
           "tooBig": "Mais de {mb, number} MB. Divida-o e adicione cada parte",
-          "noTable": "Não tem nenhuma tabela de referências",
-          "noReferences": "Não tem referências",
-          "unread": "Não foi possível lê-lo",
+          "noTable": "Nenhuma tabela de referências no ficheiro",
+          "noReferences": "Nenhuma referência no ficheiro",
+          "unread": "Não foi possível ler o ficheiro",
           "pdfTooBig": "Mais de {mb, number} MB",
-          "unsent": "Não foi possível enviá-lo",
+          "unsent": "Não foi possível enviar o ficheiro",
           "allUnsent": "Não foi possível enviá-los",
           "priceComing": "Adicione-o de novo quando aparecer o preço de um PDF"
         },
@@ -9637,7 +9631,7 @@
         "filesLabel": "Ficheiros a carregar",
         "choose": "Escolher ficheiros",
         "sent": "{sent, number} de {total, number} enviados",
-        "reading": "A ler"
+        "reading": "A ler o ficheiro"
       },
       "pdf": {
         "read": "{read, number} de {total, number} lidos",
@@ -9770,14 +9764,14 @@
         "abstract": "Sem resumo",
         "title": "Sem título",
         "doi": "DOI inexistente",
-        "record": "Sem registo",
+        "record": "Nenhum registo encontrado",
         "broken": "Não abre"
       },
       "pdf": {
         "known": "No índice",
         "file": "Lido a partir do PDF",
         "broken": "Não abre",
-        "waiting": "A ler"
+        "waiting": "A ler o PDF"
       },
       "removed": {
         "merged": "Duplicados fundidos",
