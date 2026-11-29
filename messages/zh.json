@@ -6807,7 +6807,7 @@
       "bylineCopied": "署名已复制",
       "uploading": "正在上传 {name}",
       "reading": "Openscholar 正在读取您的报告",
-      "readingHint": "大约半分钟。您可以离开此页面，读取会继续进行。",
+      "readingHint": "大约半分钟。您可以离开此页面，详细信息准备好后我们会发邮件通知您。",
       "drop": "将 PDF 拖到这里，或选择文件",
       "dropHint": "一个 PDF，最大 {max} MB",
       "unopenedPdf": "无法将 {name} 作为 PDF 打开。如果它设有密码，请先移除密码，再重新另存为 PDF 后上传。",

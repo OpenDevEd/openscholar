@@ -190,6 +190,8 @@ export const pdfValidator = v.object({
   bytes: v.number(),
   /** When it was uploaded, which tells one upload's reading from the next one's. */
   at: v.number(),
+  /** Who uploaded it, or asked for it to be read again: told by email that its details are ready when they left before its reading finished. */
+  by: v.optional(v.id("users")),
   /** Known once it has been opened. */
   pages: v.optional(v.number()),
   /** Its text, which the checks read, kept as a file beside it. */

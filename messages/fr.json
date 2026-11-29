@@ -6807,7 +6807,7 @@
       "bylineCopied": "Mention copiée",
       "uploading": "Téléversement de {name}",
       "reading": "Openscholar lit votre rapport",
-      "readingHint": "Environ une demi-minute. Vous pouvez quitter cette page : la lecture continue.",
+      "readingHint": "Environ une demi-minute. Vous pouvez quitter cette page, et nous vous enverrons un e-mail quand les informations seront prêtes.",
       "drop": "Déposez le PDF ici, ou choisissez-le",
       "dropHint": "Un PDF, jusqu'à {max} Mo",
       "unopenedPdf": "{name} n'a pas pu être ouvert comme PDF. S'il est protégé par un mot de passe, retirez-le, puis enregistrez-le de nouveau en PDF et téléversez-le.",

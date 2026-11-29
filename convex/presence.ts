@@ -7,7 +7,8 @@
  * workspace may join or read it. Only people who can open an item join its room or read who's in
  * it, and a room names people only, never what they're looking at inside the item. Who is in a
  * chat's room is read through the list of chats (./assistant/threads.ts), which checks the reader
- * can open the chat.
+ * can open the chat. A report's page on Publish has one too, by the report's key, which tells a reading
+ * that finished whether its uploader is still there (./reports/readingState.ts `mailIfAway`).
  */
 import { Presence } from "@convex-dev/presence";
 import { v } from "convex/values";
@@ -29,17 +30,20 @@ import { parsePaperKey } from "../lib/papers/paper-ref";
 
 const presence = new Presence<string, Id<"users">>(components.presence);
 
-/** What a room is for: an item, a workspace's whole library, or a paper by its key (lib/papers/paper-ref.ts). */
-type Place = ItemKind | "library" | "paper";
-const placeValidator = v.union(itemKindValidator, v.literal("library"), v.literal("paper"));
+/** What a room is for: an item, a workspace's whole library, a paper by its key (lib/papers/paper-ref.ts), or a report being published, by its key. */
+type Place = ItemKind | "library" | "paper" | "report";
+const placeValidator = v.union(itemKindValidator, v.literal("library"), v.literal("paper"), v.literal("report"));
 
 /** An item's room: its workspace and its key, apart from chats' rooms, which are their IDs. */
 const roomOf = (workspaceId: Id<"workspaces">, kind: Place, id: string) =>
-  kind === "library" ? `${workspaceId}|library` : kind === "paper" ? `${workspaceId}|paper:${id}` : `${workspaceId}|${itemKey(kind, id)}`;
+  kind === "library" ? `${workspaceId}|library` : kind === "paper" || kind === "report" ? `${workspaceId}|${kind}:${id}` : `${workspaceId}|${itemKey(kind, id)}`;
 
 /** Whether the place is the workspace's: a library is the workspace's own, by its ID, and every paper is any workspace's. */
 const placeIn = async (ctx: QueryCtx, workspaceId: Id<"workspaces">, kind: Place, id: string) =>
-  kind === "library" ? id === workspaceId : kind === "paper" ? parsePaperKey(id) !== null : await itemIn(ctx, workspaceId, kind, id);
+  kind === "library" ? id === workspaceId
+  : kind === "paper" ? parsePaperKey(id) !== null
+  : kind === "report" ? (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", id)).unique())?.workspaceId === workspaceId
+  : await itemIn(ctx, workspaceId, kind, id);
 
 /** The most of an item's room one read names; its row shows a few and the tooltip the rest. */
 const HERE_READ = 8;
@@ -128,4 +132,9 @@ export const forgetChatRoom = internalMutation({
 /** The first `limit` people who have a chat open now. */
 export async function chatViewers(ctx: QueryCtx, threadId: Id<"assistantThreads">, limit: number): Promise<Id<"users">[]> {
   return (await presence.listRoom(ctx, threadId, true, limit)).map((viewer) => viewer.userId);
+}
+
+/** Whether the person has a report's page on Publish open now, in any tab. */
+export async function onReport(ctx: QueryCtx, workspaceId: Id<"workspaces">, key: string, userId: Id<"users">): Promise<boolean> {
+  return (await presence.listUser(ctx, userId, true, 100)).some((room) => room.roomId === roomOf(workspaceId, "report", key));
 }
