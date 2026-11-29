@@ -15,6 +15,7 @@ import { callingDoStream, finishingDoStream, waitFor } from "../assistant/turn.t
 import { COMPACT_AT_TOKENS } from "../assistant/context";
 import { paperKeys, paperPdf, type PdfOptions } from "../lib/paperPdfs";
 import { MAX_PDF_BYTES } from "../../lib/files/limits";
+import { blankDetails } from "../../lib/reports/report";
 import { PAPER_PDF_CREDITS as STORED_PDF_CREDITS } from "../../lib/pricing";
 import { fakeStore, storeAnswer, storedAddress, stubPaperStore } from "../lib/paperPdfs.test-support";
 
@@ -241,6 +242,35 @@ describe("reading a paper's PDF", () => {
     await expect(asAda.action(api.research.papers.readPdf, { id: "W2" })).rejects.toThrow(/attach its PDF/);
     // OpenAlex said it has no copy, so none was bought.
     expect(content).toEqual([]);
+  });
+
+  it("reads a report published on Openscholar by its key or its page's address, from the PDF its page offers", async () => {
+    const t = convexTest(schema);
+    const { asAda, ada, home } = await chat(t);
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.example.test");
+    const report = "https://app.example.test/papers/R100001/report.pdf";
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input) === report ? new Response(PDF_BYTES, { status: 200, headers: { "content-type": "application/pdf" } }) : answer(input, init),
+    );
+    await t.run(async (ctx) => {
+      const file = await ctx.storage.store(new Blob([PDF_BYTES], { type: "application/pdf" }));
+      const reportId = await ctx.db.insert("reports", { pdf: { file, name: "report.pdf", bytes: PDF_BYTES.length, at: 1, pages: 1 }, key: "R100001", doi: "10.53832/openscholar-reports.r100001", status: "live", step: "done", title: "Shade trees and maize yields", ownerId: ada, workspaceId: home.ada, agreementVersion: 1, archive: "none", deposit: "none", byline: "Published in Openscholar Reports", checksVersion: 1, fileAccess: { mode: "open" }, licence: "CC BY 4.0", payWith: "card", registration: { crossref: true, zenodo: false, policy: "reuse-crossref" }, seriesName: "Openscholar Reports", signedAt: 1, signedBy: { name: "Ada", onBehalfOfAll: true }, updatedAt: 1 });
+      await ctx.db.insert("reportDetails", { reportId, metadata: { ...blankDetails("report.pdf", "2026-11-10"), title: "Shade trees and maize yields" } });
+    });
+
+    expect(await asAda.action(api.research.papers.readPdf, { id: "R100001" })).toMatchObject({ title: "Shade trees and maize yields", paperPdf: report, stored: await byLink(report) });
+    expect(await asAda.action(api.research.papers.readPdf, { id: "https://discover.openscholar.ai/papers/R100001" })).toMatchObject({ paperPdf: report });
+    await expect(asAda.action(api.research.papers.readPdf, { id: "R100002" })).rejects.toThrow(/no live report/);
+
+    // Its file made private, it is neither fetched nor looked for by its DOI: the person is asked for the PDF.
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", "R100001")).unique())!;
+      await ctx.db.patch("reports", row._id, { fileAccess: { mode: "private" } });
+    });
+    fetchMock.mockClear();
+    await expect(asAda.action(api.research.papers.readPdf, { id: "R100001" })).rejects.toThrow(/offers no PDF/);
+    expect(fetchMock.mock.calls.map(([input]) => String(input instanceof Request ? input.url : input)).filter((url) => !url.includes("autumn"))).toEqual([]);
   });
 
   it("cites a paper with no link of its own at the address its copy was found at, so a page citation opens the PDF", async () => {

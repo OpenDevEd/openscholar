@@ -141,6 +141,19 @@ export const record = internalQuery({
   },
 });
 
+/**
+ * Whether a live report's page offers its PDF (app/papers/[id]/report.pdf), asked as that address asks it every time:
+ * one whose file only the people who can change it get, or that is held until a date, offers none.
+ */
+export const offersPdf = internalQuery({
+  args: { key: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { key }) => {
+    const report = await byKey(ctx, key);
+    return report?.status === "live" && !!report.pdf && readersGetFile(report);
+  },
+});
+
 const communityReportValidator = v.union(
   v.null(),
   // Withdrawn after going live: a community that holds it withdraws it too, and is told nothing more of it.
