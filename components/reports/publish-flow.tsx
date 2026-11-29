@@ -2065,9 +2065,12 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   // the card with the report.
   const [linkedCode, setLinkedCode] = useLinkedCode();
   const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
+  // Read when a code's check comes back: a choice made while it was being checked is the one kept.
+  const picked = useRef(false);
   const payWith: PayWith = !terms || cardFirst ? "card" : payWithOf(terms);
   const choosePayWith = (next: PayWith) => {
     setCardFirst(false);
+    picked.current = true;
     setCodeWrong(null);
     onChoose?.({ payWith: next });
   };
@@ -2196,7 +2199,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
