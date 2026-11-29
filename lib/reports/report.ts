@@ -191,7 +191,8 @@ export type OwnLicence = { name: string; url: string; open?: boolean };
  * statement archives and registries use for it, and it holds sharing back.
  */
 export const ALL_RIGHTS_RESERVED = { name: "All rights reserved", url: "https://rightsstatements.org/vocab/InC/1.0/", open: false } as const satisfies OwnLicence;
-export const isAllRightsReserved = (licence: { name: string; url: string }) => licence.name === ALL_RIGHTS_RESERVED.name && licence.url === ALL_RIGHTS_RESERVED.url;
+/** The preset itself, closed as it is: the same name and address typed under My own license, before it says whether it is open, is an own licence still. */
+export const isAllRightsReserved = (licence: { name: string; url: string; open?: boolean }) => licence.name === ALL_RIGHTS_RESERVED.name && licence.url === ALL_RIGHTS_RESERVED.url && licence.open === false;
 export type Licence = LicenceName | OwnLicence;
 /** What a report signed before authors chose is published under. */
 export const DEFAULT_LICENCE: LicenceName = "CC BY 4.0";
