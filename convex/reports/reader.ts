@@ -163,7 +163,11 @@ const LIST_HEADING = /^\s*(?:\d+\.?\s*)?(references|bibliography|works cited|lit
  */
 async function referencesFromText(text: string, { model, effort }: Reader): Promise<Reading["references"]> {
   const lines = text.split("\n");
-  const at = lines.findLastIndex((line) => LIST_HEADING.test(line));
+  // The last such heading: a contents page names one too, before the list itself.
+  let at = -1;
+  lines.forEach((line, i) => {
+    if (LIST_HEADING.test(line)) at = i;
+  });
   const list = at < 0 ? "" : lines.slice(at + 1).join("\n").slice(0, 60_000);
   if (list.length < 200) return [];
   const result = await generateText({
