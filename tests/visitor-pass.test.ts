@@ -59,6 +59,24 @@ describe("a request Cloudflare challenges", () => {
     expect(earn).toHaveBeenCalledTimes(2);
   });
 
+  it("reports each challenged request, its retry going out, and what the retry got back", async () => {
+    let cleared = false;
+    const plain = vi.fn().mockImplementation(async (address: string) => (cleared ? (address === "/b" ? challenged() : answered()) : challenged()));
+    const report = vi.fn();
+    const fetched = withPass(plain, async () => { cleared = true; }, report);
+    await Promise.all([fetched("/a", { method: "POST" }), fetched("/b", { method: "POST" })]);
+    const outcomes = report.mock.calls.map(([event, { request, asks, status, challenged_again }]) => [event, request, asks ?? status ?? null, challenged_again ?? null]);
+    expect(outcomes).toEqual(expect.arrayContaining([
+      ["pass_challenged", 1, true, null], ["pass_challenged", 2, false, null],
+      ["pass_retry_sent", 1, null, null], ["pass_retry_sent", 2, null, null],
+      ["pass_retried", 1, 200, false], ["pass_retried", 2, 403, true],
+    ]));
+    expect(outcomes).toHaveLength(6);
+    report.mockClear();
+    await expect(withPass(vi.fn().mockImplementation(async () => challenged()), () => Promise.reject(new Error("no")), report)("/c", { method: "POST" })).rejects.toBeInstanceOf(PassNotEarned);
+    expect(report.mock.calls.map(([event]) => event)).toEqual(["pass_challenged"]);
+  });
+
   it("is left alone when it can't be sent twice", async () => {
     const plain = vi.fn().mockImplementation(async () => challenged());
     const earn = vi.fn();

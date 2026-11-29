@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { loadTurnstile } from "@/lib/turnstile-script";
 
 // Cloudflare answers a signed-out browser's server actions (any POST to a page) only once the browser holds its pass,
@@ -15,6 +16,29 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 type Fetch = typeof fetch;
 
+/**
+ * What happens to a challenged request, for analytics, so a list or search that never shows can be told apart: bots,
+ * people sent the checkbox, Turnstile failing, or a pass earned and the request lost after. Numbers and booleans only,
+ * which PostHog keeps for visitors who haven't accepted analytics too (lib/analytics-without-consent.ts).
+ */
+export type PassEvents = {
+  /**
+   * Cloudflare challenged a request. `request` numbers the page's requests, so its other events can be found;
+   * `asks` is whether it set out to earn the pass, or waits on an attempt already under way.
+   */
+  pass_challenged: { request: number; asks: boolean };
+  /** Turnstile wanted a click and showed its checkbox. */
+  pass_asked: Record<string, never>;
+  pass_earned: { ms: number };
+  /** `error_code` is Turnstile's (developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes), 0 when it gave none. */
+  pass_not_earned: { ms: number; dismissed: boolean; script_failed: boolean; error_code: number };
+  /** The request is going again, the pass earned: `ms` since its challenge. */
+  pass_retry_sent: { request: number; ms: number };
+  /** What it got back: its status, 0 when no answer came, and whether Cloudflare challenged it again. */
+  pass_retried: { request: number; status: number; challenged_again: boolean; ms: number };
+};
+export type ReportPass = <E extends keyof PassEvents>(event: E, properties: PassEvents[E]) => void;
+
 /** Why a request Cloudflare challenged went unanswered: the browser's check was sent away, or Turnstile couldn't run. */
 export class PassNotEarned extends Error {
   constructor() {
@@ -29,7 +53,7 @@ export class PassNotEarned extends Error {
  * challenged together wait for one attempt, and one whose challenge comes back after an attempt has ended takes that
  * attempt's outcome: it left before the pass existed, or before its check was sent away, so it doesn't ask again.
  */
-export function withPass(plain: Fetch, earn: () => Promise<void>): Fetch {
+export function withPass(plain: Fetch, earn: () => Promise<void>, report: ReportPass = () => {}): Fetch {
   let earning: Promise<boolean> | null = null;
   // How many requests have left, and the last attempt that ended: whether it earned the pass, and how many had left by then.
   let sent = 0;
@@ -39,7 +63,9 @@ export function withPass(plain: Fetch, earn: () => Promise<void>): Fetch {
     const response = await plain(input, init);
     // Only a request that can be sent twice goes again: one given as an address, with a body that isn't a stream. Server actions are.
     if (response.headers.get("cf-mitigated") !== "challenge" || input instanceof Request || init?.body instanceof ReadableStream) return response;
+    const challenged = performance.now();
     const covered = ended && mine <= ended.sent ? ended.earned : null;
+    report("pass_challenged", { request: mine, asks: covered === null && !earning });
     if (covered === null) {
       earning ??= earn().then(() => true, () => false).then((earned) => {
         ended = { earned, sent };
@@ -48,7 +74,16 @@ export function withPass(plain: Fetch, earn: () => Promise<void>): Fetch {
       });
     }
     if (!(covered ?? (await earning))) throw new PassNotEarned();
-    return plain(input, init);
+    const ms = () => Math.round(performance.now() - challenged);
+    report("pass_retry_sent", { request: mine, ms: ms() });
+    try {
+      const again = await plain(input, init);
+      report("pass_retried", { request: mine, status: again.status, challenged_again: again.headers.get("cf-mitigated") === "challenge", ms: ms() });
+      return again;
+    } catch (error) {
+      report("pass_retried", { request: mine, status: 0, challenged_again: false, ms: ms() });
+      throw error;
+    }
   };
 }
 
@@ -61,14 +96,23 @@ export function withPass(plain: Fetch, earn: () => Promise<void>): Fetch {
  * as a page loads, before anything opens; give it a place inside the dialog if a search in one ever needs the click.
  */
 async function earnPass() {
-  if (!SITE_KEY) throw new Error("No Turnstile site key in this build");
-  const turnstile = await loadTurnstile();
+  const started = performance.now();
+  const ms = () => Math.round(performance.now() - started);
+  const failed = (properties: Omit<PassEvents["pass_not_earned"], "ms">) => reportPass("pass_not_earned", { ms: ms(), ...properties });
+  const unloaded = (error: Error) => {
+    failed({ dismissed: false, script_failed: true, error_code: 0 });
+    return error;
+  };
+  if (!SITE_KEY) throw unloaded(new Error("No Turnstile site key in this build"));
+  const turnstile = await loadTurnstile().catch((error: Error) => { throw unloaded(error); });
   const host = document.createElement("div");
   host.className = "pointer-events-none fixed inset-0 z-100 flex items-center justify-center";
   const slot = host.appendChild(document.createElement("div"));
   document.body.append(host);
   let widget = "";
   let asked = false;
+  let dismissed = false;
+  let errorCode = 0;
   const left = new AbortController();
   try {
     await new Promise<void>((resolve, reject) => {
@@ -78,7 +122,8 @@ async function earnPass() {
         appearance: "interaction-only",
         theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
         callback: () => resolve(),
-        "error-callback": () => {
+        "error-callback": (code) => {
+          errorCode = Number(code) || 0;
           reject(new Error("Turnstile couldn't tell"));
           // Handled here, so Turnstile doesn't retry on its own.
           return true;
@@ -87,23 +132,36 @@ async function earnPass() {
         "before-interactive-callback": () => {
           if (asked) return;
           asked = true;
+          reportPass("pass_asked", {});
           host.className = "fade-enter fixed inset-0 z-100 flex items-center justify-center bg-black/50";
           slot.className = "rounded-lg border bg-background p-4 shadow-lg outline-none";
           // Focus comes to the checkbox's frame, so Tab reaches it next.
           slot.tabIndex = -1;
           slot.focus();
-          const leave = () => reject(new Error("The check was sent away"));
+          const leave = () => {
+            dismissed = true;
+            reject(new Error("The check was sent away"));
+          };
           host.addEventListener("click", (event) => { if (event.target === host) leave(); }, { signal: left.signal });
           document.addEventListener("keydown", (event) => { if (event.key === "Escape") leave(); }, { signal: left.signal });
         },
       });
     });
+    reportPass("pass_earned", { ms: ms() });
+  } catch (error) {
+    failed({ dismissed, script_failed: false, error_code: errorCode });
+    throw error;
   } finally {
     left.abort();
     if (widget) turnstile.remove(widget);
     host.remove();
   }
 }
+
+/** Sends a pass event to PostHog once it has started (instrumentation-client.ts); one sent before is dropped. */
+const reportPass: ReportPass = (event, properties) => {
+  if (posthog.__loaded) posthog.capture(event, properties);
+};
 
 declare global {
   interface Window {
@@ -116,5 +174,5 @@ declare global {
 // through `window.fetch` as it stands at the time (next/dist/client/components/segment-cache/fetch.js).
 if (typeof window !== "undefined" && !window.earnsPass) {
   window.earnsPass = true;
-  window.fetch = withPass(window.fetch.bind(window), earnPass);
+  window.fetch = withPass(window.fetch.bind(window), earnPass, reportPass);
 }
