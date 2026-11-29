@@ -617,27 +617,45 @@ function check(file) {
     const pictures = at < 0 ? [] : children[at].filter(isPicture);
     return pictures.length > 0 && !pictures.every(anchored) && children.slice(at + 1).some((slot) => slot.some(stacks)) ? pictures[0] : undefined;
   };
+  // A value that can be 0: `0`, `"0px"`, or either side of a condition.
+  const canBeZero = (node) => {
+    const value = unwrap(node);
+    if (ts.isNumericLiteral(value)) return Number(value.text) === 0;
+    if (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) return /^0(px)?$/.test(value.text);
+    return ts.isConditionalExpression(value) && (canBeZero(value.whenTrue) || canBeZero(value.whenFalse));
+  };
+  // An animation target whose own `height` (not one inside `transition`) can be 0.
+  const heightGoesToZero = (node) => {
+    const value = unwrap(node);
+    if (ts.isConditionalExpression(value)) return heightGoesToZero(value.whenTrue) || heightGoesToZero(value.whenFalse);
+    return ts.isObjectLiteralExpression(value) && value.properties.some((property) => ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && property.name.text === "height" && canBeZero(property.initializer));
+  };
   // A part that collapses by its height: `Opening` (not `across`), or a motion element whose height animates to 0.
   const attributesOf = (element) => opening(element).attributes.properties.filter(ts.isJsxAttribute);
   const collapses = (element) => {
     const tag = tagOf(element);
     if (tag === "Opening") return !attributesOf(element).some((attribute) => attribute.name.getText(source) === "across");
-    return MOTION_TAG.test(tag) && attributesOf(element).some((attribute) => ["initial", "animate", "exit"].includes(attribute.name.getText(source)) && /\bheight\s*:[^,}]*\b0\b(?!\.)/.test(attribute.initializer?.getText(source) ?? ""));
+    return MOTION_TAG.test(tag) && attributesOf(element).some((attribute) => ["initial", "animate", "exit"].includes(attribute.name.getText(source)) && attribute.initializer && ts.isJsxExpression(attribute.initializer) && !!attribute.initializer.expression && heightGoesToZero(attribute.initializer.expression));
   };
   // The element that lays a part out: the nearest one around it, past fragments and AnimatePresence.
   const layoutParent = (element) => jsxAround(element).find((around) => ts.isJsxElement(around) && tagOf(around) !== "AnimatePresence");
-  // AnimatePresence's popLayout takes a leaving part out of the flow, so nothing is left to jump.
-  const pops = (element) => jsxAround(element).some((around) => ts.isJsxElement(around) && tagOf(around) === "AnimatePresence" && /\bmode=["{]*["']popLayout/.test(opening(around).getText(source)));
-  const SPACING = /^(gap|gap-y|space-y)-|^divide-y(-|$)/;
+  // popLayout on the AnimatePresence that runs a part's exit takes it out of the flow, so nothing is left to jump.
+  const pops = (element) => {
+    const presence = jsxAround(element).find((around) => ts.isJsxElement(around) && tagOf(around) === "AnimatePresence");
+    return !!presence && /\bmode=["{]*["']popLayout/.test(opening(presence).getText(source));
+  };
+  // Space a parent puts between stacked children; zero spaces nothing.
+  const spacing = (token) => (/^(gap|gap-y|space-y)-[^x]/.test(token) && !/-0$/.test(token)) || (/^divide-y(-|$)/.test(token) && token !== "divide-y-0");
   // LIST (components/settings/parts.tsx) is the shared divided list, imported where it's used.
   const spacesChildren = (element) =>
     /\bLIST\b/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "") ||
     classesOf(element).some((list) => {
       const tokens = list.split(/[\s"'`{}()]+/).map(utility);
-      const row = (tokens.includes("flex") || tokens.includes("inline-flex")) && !tokens.includes("flex-col");
-      return tokens.some((token) => SPACING.test(token) && !(row && /^gap-/.test(token)));
+      const row = (tokens.includes("flex") || tokens.includes("inline-flex")) && !tokens.includes("flex-col") && !tokens.includes("flex-col-reverse");
+      return tokens.some((token) => spacing(token) && !(row && /^gap-/.test(token)));
     });
-  const takesSpaceOff = (element) => classesOf(element).some((list) => list.split(/[\s"'`{}()]+/).some((token) => /^-m[tby]-/.test(utility(token)))) || /DIVIDED_ROW/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "");
+  // A negative margin at every width, on the element itself: `md:-mt-3` leaves narrow screens out, `after:-mt-3` styles another box.
+  const takesSpaceOff = (element) => classesOf(element).some((list) => list.split(/[\s"'`{}()]+/).some((token) => /^!?-m[tby]-/.test(token))) || /DIVIDED_ROW/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "");
   const readsValue = (node) => ts.isPropertyAccessExpression(node) || (ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
   const namesEntity = (node) => (ts.isPropertyAccessExpression(node) ? ENTITY_FIELD.has(node.name.text) && ENTITY_HOLDER.test(lastName(node.expression)) : false) || ENTITY_VARIABLE.test(lastName(node));
   const visit = (node) => {
