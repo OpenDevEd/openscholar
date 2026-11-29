@@ -7959,16 +7959,16 @@
       "activity": {
         "started": "Started the screening",
         "startedWith": "{sources, plural, =0 {For {who}} other {{sources, plural, one {# source} other {# sources}}, for {who}}}",
-        "renamed": "Renamed it to {name}",
+        "renamed": "Renamed the screening to {name}",
         "finished": "Marked the screening as finished",
         "unsettled": "{count, plural, one {# paper was} other {# papers were}} not settled",
         "checksStopped": "Checks for new papers stopped",
         "reopened": "Reopened the screening",
         "paused": "Paused the models",
         "resumed": "Resumed the models",
-        "movedTo": "Moved it to {to}",
-        "movedAway": "Moved it to another workspace",
-        "movedFrom": "Moved it from {from}",
+        "movedTo": "Moved the screening to {to}",
+        "movedAway": "Moved the screening to another workspace",
+        "movedFrom": "Moved the screening from {from}",
         "reviewerAdded": "Added {name} as a reviewer",
         "reviewerJoined": "Joined as a reviewer",
         "reviewerRemoved": "Took {name} off the screening",
@@ -7996,13 +7996,13 @@
           "name": "the name",
           "question": "the research question",
           "papers": "the sources",
-          "newPapers": "how it checks for new papers",
+          "newPapers": "how the screening checks for new papers",
           "criteria": "the criteria",
           "reviewers": "the reviewers",
           "decided": "how a paper is settled",
           "goesTo": "where included papers go"
         },
-        "changedIt": "Changed it",
+        "changedIt": "Changed the screening",
         "added": "Added {what}",
         "addedPapers": "Added papers",
         "removed": "Removed {what}",
@@ -8010,9 +8010,9 @@
         "screened": "Screened {count, plural, one {# paper} other {# papers}}",
         "readAgain": "Read some papers again",
         "stopped": "Stopped the screening",
-        "shared": "Shared it with {who}",
-        "unshared": "Stopped sharing it with {who}",
-        "sharedSomeone": "Shared it with someone",
+        "shared": "Shared the screening with {who}",
+        "unshared": "Stopped sharing the screening with {who}",
+        "sharedSomeone": "Shared the screening with someone",
         "votesDiscarded": "Their votes stay on record and stop counting",
         "votesKept": "{count, plural, one {# vote keeps} other {# votes keep}} counting",
         "dealt": "{count, plural, one {# open paper} other {# open papers}} went to them",
@@ -8194,17 +8194,15 @@
       },
       "where": {
         "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} other {Open in Zotero}}",
-        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} other {Open in Zotero, in a new tab}}",
-        "see": "{where, select, search {See it in the search} library {See it in your library} collection {See it in the collection} screening {See it in the screening} other {See it in Zotero}}",
-        "seeAll": "{where, select, search {See all {count} in the search} library {See all {count} in your library} collection {See all {count} in the collection} screening {See all {count} in the screening} other {See all {count} in Zotero}}"
+        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} other {Open in Zotero, in a new tab}}"
       },
       "edit": {
-        "renamed": "Renamed it to {name}",
+        "renamed": "Renamed the screening to {name}",
         "question": "Changed the research question",
         "addedSources": "{count, plural, =1 {Added {names}} =2 {Added {names}} other {Added # sources}}",
         "removedSources": "{count, plural, =1 {Removed {names}} =2 {Removed {names}} other {Removed # sources}}",
         "rangedSources": "{count, plural, =1 {Changed which papers {names} brings} =2 {Changed which papers {names} bring} other {Changed which papers # sources bring}}",
-        "madeLiving": "Made it a living screening",
+        "madeLiving": "Turned living screening on",
         "stoppedLiving": "Stopped checking for new papers",
         "livingEvery": "Changed how often it checks for new papers",
         "addedCriteria": "{count, plural, =1 {Added {names}} =2 {Added {names}} other {Added # criteria}}",
@@ -8308,7 +8306,7 @@
         "withAdvice": "{decided}, with the models' votes as advice"
       },
       "filledFrom": "Filled in from <b>{name}</b>",
-      "openIt": "Open it",
+      "openIt": "Open the original",
       "partsNav": "Go to a part of the form",
       "neededToStart": "Needed to start",
       "neededToSave": "Needed to save",
@@ -8324,34 +8322,24 @@
         "questionPlaceholder": "Such as “Do school meals improve learning in primary schools?”"
       },
       "papers": {
-        "correctDoi": "Correct it",
+        "correctDoi": "Correct the DOI",
         "correctDoiFor": "The DOI {doi}, as it should be",
         "tryAgain": "Try again",
         "cancel": "Cancel",
         "doiAgain": "The list is read again. A DOI found this time joins the screening",
-        "wholeSource": "reads the whole source",
-        "fromAll": "{capped, select, true {reads the {total, number} in the source until the screening has {most, number} papers} other {reads all {total, number} in the source}}",
-        "fromRange": "{capped, select, true {reads papers {first} to {last} of the {total, number} in the source until the screening has {most, number} papers} other {reads papers {first} to {last} of the {total, number} in the source}}",
-        "gives": "{count, plural, one {# paper} other {# papers}}",
         "upToSources": "{count, plural, other {Up to # sources}}",
         "helpFrom": "Add every place the papers come from, such as searches, collections, Evidence Communities, Zotero, files or DOIs. A paper found in two sources is screened once.",
         "helpRead": "A screening reads a title and an abstract. A record that Openscholar's index knows takes both from there. A paper that comes with its own PDF and has no abstract is read as the PDF.",
         "helpLeft": "A paper with no abstract and no PDF, a record with no title, a DOI that isn't found and a file that doesn't open can't be screened. Each is left out and listed on its source's row with the reason.",
         "stillReading": "Still reading",
         "sourcesLeft": "The sources stay in {workspace}. Add your own to screen papers here.",
-        "found": "{soFar, select, true {<n></n> found so far} other {<n></n> found}}",
-        "leftOut": "<n></n> left out",
-        "merged": "{count, plural, one {<n></n> duplicate merged} other {<n></n> duplicates merged}}",
         "link": "{upTo, select, true {Up to <n></n> {count, plural, one {paper} other {papers}}} other {<n></n> {count, plural, one {paper} other {papers}}}}",
         "toScreen": "<n></n> to screen",
-        "readingIt": "Reading it",
         "stoppedFinished": "Reading stopped when it was finished, and goes on when it is reopened",
-        "leftOutCount": "{count, plural, other {# left out}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {# more since it started}}} one {{count, plural, other {# more since it started}}, # duplicate merged} other {{count, plural, other {# more since it started}}, # duplicates merged}}",
         "newTab": "(opens in a new tab)",
         "removedOnSave": "Removed when you save",
         "readAsPdf": "{count, plural, one {# read from the PDF} other {# read from PDFs}}",
-        "duplicates": "{count, plural, one {# duplicate merged} other {# duplicates merged}}",
         "rangeHeld": "Papers {first} to {last} are in this screening already and stay in it, so the range can only take more. To take them out, remove the source.",
         "checkedEvery": "{every, select, day {Checked every day} week {Checked every week} other {Checked every month}}",
         "couldntBeRead": "Couldn't be read",
@@ -8362,8 +8350,6 @@
         "keep": "Keep",
         "remove": "Remove {name}",
         "of": "Papers of {name}",
-        "everyDeep": "Every paper in it and in the collections under it.",
-        "everyOne": "{count, plural, one {The one paper in it.} other {All # papers in it.}}",
         "zoteroOrder": "Oldest added to Zotero first",
         "handoffGone": "The records picked in this Evidence Community can't be loaded any more. Pick them again under Evidence Community.",
         "addFrom": "Add papers from",
@@ -8383,9 +8369,6 @@
         "mergedSame": "Listed more than once in this source",
         "mergedElsewhere": "another source",
         "mergedGone": "The paper it matched has left the screening",
-        "firstPapers": "The first papers of this range",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {and # more}}",
         "failed": {
           "zotero": "Your Zotero account is no longer connected. Connect it again, then read the source again.",
           "provider": "The service this source comes from didn't answer. Read it again in a moment.",
@@ -8394,7 +8377,18 @@
           "stopped": "Reading this source stopped part way. Read it again to go on from where it stopped.",
           "unread": "This source couldn't be read. Read it again.",
           "zoteroTheirs": "The Zotero account of whoever added this source is no longer connected. Once they connect it again, read the source again."
-        }
+        },
+        "columnSource": "Source",
+        "columnRange": "Range",
+        "columnDuplicates": "Duplicates",
+        "columnLeftOut": "Left out",
+        "columnToScreen": "To screen",
+        "total": "Total",
+        "rangeAll": "All {total}",
+        "rangeSome": "{first} to {last} of {total}",
+        "rangeDeep": "Every paper, sub-collections too",
+        "readingSource": "Reading the source",
+        "limit": "{full, select, true {{named, select, true {{most} papers is the {plan} plan's limit} other {{most} papers is this plan's limit}}} other {{named, select, true {{papers} of {most} papers, the {plan} plan's limit} other {{papers} of {most} papers, this plan's limit}}}}"
       },
       "living": {
         "title": "Living screening",
@@ -8407,7 +8401,7 @@
         "checksAll": "{count, plural, one {Checks the source} other {Checks all # sources}}",
         "checksSome": "{count, plural, other {Checks {growing} of the # sources}}",
         "nextCheck": "Next check {day}",
-        "finished": "No checks while it is marked finished",
+        "finished": "No checks while the screening is marked finished",
         "firstCheck": "First check {day}",
         "firstOnSave": "First check as soon as this is saved",
         "perNew": "{pdf, select, true {{credits, plural, one {# credit} other {# credits}} a new paper, more if read as a PDF} other {{credits, plural, one {# credit} other {# credits}} a new paper}}",
@@ -8645,7 +8639,7 @@
         "hiddenMine": "Votes hidden until you vote",
         "hiddenTheirs": "Votes hidden until each reviewer votes",
         "visible": "Votes visible to all",
-        "visibleFinished": "Votes visible now it is finished",
+        "visibleFinished": "Votes visible now the screening is finished",
         "conflictsGoTo": "Conflicts go to {who}",
         "checks": "{every, select, day {Checks for new papers every day} week {Checks for new papers every week} other {Checks for new papers every month}}",
         "chips": "Who votes on each paper, what settles it, and who sees the other votes.",
@@ -8706,7 +8700,7 @@
         "votingStops": "Nobody can vote on it until it is reopened",
         "votesShow": "The votes that were hidden from reviewers show to everyone on it",
         "modelsStop": "The models stop reading",
-        "checksStop": "It stops checking for new papers",
+        "checksStop": "The screening stops checking for new papers",
         "arrivingStops": "Papers still coming in from the sources stop. Reopening the screening reads on from where they stopped",
         "movesToFinished": "It moves to Finished in the list, and can be reopened or changed at any time"
       },
@@ -8768,10 +8762,10 @@
         "membersAdd": "Members of {workspace} add people and change what each may do.",
         "full": "{own, select, true {Your plan shares} other {{workspace}’s plan shares}} a screening with {count, plural, one {# person} other {# people}} from outside. Take back an invitation, or remove someone in People, to add another.",
         "fullHere": "{own, select, true {Your plan shares} other {{workspace}’s plan shares}} a screening with {count, plural, one {# person} other {# people}} from outside. Take back an invitation, or remove someone, to add another.",
-        "ownWorkspace": "It is in their own workspace",
+        "ownWorkspace": "The screening is in their own workspace",
         "everyMember": "Every member",
         "canChange": "Can see and change the screening",
-        "startedIt": "Started it",
+        "startedIt": "Started the screening",
         "votedOn": "{detail}, voted on {done, number} of {of, number}",
         "modelRead": "{failed, select, true {{price}, got through {done, number} of {of, number}} other {{price}, read {done, number} of {of, number}}}",
         "model": "Model",
@@ -8881,7 +8875,7 @@
         "waitingFor": "Waiting for {name}'s answer",
         "asked": "asked {who}",
         "readOnly": "{empty, select, true {Nobody has written about this paper yet. } other {}}Only the paper's reviewers and the person who settles conflicts write here.{join, select, true { Join as a reviewer to write.} other {}}",
-        "whoFor": "Who it is for",
+        "whoFor": "Who the message is for",
         "to": "To",
         "everyone": "Everyone",
         "forOne": "For {name} to answer. Everyone who can see this paper's votes reads it, and it stays under Needs you on {name}'s Screening page until they answer.",
@@ -8995,7 +8989,7 @@
         "idle": "No votes in 3 days",
         "unreadLabel": "{count, plural, one {# paper it couldn't read} other {# papers it couldn't read}}",
         "unread": "{count, number} couldn't be read",
-        "unreadSays": "{count, plural, one {It couldn't read this paper, so it has no say in it.} other {It couldn't read these # papers, so it has no say in them.}}",
+        "unreadSays": "{count, plural, one {This model couldn't read this paper, so its vote is missing.} other {This model couldn't read these # papers, so its votes on them are missing.}}",
         "voted": "{decision, select, include {{count, number} voted Include} maybe {{count, number} voted Maybe} other {{count, number} voted Exclude}}",
         "noOtherPerson": "No other person to compare with",
         "aloneOnPapers": "No other person reads their papers",
@@ -9047,7 +9041,7 @@
         "noneFact": "n/a means both gave the same decision on every paper, so kappa has no value"
       },
       "facts": {
-        "startedIt": "started it {ago}"
+        "startedIt": "started the screening {ago}"
       },
       "included": {
         "problem": "{why, select, role {You can only view {name} now, so included papers {adding, select, true {aren't added to it} other {aren't taken out of it}}} notFound {{name} is no longer in the community, so included papers {adding, select, true {aren't added to it} other {aren't taken out of it}}} full {Your workspace has as many collections as its plan allows, so included papers aren't saved to {name}. Delete a collection or choose where they go in Settings.} other {The community didn't answer, so some included papers {adding, select, true {weren't added to {name}} other {weren't taken out of {name}}}}}",
@@ -9093,7 +9087,7 @@
         "scheduled": "Scheduled check",
         "failed": "Couldn't be finished",
         "found": "{count, number} found",
-        "alreadyIn": "{count, number} already in it",
+        "alreadyIn": "{count, number} already in the screening",
         "leftOut": "{count, plural, one {# left out} other {# left out}}",
         "unread": "{count, plural, one {Couldn't read # source} other {Couldn't read # sources}}",
         "added": "{count, number} added",
@@ -9233,10 +9227,10 @@
         "yes": "Yes",
         "no": "No",
         "unclear": "Unclear",
-        "yesSays": "Yes, it meets it",
-        "noSays": "No, it doesn't",
+        "yesSays": "Yes, the paper meets the criterion",
+        "noSays": "No, the paper doesn't meet the criterion",
         "unclearSays": "Unclear from the abstract",
-        "differ": "Reviewers answered it differently"
+        "differ": "Reviewers answered the criterion differently"
       },
       "reasonHelp": {
         "includedOnly": "Points on included papers only",
@@ -9260,7 +9254,7 @@
         "empty": "An empty cell is a paper that isn't theirs to vote on"
       },
       "why": {
-        "nobodyCanVote": "No reviewer can vote on it yet",
+        "nobodyCanVote": "No reviewer can vote on this paper yet",
         "waitingOnYou": "Waiting for your vote",
         "waitingOn": "Waiting for",
         "noVoteFrom": "No vote from"
@@ -9275,7 +9269,7 @@
         "says": "The abstract, votes and result of this paper",
         "yourVote": "Your vote",
         "youVoted": "You voted {decision}",
-        "changeIt": "Change it",
+        "changeIt": "Change your vote",
         "changeVote": "Change your vote",
         "settledWithoutYou": "Settled without your vote",
         "waitingForYou": "Waiting for your vote",
@@ -9373,7 +9367,7 @@
         "anAnswer": "An answer",
         "noAnswer": "No answer",
         "answersDiffer": "Answers differ",
-        "answeredDifferently": "Reviewers answered it differently",
+        "answeredDifferently": "Reviewers answered the criterion differently",
         "opensAnswer": "Opens what is behind the answer",
         "body": "Each column is a reviewer and each row a criterion, with their vote in the last row. Press a face for that reviewer's vote and note. Press an answer for what is behind it, which is the passage a model read or a person's vote and note. A model that couldn't read a paper has no say in it.",
         "lock": "A lock stands where a vote is hidden."
@@ -9440,7 +9434,7 @@
         "title": "Shortcuts",
         "or": "or",
         "select": "Select that criterion",
-        "answer": "Answer it yes, no or unclear",
+        "answer": "Answer the criterion yes, no or unclear",
         "include": "Include",
         "maybe": "Maybe",
         "exclude": "Exclude, then say why",
@@ -9504,7 +9498,7 @@
         "nowInConflicts": "Now in Conflicts",
         "more": "More for this paper",
         "dragRight": "Drag the paper right to Include",
-        "dragLeft": "Drag it left to Exclude",
+        "dragLeft": "Drag the paper left to Exclude",
         "undo": "Undo",
         "alsoFailed": "{count, plural, other {and # more}}",
         "votedDifferently": "{count, plural, other {# voted differently}}"
@@ -9519,8 +9513,8 @@
         "papers": "You voted on every paper here"
       },
       "exclude": {
-        "why": "Why exclude it?",
-        "whyLabel": "Why exclude it",
+        "why": "Why exclude this paper?",
+        "whyLabel": "Why exclude this paper",
         "back": "Back",
         "pick": "Pick the reason this paper is excluded."
       },
@@ -9530,7 +9524,7 @@
         "voting": "Note for the others (optional)"
       },
       "settle": {
-        "changeTitle": "Change how it is settled",
+        "changeTitle": "Change how this paper is settled",
         "title": "Settle this conflict",
         "votedReasons": "Reasons in the votes",
         "helpTitle": "Settling a conflict",
@@ -9615,11 +9609,11 @@
           "notReadable": "Not a kind of file a screening reads",
           "twice": "Already a source",
           "tooBig": "Over {mb, number} MB. Split it and add each part",
-          "noTable": "No table of references in it",
-          "noReferences": "No references in it",
-          "unread": "It couldn't be read",
+          "noTable": "No table of references in the file",
+          "noReferences": "No references in the file",
+          "unread": "The file couldn't be read",
           "pdfTooBig": "Over {mb, number} MB",
-          "unsent": "It couldn't be sent",
+          "unsent": "The file couldn't be sent",
           "allUnsent": "They couldn't be sent",
           "priceComing": "Add it again once the price of a PDF shows"
         },
@@ -9635,7 +9629,7 @@
         "filesLabel": "Files to upload",
         "choose": "Choose files",
         "sent": "{sent, number} of {total, number} sent",
-        "reading": "Reading it"
+        "reading": "Reading the file"
       },
       "pdf": {
         "read": "{read, number} of {total, number} read",
@@ -9768,14 +9762,14 @@
         "abstract": "No abstract",
         "title": "No title",
         "doi": "No such DOI",
-        "record": "No record of it",
+        "record": "No record found",
         "broken": "Doesn't open"
       },
       "pdf": {
         "known": "In the index",
         "file": "Read from the PDF",
         "broken": "Doesn't open",
-        "waiting": "Reading it"
+        "waiting": "Reading the PDF"
       },
       "removed": {
         "merged": "Duplicates merged",

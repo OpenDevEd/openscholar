@@ -7959,16 +7959,16 @@
       "activity": {
         "started": "スクリーニングを開始しました",
         "startedWith": "{sources, plural, =0 {{who}向け} other {{sources, plural, other {取得元 # 件}}、担当: {who}}}",
-        "renamed": "名前を {name} に変更しました",
+        "renamed": "スクリーニングの名前を {name} に変更しました",
         "finished": "スクリーニングを完了にしました",
         "unsettled": "{count, plural, other {論文 # 件は結果が確定していませんでした}}",
         "checksStopped": "新しい論文の確認が止まりました",
         "reopened": "スクリーニングを再開しました",
         "paused": "モデルを一時停止しました",
         "resumed": "モデルを再開しました",
-        "movedTo": "{to} に移動しました",
-        "movedAway": "別のワークスペースに移動しました",
-        "movedFrom": "{from} から移動しました",
+        "movedTo": "スクリーニングを {to} に移動しました",
+        "movedAway": "スクリーニングを別のワークスペースに移動しました",
+        "movedFrom": "スクリーニングを {from} から移動しました",
         "reviewerAdded": "{name} をレビュアーとして追加しました",
         "reviewerJoined": "レビュアーとして参加しました",
         "reviewerRemoved": "{name} をスクリーニングから外しました",
@@ -7996,13 +7996,13 @@
           "name": "名前",
           "question": "研究課題",
           "papers": "取得元",
-          "newPapers": "新しい論文の確認方法",
+          "newPapers": "スクリーニングが新しい論文を確認する方法",
           "criteria": "基準",
           "reviewers": "レビュアー",
           "decided": "論文の結果の確定方法",
           "goesTo": "採用した論文の保存先"
         },
-        "changedIt": "変更しました",
+        "changedIt": "スクリーニングを変更しました",
         "added": "{what}を追加しました",
         "addedPapers": "論文を追加しました",
         "removed": "{what}を削除しました",
@@ -8010,9 +8010,9 @@
         "screened": "{count, plural, other {論文 # 件}}をスクリーニングしました",
         "readAgain": "一部の論文をもう一度読み取りました",
         "stopped": "スクリーニングを停止しました",
-        "shared": "{who} と共有しました",
-        "unshared": "{who} との共有を停止しました",
-        "sharedSomeone": "ある人と共有しました",
+        "shared": "スクリーニングを {who} と共有しました",
+        "unshared": "{who} とのスクリーニングの共有を停止しました",
+        "sharedSomeone": "スクリーニングを誰かと共有しました",
         "votesDiscarded": "この人の投票は記録に残りますが、数えられなくなります",
         "votesKept": "{count, plural, other {# 票}}は引き続き数えられます",
         "dealt": "{count, plural, other {未確定の論文 # 件}}がこの人に割り当てられました",
@@ -8194,17 +8194,15 @@
       },
       "where": {
         "open": "{where, select, search {検索で開く} library {ライブラリで開く} collection {コレクションで開く} screening {スクリーニングで開く} other {Zotero で開く}}",
-        "openNewTab": "{where, select, search {検索を新しいタブで開く} library {ライブラリを新しいタブで開く} collection {コレクションを新しいタブで開く} screening {スクリーニングを新しいタブで開く} other {Zotero を新しいタブで開く}}",
-        "see": "{where, select, search {検索で見る} library {ライブラリで見る} collection {コレクションで見る} screening {スクリーニングで見る} other {Zotero で見る}}",
-        "seeAll": "{where, select, search {検索で {count} 件すべてを見る} library {ライブラリで {count} 件すべてを見る} collection {コレクションで {count} 件すべてを見る} screening {スクリーニングで {count} 件すべてを見る} other {Zotero で {count} 件すべてを見る}}"
+        "openNewTab": "{where, select, search {検索を新しいタブで開く} library {ライブラリを新しいタブで開く} collection {コレクションを新しいタブで開く} screening {スクリーニングを新しいタブで開く} other {Zotero を新しいタブで開く}}"
       },
       "edit": {
-        "renamed": "名前を {name} に変更",
+        "renamed": "スクリーニングの名前を {name} に変更しました",
         "question": "研究課題を変更",
         "addedSources": "{count, plural, =1 {{names} を追加} =2 {{names} を追加} other {取得元 # 件を追加}}",
         "removedSources": "{count, plural, =1 {{names} を削除} =2 {{names} を削除} other {取得元 # 件を削除}}",
         "rangedSources": "{count, plural, =1 {{names} から取り込む論文を変更} =2 {{names} から取り込む論文を変更} other {取得元 # 件から取り込む論文を変更}}",
-        "madeLiving": "継続スクリーニングに変更",
+        "madeLiving": "継続スクリーニングをオンにしました",
         "stoppedLiving": "新しい論文の確認を停止",
         "livingEvery": "新しい論文を確認する頻度を変更",
         "addedCriteria": "{count, plural, =1 {{names} を追加} =2 {{names} を追加} other {基準 # 件を追加}}",
@@ -8308,7 +8306,7 @@
         "withAdvice": "{decided}、モデルの投票は助言として扱う"
       },
       "filledFrom": "<b>{name}</b> から入力しました",
-      "openIt": "開く",
+      "openIt": "元のスクリーニングを開く",
       "partsNav": "フォームの各部へ移動",
       "neededToStart": "開始に必要",
       "neededToSave": "保存に必要",
@@ -8324,34 +8322,24 @@
         "questionPlaceholder": "例: 「給食は小学校での学習を改善するか？」"
       },
       "papers": {
-        "correctDoi": "修正する",
+        "correctDoi": "DOI を修正",
         "correctDoiFor": "正しい DOI {doi}",
         "tryAgain": "もう一度試す",
         "cancel": "キャンセル",
         "doiAgain": "リストをもう一度読み込みます。今回見つかった DOI はスクリーニングに加わります",
-        "wholeSource": "ソース全体を読み込みます",
-        "fromAll": "{capped, select, true {スクリーニングが {most, number} 件になるまで、ソースの {total, number} 件を読み込みます} other {ソースの {total, number} 件をすべて読み込みます}}",
-        "fromRange": "{capped, select, true {スクリーニングが {most, number} 件になるまで、ソースの {total, number} 件のうち {first}〜{last} 件目を読み込みます} other {ソースの {total, number} 件のうち {first}〜{last} 件目を読み込みます}}",
-        "gives": "{count, plural, other {論文 # 件}}",
         "upToSources": "{count, plural, other {取得元は最大 # 件}}",
         "helpFrom": "論文の取得元をすべて追加してください。検索、コレクション、Evidence Communities、Zotero、ファイル、DOI などが使えます。2 つの取得元で見つかった論文は 1 回だけスクリーニングされます。",
         "helpRead": "スクリーニングではタイトルと要約を読みます。Openscholar のインデックスにあるレコードは、両方をそこから取ります。要約がなく PDF が付いている論文は、PDF を読みます。",
         "helpLeft": "要約も PDF もない論文、タイトルのないレコード、見つからない DOI、開けないファイルはスクリーニングできません。それぞれ除かれ、取得元の行に理由とともに一覧表示されます。",
         "stillReading": "読み取り中",
         "sourcesLeft": "元のソースは {workspace} に残ります。ここで論文をスクリーニングするには、自分のソースを追加してください。",
-        "found": "{soFar, select, true {現時点で <n></n> 件見つかりました} other {<n></n> 件見つかりました}}",
-        "leftOut": "<n></n> 件を除外",
-        "merged": "重複 <n></n> 件をまとめました",
         "link": "{upTo, select, true {最大 <n></n> {count, plural, other {件}}} other {<n></n> {count, plural, other {件}}}}",
         "toScreen": "スクリーニング対象 <n></n> 件",
-        "readingIt": "読み取り中",
         "stoppedFinished": "完了時に読み込みは止まり、再開すると続きから読みます",
-        "leftOutCount": "{count, plural, other {# 件を除外}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {開始後に # 件増加}}} other {{count, plural, other {開始後に # 件増加}}、重複 # 件をまとめました}}",
         "newTab": "（新しいタブで開きます）",
         "removedOnSave": "保存すると削除されます",
         "readAsPdf": "{count, plural, other {# 件を PDF から読み取り}}",
-        "duplicates": "{count, plural, other {重複 # 件をまとめました}}",
         "rangeHeld": "論文 {first}〜{last} はすでにこのスクリーニングに入っており、そのまま残ります。そのため範囲は広げることしかできません。取り除くには取得元を削除してください。",
         "checkedEvery": "{every, select, day {毎日確認} week {毎週確認} other {毎月確認}}",
         "couldntBeRead": "読み取れませんでした",
@@ -8362,8 +8350,6 @@
         "keep": "残す",
         "remove": "{name} を削除",
         "of": "{name} の論文",
-        "everyDeep": "このコレクションと、その下にあるコレクションのすべての論文です。",
-        "everyOne": "{count, plural, =1 {その中の論文 1 件です。} other {その中の論文 # 件すべてです。}}",
         "zoteroOrder": "Zotero に追加した古い順",
         "handoffGone": "この Evidence Community で選んだレコードを読み込めなくなりました。「Evidence Community」で選び直してください。",
         "addFrom": "論文の追加元",
@@ -8383,9 +8369,6 @@
         "mergedSame": "この取得元に複数回含まれています",
         "mergedElsewhere": "別の取得元",
         "mergedGone": "一致した論文はスクリーニングから外れました",
-        "firstPapers": "この範囲の最初の論文",
-        "titleYear": "{title}（{year}）",
-        "andMore": "{count, plural, other {ほか # 件}}",
         "failed": {
           "zotero": "Zotero アカウントの接続が切れています。接続し直してから、ソースをもう一度読み込んでください。",
           "provider": "このソースの提供元のサービスが応答しませんでした。少し待ってからもう一度読み込んでください。",
@@ -8394,7 +8377,18 @@
           "stopped": "このソースの読み込みが途中で止まりました。もう一度読み込むと、止まったところから続きます。",
           "unread": "このソースを読み込めませんでした。もう一度読み込んでください。",
           "zoteroTheirs": "このソースを追加した人の Zotero アカウントの接続が切れています。その人が接続し直したら、ソースをもう一度読み込んでください。"
-        }
+        },
+        "columnSource": "ソース",
+        "columnRange": "範囲",
+        "columnDuplicates": "重複",
+        "columnLeftOut": "除外",
+        "columnToScreen": "スクリーニング対象",
+        "total": "合計",
+        "rangeAll": "全 {total} 件",
+        "rangeSome": "{total} 件中 {first}〜{last} 件目",
+        "rangeDeep": "サブコレクションを含むすべての論文",
+        "readingSource": "ソースを読み込み中",
+        "limit": "{full, select, true {{named, select, true {{plan} プランの上限は {most} 件です} other {このプランの上限は {most} 件です}}} other {{named, select, true {{most} 件中 {papers} 件（{plan} プランの上限）} other {{most} 件中 {papers} 件（このプランの上限）}}}}"
       },
       "living": {
         "title": "継続スクリーニング",
@@ -8407,7 +8401,7 @@
         "checksAll": "{count, plural, =1 {取得元を確認} other {取得元 # 件をすべて確認}}",
         "checksSome": "{count, plural, other {取得元 # 件中 {growing} 件を確認}}",
         "nextCheck": "次回の確認: {day}",
-        "finished": "完了にしている間は確認しません",
+        "finished": "スクリーニングが完了扱いの間は確認しません",
         "firstCheck": "初回の確認: {day}",
         "firstOnSave": "保存するとすぐに初回の確認",
         "perNew": "{pdf, select, true {新しい論文 1 件あたり {credits, plural, other {# クレジット}}、PDF から読み取る場合は追加料金} other {新しい論文 1 件あたり {credits, plural, other {# クレジット}}}}",
@@ -8645,7 +8639,7 @@
         "hiddenMine": "投票するまで票は非表示",
         "hiddenTheirs": "各レビュアーが投票するまで票は非表示",
         "visible": "投票は全員に表示",
-        "visibleFinished": "完了したため投票を表示",
+        "visibleFinished": "スクリーニングが完了したため投票は表示されます",
         "conflictsGoTo": "不一致は {who} へ",
         "checks": "{every, select, day {毎日新しい論文を確認} week {毎週新しい論文を確認} other {毎月新しい論文を確認}}",
         "chips": "各論文に誰が投票するか、何で結果が確定するか、ほかの投票を誰が見られるか。",
@@ -8706,7 +8700,7 @@
         "votingStops": "再開するまで誰も投票できません",
         "votesShow": "レビュアーに非表示だった投票が、このスクリーニングの全員に表示されます",
         "modelsStop": "モデルは読み取りを止めます",
-        "checksStop": "新しい論文の確認を止めます",
+        "checksStop": "スクリーニングは新しい論文の確認を停止します",
         "arrivingStops": "ソースからまだ届いている論文は届かなくなります。止まったところから読み続けるには、再開してください",
         "movesToFinished": "一覧の「完了」に移ります。いつでも再開や変更ができます"
       },
@@ -8768,10 +8762,10 @@
         "membersAdd": "人の追加と、それぞれができることの変更は {workspace} のメンバーが行います。",
         "full": "{own, select, true {あなたのプランでは} other {{workspace} のプランでは}}、スクリーニングを外部の{count, plural, other {# 人}}と共有できます。別の人を追加するには、招待を取り消すか、参加者から誰かを外してください。",
         "fullHere": "{own, select, true {あなたのプランでは} other {{workspace} のプランでは}}、スクリーニングを外部の{count, plural, other {# 人}}と共有できます。別の人を追加するには、招待を取り消すか、誰かを外してください。",
-        "ownWorkspace": "その人自身のワークスペースにあります",
+        "ownWorkspace": "スクリーニングはその人自身のワークスペースにあります",
         "everyMember": "メンバー全員",
         "canChange": "閲覧と変更ができます",
-        "startedIt": "開始した人",
+        "startedIt": "スクリーニングを開始しました",
         "votedOn": "{detail}、{of, number} 件中 {done, number} 件に投票",
         "modelRead": "{failed, select, true {{price}、{of, number} 件中 {done, number} 件を処理} other {{price}、{of, number} 件中 {done, number} 件を読み取り}}",
         "model": "モデル",
@@ -8881,7 +8875,7 @@
         "waitingFor": "{name} の回答待ち",
         "asked": "{who} への質問",
         "readOnly": "{empty, select, true {この論文についての書き込みはまだありません。} other {}}ここに書き込めるのは、この論文のレビュアーと不一致を判定する人だけです。{join, select, true {書き込むには、レビュアーとして参加してください。} other {}}",
-        "whoFor": "宛先",
+        "whoFor": "メッセージの宛先",
         "to": "宛先",
         "everyone": "全員",
         "forOne": "{name} への質問です。この論文の投票を見られる人は全員読めます。{name} が答えるまで、{name} のスクリーニングページの「要対応」に残ります。",
@@ -8995,7 +8989,7 @@
         "idle": "3 日間投票なし",
         "unreadLabel": "{count, plural, other {読み取れなかった論文 # 件}}",
         "unread": "{count, number} 件を読み取れませんでした",
-        "unreadSays": "{count, plural, other {この論文 # 件を読み取れなかったため、その結果には関わりません。}}",
+        "unreadSays": "{count, plural, other {このモデルは論文 # 件を読み取れなかったため、その投票はありません。}}",
         "voted": "{decision, select, include {採用に投票 {count, number} 件} maybe {保留に投票 {count, number} 件} other {除外に投票 {count, number} 件}}",
         "noOtherPerson": "比べるほかの人がいません",
         "aloneOnPapers": "この人の論文を読む人はほかにいません",
@@ -9047,7 +9041,7 @@
         "noneFact": "該当なしは、2人がすべての論文で同じ判断をしたことを示し、カッパに値はありません"
       },
       "facts": {
-        "startedIt": "{ago}に開始"
+        "startedIt": "{ago} にスクリーニングを開始"
       },
       "included": {
         "problem": "{why, select, role {{name} は閲覧のみになったため、採用した論文は{adding, select, true {そこに追加されません} other {そこから取り除かれません}}} notFound {{name} はもうコミュニティにないため、採用した論文は{adding, select, true {そこに追加されません} other {そこから取り除かれません}}} full {ワークスペースのコレクション数がプランの上限に達しているため、採用した論文は {name} に保存されません。コレクションを削除するか、設定で保存先を選んでください。} other {コミュニティから応答がなかったため、採用した論文の一部が{adding, select, true {{name} に追加されませんでした} other {{name} から取り除かれませんでした}}}}",
@@ -9093,7 +9087,7 @@
         "scheduled": "定期確認",
         "failed": "完了できませんでした",
         "found": "{count, number} 件見つかりました",
-        "alreadyIn": "{count, number} 件は登録済み",
+        "alreadyIn": "{count, number} 件はスクリーニングに登録済み",
         "leftOut": "{count, plural, other {# 件を除外}}",
         "unread": "{count, plural, other {取得元 # 件を読み取れませんでした}}",
         "added": "{count, number} 件を追加",
@@ -9233,10 +9227,10 @@
         "yes": "はい",
         "no": "いいえ",
         "unclear": "不明",
-        "yesSays": "はい、満たしています",
-        "noSays": "いいえ、満たしていません",
+        "yesSays": "はい、論文は基準を満たしています",
+        "noSays": "いいえ、論文は基準を満たしていません",
         "unclearSays": "要約からは不明",
-        "differ": "レビュアーによって回答が異なります"
+        "differ": "レビュアーの基準への回答が分かれています"
       },
       "reasonHelp": {
         "includedOnly": "点数は採用した論文にだけ表示",
@@ -9260,7 +9254,7 @@
         "empty": "空のセルは、その人が投票する論文ではありません"
       },
       "why": {
-        "nobodyCanVote": "この論文に投票できるレビュアーはまだいません",
+        "nobodyCanVote": "この論文にはまだ誰も投票できません",
         "waitingOnYou": "あなたの投票待ち",
         "waitingOn": "投票待ちの人",
         "noVoteFrom": "投票なし:"
@@ -9275,7 +9269,7 @@
         "says": "この論文の要約、投票、結果",
         "yourVote": "あなたの投票",
         "youVoted": "あなたは{decision}に投票しました",
-        "changeIt": "変更",
+        "changeIt": "投票を変更",
         "changeVote": "投票を変更",
         "settledWithoutYou": "あなたの投票なしで結果が確定しました",
         "waitingForYou": "あなたの投票待ち",
@@ -9373,7 +9367,7 @@
         "anAnswer": "回答あり",
         "noAnswer": "回答なし",
         "answersDiffer": "回答が分かれています",
-        "answeredDifferently": "レビュアーによって回答が異なります",
+        "answeredDifferently": "レビュアーの基準への回答が分かれています",
         "opensAnswer": "回答の根拠を開きます",
         "body": "列はレビュアー、行は基準で、最後の行がそのレビュアーの投票です。顔のアイコンを押すと、そのレビュアーの投票とメモが表示されます。回答を押すと、その根拠が表示されます。モデルなら読んだ箇所、人なら投票とメモです。論文を読み取れなかったモデルは、その論文の結果に関わりません。",
         "lock": "投票が非表示の箇所には鍵が表示されます。"
@@ -9440,7 +9434,7 @@
         "title": "ショートカット",
         "or": "または",
         "select": "その基準を選ぶ",
-        "answer": "はい、いいえ、不明で答える",
+        "answer": "基準に「はい」「いいえ」「不明」で回答",
         "include": "採用",
         "maybe": "保留",
         "exclude": "除外して、理由を選ぶ",
@@ -9504,7 +9498,7 @@
         "nowInConflicts": "不一致に移りました",
         "more": "この論文のその他の操作",
         "dragRight": "論文を右にドラッグして採用",
-        "dragLeft": "左にドラッグして除外",
+        "dragLeft": "論文を左にドラッグして除外",
         "undo": "取り消す",
         "alsoFailed": "{count, plural, other {ほか # 件}}",
         "votedDifferently": "{count, plural, other {# 人が異なる投票}}"
@@ -9519,8 +9513,8 @@
         "papers": "ここにある論文すべてに投票しました"
       },
       "exclude": {
-        "why": "除外する理由は？",
-        "whyLabel": "除外する理由",
+        "why": "この論文を除外する理由は？",
+        "whyLabel": "この論文を除外する理由",
         "back": "戻る",
         "pick": "この論文を除外する理由を選んでください。"
       },
@@ -9530,7 +9524,7 @@
         "voting": "ほかの人へのメモ（任意）"
       },
       "settle": {
-        "changeTitle": "判定を変更",
+        "changeTitle": "この論文の確定方法を変更",
         "title": "この不一致を判定",
         "votedReasons": "投票で挙げられた理由",
         "helpTitle": "不一致の判定",
@@ -9615,11 +9609,11 @@
           "notReadable": "スクリーニングで読める種類のファイルではありません",
           "twice": "すでに取得元にあります",
           "tooBig": "{mb, number} MB を超えています。分割してそれぞれ追加してください",
-          "noTable": "文献の表がありません",
-          "noReferences": "文献がありません",
-          "unread": "読み取れませんでした",
+          "noTable": "ファイルに文献の表がありません",
+          "noReferences": "ファイルに文献がありません",
+          "unread": "ファイルを読み取れませんでした",
           "pdfTooBig": "{mb, number} MB を超えています",
-          "unsent": "送信できませんでした",
+          "unsent": "ファイルを送信できませんでした",
           "allUnsent": "送信できませんでした",
           "priceComing": "PDF の費用が表示されたら、もう一度追加してください"
         },
@@ -9635,7 +9629,7 @@
         "filesLabel": "アップロードするファイル",
         "choose": "ファイルを選ぶ",
         "sent": "{total, number} 件中 {sent, number} 件を送信",
-        "reading": "読み取り中"
+        "reading": "ファイルを読み取り中"
       },
       "pdf": {
         "read": "{total, number} 件中 {read, number} 件を読み取り済み",
@@ -9768,14 +9762,14 @@
         "abstract": "要約なし",
         "title": "タイトルなし",
         "doi": "存在しない DOI",
-        "record": "記録なし",
+        "record": "レコードが見つかりません",
         "broken": "開けません"
       },
       "pdf": {
         "known": "インデックスにあり",
         "file": "PDF から読み取り",
         "broken": "開けません",
-        "waiting": "読み取り中"
+        "waiting": "PDF を読み取り中"
       },
       "removed": {
         "merged": "重複をまとめました",

@@ -7959,16 +7959,16 @@
       "activity": {
         "started": "发起了筛选",
         "startedWith": "{sources, plural, =0 {面向{who}} other {{sources, plural, other {# 个来源}}，审核人：{who}}}",
-        "renamed": "将其重命名为 {name}",
+        "renamed": "将筛选重命名为 {name}",
         "finished": "将筛选标记为已完成",
         "unsettled": "{count, plural, other {# 篇论文}}尚未定案",
         "checksStopped": "新论文检查已停止",
         "reopened": "重新打开了筛选",
         "paused": "暂停了模型",
         "resumed": "恢复了模型",
-        "movedTo": "将其移至 {to}",
-        "movedAway": "将其移至另一个工作区",
-        "movedFrom": "将其从 {from} 移入",
+        "movedTo": "将筛选移至 {to}",
+        "movedAway": "将筛选移至另一个工作区",
+        "movedFrom": "将筛选从 {from} 移出",
         "reviewerAdded": "将 {name} 添加为审核人",
         "reviewerJoined": "以审核人身份加入",
         "reviewerRemoved": "将 {name} 移出筛选",
@@ -7996,13 +7996,13 @@
           "name": "名称",
           "question": "研究问题",
           "papers": "来源",
-          "newPapers": "检查新论文的方式",
+          "newPapers": "筛选检查新论文的方式",
           "criteria": "标准",
           "reviewers": "审核人",
           "decided": "论文的定案方式",
           "goesTo": "入选论文的去向"
         },
-        "changedIt": "做了更改",
+        "changedIt": "更改了筛选",
         "added": "添加了{what}",
         "addedPapers": "添加了论文",
         "removed": "移除了{what}",
@@ -8010,9 +8010,9 @@
         "screened": "筛选了 {count, plural, other {# 篇论文}}",
         "readAgain": "重新读取了部分论文",
         "stopped": "停止了筛选",
-        "shared": "共享给了 {who}",
-        "unshared": "停止与 {who} 共享",
-        "sharedSomeone": "共享给了某人",
+        "shared": "与 {who} 共享了筛选",
+        "unshared": "停止与 {who} 共享筛选",
+        "sharedSomeone": "与某人共享了筛选",
         "votesDiscarded": "其投票保留在记录中，但不再计入",
         "votesKept": "{count, plural, other {# 票}}仍然计入",
         "dealt": "{count, plural, other {# 篇未定案论文}}分给了对方",
@@ -8194,17 +8194,15 @@
       },
       "where": {
         "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} other {在 Zotero 中打开}}",
-        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} other {在新标签页中打开 Zotero}}",
-        "see": "{where, select, search {在搜索中查看} library {在你的文库中查看} collection {在合集中查看} screening {在筛选中查看} other {在 Zotero 中查看}}",
-        "seeAll": "{where, select, search {在搜索中查看全部 {count} 篇} library {在你的文库中查看全部 {count} 篇} collection {在合集中查看全部 {count} 篇} screening {在筛选中查看全部 {count} 篇} other {在 Zotero 中查看全部 {count} 篇}}"
+        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} other {在新标签页中打开 Zotero}}"
       },
       "edit": {
-        "renamed": "将其重命名为 {name}",
+        "renamed": "将筛选重命名为 {name}",
         "question": "更改了研究问题",
         "addedSources": "{count, plural, =1 {添加了 {names}} =2 {添加了 {names}} other {添加了 # 个来源}}",
         "removedSources": "{count, plural, =1 {移除了 {names}} =2 {移除了 {names}} other {移除了 # 个来源}}",
         "rangedSources": "{count, plural, =1 {更改了 {names} 带来的论文} =2 {更改了 {names} 带来的论文} other {更改了 # 个来源带来的论文}}",
-        "madeLiving": "将其设为持续更新的筛选",
+        "madeLiving": "开启了持续更新的筛选",
         "stoppedLiving": "停止检查新论文",
         "livingEvery": "更改了检查新论文的频率",
         "addedCriteria": "{count, plural, =1 {添加了 {names}} =2 {添加了 {names}} other {添加了 # 条标准}}",
@@ -8308,7 +8306,7 @@
         "withAdvice": "{decided}，模型投票仅作建议"
       },
       "filledFrom": "已从 <b>{name}</b> 填入",
-      "openIt": "打开",
+      "openIt": "打开原筛选",
       "partsNav": "前往表单的某一部分",
       "neededToStart": "开始前需要",
       "neededToSave": "保存时必需",
@@ -8324,34 +8322,24 @@
         "questionPlaceholder": "例如“学校供餐能否改善小学生的学习？”"
       },
       "papers": {
-        "correctDoi": "更正",
+        "correctDoi": "更正 DOI",
         "correctDoiFor": "应为的 DOI {doi}",
         "tryAgain": "重试",
         "cancel": "取消",
         "doiAgain": "将重新读取该列表。这次找到的 DOI 会加入筛选",
-        "wholeSource": "读取整个来源",
-        "fromAll": "{capped, select, true {读取来源中的 {total, number} 篇，直到筛选达到 {most, number} 篇} other {读取来源中全部 {total, number} 篇}}",
-        "fromRange": "{capped, select, true {读取来源中 {total, number} 篇里的第 {first} 至 {last} 篇，直到筛选达到 {most, number} 篇} other {读取来源中 {total, number} 篇里的第 {first} 至 {last} 篇}}",
-        "gives": "{count, plural, other {# 篇论文}}",
         "upToSources": "{count, plural, other {最多 # 个来源}}",
         "helpFrom": "添加论文的所有来源，例如搜索、合集、Evidence Communities、Zotero、文件或 DOI。在两个来源中都出现的论文只筛选一次。",
         "helpRead": "筛选读取标题和摘要。Openscholar 索引中已有的记录会从索引获取这两项。自带 PDF 但没有摘要的论文会按 PDF 读取。",
         "helpLeft": "没有摘要也没有 PDF 的论文、没有标题的记录、找不到的 DOI 和无法打开的文件都无法筛选。它们会被排除在外，并在其来源的行中列出原因。",
         "stillReading": "仍在读取",
         "sourcesLeft": "其来源留在 {workspace} 中。添加你自己的来源，在这里筛选其中的论文。",
-        "found": "{soFar, select, true {目前找到 <n></n> 篇} other {找到 <n></n> 篇}}",
-        "leftOut": "<n></n> 篇被排除在外",
-        "merged": "已合并 <n></n> 个重复项",
         "link": "{upTo, select, true {最多 <n></n> {count, plural, other {篇论文}}} other {<n></n> {count, plural, other {篇论文}}}}",
         "toScreen": "<n></n> 篇待筛选",
-        "readingIt": "正在读取",
         "stoppedFinished": "完成时读取已停止,重新打开后继续",
-        "leftOutCount": "{count, plural, other {# 篇被排除在外}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {开始后新增 # 篇}}} other {{count, plural, other {开始后新增 # 篇}}，已合并 # 个重复项}}",
         "newTab": "（在新标签页中打开）",
         "removedOnSave": "保存时移除",
         "readAsPdf": "{count, plural, other {# 篇从 PDF 读取}}",
-        "duplicates": "{count, plural, other {已合并 # 个重复项}}",
         "rangeHeld": "第 {first} 至 {last} 篇论文已在本次筛选中并会保留，因此范围只能扩大。要移除它们，请移除该来源。",
         "checkedEvery": "{every, select, day {每天检查} week {每周检查} other {每月检查}}",
         "couldntBeRead": "无法读取",
@@ -8362,8 +8350,6 @@
         "keep": "保留",
         "remove": "移除 {name}",
         "of": "{name} 的论文",
-        "everyDeep": "其中及其下所有合集中的每篇论文。",
-        "everyOne": "{count, plural, =1 {其中的一篇论文。} other {其中的全部 # 篇论文。}}",
         "zoteroOrder": "最早添加到 Zotero 的优先",
         "handoffGone": "在此 Evidence Community 中选择的记录已无法加载。请在 Evidence Community 下重新选择。",
         "addFrom": "添加论文，来自",
@@ -8383,9 +8369,6 @@
         "mergedSame": "在此来源中出现了不止一次",
         "mergedElsewhere": "另一个来源",
         "mergedGone": "与之匹配的论文已离开筛选",
-        "firstPapers": "此范围的前几篇论文",
-        "titleYear": "{title}（{year}）",
-        "andMore": "{count, plural, other {另外 # 篇}}",
         "failed": {
           "zotero": "你的 Zotero 账户已断开连接。请重新连接，然后再次读取该来源。",
           "provider": "该来源所在的服务没有响应。请稍后再次读取。",
@@ -8394,7 +8377,18 @@
           "stopped": "该来源读取到一半停止了。再次读取即可从停止处继续。",
           "unread": "无法读取该来源。请再次读取。",
           "zoteroTheirs": "添加该来源的人的 Zotero 账户已断开连接。对方重新连接后，请再次读取该来源。"
-        }
+        },
+        "columnSource": "来源",
+        "columnRange": "范围",
+        "columnDuplicates": "重复项",
+        "columnLeftOut": "排除在外",
+        "columnToScreen": "待筛选",
+        "total": "合计",
+        "rangeAll": "全部 {total} 篇",
+        "rangeSome": "{total} 篇中的第 {first} 至 {last} 篇",
+        "rangeDeep": "所有论文，包括子合集中的",
+        "readingSource": "正在读取来源",
+        "limit": "{full, select, true {{named, select, true {{plan} 套餐的上限为 {most} 篇} other {此套餐的上限为 {most} 篇}}} other {{named, select, true {{papers} / {most} 篇（{plan} 套餐的上限）} other {{papers} / {most} 篇（此套餐的上限）}}}}"
       },
       "living": {
         "title": "持续更新的筛选",
@@ -8407,7 +8401,7 @@
         "checksAll": "{count, plural, =1 {检查来源} other {检查全部 # 个来源}}",
         "checksSome": "{count, plural, other {检查 # 个来源中的 {growing} 个}}",
         "nextCheck": "下次检查：{day}",
-        "finished": "标记为已完成期间不检查",
+        "finished": "筛选标记为已完成期间不检查",
         "firstCheck": "首次检查：{day}",
         "firstOnSave": "保存后立即进行首次检查",
         "perNew": "{pdf, select, true {每篇新论文 {credits, plural, other {# 积分}}，按 PDF 读取的更多} other {每篇新论文 {credits, plural, other {# 积分}}}}",
@@ -8645,7 +8639,7 @@
         "hiddenMine": "投票前看不到其他票",
         "hiddenTheirs": "每位审核人投票前看不到其他票",
         "visible": "投票对所有人可见",
-        "visibleFinished": "已完成，投票现在可见",
+        "visibleFinished": "筛选已完成，投票现在可见",
         "conflictsGoTo": "冲突交由 {who} 裁决",
         "checks": "{every, select, day {每天检查新论文} week {每周检查新论文} other {每月检查新论文}}",
         "chips": "谁对每篇论文投票、什么使其定案，以及谁能看到其他投票。",
@@ -8706,7 +8700,7 @@
         "votingStops": "重新打开之前，任何人都不能对它投票",
         "votesShow": "原先对审核人隐藏的投票会向筛选中的所有人显示",
         "modelsStop": "模型停止阅读",
-        "checksStop": "停止检查新论文",
+        "checksStop": "筛选停止检查新论文",
         "arrivingStops": "仍在从来源送达的论文将停止送达。重新打开即可从停止处继续读取",
         "movesToFinished": "它会移至列表中的已完成，随时可以重新打开或更改"
       },
@@ -8768,10 +8762,10 @@
         "membersAdd": "{workspace} 的成员可以添加人员并更改每个人的权限。",
         "full": "{own, select, true {你的套餐} other {{workspace} 的套餐}}可将一个筛选共享给 {count, plural, other {# 名}}外部人员。撤回一份邀请，或在“人员”中移出一人，才能再添加。",
         "fullHere": "{own, select, true {你的套餐} other {{workspace} 的套餐}}可将一个筛选共享给 {count, plural, other {# 名}}外部人员。撤回一份邀请，或移出一人，才能再添加。",
-        "ownWorkspace": "它在他们自己的工作区中",
+        "ownWorkspace": "筛选在其本人的工作区中",
         "everyMember": "所有成员",
         "canChange": "可查看和更改",
-        "startedIt": "发起人",
+        "startedIt": "发起了筛选",
         "votedOn": "{detail}，已投票 {done, number} / {of, number}",
         "modelRead": "{failed, select, true {{price}，处理了 {done, number} / {of, number}} other {{price}，已读取 {done, number} / {of, number}}}",
         "model": "模型",
@@ -8881,7 +8875,7 @@
         "waitingFor": "等待 {name} 回答",
         "asked": "问了 {who}",
         "readOnly": "{empty, select, true {还没有人讨论这篇论文。} other {}}只有这篇论文的审核人和裁决冲突的人可以在这里发言。{join, select, true {以审核人身份加入即可发言。} other {}}",
-        "whoFor": "发给谁",
+        "whoFor": "消息发给谁",
         "to": "发给",
         "everyone": "所有人",
         "forOne": "请 {name} 回答。能看到这篇论文投票的人都能读到，在 {name} 回答之前，它会一直留在 {name} 筛选页面的“需要你”中。",
@@ -8995,7 +8989,7 @@
         "idle": "3 天内没有投票",
         "unreadLabel": "{count, plural, other {# 篇它无法读取的论文}}",
         "unread": "{count, number} 篇无法读取",
-        "unreadSays": "{count, plural, other {它无法读取这 # 篇论文，因此对其没有发言权。}}",
+        "unreadSays": "{count, plural, other {此模型无法读取这 # 篇论文，因此没有对它们的投票。}}",
         "voted": "{decision, select, include {投了入选：{count, number}} maybe {投了待定：{count, number}} other {投了排除：{count, number}}}",
         "noOtherPerson": "没有其他人可比较",
         "aloneOnPapers": "没有其他人阅读其论文",
@@ -9047,7 +9041,7 @@
         "noneFact": "不适用表示两人对每篇论文都做出了相同决定，因此 kappa 没有值"
       },
       "facts": {
-        "startedIt": "{ago}开始"
+        "startedIt": "{ago}发起了筛选"
       },
       "included": {
         "problem": "{why, select, role {你现在只能查看 {name}，因此入选论文{adding, select, true {不会添加到其中} other {不会从中移出}}} notFound {{name} 已不在文献社区中，因此入选论文{adding, select, true {不会添加到其中} other {不会从中移出}}} full {你的工作区的合集数量已达到其方案的上限，因此纳入的论文不会保存到 {name}。请删除一个合集，或在设置中选择它们的去处。} other {文献社区没有响应，因此部分入选论文{adding, select, true {未添加到 {name}} other {未从 {name} 移出}}}}",
@@ -9093,7 +9087,7 @@
         "scheduled": "定期检查",
         "failed": "未能完成",
         "found": "找到 {count, number} 篇",
-        "alreadyIn": "{count, number} 篇已在其中",
+        "alreadyIn": "{count, number} 篇已在筛选中",
         "leftOut": "{count, plural, other {# 篇被排除在外}}",
         "unread": "{count, plural, other {无法读取 # 个来源}}",
         "added": "加入 {count, number} 篇",
@@ -9233,10 +9227,10 @@
         "yes": "是",
         "no": "否",
         "unclear": "不确定",
-        "yesSays": "是，满足",
-        "noSays": "否，不满足",
+        "yesSays": "是，论文满足该标准",
+        "noSays": "否，论文不满足该标准",
         "unclearSays": "从摘要中无法确定",
-        "differ": "审核人的答案不一致"
+        "differ": "审阅者对该标准的回答不同"
       },
       "reasonHelp": {
         "includedOnly": "仅入选论文有分数",
@@ -9260,7 +9254,7 @@
         "empty": "空白格表示这篇论文不需要他们投票"
       },
       "why": {
-        "nobodyCanVote": "还没有审核人能对它投票",
+        "nobodyCanVote": "目前还没有审阅者能对这篇论文投票",
         "waitingOnYou": "等待你投票",
         "waitingOn": "等待",
         "noVoteFrom": "未投票"
@@ -9275,7 +9269,7 @@
         "says": "这篇论文的摘要、投票和结果",
         "yourVote": "你的投票",
         "youVoted": "你投了{decision}",
-        "changeIt": "更改",
+        "changeIt": "更改你的投票",
         "changeVote": "更改你的投票",
         "settledWithoutYou": "未等你的投票就已定案",
         "waitingForYou": "等待你投票",
@@ -9373,7 +9367,7 @@
         "anAnswer": "一个答案",
         "noAnswer": "无答案",
         "answersDiffer": "答案不一致",
-        "answeredDifferently": "审核人的答案不一致",
+        "answeredDifferently": "审阅者对该标准的回答不同",
         "opensAnswer": "打开答案的依据",
         "body": "每列是一位审核人，每行是一条标准，最后一行是其投票。点按头像查看该审核人的投票和备注。点按答案查看其依据，即模型读到的段落，或某人的投票和备注。无法读取论文的模型对该论文没有发言权。",
         "lock": "锁图标表示该处投票已隐藏。"
@@ -9440,7 +9434,7 @@
         "title": "快捷键",
         "or": "或",
         "select": "选择该标准",
-        "answer": "回答是、否或不确定",
+        "answer": "以是、否或不明确回答该标准",
         "include": "入选",
         "maybe": "待定",
         "exclude": "排除，然后说明原因",
@@ -9504,7 +9498,7 @@
         "nowInConflicts": "已移至冲突",
         "more": "此论文的更多操作",
         "dragRight": "向右拖动论文即可入选",
-        "dragLeft": "向左拖动即可排除",
+        "dragLeft": "将论文向左拖动以排除",
         "undo": "撤销",
         "alsoFailed": "{count, plural, other {另有 # 条}}",
         "votedDifferently": "{count, plural, other {# 人投法不同}}"
@@ -9519,8 +9513,8 @@
         "papers": "你已对这里的每篇论文投票"
       },
       "exclude": {
-        "why": "为什么排除它？",
-        "whyLabel": "为什么排除它",
+        "why": "为什么排除这篇论文？",
+        "whyLabel": "排除这篇论文的原因",
         "back": "返回",
         "pick": "选择排除这篇论文的原因。"
       },
@@ -9530,7 +9524,7 @@
         "voting": "写给其他人的备注（可选）"
       },
       "settle": {
-        "changeTitle": "更改裁决",
+        "changeTitle": "更改这篇论文的裁定方式",
         "title": "裁决此冲突",
         "votedReasons": "投票中给出的理由",
         "helpTitle": "裁决冲突",
@@ -9615,11 +9609,11 @@
           "notReadable": "筛选无法读取这种文件",
           "twice": "已经是来源",
           "tooBig": "超过 {mb, number} MB。请拆分后逐个添加",
-          "noTable": "其中没有文献表格",
-          "noReferences": "其中没有文献",
-          "unread": "无法读取",
+          "noTable": "文件中没有参考文献表",
+          "noReferences": "文件中没有参考文献",
+          "unread": "无法读取该文件",
           "pdfTooBig": "超过 {mb, number} MB",
-          "unsent": "未能发送",
+          "unsent": "无法发送该文件",
           "allUnsent": "未能发送",
           "priceComing": "PDF 的费用显示后，请再添加一次"
         },
@@ -9635,7 +9629,7 @@
         "filesLabel": "要上传的文件",
         "choose": "选择文件",
         "sent": "已发送 {sent, number} / {total, number}",
-        "reading": "正在读取"
+        "reading": "正在读取文件"
       },
       "pdf": {
         "read": "已读取 {read, number} / {total, number}",
@@ -9768,14 +9762,14 @@
         "abstract": "无摘要",
         "title": "无标题",
         "doi": "DOI 不存在",
-        "record": "找不到记录",
+        "record": "未找到记录",
         "broken": "无法打开"
       },
       "pdf": {
         "known": "在索引中",
         "file": "从 PDF 读取",
         "broken": "无法打开",
-        "waiting": "正在读取"
+        "waiting": "正在读取 PDF"
       },
       "removed": {
         "merged": "已合并重复项",

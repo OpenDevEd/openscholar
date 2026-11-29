@@ -7960,16 +7960,16 @@
       "activity": {
         "started": "Het die siftering begin",
         "startedWith": "{sources, plural, =0 {Vir {who}} other {{sources, plural, one {# bron} other {# bronne}}, vir {who}}}",
-        "renamed": "Het dit na {name} hernoem",
+        "renamed": "Het die siftering na {name} hernoem",
         "finished": "Het die siftering as klaar gemerk",
         "unsettled": "{count, plural, one {# artikel is} other {# artikels is}} nie beslis nie",
         "checksStopped": "Kontroles vir nuwe artikels het opgehou",
         "reopened": "Het die siftering heropen",
         "paused": "Het die modelle onderbreek",
         "resumed": "Het die modelle hervat",
-        "movedTo": "Het dit na {to} geskuif",
-        "movedAway": "Het dit na ’n ander werkruimte geskuif",
-        "movedFrom": "Het dit uit {from} geskuif",
+        "movedTo": "Het die siftering na {to} geskuif",
+        "movedAway": "Het die siftering na ’n ander werkruimte geskuif",
+        "movedFrom": "Het die siftering uit {from} geskuif",
         "reviewerAdded": "Het {name} as beoordelaar bygevoeg",
         "reviewerJoined": "Het as beoordelaar aangesluit",
         "reviewerRemoved": "Het {name} van die siftering afgehaal",
@@ -7997,13 +7997,13 @@
           "name": "die naam",
           "question": "die navorsingsvraag",
           "papers": "die bronne",
-          "newPapers": "hoe dit vir nuwe artikels kontroleer",
+          "newPapers": "hoe die siftering vir nuwe artikels kyk",
           "criteria": "die kriteria",
           "reviewers": "die beoordelaars",
           "decided": "hoe ’n artikel beslis word",
           "goesTo": "waarheen ingesluite artikels gaan"
         },
-        "changedIt": "Het dit verander",
+        "changedIt": "Het die siftering verander",
         "added": "Het {what} bygevoeg",
         "addedPapers": "Het artikels bygevoeg",
         "removed": "Het {what} verwyder",
@@ -8011,9 +8011,9 @@
         "screened": "Het {count, plural, one {# artikel} other {# artikels}} gesif",
         "readAgain": "Het sommige artikels weer gelees",
         "stopped": "Het die siftering gestop",
-        "shared": "Het dit met {who} gedeel",
-        "unshared": "Het opgehou om dit met {who} te deel",
-        "sharedSomeone": "Het dit met iemand gedeel",
+        "shared": "Het die siftering met {who} gedeel",
+        "unshared": "Het opgehou om die siftering met {who} te deel",
+        "sharedSomeone": "Het die siftering met iemand gedeel",
         "votesDiscarded": "Hul stemme bly op rekord en tel nie meer nie",
         "votesKept": "{count, plural, one {# stem tel} other {# stemme tel}} steeds",
         "dealt": "{count, plural, one {# oop artikel het} other {# oop artikels het}} na hulle gegaan",
@@ -8195,17 +8195,15 @@
       },
       "where": {
         "open": "{where, select, search {Maak in die soektog oop} library {Maak in jou biblioteek oop} collection {Maak in die versameling oop} screening {Maak in die siftering oop} other {Maak in Zotero oop}}",
-        "openNewTab": "{where, select, search {Maak in die soektog oop, in ’n nuwe oortjie} library {Maak in jou biblioteek oop, in ’n nuwe oortjie} collection {Maak in die versameling oop, in ’n nuwe oortjie} screening {Maak in die siftering oop, in ’n nuwe oortjie} other {Maak in Zotero oop, in ’n nuwe oortjie}}",
-        "see": "{where, select, search {Sien dit in die soektog} library {Sien dit in jou biblioteek} collection {Sien dit in die versameling} screening {Sien dit in die siftering} other {Sien dit in Zotero}}",
-        "seeAll": "{where, select, search {Sien al {count} in die soektog} library {Sien al {count} in jou biblioteek} collection {Sien al {count} in die versameling} screening {Sien al {count} in die siftering} other {Sien al {count} in Zotero}}"
+        "openNewTab": "{where, select, search {Maak in die soektog oop, in ’n nuwe oortjie} library {Maak in jou biblioteek oop, in ’n nuwe oortjie} collection {Maak in die versameling oop, in ’n nuwe oortjie} screening {Maak in die siftering oop, in ’n nuwe oortjie} other {Maak in Zotero oop, in ’n nuwe oortjie}}"
       },
       "edit": {
-        "renamed": "Het dit na {name} hernoem",
+        "renamed": "Het die siftering na {name} hernoem",
         "question": "Het die navorsingsvraag verander",
         "addedSources": "{count, plural, =1 {Het {names} bygevoeg} =2 {Het {names} bygevoeg} other {Het # bronne bygevoeg}}",
         "removedSources": "{count, plural, =1 {Het {names} verwyder} =2 {Het {names} verwyder} other {Het # bronne verwyder}}",
         "rangedSources": "{count, plural, =1 {Het verander watter artikels {names} bring} =2 {Het verander watter artikels {names} bring} other {Het verander watter artikels # bronne bring}}",
-        "madeLiving": "Het dit ’n lewende siftering gemaak",
+        "madeLiving": "Het lewende siftering aangeskakel",
         "stoppedLiving": "Het opgehou om vir nuwe artikels te kontroleer",
         "livingEvery": "Het verander hoe gereeld dit vir nuwe artikels kontroleer",
         "addedCriteria": "{count, plural, =1 {Het {names} bygevoeg} =2 {Het {names} bygevoeg} other {Het # kriteria bygevoeg}}",
@@ -8309,7 +8307,7 @@
         "withAdvice": "{decided}, met die modelle se stemme as advies"
       },
       "filledFrom": "Ingevul uit <b>{name}</b>",
-      "openIt": "Maak dit oop",
+      "openIt": "Maak die oorspronklike oop",
       "partsNav": "Gaan na ’n deel van die vorm",
       "neededToStart": "Nodig om te begin",
       "neededToSave": "Nodig om te stoor",
@@ -8325,34 +8323,24 @@
         "questionPlaceholder": "Soos “Verbeter skoolmaaltye leer in laerskole?”"
       },
       "papers": {
-        "correctDoi": "Korrigeer dit",
+        "correctDoi": "Korrigeer die DOI",
         "correctDoiFor": "Die DOI {doi}, soos dit moet wees",
         "tryAgain": "Probeer weer",
         "cancel": "Kanselleer",
         "doiAgain": "Die lys word weer gelees. ’n DOI wat hierdie keer gevind word, sluit by die keuring aan",
-        "wholeSource": "lees die hele bron",
-        "fromAll": "{capped, select, true {lees die {total, number} in die bron totdat die siftering {most, number} artikels het} other {lees al {total, number} in die bron}}",
-        "fromRange": "{capped, select, true {lees artikels {first} tot {last} van die {total, number} in die bron totdat die siftering {most, number} artikels het} other {lees artikels {first} tot {last} van die {total, number} in die bron}}",
-        "gives": "{count, plural, one {# artikel} other {# artikels}}",
         "upToSources": "{count, plural, other {Tot # bronne}}",
         "helpFrom": "Voeg elke plek by waar die artikels vandaan kom, soos soektogte, versamelings, Evidence Communities, Zotero, lêers of DOI’s. ’n Artikel wat in twee bronne gevind word, word een keer gesif.",
         "helpRead": "’n Siftering lees ’n titel en ’n opsomming. ’n Rekord wat Openscholar se indeks ken, neem albei daarvandaan. ’n Artikel wat met sy eie PDF kom en geen opsomming het nie, word as die PDF gelees.",
         "helpLeft": "’n Artikel sonder opsomming en sonder PDF, ’n rekord sonder titel, ’n DOI wat nie gevind word nie en ’n lêer wat nie oopgaan nie, kan nie gesif word nie. Elkeen word uitgelaat en met die rede op sy bron se ry gelys.",
         "stillReading": "Lees nog",
         "sourcesLeft": "Sy bronne bly in {workspace}. Voeg jou eie by om hul artikels hier te sif.",
-        "found": "{soFar, select, true {<n></n> tot dusver gevind} other {<n></n> gevind}}",
-        "leftOut": "<n></n> uitgelaat",
-        "merged": "{count, plural, one {<n></n> duplikaat saamgevoeg} other {<n></n> duplikate saamgevoeg}}",
         "link": "{upTo, select, true {Tot <n></n> {count, plural, one {artikel} other {artikels}}} other {<n></n> {count, plural, one {artikel} other {artikels}}}}",
         "toScreen": "<n></n> om te sif",
-        "readingIt": "Word gelees",
         "stoppedFinished": "Die lees het gestop toe dit afgehandel is, en gaan voort wanneer dit heropen word",
-        "leftOutCount": "{count, plural, other {# uitgelaat}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {# meer sedert dit begin het}}} one {{count, plural, other {# meer sedert dit begin het}}, # duplikaat saamgevoeg} other {{count, plural, other {# meer sedert dit begin het}}, # duplikate saamgevoeg}}",
         "newTab": "(maak in ’n nuwe oortjie oop)",
         "removedOnSave": "Verwyder wanneer jy stoor",
         "readAsPdf": "{count, plural, one {# uit die PDF gelees} other {# uit PDF’e gelees}}",
-        "duplicates": "{count, plural, one {# duplikaat saamgevoeg} other {# duplikate saamgevoeg}}",
         "rangeHeld": "Artikels {first} tot {last} is reeds in hierdie siftering en bly daarin, dus kan die reeks net groter word. Om hulle uit te haal, verwyder die bron.",
         "checkedEvery": "{every, select, day {Elke dag gekontroleer} week {Elke week gekontroleer} other {Elke maand gekontroleer}}",
         "couldntBeRead": "Kon nie gelees word nie",
@@ -8363,8 +8351,6 @@
         "keep": "Hou",
         "remove": "Verwyder {name}",
         "of": "Artikels van {name}",
-        "everyDeep": "Elke artikel daarin en in die versamelings daaronder.",
-        "everyOne": "{count, plural, one {Die een artikel daarin.} other {Al # artikels daarin.}}",
         "zoteroOrder": "Eerste by Zotero gevoeg eerste",
         "handoffGone": "Die rekords wat in hierdie Evidence Community gekies is, kan nie meer gelaai word nie. Kies hulle weer onder Evidence Community.",
         "addFrom": "Voeg artikels by uit",
@@ -8384,9 +8370,6 @@
         "mergedSame": "Meer as een keer in hierdie bron gelys",
         "mergedElsewhere": "’n ander bron",
         "mergedGone": "Die artikel waarmee dit ooreengestem het, het die siftering verlaat",
-        "firstPapers": "Die eerste artikels van hierdie reeks",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {en nog #}}",
         "failed": {
           "zotero": "Jou Zotero-rekening is nie meer gekoppel nie. Koppel dit weer en lees dan die bron weer.",
           "provider": "Die diens waarvandaan hierdie bron kom, het nie geantwoord nie. Lees dit oor 'n oomblik weer.",
@@ -8395,7 +8378,18 @@
           "stopped": "Die lees van hierdie bron het halfpad gestop. Lees dit weer om voort te gaan waar dit gestop het.",
           "unread": "Hierdie bron kon nie gelees word nie. Lees dit weer.",
           "zoteroTheirs": "Die Zotero-rekening van wie hierdie bron bygevoeg het, is nie meer gekoppel nie. Sodra hulle dit weer koppel, lees die bron weer."
-        }
+        },
+        "columnSource": "Bron",
+        "columnRange": "Reeks",
+        "columnDuplicates": "Duplikate",
+        "columnLeftOut": "Uitgelaat",
+        "columnToScreen": "Om te sif",
+        "total": "Totaal",
+        "rangeAll": "Al {total}",
+        "rangeSome": "{first} tot {last} van {total}",
+        "rangeDeep": "Elke artikel, ook in subversamelings",
+        "readingSource": "Die bron word gelees",
+        "limit": "{full, select, true {{named, select, true {{most} artikels is die {plan}-plan se perk} other {{most} artikels is hierdie plan se perk}}} other {{named, select, true {{papers} van {most} artikels, die {plan}-plan se perk} other {{papers} van {most} artikels, hierdie plan se perk}}}}"
       },
       "living": {
         "title": "Lewende siftering",
@@ -8408,7 +8402,7 @@
         "checksAll": "{count, plural, one {Kontroleer die bron} other {Kontroleer al # bronne}}",
         "checksSome": "{count, plural, other {Kontroleer {growing} van die # bronne}}",
         "nextCheck": "Volgende kontrole {day}",
-        "finished": "Geen kontroles terwyl dit as klaar gemerk is",
+        "finished": "Geen kontroles terwyl die siftering as klaar gemerk is nie",
         "firstCheck": "Eerste kontrole {day}",
         "firstOnSave": "Eerste kontrole sodra dit gestoor is",
         "perNew": "{pdf, select, true {{credits, plural, one {# krediet} other {# krediete}} per nuwe artikel, meer as dit as ’n PDF gelees word} other {{credits, plural, one {# krediet} other {# krediete}} per nuwe artikel}}",
@@ -8646,7 +8640,7 @@
         "hiddenMine": "Stemme versteek totdat jy stem",
         "hiddenTheirs": "Stemme versteek totdat elke beoordelaar stem",
         "visible": "Stemme sigbaar vir almal",
-        "visibleFinished": "Stemme sigbaar noudat dit klaar is",
+        "visibleFinished": "Stemme sigbaar noudat die siftering klaar is",
         "conflictsGoTo": "Konflikte gaan na {who}",
         "checks": "{every, select, day {Kontroleer elke dag vir nuwe artikels} week {Kontroleer elke week vir nuwe artikels} other {Kontroleer elke maand vir nuwe artikels}}",
         "chips": "Wie op elke artikel stem, wat dit beslis en wie die ander stemme sien.",
@@ -8707,7 +8701,7 @@
         "votingStops": "Niemand kan daarop stem totdat dit heropen word nie",
         "votesShow": "Die stemme wat vir beoordelaars versteek was, word vir almal daarop gewys",
         "modelsStop": "Die modelle hou op lees",
-        "checksStop": "Dit hou op om vir nuwe artikels te kontroleer",
+        "checksStop": "Die siftering hou op om vir nuwe artikels te kyk",
         "arrivingStops": "Artikels wat nog uit sy bronne aankom, hou op aankom. Heropen dit om voort te lees van waar hulle gestop het",
         "movesToFinished": "Dit skuif na Klaar in die lys, en kan enige tyd heropen of verander word"
       },
@@ -8769,10 +8763,10 @@
         "membersAdd": "Lede van {workspace} voeg mense by en verander wat elkeen mag doen.",
         "full": "{own, select, true {Jou plan deel} other {{workspace} se plan deel}} ’n siftering met {count, plural, one {# persoon} other {# mense}} van buite. Trek ’n uitnodiging terug, of verwyder iemand in Mense, om nog een by te voeg.",
         "fullHere": "{own, select, true {Jou plan deel} other {{workspace} se plan deel}} ’n siftering met {count, plural, one {# persoon} other {# mense}} van buite. Trek ’n uitnodiging terug, of verwyder iemand, om nog een by te voeg.",
-        "ownWorkspace": "Dit is in hul eie werkruimte",
+        "ownWorkspace": "Die siftering is in hul eie werkruimte",
         "everyMember": "Elke lid",
         "canChange": "Kan dit sien en verander",
-        "startedIt": "Het dit begin",
+        "startedIt": "Het die siftering begin",
         "votedOn": "{detail}, op {done, number} van {of, number} gestem",
         "modelRead": "{failed, select, true {{price}, deur {done, number} van {of, number} gekom} other {{price}, {done, number} van {of, number} gelees}}",
         "model": "Model",
@@ -8882,7 +8876,7 @@
         "waitingFor": "Wag vir {name} se antwoord",
         "asked": "het {who} gevra",
         "readOnly": "{empty, select, true {Niemand het nog oor hierdie artikel geskryf nie. } other {}}Net die artikel se beoordelaars en die persoon wat konflikte beslis, skryf hier.{join, select, true { Sluit as beoordelaar aan om te skryf.} other {}}",
-        "whoFor": "Vir wie dit is",
+        "whoFor": "Vir wie die boodskap is",
         "to": "Aan",
         "everyone": "Almal",
         "forOne": "Vir {name} om te antwoord. Almal wat hierdie artikel se stemme kan sien, lees dit, en dit bly onder Het jou nodig op {name} se Siftering-bladsy totdat hulle antwoord.",
@@ -8996,7 +8990,7 @@
         "idle": "Geen stemme in 3 dae nie",
         "unreadLabel": "{count, plural, one {# artikel wat dit nie kon lees nie} other {# artikels wat dit nie kon lees nie}}",
         "unread": "{count, number} kon nie gelees word nie",
-        "unreadSays": "{count, plural, one {Dit kon nie hierdie artikel lees nie, so dit het geen sê daaroor nie.} other {Dit kon nie hierdie # artikels lees nie, so dit het geen sê daaroor nie.}}",
+        "unreadSays": "{count, plural, one {Hierdie model kon nie die artikel lees nie, so sy stem ontbreek.} other {Hierdie model kon nie hierdie # artikels lees nie, so sy stemme daaroor ontbreek.}}",
         "voted": "{decision, select, include {{count, number} het Sluit in gestem} maybe {{count, number} het Miskien gestem} other {{count, number} het Sluit uit gestem}}",
         "noOtherPerson": "Geen ander persoon om mee te vergelyk nie",
         "aloneOnPapers": "Geen ander persoon lees hul artikels nie",
@@ -9048,7 +9042,7 @@
         "noneFact": "n.v.t. beteken albei het by elke artikel dieselfde besluit geneem, so kappa het geen waarde nie"
       },
       "facts": {
-        "startedIt": "het dit {ago} begin"
+        "startedIt": "het die siftering {ago} begin"
       },
       "included": {
         "problem": "{why, select, role {Jy kan {name} nou net bekyk, so ingesluite artikels {adding, select, true {word nie daarby gevoeg nie} other {word nie daaruit gehaal nie}}} notFound {{name} is nie meer in die Evidence Community nie, so ingesluite artikels {adding, select, true {word nie daarby gevoeg nie} other {word nie daaruit gehaal nie}}} full {Jou werkruimte het soveel versamelings as wat sy plan toelaat, so ingesluite artikels word nie in {name} gestoor nie. Skrap 'n versameling of kies in Instellings waarheen hulle gaan.} other {Die Evidence Community het nie geantwoord nie, so sommige ingesluite artikels {adding, select, true {is nie by {name} gevoeg nie} other {is nie uit {name} gehaal nie}}}}",
@@ -9094,7 +9088,7 @@
         "scheduled": "Geskeduleerde kontrole",
         "failed": "Kon nie voltooi word nie",
         "found": "{count, number} gevind",
-        "alreadyIn": "{count, number} reeds daarin",
+        "alreadyIn": "{count, number} reeds in die siftering",
         "leftOut": "{count, plural, one {# uitgelaat} other {# uitgelaat}}",
         "unread": "{count, plural, one {Kon # bron nie lees nie} other {Kon # bronne nie lees nie}}",
         "added": "{count, number} bygevoeg",
@@ -9234,10 +9228,10 @@
         "yes": "Ja",
         "no": "Nee",
         "unclear": "Onduidelik",
-        "yesSays": "Ja, dit voldoen daaraan",
-        "noSays": "Nee, dit voldoen nie",
+        "yesSays": "Ja, die artikel voldoen aan die maatstaf",
+        "noSays": "Nee, die artikel voldoen nie aan die maatstaf nie",
         "unclearSays": "Onduidelik uit die opsomming",
-        "differ": "Beoordelaars het dit verskillend beantwoord"
+        "differ": "Beoordelaars het die maatstaf verskillend beantwoord"
       },
       "reasonHelp": {
         "includedOnly": "Punte net op ingesluite artikels",
@@ -9261,7 +9255,7 @@
         "empty": "’n Leë sel is ’n artikel wat nie hulle s’n is om op te stem nie"
       },
       "why": {
-        "nobodyCanVote": "Geen beoordelaar kan nog daarop stem nie",
+        "nobodyCanVote": "Geen beoordelaar kan nog oor hierdie artikel stem nie",
         "waitingOnYou": "Wag vir jou stem",
         "waitingOn": "Wag vir",
         "noVoteFrom": "Geen stem van"
@@ -9276,7 +9270,7 @@
         "says": "Die opsomming, stemme en uitslag van hierdie artikel",
         "yourVote": "Jou stem",
         "youVoted": "Jy het {decision} gestem",
-        "changeIt": "Verander dit",
+        "changeIt": "Verander jou stem",
         "changeVote": "Verander jou stem",
         "settledWithoutYou": "Sonder jou stem beslis",
         "waitingForYou": "Wag vir jou stem",
@@ -9374,7 +9368,7 @@
         "anAnswer": "’n Antwoord",
         "noAnswer": "Geen antwoord nie",
         "answersDiffer": "Antwoorde verskil",
-        "answeredDifferently": "Beoordelaars het dit verskillend beantwoord",
+        "answeredDifferently": "Beoordelaars het die maatstaf verskillend beantwoord",
         "opensAnswer": "Maak oop wat agter die antwoord sit",
         "body": "Elke kolom is ’n beoordelaar en elke ry ’n kriterium, met hul stem in die laaste ry. Druk ’n gesig vir daardie beoordelaar se stem en nota. Druk ’n antwoord vir wat daaragter sit, naamlik die gedeelte wat ’n model gelees het, of ’n persoon se stem en nota. ’n Model wat ’n artikel nie kon lees nie, het geen sê daaroor nie.",
         "lock": "’n Slot staan waar ’n stem versteek is."
@@ -9441,7 +9435,7 @@
         "title": "Kortpaaie",
         "or": "of",
         "select": "Kies daardie kriterium",
-        "answer": "Antwoord dit ja, nee of onduidelik",
+        "answer": "Beantwoord die maatstaf met ja, nee of onduidelik",
         "include": "Sluit in",
         "maybe": "Miskien",
         "exclude": "Sluit uit, en sê dan hoekom",
@@ -9505,7 +9499,7 @@
         "nowInConflicts": "Nou in Konflikte",
         "more": "Meer vir hierdie artikel",
         "dragRight": "Sleep die artikel regs vir Sluit in",
-        "dragLeft": "Sleep dit links vir Sluit uit",
+        "dragLeft": "Sleep die artikel links om uit te sluit",
         "undo": "Ongedaan maak",
         "alsoFailed": "{count, plural, other {en nog #}}",
         "votedDifferently": "{count, plural, other {# het anders gestem}}"
@@ -9520,8 +9514,8 @@
         "papers": "Jy het op elke artikel hier gestem"
       },
       "exclude": {
-        "why": "Hoekom sluit jy dit uit?",
-        "whyLabel": "Hoekom jy dit uitsluit",
+        "why": "Hoekom sluit jy hierdie artikel uit?",
+        "whyLabel": "Hoekom jy hierdie artikel uitsluit",
         "back": "Terug",
         "pick": "Kies die rede waarom hierdie artikel uitgesluit word."
       },
@@ -9531,7 +9525,7 @@
         "voting": "Nota vir die ander (opsioneel)"
       },
       "settle": {
-        "changeTitle": "Verander hoe dit beslis is",
+        "changeTitle": "Verander hoe hierdie artikel besleg word",
         "title": "Beslis hierdie konflik",
         "votedReasons": "Redes in die stemme",
         "helpTitle": "Hoe om ’n konflik te beslis",
@@ -9616,11 +9610,11 @@
           "notReadable": "Nie ’n soort lêer wat ’n siftering lees nie",
           "twice": "Reeds ’n bron",
           "tooBig": "Groter as {mb, number} MB. Verdeel dit en voeg elke deel by",
-          "noTable": "Geen tabel van verwysings daarin nie",
-          "noReferences": "Geen verwysings daarin nie",
-          "unread": "Dit kon nie gelees word nie",
+          "noTable": "Geen tabel van verwysings in die lêer nie",
+          "noReferences": "Geen verwysings in die lêer nie",
+          "unread": "Die lêer kon nie gelees word nie",
           "pdfTooBig": "Groter as {mb, number} MB",
-          "unsent": "Dit kon nie gestuur word nie",
+          "unsent": "Die lêer kon nie gestuur word nie",
           "allUnsent": "Hulle kon nie gestuur word nie",
           "priceComing": "Voeg dit weer by sodra die koste van ’n PDF wys"
         },
@@ -9636,7 +9630,7 @@
         "filesLabel": "Lêers om op te laai",
         "choose": "Kies lêers",
         "sent": "{sent, number} van {total, number} gestuur",
-        "reading": "Word gelees"
+        "reading": "Die lêer word gelees"
       },
       "pdf": {
         "read": "{read, number} van {total, number} gelees",
@@ -9769,14 +9763,14 @@
         "abstract": "Geen opsomming nie",
         "title": "Geen titel nie",
         "doi": "Geen sodanige DOI nie",
-        "record": "Geen rekord daarvan nie",
+        "record": "Geen rekord gevind nie",
         "broken": "Gaan nie oop nie"
       },
       "pdf": {
         "known": "In die indeks",
         "file": "Uit die PDF gelees",
         "broken": "Gaan nie oop nie",
-        "waiting": "Word gelees"
+        "waiting": "Die PDF word gelees"
       },
       "removed": {
         "merged": "Duplikate saamgevoeg",

@@ -72,7 +72,6 @@ import { AddModel, AddPerson, ConfirmChange } from "./team";
 import { useFrame } from "./workspace";
 import { searchHistory, leaveBehind, useOpenInAddress } from "./address";
 import { useWords, type Words } from "./words";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 // The whole library and its collections are one place to a person, so they share a tab.
 type Kind = "search" | "upload" | "collection" | "screening" | "evidenceLibrary" | "zotero" | "dois";
@@ -146,14 +145,15 @@ const heldBy = (source: Source) => (source.set?.kind === "zotero" && source.set.
 /** The papers a source's open row shows a sample of: what it brought, or, while it is still read, what its range promises. */
 /** The papers a source gives, as its card counts them: what its range promises while it is read, and once read, what it gave after duplicates were merged. */
 const promised = (source: Source) => (source.read?.state === "waiting" || source.read?.state === "reading" ? Math.max(taken(source), baseTaken(source)) : keptOf(source));
-/** Whether a list of sources, as sent to the server, begins with another, the same sources in the same order. */
-const startsWith = (list: string, first: string) => {
-  const [all, some] = [JSON.parse(list) as unknown[], JSON.parse(first) as unknown[]];
-  return some.length <= all.length && some.every((one, at) => JSON.stringify(one) === JSON.stringify(all[at]));
+/** How many sources, from the first, two lists as sent to the server read alike: the same thing read, and the same papers of it, in the same order, as the server compares them (convex/screening/screenings.ts `sameSource`). A name or a label that changes reads nothing again. */
+const sharedLead = (list: string, other: string) => {
+  const read = (source: { set?: unknown; first?: number; last?: number }) => JSON.stringify([source.set, source.first, source.last]);
+  const [one, two] = [JSON.parse(list) as Array<Parameters<typeof read>[0]>, JSON.parse(other) as Array<Parameters<typeof read>[0]>];
+  const differ = one.findIndex((source, at) => at >= two.length || read(source) !== read(two[at]!));
+  return differ === -1 ? Math.min(one.length, two.length) : differ;
 };
-const MOCK_LAYOUTS = ["now", "a", "b", "c"] as const;
-/** MOCK: layout B's columns: source, range, duplicates, left out, to screen, remove. */
-const GRID_B = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 sm:grid-cols-[minmax(0,1fr)_8.5rem_5.5rem_5rem_5rem_2rem]";
+/** The sources table's columns: source, range, duplicates, left out, to screen, remove. On a phone, the source and its remove button, with the figures under them. */
+const SOURCE_GRID = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 sm:grid-cols-[minmax(0,1fr)_8.5rem_5.5rem_5rem_5rem_2rem]";
 /** A source the server hasn't read yet, as its row shows it. */
 const READING: NonNullable<Source["read"]> = { state: "waiting", read: 0, taken: 0, duplicates: 0, left: 0, bare: 0, filed: 0, filePages: 0 };
 const sourceOf = (source: Source) => ({ set: source.set as never, name: source.untitled ? "" : source.name, ...(source.detail ? { detail: source.detail } : {}), ...(source.filters?.length && source.kind !== "dois" ? { facts: source.filters } : {}), ...(source.scope === "range" ? { first: source.range[0], last: source.range[1] } : {}) });
@@ -376,15 +376,13 @@ export function ScreeningForm({ id }: { id?: string }) {
   const convex = useConvex();
   const workspaceId = usePageWorkspace();
   const here = useCurrentWorkspace();
-  // MOCK: the plan the limit belongs to, named where the limit is said.
+  // The plan the screening's paper limit belongs to, named where the limit is said.
   const plan = usePlanOf(here ?? { kind: "personal", name: "" });
   const [from] = useQueryState("from");
   // "Screen all" on a results page opens the form with that search picked and its questions as criteria.
   const [fromSearch] = useQueryState("search");
   // What a community handed over opens the form on it (app/from-library): its source as the person may read it now, and its yes-or-no questions as criteria.
   const [fromHandoff] = useQueryState("handoff");
-  // MOCK: three layouts of the Papers section beside the current one, picked from the address.
-  const [mockLayout, setMockLayout] = useQueryState("layout", parseAsStringLiteral(MOCK_LAYOUTS).withDefault("a"));
   const openHandoff = useWorkspaceAction(api.evidenceLibraries.handoffs.open);
   const handedOver = useSWR(!id && fromHandoff && workspaceId ? ["library-handoff", workspaceId, fromHandoff] : null, () => openHandoff({ handoffId: fromHandoff! }), { revalidateOnFocus: false });
   const handed = handedOver.data && !("gone" in handedOver.data) && "row" in handedOver.data.found ? { ...handedOver.data.found, fields: handedOver.data.fields } : null;
@@ -475,16 +473,17 @@ export function ScreeningForm({ id }: { id?: string }) {
   const carries = carried !== null && held === carried.to && (settled === carried.from || (settled === held && !readAhead.data));
   // What was read is of the sources as they are now: after a change, the rows wait for the next read.
   const readNow = carries ? carried.read : settled === held ? (readAhead.data ?? null) : null;
-  // Except where the change only adds sources after the ones read: those keep what was read of them (the server reads only the one added, convex/screening/screenings.ts `sync`), and only the new rows wait. A count never drops to nothing and back.
+  // Except the sources before the first one changed: those keep what was read of them, as the server keeps them (convex/screening/screenings.ts `sync`), and only the rows from the change on wait. A count never drops to nothing and back.
   const [lastRead, setLastRead] = useState<{ held: string; read: NonNullable<typeof readNow> } | null>(null);
   if (readNow && lastRead?.read !== readNow) setLastRead({ held, read: readNow });
-  const early = readNow ?? (lastRead && startsWith(held, lastRead.held) ? lastRead.read : null);
+  const lead = readNow ? Infinity : lastRead ? sharedLead(held, lastRead.held) : 0;
+  const early = readNow ?? (lead ? lastRead!.read : null);
   const earlyRead = useOpenScreening(early?.jobId ?? "")?.screening.sources;
   /** A source's row on the server, where the server reads it: a running screening's own, or the early read's. */
   const rowOf = (source: Source): { jobId: Id<"screeningJobs">; sourceId: Id<"screeningSources"> } | null => {
     if (id) return saved?.sources.some((one) => one.id === source.id) ? { jobId: saved.id, sourceId: source.id as Id<"screeningSources"> } : null;
     const at = drafted.findIndex((one) => one.id === source.id);
-    return early?.sources[at] ? { jobId: early.jobId, sourceId: early.sources[at] } : null;
+    return at < lead && early?.sources[at] ? { jobId: early.jobId, sourceId: early.sources[at] } : null;
   };
   /** The sources with how their reading stands. A new screening's wait as "reading" until the early read has them. */
   const sources = id ? drafted : drafted.map((source) => {
@@ -703,78 +702,28 @@ export function ScreeningForm({ id }: { id?: string }) {
   // A new screening's sources are still being read: every count of its papers is of what has been read so far, and says so.
   const reading = fresh && sources.some((source) => source.read?.state === "waiting" || source.read?.state === "reading");
   const soFar = String(reading);
-  // MOCK: the screening's own figures, said once for the whole screening: never on a source.
-  const leftAll = leftTotal(sources);
-  const dupAll = Math.max(0, found - promises);
-  const foundAll = found + leftAll;
-  const pastLimit = most === null ? 0 : Math.max(0, promises - most);
+  // The screening's own figures, said once for the whole screening and never on a source: what its sources merged and left out, and how far it is from its plan's limit.
   const full = most !== null && promises >= most;
-  const planLimit = plan.name ? `the ${plan.name} plan's limit` : "this plan's limit";
-  const limitText = most === null ? null : full ? `${words.num(most)} papers is ${planLimit}` : `${words.num(papers)} of ${words.num(most)} papers, ${planLimit}`;
-  const limitEl = most === null ? null : (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0 space-y-1.5">
-        <p className="text-xs text-muted-foreground">{limitText}</p>
-        <Meter value={papers} max={most} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
-      </div>
-      {!full || plan.paid ? null : <Button asChild size="sm"><NextLink href="/pricing">Upgrade</NextLink></Button>}
-    </div>
-  );
-  const mockFootA = (
-    <div className="flex items-center gap-3 bg-muted/40 px-4 py-3">
-      <div className="min-w-0 flex-1">{limitEl ?? <p className="text-sm font-medium">Total</p>}</div>
-      <div className="shrink-0 text-end leading-tight">
-        <p className="text-base font-semibold tabular-nums text-primary">{words.num(papers)}</p>
-        <p className="text-xs text-muted-foreground">to screen</p>
-      </div>
-      <span aria-hidden className="size-8 shrink-0" />
-    </div>
-  );
-  const mockFootB = (
+  const footEl = (
     <>
-      <div className={cn(GRID_B, "bg-muted/40 py-2.5")}>
-        <span className="text-sm font-medium">Total</span>
+      <div className={cn(SOURCE_GRID, "bg-muted/40 py-2.5")}>
+        <span className="text-sm font-medium">{t("papers.total")}</span>
         <span className="max-sm:hidden" />
-        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(dupAll)}</span>
-        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(leftAll)}</span>
+        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(Math.max(0, found - promises))}</span>
+        <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(leftTotal(sources))}</span>
         <span className="text-sm font-semibold tabular-nums text-primary sm:text-end">{words.num(papers)}</span>
         <span className="max-sm:hidden" />
       </div>
-      {limitEl ? <div className="px-4 py-3">{limitEl}</div> : null}
-    </>
-  );
-  const funnel = [
-    { label: "Found in the sources", n: foundAll, fill: "bg-foreground/25", minus: false },
-    { label: "Duplicates merged", n: dupAll, fill: "bg-foreground/15", minus: true },
-    { label: "Left out", n: leftAll, fill: "bg-warning/70", minus: true },
-    ...(pastLimit ? [{ label: "Past the plan's limit", n: pastLimit, fill: "bg-warning/70", minus: true }] : []),
-  ];
-  const mockFunnel = (
-    <div className="space-y-3 rounded-2xl border border-border-subtle bg-card p-4">
-      {funnel.map((step) => (
-        <div key={step.label} className="space-y-1">
-          <div className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="text-muted-foreground">{step.label}</span>
-            <span className="tabular-nums">{step.minus && step.n ? "−" : ""}{words.num(step.n)}</span>
-          </div>
-          <Meter value={step.n} max={foundAll} fill={step.fill} />
+      {/* The line holds its place from the first frame, its words hidden until the plan's limit is known: nothing under the table moves when it arrives. */}
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0 space-y-1.5">
+          <p className={cn("text-xs text-muted-foreground", most === null && "invisible")}>{most === null ? "\u00a0" : t("papers.limit", { full: String(full), named: String(Boolean(plan.name)), plan: plan.name, papers: words.num(papers), most: words.num(most) })}</p>
+          <Meter value={most === null ? 0 : papers} max={most ?? 1} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
         </div>
-      ))}
-      <div className="space-y-1 border-t border-border-subtle pt-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm font-medium">To screen</span>
-          <span className="text-lg font-semibold tabular-nums text-primary">{words.num(papers)}</span>
-        </div>
-        <Meter value={papers} max={foundAll} />
+        {/* A screening that is full on a plan that can grow is offered the bigger one. */}
+        {full && !plan.paid ? <Button asChild size="sm"><NextLink href="/pricing">{tc("upgrade")}</NextLink></Button> : null}
       </div>
-      {limitText ? <p className="text-xs text-muted-foreground">{limitText}</p> : null}
-    </div>
-  );
-  const mockSwitch = (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-primary/40 px-3 py-2 text-xs text-muted-foreground">
-      <span>Mock layout</span>
-      <Segmented label="Mock layout" value={mockLayout} onChange={(next) => void setMockLayout(next)} options={[{ id: "now", label: "Now" }, { id: "a", label: "A. Rows" }, { id: "b", label: "B. Table" }, { id: "c", label: "C. Funnel" }]} />
-    </div>
+    </>
   );
   // The PDFs it was handed, each read once as it was added, which the workspace paid for then.
   const handedPdfs = fresh ? sources.reduce((sum, source) => sum + (source.set?.kind === "pdf" ? baseTotal(source) : 0), 0) : 0;
@@ -1163,13 +1112,6 @@ export function ScreeningForm({ id }: { id?: string }) {
               <>
                 {/* What the sources held, what of that can't be screened, what two of them both held, and what is left. */}
                 {reading ? <Chip><Spinner className="size-3" />{t("papers.stillReading")}</Chip> : null}
-                {mockLayout === "now" ? (
-                  <>
-                    <Chip>{t.rich("papers.found", { soFar, n: () => <AnimatedNumber value={found + leftTotal(sources)} /> })}</Chip>
-                    {leftTotal(sources) ? <Chip>{t.rich("papers.leftOut", { n: () => <AnimatedNumber value={leftTotal(sources)} /> })}</Chip> : null}
-                    {found - promises > 0 ? <Chip>{t.rich("papers.merged", { count: found - promises, n: () => <AnimatedNumber value={found - promises} /> })}</Chip> : null}
-                  </>
-                ) : null}
                 {/* A running screening's papers open on its Papers page, under the same name the summary gives them. */}
                 {saved && papers ? (
                   <LinkChip href={papersHref(saved.id)} tone="primary">{t.rich("papers.link", { upTo: String(upTo), count: papers, n: () => <AnimatedNumber value={papers} /> })}</LinkChip>
@@ -1186,30 +1128,26 @@ export function ScreeningForm({ id }: { id?: string }) {
               {sourcesLeft ? <p className="flex items-start gap-2 text-sm text-muted-foreground"><FileText aria-hidden className="mt-0.5 size-4 shrink-0" /><span>{t("papers.sourcesLeft", { workspace: copied!.workspace.name })}</span></p> : null}
               <div className="min-w-0 space-y-3">
                 {/* The list and what stands in for it when it is empty are different heights: the frame around them slides from one to the other. */}
-                {mockSwitch}
                 <AutoHeight>
                 {sourceRows.length ? (
-                  <div className={cn(mockLayout === "c" && "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]")}>
                   <div className={cn(LIST, "bg-card")}>
-                    {mockLayout === "b" ? (
-                      <div className={cn(GRID_B, "py-2 text-xs font-medium text-muted-foreground max-sm:hidden")}>
-                        <span>Source</span><span>Range</span><span className="text-end">Duplicates</span><span className="text-end">Left out</span><span className="text-end">To screen</span><span />
-                      </div>
-                    ) : null}
+                    <div className={cn(SOURCE_GRID, "py-2 text-xs font-medium text-muted-foreground max-sm:hidden")}>
+                      <span>{t("papers.columnSource")}</span><span>{t("papers.columnRange")}</span><span className="text-end">{t("papers.columnDuplicates")}</span><span className="text-end">{t("papers.columnLeftOut")}</span><span className="text-end">{t("papers.columnToScreen")}</span><span />
+                    </div>
                     <AnimatePresence initial={false}>
                       {sourceRows.map(({ source, gone }) => {
                         const Icon = kindIcon(source.kind);
                         const open = openSource?.id === source.id && !gone ? openSource.part : null;
                         const isOpen = open === "papers";
+                        const toggle = (part: "papers" | "left" | "merged") => setOpenSource(open === part ? null : { id: source.id, part });
                         // What it held and doesn't take: a PDF source's files that can't be screened, a file's records with no title, the DOIs that weren't found.
                         const leftOut = leftOf(source);
                         // While the screening reads it, the row says only that: what it takes and leaves out isn't known yet.
                         const unread = source.read?.state === "reading" || source.read?.state === "waiting";
                         // A screening finished while it read a source stopped reading it: the row says what it took, and that reopening reads on.
-                        const busy = unread && !saved?.finishedAt ? t("papers.readingIt") : null;
+                        const busy = unread && !saved?.finishedAt;
                         const halted = unread && saved?.finishedAt ? t("papers.stoppedFinished") : null;
                         const stopped = source.read?.state === "failed";
-                        const itemsLabel = leftOut ? t("papers.leftOutCount", { count: leftOut }) : null;
                         const link = linkHere(source);
                         // What it held at the start and what its checks found add up to its total. Each says how many of its own were duplicates: papers another source already had, or that it lists twice itself.
                         const grew = grown(source);
@@ -1225,191 +1163,100 @@ export function ScreeningForm({ id }: { id?: string }) {
                           const range: [number, number] = was.scope === "range" ? was.range : [1, Math.max(1, baseTotal(was))];
                           return { range, note: t("papers.rangeHeld", { first: words.num(range[0]), last: words.num(range[1]) }) };
                         };
-                        // A source that alone promises more papers than the plan gives one screening is read only until the screening holds that many: its line says so.
-                        const capped = { capped: String(most !== null && baseTaken(source) > most), most: most ?? 0 };
-                        // The part of it that is read, which is also where that is changed: offered while it is being read too.
-                        const range = baseTotal(source) > 1 ? (
-                                        <button type="button" aria-expanded={isOpen} onClick={() => setOpenSource(isOpen ? null : { id: source.id, part: "papers" })} className="inline-flex items-center gap-0.5 rounded-sm text-start text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
-                                          {source.scope === "range" ? t("papers.fromRange", { first: words.num(source.range[0]), last: words.num(source.range[1]), total: baseTotal(source), ...capped }) : keptOf(source) === baseTotal(source) && capped.capped === "false" ? t("papers.wholeSource") : t("papers.fromAll", { total: baseTotal(source), ...capped })}
-                                          <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")} />
-                                        </button>
-                                      ) : <span className="text-muted-foreground">{keptOf(source) === baseTotal(source) && capped.capped === "false" ? t("papers.wholeSource") : t("papers.fromAll", { total: baseTotal(source), ...capped })}</span>;
-                        const nameEl = (
-                                <div className="flex min-w-0 items-center gap-1">
-                                  {gone ? (
-                                    <p className="truncate text-sm font-medium text-muted-foreground line-through max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</p>
-                                  ) : own && keptOf(source) ? (
-                                    <NextLink href={papersHref(own, { source: source.id })} className={cn(INLINE_LINK, "truncate text-sm max-sm:line-clamp-2 max-sm:whitespace-normal")}>{source.name}</NextLink>
-                                  ) : link ? (
-                                    <a href={link.href} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1.5 rounded text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">
-                                      <span className="truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</span>
-                                      <ExternalLink aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                                      <span className="sr-only">{t("papers.newTab")}</span>
-                                    </a>
-                                  ) : (
-                                    <p className="truncate text-sm font-medium max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</p>
-                                  )}
-                                  {own && keptOf(source) > 0 && link && !gone ? (
-                                    <TooltipHint label={t("where.open", { where: link.where })}>
-                                      <a href={link.href} target="_blank" rel="noreferrer" aria-label={t("where.openNewTab", { where: link.where })} className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"><ExternalLink className="size-3.5" /></a>
-                                    </TooltipHint>
-                                  ) : null}
-                                </div>
-                        );
-                        const chipsEl = source.read?.filed || grew > 0 || stopped || (source.set?.kind === "pdf" && !own) || source.filters?.length || source.facts?.length || (draft.living && GROWS.includes(source.kind)) ? (
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {source.read?.filed ? <Chip icon={FileText}>{t("papers.readAsPdf", { count: source.read.filed })}</Chip> : null}
-                                        {grew > 0 && own ? (
-                                          <LinkChip href={papersHref(own, { source: source.id, ...((source.updates?.length ?? 0) === 1 ? { added: String(source.updates![0]!.at) } : { sort: "added" }) })} tone="primary" icon={RefreshCw}>{grewText}</LinkChip>
-                                        ) : grew > 0 ? (
-                                          <StateChip tone="primary" icon={RefreshCw}>{grewText}</StateChip>
-                                        ) : draft.living && GROWS.includes(source.kind) ? <Chip icon={RefreshCw}>{t("papers.checkedEvery", { every: draft.living.every })}</Chip> : null}
-                                        {stopped ? <StateChip tone="destructive" icon={TriangleAlert}>{source.read!.read ? t("papers.stoppedAfter", { read: source.read!.read, total: words.num(source.total) }) : t("papers.couldntBeRead")}</StateChip> : null}
-                                        {source.set?.kind === "pdf" && !own ? <PdfFacts batch={source.set.batch} /> : null}
-                                        {source.filters?.map((filter) => <Chip key={filter}>{filter}</Chip>)}
-                                        {source.facts?.map((fact) => (/not in the index/.test(fact) ? <Chip key={fact}>{fact}</Chip> : <Chip key={fact} icon={Check}>{fact}</Chip>))}
-                                      </div>
-                                    ) : null;
-                        // Why, on its own line: what the person can do about it, or that it went wrong in Openscholar.
-                        const failedEl = stopped && !gone ? <p className="text-xs text-destructive">{t(`papers.failed.${source.read!.failureCode ?? "unread"}`)}</p> : null;
-                        const endEl = gone ? (
-                                <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => keepSource(source)}><Undo2 />{t("papers.keep")}</Button>
-                              ) : (
-                                <>
-                                  {stopped && (own || rowOf(source)) ? <Button variant="ghost" size="sm" className="h-8 shrink-0 self-start max-sm:ms-auto" onClick={() => void readSourceAgain({ sourceId: own ? (source.id as Id<"screeningSources">) : rowOf(source)!.sourceId }).catch(failed)}><RefreshCw />{t("papers.readAgain")}</Button> : null}
-                                  <TooltipHint label={t("papers.remove", { name: source.name })}>
-                                    <Button variant="ghost" size="icon" className="size-8 shrink-0 self-start text-muted-foreground" aria-label={t("papers.remove", { name: source.name })} onClick={() => removeSource(source)}><Trash2 /></Button>
-                                  </TooltipHint>
-                                </>
-                              );
-                        // MOCK: the pieces the three new layouts arrange. None of them says the plan's limit: the section says it once.
-                        const toggle = (part: "papers" | "left" | "merged") => setOpenSource(open === part ? null : { id: source.id, part });
+                        // The part of it that is read, which is also where that is changed. The plan's limit is the screening's, said once under the table, never on a source.
                         const holds = heldBy(source);
-                        const noun = source.kind === "search" ? "results" : "papers";
-                        const scopeText = (short: boolean) => source.scope === "range" ? `${short ? "" : "Papers "}${words.num(source.range[0])} to ${words.num(source.range[1])} of ${words.num(baseTotal(source))}` : holds === null ? "Every paper, sub-collections too" : `All ${words.num(holds)}${short ? "" : ` ${noun}`}`;
-                        const scopeEl = (short: boolean) => baseTotal(source) > 1 ? (
+                        const rangeText = source.scope === "range" ? t("papers.rangeSome", { first: words.num(source.range[0]), last: words.num(source.range[1]), total: words.num(baseTotal(source)) }) : holds === null ? t("papers.rangeDeep") : t("papers.rangeAll", { total: words.num(holds) });
+                        const range = baseTotal(source) > 1 ? (
                           <button type="button" aria-expanded={isOpen} onClick={() => toggle("papers")} className="inline-flex items-center gap-0.5 rounded-sm text-start text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
-                            {scopeText(short)}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")} />
+                            {rangeText}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", isOpen && "rotate-180")} />
                           </button>
-                        ) : <span className="text-muted-foreground">{scopeText(short)}</span>;
-                        const leftEl = (label: string) => !busy && leftOut ? (rowOf(source) ? (
-                          <button type="button" aria-expanded={open === "left"} onClick={() => toggle("left")} className="inline-flex items-center gap-1 rounded-sm ink-warning outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50">
-                            {label}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "left" && "rotate-180")} />
-                          </button>
-                        ) : <span className="ink-warning">{label}</span>) : null;
-                        const mergedEl = (label: string) => !busy && doubled > 0 && taken(source) ? (
-                          <button type="button" aria-expanded={open === "merged"} disabled={!rowOf(source)} onClick={() => toggle("merged")} className="inline-flex items-center gap-1 rounded-sm text-muted-foreground outline-none enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
-                            {label}{rowOf(source) ? <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "merged" && "rotate-180")} /> : null}
-                          </button>
+                        ) : <span className="text-muted-foreground">{rangeText}</span>;
+                        const nameEl = (
+                          <div className="flex min-w-0 items-center gap-1">
+                            {gone ? (
+                              <p className="truncate text-sm font-medium text-muted-foreground line-through max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</p>
+                            ) : own && keptOf(source) ? (
+                              <NextLink href={papersHref(own, { source: source.id })} className={cn(INLINE_LINK, "truncate text-sm max-sm:line-clamp-2 max-sm:whitespace-normal")}>{source.name}</NextLink>
+                            ) : link ? (
+                              <a href={link.href} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1.5 rounded text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">
+                                <span className="truncate max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</span>
+                                <ExternalLink aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                                <span className="sr-only">{t("papers.newTab")}</span>
+                              </a>
+                            ) : (
+                              <p className="truncate text-sm font-medium max-sm:line-clamp-2 max-sm:whitespace-normal">{source.name}</p>
+                            )}
+                            {own && keptOf(source) > 0 && link && !gone ? (
+                              <TooltipHint label={t("where.open", { where: link.where })}>
+                                <a href={link.href} target="_blank" rel="noreferrer" aria-label={t("where.openNewTab", { where: link.where })} className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"><ExternalLink className="size-3.5" /></a>
+                              </TooltipHint>
+                            ) : null}
+                          </div>
+                        );
+                        // What else is true of it, where something is.
+                        const chipsEl = source.read?.filed || grew > 0 || stopped || (source.set?.kind === "pdf" && !own) || source.filters?.length || source.facts?.length || (draft.living && GROWS.includes(source.kind)) ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {source.read?.filed ? <Chip icon={FileText}>{t("papers.readAsPdf", { count: source.read.filed })}</Chip> : null}
+                            {grew > 0 && own ? (
+                              <LinkChip href={papersHref(own, { source: source.id, ...((source.updates?.length ?? 0) === 1 ? { added: String(source.updates![0]!.at) } : { sort: "added" }) })} tone="primary" icon={RefreshCw}>{grewText}</LinkChip>
+                            ) : grew > 0 ? (
+                              <StateChip tone="primary" icon={RefreshCw}>{grewText}</StateChip>
+                            ) : draft.living && GROWS.includes(source.kind) ? <Chip icon={RefreshCw}>{t("papers.checkedEvery", { every: draft.living.every })}</Chip> : null}
+                            {stopped ? <StateChip tone="destructive" icon={TriangleAlert}>{source.read!.read ? t("papers.stoppedAfter", { read: source.read!.read, total: words.num(source.total) }) : t("papers.couldntBeRead")}</StateChip> : null}
+                            {source.set?.kind === "pdf" && !own ? <PdfFacts batch={source.set.batch} /> : null}
+                            {source.filters?.map((filter) => <Chip key={filter}>{filter}</Chip>)}
+                            {source.facts?.map((fact) => (/not in the index/.test(fact) ? <Chip key={fact}>{fact}</Chip> : <Chip key={fact} icon={Check}>{fact}</Chip>))}
+                          </div>
                         ) : null;
-                        const countEl = own && keptOf(source) ? <NextLink href={papersHref(own, { source: source.id })} className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">{words.num(keptOf(source))}</NextLink> : words.num(keptOf(source));
-                        const readingEl = <Chip className="h-5"><Spinner className="size-3" />Reading the source</Chip>;
-                        const iconEl = <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>;
-                        const removedEl = <div className="flex"><StateChip tone="warning" icon={Trash2}>{t("papers.removedOnSave")}</StateChip></div>;
-                        const haltedEl = halted ? <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />{halted}</p> : null;
-                        const mockRow = mockLayout === "b" ? (
-                          <div className={cn(GRID_B, "py-2.5 transition-colors", gone && TONE.warning.panel)}>
+                        // Each count opens its list where the server has read the source; before that it is a plain figure.
+                        const chevron = (part: "left" | "merged") => <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === part && "rotate-180")} />;
+                        const mergedEl = busy ? null : doubled > 0 && taken(source) ? (
+                          <button type="button" aria-expanded={open === "merged"} disabled={!rowOf(source)} onClick={() => toggle("merged")} className="inline-flex items-center gap-0.5 rounded-sm outline-none enabled:hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50">{words.num(doubled)}{rowOf(source) ? chevron("merged") : null}</button>
+                        ) : <span className="text-muted-foreground">0</span>;
+                        const leftEl = busy ? null : leftOut && rowOf(source) ? (
+                          <button type="button" aria-expanded={open === "left"} onClick={() => toggle("left")} className="inline-flex items-center gap-0.5 rounded-sm ink-warning outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50">{words.num(leftOut)}{chevron("left")}</button>
+                        ) : leftOut ? <span className="ink-warning">{words.num(leftOut)}</span> : <span className="text-muted-foreground">0</span>;
+                        const countEl = busy ? <><Spinner className="inline size-3.5" /><span className="sr-only">{t("papers.readingSource")}</span></> : own && keptOf(source) ? <NextLink href={papersHref(own, { source: source.id })} className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">{words.num(keptOf(source))}</NextLink> : words.num(keptOf(source));
+                        // One row of the table: on a phone its figures go under its name, each with its column's name.
+                        const row = (
+                          <div className={cn(SOURCE_GRID, "py-2.5 transition-colors", gone && TONE.warning.panel)}>
                             <div className="flex min-w-0 items-start gap-3">
-                              {iconEl}
-                              <div className="min-w-0 flex-1 space-y-1 self-center">{nameEl}{gone ? removedEl : null}{haltedEl}{gone ? null : chipsEl}{failedEl}</div>
+                              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>
+                              <div className="min-w-0 flex-1 space-y-1 self-center">
+                                {nameEl}
+                                {gone ? <div className="flex"><StateChip tone="warning" icon={Trash2}>{t("papers.removedOnSave")}</StateChip></div> : null}
+                                {halted ? <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />{halted}</p> : null}
+                                {gone ? null : chipsEl}
+                                {stopped && !gone ? <p className="text-xs text-destructive">{t(`papers.failed.${source.read!.failureCode ?? "unread"}`)}</p> : null}
+                              </div>
                             </div>
                             {gone ? <span className="max-sm:hidden sm:col-span-4" /> : (
-                              <>
-                                <span className="text-xs tabular-nums"><span className="text-muted-foreground sm:hidden">Range </span>{scopeEl(true)}</span>
-                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">Duplicates </span>{busy ? null : mergedEl(words.num(doubled)) ?? <span className="text-muted-foreground">0</span>}</span>
-                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">Left out </span>{busy ? null : leftEl(words.num(leftOut)) ?? <span className="text-muted-foreground">0</span>}</span>
-                                <span className={cn("text-sm font-semibold tabular-nums sm:text-end", keptOf(source) ? "text-primary" : "text-muted-foreground")}><span className="text-xs font-normal text-muted-foreground sm:hidden">To screen </span>{busy ? <Spinner className="inline size-3.5" /> : countEl}</span>
-                              </>
+                              <div className="max-sm:col-span-2 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-4 max-sm:gap-y-1 max-sm:ps-12 sm:contents">
+                                <span className="text-xs tabular-nums"><span className="text-muted-foreground sm:hidden">{t("papers.columnRange")} </span>{range}</span>
+                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">{t("papers.columnDuplicates")} </span>{mergedEl}</span>
+                                <span className="text-xs tabular-nums sm:text-end"><span className="text-muted-foreground sm:hidden">{t("papers.columnLeftOut")} </span>{leftEl}</span>
+                                <span className={cn("text-sm font-semibold tabular-nums sm:text-end", keptOf(source) || busy ? "text-primary" : "text-muted-foreground")}><span className="text-xs font-normal text-muted-foreground sm:hidden">{t("papers.columnToScreen")} </span>{countEl}</span>
+                              </div>
                             )}
-                            <span className="flex justify-end max-sm:col-start-2 max-sm:row-start-1">{endEl}</span>
-                          </div>
-                        ) : (
-                          <div className={cn("flex items-start gap-3 px-4 py-3 transition-colors", gone && TONE.warning.panel)}>
-                            {iconEl}
-                            <div className="min-w-0 flex-1 space-y-1">
-                              {nameEl}
-                              {gone ? removedEl : (
-                                <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
-                                  {scopeEl(false)}
-                                  {mergedEl(t("papers.duplicates", { count: doubled }))}
-                                  {leftEl(t("papers.leftOutCount", { count: leftOut }))}
-                                </div>
+                            <span className="flex justify-end gap-1 max-sm:col-start-2 max-sm:row-start-1">
+                              {gone ? (
+                                <Button variant="ghost" size="sm" className="h-8 shrink-0" onClick={() => keepSource(source)}><Undo2 />{t("papers.keep")}</Button>
+                              ) : (
+                                <>
+                                  {stopped && (own || rowOf(source)) ? <Button variant="ghost" size="sm" className="h-8 shrink-0" onClick={() => void readSourceAgain({ sourceId: own ? (source.id as Id<"screeningSources">) : rowOf(source)!.sourceId }).catch(failed)}><RefreshCw />{t("papers.readAgain")}</Button> : null}
+                                  <TooltipHint label={t("papers.remove", { name: source.name })}>
+                                    <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={t("papers.remove", { name: source.name })} onClick={() => removeSource(source)}><Trash2 /></Button>
+                                  </TooltipHint>
+                                </>
                               )}
-                              {haltedEl}
-                              {gone ? null : chipsEl}
-                              {failedEl}
-                            </div>
-                            {gone ? null : busy ? <span className="shrink-0 self-center">{readingEl}</span> : mockLayout === "a" ? (
-                              <div className="shrink-0 text-end leading-tight">
-                                <p className={cn("text-base font-semibold tabular-nums", keptOf(source) ? "text-primary" : "text-muted-foreground")}>{countEl}</p>
-                                <p className="text-xs text-muted-foreground">to screen</p>
-                              </div>
-                            ) : (
-                              <div className="shrink-0 text-end leading-tight">
-                                <p className="text-base font-semibold tabular-nums">{words.num(taken(source) + leftOut)}</p>
-                                <p className="text-xs text-muted-foreground">found</p>
-                              </div>
-                            )}
-                            {endEl}
+                            </span>
                           </div>
                         );
                         return (
                           <motion.div key={source.id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={cn("overflow-hidden", DIVIDED_ROW)}>
                             {/* What arrives once it is read (a line of counts under the bar on a phone, a chip) slides the row open rather than pushing the rows under it. */}
                             <AutoHeight>
-                            {mockLayout === "now" ? (
-                            <div className={cn("flex min-h-14 items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors max-sm:flex-wrap", gone && TONE.warning.panel)}>
-                              <span className="flex size-9 shrink-0 items-center justify-center self-start rounded-lg bg-foreground/[0.06] text-foreground"><Icon className="size-4" /></span>
-                              <div className="min-w-0 flex-1 space-y-1.5 max-sm:basis-[calc(100%-6rem)]">
-                                {nameEl}
-                                {gone ? <div className="flex"><StateChip tone="warning" icon={Trash2}>{t("papers.removedOnSave")}</StateChip></div> : (
-                                  <>
-                                    {/* One line says what the source gives the screening and where it comes from: the papers it brings, the part of it taken (which is also where the range is changed), and what of that was merged or left out, each opening its list. While it is read, the same lines hold their height, so nothing under them moves when its figures arrive. */}
-                                    <div className="flex min-h-5 flex-wrap items-baseline gap-x-3 gap-y-1 text-xs tabular-nums">
-                                      {busy ? (
-                                        <Chip key="busy" className="h-5 self-center"><Spinner className="size-3" />{busy}</Chip>
-                                      ) : own && keptOf(source) ? (
-                                        <NextLink href={papersHref(own, { source: source.id })} className="text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm">{t("papers.gives", { count: keptOf(source) })}</NextLink>
-                                      ) : (
-                                        <span className="text-sm font-semibold text-primary">{t("papers.gives", { count: keptOf(source) })}</span>
-                                      )}
-                                      {/* A sentence, on a line of its own, so it wraps rather than being cut on a narrow screen. */}{halted ? <span key="halted" className="flex basis-full items-start gap-1.5 text-xs text-muted-foreground"><Clock aria-hidden className="mt-0.5 size-3.5 shrink-0" />{halted}</span> : null}
-                                      {range}
-                                    </div>
-                                    {/* What its reads brought, in proportion: the papers it gives, what was merged into another source's, and what was left out. The counts beside it are its key, and each opens its list. */}
-                                    <div className="flex min-h-4 flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
-                                      {/* While it is read, the bar's empty track holds its line. */}
-                                      {busy ? <div aria-hidden className="h-1.5 w-full rounded-full bg-foreground/[0.06] sm:w-64" /> : null}
-                                      {!busy && taken(source) + leftOut > 0 ? (
-                                        <div aria-hidden className="flex h-1.5 w-full gap-px overflow-hidden rounded-full sm:w-64">
-                                          <span className="bg-primary/70" style={{ flexGrow: keptOf(source) }} />
-                                          {doubled ? <span className="bg-foreground/15" style={{ flexGrow: doubled }} /> : null}
-                                          {leftOut ? <span className="bg-warning/60" style={{ flexGrow: leftOut }} /> : null}
-                                        </div>
-                                      ) : null}
-                                      {!busy && doubled > 0 && taken(source) ? (
-                                        <button type="button" aria-expanded={open === "merged"} disabled={!rowOf(source)} onClick={() => setOpenSource(open === "merged" ? null : { id: source.id, part: "merged" })} className="inline-flex items-center gap-1 rounded-sm text-muted-foreground outline-none enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
-                                          <Copy aria-hidden className="size-3.5 self-center" />{t("papers.duplicates", { count: doubled })}{rowOf(source) ? <ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "merged" && "rotate-180")} /> : null}
-                                        </button>
-                                      ) : null}
-                                      {/* Its list opens where the server has read the source; before that the count is a plain fact, with nothing to open. */}
-                                      {!busy && itemsLabel && !rowOf(source) ? (
-                                        <span className={cn("inline-flex items-center gap-1", leftOut ? "ink-warning" : "text-muted-foreground")}>{leftOut ? <FileX aria-hidden className="size-3.5 self-center" /> : null}{itemsLabel}</span>
-                                      ) : !busy && itemsLabel ? (
-                                        <button type="button" aria-expanded={open === "left"} onClick={() => setOpenSource(open === "left" ? null : { id: source.id, part: "left" })} className={cn("inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50", leftOut ? "ink-warning hover:opacity-80" : "text-muted-foreground hover:text-foreground")}>
-                                          {leftOut ? <FileX aria-hidden className="size-3.5 self-center" /> : null}{itemsLabel}<ChevronDown aria-hidden className={cn("size-3 transition-transform duration-200", open === "left" && "rotate-180")} />
-                                        </button>
-                                      ) : null}
-                                    </div>
-                                    {/* What else is true of it, where something is: the rest keep their chips. */}
-                                    {chipsEl}
-                                  </>
-                                )}
-                                {failedEl}
-                              </div>
-                              {endEl}
-                            </div>
-                            ) : mockRow}
+                            {row}
                             </AutoHeight>
                             <AnimatePresence initial={false}>
                               {open ? (
@@ -1441,16 +1288,9 @@ export function ScreeningForm({ id }: { id?: string }) {
                                       total={baseTotal(source)}
                                       held={heldRange(source)}
                                       label={t("papers.of", { name: source.name })}
-                                      summary={mockLayout === "now" ? <p className="text-xs text-muted-foreground">{heldBy(source) === null ? t("papers.everyDeep") : t("papers.everyOne", { count: heldBy(source)! })}</p> : null}
+                                      summary={null}
                                     />
-                                    {/* While it is read, the titles hold the room its range promises: nothing arrives under the row once it is open. */}
-                                    {mockLayout === "now" && SAMPLED.has(source.kind) && source.set && promised(source) ? <SampleTitles set={source.set} sourceId={id ? rowOf(source)?.sourceId : undefined} first={source.scope === "range" ? source.range[0] : 1} taken={most === null ? promised(source) : Math.min(most, promised(source))} /> : null}
                                     {source.set?.kind === "pdf" && !own ? <div className="border-t border-border-subtle pt-3"><PdfFiles batch={source.set.batch} total={baseTotal(source)} /></div> : null}
-                                    {link && promised(source) ? (
-                                      <p className="border-t border-border-subtle pt-3 text-xs">
-                                        <a href={link.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded font-medium text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">{busy ? t("where.see", { where: link.where }) : t("where.seeAll", { where: link.where, count: words.num(promised(source)) })}<ExternalLink aria-hidden className="size-3" /></a>
-                                      </p>
-                                    ) : null}
                                     {/* A range of a Zotero source is counted in the order its papers were added there, which holds from one read to the next. */}
                                     {source.kind === "zotero" && source.scope === "range" ? <Chip icon={Clock}>{t("papers.zoteroOrder")}</Chip> : null}
                                   </div>
@@ -1463,9 +1303,7 @@ export function ScreeningForm({ id }: { id?: string }) {
                         );
                       })}
                     </AnimatePresence>
-                    {mockLayout === "a" ? mockFootA : mockLayout === "b" ? mockFootB : null}
-                  </div>
-                  {mockLayout === "c" ? mockFunnel : null}
+                    {footEl}
                   </div>
                 ) : (
                   <EmptyNote>{t("summary.noPapers")}</EmptyNote>
@@ -1478,15 +1316,16 @@ export function ScreeningForm({ id }: { id?: string }) {
               <Panel className="@container min-w-0 space-y-3">
                 <h3 className="text-sm font-semibold">{t("papers.addFrom")}</h3>
                 <Tabs value={kind} onValueChange={(next) => { void setKind(next as Kind); setFind(""); }} className="gap-3">
-                  <ScrollArea axis="x" shades className="rounded-[1.375rem] bg-card ring-1 ring-border-subtle">
-                  <TabsList id="add-papers" aria-label={t("papers.addFrom")} className="h-auto w-max justify-start gap-1 bg-transparent p-1 group-data-[orientation=horizontal]/tabs:h-auto">
+                  {/* Every kind is in view: on a narrow screen the tabs go onto a second row rather than scroll out of sight under a bar. */}
+                  <div className="rounded-[1.375rem] bg-card ring-1 ring-border-subtle">
+                  <TabsList id="add-papers" aria-label={t("papers.addFrom")} className="h-auto w-full flex-wrap justify-start gap-1 bg-transparent p-1 group-data-[orientation=horizontal]/tabs:h-auto">
                     {KINDS.map((one) => (
                       <TabsTrigger key={one.id} value={one.id} className="h-8 flex-none rounded-full px-3 text-xs text-muted-foreground data-[state=active]:bg-primary/15 data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:ring-1 data-[state=active]:ring-primary/40 dark:data-[state=active]:bg-primary/15 dark:data-[state=active]:text-primary">
-                        <one.icon className="size-3.5 @max-[43rem]:hidden" />{t(`kind.${one.id}`)}
+                        <one.icon className="size-3.5" />{t(`kind.${one.id}`)}
                       </TabsTrigger>
                     ))}
                   </TabsList>
-                  </ScrollArea>
+                  </div>
                   <TabsContent value={kind}>
                     {/* The tabs are different heights: the frame slides from one to the next, and what is under it moves with it. */}
                     <AutoHeight>
@@ -2186,33 +2025,6 @@ function MarkedWords({ criterion, n, onChange }: { criterion: Criterion; n: numb
 }
 
 /** Rows one page of what a source left out holds. */
-/** The kinds of source whose first papers can be read from any place in them before the screening is (convex/screening/sampling.ts). */
-const SAMPLED = new Set<Source["kind"]>(["search", "collection", "saved", "screening", "zotero", "evidenceLibrary"]);
-const SAMPLE = 3;
-/**
- * The first papers a source's range takes, read from the source as the range is set: which papers these are is what
- * a range is picked by. The list keeps its lines' height from the first frame, and the titles fade in over it.
- */
-function SampleTitles({ set, sourceId, first, taken }: { set: NonNullable<Source["set"]>; /** The source's row, once the screening reads it. */ sourceId?: Id<"screeningSources">; first: number; taken: number }) {
-  const t = useTranslations("screening.form");
-  const read = useWorkspaceAction(api.screening.sampling.sample);
-  const lines = Math.min(SAMPLE, taken);
-  const titles = useSWR(["screening-sample", JSON.stringify(set), first], () => read({ set: set as never, first, ...(sourceId ? { sourceId } : {}) }), { revalidateOnFocus: false, keepPreviousData: true });
-  // A source that can't be read at this place shows none, and takes no room for them.
-  if (titles.data && !titles.data.length) return null;
-  if (titles.error) return null;
-  return (
-    <ul aria-label={t("papers.firstPapers")} className={cn("space-y-1 border-t border-border-subtle pt-3 transition-opacity duration-300", (!titles.data || titles.isValidating) && "opacity-50")} style={{ minHeight: `calc(${lines + (taken > lines ? 1 : 0)} * 1.25rem + 0.5rem)` }}>
-      {(titles.data ?? []).slice(0, lines).map((paper, i) => (
-        <li key={i} className="flex min-w-0 animate-in fade-in text-xs duration-300">
-          <span className="truncate text-muted-foreground">{paper.year ? t("papers.titleYear", { title: paper.title, year: String(paper.year) }) : paper.title}</span>
-        </li>
-      ))}
-      {titles.data && taken > titles.data.length ? <li className="text-xs text-muted-foreground">{t("papers.andMore", { count: taken - Math.min(lines, titles.data.length) })}</li> : null}
-    </ul>
-  );
-}
-
 const LEFT_PAGE = 8;
 
 /**

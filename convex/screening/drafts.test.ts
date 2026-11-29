@@ -38,7 +38,7 @@ describe("a screening read before it starts", () => {
     expect(longer).toMatchObject({ jobId: first.jobId, sources: [first.sources[0], expect.any(String)] });
     expect(await made.t.run((ctx) => ctx.db.query("screeningChecks").collect())).toMatchObject([{ jobId: first.jobId, state: "running", from: 0 }]);
 
-    // Other papers of a source, or a source taken out: a new one is read from the start, and the old one goes.
+    // Other papers of its first source: a new one is read from the start, and the old one goes.
     const again = (await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen] }))!;
     expect(again.jobId).not.toBe(first.jobId);
     await runAll(made.t, vi.runAllTimers);
@@ -47,6 +47,34 @@ describe("a screening read before it starts", () => {
     // Someone else can't go on with it: theirs is their own.
     const bens = (await made.as.ben!.mutation(api.screening.screenings.sync, { workspaceId, draft: again.jobId, sources: [firstTen] }))!;
     expect(bens.jobId).not.toBe(again.jobId);
+  });
+
+  it("keeps the sources before a change as they were read, and reads again only from the source changed or taken out", async () => {
+    const made = await team(["ann"]);
+    const { workspaceId, ids } = made;
+    // Taking a source out goes a step at a time: each step here is what the scheduler would run next (the readers it starts aren't run, so the test gives the papers).
+    const rewind = async () => {
+      for (let step = 0; step < 4; step++) await made.t.mutation(internal.screening.screenings.rewind, { jobId: first.jobId, by: ids.ann! });
+    };
+    const sourcesNow = async () => (await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId: first.jobId }))!.sources;
+    const first = (await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, sources: [firstTen, saved] }))!;
+    await give(made.t, first.jobId, 0, [paper(1), paper(2)]);
+    await give(made.t, first.jobId, 1, [paper(2), paper(3)]);
+    const read = (await papersOf(made.t, first.jobId)).filter((one) => one.sourceId === first.sources[0]);
+
+    // The second source taken out: the same screening, its first source's papers as they were read, the second's gone.
+    expect(await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen] })).toEqual({ jobId: first.jobId, sources: [first.sources[0]] });
+    await rewind();
+    expect((await papersOf(made.t, first.jobId)).map((one) => one._id)).toEqual(read.map((one) => one._id));
+    expect(await sourcesNow()).toMatchObject([{ id: first.sources[0], taken: 2, duplicates: 0 }]);
+
+    // Back, with a range of it: only that source is read again, and the paper the first one holds is merged into it.
+    const ranged = (await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen, { ...saved, first: 1, last: 5 }] }))!;
+    expect(ranged).toMatchObject({ jobId: first.jobId, sources: [first.sources[0], expect.any(String)] });
+    await rewind();
+    await give(made.t, first.jobId, 1, [paper(2), paper(4)]);
+    expect(await sourcesNow()).toMatchObject([{ id: first.sources[0], taken: 2 }, { id: ranged.sources[1], taken: 1, duplicates: 1 }]);
+    expect(await papersOf(made.t, first.jobId)).toHaveLength(3);
   });
 
   it("starts as the one that was read, with its papers dealt as they would have been had it started first", async () => {

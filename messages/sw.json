@@ -7960,16 +7960,16 @@
       "activity": {
         "started": "Uchujaji ulianzishwa",
         "startedWith": "{sources, plural, =0 {Kwa {who}} other {{sources, plural, one {chanzo #} other {vyanzo #}}, kwa {who}}}",
-        "renamed": "Jina lilibadilishwa kuwa {name}",
+        "renamed": "Alibadilisha jina la uchujaji kuwa {name}",
         "finished": "Uchujaji uliwekwa kuwa umekamilika",
         "unsettled": "{count, plural, one {Makala # haikuwa imeamuliwa} other {Makala # hazikuwa zimeamuliwa}}",
         "checksStopped": "Utafutaji wa makala mpya ulisimama",
         "reopened": "Uchujaji ulifunguliwa tena",
         "paused": "Modeli zilisitishwa",
         "resumed": "Modeli ziliendelezwa",
-        "movedTo": "Ulihamishiwa {to}",
-        "movedAway": "Ulihamishiwa nafasi kazi nyingine",
-        "movedFrom": "Ulihamishwa kutoka {from}",
+        "movedTo": "Alihamisha uchujaji hadi {to}",
+        "movedAway": "Alihamisha uchujaji hadi eneo jingine la kazi",
+        "movedFrom": "Alihamisha uchujaji kutoka {from}",
         "reviewerAdded": "{name} aliongezwa kama mkaguzi",
         "reviewerJoined": "Alijiunga kama mkaguzi",
         "reviewerRemoved": "{name} aliondolewa kwenye uchujaji",
@@ -7997,13 +7997,13 @@
           "name": "jina",
           "question": "swali la utafiti",
           "papers": "vyanzo",
-          "newPapers": "jinsi unavyokagua makala mpya",
+          "newPapers": "jinsi uchujaji unavyotafuta makala mpya",
           "criteria": "vigezo",
           "reviewers": "wakaguzi",
           "decided": "jinsi makala inavyoamuliwa",
           "goesTo": "makala zilizojumuishwa zinakoenda"
         },
-        "changedIt": "Ulibadilishwa",
+        "changedIt": "Alibadilisha uchujaji",
         "added": "Kuliongezwa {what}",
         "addedPapers": "Makala ziliongezwa",
         "removed": "Kuliondolewa {what}",
@@ -8011,9 +8011,9 @@
         "screened": "{count, plural, one {Makala # ilichujwa} other {Makala # zilichujwa}}",
         "readAgain": "Baadhi ya makala zilisomwa tena",
         "stopped": "Uchujaji ulisimamishwa",
-        "shared": "Ulishirikiwa na {who}",
-        "unshared": "Aliacha kushiriki na {who}",
-        "sharedSomeone": "Ulishirikiwa na mtu",
+        "shared": "Alishiriki uchujaji na {who}",
+        "unshared": "Aliacha kushiriki uchujaji na {who}",
+        "sharedSomeone": "Alishiriki uchujaji na mtu",
         "votesDiscarded": "Kura zake zinabaki kwenye kumbukumbu na zinaacha kuhesabiwa",
         "votesKept": "{count, plural, one {kura # inaendelea} other {kura # zinaendelea}} kuhesabiwa",
         "dealt": "{count, plural, one {Makala # iliyo wazi ilimwendea} other {Makala # zilizo wazi zilimwendea}}",
@@ -8195,17 +8195,15 @@
       },
       "where": {
         "open": "{where, select, search {Fungua kwenye utafutaji} library {Fungua kwenye maktaba yako} collection {Fungua kwenye mkusanyiko} screening {Fungua kwenye uchujaji} other {Fungua kwenye Zotero}}",
-        "openNewTab": "{where, select, search {Fungua kwenye utafutaji, kwenye kichupo kipya} library {Fungua kwenye maktaba yako, kwenye kichupo kipya} collection {Fungua kwenye mkusanyiko, kwenye kichupo kipya} screening {Fungua kwenye uchujaji, kwenye kichupo kipya} other {Fungua kwenye Zotero, kwenye kichupo kipya}}",
-        "see": "{where, select, search {Ione kwenye utafutaji} library {Ione kwenye maktaba yako} collection {Ione kwenye mkusanyiko} screening {Ione kwenye uchujaji} other {Ione kwenye Zotero}}",
-        "seeAll": "{where, select, search {Ona zote {count} kwenye utafutaji} library {Ona zote {count} kwenye maktaba yako} collection {Ona zote {count} kwenye mkusanyiko} screening {Ona zote {count} kwenye uchujaji} other {Ona zote {count} kwenye Zotero}}"
+        "openNewTab": "{where, select, search {Fungua kwenye utafutaji, kwenye kichupo kipya} library {Fungua kwenye maktaba yako, kwenye kichupo kipya} collection {Fungua kwenye mkusanyiko, kwenye kichupo kipya} screening {Fungua kwenye uchujaji, kwenye kichupo kipya} other {Fungua kwenye Zotero, kwenye kichupo kipya}}"
       },
       "edit": {
-        "renamed": "Umebadilisha jina kuwa {name}",
+        "renamed": "Alibadilisha jina la uchujaji kuwa {name}",
         "question": "Umebadilisha swali la utafiti",
         "addedSources": "{count, plural, =1 {Umeongeza {names}} =2 {Umeongeza {names}} other {Umeongeza vyanzo #}}",
         "removedSources": "{count, plural, =1 {Umeondoa {names}} =2 {Umeondoa {names}} other {Umeondoa vyanzo #}}",
         "rangedSources": "{count, plural, =1 {Umebadilisha makala ambazo {names} kinaleta} =2 {Umebadilisha makala ambazo {names} vinaleta} other {Umebadilisha makala ambazo vyanzo # vinaleta}}",
-        "madeLiving": "Umeufanya uchujaji endelevu",
+        "madeLiving": "Aliwasha uchujaji endelevu",
         "stoppedLiving": "Umeacha kutafuta makala mpya",
         "livingEvery": "Umebadilisha mara ngapi unatafuta makala mpya",
         "addedCriteria": "{count, plural, =1 {Umeongeza {names}} =2 {Umeongeza {names}} other {Umeongeza vigezo #}}",
@@ -8309,7 +8307,7 @@
         "withAdvice": "{decided}, kura za modeli zikiwa ushauri"
       },
       "filledFrom": "Imejazwa kutoka <b>{name}</b>",
-      "openIt": "Ifungue",
+      "openIt": "Fungua ule wa asili",
       "partsNav": "Nenda kwenye sehemu ya fomu",
       "neededToStart": "Kinahitajika ili kuanza",
       "neededToSave": "Inahitajika kuhifadhi",
@@ -8325,34 +8323,24 @@
         "questionPlaceholder": "Kama vile “Je, chakula shuleni kinaboresha ujifunzaji katika shule za msingi?”"
       },
       "papers": {
-        "correctDoi": "Lirekebishe",
+        "correctDoi": "Sahihisha DOI",
         "correctDoiFor": "DOI {doi}, kama inavyopaswa kuwa",
         "tryAgain": "Jaribu tena",
         "cancel": "Ghairi",
         "doiAgain": "Orodha inasomwa tena. DOI itakayopatikana sasa inajiunga na uchujaji",
-        "wholeSource": "husoma chanzo chote",
-        "fromAll": "{capped, select, true {husoma {total, number} kwenye chanzo hadi uchujaji uwe na makala {most, number}} other {husoma zote {total, number} kwenye chanzo}}",
-        "fromRange": "{capped, select, true {husoma makala {first} hadi {last} kati ya {total, number} kwenye chanzo hadi uchujaji uwe na makala {most, number}} other {husoma makala {first} hadi {last} kati ya {total, number} kwenye chanzo}}",
-        "gives": "{count, plural, one {makala #} other {makala #}}",
         "upToSources": "{count, plural, other {Hadi vyanzo #}}",
         "helpFrom": "Ongeza kila mahali makala zinapotoka, kama utafutaji, mikusanyiko, Evidence Communities, Zotero, faili au DOI. Makala iliyopatikana kwenye vyanzo viwili inachujwa mara moja.",
         "helpRead": "Uchujaji unasoma kichwa na muhtasari. Rekodi ambayo faharasa ya Openscholar inaijua inachukua vyote viwili kutoka hapo. Makala inayokuja na PDF yake na haina muhtasari inasomwa kutoka PDF.",
         "helpLeft": "Makala isiyo na muhtasari wala PDF, rekodi isiyo na kichwa, DOI isiyopatikana na faili isiyofunguka haviwezi kuchujwa. Kila kimoja kinaachwa na kuorodheshwa kwenye safu ya chanzo chake pamoja na sababu.",
         "stillReading": "Bado inasoma",
         "sourcesLeft": "Vyanzo vyake vinabaki katika {workspace}. Ongeza vyako ili kuchuja makala zake hapa.",
-        "found": "{soFar, select, true {<n></n> zimepatikana hadi sasa} other {<n></n> zimepatikana}}",
-        "leftOut": "<n></n> zimeachwa",
-        "merged": "{count, plural, one {Rudio <n></n> limeunganishwa} other {Marudio <n></n> yameunganishwa}}",
         "link": "{upTo, select, true {Hadi makala <n></n>} other {Makala <n></n>}}",
         "toScreen": "<n></n> za kuchuja",
-        "readingIt": "Inaisoma",
         "stoppedFinished": "Usomaji ulisimama ilipokamilishwa, na unaendelea itakapofunguliwa tena",
-        "leftOutCount": "{count, plural, other {# zimeachwa}}",
         "grew": "{doubled, plural, =0 {{count, plural, other {# zaidi tangu ulipoanza}}} one {{count, plural, other {# zaidi tangu ulipoanza}}, rudio # limeunganishwa} other {{count, plural, other {# zaidi tangu ulipoanza}}, marudio # yameunganishwa}}",
         "newTab": "(inafunguka kwenye kichupo kipya)",
         "removedOnSave": "Inaondolewa utakapohifadhi",
         "readAsPdf": "{count, plural, one {# inasomwa kutoka kwenye PDF} other {# zinasomwa kutoka kwenye PDF}}",
-        "duplicates": "{count, plural, one {rudio # limeunganishwa} other {marudio # yameunganishwa}}",
         "rangeHeld": "Makala {first} hadi {last} tayari ziko kwenye uchujaji huu na zinabaki humo, kwa hiyo masafa yanaweza kuongezwa tu. Ili kuziondoa, ondoa chanzo.",
         "checkedEvery": "{every, select, day {Kinakaguliwa kila siku} week {Kinakaguliwa kila wiki} other {Kinakaguliwa kila mwezi}}",
         "couldntBeRead": "Haikuweza kusomwa",
@@ -8363,8 +8351,6 @@
         "keep": "Weka",
         "remove": "Ondoa {name}",
         "of": "Makala za {name}",
-        "everyDeep": "Kila makala ndani yake na ndani ya mikusanyiko iliyo chini yake.",
-        "everyOne": "{count, plural, one {Makala moja iliyomo.} other {Makala zote # zilizomo.}}",
         "zoteroOrder": "Zilizoongezwa Zotero mapema zaidi kwanza",
         "handoffGone": "Rekodi zilizochaguliwa katika Evidence Community hii haziwezi kupakiwa tena. Zichague tena chini ya Evidence Community.",
         "addFrom": "Ongeza makala kutoka",
@@ -8384,9 +8370,6 @@
         "mergedSame": "Imeorodheshwa zaidi ya mara moja kwenye chanzo hiki",
         "mergedElsewhere": "chanzo kingine",
         "mergedGone": "Makala iliyofanana nayo imeondoka kwenye uchujaji",
-        "firstPapers": "Makala za kwanza za kiwango hiki",
-        "titleYear": "{title} ({year})",
-        "andMore": "{count, plural, other {na # zaidi}}",
         "failed": {
           "zotero": "Akaunti yako ya Zotero haijaunganishwa tena. Iunganishe upya, kisha soma chanzo tena.",
           "provider": "Huduma ambayo chanzo hiki kinatoka haikujibu. Kisome tena baada ya muda mfupi.",
@@ -8395,7 +8378,18 @@
           "stopped": "Kusoma chanzo hiki kulisimama katikati. Kisome tena ili kuendelea pale kilipoishia.",
           "unread": "Chanzo hiki hakikuweza kusomwa. Kisome tena.",
           "zoteroTheirs": "Akaunti ya Zotero ya aliyeongeza chanzo hiki haijaunganishwa tena. Akiiunganisha upya, soma chanzo tena."
-        }
+        },
+        "columnSource": "Chanzo",
+        "columnRange": "Masafa",
+        "columnDuplicates": "Marudio",
+        "columnLeftOut": "Zilizoachwa",
+        "columnToScreen": "Za kuchuja",
+        "total": "Jumla",
+        "rangeAll": "Zote {total}",
+        "rangeSome": "{first} hadi {last} kati ya {total}",
+        "rangeDeep": "Kila makala, pamoja na mikusanyiko midogo",
+        "readingSource": "Inasoma chanzo",
+        "limit": "{full, select, true {{named, select, true {Makala {most} ndiyo kikomo cha mpango wa {plan}} other {Makala {most} ndiyo kikomo cha mpango huu}}} other {{named, select, true {Makala {papers} kati ya {most}, kikomo cha mpango wa {plan}} other {Makala {papers} kati ya {most}, kikomo cha mpango huu}}}}"
       },
       "living": {
         "title": "Uchujaji endelevu",
@@ -8408,7 +8402,7 @@
         "checksAll": "{count, plural, one {Inakagua chanzo} other {Inakagua vyanzo vyote #}}",
         "checksSome": "{count, plural, other {Inakagua {growing} kati ya vyanzo #}}",
         "nextCheck": "Ukaguzi unaofuata {day}",
-        "finished": "Hakuna ukaguzi ukiwa umewekwa kuwa umekamilika",
+        "finished": "Hakuna ukaguzi wakati uchujaji umewekwa alama ya kumalizika",
         "firstCheck": "Ukaguzi wa kwanza {day}",
         "firstOnSave": "Ukaguzi wa kwanza mara tu hii itakapohifadhiwa",
         "perNew": "{pdf, select, true {{credits, plural, one {Krediti #} other {Krediti #}} kwa kila makala mpya, zaidi ikisomwa kama PDF} other {{credits, plural, one {Krediti #} other {Krediti #}} kwa kila makala mpya}}",
@@ -8646,7 +8640,7 @@
         "hiddenMine": "Kura zimefichwa hadi upige kura",
         "hiddenTheirs": "Kura zimefichwa hadi kila mkaguzi apige kura",
         "visible": "Kura zinaonekana kwa wote",
-        "visibleFinished": "Kura zinaonekana sasa kwa kuwa umekamilika",
+        "visibleFinished": "Kura zinaonekana sasa kwa kuwa uchujaji umekamilika",
         "conflictsGoTo": "Migongano inaenda kwa {who}",
         "checks": "{every, select, day {Inatafuta makala mpya kila siku} week {Inatafuta makala mpya kila wiki} other {Inatafuta makala mpya kila mwezi}}",
         "chips": "Nani anapigia kura kila makala, nini kinaiamua, na nani anaona kura nyingine.",
@@ -8707,7 +8701,7 @@
         "votingStops": "Hakuna anayeweza kupiga kura kwenye uchujaji huu hadi ufunguliwe tena",
         "votesShow": "Kura zilizofichwa kwa wakaguzi zinaonekana kwa kila mtu aliye kwenye uchujaji huu",
         "modelsStop": "Modeli zinaacha kusoma",
-        "checksStop": "Unaacha kutafuta makala mpya",
+        "checksStop": "Uchujaji unaacha kutafuta makala mpya",
         "arrivingStops": "Makala ambazo bado zinafika kutoka vyanzo vyake zinaacha kufika. Ufungue tena ili kuendelea kusoma kutoka zilipoishia",
         "movesToFinished": "Unahamia Zilizokamilika kwenye orodha, na unaweza kufunguliwa tena au kubadilishwa wakati wowote"
       },
@@ -8769,10 +8763,10 @@
         "membersAdd": "Wanachama wa {workspace} wanaongeza watu na kubadilisha kile ambacho kila mmoja anaweza kufanya.",
         "full": "{own, select, true {Mpango wako unashiriki} other {Mpango wa {workspace} unashiriki}} uchujaji na {count, plural, one {mtu #} other {watu #}} kutoka nje. Futa mwaliko, au mwondoe mtu katika Watu, ili uongeze mwingine.",
         "fullHere": "{own, select, true {Mpango wako unashiriki} other {Mpango wa {workspace} unashiriki}} uchujaji na {count, plural, one {mtu #} other {watu #}} kutoka nje. Futa mwaliko, au mwondoe mtu, ili uongeze mwingine.",
-        "ownWorkspace": "Uko kwenye nafasi kazi yake mwenyewe",
+        "ownWorkspace": "Uchujaji uko kwenye eneo lao la kazi",
         "everyMember": "Kila mwanachama",
         "canChange": "Anaweza kuuona na kuubadilisha",
-        "startedIt": "Aliuanzisha",
+        "startedIt": "Alianzisha uchujaji",
         "votedOn": "{detail}, amepigia kura {done, number} kati ya {of, number}",
         "modelRead": "{failed, select, true {{price}, imepitia {done, number} kati ya {of, number}} other {{price}, imesoma {done, number} kati ya {of, number}}}",
         "model": "Modeli",
@@ -8882,7 +8876,7 @@
         "waitingFor": "Inasubiri jibu la {name}",
         "asked": "amemuuliza {who}",
         "readOnly": "{empty, select, true {Bado hakuna aliyeandika kuhusu makala hii. } other {}}Wakaguzi wa makala hii na anayeamua migongano pekee ndio wanaoandika hapa.{join, select, true { Jiunge kama mkaguzi ili uandike.} other {}}",
-        "whoFor": "Ni kwa ajili ya nani",
+        "whoFor": "Ujumbe ni kwa ajili ya nani",
         "to": "Kwa",
         "everyone": "Kila mtu",
         "forOne": "Ni kwa {name} ajibu. Kila mtu anayeweza kuona kura za makala hii anausoma, na unabaki chini ya Unaohitaji wewe kwenye ukurasa wa Uchujaji wa {name} hadi ajibu.",
@@ -8996,7 +8990,7 @@
         "idle": "Hakuna kura kwa siku 3",
         "unreadLabel": "{count, plural, one {makala # ambayo haikuweza kusoma} other {makala # ambazo haikuweza kusoma}}",
         "unread": "{count, number} hazikuweza kusomwa",
-        "unreadSays": "{count, plural, one {Haikuweza kusoma makala hii, kwa hivyo haina sauti juu yake.} other {Haikuweza kusoma makala hizi #, kwa hivyo haina sauti juu yake.}}",
+        "unreadSays": "{count, plural, one {Modeli hii haikuweza kusoma makala hii, kwa hivyo kura yake haipo.} other {Modeli hii haikuweza kusoma makala hizi #, kwa hivyo kura zake juu yake hazipo.}}",
         "voted": "{decision, select, include {{count, number} alipigia Jumuisha} maybe {{count, number} alipigia Labda} other {{count, number} alipigia Tenga}}",
         "noOtherPerson": "Hakuna mtu mwingine wa kulinganisha naye",
         "aloneOnPapers": "Hakuna mtu mwingine anayesoma makala zao",
@@ -9048,7 +9042,7 @@
         "noneFact": "haitumiki inamaanisha wote wawili walifanya uamuzi uleule kwa kila makala, kwa hiyo kappa haina thamani"
       },
       "facts": {
-        "startedIt": "aliuanzisha {ago}"
+        "startedIt": "alianzisha uchujaji {ago}"
       },
       "included": {
         "problem": "{why, select, role {Sasa unaweza kutazama {name} tu, kwa hivyo makala zilizojumuishwa {adding, select, true {haziongezwi humo} other {haziondolewi humo}}} notFound {{name} haipo tena kwenye Evidence Community, kwa hivyo makala zilizojumuishwa {adding, select, true {haziongezwi humo} other {haziondolewi humo}}} full {Eneo lako la kazi lina mikusanyiko mingi kadiri mpango wake unavyoruhusu, kwa hivyo makala yaliyojumuishwa hayahifadhiwi kwenye {name}. Futa mkusanyiko au chagua yanakokwenda kwenye Mipangilio.} other {Evidence Community haikujibu, kwa hivyo baadhi ya makala zilizojumuishwa {adding, select, true {hazikuongezwa kwenye {name}} other {hazikuondolewa kwenye {name}}}}}",
@@ -9094,7 +9088,7 @@
         "scheduled": "Ukaguzi wa ratiba",
         "failed": "Haukuweza kukamilika",
         "found": "{count, number} zimepatikana",
-        "alreadyIn": "{count, number} tayari zimo",
+        "alreadyIn": "{count, number} tayari ziko kwenye uchujaji",
         "leftOut": "{count, plural, one {# imeachwa} other {# zimeachwa}}",
         "unread": "{count, plural, one {Haukuweza kusoma chanzo #} other {Haukuweza kusoma vyanzo #}}",
         "added": "{count, number} zimeongezwa",
@@ -9234,10 +9228,10 @@
         "yes": "Ndiyo",
         "no": "Hapana",
         "unclear": "Haieleweki",
-        "yesSays": "Ndiyo, inakitimiza",
-        "noSays": "Hapana, haikitimizi",
+        "yesSays": "Ndiyo, makala inatimiza kigezo",
+        "noSays": "Hapana, makala haitimizi kigezo",
         "unclearSays": "Haieleweki kutoka muhtasari",
-        "differ": "Wakaguzi walilijibu tofauti"
+        "differ": "Wakaguzi walijibu kigezo kwa njia tofauti"
       },
       "reasonHelp": {
         "includedOnly": "Pointi kwenye makala zilizojumuishwa pekee",
@@ -9261,7 +9255,7 @@
         "empty": "Kisanduku kitupu ni makala ambayo si yake kuipigia kura"
       },
       "why": {
-        "nobodyCanVote": "Bado hakuna mkaguzi anayeweza kuipigia kura",
+        "nobodyCanVote": "Hakuna mkaguzi anayeweza kupigia kura makala hii bado",
         "waitingOnYou": "Inasubiri kura yako",
         "waitingOn": "Inasubiri",
         "noVoteFrom": "Hakuna kura kutoka kwa"
@@ -9276,7 +9270,7 @@
         "says": "Muhtasari, kura na matokeo ya makala hii",
         "yourVote": "Kura yako",
         "youVoted": "Ulipigia {decision}",
-        "changeIt": "Ibadilishe",
+        "changeIt": "Badilisha kura yako",
         "changeVote": "Badilisha kura yako",
         "settledWithoutYou": "Imeamuliwa bila kura yako",
         "waitingForYou": "Inasubiri kura yako",
@@ -9374,7 +9368,7 @@
         "anAnswer": "Jibu",
         "noAnswer": "Hakuna jibu",
         "answersDiffer": "Majibu yanatofautiana",
-        "answeredDifferently": "Wakaguzi walilijibu tofauti",
+        "answeredDifferently": "Wakaguzi walijibu kigezo kwa njia tofauti",
         "opensAnswer": "Inafungua kilicho nyuma ya jibu",
         "body": "Kila nguzo ni mkaguzi na kila safu ni kigezo, na kura yake iko kwenye safu ya mwisho. Bonyeza uso kuona kura na dokezo la mkaguzi huyo. Bonyeza jibu kuona kilicho nyuma yake, yaani kifungu ambacho modeli ilisoma, au kura na dokezo la mtu. Modeli ambayo haikuweza kusoma makala haina sauti juu yake.",
         "lock": "Kufuli inaonyesha mahali kura imefichwa."
@@ -9441,7 +9435,7 @@
         "title": "Njia za mkato",
         "or": "au",
         "select": "Chagua kigezo hicho",
-        "answer": "Kijibu ndiyo, hapana au haieleweki",
+        "answer": "Jibu kigezo kwa ndiyo, hapana au haieleweki",
         "include": "Jumuisha",
         "maybe": "Labda",
         "exclude": "Tenga, kisha sema kwa nini",
@@ -9505,7 +9499,7 @@
         "nowInConflicts": "Sasa iko kwenye Migongano",
         "more": "Zaidi kwa makala hii",
         "dragRight": "Buruta makala kulia kwa Jumuisha",
-        "dragLeft": "Iburute kushoto kwa Tenga",
+        "dragLeft": "Buruta makala kushoto ili uitenge",
         "undo": "Tendua",
         "alsoFailed": "{count, plural, other {na # zaidi}}",
         "votedDifferently": "{count, plural, other {# walipiga kura tofauti}}"
@@ -9520,8 +9514,8 @@
         "papers": "Umepigia kura kila makala hapa"
       },
       "exclude": {
-        "why": "Kwa nini uitenge?",
-        "whyLabel": "Kwa nini uitenge",
+        "why": "Kwa nini utenge makala hii?",
+        "whyLabel": "Kwa nini utenge makala hii",
         "back": "Rudi",
         "pick": "Chagua sababu ya kutenga makala hii."
       },
@@ -9531,7 +9525,7 @@
         "voting": "Dokezo kwa wengine (si lazima)"
       },
       "settle": {
-        "changeTitle": "Badilisha jinsi ilivyoamuliwa",
+        "changeTitle": "Badilisha jinsi makala hii inavyoamuliwa",
         "title": "Amua mgongano huu",
         "votedReasons": "Sababu zilizo kwenye kura",
         "helpTitle": "Kuamua mgongano",
@@ -9616,11 +9610,11 @@
           "notReadable": "Si aina ya faili ambayo uchujaji unasoma",
           "twice": "Tayari ni chanzo",
           "tooBig": "Zaidi ya MB {mb, number}. Igawe na uongeze kila sehemu",
-          "noTable": "Haina jedwali la marejeleo",
-          "noReferences": "Haina marejeleo",
-          "unread": "Haikuweza kusomwa",
+          "noTable": "Hakuna jedwali la marejeleo kwenye faili",
+          "noReferences": "Hakuna marejeleo kwenye faili",
+          "unread": "Faili haikuweza kusomwa",
           "pdfTooBig": "Zaidi ya MB {mb, number}",
-          "unsent": "Haikuweza kutumwa",
+          "unsent": "Faili haikuweza kutumwa",
           "allUnsent": "Hazikuweza kutumwa",
           "priceComing": "Iongeze tena mara gharama ya PDF inapoonekana"
         },
@@ -9636,7 +9630,7 @@
         "filesLabel": "Faili za kupakia",
         "choose": "Chagua faili",
         "sent": "{sent, number} kati ya {total, number} zimetumwa",
-        "reading": "Inaisoma"
+        "reading": "Inasoma faili"
       },
       "pdf": {
         "read": "{read, number} kati ya {total, number} zimesomwa",
@@ -9769,14 +9763,14 @@
         "abstract": "Hakuna muhtasari",
         "title": "Hakuna kichwa",
         "doi": "DOI hiyo haipo",
-        "record": "Hakuna rekodi yake",
+        "record": "Hakuna rekodi iliyopatikana",
         "broken": "Haifunguki"
       },
       "pdf": {
         "known": "Iko kwenye faharasa",
         "file": "Inasomwa kutoka kwenye PDF",
         "broken": "Haifunguki",
-        "waiting": "Inaisoma"
+        "waiting": "Inasoma PDF"
       },
       "removed": {
         "merged": "Marudio yameunganishwa",
