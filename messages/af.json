@@ -8390,7 +8390,7 @@
         "rangeSome": "{first} tot {last} van {total}",
         "rangeDeep": "Elke artikel, ook in subversamelings",
         "readingSource": "Die bron word gelees",
-        "limit": "{full, select, true {{named, select, true {{most} artikels is die {plan}-plan se perk} other {{most} artikels is hierdie plan se perk}}} other {{named, select, true {{papers} van {most} artikels, die {plan}-plan se perk} other {{papers} van {most} artikels, hierdie plan se perk}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} artikels is die {plan}-plan se perk} other {{most} artikels is hierdie plan se perk}}} other {{named, select, true {<n></n> van {most} artikels, die {plan}-plan se perk} other {<n></n> van {most} artikels, hierdie plan se perk}}}}"
       },
       "living": {
         "title": "Lewende siftering",

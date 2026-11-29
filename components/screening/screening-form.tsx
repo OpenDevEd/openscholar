@@ -142,11 +142,15 @@ const SOURCES_SETTLE_MS = 1_200;
  * each collection, where a paper filed in two counts twice, so the row gives no number (null).
  */
 const heldBy = (source: Source) => (source.set?.kind === "zotero" && source.set.deep ? (source.read?.state === "done" ? source.read.taken + source.read.duplicates + source.read.left : null) : baseTotal(source));
-/** How many sources, from the first, two lists as sent to the server read alike: the same thing read, and the same papers of it, in the same order, as the server compares them (convex/screening/screenings.ts `sameSource`). A name or a label that changes reads nothing again. */
-const sharedLead = (list: string, other: string) => {
-  const read = (source: { set?: unknown; first?: number; last?: number }) => JSON.stringify([source.set, source.first, source.last]);
-  const [one, two] = [JSON.parse(list) as Array<Parameters<typeof read>[0]>, JSON.parse(other) as Array<Parameters<typeof read>[0]>];
-  const differ = one.findIndex((source, at) => at >= two.length || read(source) !== read(two[at]!));
+/**
+ * What a source reads, as the server compares it (convex/screening/screenings.ts `sameSource`): the thing read and the
+ * papers of it, where a range from the first paper to the last, or past it, is the whole of it. A name or a label that
+ * changes reads nothing again.
+ */
+const readKeys = (list: Source[]) => list.map((source) => JSON.stringify([source.set, source.scope === "range" ? source.range[0] : 1, source.scope === "range" && source.range[1] < source.total ? source.range[1] : null]));
+/** How many sources, from the first, two lists read alike, in the same order. */
+const sharedLead = (one: string[], two: string[]) => {
+  const differ = one.findIndex((key, at) => key !== two[at]);
   return differ === -1 ? Math.min(one.length, two.length) : differ;
 };
 /** The sources table's columns: source, range, duplicates, left out, to screen, remove. On a phone, the source and its remove button, with the figures under them. */
@@ -473,9 +477,9 @@ export function ScreeningForm({ id }: { id?: string }) {
   // What was read is of the sources as they are now: after a change, the rows wait for the next read.
   const readNow = carries ? carried.read : settled === held ? (readAhead.data ?? null) : null;
   // Except the sources before the first one changed: those keep what was read of them, as the server keeps them (convex/screening/screenings.ts `sync`), and only the rows from the change on wait. A count never drops to nothing and back.
-  const [lastRead, setLastRead] = useState<{ held: string; read: NonNullable<typeof readNow> } | null>(null);
-  if (readNow && lastRead?.read !== readNow) setLastRead({ held, read: readNow });
-  const lead = readNow ? Infinity : lastRead ? sharedLead(held, lastRead.held) : 0;
+  const [lastRead, setLastRead] = useState<{ keys: string[]; read: NonNullable<typeof readNow> } | null>(null);
+  if (readNow && lastRead?.read !== readNow) setLastRead({ keys: readKeys(drafted), read: readNow });
+  const lead = readNow ? Infinity : lastRead ? sharedLead(readKeys(drafted), lastRead.keys) : 0;
   const early = readNow ?? (lead ? lastRead!.read : null);
   const earlyScreening = useOpenScreening(early?.jobId ?? "")?.screening;
   const earlyRead = earlyScreening?.sources;
@@ -489,7 +493,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const sources = id ? drafted : drafted.map((source) => {
     const read = earlyRead?.find((one) => one.id === rowOf(source)?.sourceId)?.read;
     // A file or a pasted list was counted in the browser when it was added. Once the screening has read all of it, its row says what was read: a DOI listed twice is one paper, and the rows then add up to what was found.
-    const whole = read?.state === "done" && source.scope === "all" && (source.kind === "upload" || source.kind === "dois" || source.kind === "pdf");
+    // A file the plan's limit stopped before it was read through keeps the count the browser made of it.
+    const whole = read?.state === "done" && !read.capped && source.scope === "all" && (source.kind === "upload" || source.kind === "dois" || source.kind === "pdf");
     return { ...source, ...(whole ? { total: read.read, range: [1, read.read] as [number, number] } : {}), read: read ?? READING, duplicates: read?.duplicates ?? 0 };
   });
   // What the last save did, shown under Changes until the next edit.
@@ -712,13 +717,13 @@ export function ScreeningForm({ id }: { id?: string }) {
         <span className="max-sm:hidden" />
         <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(Math.max(0, found - promises))}</span>
         <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(leftTotal(sources))}</span>
-        <span className="text-sm font-semibold tabular-nums text-primary sm:text-end">{words.num(papers)}</span>
+        <span className="text-sm font-semibold tabular-nums text-primary sm:text-end"><AnimatedNumber value={papers} /></span>
         <span className="max-sm:hidden" />
       </div>
       {/* The line holds its place from the first frame, its words hidden until the plan's limit is known: nothing under the table moves when it arrives. */}
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-1.5">
-          <p className={cn("text-xs text-muted-foreground", most === null && "invisible")}>{most === null ? "\u00a0" : t("papers.limit", { full: String(full), named: String(Boolean(plan.name)), plan: plan.name, papers: words.num(papers), most: words.num(most) })}</p>
+          <p className={cn("text-xs text-muted-foreground", most === null && "invisible")}>{most === null ? "\u00a0" : t.rich("papers.limit", { full: String(full), named: String(Boolean(plan.name)), plan: plan.name, most: words.num(most), n: () => <AnimatedNumber value={papers} /> })}</p>
           <Meter value={most === null ? 0 : papers} max={most ?? 1} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
         </div>
         {/* A screening that is full on a plan that can grow is offered the bigger one. */}

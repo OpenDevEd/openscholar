@@ -8390,7 +8390,7 @@
         "rangeSome": "{first} hadi {last} kati ya {total}",
         "rangeDeep": "Kila makala, pamoja na mikusanyiko midogo",
         "readingSource": "Inasoma chanzo",
-        "limit": "{full, select, true {{named, select, true {Makala {most} ndiyo kikomo cha mpango wa {plan}} other {Makala {most} ndiyo kikomo cha mpango huu}}} other {{named, select, true {Makala {papers} kati ya {most}, kikomo cha mpango wa {plan}} other {Makala {papers} kati ya {most}, kikomo cha mpango huu}}}}"
+        "limit": "{full, select, true {{named, select, true {Makala {most} ndiyo kikomo cha mpango wa {plan}} other {Makala {most} ndiyo kikomo cha mpango huu}}} other {{named, select, true {Makala <n></n> kati ya {most}, kikomo cha mpango wa {plan}} other {Makala <n></n> kati ya {most}, kikomo cha mpango huu}}}}"
       },
       "living": {
         "title": "Uchujaji endelevu",

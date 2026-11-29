@@ -8390,7 +8390,7 @@
         "rangeSome": "{first} bis {last} von {total}",
         "rangeDeep": "Alle Artikel, auch in Untersammlungen",
         "readingSource": "Die Quelle wird gelesen",
-        "limit": "{full, select, true {{named, select, true {{most} Artikel sind die Grenze des Tarifs {plan}} other {{most} Artikel sind die Grenze dieses Tarifs}}} other {{named, select, true {{papers} von {most} Artikeln, der Grenze des Tarifs {plan}} other {{papers} von {most} Artikeln, der Grenze dieses Tarifs}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} Artikel sind die Grenze des Tarifs {plan}} other {{most} Artikel sind die Grenze dieses Tarifs}}} other {{named, select, true {<n></n> von {most} Artikeln, der Grenze des Tarifs {plan}} other {<n></n> von {most} Artikeln, der Grenze dieses Tarifs}}}}"
       },
       "living": {
         "title": "Fortlaufendes Screening",

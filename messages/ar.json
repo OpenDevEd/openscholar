@@ -8390,7 +8390,7 @@
         "rangeSome": "من {first} إلى {last} من {total}",
         "rangeDeep": "كل الأوراق، ومعها المجموعات الفرعية",
         "readingSource": "جارٍ قراءة المصدر",
-        "limit": "{full, select, true {{named, select, true {{most} ورقة هو حد خطة {plan}} other {{most} ورقة هو حد هذه الخطة}}} other {{named, select, true {{papers} من {most} ورقة، وهو حد خطة {plan}} other {{papers} من {most} ورقة، وهو حد هذه الخطة}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} ورقة هو حد خطة {plan}} other {{most} ورقة هو حد هذه الخطة}}} other {{named, select, true {<n></n> من {most} ورقة، وهو حد خطة {plan}} other {<n></n> من {most} ورقة، وهو حد هذه الخطة}}}}"
       },
       "living": {
         "title": "فرز مستمر",
