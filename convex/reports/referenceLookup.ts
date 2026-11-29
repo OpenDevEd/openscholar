@@ -60,9 +60,12 @@ export const titled = internalQuery({
   },
 });
 
+/** Chunks Jev picks from at once in a lookup's OpenAlex pass. */
+const PICKS_AT_ONCE = 4;
+
 /**
- * OpenAlex asked by title, a chunk at a time, Jev picking from one chunk's records while the next is searched. Every
- * reference it doesn't place, and any it didn't reach, goes on to Crossref (`toCrossref`).
+ * OpenAlex asked by title for every reference, then Jev picking from a few chunks' records at once. Every reference it
+ * doesn't place, and any it didn't reach, goes on to Crossref (`toCrossref`).
  */
 export const onOpenAlex = internalAction({
   args: { reportId: v.id("reports"), at: v.number() },
@@ -72,23 +75,25 @@ export const onOpenAlex = internalAction({
     if (!job) return null;
     const placed = new Set<string>();
     try {
-      let picking = Promise.resolve();
-      for (const chunk of job.chunks) {
-        const records = await searchOpenAlex(chunk.titles, job.until - PICKING_MS);
-        await picking;
-        picking = (async () => {
-          if (!records.some(Boolean)) return;
-          const found = await pickDois(chunk.texts, records, job.ownDoi, job.until);
-          for (const f of found) placed.add(f.text);
-          if (found.length) await ctx.runMutation(internal.reports.referenceLookup.save, { reportId, at, found, texts: found.map((f) => f.text) });
-        })();
-      }
-      await picking;
+      const records = await searchOpenAlex(job.chunks.flatMap((c) => c.titles), job.until - PICKING_MS);
+      let next = 0;
+      await Promise.all(
+        Array.from({ length: PICKS_AT_ONCE }, async () => {
+          for (let n = next++; n < job.chunks.length; n = next++) {
+            const { texts } = job.chunks[n]!;
+            const own = records.slice(n * LOOKUP_CHUNK, n * LOOKUP_CHUNK + texts.length);
+            if (!own.some(Boolean)) continue;
+            const found = await pickDois(texts, own, job.ownDoi, job.until);
+            for (const f of found) placed.add(f.text);
+            if (found.length) await ctx.runMutation(internal.reports.referenceLookup.save, { reportId, at, found, texts: found.map((f) => f.text) });
+          }
+        }),
+      );
     } catch (error) {
       console.error(JSON.stringify({ event: "report-reference-openalex-stopped", reportId, error: String(error).slice(0, 300) }));
     } finally {
       const left = job.chunks.flatMap((c) => c.texts).filter((t) => !placed.has(t));
-      console.info(JSON.stringify({ event: "report-references-on-openalex", reportId, references: left.length + placed.size, placed: placed.size }));
+      console.info(JSON.stringify({ event: "report-references-on-openalex", reportId, references: left.length + placed.size, placed: placed.size, ms: Date.now() - at }));
       await ctx.runMutation(internal.reports.referenceLookup.toCrossref, { reportId, at, left });
     }
     return null;
