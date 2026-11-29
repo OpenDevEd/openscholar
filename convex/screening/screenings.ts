@@ -154,9 +154,12 @@ export const sync = workspaceMutation({
     const now = Date.now();
     const was = await draftOf(ctx, actor, draft);
     // Sources a change is still taking out (`rewind`) are left out of the comparison: the form no longer holds them.
-    const rows = was ? (await sourcesOf(ctx, was._id)).filter((row) => row.removedAt === undefined) : [];
+    const all = was ? await sourcesOf(ctx, was._id) : [];
+    const rows = all.filter((row) => row.removedAt === undefined);
+    const going = all.length > rows.length;
     const changed = rows.findIndex((row, at) => !sources[at] || !sameSource(row, sources[at]!));
-    const lead = changed === -1 ? rows.length : changed;
+    // A source read again after the ones under it (Read again) may have merged papers into theirs: taking those out could take its papers too, so such a draft is read again from the start.
+    const lead = rows.slice(0, changed === -1 ? rows.length : changed).some((row) => (row.pass ?? 0) > 0) ? 0 : changed === -1 ? rows.length : changed;
     if (was && lead > 0) {
       const out = rows.slice(lead);
       if (out.length) {
@@ -170,6 +173,9 @@ export const sync = workspaceMutation({
       if (out.length) {
         await ctx.db.patch("screeningJobs", was._id, { reading: true, ...touched(now) });
         await ctx.scheduler.runAfter(0, internal.screening.screenings.rewind, { jobId: was._id, by: actor.userId });
+      } else if (added.length && going) {
+        // Sources still going: the step that takes the last of them out reads on, the one added with the rest.
+        await ctx.db.patch("screeningJobs", was._id, touched(now));
       } else if (added.length) {
         await ctx.db.patch("screeningJobs", was._id, touched(now));
         await readOn(ctx, was, actor.userId);
@@ -224,8 +230,15 @@ export const rewind = internalMutation({
       if (papers.length || left.length || merged.length) return void (await ctx.scheduler.runAfter(0, internal.screening.screenings.rewind, { jobId, by }));
       await ctx.db.delete("screeningSources", row._id);
     }
-    // Its papers are now the ones the sources before the change brought, numbered from the first.
-    await ctx.db.patch("screeningJobs", jobId, { totalPapers: await nextPlace(ctx, jobId), ...touched() });
+    // Its papers are now the ones the sources before the change brought, numbered from the first, and its look counts only those: where the next paper goes and when the plan's limit is reached go by it (./gathering.ts `fill`).
+    const totalPapers = await nextPlace(ctx, jobId);
+    await ctx.db.patch("screeningJobs", jobId, { totalPapers, ...touched() });
+    const check = await firstCheck(ctx, jobId);
+    if (check) {
+      const kept = await sourcesOf(ctx, jobId);
+      const bySource = Object.fromEntries(Object.entries(check.bySource ?? {}).filter(([id]) => kept.some((row) => row._id === id)));
+      await ctx.db.patch("screeningChecks", check._id, { added: Math.max(0, totalPapers - check.from), found: kept.reduce((sum, row) => sum + row.taken + row.duplicates + row.left, 0), left: kept.reduce((sum, row) => sum + row.left, 0), bySource, ...(check.unread ? { unread: check.unread.filter((id) => kept.some((row) => row._id === id)) } : {}) });
+    }
     await readOn(ctx, (await ctx.db.get("screeningJobs", jobId))!, by);
     return null;
   },

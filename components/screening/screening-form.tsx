@@ -142,9 +142,6 @@ const SOURCES_SETTLE_MS = 1_200;
  * each collection, where a paper filed in two counts twice, so the row gives no number (null).
  */
 const heldBy = (source: Source) => (source.set?.kind === "zotero" && source.set.deep ? (source.read?.state === "done" ? source.read.taken + source.read.duplicates + source.read.left : null) : baseTotal(source));
-/** The papers a source's open row shows a sample of: what it brought, or, while it is still read, what its range promises. */
-/** The papers a source gives, as its card counts them: what its range promises while it is read, and once read, what it gave after duplicates were merged. */
-const promised = (source: Source) => (source.read?.state === "waiting" || source.read?.state === "reading" ? Math.max(taken(source), baseTaken(source)) : keptOf(source));
 /** How many sources, from the first, two lists as sent to the server read alike: the same thing read, and the same papers of it, in the same order, as the server compares them (convex/screening/screenings.ts `sameSource`). A name or a label that changes reads nothing again. */
 const sharedLead = (list: string, other: string) => {
   const read = (source: { set?: unknown; first?: number; last?: number }) => JSON.stringify([source.set, source.first, source.last]);
@@ -478,7 +475,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   if (readNow && lastRead?.read !== readNow) setLastRead({ held, read: readNow });
   const lead = readNow ? Infinity : lastRead ? sharedLead(held, lastRead.held) : 0;
   const early = readNow ?? (lead ? lastRead!.read : null);
-  const earlyRead = useOpenScreening(early?.jobId ?? "")?.screening.sources;
+  const earlyScreening = useOpenScreening(early?.jobId ?? "")?.screening;
+  const earlyRead = earlyScreening?.sources;
   /** A source's row on the server, where the server reads it: a running screening's own, or the early read's. */
   const rowOf = (source: Source): { jobId: Id<"screeningJobs">; sourceId: Id<"screeningSources"> } | null => {
     if (id) return saved?.sources.some((one) => one.id === source.id) ? { jobId: saved.id, sourceId: source.id as Id<"screeningSources"> } : null;
@@ -700,7 +698,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const unreadBy = (reviewer: Reviewer) => reviewer.tally?.failed ?? 0;
   const unreadText = (count: number) => t("unread", { count });
   // A new screening's sources are still being read: every count of its papers is of what has been read so far, and says so.
-  const reading = fresh && sources.some((source) => source.read?.state === "waiting" || source.read?.state === "reading");
+  // Sources a change took out of the early read are still going while their papers are taken away: it reads on once they are gone (convex/screening/screenings.ts `rewind`).
+  const reading = fresh && (sources.some((source) => source.read?.state === "waiting" || source.read?.state === "reading") || Boolean(earlyScreening?.going));
   const soFar = String(reading);
   // The screening's own figures, said once for the whole screening and never on a source: what its sources merged and left out, and how far it is from its plan's limit.
   const full = most !== null && promises >= most;

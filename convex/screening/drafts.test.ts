@@ -67,13 +67,22 @@ describe("a screening read before it starts", () => {
     await rewind();
     expect((await papersOf(made.t, first.jobId)).map((one) => one._id)).toEqual(read.map((one) => one._id));
     expect(await sourcesNow()).toMatchObject([{ id: first.sources[0], taken: 2, duplicates: 0 }]);
+    // Its look counts only the papers left, so the next ones are placed after them and the plan's limit counts them alone.
+    expect(await made.t.run((ctx) => ctx.db.query("screeningChecks").collect())).toMatchObject([{ added: 2, state: "running" }]);
+    expect((await jobsOf(made))[0]).toMatchObject({ totalPapers: 2 });
 
-    // Back, with a range of it: only that source is read again, and the paper the first one holds is merged into it.
+    // Back, with a range of it, and then a third source on the heels of that change: nothing is read until the papers going are gone.
+    await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen, saved] });
+    await give(made.t, first.jobId, 1, [paper(2), paper(3)]);
     const ranged = (await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen, { ...saved, first: 1, last: 5 }] }))!;
     expect(ranged).toMatchObject({ jobId: first.jobId, sources: [first.sources[0], expect.any(String)] });
+    expect(await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen, { ...saved, first: 1, last: 5 }, search] })).toMatchObject({ jobId: first.jobId, sources: [first.sources[0], ranged.sources[1], expect.any(String)] });
+    expect(await made.t.run((ctx) => ctx.db.query("screeningChecks").collect())).toMatchObject([{ state: "done" }]);
+    expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId: first.jobId }))!.going).toBe(true);
     await rewind();
+    expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId: first.jobId }))!.going).toBeUndefined();
     await give(made.t, first.jobId, 1, [paper(2), paper(4)]);
-    expect(await sourcesNow()).toMatchObject([{ id: first.sources[0], taken: 2 }, { id: ranged.sources[1], taken: 1, duplicates: 1 }]);
+    expect(await sourcesNow()).toMatchObject([{ id: first.sources[0], taken: 2 }, { id: ranged.sources[1], taken: 1, duplicates: 1 }, { state: "waiting" }]);
     expect(await papersOf(made.t, first.jobId)).toHaveLength(3);
   });
 

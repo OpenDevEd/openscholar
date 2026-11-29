@@ -167,6 +167,7 @@ function toScreening(view: View, words: Pick<Words, "modelAtEffort" | "person"> 
     destination: { kind: view.destination.kind, name: view.destination.name ?? "", ...(view.destination.collectionId ? { collection: view.destination.collectionId } : {}), ...(view.destination.libraryId ? { community: { libraryId: view.destination.libraryId, collection: view.destination.libraryCollection ?? "", private: true, requestId: "" } } : {}), prune: view.destination.prune, ...(view.destination.problem ? { problem: view.destination.problem } : {}), ...(view.destination.pruneProblem ? { pruneProblem: view.destination.pruneProblem } : {}) },
     workspace: toWorkspace(view.workspace),
     ...(view.gathering?.first ? { gathered: view.gathering.done } : {}),
+    ...(view.going ? { going: true as const } : {}),
     ...(view.living ? { living: view.living } : {}),
     // A check under way: how many of the sources it looks in again have answered.
     ...(view.gathering && !view.gathering.first ? { checking: { done: looked.filter((source) => source.state === "done" || source.state === "failed").length, of: looked.length, by: view.gathering.by ?? "schedule" } } : {}),

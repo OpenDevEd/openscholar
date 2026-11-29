@@ -78,6 +78,8 @@ export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd,
   const name = "truncate max-sm:line-clamp-2 max-sm:whitespace-normal";
   const tf = useTranslations("screening.form.papers");
   const second = Boolean(trail || offer.detail || offer.filters?.length || chips);
+  // What it holds to pick from, which is the way in.
+  const openUnder = <button type="button" onClick={onOpen} className="inline-flex min-w-0 items-center gap-0.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"><span className="truncate">{offer.detail}</span><ChevronRight aria-hidden className="size-3 shrink-0 rtl:rotate-180" /></button>;
   return (
     <div className="flex min-h-14 items-center gap-x-3 gap-y-1.5 px-1 py-2.5 max-sm:flex-wrap">
       <div className="min-w-0 flex-1 max-sm:basis-full">
@@ -95,11 +97,10 @@ export function OfferRow({ offer, label, icon: Icon, chips, trail, added, onAdd,
           )}
         </div>
         {trail ? (
-          <div className="ps-7">{trail}</div>
+          // A collection found by its name says where it sits, and still opens to what is under it.
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 ps-7 text-xs text-muted-foreground">{trail}{onOpen && offer.detail ? openUnder : null}</div>
         ) : second ? (
-          <p className="flex min-w-0 flex-wrap items-center gap-1.5 ps-7 text-xs text-muted-foreground">{onOpen ? (
-            <button type="button" onClick={onOpen} className="inline-flex min-w-0 items-center gap-0.5 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"><span className="truncate">{offer.detail}</span><ChevronRight aria-hidden className="size-3 shrink-0 rtl:rotate-180" /></button>
-          ) : <span className="truncate">{offer.detail}</span>}{offer.filters?.map((filter) => <Chip key={filter} className="h-5 px-1.5 @max-xl:hidden">{filter}</Chip>)}{chips ? <span className="flex shrink-0 items-center gap-1.5">{chips}</span> : null}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-1.5 ps-7 text-xs text-muted-foreground">{onOpen ? openUnder : <span className="truncate">{offer.detail}</span>}{offer.filters?.map((filter) => <Chip key={filter} className="h-5 px-1.5 @max-xl:hidden">{filter}</Chip>)}{chips ? <span className="flex shrink-0 items-center gap-1.5">{chips}</span> : null}</p>
         ) : null}
       </div>
       {/* A row that says where it sits has that for its second line: what else it has to say stands where its count would. */}
