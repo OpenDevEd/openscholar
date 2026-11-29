@@ -74,3 +74,17 @@ export function parseSourceAddress(address: string): SourceAddress {
   }
   return { error: "unknownPage" };
 }
+
+/**
+ * The community's own page for a source, the way `parseSourceAddress` reads one back: its search page for the whole
+ * library, a collection or a search, a record's page for one record, and the reader's profile for a reader's
+ * collection. Several records together have no page.
+ */
+export function sourceAddress(address: string, source: LibrarySource): string | null {
+  const base = address.replace(/\/$/, "");
+  if ("search" in source) return source.readerCollection ? `${base}/profile?collectionId=${encodeURIComponent(source.readerCollection)}&${source.search}` : `${base}/lib?${source.search}`;
+  if ("readerCollection" in source) return `${base}/profile?collectionId=${encodeURIComponent(source.readerCollection)}`;
+  if ("libraryCollection" in source) return `${base}/lib?collections=${encodeURIComponent(source.libraryCollection)}`;
+  if ("records" in source) return source.records.length === 1 ? `${base}/lib/${source.records[0]}` : null;
+  return `${base}/lib`;
+}
