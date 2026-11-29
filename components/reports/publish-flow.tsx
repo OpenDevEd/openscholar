@@ -1185,8 +1185,9 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const [typedCode, setTypedCode] = useState(() => linkedCode ?? "");
   const quoteCode = useAction(api.reports.activation.quoteCode);
   // How the report is to be paid: from the balance while it holds something, unless the author picks the card. Kept
-  // with the report when it is signed, and open to change until it is activated.
-  const [picked, setPicked] = useState<PayWith | null>(null);
+  // with the report when it is signed, and open to change until it is activated. A link's code starts on the card,
+  // which the code lowers and the balance never does; the balance is still one click away.
+  const [picked, setPicked] = useState<PayWith | null>(() => (linkedCode ? "card" : null));
   const payWith: PayWith = starts?.balance === 0 ? "card" : (picked ?? "balance");
   // Where the report's permanent copy is kept (#1237): Openscholar's Zenodo account, or the author's own. Kept in
   // the address, so it is still picked after connecting Zenodo in the page itself.
@@ -1223,6 +1224,10 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const extras = addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
+  // What is wrong with the code, under the whole payment row, while its field is there.
+  const [codeWrong, setCodeWrong] = useState<string | null>(null);
+  const codeMessageId = useId();
+  const codeMessage = bought > 0 ? codeWrong : null;
   // One tick agrees for the signer and any co-authors, as the agreement has one author sign for all: the authors
   // aren't known until the PDF is read, so a tick only some signers needed let reports with several go unconfirmed.
   // It is for the agreement as it read when it was made. One changed since, while the page was open, is read and
@@ -1333,7 +1338,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
           {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field open. */}
           <h3 className={SECTION}>{t(starts.balance === 0 ? "payment.voucher" : "payment.title")}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {starts.balance === 0 ? null : <PayWithSwitch funds={starts} payWith={payWith} onPayWith={setPicked} />}
+            {starts.balance === 0 ? null : <PayWithSwitch funds={starts} payWith={payWith} onPayWith={(next) => { setPicked(next); setCodeWrong(null); }} />}
             {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code applied
                 is kept, and is back when a card pays again. */}
             {/* Another workspace's balance changes how wide the way to pay is: the field slides to its new place. */}
@@ -1341,12 +1346,13 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
               <AutoHeight>
                 {bought > 0 ? (
                   <div className={cn("py-1", starts.balance !== 0 && "px-3")}>
-                    <PromoCode fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
+                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
                   </div>
                 ) : null}
               </AutoHeight>
             </motion.div>
           </div>
+          <CodeMessage id={codeMessageId} message={codeMessage} />
           {/* The bill: under the cover on a wide page, here on a narrow one, where the cover is under the steps. */}
           <Bill boxed className="mt-4 @3xl:hidden" licence={billed} price={licencePrice} extras={extras} funds={starts} owner={payer} payWith={payWith} code={voucher} note={t("payment.later")} onSaveCard={saveCard} />
           {beside ? createPortal(<Bill className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={billed} price={licencePrice} extras={extras} funds={starts} owner={payer} payWith={payWith} code={voucher} note={t("payment.later")} onSaveCard={saveCard} />, beside) : null}
@@ -2055,18 +2061,29 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     void openPortal({ ...(organization && workspaceId ? { workspaceId } : {}), back: `${here.pathname}${here.search}` }).then((url) => window.location.assign(url), appToast.billing.portalFailed);
   };
   // What pays and the code are kept with the report, so the bill reads the same on every step and after a reload.
-  const payWith: PayWith = terms ? payWithOf(terms) : "card";
+  // A link's code starts on the card, which the code lowers, until the person picks what pays; applying it keeps
+  // the card with the report.
+  const [linkedCode, setLinkedCode] = useLinkedCode();
+  const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
+  const payWith: PayWith = !terms || cardFirst ? "card" : payWithOf(terms);
+  const choosePayWith = (next: PayWith) => {
+    setCardFirst(false);
+    setCodeWrong(null);
+    onChoose?.({ payWith: next });
+  };
   const code = terms?.voucher ?? null;
   // What the report's price comes to: what the balance pays, what a card buys, and what the code takes off that.
   const sum = payment({ price, balance: terms ? terms.balance : 0, payWith, off: code?.off ?? 0, credit: terms?.credit ?? 0, cardSaved: terms?.cardSaved ?? true });
   /** Where a code can be used: while a card pays something and no payment is waiting. It lowers what the card pays. */
   const vouchers = !!terms && sum.bought > 0 && !pending && !!onQuote;
   // What is typed in the code's field, kept here so paying sees it. A code a link carried starts there.
-  const [linkedCode, setLinkedCode] = useLinkedCode();
   const [typed, setTyped] = useState(() => linkedCode ?? "");
   // A code typed and not applied: nothing is charged past it, or the price without the code would be. With a code
   // applied the field isn't there, so what a link put in it waits for nothing.
   const unapplied = vouchers && !code && typed.trim() !== "";
+  // What is wrong with the code, under the whole payment row, while its field is there.
+  const [codeWrong, setCodeWrong] = useState<string | null>(null);
+  const codeMessageId = useId();
   // The charge's dialog closes when the person stops being an admin while it's open: they can't pay for it any more.
   // It never stays open over a code still to be applied either.
   if (paying && (!admin || unapplied)) setPaying(false);
@@ -2104,6 +2121,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   // A code typed and not applied is the code field's to say: Activate takes the person there (`useStepForm`).
   const codeField = useId();
   const { tried, go } = useStepForm();
+  const codeMessage = vouchers ? (codeWrong ?? (tried && unapplied ? t("activation.promo.applyFirst") : null)) : null;
 
   const head = !report ? (
     <StepHead key="running" title={t("running")} help="checks" aside={<StatusChip tone="running" icon="tone">{t("ofTotal", { done: answered, total: rows.length })}</StatusChip>}>
@@ -2172,17 +2190,18 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                       open, and with no code to take either, it has no heading at all. */}
                   {terms.balance !== 0 || vouchers ? <h3 className={SECTION}>{t(terms.balance === 0 ? "payment.voucher" : "payment.title")}</h3> : null}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {terms.balance === 0 ? null : <PayWithSwitch funds={terms} payWith={payWith} onPayWith={(next) => onChoose?.({ payWith: next })} />}
+                    {terms.balance === 0 ? null : <PayWithSwitch funds={terms} payWith={payWith} onPayWith={choosePayWith} />}
                     {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code
                         applied is kept, and is back when a card pays again. */}
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} error={tried && unapplied ? t("activation.promo.applyFirst") : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
                   </div>
+                  <CodeMessage id={codeMessageId} message={codeMessage} />
                   {/* The bill: under the cover on a wide page, where it has been since the report was signed, and here on a narrow one. */}
                   <Bill now boxed className="mt-4 @3xl:hidden" licence={licenceName(report.licence)} {...billOf({ price, addOns: terms?.addOns ?? [] })} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />
                   {beside ? createPortal(<Bill now className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={licenceName(report.licence)} {...billOf({ price, addOns: terms?.addOns ?? [] })} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />, beside) : null}
@@ -2385,14 +2404,17 @@ function useDollars() {
  * A promotion code for an activation that's paid for, in the payment bar: a link until it's wanted, then a field.
  * Autumn quotes the activation with the code, and says when it doesn't know the code or it has been used up.
  */
-function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped, fixed = false }: { /** The code's box, for the step's way on to take the person to. */ id?: string; /** What the step says is wrong with the field, once its way on was pressed. */ error?: string | null; /** The field is all the section holds (a card is the only way to pay): it stays open, with no way to shut it. */ fixed?: boolean; applied: Quote | null; onApply: (quote: Quote | null) => void; /** Quotes a code typed: the share it takes off what a card would pay. */ onQuote?: (code: string) => Promise<Quote>; /** What is typed in the field, which its owner holds: nothing is charged while a code waits there. */ typed: string; onTyped: (typed: string) => void }) {
+/** What is wrong with a code, under the whole payment row: what pays and the code's field side by side. */
+function CodeMessage({ id, message }: { id: string; message: string | null }) {
+  return <AutoHeight>{message ? <FieldMessage id={id}>{message}</FieldMessage> : null}</AutoHeight>;
+}
+
+function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote, typed, onTyped, fixed = false }: { /** The code's box, for the step's way on to take the person to. */ id?: string; /** What is wrong with the code, which its owner shows under the whole payment row (`CodeMessage`). */ message: string | null; messageId: string; /** Says what is wrong with the code typed, or that nothing is. */ onWrong: (wrong: string | null) => void; /** The field is all the section holds (a card is the only way to pay): it stays open, with no way to shut it. */ fixed?: boolean; applied: Quote | null; onApply: (quote: Quote | null) => void; /** Quotes a code typed: the share it takes off what a card would pay. */ onQuote?: (code: string) => Promise<Quote>; /** What is typed in the field, which its owner holds: nothing is charged while a code waits there. */ typed: string; onTyped: (typed: string) => void }) {
   // A code already typed (a link carried it in the address) opens the field with it.
   const [opened, setOpen] = useState(typed !== "");
   const open = fixed || opened;
-  const [wrong, setWrong] = useState<string | null>(null);
   const [checking, check] = useTransition();
   const field = useRef<HTMLInputElement>(null);
-  const wrongId = useId();
   const t = useTranslations("publishReports.flow.activation.promo");
   const close = useTranslations("common");
   const apply = () =>
@@ -2400,11 +2422,11 @@ function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped
       try {
         if (!onQuote) return;
         onApply(await onQuote(typed));
-        setWrong(null);
+        onWrong(null);
         onTyped("");
       } catch (error) {
         const reason = promoReason(error);
-        setWrong(reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed")));
+        onWrong(reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed")));
         // Apply was disabled while the code was checked, which took the keyboard's place: it goes back to the field.
         field.current?.focus();
       }
@@ -2432,7 +2454,7 @@ function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped
               // Apply is never shut for an empty box (components/reports/form.tsx): pressed, it says what to do.
               if (typed.trim()) apply();
               else {
-                setWrong(t("typeFirst"));
+                onWrong(t("typeFirst"));
                 field.current?.focus();
               }
             }}
@@ -2446,13 +2468,13 @@ function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped
                 maxLength={100}
                 onChange={(e) => {
                   onTyped(e.target.value);
-                  setWrong(null);
+                  onWrong(null);
                 }}
                 placeholder={t("label")}
                 ref={field}
                 aria-label={t("label")}
-                aria-invalid={!!(wrong ?? error)}
-                aria-describedby={wrong ?? error ? wrongId : undefined}
+                aria-invalid={!!message}
+                aria-describedby={message ? messageId : undefined}
                 className="font-mono placeholder:font-sans"
               />
               {/* A code typed and not yet applied: Apply stands out as what to press next, in place of a line saying so. */}
@@ -2469,7 +2491,7 @@ function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped
                 aria-label={close("close")}
                 onClick={() => {
                   onTyped("");
-                  setWrong(null);
+                  onWrong(null);
                   setOpen(false);
                 }}
               >
@@ -2477,7 +2499,6 @@ function PromoCode({ id, error = null, applied, onApply, onQuote, typed, onTyped
               </Button>
               )}
             </div>
-            {wrong ?? error ? <FieldMessage id={wrongId} className="pt-0">{wrong ?? error}</FieldMessage> : null}
           </form>
         ) : (
           // As tall as the field it opens into and the code it ends as, so neither moves what is under or beside it.
