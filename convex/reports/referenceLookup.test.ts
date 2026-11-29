@@ -96,7 +96,8 @@ describe("the lookup of a report's references' DOIs", () => {
     const waited = await state();
     expect(waited.chunks).toHaveLength(3);
     vi.setSystemTime(waited.lookup.until - 5_000);
-    await world.t.mutation(internal.reports.referenceLookup.toCrossref, { reportId, at: waited.lookup.at, left: citations.map((c) => c.text) });
+    // An OpenAlex pass that can't run any more hands over every reference the lookup holds.
+    await world.t.mutation(internal.reports.referenceLookup.toCrossref, { reportId, at: waited.lookup.at });
     expect(await state()).toMatchObject({ chunks: [], lookup: { checked: 0, total: 0, until: Date.now() } });
 
     // Read again, its lookup waits in the queue past its end: the chunks it never searched go with it.

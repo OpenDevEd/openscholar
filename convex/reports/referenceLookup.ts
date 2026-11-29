@@ -75,7 +75,8 @@ export const onOpenAlex = internalAction({
   returns: v.null(),
   handler: async (ctx, { reportId, at }): Promise<null> => {
     const job: { chunks: Array<{ texts: string[]; titles: string[] }>; ownDoi: string; until: number } | null = await ctx.runQuery(internal.reports.referenceLookup.titled, { reportId, at });
-    if (!job) return null;
+    // Over, replaced or without its report: its chunks go, and a lookup still current ends.
+    if (!job) return await ctx.runMutation(internal.reports.referenceLookup.toCrossref, { reportId, at });
     const placed = new Set<string>();
     try {
       const records = await searchOpenAlex(job.chunks.flatMap((c) => c.titles), Math.min(job.until - PICKING_MS, Date.now() + OPENALEX_MS));
@@ -86,9 +87,15 @@ export const onOpenAlex = internalAction({
             const { texts } = job.chunks[n]!;
             const own = records.slice(n * LOOKUP_CHUNK, n * LOOKUP_CHUNK + texts.length);
             if (!own.some(Boolean)) continue;
-            const found = await pickDois(texts, own, job.ownDoi, job.until);
-            for (const f of found) placed.add(f.text);
-            if (found.length) await ctx.runMutation(internal.reports.referenceLookup.save, { reportId, at, found, texts: found.map((f) => f.text) });
+            // A chunk whose picks or save fail goes to Crossref whole: a reference counts as placed only once saved.
+            try {
+              const found = await pickDois(texts, own, job.ownDoi, job.until);
+              if (!found.length) continue;
+              await ctx.runMutation(internal.reports.referenceLookup.save, { reportId, at, found, texts: found.map((f) => f.text) });
+              for (const f of found) placed.add(f.text);
+            } catch (error) {
+              console.error(JSON.stringify({ event: "report-reference-openalex-chunk-failed", reportId, error: String(error).slice(0, 300) }));
+            }
           }
         }),
       );
@@ -103,12 +110,17 @@ export const onOpenAlex = internalAction({
   },
 });
 
-/** The references OpenAlex didn't place, queued on Crossref in chunks; with none, or no time left, the lookup ends. */
+/**
+ * The references OpenAlex didn't place, queued on Crossref in chunks: `left`, or without it every reference the lookup
+ * still holds. With none, or no time left, the lookup ends.
+ */
 export const toCrossref = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), left: lookupLeftValidator },
+  args: { reportId: v.id("reports"), at: v.number(), left: v.optional(lookupLeftValidator) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at, left }) => {
-    for (const c of await chunksOf(ctx, reportId, at)) await ctx.db.delete("reportLookupChunks", c._id);
+  handler: async (ctx, { reportId, at, left: given }) => {
+    const rows = await chunksOf(ctx, reportId, at);
+    for (const c of rows) await ctx.db.delete("reportLookupChunks", c._id);
+    const left = given ?? rows.flatMap((c) => c.texts);
     const details = await detailsOf(ctx, reportId);
     const lookup = details?.lookup;
     if (!details || lookup?.at !== at || Date.now() > lookup.until) return null;
