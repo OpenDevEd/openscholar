@@ -33,6 +33,7 @@ import { useGenerateExtractionQuestions } from "@/lib/ai/client/router";
 import { isDecisionModel } from "@/lib/ai/decisions";
 import { useModelPicks } from "@/lib/ai/use-model-picks";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useExpectedPapers } from "./getting-papers";
 import { useFeatureFlag } from "@/lib/feature-flags/hook";
 import { useCursorPage } from "@/lib/hooks/use-cursor-page";
 import { localeToLanguageCode } from "@/lib/i18n/locale-map";
@@ -223,6 +224,8 @@ export function SetupView({ paperLimit }: { paperLimit: number }) {
           if ("error" in found) throw new Error(tl(`error.${found.error}`));
         }
         const { jobId } = await startJob({ name, sources: sources.map(({ set, first, last }) => ({ set, first, last })), uploads: uploads.map(({ storageId, title }) => ({ storageId, title })), questions, usePdfs: draftJob.usePdfs });
+        // MOCK: the job page counts its papers in against this (components/extraction/getting-papers.tsx).
+        useExpectedPapers.getState().expect(jobId, total);
         router.push(`/extraction/${jobId}`);
         if (workspaceId) clearDraftJob(workspaceId);
       } catch (error) {

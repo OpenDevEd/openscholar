@@ -38,6 +38,7 @@ export function JobListItem({ job, viewMode, face, done = 0, presence }: JobList
   const t = useTranslations("extraction");
   const tc = useTranslations("common");
   const tJob = useTranslations("jobStatus");
+  const tScreeningPage = useTranslations("screeningPage");
   const format = useFormatter();
   const now = useNow();
 
@@ -78,7 +79,8 @@ export function JobListItem({ job, viewMode, face, done = 0, presence }: JobList
   );
   const size = (
     <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-      {tJob("papersCount", { count: job.totalPapers ?? 0 })}
+      {/* MOCK: a job whose setup still reads its papers says so, not "0 papers". */}
+      {job.setup && !job.setup.done ? tScreeningPage("phase.reading") : tJob("papersCount", { count: job.totalPapers ?? 0 })}
     </span>
   );
   const description = job.description ? <p className="truncate text-xs text-muted-foreground">{job.description}</p> : null;

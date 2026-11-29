@@ -39,6 +39,7 @@ import { PageWrapper } from "@/components/PageWrapper";
 import { ListEmpty, ListLoading } from "@/components/evidence-libraries/list-controls";
 import { LibraryPageShell, PageFrameLoading } from "@/components/evidence-libraries/library-page-shell";
 import { JobStatusIcon } from "@/components/extraction/job-status-icon";
+import { GettingPapersCaption, PapersOnTheirWay, useGettingPapers } from "@/components/extraction/getting-papers";
 import { CommandCenterContainer } from "@/components/command-center";
 import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { cn } from "@/lib/utils";
@@ -100,6 +101,7 @@ export default function JobDetailPage() {
   const tExtraction = useTranslations('extraction');
   const tc = useTranslations('common');
   const tPdf = useTranslations('pdfViewer');
+  const tScreeningPage = useTranslations("screeningPage");
   const format = useFormatter();
   const now = useNow();
   
@@ -174,6 +176,8 @@ export default function JobDetailPage() {
     inWorkspace(workspaceId, isExtractionJob ? { jobId } : "skip"),
   );
   const jobDetails = jobDetailsQuery.data;
+  // MOCK: while its setup reads its papers, the page says they are on their way (components/extraction/getting-papers.tsx).
+  const getting = useGettingPapers(jobDetails?.status === "ok" ? jobDetails.job : undefined);
   const hasCurrentJobDetails =
     jobDetails?.status !== "ok" || jobDetails.job._id === jobId;
   const jobProgressQuery = useProtectedQuery(
@@ -268,11 +272,12 @@ export default function JobDetailPage() {
   const resultsRenderState = getAuthSensitiveListRenderState({
     settlement: "ready",
     hasLoadedFirstPage: !results.isLoading,
-    visibleCount: papersWithResults.length,
+    visibleCount: getting?.simulated ? Math.min(getting.done, papersWithResults.length) : papersWithResults.length,
     hasActiveFilter: hasActiveResultFilters,
   });
 
-  const displayedPapers = papersWithResults;
+  // MOCK: the simulation shows only the papers it says have arrived.
+  const displayedPapers = useMemo(() => (getting?.simulated ? papersWithResults.slice(0, getting.done).map((paper) => ({ ...paper, status: "pending" as const, results: [] })) : papersWithResults), [getting?.simulated, getting?.done, papersWithResults]);
   // Focus mode steps through the papers as the page lists them; an extraction calls a paper's venue its `venueName`.
   const focusPapers = useMemo(() => displayedPapers.map((paper) => ({ ...paper, paper: paper.paperKey, venue: paper.venueName })), [displayedPapers]);
 
@@ -449,6 +454,7 @@ export default function JobDetailPage() {
       failed: tJob("statusFailed"),
       cancelled: tJob("statusCancelled"),
     } as Record<string, string>)[job.status ?? "pending"] ?? (job.status ?? "pending").replace(/_/g, " ");
+  const statusShown = getting ? tScreeningPage("phase.reading") : statusLabel;
   const jobProgressSafe = jobProgress?.status === "ok" ? jobProgress : null;
   const resolvedProgress = jobProgressSafe
     ? {
@@ -505,8 +511,8 @@ export default function JobDetailPage() {
               backLabel={tError("backToJobs")}
               titleAside={
                 <JobStatusIcon
-                  status={job.status ?? "pending"}
-                  label={statusLabel}
+                  status={getting?.simulated ? "pending" : (job.status ?? "pending")}
+                  label={statusShown}
                 />
               }
               tabs={<ResultsViewSwitch value={pickedView} onChange={setViewMode} />}
@@ -667,7 +673,7 @@ export default function JobDetailPage() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <FileText className="size-3.5" />
-                {tJob('papersCount', { count: format.number(job.totalPapers ?? 0) })}
+                {tJob('papersCount', { count: format.number(getting?.of ?? job.totalPapers ?? 0) })}
               </span>
               {/* Left out with full texts off, since there was nothing of theirs to read: said, so the count above isn't a mystery. */}
               {job.skippedPapers ? (
@@ -694,9 +700,11 @@ export default function JobDetailPage() {
             </div>
             <JobProgressBar
               jobName={job.name}
-              processed={resolvedProgress.processed}
-              failed={resolvedProgress.failed}
-              total={resolvedProgress.total}
+              processed={getting?.simulated ? 0 : resolvedProgress.processed}
+              failed={getting?.simulated ? 0 : resolvedProgress.failed}
+              total={getting?.of ?? resolvedProgress.total}
+              arriving={getting?.of ? getting.of - getting.done : undefined}
+              caption={getting ? <GettingPapersCaption getting={getting} /> : undefined}
               complete={job.status === "completed"}
             />
             {job.status === "completed" && (
@@ -787,6 +795,8 @@ export default function JobDetailPage() {
                       >
                         {tJob('noMatches')}
                       </ListEmpty>
+                    ) : getting ? (
+                      <PapersOnTheirWay getting={getting} />
                     ) : (
                       <ListEmpty
                         icon={FileText}

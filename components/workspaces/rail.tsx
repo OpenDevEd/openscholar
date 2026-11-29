@@ -71,6 +71,7 @@ import { useWorkspaceSlug } from "@/lib/workspaces/href";
 import { LOOK_COOKIE, lookCookieIn, lookKey, readCache, writeCache, type CachedLook, type CachedMe, type FirstWorkspace } from "@/lib/workspaces/look-cache";
 import { CreateOrganization, RoleOf, WorkspaceMenu } from "./switcher";
 import { Framed, Opening, PlanChip, settingsHref, useCurrentWorkspace, useWorkspaces, workspaceTint, WorkspaceTile, type WorkspaceLook, type WorkspaceRow } from "./parts";
+import { useExpectedPapers } from "@/components/extraction/getting-papers";
 
 /** How far the rail steps back while a card is up. */
 const RECEDE = 0.9;
@@ -209,6 +210,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const is = (p: string) => (p === "/" ? path === "/" || path.startsWith("/results") : path === p || path.startsWith(`${p}/`));
   const { data: screening } = useProtectedQuery(api.screening.view.rail, inWorkspace(here, {}));
   const { data: extraction } = useProtectedQuery(api.extraction.queries.jobs.runningJob, inWorkspace(here, {}));
+  // MOCK: while a new job's papers are still being read it has none yet; the ring counts against the papers it was given (components/extraction/getting-papers.tsx).
+  const extractionTotal = useExpectedPapers((state) => (extraction && !extraction.total ? state.expected[extraction.jobId] : undefined)) ?? extraction?.total ?? 0;
   const tint = current ? workspaceTint(current) : undefined;
   const item = (props: Omit<React.ComponentProps<typeof RailItem>, "onClick">) => <RailItem {...props} onClick={onClose} />;
   const [card, setCard] = useState(false);
@@ -290,7 +293,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
                       icon: ExtractionIcon,
                       label: t("extract"),
                       active: is("/extraction"),
-                      running: extraction ? { done: extraction.done, total: extraction.total, what: extraction.name } : undefined,
+                      running: extraction && extractionTotal ? { done: extraction.done, total: extractionTotal, what: extraction.name } : undefined,
                     })}
                   </Opening>
                 ) : null}
