@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { fetchOwnWorks, readOpenAlexWork, readOpenAlexWorks } from "@/lib/openalex/read-works";
+import type { Visitor } from "@/lib/openalex/request-url";
 import { SearchError } from "@/lib/search/search-error";
 import { MAX_LOCATIONS } from "@/lib/topics/publications";
 import { normalizeDoi } from "@/lib/topics/identity";
@@ -53,8 +54,8 @@ export const LIST_ROWS = 8;
 
 /** The papers closest in meaning to it, for the page's list. Empty when our index can't say. */
 export const readSimilarForPage = unstable_cache(
-  async (id: string): Promise<SimilarPaper[]> => {
-    const answer = await fetchOwnWorks({ filter: { is_retracted: false } as never }, { perPage: LIST_ROWS }, { similar_to: id });
+  async (id: string, visitor: Visitor): Promise<SimilarPaper[]> => {
+    const answer = await fetchOwnWorks({ filter: { is_retracted: false } as never }, { perPage: LIST_ROWS }, { similar_to: id }, visitor);
     // Thrown, not cached as an empty list: the last good list stays until a read succeeds.
     if (!answer.ok) throw new Error(answer.message);
     return answer.data.results.map((work) => rowOf(work as PaperResult));
@@ -65,9 +66,9 @@ export const readSimilarForPage = unstable_cache(
 
 /** The most cited of the papers it cites, in one read of our index. */
 export const readReferencesForPage = unstable_cache(
-  async (ids: string[]): Promise<SimilarPaper[]> => {
+  async (ids: string[], visitor: Visitor): Promise<SimilarPaper[]> => {
     if (!ids.length) return [];
-    const read = await readOpenAlexWorks({ filter: { openalex_id: ids.join("|") } as never, cursor: "*", perPage: LIST_ROWS, sortBy: { field: "cited_by_count", order: "desc" } as never }, "openscholar");
+    const read = await readOpenAlexWorks({ filter: { openalex_id: ids.join("|") } as never, cursor: "*", perPage: LIST_ROWS, sortBy: { field: "cited_by_count", order: "desc" } as never }, "openscholar", visitor);
     return read.results.map((work) => rowOf(work as PaperResult));
   },
   ["paper-page-references"],
@@ -76,14 +77,14 @@ export const readReferencesForPage = unstable_cache(
 
 export type PaperLists = { similar: SimilarPaper[]; references: SimilarPaper[] };
 
-/** A paper page's two lists: the papers closest in meaning to it, and the most cited of the ones it cites. One that can't be read is empty. */
-export async function readPaperLists(paper: PaperResult): Promise<PaperLists> {
+/** A paper page's two lists: the papers closest in meaning to it, and the most cited of the ones it cites. One that can't be read is empty. A crawler's are read with the crawler key (`searchHeaders`). */
+export async function readPaperLists(paper: PaperResult, visitor: Visitor): Promise<PaperLists> {
   const id = ownIdOf(paper);
   const cited = ((paper as { referenced_works?: string[] }).referenced_works ?? []).map((reference) => reference.split("/").at(-1)!).slice(0, 100);
   const [similar, references] = await Promise.all([
     // A report isn't in our index, so nothing is like it there yet.
-    id.startsWith("R") ? [] : readSimilarForPage(id).catch(quietly("similar papers", id, [])),
-    readReferencesForPage(cited).catch(quietly("references", id, [])),
+    id.startsWith("R") ? [] : readSimilarForPage(id, visitor).catch(quietly("similar papers", id, [])),
+    readReferencesForPage(cited, visitor).catch(quietly("references", id, [])),
   ]);
   return { similar, references };
 }
