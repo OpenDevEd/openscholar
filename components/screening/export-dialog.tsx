@@ -40,6 +40,7 @@ import { useFigures, type Open } from "./store";
 import { useWords } from "./words";
 
 import type { ExportTab } from "./dialogs";
+import { isEmail } from "@/lib/emails/address";
 /** Which papers the first tab takes out: the ones with one result, every paper, or the person's own includes. */
 const GROUPS = [...RESULTS, "all", "mine"] as const;
 type Group = (typeof GROUPS)[number];
@@ -444,7 +445,7 @@ function SendFiles({ jobId, files }: { jobId: string; files: Array<{ format: str
             <Textarea rows={2} maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} className="min-h-14 resize-none text-sm" />
           </label>
           <p className="text-xs text-muted-foreground">{t("send.says")}</p>
-          <Button type="submit" size="sm" className="w-full" disabled={busy || !to.trim() || !chosen.length}>{busy ? <Spinner className="size-4" /> : <Mail />}{t("send.send")}</Button>
+          <Button type="submit" size="sm" className="w-full" disabled={busy || !isEmail(to.trim()) || !chosen.length}>{busy ? <Spinner className="size-4" /> : <Mail />}{t("send.send")}</Button>
         </form>
       </PopoverContent>
     </Popover>

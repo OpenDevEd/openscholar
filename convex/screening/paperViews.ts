@@ -17,7 +17,7 @@ import { standingOn, type Standing } from "./access";
 import { askedOf, reviewersOf, seesPaper, viewId, votesOf } from "./dealing";
 import { placeOf } from "./settling";
 import { decisionValidator, paperResultValidator, paperViewValidator, voteViewValidator } from "./validators";
-import { keepsVotesNow } from "./view";
+import { keepsVotes } from "./view";
 import { tallyOfReviewer, tallyUnder, type Way } from "./facets";
 
 type Paper = Doc<"screeningResults">;
@@ -204,7 +204,7 @@ export const counts = workspaceQuery({
     if (reviewer && !row) return null;
     // Which way someone else voted is kept from a reviewer who still has papers to vote on (./view.ts `keepsVotes`): so is how many they voted each way.
     const others = row && voted && voted !== "none" && voted !== "failed" && row._id !== looking.reviewer?._id;
-    if (others && !showsEarly(looking.job.rule!, row.kind) && (await keepsVotesNow(ctx, looking.job, looking.reviewer, looking.reviewers.values()))) return null;
+    if (others && !showsEarly(looking.job.rule!, row.kind) && (await keepsVotes(ctx, looking.job, looking.reviewer, looking.reviewers.values()))) return null;
     // However it is narrowed, the count is kept already (./facets.ts): a few counted reads, whatever the screening's size.
     const ways: Way[] = voted === "none" ? ["waiting"] : voted === "failed" ? ["failed"] : voted ? [voted] : ["include", "maybe", "exclude", "cast"];
     const narrow = { ...(source ? { source } : {}), ...(check ? { check } : {}) };
@@ -297,7 +297,7 @@ export const listAction = defineUserQuery({
     if (asked === "start" && !check) return NONE;
     const options = { ...paginationOpts, numItems: Math.min(paginationOpts.numItems, PAGE_MAX) };
     // While the others' votes are kept from the person (./view.ts `keepsVotes`), nothing worked out from those votes orders or narrows what they are given.
-    const kept = (await keepsVotesNow(ctx, looking.job, looking.reviewer, looking.reviewers.values()));
+    const kept = (await keepsVotes(ctx, looking.job, looking.reviewer, looking.reviewers.values()));
     // How divided a paper's votes are, and the points their answers give it, put the papers in an order that says how the others voted: asked for then, the papers come as they were added.
     const sort = kept && (asked_sort === "split" || asked_sort === "points") ? "added" : asked_sort;
     const rowOf = (id: string) => [...looking.reviewers.values()].find((one) => viewId(one) === id || one._id === id);

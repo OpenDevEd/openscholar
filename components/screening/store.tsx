@@ -20,6 +20,7 @@ import { showStyledToast } from "@/components/ui/sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { DAY, GROWS, baseTaken, keptOf, modelsOf, paperTotal, peopleOf, refOf, type Criterion, type Decision, type Person, type Result, type Reviewer, type Screening, type Source, type Tally, type Workspace } from "./data";
 import { useWords, type Words } from "./words";
+import { modelAtEffortInEnglish } from "@/lib/screening/rules";
 
 type View = NonNullable<FunctionReturnType<typeof api.screening.view.get>>;
 export type Summary = FunctionReturnType<typeof api.screening.view.list>["page"][number];
@@ -140,7 +141,7 @@ function toSource(source: View["sources"][number], noQuery: string): Source {
 }
 
 /** Reviewers as a file names them, in English: someone whose account is gone as the server says it, and one model at two efforts by each effort. */
-const FILE_NAMES: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string } = { person: (name) => name, modelAtEffort: (name, effort) => `${name}, ${effort} effort`, noQuery: "No query" };
+const FILE_NAMES: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string } = { person: (name) => name, modelAtEffort: modelAtEffortInEnglish, noQuery: "No query" };
 
 /** The screening in the shape its pages share. */
 function toScreening(view: View, words: Pick<Words, "modelAtEffort" | "person"> & { noQuery: string }): Screening {
@@ -257,8 +258,8 @@ export function useOpenScreening(id: string) {
     canChange: view.member,
     /** The person's place on it where they are a guest. */
     guest: view.guest ?? null,
-    /** Its papers are still being fetched from its sources: how many are in, of how many its sources promise where every one of them has been counted. */
-    gathering: view.gathering?.first ? { done: view.gathering.done, of: Math.max(view.gathering.done, screening.sources.reduce((sum, source) => sum + (source.read?.state === "done" ? keptOf(source) : baseTaken(source)), 0)) } : null,
+    /** Its papers are still being fetched from its sources: how many are in, of how many its sources promise where every one of them has been counted, up to the most its plan gives one screening. */
+    gathering: view.gathering?.first ? { done: view.gathering.done, of: Math.max(view.gathering.done, Math.min(view.most, screening.sources.reduce((sum, source) => sum + (source.read?.state === "done" || source.read?.state === "failed" ? keptOf(source) : baseTaken(source)), 0))) } : null,
     /** The screening whose models read before this one's, and how far they have read. */
     waitingFor: view.models === "waiting" && view.ahead ? view.ahead : null,
     /** The last check that brought papers: how many, and how many of them wait for the person looking. */

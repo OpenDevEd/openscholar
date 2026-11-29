@@ -28,6 +28,7 @@ import { inWorkspace, useWorkspaceAction } from "@/lib/workspaces/url";
 import { Framed, Opening, usePlanOf, useWorkspaces, WorkspaceTile, type WorkspaceLook, type WorkspaceRow } from "./parts";
 import { FREE_MEMBERS, INVITES_AT_ONCE } from "@/lib/billing/plans";
 import { useSeatBilling } from "@/lib/feature-flags/hook";
+import { isEmail } from "@/lib/emails/address";
 
 const ROW = "flex w-full items-center gap-2.5 rounded-lg px-2 text-start transition-colors hover:bg-foreground/[0.045]";
 
@@ -243,7 +244,6 @@ function PlanName({ workspace }: { workspace: WorkspaceLook }) {
   return <>{usePlanOf(workspace).name}</>;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function CreateOrganization({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
@@ -279,7 +279,7 @@ function NewOrganization({ close }: { close: () => void }) {
     const left: string[] = [];
     for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
       if (next.includes(part)) continue;
-      if (EMAIL.test(part) && next.length < room) next.push(part);
+      if (isEmail(part) && next.length < room) next.push(part);
       else left.push(part);
     }
     return { next, left };
@@ -291,7 +291,7 @@ function NewOrganization({ close }: { close: () => void }) {
     setDraft(left.join(" "));
   };
   // What's typed that isn't an email address: said under the box, and the organization waits until it's fixed or removed.
-  const notEmails = draft.split(/[\s,;]+/).filter((part) => part && !EMAIL.test(part));
+  const notEmails = draft.split(/[\s,;]+/).filter((part) => part && !isEmail(part));
   const done = async () => {
     // An address still typed in the box is invited too.
     const invited = split(draft).next;

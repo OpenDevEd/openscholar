@@ -14,6 +14,7 @@ import { assertLibraryHasRoom, assertPersonHasRoom } from "./members";
 import { MAX_ACCOUNTS_PER_EMAIL, MAX_PENDING_INVITATIONS_PER_LIBRARY, MAX_PENDING_ITEM_INVITATIONS_PER_EMAIL } from "../lib/queryBounds";
 import { invitationTo } from "../sharing/access";
 import { giveOrganization } from "./organizationGrants";
+import { isEmail } from "../../lib/emails/address";
 
 const roleValidator = v.union(v.literal("editor"), v.literal("creator"));
 // `toOrganization`: for an organization the invited person is an admin of, which they pick on accepting (#1091).
@@ -28,7 +29,7 @@ export const prepare = internalMutation({
     const access = await requireEvidenceLibraryAccess(ctx, args.libraryId, "manage");
     await rateLimit(ctx, { name: "library-invitation", key: args.libraryId, throws: true });
     const email = args.email.trim().toLowerCase();
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw createError("VALIDATION_ERROR", "Enter a valid email address");
+    if (email.length > 254 || !isEmail(email)) throw createError("VALIDATION_ERROR", "Enter a valid email address");
     // A deleted account keeps its address, so one address can name several accounts.
     const users = await ctx.db.query("users").withIndex("by_email", q => q.eq("email", email)).take(MAX_ACCOUNTS_PER_EMAIL + 1);
     if (users.length > MAX_ACCOUNTS_PER_EMAIL) throw createError("VALIDATION_ERROR", "Too many accounts have used this address to check which of them already has access. Invite a different address.");

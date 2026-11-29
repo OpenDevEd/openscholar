@@ -22,6 +22,7 @@ import { deletable, organizationOf, PAST_ROOM_STEP } from "./read";
 import { presetKeyValidator } from "../aiModelConfig/validators";
 import { DEFAULT_PRESET } from "../../lib/ai/tasks";
 import type { Actor } from "../workspaces/actor";
+import { isEmail } from "../../lib/emails/address";
 
 /** What a change to an organization's people starts from (./read.ts `context`). */
 type Context = { clerkUserId: string; email: string; organization: { clerkOrganizationId: string; organizationId: Id<"organizations">; slug: string; name: string } | null };
@@ -169,7 +170,7 @@ export const inviteAction = defineChangingAction({
   run: async (ctx, actor, { emails, role, addSeat }) => {
     const wanted = [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
     if (wanted.length === 0 || wanted.length > INVITES_AT_ONCE) throw createError("VALIDATION_ERROR", `Invite 1 to ${INVITES_AT_ONCE} people at once.`);
-    if (wanted.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw createError("VALIDATION_ERROR", "One of these isn't an email address.");
+    if (wanted.some((email) => !isEmail(email))) throw createError("VALIDATION_ERROR", "One of these isn't an email address.");
     const key = clerkSecretKey();
     const { clerkUserId, organization } = await inOrganization(ctx, actor, { adminOnly: true });
     // Clerk refuses a whole request for one address that's a member's or invited already: those are left out, and the rest go.
