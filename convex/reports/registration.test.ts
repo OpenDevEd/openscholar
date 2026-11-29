@@ -24,7 +24,7 @@ const settle = async (world: World, reportId: ReportId, provider: "crossref" | "
 
 describe("a report's record for its registrars", () => {
   const report = { key: "R100001", doi: "10.53832/openscholar-r.r100001" };
-  const m = { ...details("Shade trees"), subtitle: "Evidence from Malawi", authors: [{ name: "Chikondi  Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "LUANAR", country: "MW" }, { id: null, name: "A typed institute", country: "" }], corresponding: true, roles: ["Conceptualization", "Writing, review and editing"] }, { name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] };
+  const m = { ...details("Shade trees"), subtitle: "Evidence from Malawi", authors: [{ name: "Chikondi  Banda", given: "Chikondi", family: "Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "LUANAR", country: "MW" }, { id: null, name: "A typed institute", country: "" }], corresponding: true, roles: ["Conceptualization", "Writing, review and editing"] }, { name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] };
   const series = { name: "Openscholar Reports", issn: "" };
 
   it("is one Crossref takes as a report, with each person's family name, roles and affiliations by ROR", () => {
@@ -38,9 +38,12 @@ describe("a report's record for its registrars", () => {
       },
       { type: "personal", name: "Plato", creatorType: "author", familyName: "Plato" },
     ]);
-    // A body that wrote the report keeps its name whole.
-    const body = registrationRecord(report, { ...m, authors: [{ ...m.authors[1]!, name: "World Health Organization" }] }, series, "https://openscholar.ai");
-    expect(body.creators).toEqual([{ type: "organizational", name: "World Health Organization", creatorType: "author" }]);
+    // A family name is the one the author is cited by, not the last word of the name.
+    const spanish = registrationRecord(report, { ...m, authors: [{ ...m.authors[1]!, name: "Iset Medina Vera", given: "Iset", family: "Medina Vera" }] }, series, "https://openscholar.ai");
+    expect(spanish.creators).toEqual([{ type: "personal", name: "Medina Vera, Iset", creatorType: "author", givenName: "Iset", familyName: "Medina Vera" }]);
+    // An organisation that wrote the report keeps its name whole.
+    const body = registrationRecord(report, { ...m, authors: [{ ...m.authors[1]!, name: "Open Development and Education", organisation: true }] }, series, "https://openscholar.ai");
+    expect(body.creators).toEqual([{ type: "organizational", name: "Open Development and Education", creatorType: "author" }]);
     expect(mapCrossrefRecord(body, report.doi)).toMatchObject({ ok: true });
     expect(mapCrossrefRecord(record, report.doi)).toMatchObject({ ok: true, record: { kind: "report", metadata: { doi: report.doi, subtitle: "Evidence from Malawi" } } });
   });

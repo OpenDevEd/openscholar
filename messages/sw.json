@@ -7401,7 +7401,11 @@
       "openReferenceDoi": "Fungua DOI ya rejeleo {number}",
       "titleMissing": "Andika kichwa cha ripoti.",
       "authorsMissing": "Taja angalau mwandishi mmoja.",
-      "unchanged": "Badilisha taarifa kwanza: hakuna kilichobadilika bado."
+      "unchanged": "Badilisha taarifa kwanza: hakuna kilichobadilika bado.",
+      "family": "Jina la ukoo",
+      "authorType": "Mtu au shirika",
+      "person": "Mtu",
+      "organisation": "Shirika"
     },
     "kinds": {
       "author": "Mwandishi",
@@ -7596,7 +7600,7 @@
         "name": {
           "title": "Jina",
           "about": "Jina kama ripoti inavyolichapisha. Jina kamili la shirika pia linafaa.",
-          "note": "Jina la mtu hufika Crossref na Zenodo kama jina la ukoo, kisha majina mengine: neno la mwisho huchukuliwa kuwa jina la ukoo. Jina la shirika, lenye neno kama Department, Ministry au University, hutumwa lote."
+          "note": "Jina la mtu hufika Crossref na Zenodo kama jina la ukoo, kisha majina ya kwanza: angalia Jina la ukoo. Jina la shirika hutumwa lote."
         },
         "kind": {
           "title": "Jukumu",
@@ -7606,7 +7610,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "Namba ya bure inayotofautisha watafiti wenye jina moja.",
-          "note": "Ikiwa PDF haina, ORCID hutafutwa mtu mmoja mwenye jina hili hasa katika moja ya taasisi hizi."
+          "note": "PDF isipochapisha iD, ORCID na OpenAlex hutafutwa kwa ajili ya mwandishi huyu. iD hujazwa tu pale rekodi inapolingana wazi: alipofanya kazi, aliyeandika naye au alichoandika."
         },
         "affiliations": {
           "title": "Taasisi",
@@ -7705,6 +7709,16 @@
           "title": "Kuwezesha",
           "about": "Kuwezesha hufanya ripoti yako iwe ya umma: ukurasa wake hufunguka, DOI yake huanza kufanya kazi, na husajiliwa.",
           "note": "Kinachodaiwa hulipwa kwanza: kutoka kwenye salio la uchapishaji la eneo lako la kazi, kwa kadi, au vyote viwili. Msimbo wa vocha hupunguza kile kadi inacholipa. Malipo ya kadi huonyeshwa kwanza ili uyathibitishe, na hapo unaweza kuyalipa kwa kadi nyingine."
+        },
+        "family": {
+          "title": "Jina la ukoo",
+          "about": "Jina ambalo mtu huyu hunukuliwa nalo, kwa desturi ya lugha yake: majina yote mawili ya ukoo kwa Kihispania (Medina Vera), la mwisho kwa Kireno (Barros).",
+          "note": "Crossref, Zenodo, DOCiD na manukuu hulichukua kama jina la ukoo, na sehemu iliyobaki kama majina ya kwanza. Hujazwa kutoka kwenye PDF, au kutoka kwenye rekodi ya ORCID ya mtu huyo."
+        },
+        "authorType": {
+          "title": "Mtu au shirika",
+          "about": "Kama ripoti iliandikwa na mtu, au na shirika kama wizara au kikundi cha utafiti.",
+          "note": "Jina la shirika hutumwa lote, bila jina la ukoo wala ORCID iD."
         }
       }
     },

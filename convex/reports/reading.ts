@@ -86,7 +86,7 @@ export const read = internalAction({
       } catch (error) {
         console.error(JSON.stringify({ event: "report-details-unread", reportId, error: String(error).slice(0, 600) }));
       }
-      details = metadata ?? blankDetails(job.name, new Date().toISOString().slice(0, 10));
+      details = metadata ?? blankDetails(job.name, "");
       // A PDF that names no author is its signer's until they say otherwise.
       if (!details.authors.length) details.authors = [{ name: job.signer, orcid: "", openalexId: null, affiliations: [], corresponding: true, roles: [] }];
     }

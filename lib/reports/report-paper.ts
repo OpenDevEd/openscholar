@@ -2,7 +2,7 @@
 import type { PaperResult } from "@/lib/types/search.types";
 import { SDGS } from "@/lib/openalex/vocabulary";
 import { catalogAncestors } from "@/lib/topics/search";
-import { LICENCES, fullTitle, isAuthor, licenceOpen, type Metadata } from "./report";
+import { LICENCES, fullTitle, isAuthor, licenceOpen, personName, type Metadata } from "./report";
 import type { Series } from "./settings";
 
 type Topic = Metadata["topics"][number];
@@ -56,7 +56,8 @@ export function reportPaper(report: { key: string; doi: string; pdfUrl: string |
     // Its authors, as its citation names them: an editor or a translator is named on its page, not as an author.
     authorships: m.authors.filter(isAuthor).map((a, i) => ({
       author_position: i === 0 ? "first" : "middle",
-      author: { id: a.openalexId, display_name: a.name, orcid: a.orcid ? `https://orcid.org/${a.orcid}` : null },
+      // With the name as a catalogue cites it, which its citations take (lib/citations/paper-data.ts).
+      author: { id: a.openalexId, display_name: a.name, orcid: a.orcid ? `https://orcid.org/${a.orcid}` : null, ...(personName(a) ?? { organisation: true }) },
       institutions: a.affiliations.map((inst) => ({ id: inst.id, display_name: inst.name, country_code: inst.country || null, ror: inst.ror ?? null })),
       is_corresponding: a.corresponding,
     })),

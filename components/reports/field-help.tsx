@@ -77,6 +77,8 @@ const HELP = {
   licence: { sources: ["ccLicences"], sent: BOTH },
   authors: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefContributors"], sent: ALL },
   name: { note: true, filled: "pdf", entry: "typed", sent: ALL },
+  family: { note: true, filled: "pdf", entry: "typed", sent: ALL },
+  authorType: { note: true, filled: "judged", entry: "toggle", sent: ALL },
   kind: { note: true, filled: "author", entry: "list", sources: ["crossrefRoles"], sent: BOTH },
   orcid: { note: true, filled: "matched", entry: "either", sources: ["orcid", "orcidRegister"], sent: ALL },
   affiliations: { note: true, filled: "matched", entry: "either", sources: ["openalexInstitutions", "ror", "rorAdd"], sent: ALL },

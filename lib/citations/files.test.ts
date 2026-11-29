@@ -32,14 +32,14 @@ describe("a citation file", () => {
     expect(citationFile(data, "bibtex").text).toContain("number = {R100018}");
   });
 
-  it("cites a report's authors by surname and initials, as its Crossref record splits them, and keeps others' names whole", () => {
-    const people = [{ author: { display_name: "Diego Ramírez" } }, { author: { display_name: "Ana Maria Torres" } }];
+  it("cites a report's authors by surname and initials, as its record splits them, and keeps others' names whole", () => {
+    const people = [{ author: { display_name: "Diego Ramírez", given: "Diego", family: "Ramírez" } }, { author: { display_name: "Ana Maria Torres", given: "Ana Maria", family: "Torres" } }];
     const report = { id: "R100556", title: "Agua segura", type: "report", publication_year: 2026, authorships: people, primary_location: { source: { display_name: "Openscholar Reports", type: "repository" } } } as unknown as PaperResult;
     expect(formatCitation(paperToCitationData(report)!, "en", "apa").text).toMatch(/^Ramírez, D\., & Torres, A\. M\./);
-    // A person with an ORCID iD whose name looks like a body's, as the Crossref record has them.
-    const banked = { ...report, authorships: [{ author: { display_name: "John Bank", orcid: "https://orcid.org/0000-0002-1825-0097" } }] } as unknown as PaperResult;
-    expect(formatCitation(paperToCitationData(banked)!, "en", "apa").text).toMatch(/^Bank, J\./);
-    const work = { ...report, id: "W1", primary_location: { source: { display_name: "A Journal", type: "journal" } } } as unknown as PaperResult;
+    // An organisation that wrote the report keeps its whole name.
+    const body = { ...report, authorships: [{ author: { display_name: "Open Development and Education", organisation: true } }] } as unknown as PaperResult;
+    expect(formatCitation(paperToCitationData(body)!, "en", "apa").text).toMatch(/^Open Development and Education\./);
+    const work = { ...report, id: "W1", authorships: [{ author: { display_name: "Diego Ramírez" } }, { author: { display_name: "Ana Maria Torres" } }], primary_location: { source: { display_name: "A Journal", type: "journal" } } } as unknown as PaperResult;
     expect(formatCitation(paperToCitationData(work)!, "en", "apa").text).toMatch(/^Diego Ramírez, & Ana Maria Torres/);
   });
 

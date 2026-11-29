@@ -9,7 +9,7 @@ import { flushSync } from "react-dom";
 import { OpenAlexLookupFilter } from "@/components/openalex-lookup-filter";
 import { CountrySelector } from "@/components/country-selector";
 import { OptionPicker } from "@/components/shared/option-picker";
-import { Paged, pagerOf } from "@/components/settings/parts";
+import { Paged, Segmented, pagerOf } from "@/components/settings/parts";
 import { FunderName, RorLink } from "@/components/papers/paper-entities";
 import { findRor } from "@/app/actions/people-lookup";
 import { AffiliationPicker } from "@/components/people/affiliation-picker";
@@ -30,13 +30,12 @@ import { FUNDER_TYPES, type FunderType } from "@opendeved/doi-sync-core/docid";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { AiIcon, ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, CircleX, ExternalLink, Pencil, Plus, ShieldCheck, Trash2 } from "@/components/icons";
-import { WORK_LANGUAGES } from "@/lib/openalex/vocabulary";
+import { AiIcon, ArrowDown, ArrowLeft, ArrowUp, BadgeCheck, Building2, CircleX, ExternalLink, Pencil, Plus, ShieldCheck, Trash2, UserRound } from "@/components/icons";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { searchTopicCatalog, topicName } from "@/lib/topics/search";
 import { useFunderNames, rememberFunderNames } from "@/lib/openalex/use-record-names";
 import { useKindName, useRelationName, useRoleDetail, useRoleName } from "@/components/reports/words";
-import { CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
+import { CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
 import { cn } from "@/lib/utils";
@@ -240,6 +239,15 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
   const [finding, setFinding] = useState(false);
   const who = author.name || t("author");
   const id = useId();
+  const person = !author.organisation;
+  // A name typed afresh is cited by its last word until its family name is changed: what was filled in by the reading,
+  // or typed, stays as it is ("Medina Vera").
+  const lastWord = (name: string) => name.trim().split(/\s+/).at(-1) ?? "";
+  // The given names are what is left of the name once the family name is taken out, whichever of the two changes.
+  const rename = (name: string) => {
+    const family = person && (!author.family || author.family === lastWord(author.name)) ? lastWord(name) : author.family;
+    onChange({ name, ...(person && family !== undefined && { family, given: givenOf(name, family) }) });
+  };
   return (
     <li className="space-y-3 p-4">
       {/* The people found on ORCID open under the whole line: a name, its institutions and an iD don't fit under the
@@ -251,8 +259,15 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
         <span className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-lg bg-inset text-xs font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
         <div className="min-w-0 flex-1 basis-44 space-y-1.5">
           <FieldLabel label={t("name")} help="name" htmlFor={`${id}-name`} />
-          <Input id={nameId ?? `${id}-name`} placeholder={t("name")} maxLength={DETAIL_TEXT.name} value={author.name} onChange={(e) => onChange({ name: e.target.value })} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
+          <Input id={nameId ?? `${id}-name`} placeholder={t("name")} maxLength={DETAIL_TEXT.name} value={author.name} onChange={(e) => rename(e.target.value)} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
         </div>
+        {/* The name a person is cited by, which registrars and citations take; an organisation's stays whole. */}
+        {person ? (
+          <div className="w-full shrink-0 space-y-1.5 @md:w-40">
+            <FieldLabel label={t("family")} help="family" htmlFor={`${id}-family`} />
+            <Input id={`${id}-family`} placeholder={t("family")} maxLength={DETAIL_TEXT.name} value={author.family ?? lastWord(author.name)} onChange={(e) => onChange({ family: e.target.value, given: givenOf(author.name, e.target.value) })} />
+          </div>
+        ) : null}
         {/* What the person is to the report, in Crossref's own roles: an author unless set. */}
         <div className="w-full shrink-0 space-y-1.5 @md:w-44">
           <FieldLabel label={t("role")} help="kind" htmlFor={`${id}-kind`} />
@@ -269,13 +284,16 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
             </SelectContent>
           </Select>
         </div>
-        <div className="order-last w-full shrink-0 space-y-1.5 @xl:order-none @xl:w-56">
-          <FieldLabel label={t("orcidLabel")} help="orcid" />
-          {/* The list's trigger, so focus comes back to it when the list closes; it opens under the whole line. */}
-          <PopoverTrigger asChild>
-            <OrcidButton orcid={author.orcid} open={finding} className="w-full" />
-          </PopoverTrigger>
-        </div>
+        {/* An organisation has no ORCID iD. */}
+        {person ? (
+          <div className="order-last w-full shrink-0 space-y-1.5 @xl:order-none @xl:w-56">
+            <FieldLabel label={t("orcidLabel")} help="orcid" />
+            {/* The list's trigger, so focus comes back to it when the list closes; it opens under the whole line. */}
+            <PopoverTrigger asChild>
+              <OrcidButton orcid={author.orcid} open={finding} className="w-full" />
+            </PopoverTrigger>
+          </div>
+        ) : null}
         <span className="absolute -top-1.5 end-0 flex">
           <TooltipHint label={t("moveUp")}>
             <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveUpLabel", { name: who })} disabled={index === 0} className="size-7 text-muted-foreground" onClick={() => onMove(-1)}>
@@ -341,12 +359,27 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
           />
         </div>
       </div>
-      <div className="flex w-fit items-center gap-0.5 @xl:ps-9">
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-          <Switch checked={author.corresponding} onCheckedChange={(corresponding) => onChange({ corresponding })} />
-          {t("corresponding")}
-        </label>
-        <FieldHelp field="corresponding" />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 @xl:ps-9">
+        {/* A person or an organisation: an organisation's name is sent whole, with no family name or ORCID iD. */}
+        <div className="flex items-center gap-0.5">
+          <Segmented
+            label={t("authorType")}
+            value={person ? "person" : "organisation"}
+            onChange={(type) => onChange(type === "organisation" ? { organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined } : { organisation: undefined, family: lastWord(author.name), given: givenOf(author.name, lastWord(author.name)) })}
+            options={[
+              { id: "person", label: t("person"), icon: UserRound },
+              { id: "organisation", label: t("organisation"), icon: Building2 },
+            ]}
+          />
+          <FieldHelp field="authorType" />
+        </div>
+        <div className="flex items-center gap-0.5">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+            <Switch checked={author.corresponding} onCheckedChange={(corresponding) => onChange({ corresponding })} />
+            {t("corresponding")}
+          </label>
+          <FieldHelp field="corresponding" />
+        </div>
       </div>
     </li>
   );
@@ -658,7 +691,7 @@ export function DetailsStep({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WORK_LANGUAGES.map((code) => (
+                  {[...REPORT_LANGUAGES].sort((a, b) => (languageName.of(a) ?? a).localeCompare(languageName.of(b) ?? b)).map((code) => (
                     <SelectItem key={code} value={code}>
                       {languageName.of(code)}
                     </SelectItem>

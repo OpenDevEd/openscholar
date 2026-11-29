@@ -7400,7 +7400,11 @@
       "openReferenceDoi": "Ouvrir le DOI de la référence {number}",
       "titleMissing": "Indiquez le titre du rapport.",
       "authorsMissing": "Indiquez au moins un auteur.",
-      "unchanged": "Modifiez d'abord un détail : rien n'a encore changé."
+      "unchanged": "Modifiez d'abord un détail : rien n'a encore changé.",
+      "family": "Nom de famille",
+      "authorType": "Personne ou organisation",
+      "person": "Personne",
+      "organisation": "Organisation"
     },
     "kinds": {
       "author": "Auteur",
@@ -7595,7 +7599,7 @@
         "name": {
           "title": "Nom",
           "about": "Le nom tel que le rapport l’imprime. Le nom complet d’une organisation convient aussi.",
-          "note": "Le nom d’une personne arrive chez Crossref et Zenodo sous la forme nom de famille, puis prénoms : le dernier mot est pris pour le nom de famille. Le nom d’une organisation, qui contient un mot comme Department, Ministry ou University, est envoyé en entier."
+          "note": "Le nom d'une personne parvient à Crossref et Zenodo sous forme de nom de famille puis de prénoms : voir Nom de famille. Le nom d'une organisation est envoyé en entier."
         },
         "kind": {
           "title": "Rôle",
@@ -7605,7 +7609,7 @@
         "orcid": {
           "title": "Identifiant ORCID",
           "about": "Un numéro gratuit qui distingue les chercheurs portant le même nom.",
-          "note": "Quand le PDF n’en imprime pas, ORCID est interrogé pour une seule personne portant exactement ce nom dans l’un de ces établissements."
+          "note": "Quand le PDF n'en imprime aucun, cette personne est recherchée dans ORCID et OpenAlex. Un iD n'est renseigné que si la fiche correspond clairement : lieu de travail, coauteurs ou publications."
         },
         "affiliations": {
           "title": "Affiliations",
@@ -7704,6 +7708,16 @@
           "title": "Activation",
           "about": "Activer rend votre rapport public : sa page s’ouvre, son DOI se met à fonctionner, et il est enregistré.",
           "note": "Ce qui est dû est payé d'abord : avec le solde de publication de votre espace de travail, par carte, ou les deux. Un code promo réduit ce que la carte paie. Un paiement par carte vous est d'abord présenté pour confirmation, et vous pouvez alors le régler avec une autre carte."
+        },
+        "family": {
+          "title": "Nom de famille",
+          "about": "Le nom sous lequel cette personne est citée, selon sa langue : les deux noms en espagnol (Medina Vera), le dernier en portugais (Barros).",
+          "note": "Crossref, Zenodo, DOCiD et les citations le prennent comme nom de famille, et le reste comme prénoms. Il est repris du PDF ou de la fiche ORCID de la personne."
+        },
+        "authorType": {
+          "title": "Personne ou organisation",
+          "about": "Si le rapport a été écrit par une personne ou par une organisation, comme un ministère ou un groupe de recherche.",
+          "note": "Le nom d'une organisation est envoyé en entier, sans nom de famille ni iD ORCID."
         }
       }
     },

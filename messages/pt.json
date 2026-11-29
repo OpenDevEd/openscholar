@@ -7401,7 +7401,11 @@
       "openReferenceDoi": "Abrir o DOI da referência {number}",
       "titleMissing": "Informe o título do relatório.",
       "authorsMissing": "Informe pelo menos um autor.",
-      "unchanged": "Altere algum detalhe primeiro: nada mudou ainda."
+      "unchanged": "Altere algum detalhe primeiro: nada mudou ainda.",
+      "family": "Sobrenome",
+      "authorType": "Pessoa ou organização",
+      "person": "Pessoa",
+      "organisation": "Organização"
     },
     "kinds": {
       "author": "Autor",
@@ -7596,7 +7600,7 @@
         "name": {
           "title": "Nome",
           "about": "O nome tal como o relatório o imprime. O nome completo de uma organização também serve.",
-          "note": "O nome de uma pessoa chega ao Crossref e ao Zenodo como sobrenome, depois prenomes: a última palavra é tomada como sobrenome. O nome de uma organização, com uma palavra como Department, Ministry ou University, é enviado inteiro."
+          "note": "O nome de uma pessoa chega à Crossref e ao Zenodo como sobrenome e prenomes: veja Sobrenome. O nome de uma organização é enviado inteiro."
         },
         "kind": {
           "title": "Função",
@@ -7606,7 +7610,7 @@
         "orcid": {
           "title": "Identificador ORCID",
           "about": "Um número gratuito que distingue investigadores com o mesmo nome.",
-          "note": "Quando o PDF não imprime nenhum, procura-se no ORCID uma única pessoa com exatamente este nome numa destas instituições."
+          "note": "Quando o PDF não imprime nenhum, esta pessoa é procurada no ORCID e no OpenAlex. Um iD só é preenchido quando o registro corresponde claramente: onde trabalhou, com quem escreveu ou o que escreveu."
         },
         "affiliations": {
           "title": "Afiliações",
@@ -7705,6 +7709,16 @@
           "title": "Ativação",
           "about": "Ativar torna o seu relatório público: a página abre, o DOI começa a funcionar e fica registado.",
           "note": "O que é devido é pago primeiro: com o saldo de publicação do seu espaço de trabalho, com cartão, ou ambos. Um código promocional reduz o que o cartão paga. Um pagamento com cartão é mostrado primeiro para confirmar, e aí pode pagá-lo com outro cartão."
+        },
+        "family": {
+          "title": "Sobrenome",
+          "about": "O nome pelo qual esta pessoa é citada, conforme sua língua: os dois sobrenomes em espanhol (Medina Vera), o último em português (Barros).",
+          "note": "Crossref, Zenodo, DOCiD e as citações o usam como sobrenome, e o resto como prenomes. É preenchido a partir do PDF ou do registro ORCID da pessoa."
+        },
+        "authorType": {
+          "title": "Pessoa ou organização",
+          "about": "Se o relatório foi escrito por uma pessoa ou por uma organização, como um ministério ou um grupo de pesquisa.",
+          "note": "O nome de uma organização é enviado inteiro, sem sobrenome nem iD ORCID."
         }
       }
     },
