@@ -19,6 +19,9 @@ export function openAlexUrl(path: string, parameters: Record<string, string | un
   return url;
 }
 
+/** Who a request is for. A crawler is one Cloudflare verifies (`lib/verified-crawler.ts`). */
+export type Visitor = "person" | "crawler";
+
 /** Our index's API root, which every request to it is built on. Throws when it isn't set: a request never goes elsewhere in its place. */
 function ownApiRoot() {
   const root = process.env.OPENSCHOLAR_API_URL;
@@ -37,14 +40,16 @@ export function searchUrl(source: SearchSource, path: string, parameters: Record
 /**
  * What a request to `url` carries beside itself. To our index: its key and Cloudflare Access's service token, following no
  * redirect, because fetch would carry these headers to wherever one points. To OpenAlex: nothing, so it never sees them, and
- * its redirects (a merged work's) are followed. Server side only, since it reads the secrets.
+ * its redirects (a merged work's) are followed. Server side only, since it reads the secrets. A crawler's request carries
+ * the crawler key when one is set, so our index serves people first whenever it is busy.
  */
-export function searchHeaders(url: URL | string): { headers: Record<string, string>; redirect?: RequestRedirect } {
+export function searchHeaders(url: URL | string, visitor: Visitor = "person"): { headers: Record<string, string>; redirect?: RequestRedirect } {
   const root = process.env.OPENSCHOLAR_API_URL;
+  const key = (visitor === "crawler" && process.env.OPENSCHOLAR_CRAWLER_API_KEY) || process.env.OPENSCHOLAR_API_KEY;
   if (!root || new URL(url).origin !== new URL(root).origin) return { headers: {} };
   return {
     headers: {
-      ...(process.env.OPENSCHOLAR_API_KEY ? { Authorization: `Bearer ${process.env.OPENSCHOLAR_API_KEY}` } : {}),
+      ...(key ? { Authorization: `Bearer ${key}` } : {}),
       ...(process.env.OPENSCHOLAR_API_ACCESS_CLIENT_ID ? { "CF-Access-Client-Id": process.env.OPENSCHOLAR_API_ACCESS_CLIENT_ID } : {}),
       ...(process.env.OPENSCHOLAR_API_ACCESS_CLIENT_SECRET ? { "CF-Access-Client-Secret": process.env.OPENSCHOLAR_API_ACCESS_CLIENT_SECRET } : {}),
     },

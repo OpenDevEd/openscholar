@@ -1,4 +1,4 @@
-import { searchHeaders } from "./request-url";
+import { searchHeaders, type Visitor } from "./request-url";
 
 /** How long a search or a count may take before it fails, as the results page's reads do. */
 export const OPENALEX_TIMEOUT_MS = 12_000;
@@ -17,10 +17,11 @@ const PASSING_FAILURE_WAIT_S = 0.5;
  * search on OpenScholar's key, whoever sent that one, so spacing one's own requests doesn't
  * prevent it. OpenAlex says how long to wait: 1 s for that limit. Measured on 2026-10-05,
  * five pages of a 19-operator search all refused at once came back within three tries each.
- * Each try gets its own `timeoutMs`. A request to our index carries its key and Access's token (`searchHeaders`).
+ * Each try gets its own `timeoutMs`. A request to our index carries its key, the crawler key for a `visitor` that is
+ * one, and Access's token (`searchHeaders`).
  */
-export async function openAlexFetch(url: URL | string, { timeoutMs, ...init }: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
-  const { headers: own, redirect } = searchHeaders(url);
+export async function openAlexFetch(url: URL | string, { timeoutMs, visitor, ...init }: RequestInit & { timeoutMs?: number; visitor?: Visitor } = {}): Promise<Response> {
+  const { headers: own, redirect } = searchHeaders(url, visitor);
   const headers = new Headers(init.headers);
   for (const [name, value] of Object.entries(own)) headers.set(name, value);
   for (let tries = 1; ; tries += 1) {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/PageWrapper";
 import { auth } from "@clerk/nextjs/server";
@@ -18,6 +19,7 @@ import { citeFilePath, paperPageId, paperPath, paperSlug } from "@/lib/papers/pa
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperPage } from "@/lib/papers/paper-page-data";
 import { isKnownVisitor } from "@/lib/known-visitor";
+import { isVerifiedCrawler } from "@/lib/verified-crawler";
 import { topicHref } from "@/lib/topics/links";
 import type { PaperResult } from "@/lib/types/search.types";
 
@@ -101,7 +103,7 @@ export default async function Page({ params }: Params) {
   const token = live ? ((await (await auth()).getToken({ template: "convex" })) ?? undefined) : undefined;
   const [lists, communities, mine] = await Promise.all([
     // The lists are searches, run here only for a visitor we know; anyone else's browser reads them once it holds its pass.
-    (await isKnownVisitor()) ? readPaperLists(paper) : null,
+    (await isKnownVisitor()) ? readPaperLists(paper, isVerifiedCrawler(await headers()) ? "crawler" : "person") : null,
     readCommunityCopies(paper.doi ?? null, work).catch(quietly("community copies", id, [])),
     token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null,
   ]);
