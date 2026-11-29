@@ -371,6 +371,18 @@ export const doiIn = (text: string) => text.trim().toLowerCase().replace(/^https
 export const doiWithin = (text: string) => text.match(/10\.\d{4,9}\/[^\s"<>]+/)?.[0].replace(/[.,;)\]]+$/, "").toLowerCase();
 /** A reference list's own numbering at the start of a reference: "[12]", "(12)", "12." or "12)", then a space. */
 export const LIST_NUMBER = /^\s*(?:\[\d+\]|\(\d+\)|\d+[.)])\s+/;
+/**
+ * Details sent from a form whose references were listed before some of their DOIs were found (the lookup after a
+ * reading, convex/reports/referenceLookup.ts): a reference without a DOI takes the one the saved reference of the same
+ * words has, so a save from that form never takes a found DOI away.
+ */
+export function withFoundDois(sent: Metadata, saved: Metadata | undefined): Metadata {
+  const found = new Map((saved?.citations ?? []).flatMap((c) => (c.doi && c.text ? [[c.text, c.doi] as const] : [])));
+  if (!sent.citations || !found.size) return sent;
+  const citations = sent.citations.map((c) => (c.doi || !found.has(c.text) ? c : { ...c, doi: found.get(c.text)! }));
+  return { ...sent, citations, references: [...new Set(citations.flatMap((c) => c.doi ?? []))] };
+}
+
 /** One reference as written on a line: its DOI found in it, or a line that is only a DOI kept as the DOI alone. */
 export function referenceFrom(written: string): Reference | null {
   const line = written.replace(/\s+/g, " ").trim();
