@@ -22,10 +22,12 @@ import { NO_RESULTS } from "../screening/settling";
  * set it read its one source. It is finished, as it was, and can be reopened. One still running stops where it got
  * to: the engine that ran it is gone, so the credits held for the rest are let go, its chat no longer docks it, and
  * the papers it hadn't read wait for its model, which reads them once someone reopens it. Safe to run again: a
- * screening that has reviewers is passed over.
+ * screening that has reviewers is passed over. A screening stays hidden until its last paper is brought over; one left
+ * hidden by a step that failed is taken up again by running it once more from the start (`{"reset": true}`).
  *
  *   npx convex run migrations/screeningReviewers:run '{"dryRun": true}'
  *   npx convex run migrations/screeningReviewers:run
+ *   npx convex run migrations/screeningReviewers:run '{"reset": true}'   (after a failed step)
  */
 const migrations = new Migrations<DataModel>(components.migrations, { internalMutation });
 
@@ -131,8 +133,6 @@ export const papers = internalMutation({
         ...(doiKeyOf(paper.doi) ? { doiKey: doiKeyOf(paper.doi) } : {}),
         // One still waiting for its engine to read it waits for its model's vote now.
         ...(paper.waitingSince !== undefined || paper.waitingWorkspace !== undefined ? { waitingSince: undefined, waitingWorkspace: undefined } : {}),
-        // Stamped for the bookkeeping worker, which counts it where it stands.
-        doneAt: ctx.db.vars.commitTs,
       });
       if (kept) counts[kept]++;
       // Answers a reading left on the paper for the search's screening, which the retired engine moved there, reach it now.
@@ -145,14 +145,28 @@ export const papers = internalMutation({
     }
     const reviewer = await ctx.db.get("screeningReviewers", reviewerId);
     if (reviewer && made) await ctx.db.patch("screeningReviewers", reviewerId, { dealt: reviewer.dealt + made });
-    if (made) await bookkeepLater(ctx);
     if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.papers, { jobId, reviewerId, checkId, ...(sourceId ? { sourceId } : {}), cursor: page.continueCursor, place: place + page.page.length, ...(partial ? { partial } : {}) });
     else {
       // All its papers are brought over: it is a screening with reviewers now. One cut short holds the papers it took, and its source reads on from where it stopped.
       const held = place + page.page.length;
       await ctx.db.patch("screeningJobs", jobId, { shape: 2, ...(partial ? { totalPapers: held } : {}) });
       if (partial && sourceId) await ctx.db.patch("screeningSources", sourceId, { taken: held });
+      // Only now are its papers stamped for the bookkeeping worker, which counts their votes: before, the worker passed over a screening it couldn't settle, and dropped the stamps.
+      await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.stamp, { jobId, cursor: null });
     }
+    return null;
+  },
+});
+
+/** Stamps a brought-over screening's papers for the bookkeeping worker, a step at a time, once it is a screening with reviewers. */
+export const stamp = internalMutation({
+  args: { jobId: v.id("screeningJobs"), cursor: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { jobId, cursor }) => {
+    const page = await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).paginate({ cursor, numItems: STEP });
+    for (const paper of page.page) await ctx.db.patch("screeningResults", paper._id, { doneAt: ctx.db.vars.commitTs });
+    if (page.page.length) await bookkeepLater(ctx);
+    if (!page.isDone) await ctx.scheduler.runAfter(0, internal.migrations.screeningReviewers.stamp, { jobId, cursor: page.continueCursor });
     return null;
   },
 });

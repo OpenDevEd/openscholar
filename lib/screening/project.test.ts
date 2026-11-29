@@ -21,6 +21,8 @@ describe("project", () => {
     const model: Place = { reviewer: "m", kind: "model", status: "cast", at: 1, answers: { c1: "no" } };
     expect(project({ ...paper, result: "exclude" }, [model], team, { each: 1, settle: "one" }, replaced, { models: false }).result).toBe("maybe");
     expect(project({ ...paper, result: "exclude" }, [{ ...model, answers: { c1: "no", c2: "yes" } }], team, { each: 1, settle: "one" }, replaced, { models: false }).result).toBe("include");
+    // A No to a must-have it did answer still excludes, whatever new must-have it wasn't asked.
+    expect(project({ ...paper, result: "exclude" }, [model], team, { each: 1, settle: "one" }, [{ key: "c1", must: true }, { key: "c2", must: true }], { models: false }).result).toBe("exclude");
   });
 
   it("doesn't let a model settle papers nobody it waits for has joined to read", () => {

@@ -10,6 +10,8 @@ import { personalWorkspaceOf } from "../../workspaces/personal";
 export async function checkScreeningSelection(ctx: QueryCtx, workspaceId: Id<"workspaces">, jobId: Id<"screeningJobs">, revision: string) {
   const job = await ctx.db.get("screeningJobs", jobId);
   if (!job || !(job.workspaceId === workspaceId)) throw createError("NOT_FOUND", "Screening not found");
+  // One the old-screening migration is still bringing over holds only some of its papers as they will stand: nothing is read from it until it is whole.
+  if (job.shape !== 2) throw createError("CONFLICT", "This screening is being updated. Try again in a minute.");
   // A screening stays open while its people vote: its included papers are extracted from as they stand.
   if (revision !== await screeningRevision(ctx, job)) {
     throw createError("CONFLICT", "Screening decisions changed. Remove this source and select it again to review the current Included papers.");

@@ -236,6 +236,8 @@ export const queueAction = defineUserQuery({
     const needle = text?.trim() ?? "";
     // A finished screening takes no vote, so nothing is to do in it: the queue is as empty as its count says (./dealing.ts `waitsOn`).
     const todo = job.finishedAt === undefined;
+    // Nor is any vote asked for again in it, found by its words or not.
+    if (queue === "again" && !todo) return NONE;
     if (needle) {
       // Found by its words, best match first, then kept to the queue.
       const mine = (row: PaperView) => row.cast.find((one) => one.reviewer === actor.userId);

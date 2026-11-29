@@ -40,8 +40,10 @@ export type Projected = {
 export function ballotOf(place: Place, criteria: Pick<Criterion, "key" | "must">[]): Ballot & { decision?: Decision } {
   if (place.status !== "cast") return { status: place.status, kind: place.kind };
   // A model's answers that leave out a must-have, one added or made a must-have since it read the paper, decide nothing on it: the paper stays open until the model reads it again, never included on an answer it didn't give.
+  // A No to a must-have it did answer still excludes.
   const unasked = place.kind === "model" && place.answers !== undefined && criteria.some((criterion) => criterion.must && place.answers![criterion.key] === undefined);
-  const voted = unasked ? { decision: "maybe" as const, reason: undefined } : place.kind === "model" && place.answers ? decide(place.answers, criteria) : { decision: place.decision, reason: place.reason };
+  const decided = place.kind === "model" && place.answers ? decide(place.answers, criteria) : { decision: place.decision, reason: place.reason };
+  const voted = unasked && decided.decision !== "exclude" ? { decision: "maybe" as const, reason: undefined } : decided;
   return { status: "cast", decision: voted.decision, reason: voted.reason, at: place.at, answers: place.answers, kind: place.kind };
 }
 
