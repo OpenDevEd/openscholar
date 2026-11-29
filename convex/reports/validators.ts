@@ -145,7 +145,7 @@ export const metadataValidator = v.object({
   language: v.string(),
   date: v.string(),
   licence: licenceValidator,
-  authors: capped(v.array(v.object({ name: v.string(), orcid: v.string(), orcidFound: v.optional(v.string()), openalexId: v.union(v.string(), v.null()), affiliations: capped(v.array(affiliationValidator), DETAIL_CAPS.affiliations), corresponding: v.boolean(), roles: capped(v.array(v.string()), DETAIL_CAPS.roles), kind: v.optional(literals(PERSON_KINDS)) })), DETAIL_CAPS.authors),
+  authors: capped(v.array(v.object({ name: v.string(), orcid: v.string(), orcidFound: v.optional(v.string()), openalexId: v.union(v.string(), v.null()), affiliations: capped(v.array(affiliationValidator), DETAIL_CAPS.affiliations), corresponding: v.boolean(), roles: capped(v.array(v.string()), DETAIL_CAPS.roles), kind: v.optional(literals(PERSON_KINDS)), organisation: v.optional(v.boolean()), given: v.optional(v.string()), family: v.optional(v.string()) })), DETAIL_CAPS.authors),
   abstract: v.string(),
   topics: capped(v.array(v.object({ id: v.string(), name: v.string(), score: v.number() })), DETAIL_CAPS.topics),
   keywords: capped(v.array(v.string()), DETAIL_CAPS.keywords),

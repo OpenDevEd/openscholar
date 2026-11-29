@@ -24,14 +24,6 @@ async function searchOrcidPage(q: string, rows: number): Promise<{ people: Orcid
 }
 const searchOrcid = async (q: string, rows: number) => (await searchOrcidPage(q, rows)).people;
 
-/** How many people the match reads: more than that found means it can't tell one person from the rest. */
-const MATCH_ROWS = 20;
-
-/** A phrase for ORCID's search, with nothing in it that its query language reads. */
-const phrase = (words: string) => `"${words.replace(/["\\]/g, " ").trim()}"`;
-/** A name as letters and digits alone, so Björn Haßler and Bjorn Hassler are the same, and University of Medicine 1 and 2 are not. */
-const folded = (name: string) => name.normalize("NFKD").replace(/\p{M}/gu, "").replace(/ß/g, "ss").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
-
 /** People on ORCID for the words typed, best first: those at one of the author's institutions, then everyone else. */
 export async function findOrcidPeople(words: string, institutions: string[] = []) {
   const at = atInstitutions(institutions);
@@ -43,32 +35,9 @@ export async function findOrcidPeople(words: string, institutions: string[] = []
   return [...near.map((person) => ({ ...person, near: true })), ...all.filter((person) => !seen.has(person.orcid)).map((person) => ({ ...person, near: false }))];
 }
 
-/**
- * The ORCID iD of the one person on ORCID with exactly this name who has worked at one of these institutions, and
- * the institution that matched; null when there is no such person or there are several. ponytail: one request per
- * author with no iD, and a name spelt differently from its ORCID record (Bjoern for Björn) finds nobody.
- */
-export async function matchOrcid(name: string, institutions: string[]): Promise<{ orcid: string; institution: string } | null> {
-  const named = institutions.filter((i) => queryWords(i).length);
-  const at = atInstitutions(named);
-  if (!name.trim() || !at) return null;
-  const q = `given-and-family-names:${phrase(name)} AND ${at}`;
-  const { people, found } = await searchOrcidPage(q, MATCH_ROWS);
-  // Every person the search found is read, or none is taken: one more past the page could share the name.
-  if (found > people.length) return null;
-  // Only someone whose own record names one of the author's institutions: the search matches words spread over
-  // several of a record's affiliations too.
-  const matches = people.flatMap((person) => {
-    const institution = folded(person.name) === folded(name) ? named.find((i) => person.institutions.some((at) => sameInstitution(i, at))) : undefined;
-    return institution ? [{ orcid: person.orcid, institution }] : [];
-  });
-  return matches.length === 1 ? matches[0]! : null;
-}
-
 /** Words that tell one organisation's name from another's; "The Research and Evaluation Centre" is research, evaluation, centre. */
 const LINKING_WORDS = new Set(["and", "of", "the", "for", "in", "at"]);
 const telling = (words: string) => words.split(" ").filter((word) => word && !LINKING_WORDS.has(word));
-const institutionWords = (name: string) => telling(organisationName(name));
 /** The same words with their accents: ORCID's affiliation search reads "montreal" and "montréal" as different words. */
 const queryWords = (name: string) => telling(name.normalize("NFC").toLowerCase().replace(/&/g, " and ").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim());
 /** ORCID's search for anyone with an affiliation holding every word of one of these institutions; none for no words. */
@@ -76,18 +45,6 @@ const atInstitutions = (institutions: string[]) => {
   const each = institutions.map(queryWords).filter((words) => words.length);
   return each.length ? `(${each.map((words) => `affiliation-org-name:(${words.map((w) => `+${w}`).join(" ")})`).join(" OR ")})` : "";
 };
-
-/**
- * Whether an institution on an ORCID record is the one a PDF printed: the record's name holds every word of the
- * printed one, so "Campbell South Asia" is "Campbell Collaboration South Asia" and "The Research and Evaluation
- * Centre" is "Research & Evaluation Centre UK". ponytail: a short printed name can sit inside another organisation's
- * ("University of Oxford" in "Oxford Brookes University"); the person's exact name and being the only match guard it.
- */
-export function sameInstitution(printed: string, recorded: string) {
-  const words = institutionWords(printed);
-  const held = new Set(institutionWords(recorded));
-  return words.length > 0 && words.every((word) => held.has(word));
-}
 
 const ROR_API = "https://api.ror.org/v2/organizations";
 type RorRecord = { id: string; status: string; names: Array<{ value: string; types: string[] }>; locations: Array<{ geonames_details?: { name?: string; country_name?: string } }> };
@@ -139,26 +96,73 @@ export async function rorFacts(ror: string): Promise<{ fundref: string | null; t
   return { fundref: fundref?.preferred ?? fundref?.all[0] ?? null, type: record.types?.[0] ?? null };
 }
 
-/** An organisation's name as letters and digits alone, "&" read as "and", without a leading "The": "The Data Lab" is "Data Lab". */
-const organisationName = (name: string) => folded(name.replace(/&/g, " and ")).replace(/^the /, "");
+type OrcidDate = { year?: { value: string } | null } | null;
+type OrcidAffiliation = { organization: { name: string; address?: { city?: string; country?: string } }; "role-title"?: string | null; "department-name"?: string | null; "start-date"?: OrcidDate; "end-date"?: OrcidDate };
+const yearsOf = (a: OrcidAffiliation) => {
+  const start = a["start-date"]?.year?.value, end = a["end-date"]?.year?.value;
+  return start || end ? ` (${start ?? ""}–${end ?? ""})` : "";
+};
+const affiliationLine = (a: OrcidAffiliation) => `${a.organization.name}${a.organization.address?.country ? `, ${a.organization.address.country}` : ""}${a["role-title"] ? `, ${a["role-title"]}` : ""}${yearsOf(a)}`;
 
 /**
- * The one record among these that carries exactly the name printed; none when none does, or several do (a Ministry
- * of Health in every country). A registry's best guess is never taken for a name it doesn't carry.
+ * What a public ORCID record says of its person, for telling namesakes apart: where they worked and studied, with
+ * roles and years, their keywords and sites, and how many works they list with a few titles. Empty when it can't be read.
  */
-export function namedExactly<T>(records: readonly T[], printed: string, namesOf: (record: T) => string[]): T | undefined {
-  const same = records.filter((record) => namesOf(record).some((name) => organisationName(name) === organisationName(printed)));
-  return same.length === 1 ? same[0] : undefined;
+export async function orcidProfile(orcid: string): Promise<string> {
+  const read = () => fetch(`https://pub.orcid.org/v3.0/${orcid}/record`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  let response = await read();
+  // ORCID turns a burst away (503 or 429) and answers the same request a moment later.
+  if (response.status === 503 || response.status === 429) response = await new Promise((wait) => setTimeout(wait, 1500)).then(read);
+  if (!response.ok) throw new Error(`ORCID record ${response.status}`);
+  const record = (await response.json()) as {
+    person?: { keywords?: { keyword?: Array<{ content: string }> }; "researcher-urls"?: { "researcher-url"?: Array<{ url: { value: string } }> }; "other-names"?: { "other-name"?: Array<{ content: string }> } };
+    "activities-summary"?: Record<string, { "affiliation-group"?: Array<{ summaries: Array<Record<string, OrcidAffiliation>> }>; group?: Array<{ "work-summary": Array<{ title?: { title?: { value: string } } }> }> }>;
+  };
+  const activities = record["activities-summary"] ?? {};
+  const held = (kind: string, summary: string) => (activities[kind]?.["affiliation-group"] ?? []).map((g) => g.summaries[0]?.[summary]).filter((a): a is OrcidAffiliation => !!a?.organization);
+  const works = activities.works?.group ?? [];
+  return [
+    held("employments", "employment-summary").length ? `worked at ${held("employments", "employment-summary").slice(0, 6).map(affiliationLine).join("; ")}` : "",
+    held("educations", "education-summary").length ? `studied at ${held("educations", "education-summary").slice(0, 3).map(affiliationLine).join("; ")}` : "",
+    record.person?.["other-names"]?.["other-name"]?.length ? `also known as ${record.person["other-names"]["other-name"].map((n) => n.content).join(", ")}` : "",
+    record.person?.keywords?.keyword?.length ? `keywords ${record.person.keywords.keyword.slice(0, 8).map((k) => k.content).join(", ")}` : "",
+    record.person?.["researcher-urls"]?.["researcher-url"]?.length ? `sites ${record.person["researcher-urls"]["researcher-url"].slice(0, 3).map((u) => u.url.value).join(", ")}` : "",
+    `${works.length} works listed${works.length ? `, such as ${works.slice(0, 4).map((w) => `"${w["work-summary"][0]?.title?.title?.value ?? ""}"`).join(", ")}` : ""}`,
+  ].filter(Boolean).join("; ");
 }
 
 /**
- * The organisation ROR's affiliation matcher picks for a printed name, only when that name is one of its own. The
- * matcher picks an organisation named anywhere inside the text it's given, so alone it reads "Enugu Schools Data Lab"
- * as The Data Lab.
+ * What ROR says of an organisation beyond its names, for telling it from others named alike: what kind it is, when it
+ * was founded, its website, and the organisations it is part of or contains (a country office is UNICEF's child).
  */
-export async function matchRor(affiliation: string): Promise<RorOrganisation | null> {
-  const { items } = await rorGet<{ items: Array<{ chosen: boolean; organization: RorRecord }> }>({ affiliation });
-  const chosen = items.filter((item) => item.chosen).map((item) => item.organization);
-  const named = namedExactly(chosen, affiliation, (record) => record.names.map((n) => n.value));
-  return named ? organisationOf(named) : null;
+export async function rorProfile(ror: string): Promise<string> {
+  const response = await fetch(`${ROR_API}/${encodeURIComponent(ror.replace("https://ror.org/", ""))}`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`ROR ${response.status}`);
+  const r = (await response.json()) as { types?: string[]; established?: number | null; links?: Array<{ type: string; value: string }>; relationships?: Array<{ type: string; label: string }> };
+  const related = (type: string) => (r.relationships ?? []).filter((x) => x.type === type).map((x) => x.label);
+  return [
+    r.types?.length ? `a ${r.types.join(" and ")} organisation` : "",
+    r.established ? `founded ${r.established}` : "",
+    r.links?.find((l) => l.type === "website")?.value ? `website ${r.links.find((l) => l.type === "website")!.value}` : "",
+    related("parent").length ? `part of ${related("parent").join(", ")}` : "",
+    related("child").length ? `contains ${related("child").length} organisations such as ${related("child").slice(0, 3).join(", ")}` : "",
+  ].filter(Boolean).join("; ");
+}
+
+/**
+ * Organisations ROR's affiliation matcher finds in a printed line, however it is written ("Dept. of CS, Univ. of Dar es
+ * Salaam, P.O. Box 35091"), each with whether ROR itself chose it: candidates to pick from, never an answer alone.
+ */
+export async function rorAffiliationMatches(affiliation: string): Promise<Array<RorOrganisation & { chosen: boolean }>> {
+  const { items } = await rorGet<{ items: Array<{ chosen: boolean; score: number; organization: RorRecord }> }>({ affiliation });
+  return items.filter((item) => item.chosen || item.score >= 0.8).slice(0, 4).map((item) => ({ ...organisationOf(item.organization), chosen: item.chosen }));
+}
+
+/** A person's given and family names as their own ORCID record has them; null when it gives no family name. */
+export async function orcidName(orcid: string): Promise<{ given: string; family: string } | null> {
+  const response = await fetch(`https://pub.orcid.org/v3.0/${orcid}/person`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`ORCID person ${response.status}`);
+  const name = ((await response.json()) as { name?: { "given-names"?: { value: string } | null; "family-name"?: { value: string } | null } | null }).name;
+  const family = name?.["family-name"]?.value?.trim();
+  return family ? { given: name?.["given-names"]?.value?.trim() ?? "", family } : null;
 }

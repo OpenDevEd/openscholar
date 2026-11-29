@@ -7401,7 +7401,11 @@
       "openReferenceDoi": "DOI der Literaturangabe {number} öffnen",
       "titleMissing": "Geben Sie den Titel des Berichts ein.",
       "authorsMissing": "Nennen Sie mindestens eine Autorin oder einen Autor.",
-      "unchanged": "Ändern Sie zuerst eine Angabe: Noch hat sich nichts geändert."
+      "unchanged": "Ändern Sie zuerst eine Angabe: Noch hat sich nichts geändert.",
+      "family": "Nachname",
+      "authorType": "Person oder Organisation",
+      "person": "Person",
+      "organisation": "Organisation"
     },
     "kinds": {
       "author": "Autorin oder Autor",
@@ -7596,7 +7600,7 @@
         "name": {
           "title": "Name",
           "about": "Der Name, wie der Bericht ihn druckt. Der volle Name einer Organisation geht auch.",
-          "note": "Der Name einer Person kommt bei Crossref und Zenodo als Familienname, dann Vornamen an: Das letzte Wort gilt als Familienname. Der Name einer Organisation, mit einem Wort wie Department, Ministry oder University, wird vollständig gesendet."
+          "note": "Der Name einer Person geht als Nachname und Vornamen an Crossref und Zenodo, siehe Nachname. Der Name einer Organisation wird vollständig übermittelt."
         },
         "kind": {
           "title": "Rolle",
@@ -7606,7 +7610,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "Eine kostenlose Nummer, die Forschende mit gleichem Namen unterscheidet.",
-          "note": "Druckt das PDF keine, wird bei ORCID nach genau einer Person mit genau diesem Namen an einer dieser Einrichtungen gesucht."
+          "note": "Steht im PDF keine, werden ORCID und OpenAlex nach dieser Person durchsucht. Eine iD wird nur eingetragen, wenn der Eintrag eindeutig passt: nach Arbeitsort, Koautoren oder Veröffentlichungen."
         },
         "affiliations": {
           "title": "Zugehörigkeiten",
@@ -7705,6 +7709,16 @@
           "title": "Aktivieren",
           "about": "Aktivieren macht Ihren Bericht öffentlich: Seine Seite öffnet sich, sein DOI funktioniert, und er wird registriert.",
           "note": "Der fällige Betrag wird zuerst bezahlt: aus dem Publikationsguthaben Ihres Arbeitsbereichs, mit Karte oder beidem. Ein Gutscheincode senkt, was die Karte zahlt. Eine Kartenzahlung wird Ihnen zuerst zur Bestätigung angezeigt; dort können Sie auch mit einer anderen Karte zahlen."
+        },
+        "family": {
+          "title": "Nachname",
+          "about": "Der Name, unter dem diese Person zitiert wird, wie es ihre Sprache vorsieht: im Spanischen beide Nachnamen (Medina Vera), im Portugiesischen der letzte (Barros).",
+          "note": "Crossref, Zenodo, DOCiD und Zitationen übernehmen ihn als Nachnamen und den Rest als Vornamen. Er wird aus dem PDF oder aus dem ORCID-Eintrag der Person übernommen."
+        },
+        "authorType": {
+          "title": "Person oder Organisation",
+          "about": "Ob eine Person oder eine Organisation, etwa ein Ministerium oder eine Forschungsgruppe, den Bericht verfasst hat.",
+          "note": "Der Name einer Organisation wird vollständig übermittelt, ohne Nachnamen und ohne ORCID iD."
         }
       }
     },

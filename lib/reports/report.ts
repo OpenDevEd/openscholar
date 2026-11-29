@@ -97,6 +97,14 @@ export type Author = {
   roles: string[];
   /** What the person is to the report, in Crossref's roles; none is an author. */
   kind?: PersonKind;
+  /** An organisation, not a person: its name stays whole, with no given and family name and no ORCID iD. */
+  organisation?: boolean;
+  /**
+   * A person's name as a catalogue cites them, which registrars and citations take: their given names, and their family
+   * name, which follows the customs of their language ("Medina Vera", "van der Laan", "Barros"), not the last word.
+   */
+  given?: string;
+  family?: string;
 };
 /** An OpenAlex topic from our catalog (T…, or a subfield or field), with how sure the reader was. */
 export type Topic = { id: string; name: string; score: number };
@@ -484,7 +492,7 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Type", (m) => m.type],
   ["Language", (m) => m.language],
   ["Date", (m) => m.date],
-  ["Authors", (m) => m.authors.map((a) => [a.name, a.kind && a.kind !== "author" ? a.kind : "", a.orcid, a.affiliations.map((x) => x.name).join("; "), a.roles.join(", "), a.corresponding ? "corresponding" : ""].filter(Boolean).join(", ")).join("\n")],
+  ["Authors", (m) => m.authors.map((a) => [a.name, a.organisation ? "organisation" : a.family ? `cited as ${a.family}` : "", a.kind && a.kind !== "author" ? a.kind : "", a.orcid, a.affiliations.map((x) => x.name).join("; "), a.roles.join(", "), a.corresponding ? "corresponding" : ""].filter(Boolean).join(", ")).join("\n")],
   ["Abstract", (m) => m.abstract],
   ["Topics", (m) => m.topics.map((t) => t.name).join(", ")],
   ["Keywords", (m) => m.keywords.join(", ")],
@@ -532,18 +540,45 @@ export function linkHref(target: string) {
   return doi ? `https://doi.org/${doi}` : null;
 }
 
-/** Words that make a name an organisation's rather than a person's. */
-const BODY = /\b(organi[sz]ation|universit[yé]|institut[eo]?|minist(ry|ère|erio)|foundation|bank|agency|council|committee|commission|department|cent(er|re)|network|association|society|programme|consortium|collaboration|authority|ltd|inc|gmbh|llc)\b/i;
-const ACRONYM = /\b(WHO|UNICEF|UNESCO|OECD|FAO|UNDP|IMF)\b/;
+/**
+ * A report author's name as the registrars, and its citations, take it: the given and family names the author is cited
+ * by. Null for an organisation, whose name stays whole. A person known by one name has it as their family name, as
+ * Crossref needs one.
+ */
+export function personName(author: Pick<Author, "name" | "organisation" | "given" | "family">): { given: string; family: string } | null {
+  if (author.organisation) return null;
+  const family = author.family?.trim();
+  return family ? { given: author.given?.trim() ?? "", family } : { given: "", family: author.name.trim() };
+}
+
+/** A person's given names: their name as printed without their family name, wherever it stands in it ("Medina Vera"). */
+export function givenOf(name: string, family: string) {
+  const printed = name.trim().replace(/\s*,\s*/g, " ");
+  const f = family.trim();
+  if (!f) return printed;
+  const at = printed.toLowerCase().lastIndexOf(f.toLowerCase());
+  const rest = at >= 0 ? `${printed.slice(0, at)} ${printed.slice(at + f.length)}` : printed.split(/\s+/).slice(0, -1).join(" ");
+  return rest.replace(/\s+/g, " ").trim();
+}
 
 /**
- * A report author's name as the registrars, and its citations, take it: the last word is the family name and the
- * words before it the given names. Null for a body (an organisation, an agency) without an ORCID iD, whose name stays whole.
+ * A person with no cited names yet (typed in, picked from ORCID, or the signer of a PDF that couldn't be read) is cited
+ * by the last word of their name, as the details form shows them until their family name is changed.
  */
-export function personName(name: string, orcid?: string | null): { given: string; family: string } | null {
-  // An ORCID iD is a person's, whatever words the name has ("John Bank").
-  if (!orcid && (BODY.test(name) || ACRONYM.test(name))) return null;
-  const words = name.trim().split(/\s+/);
-  return { given: words.slice(0, -1).join(" "), family: words.at(-1)! };
+export function withNames(author: Author): Author {
+  if (author.organisation || author.family?.trim() || !author.name.trim()) return author;
+  const family = author.name.trim().split(/\s+/).at(-1)!;
+  return { ...author, family, given: givenOf(author.name, family) };
 }
+
+/**
+ * The languages a report can be in: every ISO 639-1 code, as Crossref takes, where OpenAlex's search lists only those
+ * its works are in (WORK_LANGUAGES has no Swahili, Yoruba or Hausa). "sh" is kept for reports OpenAlex read as it.
+ */
+export const REPORT_LANGUAGES = (
+  "aa ab ae af ak am an ar as av ay az ba be bg bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv " +
+  "ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my " +
+  "na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg sh si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn " +
+  "to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu"
+).split(" ");
 

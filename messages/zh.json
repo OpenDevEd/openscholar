@@ -7400,7 +7400,11 @@
       "openReferenceDoi": "打开第 {number} 条参考文献的 DOI",
       "titleMissing": "填写报告标题。",
       "authorsMissing": "至少填写一位作者。",
-      "unchanged": "请先修改某项信息：目前还没有任何改动。"
+      "unchanged": "请先修改某项信息：目前还没有任何改动。",
+      "family": "姓氏",
+      "authorType": "个人或机构",
+      "person": "个人",
+      "organisation": "机构"
     },
     "kinds": {
       "author": "作者",
@@ -7595,7 +7599,7 @@
         "name": {
           "title": "姓名",
           "about": "报告上印的姓名。也可以填写机构的全称。",
-          "note": "个人姓名以先姓、后名的方式发送给 Crossref 和 Zenodo：最后一个词被视为姓。机构名称（含有 Department、Ministry 或 University 等词）会完整发送。"
+          "note": "个人姓名以姓氏和名字的形式发送给 Crossref 和 Zenodo：见“姓氏”。机构名称按原样完整发送。"
         },
         "kind": {
           "title": "角色",
@@ -7605,7 +7609,7 @@
         "orcid": {
           "title": "ORCID 标识符",
           "about": "一个免费编号，用来区分同名的研究人员。",
-          "note": "PDF 没有印出时，会在 ORCID 中查找在这些机构之一、与此姓名完全相同的唯一一人。"
+          "note": "PDF 未印有 iD 时，会在 ORCID 和 OpenAlex 中查找此作者。只有当记录明确吻合（工作单位、合著者或作品）时才会填入 iD。"
         },
         "affiliations": {
           "title": "所属机构",
@@ -7704,6 +7708,16 @@
           "title": "激活",
           "about": "激活会让你的报告公开：页面开放，DOI 开始生效，并完成注册。",
           "note": "先支付应付金额：从工作区的出版余额、银行卡，或两者一起支付。优惠码可以减少银行卡支付的金额。银行卡付款会先显示供你确认，届时也可改用其他银行卡支付。"
+        },
+        "family": {
+          "title": "姓氏",
+          "about": "按其语言习惯引用此人时使用的姓：西班牙语取两个姓（Medina Vera），葡萄牙语取最后一个（Barros）。",
+          "note": "Crossref、Zenodo、DOCiD 和引文将其作为姓氏，其余部分作为名字。它来自 PDF 或此人的 ORCID 记录。"
+        },
+        "authorType": {
+          "title": "个人或机构",
+          "about": "报告的作者是个人，还是部委、研究小组等机构。",
+          "note": "机构名称按原样完整发送，不含姓氏或 ORCID iD。"
         }
       }
     },

@@ -7400,7 +7400,11 @@
       "openReferenceDoi": "Vula i-DOI yenkomba {number}",
       "titleMissing": "Faka isihloko sombiko.",
       "authorsMissing": "Bala okungenani umbhali oyedwa.",
-      "unchanged": "Shintsha imininingwane kuqala: akukho okushintshile okwamanje."
+      "unchanged": "Shintsha imininingwane kuqala: akukho okushintshile okwamanje.",
+      "family": "Isibongo",
+      "authorType": "Umuntu noma inhlangano",
+      "person": "Umuntu",
+      "organisation": "Inhlangano"
     },
     "kinds": {
       "author": "Umbhali",
@@ -7595,7 +7599,7 @@
         "name": {
           "title": "Igama",
           "about": "Igama njengoba umbiko uliphrinta. Igama eliphelele lenhlangano nalo liyasebenza.",
-          "note": "Igama lomuntu lifika ku-Crossref naku-Zenodo njengesibongo, bese kuba amagama: igama lokugcina lithathwa njengesibongo. Igama lenhlangano, elinegama elifana no-Department, Ministry noma University, lithunyelwa lonke."
+          "note": "Igama lomuntu lifika ku-Crossref naku-Zenodo njengesibongo, bese kuba amagama okuqala: bheka Isibongo. Igama lenhlangano lithunyelwa liphelele."
         },
         "kind": {
           "title": "Indima",
@@ -7605,7 +7609,7 @@
         "orcid": {
           "title": "I-ORCID iD",
           "about": "Inombolo yamahhala ehlukanisa abacwaningi abanegama elifanayo.",
-          "note": "Uma i-PDF ingayiphrinti, kuseshwa ku-ORCID umuntu oyedwa onegama eliqondile kwesinye salezi zikhungo."
+          "note": "Uma i-PDF ingaphrintanga i-iD, kuseshwa lo mbhali ku-ORCID naku-OpenAlex. I-iD igcwaliswa kuphela uma irekhodi lifana ngokusobala: lapho asebenze khona, abhale nobani noma abhaleni."
         },
         "affiliations": {
           "title": "Izikhungo ahlobene nazo",
@@ -7704,6 +7708,16 @@
           "title": "Ukwenza kusebenze",
           "about": "Ukwenza kusebenze kwenza umbiko wakho ube sobala: ikhasi lawo liyavuleka, i-DOI yawo iqala ukusebenza, futhi uyabhaliswa.",
           "note": "Okukweletwayo kukhokhwa kuqala: ngebhalansi yokushicilela yendawo yakho yokusebenza, ngekhadi, noma ngakho kokubili. Ikhodi yevawusha yehlisa lokho okukhokhwa yikhadi. Inkokhelo yekhadi iboniswa kuqala ukuze uyiqinisekise, futhi lapho ungayikhokha ngelinye ikhadi."
+        },
+        "family": {
+          "title": "Isibongo",
+          "about": "Igama lo muntu acashunwa ngalo, ngokwesiko lolimi lwakhe: zombili izibongo ngeSpanishi (Medina Vera), esokugcina ngesiPutukezi (Barros).",
+          "note": "I-Crossref, i-Zenodo, i-DOCiD nezicaphuno ziluthatha njengesibongo, bese okunye kube amagama okuqala. Ligcwaliswa kusuka ku-PDF, noma kurekhodi le-ORCID lalo muntu."
+        },
+        "authorType": {
+          "title": "Umuntu noma inhlangano",
+          "about": "Ukuthi umbiko ubhalwe umuntu, noma inhlangano efana nomnyango kahulumeni noma iqembu lokucwaninga.",
+          "note": "Igama lenhlangano lithunyelwa liphelele, ngaphandle kwesibongo noma i-ORCID iD."
         }
       }
     },
