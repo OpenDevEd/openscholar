@@ -26,6 +26,7 @@
   },
   "caps": {
     "enforced": {
+      "MOST_CHUNKS": "convex/reports/referenceLookup.ts:startLookup",
       "MAX_LIBRARY_MEMBERS": "convex/evidenceLibraries/members.ts:assertLibraryHasRoom",
       "MAX_ORGANIZATION_GRANTS_PER_LIBRARY": "convex/evidenceLibraries/organizationGrants.ts:giveOrganization",
       "MAX_LIBRARY_GRANTS_PER_PERSON": "convex/evidenceLibraries/members.ts:assertPersonHasRoom",

@@ -1148,6 +1148,7 @@ export declare const components: {
   workpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"workpool">;
   screeningWorkpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"screeningWorkpool">;
   extractionPaperWorkpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"extractionPaperWorkpool">;
+  crossrefWorkpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"crossrefWorkpool">;
   agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
   creditsAgg: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"creditsAgg">;
   usageAgg: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"usageAgg">;

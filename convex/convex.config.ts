@@ -3,6 +3,7 @@ import rag from "@convex-dev/rag/convex.config.js";
 import workpool from "@convex-dev/workpool/convex.config.js";
 import screeningWorkpool from "@convex-dev/workpool/convex.config.js";
 import extractionPaperWorkpool from "@convex-dev/workpool/convex.config.js";
+import crossrefWorkpool from "@convex-dev/workpool/convex.config.js";
 import aggregate from "@convex-dev/aggregate/convex.config.js";
 import agent from "@convex-dev/agent/convex.config.js";
 import migrations from "@convex-dev/migrations/convex.config.js";
@@ -15,6 +16,8 @@ app.use(rag);
 app.use(workpool);
 app.use(screeningWorkpool, { name: "screeningWorkpool" });
 app.use(extractionPaperWorkpool, { name: "extractionPaperWorkpool" });
+// One Crossref search at a time for every report's reference lookup, which Crossref limits by our contact email (convex/reports/referenceLookup.ts).
+app.use(crossrefWorkpool, { name: "crossrefWorkpool" });
 app.use(agent);
 // creditsAgg: per-job credit totals (convex/extraction/aggregates.ts).
 app.use(aggregate, { name: "creditsAgg" });

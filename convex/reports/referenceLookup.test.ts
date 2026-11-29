@@ -32,7 +32,7 @@ describe("the lookup of a report's references' DOIs", () => {
     const save = (list: typeof corrected) => world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key, changes: { citations: list, references: list.flatMap((c) => c.doi ?? []) }, pdfAt: pdf!.at });
     await save(corrected);
     const found = [{ text: "Barro 1991", doi: "10.2307/2937943" }, { text: "Gemmell 1996", doi: "10.1111/j.1468-0084.1996.mp58001002.x" }, { text: "Teal 2000", doi: "10.1000/other" }];
-    expect(await world.t.mutation(internal.reports.referenceLookup.save, { reportId, at: lookup.at, found, checked: 3, checking: [] })).toBe(false);
+    await world.t.mutation(internal.reports.referenceLookup.save, { reportId, at: lookup.at, found, texts: ["Barro 1991", "Gemmell 1996", "Teal 2000"] });
     const expected = [{ text: "Barro 1991", doi: "10.2307/2937943" }, { text: "Gemmell, N. (1996)" }, citations[2], { text: "Teal 2000", doi: "10.1016/s0304-3878(00)00064-x" }];
     expect((await detailsRow()).metadata!.citations).toEqual(expected);
     expect((await detailsRow()).lookup).toMatchObject({ checked: 3, found: 1, checking: [] });
@@ -49,5 +49,35 @@ describe("the lookup of a report's references' DOIs", () => {
     await world.t.run((ctx) => ctx.db.patch("reportDetails", detailsId, { metadata: undefined, lookup: { ...lookup, until: Date.now() + 60_000 } }));
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations: [citations[2]!], references: ["10.1080/00220389908422614"] } });
     expect((await detailsRow()).lookup).toBeUndefined();
+  });
+
+  it("takes a long list a chunk at a time, queuing the next as one is searched, and ends when time runs out before the last", async () => {
+    const world = await setup();
+    const key = await sign(world.author, world.own);
+    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
+    const { _id: reportId, pdf } = await row(world.t, key);
+    const citations = Array.from({ length: 20 }, (_, n) => ({ text: `Reference ${n}` }));
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations, references: [] } });
+    const state = () =>
+      world.t.run(async (ctx) => ({
+        lookup: (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!.lookup!,
+        chunks: await ctx.db.query("reportLookupChunks").collect(),
+      }));
+    const first = await state();
+    expect(first.chunks.map((c) => c.texts.length)).toEqual([9, 9, 2]);
+
+    // The first chunk searched (Crossref answering nothing), the second is queued and the first counted.
+    await world.t.mutation(internal.reports.referenceLookup.next, { chunkId: first.chunks[0]!._id, records: null });
+    const second = await state();
+    expect(second.chunks.map((c) => c.n)).toEqual([1, 2]);
+    expect(second.lookup).toMatchObject({ checked: 9, total: 20, checking: first.chunks[1]!.texts });
+
+    // The second searched too late for another: the last isn't looked up and the lookup ends.
+    vi.setSystemTime(first.lookup.until - 5_000);
+    await world.t.mutation(internal.reports.referenceLookup.next, { chunkId: first.chunks[1]!._id, records: null });
+    const last = await state();
+    expect(last.chunks).toEqual([]);
+    expect(last.lookup).toMatchObject({ checked: 18, total: 18, checking: [], until: Date.now() });
   });
 });
