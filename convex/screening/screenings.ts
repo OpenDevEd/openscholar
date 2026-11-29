@@ -154,9 +154,7 @@ export const sync = workspaceMutation({
     const now = Date.now();
     const was = await draftOf(ctx, actor, draft);
     // Sources a change is still taking out (`rewind`) are left out of the comparison: the form no longer holds them.
-    const all = was ? await sourcesOf(ctx, was._id) : [];
-    const rows = all.filter((row) => row.removedAt === undefined);
-    const going = all.length > rows.length;
+    const rows = was ? (await sourcesOf(ctx, was._id)).filter((row) => row.removedAt === undefined) : [];
     const changed = rows.findIndex((row, at) => !sources[at] || !sameSource(row, sources[at]!));
     // A source read again after the ones under it (Read again) may have merged papers into theirs: taking those out could take its papers too, so such a draft is read again from the start.
     const lead = rows.slice(0, changed === -1 ? rows.length : changed).some((row) => (row.pass ?? 0) > 0) ? 0 : changed === -1 ? rows.length : changed;
@@ -173,9 +171,6 @@ export const sync = workspaceMutation({
       if (out.length) {
         await ctx.db.patch("screeningJobs", was._id, { reading: true, ...touched(now) });
         await ctx.scheduler.runAfter(0, internal.screening.screenings.rewind, { jobId: was._id, by: actor.userId });
-      } else if (added.length && going) {
-        // Sources still going: the step that takes the last of them out reads on, the one added with the rest.
-        await ctx.db.patch("screeningJobs", was._id, touched(now));
       } else if (added.length) {
         await ctx.db.patch("screeningJobs", was._id, touched(now));
         await readOn(ctx, was, actor.userId);
@@ -226,7 +221,11 @@ export const rewind = internalMutation({
       const merged = papers.length || left.length ? [] : await ctx.db.query("screeningMerged").withIndex("by_source_and_pass", (q) => q.eq("sourceId", row._id)).take(DELETE_STEP);
       for (const paper of papers) await ctx.db.delete("screeningResults", paper._id);
       for (const one of left) await ctx.db.delete("screeningLeftOut", one._id);
-      for (const one of merged) await ctx.db.delete("screeningMerged", one._id);
+      for (const one of merged) {
+        // A DOI it gave a paper another source kept goes with it: that paper is again as its own source read it (./gathering.ts `fill`).
+        if (one.gaveDoi && (await ctx.db.get("screeningResults", one.into))) await ctx.db.patch("screeningResults", one.into, { doiKey: undefined, ...(one.gaveDoi === "both" ? { doi: undefined } : {}) });
+        await ctx.db.delete("screeningMerged", one._id);
+      }
       if (papers.length || left.length || merged.length) return void (await ctx.scheduler.runAfter(0, internal.screening.screenings.rewind, { jobId, by }));
       await ctx.db.delete("screeningSources", row._id);
     }

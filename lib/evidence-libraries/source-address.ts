@@ -66,6 +66,11 @@ export function parseSourceAddress(address: string): SourceAddress {
     if (onlyCollection) return { origin, source: { libraryCollection: collections[0]! } };
     return isSearch(search) ? { origin, source: { search: search.toString() } } : { origin, source: { library: true } };
   }
+  // A reader's collection by its id alone, as Openscholar links one: the community opens it on whoever's profile holds it.
+  if (parts[0] === "profile" && parts.length === 1 && url.searchParams.get("collectionId")) {
+    const collectionId = url.searchParams.get("collectionId")!;
+    return isSearch(search) ? { origin, source: { search: search.toString(), readerCollection: collectionId } } : { origin, source: { readerCollection: collectionId } };
+  }
   if (parts[0] === "profile" && parts.length === 2) {
     const collectionId = url.searchParams.get("collectionId");
     // A reader's bookmarks are theirs alone.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fittingCollectionName, parseSourceAddress } from "./source-address";
+import { fittingCollectionName, parseSourceAddress, sourceAddress, type LibrarySource } from "./source-address";
 
 describe("a pasted library address as a source", () => {
   it("reads the search page as a search with its filters and sort, a whole library or one collection", () => {
@@ -35,4 +35,11 @@ it("names a new library collection within the library's 24 characters", () => {
   expect(fittingCollectionName("Included in tutoring", "tutoring")).toBe("Included in tutoring");
   expect(fittingCollectionName("Included in Randomized trials", "Randomized trials")).toBe("Randomized trials");
   expect(fittingCollectionName("Included in a very long search name", "a very long search name here")).toBe("a very long search name…");
+});
+
+it("links every source to a community page that reads back as the same source", () => {
+  const sources: LibrarySource[] = [{ library: true }, { libraryCollection: "ABCD1234" }, { search: "search=tutoring&type=journalArticle" }, { readerCollection: "6f1c" }, { search: "search=coaching", readerCollection: "6f1c" }, { records: ["ABCD1234"] }];
+  for (const source of sources) expect(parseSourceAddress(sourceAddress("https://aied.example.org/", source)!)).toEqual({ origin: "https://aied.example.org", source });
+  // Several records together have no page of their own.
+  expect(sourceAddress("https://aied.example.org", { records: ["ABCD1234", "EFGH5678"] })).toBeNull();
 });

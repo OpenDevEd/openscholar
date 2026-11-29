@@ -86,6 +86,22 @@ describe("a screening read before it starts", () => {
     expect(await papersOf(made.t, first.jobId)).toHaveLength(3);
   });
 
+  it("takes back the DOI a source taken out gave a paper another source kept", async () => {
+    const made = await team(["ann"]);
+    const { workspaceId, ids } = made;
+    const first = (await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, sources: [firstTen, saved] }))!;
+    // The same paper twice under two keys: the second source's record has a DOI, the first's none, so it is merged on its title and gives the DOI.
+    await give(made.t, first.jobId, 0, [paper(1)]);
+    await give(made.t, first.jobId, 1, [paper(9, { title: "Paper 1", doi: "10.1000/one" })]);
+    expect(await papersOf(made.t, first.jobId)).toMatchObject([{ doiKey: expect.any(String) }]);
+    await made.as.ann!.mutation(api.screening.screenings.sync, { workspaceId, draft: first.jobId, sources: [firstTen] });
+    for (let step = 0; step < 4; step++) await made.t.mutation(internal.screening.screenings.rewind, { jobId: first.jobId, by: ids.ann! });
+    const [kept] = await papersOf(made.t, first.jobId);
+    expect(kept).toMatchObject({ paperKey: expect.stringContaining("W1") });
+    expect(kept!.doiKey).toBeUndefined();
+    expect(kept!.doi).toBeUndefined();
+  });
+
   it("starts as the one that was read, with its papers dealt as they would have been had it started first", async () => {
     const made = await team(["ann", "ben", "cat"]);
     const { workspaceId, ids } = made;
