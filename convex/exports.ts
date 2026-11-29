@@ -14,14 +14,6 @@ import { libraryOf, readLibraryPage } from "./library/queries";
 import { shortcutExpansions } from "./research/records";
 
 import { workspaceMutation } from "./lib/userActions";
-import { screeningExportFiles, screeningItems } from "../lib/screening/export";
-import { readScreeningProgressCounts } from "./screening/progress";
-import { readScreeningResultsPage } from "./screening/queries";
-import { readableJob } from "./screening/access";
-import { screeningRevision } from "./screening/accounting";
-import { paperSetValidator, screeningJobStatusValidator, screeningQuestionsValidator, screeningScoringConfigValidator } from "./screening/validators";
-import { searchSnapshotValidator } from "./paperSets/openalex";
-import { effortValidator } from "./aiModelConfig/validators";
 import { currentSearch } from "../lib/research/records";
 
 /** Rows one export read takes; a library search reads its every match at once. */
@@ -47,11 +39,9 @@ export const start = workspaceMutation({
   handler: async (ctx, { userId, workspaceId }, args) => {
     if (!/^[0-9a-f]{64}$/.test(args.digest)) throw createError("VALIDATION_ERROR", "An export needs a SHA-256 digest.");
     const expiresAt = Date.now() + EXPORT_LINK_MS;
-    // A screening shared with the person from another workspace exports as their own does (#653), while it's still shared with them: each read checks.
-    const job = args.source.kind === "screening" ? await readableJob(ctx, { userId, workspaceId }, args.source.jobId) : null;
-    if (args.source.kind === "screening" && !job) throw createError("NOT_FOUND", "Screening job not found");
-    const sourceRevision = job ? await screeningRevision(ctx, job) : undefined;
-    const id = await ctx.db.insert("exports", { ...args, sourceRevision, userId, workspaceId, part: 1, cursor: null, serving: false, failed: false, expiresAt });
+    // A screening's files are made on its own Export page, from what the person may see of it: this one is the retired engine's.
+    if (args.source.kind === "screening") throw createError("VALIDATION_ERROR", "A screening's files are made on its Export page.");
+    const id = await ctx.db.insert("exports", { ...args, userId, workspaceId, part: 1, cursor: null, serving: false, failed: false, expiresAt });
     await ctx.scheduler.runAfter(EXPORT_LINK_MS, internal.exports.expire, { id });
     return null;
   },
@@ -106,11 +96,6 @@ export const finishPart = internalMutation({
   handler: async (ctx, { id, cursor }) => {
     const row = await ctx.db.get("exports", id);
     if (!row) return null;
-    if (row.source.kind === "screening") {
-      const job = await ctx.db.get("screeningJobs", row.source.jobId);
-      if (!job) throw createError("NOT_FOUND", "Screening job not found");
-      await screeningRevision(ctx, job, row.sourceRevision);
-    }
     if (cursor === null) {
       await ctx.db.delete("exports", id);
       return null;
@@ -153,12 +138,7 @@ export const page = internalQuery({
       const library = await libraryOf(ctx, { userId, workspaceId }, source.view.collectionId);
       return write(await readLibraryPage(ctx, library, source.view, { cursor, numItems }), exportFiles.library[format].item);
     }
-    if (source.kind === "screening") {
-      const job = await readableJob(ctx, { userId, workspaceId }, source.jobId);
-      if (!job) throw createError("NOT_FOUND", "Screening job not found");
-      await screeningRevision(ctx, job, sourceRevision);
-      return write(await readScreeningResultsPage(ctx, job, { cursor, numItems: EXPORT_PAGE_SIZE }), screeningItems(job.questions, { ...job, revision: sourceRevision })[format]);
-    }
+    if (source.kind === "screening") throw createError("VALIDATION_ERROR", "A screening's files are made on its Export page.");
     if (source.kind === "shortcuts") {
       const read = await ctx.db.query("queryShortcuts").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).paginate({ cursor, numItems: EXPORT_PAGE_SIZE, maximumBytesRead: HISTORY_PAGE_BYTES });
       return write({ ...read, page: read.page.map((row) => row.data) }, exportFiles.shortcuts[format].item);
@@ -173,35 +153,6 @@ export const page = internalQuery({
       resolvedQuery: validateAndExpandKeywordsSilently(data.query, (text) => expandShortcuts(text, expansions)).expandedQuery,
     }));
     return write({ ...read, page: searches }, exportFiles.history[format].item);
-  },
-});
-
-/** What a screening job's export says about the job, or null when it isn't the exporting person's to read. */
-export const screeningJob = internalQuery({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), jobId: v.id("screeningJobs") },
-  returns: v.union(v.null(), v.object({
-    _id: v.id("screeningJobs"),
-    revision: v.string(),
-    set: v.optional(paperSetValidator),
-    snapshot: v.optional(searchSnapshotValidator),
-    serverEffort: v.optional(effortValidator),
-    first: v.optional(v.number()),
-    last: v.optional(v.number()),
-    status: screeningJobStatusValidator,
-    questions: screeningQuestionsValidator,
-    scoringConfig: screeningScoringConfigValidator,
-    totalPapers: v.number(),
-    qualifiedPapers: v.number(),
-    createdAt: v.number(),
-    completedAt: v.optional(v.number()),
-  })),
-  handler: async (ctx, { userId, workspaceId, jobId }) => {
-    const job = await readableJob(ctx, { userId, workspaceId }, jobId);
-    if (!job) return null;
-    // Which collection, search or screening its papers came from is its workspace's: a guest's export says nothing of it.
-    const set = job.workspaceId === workspaceId ? job.set : undefined;
-    const { status, questions, scoringConfig, totalPapers, createdAt, completedAt } = job;
-    return { _id: jobId, revision: await screeningRevision(ctx, job), set, snapshot: job.snapshot, serverEffort: job.serverEffort, first: job.first, last: job.last, status, questions, scoringConfig, totalPapers, qualifiedPapers: (await readScreeningProgressCounts(ctx, job)).qualifiedCount, createdAt, completedAt };
   },
 });
 
@@ -222,16 +173,11 @@ export const download = httpAction(async (ctx, request) => {
 
   const { id, userId, workspaceId, source, format } = claimed;
   const at = new Date();
-  const job = source.kind === "screening" ? await ctx.runQuery(internal.exports.screeningJob, { userId, workspaceId, jobId: source.jobId }) : null;
-  if (source.kind === "screening" && !job) {
+  if (source.kind === "screening") {
     await ctx.runMutation(internal.exports.failPart, { id });
-    return new Response("This screening job wasn't found.", { status: 404 });
+    return new Response("A screening's files are made on its Export page.", { status: 410 });
   }
-  if (job && job.revision !== claimed.sourceRevision) {
-    await ctx.runMutation(internal.exports.failPart, { id, reason: "changed" });
-    return new Response("Screening changed. Start the export again.", { status: 409 });
-  }
-  const files = job ? screeningExportFiles(job) : exportFiles[source.kind as Exclude<typeof source.kind, "screening">];
+  const files = exportFiles[source.kind];
   const file = files[format];
   const encoder = new TextEncoder();
   let cursor = claimed.cursor;

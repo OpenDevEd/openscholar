@@ -1,8 +1,10 @@
 // A screening's included papers go into a collection in an Evidence Library, and papers it leaves out leave one it
 // read (plans/evidence-library-sources): queued as they move, written as the person, named when the library holds none.
+import type { FunctionArgs } from "convex/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { seedCreditsForTest } from "../billing/billing.test-support";
 import { SERVER_MODEL_SLUG } from "../ai/config";
 import { encrypt } from "../lib/crypto";
@@ -12,8 +14,6 @@ import { give, paper, runAll } from "../screening/reviewers.test-support";
 import { createReadySetupFixture } from "../../tests/helpers/evidence-library-setup-fixture";
 
 const KEY = "1".repeat(64);
-const questions = [{ key: "q1", question: "Randomized?" }];
-const scoringConfig = { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [{ minScore: 1, stars: 5 }], minimumScore: 1 };
 const READ = "6f1c2a7e-0000-4000-8000-000000000001";
 const MADE = "6f1c2a7e-0000-4000-8000-0000000000aa";
 
@@ -24,6 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+type Start = FunctionArgs<typeof api.screening.screenings.create>;
 type Call = { method: string; path: string; body: Record<string, unknown> | null };
 
 async function setup(name: string, access: "owner" | "viewer" = "owner") {
@@ -31,12 +32,13 @@ async function setup(name: string, access: "owner" | "viewer" = "owner") {
   const libraryId = fixture.created.libraryId;
   setupScreeningWorkpool(fixture.t);
   vi.stubEnv("ENCRYPTION_KEY", KEY);
-  await fixture.t.run(async (ctx) => {
+  const userId = await fixture.t.run(async (ctx) => {
     const credential = (await ctx.db.query("evidenceLibraryCredentials").withIndex("by_libraryId", (q) => q.eq("libraryId", libraryId)).collect()).find((row) => row.credentialKey === "library-service")!;
     await ctx.db.patch("evidenceLibraryCredentials", credential._id, { encryptedValue: encrypt("machine-secret", KEY) });
     const userId = (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", fixture.clerkUserId)).unique())!._id;
     await seedCreditsForTest(ctx, { userId, free: 100_000 });
     await ctx.db.insert("models", { modelId: SERVER_MODEL_SLUG, name: "Server model", provider: "test", inputPricePerMillion: 0.1, outputPricePerMillion: 0.5, costMarkup: 1.3, isServed: true, sortOrder: 1, supportedParameters: [], syncedAt: 1, createdAt: 1, updatedAt: 1 });
+    return userId;
   });
   const calls: Call[] = [];
   // What runs while a write to a collection is out, once.
@@ -62,24 +64,31 @@ async function setup(name: string, access: "owner" | "viewer" = "owner") {
     }
     return new Response("Not found", { status: 404 });
   }));
-  return { ...fixture, libraryId, calls, hooks, person: fixture.t.withIdentity({ subject: fixture.clerkUserId }) };
+  const person = fixture.t.withIdentity({ subject: fixture.clerkUserId });
+  /** Starts a screening of the community's records as the person, as the screening form does: the range it reads, where its included papers go, and whether its excluded ones leave the collection it read. */
+  const screen = ({ set, first, last, saveTo, prune }: { set: Start["sources"][number]["set"]; first: number; last: number; saveTo: Start["saveTo"]; prune?: true }) =>
+    person.action(api.screening.screenings.create, { name: "Tutoring", criteria: [{ text: "Is it randomized?", must: true }], rule: { each: 1, settle: "one", blind: "after" }, sources: [{ set, name: "Reading list", first, last }], people: [userId], models: [], saveTo, ...(prune ? { prune } : {}) });
+  return { ...fixture, libraryId, calls, hooks, person, screen };
 }
+
+/** The collections a screening reads, which a paper it excludes leaves. */
+const sourceSets = async (ctx: MutationCtx, jobId: Id<"screeningJobs">) => (await ctx.db.query("screeningSources").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).map((source) => ({ set: source.set }));
 
 /** A result of the job as an included paper. */
 async function included(t: Awaited<ReturnType<typeof setup>>["t"], jobId: Id<"screeningJobs">, paperKey: string, ref: Record<string, string>, crossRefs?: { openalexId?: string }) {
   return await t.run(async (ctx) => {
     const id = await ctx.db.insert("screeningResults", { jobId, paperKey, ref: ref as never, ...(crossRefs ? { crossRefs } : {}), title: paperKey, authors: [], status: "completed", outcome: "included", qualified: true, createdAt: 1 });
     const job = (await ctx.db.get("screeningJobs", jobId))!;
-    await shelve(ctx, job, (await ctx.db.get("screeningResults", id))!, { becameIncluded: true, left: false });
+    await shelve(ctx, job, (await ctx.db.get("screeningResults", id))!, { becameIncluded: true, left: false }, await sourceSets(ctx, jobId));
     return id;
   });
 }
 
 it("makes a new collection in the library once, puts the included papers there, and names the ones the library holds no record of", async () => {
-  const { t, libraryId, calls, person } = await setup("libwrites");
+  const { t, libraryId, calls, person, screen } = await setup("libwrites");
   const set = { kind: "evidenceLibrary" as const, libraryId, source: { readerCollection: READ } };
   const saveTo = { kind: "newLibraryCollection" as const, libraryId, name: "Included from tutoring", private: true, requestId: "form-1" };
-  const { jobId } = await person.action(api.screening.start.screen, { set, first: 1, last: 3, questions, scoringConfig, saveTo });
+  const { jobId } = await screen({ set, first: 1, last: 3, saveTo });
   expect(calls.filter((call) => call.method === "POST" && call.path.endsWith("/collections")).map((call) => call.body)).toEqual([{ name: "Included from tutoring", private: true, requestId: "form-1" }]);
   expect(await t.run((ctx) => ctx.db.get("screeningJobs", jobId))).toMatchObject({ unsaved: true, libraryDestination: { libraryId, collection: MADE, name: "Included from tutoring" } });
 
@@ -97,29 +106,28 @@ it("makes a new collection in the library once, puts the included papers there, 
   expect(writes).toEqual({ [`library:${libraryId}:AAAAAAAA`]: "added", "openalex:W7": "added", "openalex:W9": "missing", [`library:${libraryId}:HIDDENKY`]: "missing" });
   expect(await t.run((ctx) => ctx.db.query("libraryWrites").collect())).toEqual([]);
 
-  // The job's page says where they went and how many the library didn't take, and lists those.
+  // The screening keeps where they went and how many the library didn't take.
   const workspaceId = (await person.query(api.workspaces.queries.personal, {}))!;
-  expect(await person.query(api.screening.queries.getScreeningJob, { workspaceId, jobId })).toMatchObject({ libraryDestination: { collection: MADE, name: "Included from tutoring" }, libraryAdded: 2, libraryMissing: 2 });
-  const missing = await person.query(api.screening.papers.list, { workspaceId, jobId, outcome: "included", notInLibrary: true, paginationOpts: { cursor: null, numItems: 10 } });
-  expect(missing.page.map((paper) => paper.paper).toSorted()).toEqual([`library:${libraryId}:HIDDENKY`, "openalex:W9"].toSorted());
+  expect(await person.query(api.screening.view.get, { workspaceId, jobId })).toMatchObject({ destination: { kind: "community", libraryCollection: MADE, name: "Included from tutoring" } });
+  expect(await t.run(async (ctx) => (await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique()))).toMatchObject({ libraryAdded: 2, libraryMissing: 2 });
 });
 
 it("refuses to save to a collection the person may only view, and takes excluded papers out of one they edit", async () => {
   const viewer = await setup("libwrites-viewer", "viewer");
   const saveTo = { kind: "libraryCollection" as const, libraryId: viewer.libraryId, collection: READ };
-  await expect(viewer.person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { library: true } }, first: 1, last: 3, questions, scoringConfig, saveTo })).rejects.toThrow(/only view/);
-  await expect(viewer.person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { readerCollection: READ } }, first: 1, last: 3, questions, scoringConfig, saveTo: { kind: "none" }, prune: true })).rejects.toThrow(/only view/);
+  await expect(viewer.screen({ set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { library: true } }, first: 1, last: 3, saveTo })).rejects.toThrow(/only view/);
+  await expect(viewer.screen({ set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { readerCollection: READ } }, first: 1, last: 3, saveTo: { kind: "none" }, prune: true })).rejects.toThrow(/only view/);
   // Refused for the collection it prunes before a new one is made for its included papers: none is left behind.
   const newOne = { kind: "newLibraryCollection" as const, libraryId: viewer.libraryId, name: "Included", private: true, requestId: "form-3" };
-  await expect(viewer.person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { readerCollection: READ } }, first: 1, last: 3, questions, scoringConfig, saveTo: newOne, prune: true })).rejects.toThrow(/only view/);
+  await expect(viewer.screen({ set: { kind: "evidenceLibrary", libraryId: viewer.libraryId, source: { readerCollection: READ } }, first: 1, last: 3, saveTo: newOne, prune: true })).rejects.toThrow(/only view/);
   expect(viewer.calls.filter((call) => call.method === "POST" && call.path.endsWith("/collections"))).toEqual([]);
 
-  const { t, libraryId, calls, hooks, person } = await setup("libwrites-prune");
-  const { jobId } = await person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, questions, scoringConfig, saveTo: { kind: "none" }, prune: true });
+  const { t, libraryId, calls, hooks, screen } = await setup("libwrites-prune");
+  const { jobId } = await screen({ set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, saveTo: { kind: "none" }, prune: true });
   expect(await t.run((ctx) => ctx.db.get("screeningJobs", jobId))).toMatchObject({ prune: true, pruneName: "Reading list" });
   const left = await t.run(async (ctx) => {
     const id = await ctx.db.insert("screeningResults", { jobId, paperKey: `library:${libraryId}:BBBBBBBB`, ref: { source: "library", libraryId, key: "BBBBBBBB" }, title: "B", authors: [], status: "completed", outcome: "excluded", qualified: false, createdAt: 1 });
-    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true });
+    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true }, await sourceSets(ctx, jobId));
     return id;
   });
   await t.action(internal.evidenceLibraries.sourceActions.flushWrites, { job: jobId });
@@ -133,7 +141,7 @@ it("refuses to save to a collection the person may only view, and takes excluded
   hooks.refuse = true;
   await t.run(async (ctx) => {
     const id = await ctx.db.insert("screeningResults", { jobId, paperKey: `library:${libraryId}:CCCCCCCC`, ref: { source: "library", libraryId, key: "CCCCCCCC" }, title: "C", authors: [], status: "completed", outcome: "excluded", qualified: false, createdAt: 1 });
-    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true });
+    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true }, await sourceSets(ctx, jobId));
   });
   await t.action(internal.evidenceLibraries.sourceActions.flushWrites, { job: jobId });
   expect((await progress()).removed).toBe(1);
@@ -142,15 +150,15 @@ it("refuses to save to a collection the person may only view, and takes excluded
 });
 
 it("writes a paper that moved while a batch was out, and only the collection the papers go to says which it took", async () => {
-  const { t, libraryId, hooks, person } = await setup("libwrites-moves");
+  const { t, libraryId, hooks, screen } = await setup("libwrites-moves");
   const saveTo = { kind: "newLibraryCollection" as const, libraryId, name: "Included", private: true, requestId: "form-2" };
-  const { jobId } = await person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, questions, scoringConfig, saveTo, prune: true });
+  const { jobId } = await screen({ set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, saveTo, prune: true });
   const flush = () => t.action(internal.evidenceLibraries.sourceActions.flushWrites, { job: jobId });
   const written = (id: Id<"screeningResults">) => t.run(async (ctx) => (await ctx.db.get("screeningResults", id))?.libraryWrite ?? null);
   const move = (id: Id<"screeningResults">, outcome: "included" | "excluded") =>
     t.run(async (ctx) => {
       await ctx.db.patch("screeningResults", id, { outcome, qualified: outcome === "included" });
-      await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: outcome === "included", left: outcome === "excluded" });
+      await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: outcome === "included", left: outcome === "excluded" }, await sourceSets(ctx, jobId));
     });
 
   // The job's flush waiting on its timer, run in its place: false when none waits.
@@ -185,21 +193,20 @@ it("writes a paper that moved while a batch was out, and only the collection the
   await flush();
   expect(await written(back)).toBe("missing");
 
-  // One that comes to be left out is no longer listed, or counted, as missing from it.
-  const workspaceId = (await person.query(api.workspaces.queries.personal, {}))!;
-  const missing = async () => ({
-    listed: (await person.query(api.screening.papers.list, { workspaceId, jobId, outcome: "included", notInLibrary: true, paginationOpts: { cursor: null, numItems: 10 } })).page.map((paper) => paper.paper),
-    counted: (await person.query(api.screening.queries.getScreeningJob, { workspaceId, jobId }))?.libraryMissing,
-  });
+  // One that comes to be left out is no longer kept, or counted, as missing from it.
+  const missing = () => t.run(async (ctx) => ({
+    listed: (await ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).filter((paper) => paper.libraryWrite === "missing").map((paper) => paper.paperKey),
+    counted: (await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique())?.libraryMissing,
+  }));
   expect(await missing()).toEqual({ listed: [`library:${libraryId}:CCCCCCCC`], counted: 1 });
   await move(back, "excluded");
   expect(await missing()).toEqual({ listed: [], counted: 0 });
 });
 
 it("asks a library that didn't answer again for its own writes while the rest go out, and writes nothing for an account suspended since", async () => {
-  const { t, libraryId, calls, hooks, person, clerkUserId } = await setup("libwrites-retry");
+  const { t, libraryId, calls, hooks, clerkUserId, screen } = await setup("libwrites-retry");
   const saveTo = { kind: "newLibraryCollection" as const, libraryId, name: "Included", private: true, requestId: "form-4" };
-  const { jobId } = await person.action(api.screening.start.screen, { set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, questions, scoringConfig, saveTo, prune: true });
+  const { jobId } = await screen({ set: { kind: "evidenceLibrary", libraryId, source: { readerCollection: READ } }, first: 1, last: 3, saveTo, prune: true });
   const flush = () => t.action(internal.evidenceLibraries.sourceActions.flushWrites, { job: jobId });
   const progress = () => t.run(async (ctx) => (await ctx.db.query("screeningJobProgress").withIndex("by_job", (q) => q.eq("jobId", jobId)).unique())!);
   const waiting = () => t.run((ctx) => ctx.db.query("libraryWrites").collect());
@@ -207,7 +214,7 @@ it("asks a library that didn't answer again for its own writes while the rest go
   const kept = await included(t, jobId, `library:${libraryId}:AAAAAAAA`, { source: "library", libraryId, key: "AAAAAAAA" });
   await t.run(async (ctx) => {
     const id = await ctx.db.insert("screeningResults", { jobId, paperKey: `library:${libraryId}:BBBBBBBB`, ref: { source: "library", libraryId, key: "BBBBBBBB" }, title: "B", authors: [], status: "completed", outcome: "excluded", qualified: false, createdAt: 1 });
-    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true });
+    await shelve(ctx, (await ctx.db.get("screeningJobs", jobId))!, (await ctx.db.get("screeningResults", id))!, { becameIncluded: false, left: true }, await sourceSets(ctx, jobId));
   });
   // The collection read doesn't answer: the new one gets its paper, and the paper leaving waits, counted once.
   hooks.down = READ;

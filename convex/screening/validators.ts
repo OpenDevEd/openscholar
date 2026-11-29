@@ -60,7 +60,6 @@ export const screeningDecisionSourcesValidator = capped(v.optional(v.record(v.st
   by: answerSourceValidator,
   at: v.optional(v.number()),
 }))), MAX_QUESTIONS);
-export const screeningConfidencesValidator = capped(v.optional(v.record(v.string(), v.number())), MAX_QUESTIONS);
 
 /**
  * Paper input shape for screening job creation.
@@ -147,49 +146,6 @@ export const screeningTalliesValidator = capped(
   MAX_QUESTIONS,
 );
 
-/** One paper of a job as its list shows it: the paper, its score, and its answer to each question now. */
-export const screeningJobPaperValidator = v.object({
-  ...sourceMetadataFields,
-  /** The paper's key (lib/papers/paper-ref.ts), which the job's actions take, and what finds it elsewhere. */
-  paper: v.string(),
-  crossRefs: v.optional(crossRefsValidator),
-  title: v.string(),
-  abstract: v.optional(v.string()),
-  authors: screeningAuthorsValidator,
-  publicationYear: v.optional(v.number()),
-  doi: v.optional(v.string()),
-  venue: v.optional(v.string()),
-  citedByCount: v.optional(v.number()),
-  outcome: screeningOutcomeValidator,
-  score: v.optional(v.number()),
-  stars: v.optional(v.number()),
-  /** By question key. `changed`: a person or the assistant set it; `confidence`: the model's in its own answer. */
-  answers: capped(v.array(v.object({ key: v.string(), answer: v.union(v.boolean(), v.null()), changed: v.boolean(), confidence: v.optional(v.number()) })), MAX_QUESTIONS),
-});
-
-/**
- * Screening job lifecycle statuses.
- */
-export const screeningJobStatusValidator = v.union(
-  // A screening with reviewers that isn't started yet (./screenings.ts `sync`).
-  v.literal("draft"),
-  v.literal("processing"),
-  v.literal("completed"),
-  v.literal("cancelled"),
-  v.literal("failed"),
-  v.literal("creditsExhausted")
-);
-
-/**
- * Individual screening result statuses.
- */
-export const screeningResultStatusValidator = v.union(
-  v.literal("processing"),
-  v.literal("completed"),
-  v.literal("failed"),
-  v.literal("skipped")
-);
-
 /**
  * What a pass that starts papers needs to know and must not read itself (#796): each workspace's
  * limit comes from its account row, which its own charges rewrite several times a second, and a
@@ -198,8 +154,6 @@ export const screeningResultStatusValidator = v.union(
  */
 export const startFactsValidator = v.object({
   limits: v.array(v.object({ workspaceId: v.id("workspaces"), limit: v.number() })),
-  // Jobs with no spending limit among the papers a pass could start: the pass reads no row of theirs.
-  uncapped: v.array(v.id("screeningJobs")),
 });
 
 // ── Screening with reviewers (plans/screening-reviewers) ─────────────────────────────────────────

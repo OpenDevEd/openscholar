@@ -101,17 +101,4 @@ describe("plan limits over time", () => {
     await t.mutation(internal.billing.accounts.writeSnapshot, { workspaceId, snapshot: { ...snapshot("pro", 1_000), card: { brand: "visa", last4: "1111" } }, withCard: true, fetchedAt: 1_200 });
     expect((await t.run((ctx) => ctx.db.query("billingAccounts").unique()))?.card?.last4).toBe("4242");
   });
-
-  it("refuse a screening request past the plan before it reads a paper", async () => {
-    const t = convexTest(schema);
-    const userId = await t.run(async (ctx) => {
-      const id = await ctx.db.insert("users", { clerkId: "small", email: "small@test.local", state: "active", createdAt: 1, updatedAt: 1 });
-      await ctx.db.insert("libraryCounts", { workspaceId: await personalWorkspaceOf(ctx, id), count: 5_000 });
-      await ctx.db.insert("billingAccounts", { workspaceId: await personalWorkspaceOf(ctx, id), plan: "free", pastDue: false, balance: 0, purchased: 0, signupGranted: true, hasPaid: false, refreshedAt: 1, limits: { request_papers: 1_000 } });
-      return id;
-    });
-    const request = { userId, set: { kind: "saved" as const }, questions: [{ key: "q1", question: "Is it a trial?" }], scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], minimumScore: 1, starThresholds: [] } };
-    await t.query(internal.screening.start.check, { ...request, first: 1, last: 1_000 });
-    await expect(t.query(internal.screening.start.check, { ...request, first: 1, last: 1_001 })).rejects.toThrow(/plan takes up to 1,000 papers in one screening/);
-  });
 });

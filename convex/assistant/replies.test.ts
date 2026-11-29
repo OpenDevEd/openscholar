@@ -11,11 +11,9 @@ import { fakeAutumn, fakeAutumnFetch, seedCreditsForTest } from "../billing/bill
 import { CALL_TOKENS, estimateCredits } from "../../lib/pricing";
 import { ASSISTANT_REPLIES_AT_ONCE } from "../lib/constants";
 import schema from "../schema";
-import { personalWorkspaceOf } from "../workspaces/actor";
 import { SERVER_MODEL_SLUG } from "../ai/config";
 import { endStep } from "./steps";
 import { COLLISION, misfit } from "./failures";
-import { insertJob } from "../screening/createJob.test-support";
 import { ABORT_ERROR_STRING } from "../../lib/ai/abort-signal";
 import { assistant } from "./agent";
 import { people } from "./assistant.test-support";
@@ -23,7 +21,6 @@ import { JOBS_DOCKED } from "./validators";
 import { erroringOnAbortDoStream, finishingDoStream, hangingDoStream, pacedDeltasThenHangDoStream, waitFor } from "./turn.test-support";
 import { madeBy } from "../workspaces/actor.test-support";
 import { accountOf } from "../billing/billing.test-support";
-import { paperOf } from "../lib/paperRef.test-support";
 
 const { mockDoStream, modelIdsSeen, fetchMock } = vi.hoisted(() => ({ mockDoStream: vi.fn(), modelIdsSeen: [] as unknown[], fetchMock: vi.fn() }));
 vi.stubGlobal("fetch", fetchMock);
@@ -763,18 +760,13 @@ describe("a job a reply started", () => {
     const t = convexTest(schema);
     const { asAda, ada, threadId } = await sharedChat(t);
     const jobId = await t.run(async (ctx) => {
-      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen", path: "screening/start:screen", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
-      return insertJob(ctx, {
-        userId: ada, status: "processing", totalPapers: 2, chatStep: stepId,
-        questions: [{ key: "q1", question: "Is this a trial?" }],
-        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], minimumScore: 1, starThresholds: [{ minScore: 0, stars: 1 }] },
-        createdAt: 1, updatedAt: 1,
-      });
+      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen", path: "extraction/start:extract", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
+      return ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ada)), name: "Trials", status: "extracting", totalPapers: 2, chatStep: stepId, createdAt: 1, updatedAt: 1 });
     });
     mockDoStream.mockImplementationOnce(hangingDoStream());
     await asAda.mutation(api.assistant.replies.send, { threadId, text: "Something else meanwhile" });
     await waitFor(() => mockDoStream.mock.calls.length === 1);
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId });
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId, status: "creditsExhausted" });
     // Ada stops the reply: the end that waited for it is told, and nothing writes about it.
     await asAda.mutation(api.assistant.replies.stop, { threadId, attemptId: (await chat(t, threadId))!.reply!.attemptId });
     await ended(t, threadId);
@@ -789,19 +781,14 @@ describe("a job a reply started", () => {
 
     // A job that ends after the Stop is told as usual, with its readout.
     const later = await t.run(async (ctx) => {
-      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen-2", path: "screening/start:screen", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
-      return insertJob(ctx, {
-        userId: ada, status: "processing", totalPapers: 2, chatStep: stepId,
-        questions: [{ key: "q1", question: "Is this a trial?" }],
-        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], minimumScore: 1, starThresholds: [{ minScore: 0, stars: 1 }] },
-        createdAt: 1, updatedAt: 1,
-      });
+      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen-2", path: "extraction/start:extract", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
+      return ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ada)), name: "Trials", status: "extracting", totalPapers: 2, chatStep: stepId, createdAt: 1, updatedAt: 1 });
     });
-    mockDoStream.mockImplementationOnce(finishingDoStream(["The second screening stopped at its credits."]));
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId: later });
+    mockDoStream.mockImplementationOnce(finishingDoStream(["The second extraction stopped at its credits."]));
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId: later, status: "creditsExhausted" });
     await waitFor(() => mockDoStream.mock.calls.length === 2);
     await ended(t, threadId);
-    expect(JSON.stringify(mockDoStream.mock.calls[1][0].prompt)).toContain(`<job_ended>screening ${later}`);
+    expect(JSON.stringify(mockDoStream.mock.calls[1][0].prompt)).toContain(`<job_ended>extraction ${later}`);
   });
 
   it("docks in its chat and shows on the chat's row while it runs, from its start until it ends, and again when it's carried on", async () => {
@@ -810,33 +797,28 @@ describe("a job a reply started", () => {
     // Ben, who the chat is shared with, starts the job; Ada reads it.
     // The job is written while the step that starts it is still running: its card is read from the job's row until the step ends.
     const { jobId, stepId } = await t.run(async (ctx) => {
-      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ben, toolCallId: "screen", path: "screening/start:screen", input: "{}", status: "running", startedAt: 1 });
-      const jobId = await insertJob(ctx, {
-        userId: ben, status: "processing", totalPapers: 2, chatStep: stepId,
-        questions: [{ key: "q1", question: "Is this a trial?" }],
-        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], minimumScore: 1, starThresholds: [{ minScore: 0, stars: 1 }] },
-        createdAt: 1, updatedAt: 1,
-      });
+      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ben, toolCallId: "screen", path: "extraction/start:extract", input: "{}", status: "running", startedAt: 1 });
+      const jobId = await ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ben)), name: "Trials", status: "extracting", totalPapers: 2, chatStep: stepId, createdAt: 1, updatedAt: 1 });
       return { jobId, stepId };
     });
     const running = () => asAda.query(api.assistant.jobs.running, { threadId });
     const row = async () => (await asAda.query(api.assistant.threads.list, { scope: "all", paginationOpts: firstPage })).page.find((listed) => listed._id === threadId);
-    expect(await running()).toEqual([{ stepId, kind: "screening" }]);
-    expect(await asAda.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "screening", jobId, total: 2 }, mine: false });
+    expect(await running()).toEqual([{ stepId, kind: "extraction" }]);
+    expect(await asAda.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "extraction", jobId, total: 2 }, mine: false });
     // Its starter suspended, the others in the chat still see its card.
     await t.run((ctx) => ctx.db.patch("users", ben, { state: "suspended" }));
-    expect(await asAda.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "screening", jobId, total: 2 }, mine: false });
+    expect(await asAda.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "extraction", jobId, total: 2 }, mine: false });
     await t.run((ctx) => ctx.db.patch("users", ben, { state: "active" }));
-    expect(await row()).toMatchObject({ jobs: [{ id: jobId, kind: "screening", done: 0, total: 2 }], moreJobs: 0 });
+    expect(await row()).toMatchObject({ jobs: [{ id: jobId, kind: "extraction", done: 0, total: 2 }], moreJobs: 0 });
 
     // It ends: the chat's dock and row let it go.
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId });
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId, status: "creditsExhausted" });
     expect(await running()).toEqual([]);
     expect(await row()).toMatchObject({ jobs: [], moreJobs: 0 });
 
     // Carried on from its page, it docks again.
-    await t.run((ctx) => ctx.db.patch("screeningJobs", jobId, { status: "processing" }));
-    expect(await asAda.query(api.assistant.jobs.running, { threadId })).toEqual([{ stepId, kind: "screening" }]);
+    await t.run((ctx) => ctx.db.patch("extractionJobs", jobId, { status: "extracting" }));
+    expect(await asAda.query(api.assistant.jobs.running, { threadId })).toEqual([{ stepId, kind: "extraction" }]);
 
     // An extraction paused from its page waits for the person: it leaves the dock until it carries on.
     const { extraction, extractStep } = await t.run(async (ctx) => {
@@ -844,15 +826,15 @@ describe("a job a reply started", () => {
       const extraction = await ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ada)), name: "Sample sizes", status: "extracting", totalPapers: 4, chatStep: extractStep, createdAt: 2, updatedAt: 2 });
       return { extraction, extractStep };
     });
-    expect(await running()).toEqual([{ stepId: extractStep, kind: "extraction" }, { stepId, kind: "screening" }]);
+    expect(await running()).toEqual([{ stepId: extractStep, kind: "extraction" }, { stepId, kind: "extraction" }]);
     await t.run((ctx) => ctx.db.patch("extractionJobs", extraction, { status: "paused" }));
-    expect(await running()).toEqual([{ stepId, kind: "screening" }]);
+    expect(await running()).toEqual([{ stepId, kind: "extraction" }]);
     await t.run((ctx) => ctx.db.patch("extractionJobs", extraction, { status: "extracting" }));
-    expect((await running()).map((job) => job.kind)).toEqual(["extraction", "screening"]);
+    expect((await running()).map((job) => job.kind)).toEqual(["extraction", "extraction"]);
 
     // A chat runs at most JOBS_DOCKED jobs at once, so its dock and its row always hold them all: one more isn't started.
     await t.run(async (ctx) => {
-      for (let n = 2; n < JOBS_DOCKED; n++) await ctx.db.insert("assistantJobs", { threadId, stepId, userId: ada, kind: "screening", jobId: `filler-${n}` });
+      for (let n = 2; n < JOBS_DOCKED; n++) await ctx.db.insert("assistantJobs", { threadId, stepId, userId: ada, kind: "extraction", jobId: `filler-${n}` });
     });
     await expect(
       t.run(async (ctx) => {
@@ -871,22 +853,17 @@ describe("a job a reply started", () => {
     const t = convexTest(schema);
     const { ada, threadId } = await sharedChat(t);
     const { jobId, stepId } = await t.run(async (ctx) => {
-      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen", path: "screening/start:screen", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
-      const jobId = await insertJob(ctx, {
-        userId: ada, status: "processing", totalPapers: 2, chatStep: stepId,
-        questions: [{ key: "q1", question: "Is this a trial?" }],
-        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [{ minScore: 0, stars: 1 }] },
-        createdAt: 1, updatedAt: 1,
-      });
+      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, userId: ada, toolCallId: "screen", path: "extraction/start:extract", input: "{}", status: "done", startedAt: 1, endedAt: 1 });
+      const jobId = await ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ada)), name: "Trials", status: "extracting", totalPapers: 2, chatStep: stepId, createdAt: 1, updatedAt: 1 });
       // The chat is busy, so the end waits.
       await ctx.db.patch("assistantThreads", threadId, { reply: { attemptId: "busy", senderId: ada, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order: 0, startedAt: 1, scheduledId: await ctx.scheduler.runAfter(60_000, internal.assistant.jobs.deliver, { threadId }), spent: 0 } });
       return { jobId, stepId };
     });
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId });
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId, status: "creditsExhausted" });
     expect(await t.run((ctx) => ctx.db.query("assistantJobEnds").collect())).toMatchObject([{ jobId, stepId, pending: true }]);
     // Carried on from its page before the chat was told: when the chat is free, there's nothing to tell.
     await t.run(async (ctx) => {
-      await ctx.db.patch("screeningJobs", jobId, { status: "processing" });
+      await ctx.db.patch("extractionJobs", jobId, { status: "extracting" });
       await ctx.db.patch("assistantThreads", threadId, { reply: undefined });
     });
     await t.mutation(internal.assistant.jobs.deliver, { threadId });
@@ -894,7 +871,7 @@ describe("a job a reply started", () => {
     expect(mockDoStream).not.toHaveBeenCalled();
 
     // An end the chat still holds goes when the chat is deleted.
-    await t.run((ctx) => ctx.db.insert("assistantJobEnds", { threadId, stepId, userId: ada, kind: "screening", jobId, status: "completed", endedAt: 1, order: 0 }));
+    await t.run((ctx) => ctx.db.insert("assistantJobEnds", { threadId, stepId, userId: ada, kind: "extraction", jobId, status: "completed", endedAt: 1, order: 0 }));
     await t.mutation(internal.assistant.steps.forget, { threadId });
     expect(await t.run((ctx) => ctx.db.query("assistantJobEnds").collect())).toEqual([]);
   });
@@ -902,31 +879,21 @@ describe("a job a reply started", () => {
   it("shows its card, waits while the chat is busy, then is told to the chat once and answered as the person who started it", async () => {
     const t = convexTest(schema);
     const { asAda, asBen, ada, threadId } = await sharedChat(t);
-    mockDoStream.mockImplementationOnce(finishingDoStream(["Starting the screening."]));
-    await asAda.mutation(api.assistant.replies.send, { threadId, text: "Screen my trials" });
+    mockDoStream.mockImplementationOnce(finishingDoStream(["Starting the extraction."]));
+    await asAda.mutation(api.assistant.replies.send, { threadId, text: "Extract my trials" });
     await ended(t, threadId);
     // The step that started it, and the job, which keeps that step.
     const order = (await asAda.query(api.assistant.replies.messages, { threadId, paginationOpts: firstPage })).page.at(-1)!.order;
     const { stepId, jobId } = await t.run(async (ctx) => {
-      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order, userId: ada, toolCallId: "screen", path: "screening/start:screen", input: "{}", credits: 23, status: "done", startedAt: 1, endedAt: 1 });
-      const jobId = await insertJob(ctx, {
-        userId: ada, status: "processing", totalPapers: 2, chatStep: stepId, spendCap: 23,
-        questions: [{ key: "q1", question: "Is this a trial?" }],
-        scoringConfig: { rules: [{ questionKey: "q1", yesPoints: 1, noPoints: 0, nullPoints: 0 }], starThresholds: [{ minScore: 0, stars: 1 }] },
-        createdAt: 1, updatedAt: 1,
-      });
+      const stepId = await ctx.db.insert("assistantSteps", { threadId, workspaceId: (await ctx.db.get("assistantThreads", threadId))!.workspaceId, order, userId: ada, toolCallId: "screen", path: "extraction/start:extract", input: "{}", credits: 23, status: "done", startedAt: 1, endedAt: 1 });
+      const jobId = await ctx.db.insert("extractionJobs", { ...(await madeBy(ctx, ada)), name: "Trials", status: "extracting", totalPapers: 2, chatStep: stepId, spendCap: 23, createdAt: 1, updatedAt: 1 });
       await ctx.db.insert("assistantStepResults", { threadId, stepId, result: JSON.stringify({ jobId }) });
       return { stepId, jobId };
     });
 
     // Everyone in the chat sees its card; only Ada, whose job it is, can cancel it.
-    expect(await asBen.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "screening", jobId, status: "processing", total: 2, cap: 23 }, mine: false });
+    expect(await asBen.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ card: { kind: "extraction", jobId, status: "extracting", total: 2, cap: 23 }, mine: false });
     expect(await asAda.query(api.assistant.jobs.card, { threadId, stepId })).toMatchObject({ mine: true });
-    // Starting, it isn't waiting; a paper of it in Ada's queue, behind her other papers, is.
-    expect((await asAda.query(api.assistant.jobs.card, { threadId, stepId }))!.card).not.toHaveProperty("waiting");
-    const queued = await t.run(async (ctx) => ctx.db.insert("screeningResults", { jobId, ...paperOf("https://openalex.org/W1"), title: "Trial 1", status: "processing", waitingWorkspace: await personalWorkspaceOf(ctx, ada), createdAt: 1 }));
-    expect((await asAda.query(api.assistant.jobs.card, { threadId, stepId }))!.card).toMatchObject({ waiting: { done: 0, total: 0 } });
-    await t.run((ctx) => ctx.db.delete("screeningResults", queued));
 
     // Ben's reply is being written when the job stops at its credits: the end waits for the chat.
     const gate = Promise.withResolvers<void>();
@@ -936,30 +903,30 @@ describe("a job a reply started", () => {
     });
     await asBen.mutation(api.assistant.replies.send, { threadId, text: "Meanwhile, what else?" });
     await waitFor(() => mockDoStream.mock.calls.length === 2);
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId });
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId, status: "creditsExhausted" });
     // The delivery it schedules finds the chat busy and leaves it waiting.
     await t.mutation(internal.assistant.jobs.deliver, { threadId });
     expect(await t.run((ctx) => ctx.db.query("assistantJobEnds").collect())).toMatchObject([{ jobId, status: "creditsExhausted", pending: true, userId: ada }]);
     expect(mockDoStream.mock.calls).toHaveLength(2);
 
     // Once Ben's reply ends, the chat is told, and the readout is Ada's reply: she started the job.
-    mockDoStream.mockImplementationOnce(finishingDoStream(["Your screening stopped at the 23 credits you allowed."]));
+    mockDoStream.mockImplementationOnce(finishingDoStream(["Your extraction stopped at the 23 credits you allowed."]));
     gate.resolve();
     await waitFor(() => mockDoStream.mock.calls.length === 3);
     await ended(t, threadId);
-    expect(JSON.stringify(mockDoStream.mock.calls[2][0].prompt)).toContain(`<job_ended>screening ${jobId}`);
+    expect(JSON.stringify(mockDoStream.mock.calls[2][0].prompt)).toContain(`<job_ended>extraction ${jobId}`);
     const [end] = await t.run((ctx) => ctx.db.query("assistantJobEnds").collect());
     expect(end.pending).toBeUndefined();
     const page = (await asAda.query(api.assistant.replies.messages, { threadId, paginationOpts: firstPage })).page;
     // Newest first: the readout, then the event it answers, which is no one's bubble.
     expect(page.slice(0, 2)).toMatchObject([
-      { role: "assistant", text: "Your screening stopped at the 23 credits you allowed.", order: end.order },
-      { role: "event", order: end.order, ended: [{ kind: "screening", jobId, status: "creditsExhausted", stepId }] },
+      { role: "assistant", text: "Your extraction stopped at the 23 credits you allowed.", order: end.order },
+      { role: "event", order: end.order, ended: [{ kind: "extraction", jobId, status: "creditsExhausted", stepId }] },
     ]);
     expect(page.filter((item) => item.role === "user")).toHaveLength(2);
 
     // It ended once, and is told once: ending again tells nobody.
-    await t.mutation(internal.screening.mutations.markScreeningJobCreditsExhausted, { jobId });
+    await t.mutation(internal.extraction.mutations.results.updateJobStatus, { jobId, status: "creditsExhausted" });
     expect(await t.run((ctx) => ctx.db.query("assistantJobEnds").collect())).toHaveLength(1);
     expect(mockDoStream.mock.calls).toHaveLength(3);
   });

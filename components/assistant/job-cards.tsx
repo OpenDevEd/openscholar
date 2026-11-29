@@ -11,7 +11,7 @@ import { useQuery } from "convex/react";
 import { useWorkspaceMutation } from "@/lib/workspaces/url";
 import type { FunctionReturnType } from "convex/server";
 import { animate, AnimatePresence, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "motion/react";
-import { Ban, Check, ChevronDown, CircleAlert, CircleHelp, Coins, ExternalLink, Hourglass, X } from "@/components/icons";
+import { Ban, Check, ChevronDown, CircleAlert, Coins, ExternalLink, X } from "@/components/icons";
 import { EASE } from "@/components/settings/model-map";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
@@ -20,14 +20,12 @@ import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { WorkingText } from "./parts";
 import { KindTile } from "./steps";
-import { screeningPath } from "@/lib/screening/links";
 
 type Read = NonNullable<FunctionReturnType<typeof api.assistant.jobs.card>>;
-type Screening = Extract<Read["card"], { kind: "screening" }>;
 type Extraction = Extract<Read["card"], { kind: "extraction" }>;
 
 /** The actions that start a job: a step of one, once it ran, shows the job's card. */
-export const JOB_STARTS = new Set(["screening/start:screen", "extraction/start:extract"]);
+export const JOB_STARTS = new Set(["extraction/start:extract"]);
 
 /** A job card's height, held from its first frame so the chat around it never moves. */
 const JOB_CARD_H = 118;
@@ -39,7 +37,7 @@ export function JobCard({ threadId, stepId }: { threadId: Id<"assistantThreads">
   if (read === undefined) return <div className="rounded-2xl border border-border/60 bg-muted/40" style={{ height: JOB_CARD_H }} />;
   // A job deleted since: its frame folds away, so the chat under it closes up rather than jumps.
   if (read === null) return <motion.div aria-hidden initial={{ height: JOB_CARD_H, opacity: 1 }} animate={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="rounded-2xl bg-muted/40" />;
-  return read.card.kind === "screening" ? <ScreeningCard job={read.card} mine={read.mine} /> : <ExtractionCard job={read.card} mine={read.mine} />;
+  return <ExtractionCard job={read.card} mine={read.mine} />;
 }
 
 /**
@@ -355,72 +353,6 @@ function Track({ total, parts, on = true }: { total: number; parts: { n: number;
   );
 }
 
-/**
- * A screening. It first waits while the person's other papers take their slots, then fills in
- * as papers are decided. Waiting and running share one frame, cross-fading their bar and
- * legend, so the card never changes size.
- */
-function ScreeningCard({ job, mine }: { job: Screening; mine: boolean }) {
-  const t = useTranslations("assistant.jobs");
-  const cancel = useCancel(useWorkspaceMutation(api.screening.mutations.cancelScreeningJob).bind(null, { jobId: job.jobId }));
-  const done = job.included + job.excluded + job.unclear + job.failed;
-  const running = RUNNING.has(job.status);
-  const queued = running && job.waiting !== undefined;
-  const stopped = job.capped || job.status === "creditsExhausted";
-  const title = queued
-    ? t("screening.waiting", { count: job.total })
-    : job.status === "cancelled"
-      ? t("screening.cancelled", { done, total: job.total })
-      : stopped
-        ? t("screening.stopped", { done, total: job.total })
-        : job.status === "failed"
-          ? t("screening.failed")
-          : running
-            ? t("screening.running", { count: job.total })
-            : t("screening.done", { count: job.total });
-  return (
-    <LiveCard
-      kind="screening"
-      title={title}
-      running={running}
-      credits={job.credits}
-      done={done}
-      total={job.total}
-      href={mine ? screeningPath(job.jobId) : null}
-      end={<EndSlot running={running} status={job.status} capped={stopped} cancelLabel={t("screening.cancel")} onCancel={cancel} mine={mine} />}
-      bar={
-        <>
-          {/* The screening ahead of it, in the screening tint. */}
-          <Track on={queued} total={job.waiting?.total ?? 0} parts={[{ n: job.waiting?.done ?? 0, className: "bg-[var(--kind-screening)]" }]} />
-          {/* Included, excluded and unclear fill it from the left as papers are decided. */}
-          <Track
-            on={!queued}
-            total={job.total}
-            parts={[
-              { n: job.included, className: "bg-emerald-500" },
-              { n: job.excluded, className: "bg-slate-400/70" },
-              { n: job.unclear, className: "bg-amber-400" },
-            ]}
-          />
-        </>
-      }
-      legend={
-        <>
-          <motion.div {...fade(queued)} inert={!queued} className="flex min-w-0 items-center gap-2">
-            <Hourglass className="size-3 shrink-0" />
-            <span className="min-w-0 truncate">{job.waiting?.label ?? t("screening.waitingFor")}</span>
-            {job.waiting?.total ? <span className="ms-auto shrink-0 tabular-nums">{t("of", { done: job.waiting.done, total: job.waiting.total })}</span> : null}
-          </motion.div>
-          <motion.div {...fade(!queued)} inert={queued} className="flex items-center gap-4">
-            <span className="flex items-center gap-1"><Check className="size-3 text-emerald-600" /> <span className="tabular-nums">{job.included}</span> {t("included")}</span>
-            <span className="flex items-center gap-1"><X className="size-3" /> <span className="tabular-nums">{job.excluded}</span> {t("excluded")}</span>
-            <span className="flex items-center gap-1"><CircleHelp className="size-3 text-amber-600" /> <span className="tabular-nums">{job.unclear}</span> {t("unclear")}</span>
-          </motion.div>
-        </>
-      }
-    />
-  );
-}
 
 /** An extraction: how many of its papers are read, and how many failed. The answers are on its page. */
 function ExtractionCard({ job, mine }: { job: Extraction; mine: boolean }) {

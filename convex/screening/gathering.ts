@@ -8,7 +8,7 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "../lib/functions";
 import { createError, readConvexErrorData } from "../lib/errors";
 import { identityOf } from "../lib/paperRef";
@@ -31,8 +31,7 @@ import { papersIn } from "./estimate";
 import { pdfBand } from "../../lib/pricing/estimate";
 import { readersFor } from "../../lib/screening/rules";
 import { handedPapers, handedStart, withAbstracts, type LeftOut } from "./held";
-import { searchTextOf } from "./mutations";
-import { doiKeyOf, nextPlace, QUIET_MS, titleKeyOf } from "./checks";
+import { doiKeyOf, nextPlace, QUIET_MS, searchTextOf, titleKeyOf } from "./checks";
 import { papersLimit, startWaitingVotes } from "./slots";
 import { leftOutWhyValidator, MAX_SOURCE_ROWS, SCREENING_TEXT, screeningPaperInputValidator, sourceFailureValidator, sourceSetValidator, type SOURCE_FAILURES } from "./validators";
 
@@ -72,9 +71,9 @@ export const next = internalQuery({
     const source = sources[part];
     if (!source) return null;
     // Read as whoever added it: a Zotero library is theirs, and a community's records are the ones they may read.
-    // Where its screening has moved, it is read in the workspace it was added from, while that person is still in it.
-    const adder = source.workspaceId ? await ctx.db.get("users", source.addedBy) : null;
-    const gone = source.workspaceId !== undefined && !(adder && (await actorIn(ctx, adder, source.workspaceId)));
+    // Only while that person's account is active, and, where its screening has moved, while they are still in the workspace it was added from.
+    const adder = await ctx.db.get("users", source.addedBy);
+    const gone = adder?.state !== "active" || (source.workspaceId !== undefined && !(await actorIn(ctx, adder, source.workspaceId)));
     // The places a paper is given as it arrives: its people, as many as the rule asks for, and every model that reads.
     const reviewers = await reviewersOf(ctx, job._id);
     const places = readersFor(job.rule?.each ?? "all", reviewers.filter(dealable).length) + reviewers.filter(readingModel).length;
@@ -149,7 +148,7 @@ export const gather = internalAction({
       if (!source) return void (await ctx.runMutation(internal.screening.gathering.end, { checkId }));
       if (Date.now() - started > READ_ACTION_MS) return void (await ctx.scheduler.runAfter(0, internal.screening.gathering.gather, { checkId, run }));
       try {
-        if (source.gone) throw createError("FORBIDDEN", "Whoever added this source is no longer in the workspace it is in. Add it again from this workspace.");
+        if (source.gone) throw createError("FORBIDDEN", "Whoever added this source can no longer read it. Add it again yourself.");
         if (source.full) {
           await ctx.runMutation(internal.screening.gathering.begin, { sourceId: source.sourceId, pass: source.pass });
           await ctx.runMutation(internal.screening.gathering.fill, { checkId, sourceId: source.sourceId, pass: source.pass, run: source.run, from: source.read, papers: [], read: 0, ended: false, full: true });
@@ -374,6 +373,8 @@ export const fill = internalMutation({
     // A source taken out while its reading was out takes nothing in: its papers would arrive after it left. Nor does an earlier reading of one changed since.
     const job = check?.state === "running" && source?.state === "reading" && source.removedAt === undefined && (source.pass ?? 0) === reading && source.read === from && (run === undefined || (check.run ?? 0) === run) ? await ctx.db.get("screeningJobs", check.jobId) : null;
     if (!check || !source || !job) return null;
+    // Whoever added it was suspended while its papers were read: none is taken in, and the reading's next step says why (`next`).
+    if ((await ctx.db.get("users", source.addedBy))?.state !== "active") return null;
     const reviewers = await reviewersOf(ctx, job._id);
     const reads = await readsOf(ctx, reviewers);
     const dealt = new Map<Id<"screeningReviewers">, number>();

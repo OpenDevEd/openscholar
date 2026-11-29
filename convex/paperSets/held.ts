@@ -5,7 +5,7 @@
  * saved first, as the library page lists them; a job's in the order it took them.
  */
 import { v, type Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { internalQuery, type ActionCtx } from "../lib/functions";
 import { createError } from "../lib/errors";
@@ -15,7 +15,7 @@ import { paperSetValidator, screeningPaperInputValidator } from "../screening/va
 import { checkRange, type SearchPaper } from "./search";
 import { authorMetadata, sourceMetadata } from "../../lib/library/paper-metadata";
 import { screeningRevision } from "../screening/accounting";
-import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
+import { type InWorkspace } from "../workspaces/actor";
 import { findItem } from "../library/find";
 
 type PaperSet = Infer<typeof paperSetValidator>;
@@ -75,7 +75,7 @@ export const page = internalQuery({
       }
       const read = await ctx.db
         .query("screeningResults")
-        .withIndex("by_job_and_outcome", (q) => q.eq("jobId", set.jobId).eq("outcome", "included"))
+        .withIndex("by_job_and_result", (q) => q.eq("jobId", set.jobId).eq("result", "include"))
         .paginate(opts);
       return { page: read.page.map(fromResult), isDone: read.isDone, continueCursor: read.continueCursor };
     }
