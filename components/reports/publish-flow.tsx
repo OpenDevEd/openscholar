@@ -6,7 +6,7 @@
 // word or a changed setting all land on the page by themselves.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
-import useSWR from "swr";
+import useSWR, { unstable_serialize } from "swr";
 import { CONTACT_EMAIL, CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
 import { useAction, useConvex, useMutation, useQueries, useQuery } from "convex/react";
 import { createPortal } from "react-dom";
@@ -2431,8 +2431,18 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
     onTyped("");
   };
   // A link's code is checked as soon as the field shows it, and applied without a press. Typed over, it waits for Apply.
-  const auto = linked && onQuote && !applied && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", linked.key, typed.trim()] : null;
-  const linkedCheck = useSWR(auto, () => onQuote!(typed), { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false, shouldRetryOnError: false, onSuccess: take, onError: (error: unknown) => onWrong(said(error)) });
+  // Each time the field shows it is a check of its own, never an answer kept from an earlier visit, which would apply nothing.
+  const [visit] = useState(() => crypto.randomUUID());
+  const auto = linked && onQuote && !applied && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
+  // An answer counts only for the code still in the field: one typed over while it was checked gets nothing from it.
+  const current = (key: string) => auto !== null && key === unstable_serialize(auto);
+  const linkedCheck = useSWR(auto, () => onQuote!(typed), {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    shouldRetryOnError: false,
+    onSuccess: (quote, key) => current(key) && take(quote),
+    onError: (error: unknown, key) => current(key) && onWrong(said(error)),
+  });
   const apply = () =>
     check(async () => {
       try {
