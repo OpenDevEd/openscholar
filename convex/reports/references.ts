@@ -1,9 +1,12 @@
 // A report's reference list given the DOIs its works have. The reading keeps a DOI the PDF prints once doi.org knows it
-// (one printed across a line break is copied cut short); after it, each reference without one is looked up on Crossref
-// (./referenceLookup.ts), Jev saying which record, if any, is the work it cites. On 62 PDFs of others' work
+// (one printed across a line break is copied cut short); after it, each reference without one is looked up on OpenAlex
+// by the title the reading gave it, and one still without a DOI on Crossref by its whole text (./referenceLookup.ts),
+// Jev saying which record, if any, is the work it cites. On 62 PDFs of others' work
 // (2026-11-29) this found 80% of the DOIs their Crossref records list, against 39% from the printed DOIs alone, and 86%
 // of the DOIs it gave are in those records.
 import { decideChoices, decideYesNo, JEV_MODEL, type ChoiceQuestion } from "../../lib/ai/decisions";
+import { openAlexFetch, OPENALEX_TIMEOUT_MS } from "../../lib/openalex/fetch";
+import { openAlexUrl } from "../../lib/openalex/request-url";
 import type { Reference } from "../../lib/reports/report";
 import { LOOKUP_CHUNK } from "./validators";
 
@@ -52,13 +55,28 @@ async function registered(doi: string): Promise<boolean | null> {
   return null;
 }
 
-/** A title as letters and digits in any script, to tell one Crossref record's title from another's. */
+/** A title as letters and digits in any script, to tell one record's title from another's. */
 const titleKey = (title: string) => title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
+/** A record as Jev is shown it, from Crossref or OpenAlex. */
+type Candidate = { doi: string; title: string; authors: string[]; year: number | string; venue: string };
 /**
- * Crossref's records for a reference, twins once: a work and its version of record (same title, year and first author)
+ * The first three records of a search, twins once: a work and its version of record (same title, year and first author)
  * split Jev's certainty. Editions of other years, and other works of the same title, stay apart.
  */
+function candidates(records: Candidate[]): Found[] {
+  const seen = new Set<string>();
+  return records
+    .filter((r) => r.doi && titleKey(r.title))
+    .filter((r) => {
+      const same = [titleKey(r.title), r.year, titleKey(r.authors[0] ?? "")].join("|");
+      return !seen.has(same) && seen.add(same);
+    })
+    .slice(0, 3)
+    .map((r) => ({ doi: r.doi.toLowerCase(), label: [r.title, r.authors.slice(0, 3).join(", "), r.year, r.venue].filter(Boolean).join("; ").slice(0, 400) }));
+}
+
+/** Crossref's records for a reference, asked with its whole text, which Crossref's bibliographic search reads. */
 async function onCrossref(text: string, deadline: number, turn: () => Promise<void>): Promise<Found[]> {
   const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(text.slice(0, 400))}&rows=4&select=DOI,title,author,issued,container-title${process.env.OPENALEX_CONTACT_EMAIL ? `&mailto=${encodeURIComponent(process.env.OPENALEX_CONTACT_EMAIL)}` : ""}`;
   for (let attempt = 0; Date.now() < deadline; attempt++) {
@@ -67,12 +85,7 @@ async function onCrossref(text: string, deadline: number, turn: () => Promise<vo
     const body = response?.ok ? await response.text().catch(() => "") : "";
     if (body) {
       const items = (JSON.parse(body) as { message?: { items?: Item[] } }).message?.items ?? [];
-      const titles = new Set<string>();
-      return items
-        .map((i) => ({ doi: i.DOI.toLowerCase(), title: titleKey(i.title?.[0] ?? ""), same: [titleKey(i.title?.[0] ?? ""), i.issued?.["date-parts"]?.[0]?.[0] ?? "", titleKey(i.author?.[0]?.family ?? i.author?.[0]?.name ?? "")].join("|"), label: [i.title?.[0] ?? "", (i.author ?? []).slice(0, 3).map((a) => a.family ?? a.name).join(", "), i.issued?.["date-parts"]?.[0]?.[0] ?? "", i["container-title"]?.[0] ?? ""].filter(Boolean).join("; ").slice(0, 400) }))
-        .filter((i) => i.title && !titles.has(i.same) && titles.add(i.same))
-        .slice(0, 3)
-        .map(({ doi, label }) => ({ doi, label }));
+      return candidates(items.map((i) => ({ doi: i.DOI, title: i.title?.[0] ?? "", authors: (i.author ?? []).map((a) => a.family ?? a.name ?? ""), year: i.issued?.["date-parts"]?.[0]?.[0] ?? "", venue: i["container-title"]?.[0] ?? "" })));
     }
     // Crossref turns a burst away (429) or answers empty: asked again after a pause, while there is time.
     if (attempt >= 2) break;
@@ -112,7 +125,7 @@ async function picked(texts: string[], found: Array<Found[] | null>, deadline: n
   });
   const keys = Object.keys(questions);
   if (!keys.length) return new Map();
-  const call = { apiKey: process.env.OPENROUTER_API_KEY ?? "", model: JEV_MODEL, state: { task: "Matching a document's reference list to Crossref records." } };
+  const call = { apiKey: process.env.OPENROUTER_API_KEY ?? "", model: JEV_MODEL, state: { task: "Matching a document's reference list to scholarly records." } };
   const left = () => AbortSignal.timeout(Math.max(1_000, deadline - Date.now()));
   const picks = (await decideChoices({ ...call, questions, signal: left() }).catch(logged("report-reference-picks-failed", "jev")))?.answers ?? {};
   const optionOf = (key: string) => found[Number(key.slice(1))]![Number(picks[key]!.choice.slice(1))]!;
@@ -152,5 +165,25 @@ export async function pickDois(texts: string[], records: Array<Found[] | null>, 
   return texts.flatMap((text, i) => {
     const doi = dois.get(i);
     return doi && doi !== own ? [{ text, doi }] : [];
+  });
+}
+
+/** OpenAlex asked about this many of a lookup's references at a time. */
+const OPENALEX_AT_ONCE = 5;
+type Work = { doi?: string | null; display_name?: string | null; publication_year?: number | null; authorships?: Array<{ author?: { display_name?: string | null } }>; primary_location?: { source?: { display_name?: string | null } | null } | null };
+
+/**
+ * OpenAlex's records for each reference by the title of the work it cites, which its search needs (given the whole
+ * reference it finds none): null for one without a title, or not asked about by `deadline`. On 130 references with
+ * known DOIs (2026-11-29), OpenAlex then Crossref for the rest found 106, against 104 from Crossref alone, and sent
+ * Crossref 55 of them; OpenAlex answered five to eight times faster and turned none away.
+ */
+export async function searchOpenAlex(titles: string[], deadline: number): Promise<Array<Found[] | null>> {
+  return await each(titles, OPENALEX_AT_ONCE, deadline, async (title) => {
+    if (!title.trim()) return null;
+    const response = await openAlexFetch(openAlexUrl("works", { search: title.slice(0, 300), "per-page": "4", select: "doi,display_name,publication_year,authorships,primary_location" }), { timeoutMs: Math.min(OPENALEX_TIMEOUT_MS, Math.max(1_000, deadline - Date.now())) }).catch(() => null);
+    if (!response?.ok) return null;
+    const works = ((await response.json().catch(() => ({}))) as { results?: Work[] }).results ?? [];
+    return candidates(works.map((w) => ({ doi: (w.doi ?? "").replace(/^https:\/\/doi\.org\//, ""), title: w.display_name ?? "", authors: (w.authorships ?? []).map((a) => (a.author?.display_name ?? "").split(" ").at(-1) ?? ""), year: w.publication_year ?? "", venue: w.primary_location?.source?.display_name ?? "" })));
   });
 }

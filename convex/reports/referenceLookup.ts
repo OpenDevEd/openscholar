@@ -1,7 +1,9 @@
 // The DOIs of the references read from a report's PDF that print none, looked up once the reading has saved its
 // details (./readingState.ts `finish`), so the details show at once and fill in as DOIs are found (./references.ts).
-// Every report's lookup takes turns on Crossref through one worker (../workpool.ts `crossrefPool`), a chunk at a time:
-// a chunk searched queues its lookup's next one and goes to Jev, who picks while the next is searched.
+// OpenAlex is asked first, by the title the reading gave each cited work, Jev saying which record it is (`onOpenAlex`).
+// The references it can't place take turns on Crossref with every other report's through one worker
+// (../workpool.ts `crossrefPool`), a chunk at a time: a chunk searched queues its lookup's next one and goes to Jev, who
+// picks while the next is searched.
 // Each chunk's DOIs go onto the references still as read: one the author edited or removed meanwhile stays as they left
 // it. The report's registration waits for the lookup (./registering.ts).
 import { v } from "convex/values";
@@ -10,9 +12,9 @@ import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { DETAIL_CAPS, type Reference } from "../../lib/reports/report";
 import { crossrefPool } from "../workpool";
-import { pickDois, PICKING_MS, searchCrossref, type LookedUp } from "./references";
+import { pickDois, PICKING_MS, searchCrossref, searchOpenAlex, type LookedUp } from "./references";
 import { register } from "./registering";
-import { LOOKUP_CHUNK } from "./validators";
+import { LOOKUP_CHUNK, lookupLeftValidator } from "./validators";
 
 /** The longest a lookup goes on. Lookups share Crossref, about a reference a second, so this is room for a few dozen at once. */
 const LOOKUP_MS = 10 * 60_000;
@@ -28,20 +30,93 @@ const queue = (ctx: MutationCtx, chunkId: Id<"reportLookupChunks">) =>
   crossrefPool.enqueueAction(ctx, internal.reports.referenceLookup.search, { chunkId }, { onComplete: internal.reports.referenceLookup.searched, context: { chunkId } });
 
 /** Starts looking up the DOIs of the references a reading just saved that print none. A lookup started before for the report stops. */
-export async function startLookup(ctx: MutationCtx, detailsId: Id<"reportDetails">, reportId: Id<"reports">, citations: Reference[]) {
+export async function startLookup(ctx: MutationCtx, detailsId: Id<"reportDetails">, reportId: Id<"reports">, citations: Reference[], titles: Array<{ text: string; title: string }>) {
   const before = (await ctx.db.get("reportDetails", detailsId))?.lookup;
   if (before) for (const chunk of await chunksOf(ctx, reportId, before.at)) await ctx.db.delete("reportLookupChunks", chunk._id);
   const texts = citations.flatMap((c) => (c.doi || !c.text.trim() ? [] : [c.text])).slice(0, MOST_CHUNKS * LOOKUP_CHUNK);
   // With none to look up, a lookup of the details these replace is over too: its progress isn't theirs.
   if (!texts.length) return void (await ctx.db.patch("reportDetails", detailsId, { lookup: undefined }));
   const at = Date.now();
-  // The references as read are kept for it: one the author changes before its chunk is searched is theirs, not looked up.
-  const chunks = Array.from({ length: Math.ceil(texts.length / LOOKUP_CHUNK) }, (_, n) => texts.slice(n * LOOKUP_CHUNK, (n + 1) * LOOKUP_CHUNK));
-  const first = await ctx.db.insert("reportLookupChunks", { reportId, at, n: 0, texts: chunks[0]! });
-  for (const [n, chunk] of chunks.entries()) if (n) await ctx.db.insert("reportLookupChunks", { reportId, at, n, texts: chunk });
+  const titleOf = new Map(titles.map((t) => [t.text, t.title]));
+  // The references as read are kept for it: one the author changes before it is looked up is theirs, not looked up.
+  const chunks = inChunks(texts);
+  for (const [n, chunk] of chunks.entries()) await ctx.db.insert("reportLookupChunks", { reportId, at, n, texts: chunk, titles: chunk.map((t) => titleOf.get(t) ?? "") });
   await ctx.db.patch("reportDetails", detailsId, { lookup: { at, until: at + LOOKUP_MS, total: texts.length, checked: 0, found: 0, checking: chunks[0]! } });
-  await queue(ctx, first);
+  await ctx.scheduler.runAfter(0, internal.reports.referenceLookup.onOpenAlex, { reportId, at });
 }
+
+const inChunks = (texts: string[]) => Array.from({ length: Math.ceil(texts.length / LOOKUP_CHUNK) }, (_, n) => texts.slice(n * LOOKUP_CHUNK, (n + 1) * LOOKUP_CHUNK));
+
+/** A lookup's references with their titles, its report's own DOI and when it must end; null once it is over or another took its place. */
+export const titled = internalQuery({
+  args: { reportId: v.id("reports"), at: v.number() },
+  returns: v.union(v.null(), v.object({ chunks: v.array(v.object({ texts: v.array(v.string()), titles: v.array(v.string()) })), ownDoi: v.string(), until: v.number() })),
+  handler: async (ctx, { reportId, at }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const lookup = (await detailsOf(ctx, reportId))?.lookup;
+    if (!report || lookup?.at !== at || Date.now() > lookup.until - PICKING_MS) return null;
+    const chunks = (await chunksOf(ctx, reportId, at)).map((c) => ({ texts: c.texts, titles: c.titles ?? c.texts.map(() => "") }));
+    return { chunks, ownDoi: report.doi, until: lookup.until };
+  },
+});
+
+/**
+ * OpenAlex asked by title, a chunk at a time, Jev picking from one chunk's records while the next is searched. Every
+ * reference it doesn't place, and any it didn't reach, goes on to Crossref (`toCrossref`).
+ */
+export const onOpenAlex = internalAction({
+  args: { reportId: v.id("reports"), at: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at }): Promise<null> => {
+    const job: { chunks: Array<{ texts: string[]; titles: string[] }>; ownDoi: string; until: number } | null = await ctx.runQuery(internal.reports.referenceLookup.titled, { reportId, at });
+    if (!job) return null;
+    const placed = new Set<string>();
+    try {
+      let picking = Promise.resolve();
+      for (const chunk of job.chunks) {
+        const records = await searchOpenAlex(chunk.titles, job.until - PICKING_MS);
+        await picking;
+        picking = (async () => {
+          if (!records.some(Boolean)) return;
+          const found = await pickDois(chunk.texts, records, job.ownDoi, job.until);
+          for (const f of found) placed.add(f.text);
+          if (found.length) await ctx.runMutation(internal.reports.referenceLookup.save, { reportId, at, found, texts: found.map((f) => f.text) });
+        })();
+      }
+      await picking;
+    } catch (error) {
+      console.error(JSON.stringify({ event: "report-reference-openalex-stopped", reportId, error: String(error).slice(0, 300) }));
+    } finally {
+      const left = job.chunks.flatMap((c) => c.texts).filter((t) => !placed.has(t));
+      console.info(JSON.stringify({ event: "report-references-on-openalex", reportId, references: left.length + placed.size, placed: placed.size }));
+      await ctx.runMutation(internal.reports.referenceLookup.toCrossref, { reportId, at, left });
+    }
+    return null;
+  },
+});
+
+/** The references OpenAlex didn't place, queued on Crossref in chunks; with none, or no time left, the lookup ends. */
+export const toCrossref = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), left: lookupLeftValidator },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at, left }) => {
+    for (const c of await chunksOf(ctx, reportId, at)) await ctx.db.delete("reportLookupChunks", c._id);
+    const details = await detailsOf(ctx, reportId);
+    const lookup = details?.lookup;
+    if (!details || lookup?.at !== at || Date.now() > lookup.until) return null;
+    if (!left.length || Date.now() > lookup.until - PICKING_MS) {
+      // What isn't looked up leaves the total, so the lookup ends now and a registration waiting for it goes.
+      await ctx.db.patch("reportDetails", details._id, { lookup: { ...lookup, total: lookup.total - left.length } });
+      return await saveChunk(ctx, { reportId, at, found: [], texts: [] }).then(() => null);
+    }
+    const chunks = inChunks(left);
+    const first = await ctx.db.insert("reportLookupChunks", { reportId, at, n: 0, texts: chunks[0]! });
+    for (const [n, chunk] of chunks.entries()) if (n) await ctx.db.insert("reportLookupChunks", { reportId, at, n, texts: chunk });
+    await ctx.db.patch("reportDetails", details._id, { lookup: { ...lookup, checking: chunks[0]! } });
+    await queue(ctx, first);
+    return null;
+  },
+});
 
 /** A chunk's references and when its search must end; null once its lookup is over or another took its place. */
 export const chunk = internalQuery({

@@ -14,7 +14,7 @@ import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings } from "./settings";
 import { seriesOf } from "../../lib/reports/settings";
-import { metadataValidator } from "./validators";
+import { lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc } from "../_generated/dataModel";
 import { licenceOf, type Metadata } from "../../lib/reports/report";
 
@@ -78,9 +78,9 @@ function signerFilledIn(metadata: Metadata, signer: string, profile: Doc<"users"
 }
 
 export const finish = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(v.id("_storage")), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which replaces the one uploaded. */ withByline: v.optional(v.object({ file: v.id("_storage"), bytes: v.number() })) },
+  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(v.id("_storage")), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which replaces the one uploaded. */ withByline: v.optional(v.object({ file: v.id("_storage"), bytes: v.number() })), /** The titles of the works its references without a DOI cite, which their lookup searches by. */ titles: v.optional(lookupTitlesValidator) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, unread, withByline }) => {
+  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, unread, withByline, titles }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") {
       if (text) await ctx.storage.delete(text);
@@ -107,7 +107,7 @@ export const finish = internalMutation({
     const kept = held ?? keptDetails(signerFilledIn(metadata!, report.signedBy.name, profile), licenceOf(report));
     if (!held) {
       await ctx.db.patch("reportDetails", details._id, { metadata: kept });
-      await startLookup(ctx, details._id, reportId, kept.citations ?? []);
+      await startLookup(ctx, details._id, reportId, kept.citations ?? [], titles ?? []);
     }
     // An author who went back to the DOI while the PDF was being read stays there: the reading moves on only a
     // report still waiting at its upload.
