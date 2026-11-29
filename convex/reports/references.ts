@@ -52,7 +52,10 @@ async function registered(doi: string): Promise<boolean | null> {
 /** A title as letters and digits in any script, to tell one Crossref record's title from another's. */
 const titleKey = (title: string) => title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Crossref's records for a reference, each title once: a work and its version of record split Jev's certainty. */
+/**
+ * Crossref's records for a reference, twins once: a work and its version of record (same title, year and first author)
+ * split Jev's certainty. Editions of other years, and other works of the same title, stay apart.
+ */
 async function onCrossref(text: string, deadline: number): Promise<Found[]> {
   const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(text.slice(0, 400))}&rows=4&select=DOI,title,author,issued,container-title${process.env.OPENALEX_CONTACT_EMAIL ? `&mailto=${encodeURIComponent(process.env.OPENALEX_CONTACT_EMAIL)}` : ""}`;
   for (let attempt = 0; Date.now() < deadline; attempt++) {
@@ -62,8 +65,8 @@ async function onCrossref(text: string, deadline: number): Promise<Found[]> {
       const items = (JSON.parse(body) as { message?: { items?: Item[] } }).message?.items ?? [];
       const titles = new Set<string>();
       return items
-        .map((i) => ({ doi: i.DOI.toLowerCase(), title: titleKey(i.title?.[0] ?? ""), label: [i.title?.[0] ?? "", (i.author ?? []).slice(0, 3).map((a) => a.family ?? a.name).join(", "), i.issued?.["date-parts"]?.[0]?.[0] ?? "", i["container-title"]?.[0] ?? ""].filter(Boolean).join("; ").slice(0, 400) }))
-        .filter((i) => i.title && !titles.has(i.title) && titles.add(i.title))
+        .map((i) => ({ doi: i.DOI.toLowerCase(), title: titleKey(i.title?.[0] ?? ""), same: [titleKey(i.title?.[0] ?? ""), i.issued?.["date-parts"]?.[0]?.[0] ?? "", titleKey(i.author?.[0]?.family ?? i.author?.[0]?.name ?? "")].join("|"), label: [i.title?.[0] ?? "", (i.author ?? []).slice(0, 3).map((a) => a.family ?? a.name).join(", "), i.issued?.["date-parts"]?.[0]?.[0] ?? "", i["container-title"]?.[0] ?? ""].filter(Boolean).join("; ").slice(0, 400) }))
+        .filter((i) => i.title && !titles.has(i.same) && titles.add(i.same))
         .slice(0, 3)
         .map(({ doi, label }) => ({ doi, label }));
     }

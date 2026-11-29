@@ -152,6 +152,8 @@ const dateOf = (stated: string) => (dateParts(stated) ? stated : "");
 const READING_MS = 200_000;
 /** The most of that the reference lookup takes, however early the reading got to it. */
 const LOOKUP_MS = 60_000;
+/** The most the matching takes: OpenAlex, ROR and ORCID read side by side, then Jev's choices. */
+const MATCHING_MS = 90_000;
 /** A reference list goes under one of these headings, in the languages Openscholar's authors write in. */
 const LIST_HEADING = /^\s*(?:\d+\.?\s*)?(references|bibliography|works cited|literature cited|referências|referencias|références|bibliografía|bibliografia|bibliographie|daftar pustaka|marejeo|orodha ya marejeo)\s*:?\s*$/im;
 
@@ -209,7 +211,7 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
   const about = read.abstract.trim().length >= 300 ? read.abstract : text.replace(/\s+/g, " ").slice(0, 2_000);
   const [classified, matched, citations] = await Promise.all([
     classify(read.title, about),
-    matchDetails({ text, authors, funders: funding.map((f) => f.name.trim()), otherNames }),
+    matchDetails({ text, authors, funders: funding.map((f) => f.name.trim()), otherNames, deadline: Math.min(deadline, Date.now() + MATCHING_MS) }),
     withDois(printed, Math.min(deadline, Date.now() + LOOKUP_MS)).then((cited) => cited.filter((c) => c.doi?.toLowerCase() !== own)),
   ]);
   // A person with an ORCID iD says how their own name splits: their record wins over any reading of it.

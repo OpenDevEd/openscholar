@@ -18,6 +18,8 @@ const EACH = 4;
 const OFFERED = 8;
 /** People offered for one author: each one's ORCID record is read. */
 const PEOPLE = 5;
+/** Time kept back from reading the candidates for Jev to choose among them. */
+const JEV_MS = 15_000;
 /** Names searched for one organisation: its own and two others at most. */
 const NAMES = 3;
 /** What Jev reads of the PDF: its opening pages, and the paragraphs that thank or name funders. */
@@ -197,7 +199,7 @@ async function sharedWith(person: Candidate, others: string[]): Promise<string> 
 }
 
 /** The people an author may be: on ORCID's search and among OpenAlex's authors, each read in full. */
-async function candidatesFor(author: { name: string; affiliations: string[] }, others: string[], turn: ReturnType<typeof turns>): Promise<Profiled[]> {
+async function candidatesFor(author: { name: string; affiliations: string[] }, others: string[], turn: ReturnType<typeof turns>, deadline: number): Promise<Profiled[]> {
   const [onOrcid, onOpenAlex] = await Promise.all([
     findOrcidPeople(author.name, author.affiliations).then((found) => found.slice(0, PEOPLE)),
     onOpenAlexAuthors(author.name).catch(logged("report-openalex-authors-failed", author.name, [] as Candidate[])),
@@ -210,8 +212,9 @@ async function candidatesFor(author: { name: string; affiliations: string[] }, o
   }
   return Promise.all([...byOrcid.values()].slice(0, PEOPLE + 2).map(async (p): Promise<Profiled> => {
     const [profile, wrote] = await Promise.all([
-      turn(() => orcidProfile(p.orcid)).catch(logged("report-orcid-record-failed", p.orcid, "")),
-      sharedWith(p, others).catch(logged("report-coauthors-failed", p.orcid, "")),
+      // What a record says is read while there is time: past the deadline a candidate is offered on its name and institutions.
+      turn(() => (Date.now() < deadline ? orcidProfile(p.orcid) : Promise.resolve(""))).catch(logged("report-orcid-record-failed", p.orcid, "")),
+      Date.now() < deadline ? sharedWith(p, others).catch(logged("report-coauthors-failed", p.orcid, "")) : "",
     ]);
     return { ...p, profile: [profile, p.facts, wrote].filter(Boolean).join("; ") };
   }));
@@ -230,7 +233,7 @@ export type Matched = {
  * Matches what the reader found in a PDF to OpenAlex, ROR and ORCID, and says which authors are organisations.
  * `otherNames` holds the other names the reader gave an institution or funder, searched as well as its own.
  */
-export async function matchDetails({ text, authors, funders, otherNames }: { text: string; authors: Array<{ name: string; affiliations: string[]; orcid: string }>; funders: string[]; otherNames: Map<string, string[]> }): Promise<Matched> {
+export async function matchDetails({ text, authors, funders, otherNames, deadline }: { /** When the matching must be done by: what isn't read by then is left out, and nothing is asked of Jev past it. */ deadline: number; text: string; authors: Array<{ name: string; affiliations: string[]; orcid: string }>; funders: string[]; otherNames: Map<string, string[]> }): Promise<Matched> {
   const institutionNames = [...new Set(authors.flatMap((a) => a.affiliations))];
   const funderNames = [...new Set(funders)];
   const namesOf = (name: string) => [name, ...(otherNames.get(name) ?? []).filter((other) => other !== name)];
@@ -239,7 +242,7 @@ export async function matchDetails({ text, authors, funders, otherNames }: { tex
     Promise.all(institutionNames.map((name) => organisations("institutions", namesOf(name)))),
     Promise.all(funderNames.map((name) => organisations("funders", namesOf(name)))),
     // Only an author with no iD printed is looked for on ORCID.
-    Promise.all(authors.map((a) => (a.orcid ? Promise.resolve([] as Profiled[]) : candidatesFor(a, authors.filter((b) => b !== a).map((b) => b.name), turn).catch(logged("report-orcid-search-failed", a.name, [] as Profiled[]))))),
+    Promise.all(authors.map((a) => (a.orcid ? Promise.resolve([] as Profiled[]) : candidatesFor(a, authors.filter((b) => b !== a).map((b) => b.name), turn, deadline - JEV_MS).catch(logged("report-orcid-search-failed", a.name, [] as Profiled[]))))),
   ]);
 
   const questions: Record<string, ChoiceQuestion> = {};
@@ -281,14 +284,15 @@ export async function matchDetails({ text, authors, funders, otherNames }: { tex
 
   // A PDF that names no author or funder has nothing to ask.
   const call = { apiKey: process.env.OPENROUTER_API_KEY ?? "", model: JEV_MODEL, state: { document: frontOf(text, [...institutionNames, ...funderNames]) } };
-  const asked = !Object.keys(questions).length ? null : await decideChoices({ ...call, questions }).catch(logged("report-matching-failed", "jev", null));
+  const left = () => AbortSignal.timeout(Math.max(1_000, deadline - Date.now()));
+  const asked = !Object.keys(questions).length ? null : await decideChoices({ ...call, questions, signal: left() }).catch(logged("report-matching-failed", "jev", null));
   const answer = (key: string) => asked?.answers[key];
   // A register often holds near twins (the World Bank, the World Bank Group, IBRD; a person's two ORCID records), over
   // which Jev spreads its certainty when it picks. A pick it isn't sure of is asked again on its own, as a yes or no, and
   // so is the first record offered when it isn't sure that none is right.
   const optionOf = (a: { choice: string }) => (a.choice === "none" ? 0 : Number(a.choice.slice(1)));
   const unsure = Object.entries(asked?.answers ?? {}).filter(([key, a]) => again[key] && a.confidence < SURE);
-  const checked = unsure.length ? await decideYesNo({ ...call, questions: unsure.map(([key, a]) => again[key]!(optionOf(a)) + UNTRUSTED) }).catch(logged("report-matching-check-failed", "jev", null)) : null;
+  const checked = unsure.length ? await decideYesNo({ ...call, questions: unsure.map(([key, a]) => again[key]!(optionOf(a)) + UNTRUSTED), signal: left() }).catch(logged("report-matching-check-failed", "jev", null)) : null;
   const confirmed = new Set(unsure.filter((_, n) => checked?.answers[n]?.answer === true && checked.answers[n]!.confidence >= SURE).map(([key]) => key));
   /** The option Jev picked for a question, when it is sure of it, or said yes to it asked again; none otherwise. */
   const picked = <T>(key: string, options: T[]) => {

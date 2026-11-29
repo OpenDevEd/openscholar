@@ -562,6 +562,16 @@ export function givenOf(name: string, family: string) {
 }
 
 /**
+ * A person with no cited names yet (typed in, picked from ORCID, or the signer of a PDF that couldn't be read) is cited
+ * by the last word of their name, as the details form shows them until their family name is changed.
+ */
+export function withNames(author: Author): Author {
+  if (author.organisation || author.family?.trim() || !author.name.trim()) return author;
+  const family = author.name.trim().split(/\s+/).at(-1)!;
+  return { ...author, family, given: givenOf(author.name, family) };
+}
+
+/**
  * The languages a report can be in: every ISO 639-1 code, as Crossref takes, where OpenAlex's search lists only those
  * its works are in (WORK_LANGUAGES has no Swahili, Yoruba or Hausa). "sh" is kept for reports OpenAlex read as it.
  */
