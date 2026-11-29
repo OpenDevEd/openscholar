@@ -41,7 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { SamePageLink as NextLink } from "./same-page-link";
-import { useCurrentWorkspace, useWorkspaces, WorkspaceTag } from "@/components/workspaces/parts";
+import { useCurrentWorkspace, usePlanOf, useWorkspaces, WorkspaceTag } from "@/components/workspaces/parts";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useGenerateScreeningCriteria } from "@/lib/ai/client/router";
@@ -387,6 +387,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const convex = useConvex();
   const workspaceId = usePageWorkspace();
   const here = useCurrentWorkspace();
+  // MOCK: the plan the limit belongs to, named where the limit is said.
+  const plan = usePlanOf(here ?? { kind: "personal", name: "" });
   const [from] = useQueryState("from");
   // "Screen all" on a results page opens the form with that search picked and its questions as criteria.
   const [fromSearch] = useQueryState("search");
@@ -718,11 +720,15 @@ export function ScreeningForm({ id }: { id?: string }) {
   const foundAll = found + leftAll;
   const pastLimit = most === null ? 0 : Math.max(0, promises - most);
   const full = most !== null && promises >= most;
-  const limitText = most === null ? null : full ? `Full. A screening on this plan holds ${words.num(most)} papers, and the sources are read from the top until it has them.` : `${words.num(papers)} of the ${words.num(most)} papers a screening on this plan holds`;
+  const planLimit = plan.name ? `the ${plan.name} plan's limit` : "this plan's limit";
+  const limitText = most === null ? null : full ? `${words.num(most)} papers is ${planLimit}` : `${words.num(papers)} of ${words.num(most)} papers, ${planLimit}`;
   const limitEl = most === null ? null : (
-    <div className="space-y-1.5">
-      <p className="text-xs text-muted-foreground">{limitText}</p>
-      <Meter value={papers} max={most} className="sm:w-64" fill={full ? "bg-warning" : "bg-primary"} />
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0 space-y-1.5">
+        <p className="text-xs text-muted-foreground">{limitText}</p>
+        <Meter value={papers} max={most} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
+      </div>
+      {plan.paid ? null : <Button asChild size="sm"><NextLink href="/pricing">Upgrade</NextLink></Button>}
     </div>
   );
   const mockFootA = (
