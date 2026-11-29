@@ -6665,7 +6665,7 @@
         "startsAgain": "Starts again {date}",
         "frees": "A place frees {date}",
         "untilClose": "Until they close",
-        "sinceOpen": "Since they opened",
+        "sinceAdded": "Since {date}",
         "state": {
           "open": "Open",
           "openUntil": "Open until {date}",

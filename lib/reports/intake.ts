@@ -18,7 +18,8 @@ export const LIMIT_COUNT_MAX = 5000;
 export const MEETING_URL_MAX = 2000;
 export const MEETING_NAME_MAX = 60;
 
-export type Limit = { id: string; count: number; period: Period; reset: Reset };
+/** `since`: when the limit was added, which "in total" counts from. Only its period passing or its removal starts it again. */
+export type Limit = { id: string; count: number; period: Period; reset: Reset; since?: number };
 /** With `dates`: open only from `from` to `to` (minutes after midnight) on the weekdays in `days` (0 is Sunday). */
 export type Hours = { from: number; to: number; days: number[] };
 /**
@@ -39,7 +40,7 @@ export type Intake = {
   /** With `dates`: the hours they open each day; none is all day. */
   hours?: Hours | null;
   meeting?: Meeting | null;
-  /** When new reports were last switched on: where "in total" counts from when no opening date is set. */
+  /** When new reports were last switched on: where the opening days are drawn from when no opening date is set. */
   openedAt: number | null;
 };
 
@@ -106,16 +107,14 @@ export const fromLocalInput = (value: string, timeZone: string) => {
   return match ? zoned(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), timeZone) : null;
 };
 
-/** Where "in total" counts from: the opening date, or when new reports were switched on. */
-const windowStart = (intake: Intake) => (intake.mode === "dates" && intake.opensAt !== null ? intake.opensAt : (intake.openedAt ?? 0));
-
 /**
  * Whether an activation counts in a limit's period at `now`, worked out once for the period: a rolling period leaves
  * out its first instant, which is exactly 24 hours, 7 days or 30 days ago.
  */
 function countsFrom(limit: Limit, intake: Intake, now: number): (at: number) => boolean {
   if (limit.period === "window") {
-    const start = windowStart(intake);
+    // From when the limit was added: switching new reports on, off or between dates, or moving the dates, keeps its count.
+    const start = limit.since ?? 0;
     return (at) => at >= start;
   }
   if (limit.reset === "rolling") {

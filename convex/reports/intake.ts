@@ -86,9 +86,11 @@ export const save = mutation({
     const row = await settingsRow(ctx);
     const saved = intakeOf(row);
     const now = Date.now();
-    // Switched on, or from on to between dates and back, "in total" counts from now.
     const merged = { ...saved, ...asked };
-    const intake: Intake = { ...merged, openedAt: merged.mode !== "off" && merged.mode !== saved.mode ? now : saved.openedAt };
+    // Each limit counts from when it was first saved, kept through every change to it or to the rest.
+    const since = new Map(saved.limits.map((limit) => [limit.id, limit.since]));
+    const limits = merged.limits.map((limit) => ({ ...limit, since: since.get(limit.id) ?? now }));
+    const intake: Intake = { ...merged, limits, openedAt: merged.mode !== "off" && merged.mode !== saved.mode ? now : saved.openedAt };
     const problem = intakeProblem(intake, now, saved);
     if (problem) throw createError("VALIDATION_ERROR", problem);
     await saveSettings(ctx, row._id, { intake });

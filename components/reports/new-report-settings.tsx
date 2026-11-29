@@ -351,9 +351,9 @@ function LimitRow({ limit, used, full, startsAgain, dates, when, onChange, onRem
                 {t("full")}
               </StatusChip>
             ) : null}
-            {limit.period === "window" ? (
+            {limit.period === "window" && (dates || limit.since !== undefined) ? (
               <StatusChip tone="neutral" icon={Hourglass}>
-                {t(dates ? "untilClose" : "sinceOpen")}
+                {dates ? t("untilClose") : t("sinceAdded", { date: when(limit.since!) })}
               </StatusChip>
             ) : startsAgain !== null ? (
               <StatusChip tone="neutral" icon={limit.reset === "calendar" ? CalendarClock : TimerReset}>

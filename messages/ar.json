@@ -6666,7 +6666,7 @@
         "startsAgain": "يبدأ من جديد {date}",
         "frees": "يتوفر مكان {date}",
         "untilClose": "حتى تُغلق",
-        "sinceOpen": "منذ فتحها",
+        "sinceAdded": "منذ {date}",
         "state": {
           "open": "مفتوحة",
           "openUntil": "مفتوحة حتى {date}",

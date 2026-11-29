@@ -6665,7 +6665,7 @@
         "startsAgain": "{date}重新开始",
         "frees": "{date}空出一个名额",
         "untilClose": "直到关闭",
-        "sinceOpen": "自开放以来",
+        "sinceAdded": "自{date}起",
         "state": {
           "open": "开放中",
           "openUntil": "开放至 {date}",
