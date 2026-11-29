@@ -47,7 +47,7 @@ describe("the lookup of a report's references' DOIs", () => {
     // Read again from a PDF whose references all print their DOIs, the report has no lookup.
     const { _id: detailsId } = await detailsRow();
     await world.t.run((ctx) => ctx.db.patch("reportDetails", detailsId, { metadata: undefined, lookup: { ...lookup, until: Date.now() + 60_000 } }));
-    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations: [citations[2]!], references: [citations[2]!.doi] } });
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations: [citations[2]!], references: ["10.1080/00220389908422614"] } });
     expect((await detailsRow()).lookup).toBeUndefined();
   });
 });
