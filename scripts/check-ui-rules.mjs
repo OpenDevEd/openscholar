@@ -34,6 +34,13 @@
 // of the two. A picture after the text, such as a chevron, may stay centred.
 // new-el runs the same rule (tools/uiRules.ts); keep them in step.
 //
+// collapse-gap: a part that opens and closes by its height (`Opening`, or a
+// motion element that animates its height to 0) takes no room when closed. A
+// parent's gap, space-y or divide-y line still sits beside it until it leaves,
+// then goes in one frame, so the close ends in a jump. The part takes the space
+// off with a negative margin and carries it as padding inside, or sits in a
+// parent with no spacing.
+//
 // step-nav: a publishing step's NextButton goes in StepNav's `next`
 // (components/reports/form.tsx), which keeps Back and the way on in one row at
 // the foot of the step. Footers built by hand let a message or the sidebar's
@@ -314,6 +321,7 @@ const FIX = {
   "country-flag": "a country is named without its flag; put CountryFlag from components/ui/country-flag before it.",
   "icon-top": "an icon or picture is centred beside a title with a line under it; put self-start on it (and mt-0.5 on a size-4 icon, to sit on a text-sm line).",
   "grid-scroll": "a scrolling grid with no columns sizes its column to its widest unwrapped line and scrolls sideways; add grid-cols-[minmax(0,1fr)] (or its real columns).",
+  "collapse-gap": "a part that collapses to no height sits in a parent with a gap, space-y or divide-y, which stays beside it until it leaves and then jumps away; give it a negative margin the size of that space (-mt-3 in a gap-3) with the same padding inside, DIVIDED_ROW in a divided list, or move the spacing into the children's own margins.",
   "step-nav": "a step's NextButton sits outside StepNav; pass it as StepNav's next, with Back as onBack (components/reports/form.tsx), so both share the step's bottom row.",
 };
 
@@ -609,6 +617,27 @@ function check(file) {
     const pictures = at < 0 ? [] : children[at].filter(isPicture);
     return pictures.length > 0 && !pictures.every(anchored) && children.slice(at + 1).some((slot) => slot.some(stacks)) ? pictures[0] : undefined;
   };
+  // A part that collapses by its height: `Opening` (not `across`), or a motion element whose height animates to 0.
+  const attributesOf = (element) => opening(element).attributes.properties.filter(ts.isJsxAttribute);
+  const collapses = (element) => {
+    const tag = tagOf(element);
+    if (tag === "Opening") return !attributesOf(element).some((attribute) => attribute.name.getText(source) === "across");
+    return MOTION_TAG.test(tag) && attributesOf(element).some((attribute) => ["initial", "animate", "exit"].includes(attribute.name.getText(source)) && /\bheight\s*:[^,}]*\b0\b(?!\.)/.test(attribute.initializer?.getText(source) ?? ""));
+  };
+  // The element that lays a part out: the nearest one around it, past fragments and AnimatePresence.
+  const layoutParent = (element) => jsxAround(element).find((around) => ts.isJsxElement(around) && tagOf(around) !== "AnimatePresence");
+  // AnimatePresence's popLayout takes a leaving part out of the flow, so nothing is left to jump.
+  const pops = (element) => jsxAround(element).some((around) => ts.isJsxElement(around) && tagOf(around) === "AnimatePresence" && /\bmode=["{]*["']popLayout/.test(opening(around).getText(source)));
+  const SPACING = /^(gap|gap-y|space-y)-|^divide-y(-|$)/;
+  // LIST (components/settings/parts.tsx) is the shared divided list, imported where it's used.
+  const spacesChildren = (element) =>
+    /\bLIST\b/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "") ||
+    classesOf(element).some((list) => {
+      const tokens = list.split(/[\s"'`{}()]+/).map(utility);
+      const row = (tokens.includes("flex") || tokens.includes("inline-flex")) && !tokens.includes("flex-col");
+      return tokens.some((token) => SPACING.test(token) && !(row && /^gap-/.test(token)));
+    });
+  const takesSpaceOff = (element) => classesOf(element).some((list) => list.split(/[\s"'`{}()]+/).some((token) => /^-m[tby]-/.test(utility(token)))) || /DIVIDED_ROW/.test(attributesOf(element).find((attribute) => attribute.name.getText(source) === "className")?.getText(source) ?? "");
   const readsValue = (node) => ts.isPropertyAccessExpression(node) || (ts.isIdentifier(node) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node));
   const namesEntity = (node) => (ts.isPropertyAccessExpression(node) ? ENTITY_FIELD.has(node.name.text) && ENTITY_HOLDER.test(lastName(node.expression)) : false) || ENTITY_VARIABLE.test(lastName(node));
   const visit = (node) => {
@@ -636,6 +665,10 @@ function check(file) {
     }
     const floating = ts.isJsxElement(node) && centresRow(node) ? floatingPicture(node) : undefined;
     if (floating) report(floating, "icon-top");
+    if (jsx(node) && collapses(node) && !takesSpaceOff(node) && !pops(node)) {
+      const parent = layoutParent(node);
+      if (parent && spacesChildren(parent)) report(node, "collapse-gap");
+    }
     if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === "AvatarFallback") {
       if (node.children.some(rendersText)) report(node, "initials");
     }
@@ -715,4 +748,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons centred beside two lines, scrolling grids without columns or step footers outside StepNav.");
+console.log("UI rules hold: no animation clashes, uppercase labels, native title tooltips, dot separators, initials, Loading text, raw primitives, host names, dead names, countries without flags, icons centred beside two lines, scrolling grids without columns, collapsing parts beside a parent's gap or step footers outside StepNav.");

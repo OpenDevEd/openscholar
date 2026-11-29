@@ -22,7 +22,7 @@ import { LibrarySelect, useLibrarySources, useRowLabel } from "./library-sources
 import { AnimatedNumber, Chip, CollectionName, Meter, SOURCE_ICON } from "./parts";
 import { PaperScope, PickMark } from "./source-row";
 import { EASE } from "@/components/settings/model-map";
-import { LIST, Segmented } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, Segmented } from "@/components/settings/parts";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { FadeRow } from "@/components/ui/fade-row";
 import { FilterChips, useFilterLabels } from "@/components/ui/filter-display";
@@ -66,7 +66,7 @@ import { EffectList, JumpLink, NO_PREVIEW, criterionName, effectItems, movesText
 import { useScreeningsCrumb, overviewHref, papersHref, reviewerHref, newHref, sourceLink } from "./links";
 import { workspaceHref } from "@/lib/workspaces/paths";
 import { CommunityTab, DoiTab, OfferRow, PdfFacts, PdfFiles, UploadTab, ZoteroTab } from "./sources";
-import { SENTENCE_CHIP, settleMeans, settleSays, Faces, youFirst, EmptyNote, ActionBar, BELOW_HEADER, DIVIDED_ROW, Help, kindIcon, LinkChip, Named, Panel, ReviewerMark, ReviewerName, Section, StateChip, StickyColumn, RuleExamples, TONE, MODELS_SAY, INLINE_LINK, SEARCH_PILL, FilterMenu } from "./pieces";
+import { SENTENCE_CHIP, settleMeans, settleSays, Faces, youFirst, EmptyNote, ActionBar, BELOW_HEADER, Help, kindIcon, LinkChip, Named, Panel, ReviewerMark, ReviewerName, Section, StateChip, StickyColumn, RuleExamples, TONE, MODELS_SAY, INLINE_LINK, SEARCH_PILL, FilterMenu } from "./pieces";
 import { paperCredits, pdfsMissed, pdfsOf, pdfReadingCredits, perPaper, readableBy, readingCredits, takesFiles, unreadPdfs, useOpenScreening } from "./store";
 import { AddModel, AddPerson, ConfirmChange } from "./team";
 import { useFrame } from "./workspace";
