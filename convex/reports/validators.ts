@@ -331,7 +331,11 @@ export const reportDetailFields = {
 };
 
 /** A chunk of a lookup's references still to be searched on Crossref, the `n`th of the lookup that started `at` (./referenceLookup.ts). */
-export const reportLookupChunkFields = { reportId: v.id("reports"), at: v.number(), n: v.number(), texts: capped(v.array(v.string()), LOOKUP_CHUNK) };
+export const reportLookupChunkFields = { reportId: v.id("reports"), at: v.number(), n: v.number(), texts: capped(v.array(v.string()), LOOKUP_CHUNK), /** The title of the work each cites, "" when the reading gave none, until OpenAlex is asked by them. */ titles: capped(v.optional(v.array(v.string())), LOOKUP_CHUNK) };
+/** The titles a reading gave the works its references without a DOI cite, by each reference's text. */
+/** The references a lookup's OpenAlex pass didn't place, for Crossref. */
+export const lookupLeftValidator = capped(v.array(v.string()), DETAIL_CAPS.references);
+export const lookupTitlesValidator = capped(v.array(v.object({ text: v.string(), title: v.string() })), DETAIL_CAPS.references);
 
 /** A report as a list shows it. */
 export const reportRowValidator = v.object({

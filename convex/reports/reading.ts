@@ -11,7 +11,7 @@ import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
 import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import { blankDetails, carries, DETAILS_MAX_BYTES, DETAIL_CAPS, DETAIL_TEXT, type Metadata } from "../../lib/reports/report";
 import { storedBytes } from "./pdfBytes";
-import { FILE_LIMIT, readDetails } from "./reader";
+import { FILE_LIMIT, readDetails, type Read } from "./reader";
 
 /** What the model read, held to what a report keeps: a PDF with more references than that keeps the first of them,
  * a title, keyword or grant number longer than a report holds is cut to fit, and a date still to come is today,
@@ -69,6 +69,7 @@ export const read = internalAction({
     const scanned = !read.trim();
     let metadata: Metadata | null = null;
     let details: Metadata | undefined;
+    let titles: Read["titles"] = [];
     // A report that keeps the details it has is read only for its text and its pages.
     if (!job.kept) {
       try {
@@ -77,12 +78,14 @@ export const read = internalAction({
         // The page Openscholar added says details read before: the reader is given the report's own pages.
         // A PDF too large to send is read from its text, so its bytes are never asked for.
         const own = job.stamped ? await (await bylinePage()).withoutLastPage(await bytes()) : size > FILE_LIMIT && !scanned ? null : await bytes();
-        const found = capped(await readDetails({ pdf: own, text: read, fileName: job.name, ownDoi: job.doi, reader: { model, slug: modelSlug, effort: job.effort } }));
+        const done = await readDetails({ pdf: own, text: read, fileName: job.name, ownDoi: job.doi, reader: { model, slug: modelSlug, effort: job.effort } });
+        const found = capped(done.metadata);
         // A reading that found neither a title nor an abstract read nothing: the author fills the details in, as for one that failed.
         if (!found.title.trim() && !found.abstract.trim()) throw new Error("The reading found no title and no abstract.");
         // Each list within its cap can still add up to more than a report holds: such a reading is filled in by hand too.
         if (JSON.stringify(found).length > DETAILS_MAX_BYTES) throw new Error("The reading is longer than a report holds.");
         metadata = found;
+        titles = done.titles.slice(0, DETAIL_CAPS.references);
       } catch (error) {
         console.error(JSON.stringify({ event: "report-details-unread", reportId, error: String(error).slice(0, 600) }));
       }
@@ -114,7 +117,7 @@ export const read = internalAction({
     const lacksByline = (job.byline !== null && !scanned && !carries(text, job.byline)) || (job.added && !carries(text, job.line));
     // A scan holds no text for the checks to read, which matters more to its author than a reading that fell short.
     const trouble = scanned ? ("textless" as const) : details && !metadata ? ("unread" as const) : undefined;
-    await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }) });
+    await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }) });
     return null;
   },
 });

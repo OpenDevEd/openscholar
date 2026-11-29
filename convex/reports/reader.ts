@@ -52,7 +52,7 @@ const reading = z.object({
     }),
   ),
   references: z
-    .array(z.object({ text: z.string().describe("The reference as the list prints it, on one line"), doi: z.string().describe("Its DOI as printed; empty when it prints none") }))
+    .array(z.object({ text: z.string().describe("The reference as the list prints it, on one line"), doi: z.string().describe("Its DOI as printed; empty when it prints none"), title: z.string().describe("The title of the work it cites, as printed, without authors, year or where it appeared; empty when it gives none") }))
     .describe("Every entry of its reference list, in order, each on its own: with or without a DOI, or only a link"),
   links: z.array(z.object({ kind: z.enum(ids(RELATION_KINDS)), url: z.string() })).describe("Links the PDF gives to its own data, code, other versions or supplements"),
   organisations: z
@@ -183,7 +183,10 @@ async function referencesFromText(text: string, { model, effort }: Reader): Prom
 }
 
 /** The report's details, ready for its author to correct. Throws when the model can't read the PDF at all. */
-export async function readDetails({ pdf, text, fileName, ownDoi, reader }: { /** The PDF's bytes; null for one too large to send whose text is given, so its reading never holds the file. */ pdf: Uint8Array | null; text: string; fileName: string; ownDoi: string; reader: Reader }): Promise<Metadata> {
+/** The details a reading found, and the titles of the works cited by its references without a DOI, which their lookup searches OpenAlex by. */
+export type Read = { metadata: Metadata; titles: Array<{ text: string; title: string }> };
+
+export async function readDetails({ pdf, text, fileName, ownDoi, reader }: { /** The PDF's bytes; null for one too large to send whose text is given, so its reading never holds the file. */ pdf: Uint8Array | null; text: string; fileName: string; ownDoi: string; reader: Reader }): Promise<Read> {
   const started = Date.now();
   const read = await catalogue(pdf, text, fileName, reader);
   const references = read.references.length ? read.references : await referencesFromText(text, reader).catch((error: unknown) => {
@@ -198,7 +201,7 @@ export async function readDetails({ pdf, text, fileName, ownDoi, reader }: { /**
  * references keep the DOIs they print that doi.org knows; the rest are looked up once the details are saved
  * (./referenceLookup.ts).
  */
-export async function detailsFrom(read: Reading, text: string, ownDoi: string, deadline = Date.now() + MATCHING_MS): Promise<Metadata> {
+export async function detailsFrom(read: Reading, text: string, ownDoi: string, deadline = Date.now() + MATCHING_MS): Promise<Read> {
   const authors = read.authors
     .filter((a) => a.name.trim())
     .map((a) => ({ ...a, name: a.name.trim(), orcid: orcidOf(a.orcid), affiliations: [...new Set(a.affiliations.map((n) => n.trim()).filter(Boolean))] }));
@@ -207,10 +210,14 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
   // Each reference as its list writes it, without the list's own number (as the References box reads one), with the
   // DOI it was given or finds in its text; never the report's own.
   const own = ownDoi.toLowerCase();
+  const titleOf = new Map<string, string>();
   const printed = read.references.flatMap((r) => {
     const found = referenceFrom(r.text.replace(LIST_NUMBER, ""));
     const doi = doiWithin(r.doi) ?? found?.doi;
-    return found && doi !== own ? [{ text: found.text.slice(0, DETAIL_TEXT.citation), ...(doi && { doi }) }] : [];
+    if (!found || doi === own) return [];
+    const citation = found.text.slice(0, DETAIL_TEXT.citation);
+    if (r.title.trim()) titleOf.set(citation, r.title.trim().slice(0, DETAIL_TEXT.title));
+    return [{ text: citation, ...(doi && { doi }) }];
   });
   // A PDF without an abstract is classified from its opening, which says what it is about as well.
   const about = read.abstract.trim().length >= 300 ? read.abstract : text.replace(/\s+/g, " ").slice(0, 2_000);
@@ -227,7 +234,8 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
     }),
   );
   const language = read.language.trim().toLowerCase();
-  return {
+  const titles = citations.flatMap((c) => (c.doi || !titleOf.has(c.text) ? [] : [{ text: c.text, title: titleOf.get(c.text)! }]));
+  const metadata: Metadata = {
     title: read.title.trim().slice(0, DETAIL_TEXT.title),
     subtitle: read.subtitle.trim().slice(0, DETAIL_TEXT.subtitle),
     type: read.type,
@@ -270,4 +278,5 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
     citations,
     relations: read.links.filter((link) => link.url.trim()).map((link) => ({ kind: link.kind as Metadata["relations"][number]["kind"], target: link.url.trim() })),
   };
+  return { metadata, titles };
 }
