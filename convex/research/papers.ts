@@ -20,6 +20,7 @@ import { pricingOf } from "../ai/serverModel";
 import { convertUsdToCredits, PAPER_PDF_CREDITS } from "../../lib/pricing";
 import { PDF_PAGE_TOKENS } from "../../lib/assistant/files";
 import { paperPdf } from "../lib/paperPdfs";
+import { requireAppUrl } from "../lib/env";
 import { requirePdfModel } from "../assistant/files";
 import { ownWork, paperIdOf, parsePaperKey, reportKey } from "../../lib/papers/paper-ref";
 import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
@@ -231,6 +232,10 @@ export const readPdfAction = defineUserAction({
   run: async (ctx, { userId, workspaceId }, { id, title: asked }, call): Promise<Infer<typeof paperPdfValidator>> => {
     const ref = parsePaperKey(id.trim()) ?? (await libraryRecordAt(ctx, id));
     if (ref?.source === "library") return await libraryRecordPdf(ctx, { userId, workspaceId }, ref, asked, call);
+    // A report published on Openscholar, by its key or its page's address, is read from its own page's PDF.
+    const link = paperLinkOf(id.trim());
+    const report = reportKey(id) ?? (link?.kind === "report" ? link.key : null);
+    if (report) return await reportPdf(ctx, { userId, workspaceId }, report, asked, call);
     const path = workPath(id);
     const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
     if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
@@ -250,6 +255,18 @@ export const readPdfAction = defineUserAction({
     return { id: openalexId, title, paperPdf: pdfUrl ?? got.url ?? openalexId, stored: got.key };
   },
 });
+/** A live report's PDF, from the address its page offers it at: one whose file its readers don't get has none to read. */
+async function reportPdf(ctx: ActionCtx, { userId, workspaceId }: { userId: Id<"users">; workspaceId: Id<"workspaces"> }, key: string, asked: string | undefined, call: ChangeCall | undefined): Promise<Infer<typeof paperPdfValidator>> {
+  const found: Infer<typeof paperRecordValidator> | null = await ctx.runQuery(internal.reports.paper.record, { key });
+  if (!found) throw createError("NOT_FOUND", "Openscholar Reports has no live report by that key.");
+  if (asked && !sameTitle(asked, found.title)) throw createError("VALIDATION_ERROR", `${key} is "${found.title}" in Openscholar Reports, not "${asked}". Check the report's key, and read it again.`);
+  const url = `${requireAppUrl()}/papers/${key}/report.pdf`;
+  const got = await paperPdf(ctx, { userId, workspaceId, scope: await chatScope(ctx, call), kind: "chat" }, { doi: found.doi, url }, { maxBytes: PROVIDER_PDF_BYTES, bytes: false, charge: "self", allowHttp: false });
+  if ("error" in got) throw createError(got.credits ? "INSUFFICIENT_CREDITS" : "VALIDATION_ERROR", `${got.error} Ask the person to attach its PDF to the chat.`);
+  if (!got.key) throw createError("VALIDATION_ERROR", "This report's PDF can't be kept to send. Ask the person to attach its PDF to the chat.");
+  return { id: found.id, title: found.title, paperPdf: url, stored: got.key };
+}
+
 /** A record of a library OpenScholar runs, from its page's address (`<library>/lib/<key>`); null for any other address. */
 async function libraryRecordAt(ctx: ActionCtx, address: string): Promise<{ source: "library"; libraryId: string; key: string } | null> {
   const parsed = parseSourceAddress(address.trim().slice(0, 4_000));
