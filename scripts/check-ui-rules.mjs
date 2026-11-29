@@ -571,7 +571,9 @@ function check(file) {
     return ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isCallExpression(node) ? [node] : [];
   };
   // An element's children, each as what it can render; text renders none.
-  const slots = (element) => (ts.isJsxElement(element) ? element.children.map(renderable).filter((slot) => slot.length > 0) : []);
+  // A fragment's children count as the element's own: `<>{label}<Switch /></>` is two parts.
+  const flatten = (children) => children.flatMap((child) => (ts.isJsxFragment(child) ? flatten([...child.children]) : [child]));
+  const slots = (element) => (ts.isJsxElement(element) ? flatten([...element.children]).map(renderable).filter((slot) => slot.length > 0) : []);
   // A picture, a value named for one (`{icon}`, `{avatar}`), or a tile around one picture (`<span className="flex size-9 …"><CreditCard /></span>`).
   const isPicture = (element) => {
     if (!jsx(element)) return (ts.isIdentifier(element) || ts.isPropertyAccessExpression(element)) && PICTURE_VALUE.test(lastName(element));
