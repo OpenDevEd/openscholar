@@ -8390,7 +8390,7 @@
         "rangeSome": "{first} a {last} de {total}",
         "rangeDeep": "Todos los artículos, también los de las subcolecciones",
         "readingSource": "Leyendo la fuente",
-        "limit": "{full, select, true {{named, select, true {{most} artículos es el límite del plan {plan}} other {{most} artículos es el límite de este plan}}} other {{named, select, true {{papers} de {most} artículos, el límite del plan {plan}} other {{papers} de {most} artículos, el límite de este plan}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} artículos es el límite del plan {plan}} other {{most} artículos es el límite de este plan}}} other {{named, select, true {<n></n> de {most} artículos, el límite del plan {plan}} other {<n></n> de {most} artículos, el límite de este plan}}}}"
       },
       "living": {
         "title": "Cribado vivo",

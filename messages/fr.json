@@ -8389,7 +8389,7 @@
         "rangeSome": "{first} à {last} sur {total}",
         "rangeDeep": "Tous les articles, sous-collections comprises",
         "readingSource": "Lecture de la source",
-        "limit": "{full, select, true {{named, select, true {{most} articles, la limite du forfait {plan}} other {{most} articles, la limite de ce forfait}}} other {{named, select, true {{papers} articles sur {most}, la limite du forfait {plan}} other {{papers} articles sur {most}, la limite de ce forfait}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} articles, la limite du forfait {plan}} other {{most} articles, la limite de ce forfait}}} other {{named, select, true {<n></n> articles sur {most}, la limite du forfait {plan}} other {<n></n> articles sur {most}, la limite de ce forfait}}}}"
       },
       "living": {
         "title": "Criblage vivant",

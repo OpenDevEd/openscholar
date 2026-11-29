@@ -8389,7 +8389,7 @@
         "rangeSome": "{first} kuya ku-{last} kwangu-{total}",
         "rangeDeep": "Onke amaphepha, kanye namaqoqo angaphansi",
         "readingSource": "Kufundwa umthombo",
-        "limit": "{full, select, true {{named, select, true {Amaphepha angu-{most} angumkhawulo wohlelo lwe-{plan}} other {Amaphepha angu-{most} angumkhawulo walolu hlelo}}} other {{named, select, true {Amaphepha angu-{papers} kwangu-{most}, umkhawulo wohlelo lwe-{plan}} other {Amaphepha angu-{papers} kwangu-{most}, umkhawulo walolu hlelo}}}}"
+        "limit": "{full, select, true {{named, select, true {Amaphepha angu-{most} angumkhawulo wohlelo lwe-{plan}} other {Amaphepha angu-{most} angumkhawulo walolu hlelo}}} other {{named, select, true {Amaphepha angu-<n></n> kwangu-{most}, umkhawulo wohlelo lwe-{plan}} other {Amaphepha angu-<n></n> kwangu-{most}, umkhawulo walolu hlelo}}}}"
       },
       "living": {
         "title": "Ukuskrini okuqhubekayo",

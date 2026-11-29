@@ -8390,7 +8390,7 @@
         "rangeSome": "{first} a {last} de {total}",
         "rangeDeep": "Todos os artigos, também os das subcoleções",
         "readingSource": "A ler a fonte",
-        "limit": "{full, select, true {{named, select, true {{most} artigos é o limite do plano {plan}} other {{most} artigos é o limite deste plano}}} other {{named, select, true {{papers} de {most} artigos, o limite do plano {plan}} other {{papers} de {most} artigos, o limite deste plano}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} artigos é o limite do plano {plan}} other {{most} artigos é o limite deste plano}}} other {{named, select, true {<n></n> de {most} artigos, o limite do plano {plan}} other {<n></n> de {most} artigos, o limite deste plano}}}}"
       },
       "living": {
         "title": "Triagem viva",

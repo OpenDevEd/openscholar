@@ -8389,7 +8389,7 @@
         "rangeSome": "{total} 篇中的第 {first} 至 {last} 篇",
         "rangeDeep": "所有论文，包括子合集中的",
         "readingSource": "正在读取来源",
-        "limit": "{full, select, true {{named, select, true {{plan} 套餐的上限为 {most} 篇} other {此套餐的上限为 {most} 篇}}} other {{named, select, true {{papers} / {most} 篇（{plan} 套餐的上限）} other {{papers} / {most} 篇（此套餐的上限）}}}}"
+        "limit": "{full, select, true {{named, select, true {{plan} 套餐的上限为 {most} 篇} other {此套餐的上限为 {most} 篇}}} other {{named, select, true {<n></n> / {most} 篇（{plan} 套餐的上限）} other {<n></n> / {most} 篇（此套餐的上限）}}}}"
       },
       "living": {
         "title": "持续更新的筛选",

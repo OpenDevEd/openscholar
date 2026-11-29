@@ -8389,7 +8389,7 @@
         "rangeSome": "{total} 件中 {first}〜{last} 件目",
         "rangeDeep": "サブコレクションを含むすべての論文",
         "readingSource": "ソースを読み込み中",
-        "limit": "{full, select, true {{named, select, true {{plan} プランの上限は {most} 件です} other {このプランの上限は {most} 件です}}} other {{named, select, true {{most} 件中 {papers} 件（{plan} プランの上限）} other {{most} 件中 {papers} 件（このプランの上限）}}}}"
+        "limit": "{full, select, true {{named, select, true {{plan} プランの上限は {most} 件です} other {このプランの上限は {most} 件です}}} other {{named, select, true {{most} 件中 <n></n> 件（{plan} プランの上限）} other {{most} 件中 <n></n> 件（このプランの上限）}}}}"
       },
       "living": {
         "title": "継続スクリーニング",

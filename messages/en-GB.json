@@ -8389,7 +8389,7 @@
         "rangeSome": "{first} to {last} of {total}",
         "rangeDeep": "Every paper, sub-collections too",
         "readingSource": "Reading the source",
-        "limit": "{full, select, true {{named, select, true {{most} papers is the {plan} plan's limit} other {{most} papers is this plan's limit}}} other {{named, select, true {{papers} of {most} papers, the {plan} plan's limit} other {{papers} of {most} papers, this plan's limit}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} papers is the {plan} plan's limit} other {{most} papers is this plan's limit}}} other {{named, select, true {<n></n> of {most} papers, the {plan} plan's limit} other {<n></n> of {most} papers, this plan's limit}}}}"
       },
       "living": {
         "title": "Living screening",

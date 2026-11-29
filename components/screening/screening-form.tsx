@@ -489,7 +489,8 @@ export function ScreeningForm({ id }: { id?: string }) {
   const sources = id ? drafted : drafted.map((source) => {
     const read = earlyRead?.find((one) => one.id === rowOf(source)?.sourceId)?.read;
     // A file or a pasted list was counted in the browser when it was added. Once the screening has read all of it, its row says what was read: a DOI listed twice is one paper, and the rows then add up to what was found.
-    const whole = read?.state === "done" && source.scope === "all" && (source.kind === "upload" || source.kind === "dois" || source.kind === "pdf");
+    // A file the plan's limit stopped before it was read through keeps the count the browser made of it.
+    const whole = read?.state === "done" && !read.capped && source.scope === "all" && (source.kind === "upload" || source.kind === "dois" || source.kind === "pdf");
     return { ...source, ...(whole ? { total: read.read, range: [1, read.read] as [number, number] } : {}), read: read ?? READING, duplicates: read?.duplicates ?? 0 };
   });
   // What the last save did, shown under Changes until the next edit.
@@ -712,13 +713,13 @@ export function ScreeningForm({ id }: { id?: string }) {
         <span className="max-sm:hidden" />
         <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(Math.max(0, found - promises))}</span>
         <span className="text-xs tabular-nums max-sm:hidden sm:text-end">{words.num(leftTotal(sources))}</span>
-        <span className="text-sm font-semibold tabular-nums text-primary sm:text-end">{words.num(papers)}</span>
+        <span className="text-sm font-semibold tabular-nums text-primary sm:text-end"><AnimatedNumber value={papers} /></span>
         <span className="max-sm:hidden" />
       </div>
       {/* The line holds its place from the first frame, its words hidden until the plan's limit is known: nothing under the table moves when it arrives. */}
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="min-w-0 space-y-1.5">
-          <p className={cn("text-xs text-muted-foreground", most === null && "invisible")}>{most === null ? "\u00a0" : t("papers.limit", { full: String(full), named: String(Boolean(plan.name)), plan: plan.name, papers: words.num(papers), most: words.num(most) })}</p>
+          <p className={cn("text-xs text-muted-foreground", most === null && "invisible")}>{most === null ? "\u00a0" : t.rich("papers.limit", { full: String(full), named: String(Boolean(plan.name)), plan: plan.name, most: words.num(most), n: () => <AnimatedNumber value={papers} /> })}</p>
           <Meter value={most === null ? 0 : papers} max={most ?? 1} className="w-64 max-w-full" fill={full ? "bg-warning" : "bg-primary"} />
         </div>
         {/* A screening that is full on a plan that can grow is offered the bigger one. */}

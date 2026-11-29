@@ -8389,7 +8389,7 @@
         "rangeSome": "{total} में से {first} से {last}",
         "rangeDeep": "हर लेख, उप-संग्रहों के भी",
         "readingSource": "स्रोत पढ़ा जा रहा है",
-        "limit": "{full, select, true {{named, select, true {{most} लेख {plan} प्लान की सीमा है} other {{most} लेख इस प्लान की सीमा है}}} other {{named, select, true {{most} में से {papers} लेख, {plan} प्लान की सीमा} other {{most} में से {papers} लेख, इस प्लान की सीमा}}}}"
+        "limit": "{full, select, true {{named, select, true {{most} लेख {plan} प्लान की सीमा है} other {{most} लेख इस प्लान की सीमा है}}} other {{named, select, true {{most} में से <n></n> लेख, {plan} प्लान की सीमा} other {{most} में से <n></n> लेख, इस प्लान की सीमा}}}}"
       },
       "living": {
         "title": "लिविंग स्क्रीनिंग",
