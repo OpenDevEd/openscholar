@@ -33,7 +33,8 @@ const queue = (ctx: MutationCtx, chunkId: Id<"reportLookupChunks">) =>
 export async function startLookup(ctx: MutationCtx, detailsId: Id<"reportDetails">, reportId: Id<"reports">, citations: Reference[], titles: Array<{ text: string; title: string }>) {
   const before = (await ctx.db.get("reportDetails", detailsId))?.lookup;
   if (before) for (const chunk of await chunksOf(ctx, reportId, before.at)) await ctx.db.delete("reportLookupChunks", chunk._id);
-  const texts = citations.flatMap((c) => (c.doi || !c.text.trim() ? [] : [c.text])).slice(0, MOST_CHUNKS * LOOKUP_CHUNK);
+  // A reference printed twice is looked up once: its DOI goes onto both.
+  const texts = [...new Set(citations.flatMap((c) => (c.doi || !c.text.trim() ? [] : [c.text])))].slice(0, MOST_CHUNKS * LOOKUP_CHUNK);
   // With none to look up, a lookup of the details these replace is over too: its progress isn't theirs.
   if (!texts.length) return void (await ctx.db.patch("reportDetails", detailsId, { lookup: undefined }));
   const at = Date.now();
@@ -62,6 +63,8 @@ export const titled = internalQuery({
 
 /** Chunks Jev picks from at once in a lookup's OpenAlex pass. */
 const PICKS_AT_ONCE = 4;
+/** The longest a lookup's OpenAlex searches go on, so that a slow OpenAlex leaves Crossref the rest of its time. */
+const OPENALEX_MS = 90_000;
 
 /**
  * OpenAlex asked by title for every reference, then Jev picking from a few chunks' records at once. Every reference it
@@ -75,7 +78,7 @@ export const onOpenAlex = internalAction({
     if (!job) return null;
     const placed = new Set<string>();
     try {
-      const records = await searchOpenAlex(job.chunks.flatMap((c) => c.titles), job.until - PICKING_MS);
+      const records = await searchOpenAlex(job.chunks.flatMap((c) => c.titles), Math.min(job.until - PICKING_MS, Date.now() + OPENALEX_MS));
       let next = 0;
       await Promise.all(
         Array.from({ length: PICKS_AT_ONCE }, async () => {

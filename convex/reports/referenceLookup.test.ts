@@ -109,4 +109,21 @@ describe("the lookup of a report's references' DOIs", () => {
     await world.t.mutation(internal.reports.referenceLookup.next, { chunkId: queuedAgain.chunks[0]!._id, records: null });
     expect((await state()).chunks).toEqual([]);
   });
+
+  it("looks a reference printed twice up once, and ends when its DOI is found", async () => {
+    const world = await setup();
+    const key = await sign(world.author, world.own);
+    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
+    const { _id: reportId, pdf } = await row(world.t, key);
+    const citations = [{ text: "Barro 1991" }, { text: "Barro 1991" }];
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations, references: [] } });
+    const detailsRow = () => world.t.run(async (ctx) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!);
+    const { at } = (await detailsRow()).lookup!;
+    expect((await detailsRow()).lookup).toMatchObject({ total: 1 });
+    await world.t.mutation(internal.reports.referenceLookup.save, { reportId, at, found: [{ text: "Barro 1991", doi: "10.2307/2937943" }], texts: ["Barro 1991"] });
+    const done = await detailsRow();
+    expect(done.metadata!.citations).toEqual([{ text: "Barro 1991", doi: "10.2307/2937943" }, { text: "Barro 1991", doi: "10.2307/2937943" }]);
+    expect(done.lookup).toMatchObject({ checked: 1, total: 1, until: Date.now() });
+  });
 });

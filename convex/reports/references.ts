@@ -179,11 +179,22 @@ type Work = { doi?: string | null; display_name?: string | null; publication_yea
  * Crossref 55 of them; OpenAlex answered five to eight times faster and turned none away.
  */
 export async function searchOpenAlex(titles: string[], deadline: number): Promise<Array<Found[] | null>> {
-  return await each(titles, OPENALEX_AT_ONCE, deadline, async (title) => {
+  // Why OpenAlex didn't answer, counted, with the first reason of each kind: a service that is down sends its work to Crossref.
+  const failed = new Map<string, { count: number; first: string }>();
+  const fail = (kind: string, detail: string) => {
+    const seen = failed.get(kind);
+    failed.set(kind, { count: (seen?.count ?? 0) + 1, first: seen?.first ?? detail.slice(0, 200) });
+    return null;
+  };
+  const records = await each(titles, OPENALEX_AT_ONCE, deadline, async (title) => {
     if (!title.trim()) return null;
-    const response = await openAlexFetch(openAlexUrl("works", { search: title.slice(0, 300), "per-page": "4", select: "doi,display_name,publication_year,authorships,primary_location" }), { timeoutMs: Math.min(OPENALEX_TIMEOUT_MS, Math.max(1_000, deadline - Date.now())) }).catch(() => null);
-    if (!response?.ok) return null;
-    const works = ((await response.json().catch(() => ({}))) as { results?: Work[] }).results ?? [];
-    return candidates(works.map((w) => ({ doi: (w.doi ?? "").replace(/^https:\/\/doi\.org\//, ""), title: w.display_name ?? "", authors: (w.authorships ?? []).map((a) => (a.author?.display_name ?? "").split(" ").at(-1) ?? ""), year: w.publication_year ?? "", venue: w.primary_location?.source?.display_name ?? "" })));
+    const response = await openAlexFetch(openAlexUrl("works", { search: title.slice(0, 300), "per-page": "4", select: "doi,display_name,publication_year,authorships,primary_location" }), { timeoutMs: Math.min(OPENALEX_TIMEOUT_MS, Math.max(1_000, deadline - Date.now())) }).catch((error: unknown) => fail("unreached", String(error)));
+    if (!response) return null;
+    if (!response.ok) return fail(`http ${response.status}`, await response.text().catch(() => ""));
+    const works = await response.json().then((body: { results?: Work[] }) => body.results ?? []).catch((error: unknown) => fail("unread", String(error)));
+    return works && candidates(works.map((w) => ({ doi: (w.doi ?? "").replace(/^https:\/\/doi\.org\//, ""), title: w.display_name ?? "", authors: (w.authorships ?? []).map((a) => (a.author?.display_name ?? "").split(" ").at(-1) ?? ""), year: w.publication_year ?? "", venue: w.primary_location?.source?.display_name ?? "" })));
   });
+  const unasked = titles.filter((t, i) => t.trim() && records[i] === null).length - [...failed.values()].reduce((n, f) => n + f.count, 0);
+  if (failed.size || unasked > 0) console.error(JSON.stringify({ event: "report-reference-openalex-failed", titles: titles.length, failed: Object.fromEntries(failed), ...(unasked > 0 && { outOfTime: unasked }) }));
+  return records;
 }
