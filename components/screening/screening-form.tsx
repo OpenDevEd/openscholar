@@ -142,11 +142,15 @@ const SOURCES_SETTLE_MS = 1_200;
  * each collection, where a paper filed in two counts twice, so the row gives no number (null).
  */
 const heldBy = (source: Source) => (source.set?.kind === "zotero" && source.set.deep ? (source.read?.state === "done" ? source.read.taken + source.read.duplicates + source.read.left : null) : baseTotal(source));
-/** How many sources, from the first, two lists as sent to the server read alike: the same thing read, and the same papers of it, in the same order, as the server compares them (convex/screening/screenings.ts `sameSource`). A name or a label that changes reads nothing again. */
-const sharedLead = (list: string, other: string) => {
-  const read = (source: { set?: unknown; first?: number; last?: number }) => JSON.stringify([source.set, source.first, source.last]);
-  const [one, two] = [JSON.parse(list) as Array<Parameters<typeof read>[0]>, JSON.parse(other) as Array<Parameters<typeof read>[0]>];
-  const differ = one.findIndex((source, at) => at >= two.length || read(source) !== read(two[at]!));
+/**
+ * What a source reads, as the server compares it (convex/screening/screenings.ts `sameSource`): the thing read and the
+ * papers of it, where a range from the first paper to the last, or past it, is the whole of it. A name or a label that
+ * changes reads nothing again.
+ */
+const readKeys = (list: Source[]) => list.map((source) => JSON.stringify([source.set, source.scope === "range" ? source.range[0] : 1, source.scope === "range" && source.range[1] < source.total ? source.range[1] : null]));
+/** How many sources, from the first, two lists read alike, in the same order. */
+const sharedLead = (one: string[], two: string[]) => {
+  const differ = one.findIndex((key, at) => key !== two[at]);
   return differ === -1 ? Math.min(one.length, two.length) : differ;
 };
 /** The sources table's columns: source, range, duplicates, left out, to screen, remove. On a phone, the source and its remove button, with the figures under them. */
@@ -473,9 +477,9 @@ export function ScreeningForm({ id }: { id?: string }) {
   // What was read is of the sources as they are now: after a change, the rows wait for the next read.
   const readNow = carries ? carried.read : settled === held ? (readAhead.data ?? null) : null;
   // Except the sources before the first one changed: those keep what was read of them, as the server keeps them (convex/screening/screenings.ts `sync`), and only the rows from the change on wait. A count never drops to nothing and back.
-  const [lastRead, setLastRead] = useState<{ held: string; read: NonNullable<typeof readNow> } | null>(null);
-  if (readNow && lastRead?.read !== readNow) setLastRead({ held, read: readNow });
-  const lead = readNow ? Infinity : lastRead ? sharedLead(held, lastRead.held) : 0;
+  const [lastRead, setLastRead] = useState<{ keys: string[]; read: NonNullable<typeof readNow> } | null>(null);
+  if (readNow && lastRead?.read !== readNow) setLastRead({ keys: readKeys(drafted), read: readNow });
+  const lead = readNow ? Infinity : lastRead ? sharedLead(readKeys(drafted), lastRead.keys) : 0;
   const early = readNow ?? (lead ? lastRead!.read : null);
   const earlyScreening = useOpenScreening(early?.jobId ?? "")?.screening;
   const earlyRead = earlyScreening?.sources;
