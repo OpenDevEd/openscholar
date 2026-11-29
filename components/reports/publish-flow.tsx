@@ -6,6 +6,7 @@
 // word or a changed setting all land on the page by themselves.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
+import useSWR, { unstable_serialize } from "swr";
 import { CONTACT_EMAIL, CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
 import { useAction, useConvex, useMutation, useQueries, useQuery } from "convex/react";
 import { createPortal } from "react-dom";
@@ -1346,7 +1347,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
               <AutoHeight>
                 {bought > 0 ? (
                   <div className={cn("py-1", starts.balance !== 0 && "px-3")}>
-                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
+                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode && workspaceId ? { code: linkedCode, key: `${workspaceId}:${bought}` } : null} fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
                   </div>
                 ) : null}
               </AutoHeight>
@@ -2199,7 +2200,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
@@ -2412,7 +2413,7 @@ function CodeMessage({ id, message }: { id: string; message: string | null }) {
   return <AutoHeight>{message ? <FieldMessage id={id}>{message}</FieldMessage> : null}</AutoHeight>;
 }
 
-function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote, typed, onTyped, fixed = false }: { /** The code's box, for the step's way on to take the person to. */ id?: string; /** What is wrong with the code, which its owner shows under the whole payment row (`CodeMessage`). */ message: string | null; messageId: string; /** Says what is wrong with the code typed, or that nothing is. */ onWrong: (wrong: string | null) => void; /** The field is all the section holds (a card is the only way to pay): it stays open, with no way to shut it. */ fixed?: boolean; applied: Quote | null; onApply: (quote: Quote | null) => void; /** Quotes a code typed: the share it takes off what a card would pay. */ onQuote?: (code: string) => Promise<Quote>; /** What is typed in the field, which its owner holds: nothing is charged while a code waits there. */ typed: string; onTyped: (typed: string) => void }) {
+function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote, typed, onTyped, linked = null, fixed = false }: { /** The code a link carried (`useLinkedCode`), and what its check depends on besides the code: checked as the field shows it, and applied as Apply would. */ linked?: { code: string; key: string } | null; /** The code's box, for the step's way on to take the person to. */ id?: string; /** What is wrong with the code, which its owner shows under the whole payment row (`CodeMessage`). */ message: string | null; messageId: string; /** Says what is wrong with the code typed, or that nothing is. */ onWrong: (wrong: string | null) => void; /** The field is all the section holds (a card is the only way to pay): it stays open, with no way to shut it. */ fixed?: boolean; applied: Quote | null; onApply: (quote: Quote | null) => void; /** Quotes a code typed: the share it takes off what a card would pay. */ onQuote?: (code: string) => Promise<Quote>; /** What is typed in the field, which its owner holds: nothing is charged while a code waits there. */ typed: string; onTyped: (typed: string) => void }) {
   // A code already typed (a link carried it in the address) opens the field with it.
   const [opened, setOpen] = useState(typed !== "");
   const open = fixed || opened;
@@ -2420,16 +2421,35 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   const field = useRef<HTMLInputElement>(null);
   const t = useTranslations("publishReports.flow.activation.promo");
   const close = useTranslations("common");
+  const said = (error: unknown) => {
+    const reason = promoReason(error);
+    return reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed"));
+  };
+  const take = (quote: Quote) => {
+    onApply(quote);
+    onWrong(null);
+    onTyped("");
+  };
+  // A link's code is checked as soon as the field shows it, and applied without a press. Typed over, it waits for Apply.
+  // Each time the field shows it is a check of its own, never an answer kept from an earlier visit, which would apply nothing.
+  const [visit] = useState(() => crypto.randomUUID());
+  const auto = linked && onQuote && !applied && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
+  // An answer counts only for the code still in the field: one typed over while it was checked gets nothing from it.
+  const current = (key: string) => auto !== null && key === unstable_serialize(auto);
+  const linkedCheck = useSWR(auto, () => onQuote!(typed), {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    shouldRetryOnError: false,
+    onSuccess: (quote, key) => current(key) && take(quote),
+    onError: (error: unknown, key) => current(key) && onWrong(said(error)),
+  });
   const apply = () =>
     check(async () => {
       try {
         if (!onQuote) return;
-        onApply(await onQuote(typed));
-        onWrong(null);
-        onTyped("");
+        take(await onQuote(typed));
       } catch (error) {
-        const reason = promoReason(error);
-        onWrong(reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed")));
+        onWrong(said(error));
         // Apply was disabled while the code was checked, which took the keyboard's place: it goes back to the field.
         field.current?.focus();
       }
@@ -2481,7 +2501,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
                 className="font-mono placeholder:font-sans"
               />
               {/* A code typed and not yet applied: Apply stands out as what to press next, in place of a line saying so. */}
-              <Button type="submit" variant={typed.trim() ? "default" : "outline"} className="shrink-0" disabled={checking}>
+              <Button type="submit" variant={typed.trim() ? "default" : "outline"} className="shrink-0" disabled={checking || linkedCheck.isLoading}>
                 {t("apply")}
               </Button>
               {/* The way out for someone with no code: the field shuts, and what was typed in it goes. */}
