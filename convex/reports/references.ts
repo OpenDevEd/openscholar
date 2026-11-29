@@ -139,7 +139,10 @@ export async function searchCrossref(texts: string[], deadline: number): Promise
     next = at + SEARCH_GAP_MS;
     await new Promise((wait) => setTimeout(wait, at - Date.now()));
   };
-  return await each(texts.slice(0, CHUNK), AT_ONCE, deadline, (text) => onCrossref(text, deadline, turn).catch(logged("report-reference-lookup-failed", text)));
+  const records = await each(texts.slice(0, CHUNK), AT_ONCE, deadline, (text) => onCrossref(text, deadline, turn).catch(logged("report-reference-lookup-failed", text)));
+  // The worker is free for the next chunk, whichever report's, only once the gap after this chunk's last search has passed.
+  await new Promise((wait) => setTimeout(wait, next - Date.now()));
+  return records;
 }
 
 /** The DOIs Jev says a chunk's references cite among the records Crossref gave them, never a report's own DOI. */

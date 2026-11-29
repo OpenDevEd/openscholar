@@ -85,8 +85,12 @@ export const next = internalMutation({
     const details = await detailsOf(ctx, row.reportId);
     const lookup = details?.lookup;
     const report = await ctx.db.get("reports", row.reportId);
-    if (!details || !lookup || !report || lookup.at !== row.at || Date.now() > lookup.until) return null;
     const rest = await chunksOf(ctx, row.reportId, row.at);
+    // A lookup that is over, or whose report is gone, searches no more: its chunks go.
+    if (!details || !lookup || !report || lookup.at !== row.at || Date.now() > lookup.until) {
+      for (const c of rest) await ctx.db.delete("reportLookupChunks", c._id);
+      return null;
+    }
     const after = Date.now() < lookup.until - PICKING_MS ? rest.find((c) => c.n === row.n + 1) : undefined;
     if (after) await queue(ctx, after._id);
     // Out of time, the references not reached aren't looked up: the lookup ends once this chunk is picked from.

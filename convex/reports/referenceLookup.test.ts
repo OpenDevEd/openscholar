@@ -79,5 +79,14 @@ describe("the lookup of a report's references' DOIs", () => {
     const last = await state();
     expect(last.chunks).toEqual([]);
     expect(last.lookup).toMatchObject({ checked: 18, total: 18, checking: [], until: Date.now() });
+
+    // Read again with no details kept, its lookup waits in the queue past its end: the chunks it never searched go with it.
+    await world.t.run(async (ctx) => ctx.db.patch("reportDetails", (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!._id, { metadata: undefined }));
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 3, metadata: { ...details(), citations, references: [] } });
+    const waited = await state();
+    expect(waited.chunks).toHaveLength(3);
+    vi.setSystemTime(waited.lookup.until + 1);
+    await world.t.mutation(internal.reports.referenceLookup.next, { chunkId: waited.chunks[0]!._id, records: null });
+    expect((await state()).chunks).toEqual([]);
   });
 });
