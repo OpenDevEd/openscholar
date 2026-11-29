@@ -15,7 +15,6 @@ import { useKindName, useRelationName, useRoleName } from "@/components/reports/
 import { TooltipHint } from "@/components/ui/tooltip";
 import { isAuthor, linkHref, type FileAccess, type Metadata } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
-import { CONTACT_EMAIL } from "@/lib/billing/contact";
 
 const CHIP = "inline-flex h-6 items-center gap-1.5 rounded-md bg-inset px-2 text-xs text-muted-foreground";
 const REFS_PER_PAGE = 8;
@@ -131,9 +130,8 @@ export function ReportFileNote({ access }: { access: FileAccess }) {
   );
 }
 
-export function ReportSide({ m, reportKey }: { m: Metadata; /** Its key, which a request to take it down names. */ reportKey: string }) {
+export function ReportSide({ m }: { m: Metadata }) {
   const t = useTranslations("publishReports.page");
-  const tf = useTranslations("publishReports.flow");
   const placeName = usePlaceName();
   const designs = useVocabulary().studyDesigns.filter((d) => m.studyDesigns.includes(d.id));
   return (
@@ -161,20 +159,6 @@ export function ReportSide({ m, reportKey }: { m: Metadata; /** Its key, which a
           </div>
         </Section>
       ) : null}
-      {/* Anyone reading it, not only its workspace, is told how a report comes down: by writing to us. */}
-      <Section id="report-take-down" title={t("takeDownTitle")}>
-        <p className="text-sm text-muted-foreground">
-          {tf.rich("takeDown", {
-            email: CONTACT_EMAIL,
-            key: reportKey,
-            mail: (chunks) => (
-              <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(reportKey)}`} className="text-foreground underline underline-offset-2">
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
-      </Section>
     </>
   );
 }

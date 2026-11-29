@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import useSWR, { unstable_serialize } from "swr";
-import { CONTACT_EMAIL, CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
+import { CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
 import { useRoomHeartbeat } from "@/lib/hooks/use-room-heartbeat";
 import { useAction, useConvex, useMutation, useQueries, useQuery } from "convex/react";
 import { createPortal } from "react-dom";
@@ -2625,29 +2625,9 @@ function ReportSeen({ report, humanReview }: { report: Report; humanReview: bool
               </Link>
             </Button>
           </div>
-          {/* A member who can't change the report is still told how one comes down. */}
-          <TakeDown reportKey={report.key} className="mt-4 text-end" />
         </>
       ) : null}
     </div>
-  );
-}
-
-/** A live report is its author's to correct, not to remove: taking one down is asked of us, and this says how. */
-function TakeDown({ reportKey, className }: { reportKey: string; className?: string }) {
-  const t = useTranslations("publishReports.flow");
-  return (
-    <p className={cn("text-xs text-muted-foreground", className)}>
-      {t.rich("takeDown", {
-        email: CONTACT_EMAIL,
-        key: reportKey,
-        mail: (chunks) => (
-          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(reportKey)}`} className="underline underline-offset-2 hover:text-foreground">
-            {chunks}
-          </a>
-        ),
-      })}
-    </p>
   );
 }
 

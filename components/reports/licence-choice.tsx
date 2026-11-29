@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CircleHelp, ExternalLink } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 import { useMoney } from "@/lib/hooks/use-money";
-import { DETAIL_TEXT, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
+import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { FieldMessage } from "@/components/reports/form";
 
@@ -30,6 +30,7 @@ export const ANOTHER = "another";
 const STANDARD = LICENCE_NAMES.filter((name) => LICENCES[name].tier === "standard");
 const OTHERS = LICENCE_NAMES.filter((name) => LICENCES[name].tier !== "standard");
 const OWN = "own";
+const RESERVED = "reserved";
 /** Each licence in plain words: its name alone ("CC BY-NC 4.0") was a list of letters to someone choosing one. */
 const MEANING = { "CC BY 4.0": "by", "CC BY-SA 4.0": "bySa", "CC BY-NC 4.0": "byNc", "CC BY-ND 4.0": "byNd", "CC BY-NC-SA 4.0": "byNcSa", "CC BY-NC-ND 4.0": "byNcNd" } as const satisfies Record<LicenceName, string>;
 
@@ -41,6 +42,8 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
   const t = useTranslations("publishReports.flow.licence");
   const fields = licenceFields(id);
   const other = typeof value !== "string" || value === ANOTHER || !STANDARD.includes(value as LicenceName);
+  // All rights reserved is an own licence filled in for the author: shown by its name and link, never as fields.
+  const reserved = typeof value !== "string" && isAllRightsReserved(value);
   // Each licence by its price, whatever pays it: what picking one leaves to pay is the bill's to say.
   const dollars = useMoney();
   const cards = [
@@ -73,10 +76,10 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
         {other ? (
           <div className="grid gap-3 pt-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-start">
             <div>
-            <Select value={value === ANOTHER ? "" : typeof value === "string" ? value : OWN} disabled={disabled} onValueChange={(picked) => onChange(picked === OWN ? { name: "", url: "" } : (picked as LicenceName))}>
+            <Select value={value === ANOTHER ? "" : typeof value === "string" ? value : reserved ? RESERVED : OWN} disabled={disabled} onValueChange={(picked) => onChange(picked === OWN ? { name: "", url: "" } : picked === RESERVED ? { ...ALL_RIGHTS_RESERVED } : (picked as LicenceName))}>
               <SelectTrigger id={fields.which} aria-label={t("which")} aria-invalid={errors.which ? true : undefined} aria-describedby={errors.which ? `${fields.which}-error` : undefined} className="w-full">
                 {/* The name alone once chosen: what it means is said in the list. */}
-                <SelectValue placeholder={t("chooseOther")}>{value === ANOTHER ? null : typeof value === "string" ? value : t("own")}</SelectValue>
+                <SelectValue placeholder={t("chooseOther")}>{value === ANOTHER ? null : typeof value === "string" ? value : reserved ? t("reserved") : t("own")}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {OTHERS.map((name) => (
@@ -84,6 +87,9 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
                     <Meaning name={name}>{t(MEANING[name])}</Meaning>
                   </SelectItem>
                 ))}
+                <SelectItem value={RESERVED}>
+                  <Meaning name={t("reserved")}>{t("reservedMeaning")}</Meaning>
+                </SelectItem>
                 <SelectItem value={OWN}>
                   <Meaning name={t("own")}>{t("ownMeaning")}</Meaning>
                 </SelectItem>
@@ -91,9 +97,9 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
             </Select>
             {errors.which ? <FieldMessage id={`${fields.which}-error`}>{errors.which}</FieldMessage> : null}
             </div>
-            {value === ANOTHER ? null : typeof value === "string" ? (
-              <a href={LICENCES[value].url} target="_blank" rel="noreferrer license" className="inline-flex h-9 min-w-0 items-center gap-1.5 text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                <span className="truncate">{LICENCES[value].title}</span>
+            {value === ANOTHER ? null : typeof value === "string" || reserved ? (
+              <a href={typeof value === "string" ? LICENCES[value].url : ALL_RIGHTS_RESERVED.url} target="_blank" rel="noreferrer license" className="inline-flex h-9 min-w-0 items-center gap-1.5 text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                <span className="truncate">{typeof value === "string" ? LICENCES[value].title : t("reservedLink")}</span>
                 <ExternalLink className="size-3.5 shrink-0" />
               </a>
             ) : (
@@ -108,7 +114,7 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
                 </div>
               </div>
             )}
-            {typeof value === "string" ? null : <OwnOpen id={`${id}-own`} value={value.open} prices={prices} error={errors.open} disabled={disabled} onChange={(open) => onChange({ ...value, open })} />}
+            {typeof value === "string" || reserved ? null : <OwnOpen id={`${id}-own`} value={value.open} prices={prices} error={errors.open} disabled={disabled} onChange={(open) => onChange({ ...value, open })} />}
           </div>
         ) : null}
       </AutoHeight>
