@@ -6807,7 +6807,7 @@
       "bylineCopied": "Byline copied",
       "uploading": "Uploading {name}",
       "reading": "Openscholar is reading your report",
-      "readingHint": "About half a minute. You can leave this page: it carries on.",
+      "readingHint": "About half a minute. You can leave this page, and we'll email you when the details are ready.",
       "drop": "Drop the PDF here, or choose it",
       "dropHint": "One PDF, up to {max} MB",
       "unopenedPdf": "{name} couldn't be opened as a PDF. If it has a password, remove it, then save it again as a PDF and upload that.",

@@ -511,7 +511,7 @@ export const readAgain = workspaceMutation({
     await forget(ctx, report.pdf.text);
     const { file, name, bytes, bylineBy, stamped } = report.pdf;
     const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }) }, step: "upload", reopened: undefined });
+    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }) }, step: "upload", reopened: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -532,7 +532,7 @@ export const addByline = workspaceMutation({
     await forget(ctx, report.pdf.text);
     const { file, name, bytes } = report.pdf;
     const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, bylineBy: "added" }, step: "upload", reopened: undefined });
+    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, bylineBy: "added" }, step: "upload", reopened: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -588,7 +588,7 @@ export const attachPdf = workspaceMutation({
     await ctx.db.insert("reportFiles", { file, reportId: report._id });
     if (pictured) await ctx.db.insert("reportFiles", { file: cover!, reportId: report._id });
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
-    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, ...(bylineBy && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, by: actor.userId, ...(bylineBy && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },

@@ -22,6 +22,7 @@ const factsValidator = v.object({
   signer: v.string(),
   authorEmail: v.union(v.string(), v.null()),
   pdfName: v.optional(v.string()),
+  unread: v.optional(v.boolean()),
   results: checkResultsValidator,
   request: v.optional(v.string()),
   note: v.optional(v.string()),
@@ -41,11 +42,11 @@ export const mailArgs = { reportId: v.id("reports"), event: mailEventValidator, 
  * was at that moment, read here and handed to the action that sends it: a note discarded or a correction replaced a
  * second later is never what it quotes. `edited` is what a reviewer changed, for the email that says so.
  */
-export async function notify(ctx: MutationCtx, reportId: Id<"reports">, event: MailEvent, { edited }: { edited?: string } = {}) {
+export async function notify(ctx: MutationCtx, reportId: Id<"reports">, event: MailEvent, { edited, to, unread }: { edited?: string; /** The person an author's email is for, when that isn't the report's owner. */ to?: Id<"users">; /** Its PDF's details couldn't be read. */ unread?: boolean } = {}) {
   const report = await ctx.db.get("reports", reportId);
   if (!report) return;
   const details = await detailsOf(ctx, reportId);
-  const owner = await ctx.db.get("users", report.ownerId);
+  const owner = await ctx.db.get("users", to ?? report.ownerId);
   const changes = details.correction;
   await ctx.scheduler.runAfter(0, internal.reports.mailer.send, {
     reportId,
@@ -60,6 +61,7 @@ export async function notify(ctx: MutationCtx, reportId: Id<"reports">, event: M
       signer: report.signedBy.name,
       authorEmail: owner?.state === "active" ? owner.email : null,
       ...(report.pdf && { pdfName: report.pdf.name }),
+      ...(unread && { unread }),
       results: details.results ?? [],
       ...(details.reviewRequest && { request: details.reviewRequest.comment }),
       ...(report.note && { note: report.note }),

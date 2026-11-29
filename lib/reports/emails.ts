@@ -1,6 +1,7 @@
 // The emails Openscholar Reports sends (plans/publish-reports). The team's inbox hears of what needs a person and of
-// what went live; an author hears what a reviewer decided and when their report or their changes are live. They are
-// laid out as the contact form's are (lib/contact.ts) and sent by convex/reports/mailer.ts.
+// what went live; an author hears what a reviewer decided and when their report or their changes are live, and whoever
+// uploaded a PDF hears its details are ready when they left before its reading finished. They are laid out as the
+// contact form's are (lib/contact.ts) and sent by convex/reports/mailer.ts.
 import { CONTACT_EMAIL } from "../billing/contact";
 import { labelledEmail } from "../contact";
 import type { CheckResult } from "./report";
@@ -19,6 +20,8 @@ export type MailFacts = {
   /** The account that started it: an author with no address can't be written to. */
   authorEmail: string | null;
   pdfName?: string;
+  /** Its PDF's details couldn't be read, so its author fills them in. */
+  unread?: boolean;
   results: CheckResult[];
   /** What the author wrote when asking for a person. */
   request?: string;
@@ -135,7 +138,16 @@ const EVENTS = {
     ],
   },
   "kept-admins": { to: "admins", label: "Payment kept", heading: "What you paid for a report is kept for the next one", rows: keptRows },
-  // To the report's author.
+  // To the report's author, or to whoever uploaded its PDF.
+  "details-ready": {
+    to: "author",
+    label: "Details ready",
+    heading: "Your report's details are ready to check",
+    rows: (r, origin) => [
+      ["What happens next", r.unread ? "Openscholar couldn't read the details from your PDF. Fill them in, then go on with publishing." : "Openscholar read the details from your PDF. Check them and correct anything it got wrong, then go on with publishing."],
+      publishLink("Check the details", r, origin),
+    ],
+  },
   kept: { to: "author", label: "Payment kept", heading: "What you paid for a report is kept for your next one", rows: keptRows },
   approved: { to: "author", label: "Approved", heading: "A reviewer approved your report", rows: (r, origin) => [publishLink(activating(r), r, origin)] },
   released: {

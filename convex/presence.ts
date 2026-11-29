@@ -7,14 +7,15 @@
  * workspace may join or read it. Only people who can open an item join its room or read who's in
  * it, and a room names people only, never what they're looking at inside the item. Who is in a
  * chat's room is read through the list of chats (./assistant/threads.ts), which checks the reader
- * can open the chat.
+ * can open the chat. A report's page on Publish has one too, by the report's key, which tells a reading
+ * that finished whether its uploader is still there (./reports/readingState.ts `mailIfAway`).
  */
 import { Presence } from "@convex-dev/presence";
 import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { requireFeature } from "./featureFlags/guard";
 import { requireAuth } from "./lib/auth";
 import { createError } from "./lib/errors";
@@ -29,17 +30,20 @@ import { parsePaperKey } from "../lib/papers/paper-ref";
 
 const presence = new Presence<string, Id<"users">>(components.presence);
 
-/** What a room is for: an item, a workspace's whole library, or a paper by its key (lib/papers/paper-ref.ts). */
-type Place = ItemKind | "library" | "paper";
-const placeValidator = v.union(itemKindValidator, v.literal("library"), v.literal("paper"));
+/** What a room is for: an item, a workspace's whole library, a paper by its key (lib/papers/paper-ref.ts), or a report being published, by its key. */
+type Place = ItemKind | "library" | "paper" | "report";
+const placeValidator = v.union(itemKindValidator, v.literal("library"), v.literal("paper"), v.literal("report"));
 
 /** An item's room: its workspace and its key, apart from chats' rooms, which are their IDs. */
 const roomOf = (workspaceId: Id<"workspaces">, kind: Place, id: string) =>
-  kind === "library" ? `${workspaceId}|library` : kind === "paper" ? `${workspaceId}|paper:${id}` : `${workspaceId}|${itemKey(kind, id)}`;
+  kind === "library" ? `${workspaceId}|library` : kind === "paper" || kind === "report" ? `${workspaceId}|${kind}:${id}` : `${workspaceId}|${itemKey(kind, id)}`;
 
 /** Whether the place is the workspace's: a library is the workspace's own, by its ID, and every paper is any workspace's. */
 const placeIn = async (ctx: QueryCtx, workspaceId: Id<"workspaces">, kind: Place, id: string) =>
-  kind === "library" ? id === workspaceId : kind === "paper" ? parsePaperKey(id) !== null : await itemIn(ctx, workspaceId, kind, id);
+  kind === "library" ? id === workspaceId
+  : kind === "paper" ? parsePaperKey(id) !== null
+  : kind === "report" ? (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", id)).unique())?.workspaceId === workspaceId
+  : await itemIn(ctx, workspaceId, kind, id);
 
 /** The most of an item's room one read names; its row shows a few and the tooltip the rest. */
 const HERE_READ = 8;
@@ -63,6 +67,7 @@ export const heartbeat = workspaceMutation({
   returns: v.string(),
   handler: async (ctx, { userId, workspaceId }, { kind, id, sessionId }) => {
     if (!(await opens(ctx, userId, kind)) || !(await placeIn(ctx, workspaceId, kind, id))) throw createError("NOT_FOUND", "That item isn't in this workspace.");
+    if (kind === "report") await sawReading(ctx, id, userId);
     return (await presence.heartbeat(ctx, roomOf(workspaceId, kind, id), userId, sessionId, PRESENCE_HEARTBEAT_MS)).sessionToken;
   },
 });
@@ -128,4 +133,20 @@ export const forgetChatRoom = internalMutation({
 /** The first `limit` people who have a chat open now. */
 export async function chatViewers(ctx: QueryCtx, threadId: Id<"assistantThreads">, limit: number): Promise<Id<"users">[]> {
   return (await presence.listRoom(ctx, threadId, true, limit)).map((viewer) => viewer.userId);
+}
+
+/**
+ * A report's page beating for whoever uploaded its PDF once its reading has finished shows them its details: they
+ * aren't emailed that the details are ready (./reports/readingState.ts `mailIfAway`). The page beats again at once
+ * when the reading finishes.
+ */
+async function sawReading(ctx: MutationCtx, key: string, userId: Id<"users">) {
+  const report = await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
+  const pdf = report?.pdf;
+  if (report && pdf?.by === userId && pdf.pages !== undefined && !pdf.seen) await ctx.db.patch("reports", report._id, { pdf: { ...pdf, seen: true } });
+}
+
+/** Whether the person has a report's page on Publish open now, in any tab. */
+export async function onReport(ctx: QueryCtx, workspaceId: Id<"workspaces">, key: string, userId: Id<"users">): Promise<boolean> {
+  return (await presence.listUser(ctx, userId, true, 100)).some((room) => room.roomId === roomOf(workspaceId, "report", key));
 }

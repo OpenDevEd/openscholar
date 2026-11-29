@@ -6808,7 +6808,7 @@
       "bylineCopied": "Mención copiada",
       "uploading": "Subiendo {name}",
       "reading": "Openscholar está leyendo tu informe",
-      "readingHint": "Alrededor de medio minuto. Puedes salir de esta página: sigue en marcha.",
+      "readingHint": "Alrededor de medio minuto. Puedes salir de esta página y te enviaremos un correo cuando los datos estén listos.",
       "drop": "Suelta el PDF aquí o elígelo",
       "dropHint": "Un PDF, de hasta {max} MB",
       "unopenedPdf": "No se pudo abrir {name} como PDF. Si tiene contraseña, quítasela; después guárdalo de nuevo como PDF y súbelo.",

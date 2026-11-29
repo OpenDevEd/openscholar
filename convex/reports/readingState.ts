@@ -8,6 +8,9 @@ import { requireAdmin } from "../admins/access";
 import { actorValidator } from "../workspaces/actor";
 import { createError } from "../lib/errors";
 import { notify } from "./mail";
+import { onReport } from "../presence";
+import { internal } from "../_generated/api";
+import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings } from "./settings";
 import { seriesOf } from "../../lib/reports/settings";
 import { metadataValidator } from "./validators";
@@ -108,6 +111,27 @@ export const finish = internalMutation({
     await touch(ctx, report, { pdf: { ...pdf, pages, text, trouble, ...(lacksByline && { lacksByline }), ...(held && { kept: true }) }, step, title: kept.title.trim() || undefined });
     // The team hears of a reading that failed, of a scan's too: what its author is told first is that it has no text.
     if (unread) await notify(ctx, reportId, "pdf-unread");
+    // Whoever uploaded it hears its details are ready if they have left: asked once a page closed without a word has
+    // dropped out of the report's room.
+    if (pdf.by) await ctx.scheduler.runAfter(AWAY_MS, internal.reports.readingState.mailIfAway, { reportId, at, ...(unread && { unread }) });
+    return null;
+  },
+});
+
+/** How long a page that closed without a word stays in a room: 2.5 heartbeats (lib/hooks/use-room-heartbeat.ts), and a little more. */
+const AWAY_MS = PRESENCE_HEARTBEAT_MS * 3;
+
+/** Tells whoever uploaded a report's PDF that its details are ready, when they don't have its page open. */
+export const mailIfAway = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), /** Its details couldn't be read, so they are left to fill in. */ unread: v.optional(v.boolean()) },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at, unread }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const by = report?.pdf?.by;
+    // A PDF replaced since, or a report that went on, was seen; so was one whose page was open once it was read.
+    if (!report?.pdf || !by || report.pdf.at !== at || report.step === "done" || report.pdf.seen) return null;
+    if (await onReport(ctx, report.workspaceId, report.key, by)) return null;
+    await notify(ctx, reportId, "details-ready", { to: by, unread });
     return null;
   },
 });

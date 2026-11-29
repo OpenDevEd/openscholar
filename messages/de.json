@@ -6808,7 +6808,7 @@
       "bylineCopied": "Vermerk kopiert",
       "uploading": "{name} wird hochgeladen",
       "reading": "Openscholar liest Ihren Bericht",
-      "readingHint": "Etwa eine halbe Minute. Sie können diese Seite verlassen: Es läuft weiter.",
+      "readingHint": "Etwa eine halbe Minute. Sie können diese Seite verlassen, und wir schreiben Ihnen eine E-Mail, sobald die Angaben bereit sind.",
       "drop": "PDF hier ablegen oder auswählen",
       "dropHint": "Ein PDF, bis zu {max} MB",
       "unopenedPdf": "{name} konnte nicht als PDF geöffnet werden. Hat es ein Passwort, entfernen Sie es; speichern Sie es dann erneut als PDF und laden Sie dieses hoch.",

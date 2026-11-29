@@ -6808,7 +6808,7 @@
       "bylineCopied": "Menção copiada",
       "uploading": "A carregar {name}",
       "reading": "O Openscholar está a ler o seu relatório",
-      "readingHint": "Cerca de meio minuto. Pode sair desta página: continua a decorrer.",
+      "readingHint": "Cerca de meio minuto. Pode sair desta página e enviamos-lhe um e-mail quando os dados estiverem prontos.",
       "drop": "Largue o PDF aqui, ou escolha-o",
       "dropHint": "Um PDF, até {max} MB",
       "unopenedPdf": "Não foi possível abrir {name} como PDF. Se tiver senha, remova-a; depois guarde-o de novo como PDF e carregue-o.",
