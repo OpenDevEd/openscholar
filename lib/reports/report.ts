@@ -186,6 +186,12 @@ export const LICENCE_NAMES = Object.keys(LICENCES) as LicenceName[];
  * report. One signed before authors said is open.
  */
 export type OwnLicence = { name: string; url: string; open?: boolean };
+/**
+ * "All rights reserved", offered beside the licences. It has no text of its own, so it links to the In Copyright
+ * statement archives and registries use for it, and it holds sharing back.
+ */
+export const ALL_RIGHTS_RESERVED = { name: "All rights reserved", url: "https://rightsstatements.org/vocab/InC/1.0/", open: false } as const satisfies OwnLicence;
+export const isAllRightsReserved = (licence: { name: string; url: string }) => licence.name === ALL_RIGHTS_RESERVED.name && licence.url === ALL_RIGHTS_RESERVED.url;
 export type Licence = LicenceName | OwnLicence;
 /** What a report signed before authors chose is published under. */
 export const DEFAULT_LICENCE: LicenceName = "CC BY 4.0";
