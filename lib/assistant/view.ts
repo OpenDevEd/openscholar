@@ -61,6 +61,15 @@ export function inApp(address: string) {
   }
 }
 
+/** Whether a full address is on the site at `origin`, as the PDF of a report published here is: following it needn't ask. */
+export function onSite(address: string, origin: string) {
+  try {
+    return new URL(address).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
 /** A page's address as a view: its path and the parameters kept for that page. Null for one that isn't a page of the app. */
 export function viewOf(address: string): string | null {
   if (address.length > ADDRESS_MAX || !/^\/(?![/\\])/.test(address)) return null;
