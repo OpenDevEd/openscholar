@@ -12,7 +12,8 @@ export type TurnstileOptions = {
   size?: "flexible";
   theme?: "light" | "dark";
   callback: (token: string) => void;
-  "error-callback": () => boolean;
+  /** Given Turnstile's error code. */
+  "error-callback": (code: string) => boolean;
   "before-interactive-callback"?: () => void;
   /** The visitor left the checkbox unticked for two minutes. Turnstile says so only here: a widget run by `execute` then goes quiet, with no error and no token. */
   "timeout-callback"?: () => void;
