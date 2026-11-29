@@ -8277,7 +8277,7 @@
         "collectionName": "Name der Sammlung",
         "itsCollection": "Die Sammlung des Screenings",
         "newCollection": "Neue Sammlung",
-        "addTo": "Zu {name} hinzufügen",
+        "addTo": "<verb>Zu</verb> <name></name> <verb>hinzufügen</verb>",
         "addToIts": "Zur Sammlung des Screenings hinzufügen",
         "nowhere": "Nirgends",
         "kept": "Bleiben im Screening",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "Ihre Bibliothek",
         "aCommunity": "Eine Evidence Community",
         "readingCommunity": "Sammlungen der Evidence Community werden gelesen",
-        "prune": "Ausgeschlossene Artikel aus {name} entfernen",
+        "prune": "{count, plural, one {Ausgeschlossene Artikel aus dieser Sammlung entfernen} other {Ausgeschlossene Artikel aus diesen Sammlungen entfernen}}",
         "excludedLeave": "Ausgeschlossene Artikel werden entfernt",
-        "othersStay": "Artikel bei Vielleicht oder im Konflikt bleiben"
+        "othersStay": "Artikel bei Vielleicht oder im Konflikt bleiben",
+        "pruneHelp": "Jeder Artikel, den das Screening ausschließt, wird aus der Sammlung entfernt, aus der er stammt, und kommt zurück, wenn eine geänderte Antwort ihn doch einschließt."
       },
       "part": {
         "papers": "Artikel",

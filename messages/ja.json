@@ -8276,7 +8276,7 @@
         "collectionName": "コレクション名",
         "itsCollection": "スクリーニングのコレクション",
         "newCollection": "新しいコレクション",
-        "addTo": "{name} に追加",
+        "addTo": "<name></name> <verb>に追加</verb>",
         "addToIts": "スクリーニングのコレクションに追加",
         "nowhere": "保存しない",
         "kept": "スクリーニング内に残す",
@@ -8286,9 +8286,10 @@
         "yourLibrary": "あなたのライブラリ",
         "aCommunity": "Evidence Community",
         "readingCommunity": "Evidence Community のコレクションを読み取り中",
-        "prune": "除外した論文を {name} から削除",
+        "prune": "{count, plural, =1 {除外した論文をこのコレクションから削除} other {除外した論文をこれらのコレクションから削除}}",
         "excludedLeave": "除外した論文は削除",
-        "othersStay": "保留または不一致の論文は残す"
+        "othersStay": "保留または不一致の論文は残す",
+        "pruneHelp": "スクリーニングで除外した論文は元のコレクションから外れ、回答が変わって採用になれば戻ります。"
       },
       "part": {
         "papers": "論文",

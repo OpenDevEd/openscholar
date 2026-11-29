@@ -8277,7 +8277,7 @@
         "collectionName": "Nombre de la colección",
         "itsCollection": "La colección del cribado",
         "newCollection": "Nueva colección",
-        "addTo": "Añadir a {name}",
+        "addTo": "<verb>Añadir a</verb> <name></name>",
         "addToIts": "Añadir a la colección del cribado",
         "nowhere": "Ningún sitio",
         "kept": "Se quedan en el cribado",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "Su biblioteca",
         "aCommunity": "Una Evidence Community",
         "readingCommunity": "Leyendo las colecciones de la Evidence Community",
-        "prune": "Quitar de {name} los artículos excluidos",
+        "prune": "{count, plural, one {Quitar de esta colección los artículos excluidos} other {Quitar de estas colecciones los artículos excluidos}}",
         "excludedLeave": "Los artículos excluidos salen",
-        "othersStay": "Los artículos en Quizá o en conflicto se quedan"
+        "othersStay": "Los artículos en Quizá o en conflicto se quedan",
+        "pruneHelp": "Cada artículo que el cribado excluye sale de la colección de la que vino, y vuelve si una respuesta cambiada acaba incluyéndolo."
       },
       "part": {
         "papers": "Artículos",

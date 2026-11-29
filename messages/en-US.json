@@ -8276,7 +8276,7 @@
         "collectionName": "Collection name",
         "itsCollection": "The screening's collection",
         "newCollection": "New collection",
-        "addTo": "Add to {name}",
+        "addTo": "<verb>Add to</verb> <name></name>",
         "addToIts": "Add to the screening's collection",
         "nowhere": "Nowhere",
         "kept": "Kept in the screening",
@@ -8286,9 +8286,10 @@
         "yourLibrary": "Your library",
         "aCommunity": "An Evidence Community",
         "readingCommunity": "Reading the Evidence Community's collections",
-        "prune": "Remove excluded papers from {name}",
+        "prune": "{count, plural, one {Remove excluded papers from this collection} other {Remove excluded papers from these collections}}",
         "excludedLeave": "Excluded papers leave",
-        "othersStay": "Papers at Maybe or in conflict stay"
+        "othersStay": "Papers at Maybe or in conflict stay",
+        "pruneHelp": "Each paper the screening excludes is taken out of the collection it came from, and put back if a changed answer includes it after all."
       },
       "part": {
         "papers": "Papers",

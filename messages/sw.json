@@ -8277,7 +8277,7 @@
         "collectionName": "Jina la mkusanyiko",
         "itsCollection": "Mkusanyiko wa uchujaji",
         "newCollection": "Mkusanyiko mpya",
-        "addTo": "Ongeza kwenye {name}",
+        "addTo": "<verb>Ongeza kwenye</verb> <name></name>",
         "addToIts": "Ongeza kwenye mkusanyiko wa uchujaji",
         "nowhere": "Hakuna mahali",
         "kept": "Zinabaki kwenye uchujaji",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "Maktaba yako",
         "aCommunity": "Evidence Community",
         "readingCommunity": "Inasoma mikusanyiko ya Evidence Community",
-        "prune": "Ondoa makala zilizotengwa kutoka {name}",
+        "prune": "{count, plural, one {Ondoa makala zilizotengwa kutoka mkusanyiko huu} other {Ondoa makala zilizotengwa kutoka mikusanyiko hii}}",
         "excludedLeave": "Makala zilizotengwa zinaondoka",
-        "othersStay": "Makala zilizo kwenye Labda au zenye mgongano zinabaki"
+        "othersStay": "Makala zilizo kwenye Labda au zenye mgongano zinabaki",
+        "pruneHelp": "Kila makala ambayo uchujaji unaitenga inaondolewa kwenye mkusanyiko ilikotoka, na inarudishwa ikiwa jibu lililobadilishwa litaijumuisha."
       },
       "part": {
         "papers": "Makala",

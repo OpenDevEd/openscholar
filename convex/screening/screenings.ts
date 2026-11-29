@@ -50,6 +50,10 @@ export const modelInput = v.object({ model: v.string(), effort: v.optional(effor
 
 /** The most sources one screening has. */
 export { MAX_SOURCES };
+/** Refuses more sources than a screening reads. */
+const capSources = (count: number) => {
+  if (count > MAX_SOURCES) throw createError("VALIDATION_ERROR", `A screening reads up to ${MAX_SOURCES} sources.`);
+};
 
 /** A model votes by answering the criteria: with none it would include every paper it reads. People vote without them. */
 /** A model votes Exclude only on a must-have it finds unmet: with no must-have it would include every paper. */
@@ -148,7 +152,7 @@ export const sync = workspaceMutation({
   args: { draft: v.optional(v.id("screeningJobs")), sources: v.array(sourceInput) },
   returns: v.union(v.null(), v.object({ jobId: v.id("screeningJobs"), sources: v.array(v.id("screeningSources")) })),
   handler: async (ctx, actor, { draft, sources }) => {
-    if (sources.length > MAX_SOURCES) throw createError("VALIDATION_ERROR", `A screening reads up to ${MAX_SOURCES} sources.`);
+    capSources(sources.length);
     const now = Date.now();
     const was = await draftOf(ctx, actor, draft);
     const rows = was ? await sourcesOf(ctx, was._id) : [];
@@ -244,7 +248,7 @@ export const open = internalMutation({
     if (!title || title.length > SCREENING_TEXT.name) throw createError("VALIDATION_ERROR", "Give the screening a name of up to 200 characters.");
     if ((question?.length ?? 0) > SCREENING_TEXT.question) throw createError("VALIDATION_ERROR", "That research question is too long.");
     // It may start with no source: its reviewers and criteria are set, and it waits for papers until one is added.
-    if (sources.length > MAX_SOURCES) throw createError("VALIDATION_ERROR", `A screening reads up to ${MAX_SOURCES} sources.`);
+    capSources(sources.length);
     if (!people.length && !models.length && !guests) throw createError("VALIDATION_ERROR", "Add at least one reviewer, a person or a model.");
     if (new Set(people).size !== people.length || new Set(models.map((one) => `${one.model}:${one.effort ?? ""}`)).size !== models.length) throw createError("VALIDATION_ERROR", "Each reviewer is on a screening once.");
     const most = await modelsLimit(ctx, workspaceId);
@@ -334,9 +338,11 @@ export const create = workspaceAction({
   // Typed here: the generated API's types depend on this module, so inference would loop.
   handler: async (ctx, actor, args): Promise<{ jobId: Id<"screeningJobs"> }> => {
     const { saveTo } = args;
-    // A community collection it saves to, or takes papers out of, is one the person changes there: checked, or made, before the screening is.
-    const pruned = args.prune ? args.sources.flatMap((source) => (source.set.kind === "evidenceLibrary" && "readerCollection" in source.set.source && source.set.source.readerCollection ? [{ libraryId: source.set.libraryId, collection: source.set.source.readerCollection }] : []))[0] : undefined;
-    const pruneName = pruned ? await ctx.runAction(internal.evidenceLibraries.sourceActions.requireEditable, { userId: actor.userId, ...pruned }) : undefined;
+    // A community collection it saves to, or takes papers out of, is one the person changes there: checked, or made, before the screening is. Each one it takes papers out of is checked.
+    // Before any request to a community: too many sources are refused here, as the screening would be.
+    capSources(args.sources.length);
+    const pruned = args.prune ? args.sources.flatMap((source) => (source.set.kind === "evidenceLibrary" && prunable(source.set) && "readerCollection" in source.set.source && source.set.source.readerCollection ? [{ libraryId: source.set.libraryId, collection: source.set.source.readerCollection }] : [])) : [];
+    const [pruneName] = await Promise.all(pruned.map((one) => ctx.runAction(internal.evidenceLibraries.sourceActions.requireEditable, { userId: actor.userId, ...one })));
     const libraryDestination = saveTo.kind === "libraryCollection" || saveTo.kind === "newLibraryCollection" ? await ctx.runAction(internal.evidenceLibraries.sourceActions.destination, { userId: actor.userId, saveTo }) : undefined;
     return await ctx.runMutation(internal.screening.screenings.open, { userId: actor.userId, workspaceId: actor.workspaceId, author: "user", ...args, ...(libraryDestination ? { libraryDestination } : {}), ...(pruneName ? { pruneName } : {}) });
   },

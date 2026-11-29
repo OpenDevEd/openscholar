@@ -8277,7 +8277,7 @@
         "collectionName": "Versamelingnaam",
         "itsCollection": "Die siftering se versameling",
         "newCollection": "Nuwe versameling",
-        "addTo": "Voeg by {name}",
+        "addTo": "<verb>Voeg by</verb> <name></name>",
         "addToIts": "Voeg by die siftering se versameling",
         "nowhere": "Nêrens",
         "kept": "In die siftering gehou",
@@ -8287,9 +8287,10 @@
         "yourLibrary": "Jou biblioteek",
         "aCommunity": "’n Evidence Community",
         "readingCommunity": "Lees die Evidence Community se versamelings",
-        "prune": "Verwyder uitgesluite artikels uit {name}",
+        "prune": "{count, plural, one {Verwyder uitgesluite artikels uit hierdie versameling} other {Verwyder uitgesluite artikels uit hierdie versamelings}}",
         "excludedLeave": "Uitgesluite artikels gaan uit",
-        "othersStay": "Artikels by Miskien of in konflik bly"
+        "othersStay": "Artikels by Miskien of in konflik bly",
+        "pruneHelp": "Elke artikel wat die sifting uitsluit, word uit die versameling gehaal waaruit dit gekom het, en teruggesit as ’n veranderde antwoord dit tog insluit."
       },
       "part": {
         "papers": "Artikels",
