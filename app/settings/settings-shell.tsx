@@ -149,7 +149,7 @@ function Shell({ children }: { children: ReactNode }) {
             { href: "/settings/admin/admins", title: t("items.admins"), icon: AdminsIcon },
             { href: "/settings/admin/evidence-communities", title: t("items.evidenceLibraries"), icon: Library },
             { href: "/settings/admin/publishing", title: t("items.publishing"), icon: PublishIcon },
-            { href: "/settings/admin/doi-namespaces", title: t("items.doiNamespaces"), icon: Hash },
+            { href: "/settings/admin/workspace-publishing", title: t("items.workspacePublishing"), icon: Hash },
             { href: "/settings/admin/community-releases", title: t("items.communityReleases"), icon: UpgradeIcon },
             { href: "https://dashboard.clerk.com", title: t("items.users"), icon: ClerkIcon, external: "Clerk" },
             // Its address is read after the page shows, so it comes last: nothing under it to push down.

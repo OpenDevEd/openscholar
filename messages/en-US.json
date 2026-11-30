@@ -3080,7 +3080,7 @@
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Community releases",
       "publishing": "Publications",
-      "doiNamespaces": "DOI namespaces"
+      "workspacePublishing": "Workspace publishing"
     },
     "sharedDev": "Shared dev",
     "production": "Production",
@@ -3276,31 +3276,34 @@
       "noMatches": "No organizations match",
       "noPeopleMatch": "No people match"
     },
-    "doiNamespaces": {
-      "title": "DOI namespaces",
+    "workspacePublishing": {
+      "title": "Workspace publishing",
       "show": "Show",
       "all": "All",
-      "own": "Own namespace",
-      "set": "Set namespace",
+      "own": "Own settings",
+      "edit": "Edit",
+      "editLabel": "Publishing settings for {name}",
       "dois": "{count, plural, one {# DOI} other {# DOIs}}",
-      "dialogTitle": "DOI namespace for {name}",
-      "dialogIntro": "Reports signed from now on get DOIs under this namespace. DOIs already reserved keep theirs.",
-      "namespace": "Namespace",
-      "emptyHint": "Leave it empty to use the site-wide namespace, {site}.",
+      "noByline": "No byline",
+      "dialogTitle": "Publishing for {name}",
+      "dialogIntro": "Its reports get these instead of the series' settings.",
+      "namespace": "DOI namespace",
+      "emptyHint": "Leave it empty to use the site-wide namespace, {site}. DOIs already reserved keep theirs.",
       "invalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
       "goesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace}, so the next report gets number {next}.",
       "startsAt": "The first report under {namespace} gets number 1.",
       "siteWide": "Reports get the site-wide namespace with their report key.",
       "noCrossref": "Crossref is off in Publications, so reports get no Crossref DOI.",
-      "useSite": "Use the site-wide namespace",
+      "byline": "Require the byline",
+      "bylineOn": "Authors copy the byline into their PDF or have it added on a last page, and the byline check looks for it.",
+      "bylineOff": "Authors upload their PDF as it is, and the byline check is skipped.",
+      "reset": "Use the series' settings",
       "cancel": "Cancel",
       "save": "Save",
-      "saved": "Namespace saved",
-      "cleared": "Back on the site-wide namespace",
-      "noOrganizations": "No organizations have their own namespace",
-      "noPeople": "No people have their own namespace",
-      "setShort": "Set",
-      "changeLabel": "Change namespace {namespace}"
+      "saved": "Settings saved",
+      "cleared": "Back on the series' settings",
+      "noOrganizations": "No organizations have their own settings",
+      "noPeople": "No people have their own settings"
     }
   },
   "settingsAi": {
