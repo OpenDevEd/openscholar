@@ -7,7 +7,7 @@ const USER_AGENT = "Openscholar (https://openscholar.ai)";
 /**
  * ORCID's public API: anonymous use has a daily quota for each address, which a busy day of readings used up on
  * 2026-11-30 (every search then answered 429). Openscholar's read-public token (ORCID_TOKEN, from its Public API client)
- * has none.
+ * has the registered quota instead: 100,000 reads a day for the client, shared by dev and prod.
  */
 const orcidHeaders = () => ({ Accept: "application/json", "User-Agent": USER_AGENT, ...(process.env.ORCID_TOKEN && { Authorization: `Bearer ${process.env.ORCID_TOKEN}` }) });
 
