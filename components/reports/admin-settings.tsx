@@ -180,7 +180,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             <label className={cn("flex items-center justify-between gap-6 px-4 py-3.5 transition-colors", registers && "cursor-pointer hover:bg-muted")}>
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{t("publishButton")}</span>
-                <span className="block text-xs text-muted-foreground">{t(registers ? "publishOn" : "publishOff")}</span>
+                <span className="block text-xs text-muted-foreground">{t(!registers ? "publishOff" : scope ? "publishOnWorkspace" : "publishOn")}</span>
               </span>
               <Switch className="mt-px self-start" checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void put({ enabled }).catch(failed)} />
             </label>

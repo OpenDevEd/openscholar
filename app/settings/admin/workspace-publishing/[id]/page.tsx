@@ -7,7 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { Building2, ChevronLeft, FileText, RotateCcw, UserRound } from "@/components/icons";
 import { AdminPublishingSettings } from "@/components/reports/admin-settings";
 import { useIntakeAdmin } from "@/components/reports/new-report-settings";
-import { ScopeProvider, clearOwn, ownSections, useMockStore, useScope } from "@/components/reports/settings-scope";
+import { ScopeProvider, clearOwn, ownSections, restoreOwn, useMockStore, useScope } from "@/components/reports/settings-scope";
 import { Enter } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -79,8 +79,9 @@ export default function WorkspaceSettingsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
+                    const before = scope.own;
                     clearOwn(row._id);
-                    toast.success(t("cleared"));
+                    toast.success(t("cleared"), { action: { label: t("undo"), onClick: () => restoreOwn(row._id, before) } });
                   }}
                 >
                   <RotateCcw /> {t("reset")}

@@ -3299,7 +3299,7 @@
       "series": "Series",
       "own": "Own",
       "whose": "Whose settings {section} uses",
-      "followsNow": "Back on the series' settings",
+      "followsNow": "{section} is back on the series' settings",
       "ownNow": "Now its own, starting from the series' settings",
       "sections": {
         "publishing": "Publishing",
@@ -3311,7 +3311,8 @@
         "metadata": "Metadata",
         "checks": "Checks",
         "agreement": "Agreement"
-      }
+      },
+      "undo": "Undo"
     }
   },
   "settingsAi": {
@@ -6771,6 +6772,10 @@
             "join": "Authors can join while new reports are open.",
             "register": "Authors can sign up at any time, and the service sends them the link to join."
           }
+        },
+        "hintWorkspace": {
+          "off": "Its members can't start or activate a report. Reports already started wait in Your reports.",
+          "on": "Its members can start and activate reports, within the limits below."
         }
       },
       "requireByline": "Require the byline",
@@ -6816,7 +6821,8 @@
       "namespaceNeeded": "Enter the namespace its DOIs go under.",
       "namespaceSaved": "Namespace saved",
       "bylineNamesSeries": "The byline names the series with {series}. Take it out of the byline before leaving the series without a name.",
-      "bylineWithoutSeries": "This series has no name, so the byline can't use {series}."
+      "bylineWithoutSeries": "This series has no name, so the byline can't use {series}.",
+      "publishOnWorkspace": "Publish in the sidebar, for its members"
     },
     "flow": {
       "steps": {

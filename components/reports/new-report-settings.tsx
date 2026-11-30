@@ -95,7 +95,7 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5">
           <span className="min-w-0 flex-1 basis-64">
             <span className="block text-sm font-medium">{t("when")}</span>
-            <span className="block text-xs text-muted-foreground">{t(`hint.${intake.mode}`)}</span>
+            <span className="block text-xs text-muted-foreground">{t(scope && intake.mode !== "dates" ? `hintWorkspace.${intake.mode}` : `hint.${intake.mode}`)}</span>
           </span>
           <Segmented
             wraps

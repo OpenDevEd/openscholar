@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { Building2, Check, ChevronDown, Layers, Search, UserRound, X } from "@/components/icons";
 import { Input } from "@/components/ui/input";
+import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { WorkspaceRow } from "@/components/settings/workspace-directory";
@@ -12,6 +13,13 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 import { cn } from "@/lib/utils";
+
+/** The last answer, kept while the next search is read, so the rows stay up dimmed. */
+function useHeld<T>(data: T | undefined) {
+  const [held, setHeld] = useState(data);
+  if (data !== undefined && data !== held) setHeld(data);
+  return { value: held, fresh: data !== undefined };
+}
 
 /** Most of each kind the menu lists: a search finds the rest. */
 const SHOWN = 5;
@@ -32,18 +40,19 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen,
   const [query, setQuery] = useState("");
   const search = useDebouncedValue(query.trim(), 250);
   const args = inWorkspace(workspaceId, { paginationOpts: { numItems: SHOWN, cursor: null }, show: "all" as const, ...(search ? { search } : {}) });
-  const { data: organizations } = useProtectedQuery(api.organizations.libraryAccess.list, open ? args : "skip");
-  const { data: people } = useProtectedQuery(api.organizations.libraryAccess.listPeople, open ? args : "skip");
+  // Read where the trigger is, so the menu opens with its rows in it; a search swaps them in place.
+  const organizations = useHeld(useProtectedQuery(api.organizations.libraryAccess.list, args).data);
+  const people = useHeld(useProtectedQuery(api.organizations.libraryAccess.listPeople, args).data);
   const rows: WorkspaceRow[] = [
-    ...(organizations?.page ?? []).map((row) => ({ _id: row._id, name: row.name, imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "organization" as const })),
-    ...(people?.page ?? []).map((row) => ({ _id: row._id, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "person" as const })),
+    ...(organizations.value?.page ?? []).map((row) => ({ _id: row._id, name: row.name, imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "organization" as const })),
+    ...(people.value?.page ?? []).map((row) => ({ _id: row._id, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "person" as const })),
   ];
   const pick = (row: WorkspaceRow | null) => {
     onChange(row);
     setOpen(false);
     setQuery("");
   };
-  const loading = !organizations || !people;
+  const loading = !organizations.fresh || !people.fresh;
 
   return (
     <span className="flex items-center">
@@ -62,7 +71,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen,
             <ChevronDown className="size-4 shrink-0 opacity-50" />
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-1.5">
+        <PopoverContent align="end" className={cn("w-72 p-1.5", AVATARS_FADE_IN)}>
           <div className="relative mb-1">
             <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="h-8 ps-8" autoFocus />

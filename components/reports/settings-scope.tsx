@@ -98,6 +98,8 @@ const setOwn = (id: string, change: (own: Own) => Own) => write((store) => {
   const kept = store.workspaces[id];
   return kept ? { ...store, workspaces: { ...store.workspaces, [id]: { ...kept, own: change(kept.own) } } } : store;
 });
+/** Puts back what a workspace had set, after it went back to the series' settings. */
+export const restoreOwn = (id: string, own: Own) => setOwn(id, () => own);
 export const clearOwn = (id: string) => setOwn(id, () => ({}));
 
 // MOCK: what Crossref had under 10.53832 on 2026-11-30. Built, the first report under a namespace reads Crossref for
@@ -221,12 +223,15 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     setNamespace: (namespace) => change((now) => (now.series ? { ...now, series: { ...now.series, namespace } } : now)),
     follow: (section, follows) => {
       if (!series || !intake) return;
+      const before = own;
       setOwn(row._id, (now) => {
         const { [section]: _left, ...rest } = now;
         const started = fromSeries(section, series, intake, !!store.bylineOff);
         return follows ? rest : { ...now, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
       });
-      toast.success(t(follows ? "followsNow" : "ownNow"));
+      // Going back to the series drops what was set: the toast can put it back.
+      if (follows) toast.success(t("followsNow", { section: t(`sections.${section}`) }), { action: { label: t("undo"), onClick: () => restoreOwn(row._id, before) } });
+      else toast.success(t("ownNow"));
     },
     update: ({ enabled, humanReview, series: part, prices, identifiers }) =>
       change((now) => ({

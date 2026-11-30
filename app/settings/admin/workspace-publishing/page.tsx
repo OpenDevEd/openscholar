@@ -8,6 +8,8 @@ import { Segmented } from "@/components/settings/parts";
 import { WorkspaceDirectory } from "@/components/settings/workspace-directory";
 import { keepRow, numberingOf, ownSections, useMockStore } from "@/components/reports/settings-scope";
 import Link from "@/components/workspace-link";
+import { api } from "@/convex/_generated/api";
+import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 
 const CHIP = "hidden h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs text-muted-foreground sm:inline-flex";
 
@@ -19,6 +21,7 @@ export default function WorkspacePublishingPage() {
   const t = useTranslations("settingsAdmin.workspacePublishing");
   const [show, setShow] = useQueryState("show", parseAsStringLiteral(["all", "own"] as const).withDefault("all").withOptions({ history: "push" }));
   const store = useMockStore();
+  const seriesNamespace = useProtectedQuery(api.reports.settings.admin, {}).data?.publication.crossref.suffixNamespace;
   // MOCK: built, the lists read which workspaces have settings of their own (`show: "own"`).
   const own = Object.values(store.workspaces).filter((kept) => ownSections(kept.own).length > 0);
 
@@ -41,7 +44,8 @@ export default function WorkspacePublishingPage() {
       trailing={(row) => {
         const kept = store.workspaces[row._id]?.own;
         const sections = ownSections(kept);
-        const namespace = kept?.series?.namespace || null;
+        // The series' own namespace, copied with its Series section, is no namespace of the workspace's.
+        const namespace = kept?.series?.namespace && kept.series.namespace !== seriesNamespace ? kept.series.namespace : null;
         return (
           <>
             {namespace ? (
