@@ -40,7 +40,12 @@ export function Zone({
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {aside}
+            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. */}
+            {aside ? (
+              <div inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-opacity duration-200", scope.following && "opacity-60")}>
+                {aside}
+              </div>
+            ) : null}
             {scope.control}
           </div>
         ) : aside ? (

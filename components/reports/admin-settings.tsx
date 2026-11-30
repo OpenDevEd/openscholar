@@ -167,7 +167,9 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const sampleDoi = ownNamespace && numbering ? `${crossref.prefix}/${ownNamespace}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
   const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
-  const editing: CheckRow | "new" | null = nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
+  // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
+  const checksOpen = !scope || !!scope.own.checks;
+  const editing: CheckRow | "new" | null = !checksOpen ? null : nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
 
   return (
     <div className="space-y-8">
@@ -372,7 +374,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} publisher={publisher} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement && (!scope || !!scope.own.agreement)} agreement={settings.agreement} series={settings.series} publisher={publisher} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
