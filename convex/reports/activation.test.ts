@@ -719,6 +719,20 @@ describe("activating a report", () => {
     vi.unstubAllGlobals();
   });
 
+  it("takes an event's code with an activation as it starts, so a second one at the same time is refused it", async () => {
+    const world = await setup();
+    const first = await checked(world, [passed("byline")]);
+    vi.setSystemTime(Date.now() + 86_400_000);
+    const second = await checked(world, [passed("byline")]);
+    const begin = async (key: string) =>
+      world.t.mutation(internal.reports.activation.begin, { actor: await actorOf(world, "author", world.own), key, payWith: "balance", price: 10, code: "afew26", once: true });
+    const activationId = await begin(first.key);
+    await expect(begin(second.key)).rejects.toMatchObject({ data: expect.objectContaining({ reason: "codeUsed" }) });
+    // The first buys nothing with it after all: the code is free again.
+    await world.t.mutation(internal.reports.activation.unreserve, { activationId });
+    expect(await begin(second.key)).toBeTruthy();
+  });
+
   it("keeps a charge whose payment the bank refused to confirm as refused, voiding its invoice, so Activate starts afresh", async () => {
     const world = await setup();
     const { key } = await checked(world, [passed("byline")]);
