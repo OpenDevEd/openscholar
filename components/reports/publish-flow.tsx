@@ -47,6 +47,7 @@ import { Button } from "@/components/ui/button";
 import { NextButton } from "@/components/reports/next-button";
 import { IntakeClock, IntakeClosedPage, IntakeMeeting, IntakeNotice, IntakeOpen, IntakeShut, MeetingBar, useIntakeShut, useNow } from "@/components/reports/intake-notice";
 import { intakeAt, type IntakeState } from "@/lib/reports/intake";
+import { forgetLinkedCode } from "@/lib/reports/linked-code";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -309,9 +310,18 @@ const PLACE = {
 
 /**
  * A promotion code a link carries (`/publish?code=…`, handed out at an event): it starts typed in the code's field,
- * ready to apply, wherever the person goes on the page, and leaves the address once it is applied.
+ * ready to apply, wherever the person goes on the page, and leaves the address once it is applied. The browser keeps it
+ * too (lib/reports/linked-code.ts), so signing in or a later visit brings it back until it is the report's.
  */
-const useLinkedCode = () => useQueryState("code", parseAsString);
+const useLinkedCode = () => {
+  const [code, setCode] = useQueryState("code", parseAsString);
+  /** Done with the link's code (kept with a report, taken off, refused for good): the address and the browser drop it. */
+  const forget = () => {
+    forgetLinkedCode();
+    void setCode(null);
+  };
+  return [code, setCode, forget] as const;
+};
 
 export function PublishFlow() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -978,7 +988,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
                   },
                 );
               }}
-              onChoose={(choice) => void choosePayment({ ...here, key: report.key, ...choice }).catch(said(t("saveFailed")))}
+              onChoose={(choice) => choosePayment({ ...here, key: report.key, ...choice }).then(() => true, (error: unknown) => { said(t("saveFailed"))(error); return false; })}
               onQuote={(code, amount) => quoteCode({ ...here, code, amount }).then(({ off }) => ({ code: code.trim(), off }))}
               onCancelPayment={() => cancelPayment({ ...here, key: report.key }).then(() => undefined)}
               onFix={() => onStep("upload")}
@@ -1194,7 +1204,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // A code is quoted for one workspace's customer, so it counts only for the workspace it was asked for: with another
   // picked it is asked again, and an answer that comes back after the pick is not the new workspace's either.
   const voucher: Quote | null = quoted && quoted.for === workspaceId ? { code: quoted.code, off: quoted.off } : null;
-  const [linkedCode, setLinkedCode] = useLinkedCode();
+  const [linkedCode, setLinkedCode, forgetLink] = useLinkedCode();
   const [typedCode, setTypedCode] = useState(() => linkedCode ?? "");
   const quoteCode = useAction(api.reports.activation.quoteCode);
   // How the report is to be paid: from the balance while it holds something, unless the author picks the card. Kept
@@ -1432,6 +1442,8 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
                   // The licence is the report's from here on; what pays and the code can still change until it is activated.
                   const key = await sign({ workspaceId: workspaceId!, name, onBehalfOfAll: true, version: agreement.version, licence: licence!, fileAccess: fileAccessOf(licence!, access), archive, payWith, services: picks, ...(voucher && { voucher }) });
                   setMade(key);
+                  // The code is the report's now: the browser stops bringing it back.
+                  if (voucher) forgetLink();
                   // Signed, the tick has done its work: the next report's agreement starts unticked.
                   keepTicks(null);
                   signedFor(key);
@@ -2033,7 +2045,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
 }
 
 /** The checks, running or answered, under a head that says where the report stands, and what to do next. */
-function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onRequestReview, onAnother }: { /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => void; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
+function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onRequestReview, onAnother }: { /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
   const [asking, setAsking] = useAsking();
   const t = useTranslations("publishReports.flow");
   const dollars = useDollars();
@@ -2076,7 +2088,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   // What pays and the code are kept with the report, so the bill reads the same on every step and after a reload.
   // A link's code starts on the card, which the code lowers, until the person picks what pays; applying it keeps
   // the card with the report.
-  const [linkedCode, setLinkedCode] = useLinkedCode();
+  const [linkedCode, , forgetLink] = useLinkedCode();
   const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
   // Read when a code's check comes back: a choice made while it was being checked is the one kept.
   const picked = useRef(false);
@@ -2085,7 +2097,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     setCardFirst(false);
     picked.current = true;
     setCodeWrong(null);
-    onChoose?.({ payWith: next });
+    void onChoose?.({ payWith: next });
   };
   const code = terms?.voucher ?? null;
   // What the report's price comes to: what the balance pays, what a card buys, and what the code takes off that.
@@ -2212,7 +2224,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => { onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }); if (quote) void setLinkedCode(null); }} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => void onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }).then((kept) => kept && quote && forgetLink())} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
@@ -2432,9 +2444,12 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   const [checking, check] = useTransition();
   const field = useRef<HTMLInputElement>(null);
   const t = useTranslations("publishReports.flow.activation.promo");
+  const [, , forgetLink] = useLinkedCode();
   const close = useTranslations("common");
   const said = (error: unknown) => {
     const reason = promoReason(error);
+    // The link's code refused for good (unknown, used, nothing off): the address and the browser stop bringing it back.
+    if (reason && linked && typed.trim() === linked.code.trim()) forgetLink();
     return reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed"));
   };
   const take = (quote: Quote) => {
@@ -2477,7 +2492,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
             <Tag className="size-4 shrink-0 text-muted-foreground" />
             <span className="font-mono font-medium">{applied.code}</span>
             <StatusChip tone="success">{t("off", { percent: off })}</StatusChip>
-            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => onApply(null)}>
+            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => { forgetLink(); onApply(null); }}>
               <X />
             </Button>
           </div>
