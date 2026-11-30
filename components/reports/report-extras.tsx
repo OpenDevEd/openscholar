@@ -158,9 +158,10 @@ export function ReportSide({ m }: { m: Metadata }) {
         <Section id="report-design" title={t("studyDesign")}>
           <div className="flex flex-wrap gap-1.5">
             {designs.map((d) => (
-              <WorkspaceLink key={d.id} href={buildShareableUrl("", { design: [d.id] })} className={FILTER_CHIP}>
+              // Not a search: our index refuses the study design filter (study_designs.id), checked 2026-11-30.
+              <span key={d.id} className={CHIP}>
                 {d.name}
-              </WorkspaceLink>
+              </span>
             ))}
           </div>
         </Section>
