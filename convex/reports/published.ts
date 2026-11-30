@@ -181,17 +181,35 @@ async function sameWorks(m: Report, candidates: Candidate[], slug: string): Prom
   return answered.flat();
 }
 
-async function sameWork(m: Report, c: Candidate, { model, effort, language }: CheckModel): Promise<boolean | string> {
+/**
+ * One candidate judged by an LLM. The report, the same for every candidate, comes first and is marked for the
+ * provider's cache, so each comparison after the first reads it from there: up to 20,000 tokens a candidate otherwise.
+ */
+async function sameWork(m: Report, c: Candidate, { model, effort, language }: CheckModel, sessionId: string): Promise<boolean | string> {
   const report = reportFor(m, (m.text ?? "").slice(0, JUDGE_TEXT));
   const result = await generateText({
     model,
     maxRetries: 1,
     instructions: `${JUDGE}\nWrite the reason in ${language}.`,
     output: Output.object({ schema: verdict }),
-    prompt: `The report\n${JSON.stringify(report, null, 1)}\n\nThe existing record\n${JSON.stringify(recordFor(c), null, 1)}`,
-    providerOptions: callOptions(model, { effort }),
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `The report\n${JSON.stringify(report, null, 1)}`, providerOptions: { openrouter: { cacheControl: { type: "ephemeral" } } } },
+          { type: "text", text: `The existing record\n${JSON.stringify(recordFor(c), null, 1)}` },
+        ],
+      },
+    ],
+    providerOptions: callOptions(model, { effort, sessionId }),
   });
   return result.output.same ? result.output.reason : false;
+}
+
+/** The first candidate judged alone, which writes the report to the provider's cache, then the rest at once, reading it. */
+async function judgeEach<T>(candidates: Candidate[], judge: (c: Candidate) => Promise<T>): Promise<T[]> {
+  const [first, ...rest] = candidates;
+  return first ? [await judge(first), ...(await Promise.all(rest.map(judge)))] : [];
 }
 
 /**
@@ -201,6 +219,8 @@ async function sameWork(m: Report, c: Candidate, { model, effort, language }: Ch
  */
 export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckModel, communities: Community[], ours: Candidate[] | null = [], ownKey?: string): Promise<Found | null> {
   const missed: Missed = [];
+  // One session for the check's comparisons, so the provider sends them where the report is cached.
+  const session = crypto.randomUUID();
   // Our own reports couldn't be read: nothing found elsewhere makes the report new.
   if (ours === null) missed.push("Openscholar Reports");
   // Openscholar Reports' own live reports first (`ours`, reports/ownReports.ts): one published here is in no other place for days.
@@ -221,17 +241,15 @@ export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckMo
           return { c, same: same[i] ?? (false as const) };
         }),
       )
-    : await Promise.all(
-    candidates.map(async (c) => {
-      try {
-        return { c, same: await sameWork(m, c, judge) };
-      } catch (error) {
-        console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { url: c.url, error: String(error) } }));
-        missed.push(`a comparison with ${c.where}`);
-        return { c, same: false as const };
-      }
-    }),
-  );
+    : await judgeEach(candidates, async (c) => {
+        try {
+          return { c, same: await sameWork(m, c, judge, session) };
+        } catch (error) {
+          console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { url: c.url, error: String(error) } }));
+          missed.push(`a comparison with ${c.where}`);
+          return { c, same: false as const };
+        }
+      });
   const hit = judged.find((j) => j.same !== false);
   if (hit) return { title: hit.c.title, url: hit.c.url, where: hit.c.where, reason: hit.same as string };
   if (missed.length) throw new Error(`it couldn't search ${[...new Set(missed)].join(", ")}`);
