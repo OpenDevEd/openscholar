@@ -97,7 +97,7 @@ const READ_MS = 100_000;
 const LIST_PART = 50;
 const LIST_PARTS = 8;
 /** From the reading's start: what is left of READING_MS then is the registers' matching's. */
-const LIST_MS = 150_000;
+const LIST_MS = 200_000;
 /** The least time worth giving a part: about one of 50 entries. */
 const PART_MS = 15_000;
 /** Asked of a reading that listed no references: on a long PDF the model sometimes leaves the list out. */
@@ -211,10 +211,10 @@ const orcidOf = (printed: string) => (isOrcid(printed.trim().toUpperCase()) ? pr
 const dateOf = (stated: string) => (dateParts(stated) ? stated : "");
 
 /**
- * How long a reading may take in all: the model's two tries (READ_MS each) and the matching end well within the four
- * minutes after which the page calls it stuck (RUN_STUCK_MS). Its references' DOIs are looked up after it (./referenceLookup.ts).
+ * How long a reading may take in all: the model's reading, the rest of its reference list (LIST_MS) and the matching
+ * end within the five minutes after which the page calls it stuck (RUN_STUCK_MS). Its references' DOIs are looked up after it (./referenceLookup.ts).
  */
-const READING_MS = 200_000;
+const READING_MS = 260_000;
 /** The most that checking the printed DOIs on doi.org takes. */
 const CHECKING_MS = 20_000;
 /** The most the matching takes: OpenAlex, ROR and ORCID read side by side, then Jev's choices. */
