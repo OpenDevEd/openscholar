@@ -1,4 +1,6 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "@cantoo/pdf-lib";
+import fontkit from "@cantoo/fontkit";
+import { EncryptedPDFError, PDFDocument, StandardFonts, rgb, type PDFFont } from "@cantoo/pdf-lib";
+import { notoSans, notoSansBold } from "./byline-fonts";
 import { dateMoment, licenceName, licenceUrl, dateStyleOf, isAuthor, type Metadata } from "./report";
 
 /** What the page Openscholar adds to a report's PDF says. Everything but the byline is left out when it isn't known yet. */
@@ -11,6 +13,43 @@ export type BylinePage = {
 };
 
 const PUBLISHER = "Openscholar";
+
+/**
+ * Why the page couldn't be added, which its author is told with what to do: the PDF is protected against changes
+ * and couldn't be opened for them, or it couldn't be read or written whole (damaged, or the page came out wrong).
+ */
+export type BylineTrouble = "protected" | "damaged";
+export class BylinePageError extends Error {
+  constructor(
+    readonly trouble: BylineTrouble,
+    message: string,
+  ) {
+    super(message);
+    this.name = "BylinePageError";
+  }
+}
+
+/**
+ * The PDF opened to have a page added. An ordinary PDF is opened to be appended to, so every byte it had stays as it
+ * was. One protected against changes (encrypted with an owner's password and none to open it) is opened as any reader
+ * opens it, with the empty password, and is written again whole.
+ */
+async function opened(pdf: Uint8Array, rewrite: boolean): Promise<{ doc: PDFDocument; appended: boolean; protectedPdf: boolean }> {
+  try {
+    return { doc: await PDFDocument.load(pdf, { updateMetadata: false, ...(!rewrite && { forIncrementalUpdate: true }) }), appended: !rewrite, protectedPdf: false };
+  } catch (error) {
+    if (!(error instanceof EncryptedPDFError)) throw new BylinePageError("damaged", String(error));
+  }
+  try {
+    const doc = await PDFDocument.load(pdf, { updateMetadata: false, password: "" });
+    // Read with its key, it is written again without one: nothing added is encrypted with a key the file no longer names.
+    doc.context.security = undefined;
+    doc.context.trailerInfo.Encrypt = undefined;
+    return { doc, appended: false, protectedPdf: true };
+  } catch (error) {
+    throw new BylinePageError("protected", String(error));
+  }
+}
 const INK = rgb(0.1, 0.1, 0.1);
 const MUTED = rgb(0.4, 0.4, 0.4);
 
@@ -35,9 +74,9 @@ function wrap(text: string, font: PDFFont, size: number, width: number) {
   return lines;
 }
 
-/** The PDF without its last page: a report's own pages, when the last is the one Openscholar added. */
+/** The PDF without its last page: a report's own pages, when the last is the one Openscholar added (one from before its original was kept). */
 export async function withoutLastPage(pdf: Uint8Array): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+  const { doc } = await opened(pdf, true);
   if (doc.getPageCount() > 1) doc.removePage(doc.getPageCount() - 1);
   return await doc.save();
 }
@@ -46,17 +85,18 @@ export async function withoutLastPage(pdf: Uint8Array): Promise<Uint8Array> {
  * The PDF with one more page at its end, for an author who has Openscholar add the byline: the series, the report's
  * title, authors, date, licence and publisher, and the byline itself, as text. The page takes the last page's size and
  * orientation as a reader sees it, or one large enough for what it says when that page is smaller; on a larger page
- * the text grows with it. The date is written as precisely as the report states it. Nothing else in the PDF changes. With
- * `replaceLast`, the page takes the place of the one added before, as when the details have changed since.
- * Throws for a PDF pdf-lib can't open. The byline is always written; a title or a name Helvetica can't write
- * (anything outside Latin script) is left out.
+ * the text grows with it. The date is written as precisely as the report states it. Its letters are Noto Sans,
+ * embedded, so the PDF needs no font of the reader's (PDF/A asks that); a title or a name in a script it lacks (as
+ * Chinese) is left out, and the byline is always written. Made from the PDF its author uploaded, an ordinary PDF
+ * keeps every byte it had, the page appended after them (`appended`); a protected one, or one asked to be (`rewrite`),
+ * is written again whole (`opened`).
+ * `replaceLast` is for a PDF whose last page is one added before its original was kept: that page is taken out and
+ * the PDF written again. Throws a BylinePageError.
  */
-// ponytail: pdf-lib parses the whole PDF and writes it again to add one page, about twice the file in memory (a
-// 100 MB PDF fits Convex cloud's 512 MB, measured 2026-11-12). Append the page as an incremental update without
-// parsing the file if larger uploads are allowed. Embed a Unicode font when reports in other scripts need their
-// title on this page.
-export async function withBylinePage(pdf: Uint8Array, { line, series, details }: BylinePage, { replaceLast = false } = {}): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdf, { updateMetadata: false });
+// ponytail: appended, an ordinary PDF is parsed whole but not written again; a protected one is written whole, about
+// twice the file in memory (a 100 MB PDF fits Convex cloud's 512 MB, measured 2026-11-12).
+export async function withBylinePage(pdf: Uint8Array, { line, series, details }: BylinePage, { replaceLast = false, rewrite = false, standardFont = false } = {}): Promise<{ bytes: Uint8Array; appended: boolean; protectedPdf: boolean }> {
+  const { doc, appended, protectedPdf } = await opened(pdf, replaceLast || rewrite);
   if (replaceLast && doc.getPageCount() > 1) doc.removePage(doc.getPageCount() - 1);
   // The last page as it shows: the part of it a reader sees (its crop box), and one stored upright and turned a quarter
   // by its rotation reads the other way round.
@@ -64,8 +104,13 @@ export async function withBylinePage(pdf: Uint8Array, { line, series, details }:
   const stored = lastPage.getCropBox();
   const turned = lastPage.getRotation().angle % 180 !== 0;
   const last = turned ? { width: stored.height, height: stored.width } : stored;
-  const plain = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  // `standardFont`: Helvetica, not embedded, which writes Latin letters only, for a protected PDF an embedded font
+  // came out unreadable in (./convex/reports/stamping.ts tries it second).
+  if (!standardFont) doc.registerFontkit(fontkit);
+  const plain = await doc.embedFont(standardFont ? StandardFonts.Helvetica : notoSans(), { subset: true });
+  const bold = await doc.embedFont(standardFont ? StandardFonts.HelveticaBold : notoSansBold(), { subset: true });
+  // What the font holds a letter for: one it lacks would print as an empty box.
+  const letters = new Set([...plain.getCharacterSet(), ...bold.getCharacterSet()]);
   // The text keeps its size to the page: an A4 page's shorter side, 595 points, writes it at its own size, and a
   // larger page, such as a slide made at 1920 by 1080, writes it larger.
   const scale = Math.max(1, Math.min(last.width, last.height) / 595);
@@ -73,14 +118,8 @@ export async function withBylinePage(pdf: Uint8Array, { line, series, details }:
   const width = Math.max(last.width, 420);
   const margin = Math.min(72 * scale, width / 8);
   const room = width - 2 * margin;
-  const writable = (text: string) => {
-    try {
-      plain.encodeText(text);
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const writable = (text: string) => [...text].every((char) => /\s/.test(char) || letters.has(char.codePointAt(0)!));
+  // The series' own words, which no upload can change: not the PDF's fault, so no reason its author could act on.
   if (!writable(line)) throw new Error("The byline has characters this page can't write.");
   type Row = { text: string; font: PDFFont; size: number; color: typeof INK; gap: number };
   const row = (text: string | undefined, font: PDFFont, size: number, gap: number, color = INK): Row[] => (text?.trim() && writable(text) ? [{ text: text.trim(), font, size: size * scale, color, gap: gap * scale }] : []);
@@ -109,5 +148,5 @@ export async function withBylinePage(pdf: Uint8Array, { line, series, details }:
       page.drawText(text, { x: margin, y, size: r.size, font: r.font, color: r.color });
     }
   }
-  return await doc.save();
+  return { bytes: await doc.save(), appended, protectedPdf };
 }

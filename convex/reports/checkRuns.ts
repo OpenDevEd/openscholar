@@ -42,7 +42,7 @@ export const start = internalMutation({
     /** The licence the report was signed under: its details are checked, kept and printed with it, whatever was sent. */
     licence: licenceValidator,
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
-    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string() })),
+    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(v.id("_storage")) })),
   })),
   handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
     const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
@@ -98,7 +98,7 @@ export const start = internalMutation({
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
-      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name } }),
+      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name } }),
     };
   },
 });

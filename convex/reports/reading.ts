@@ -9,6 +9,7 @@ import { internalAction } from "../_generated/server";
 import { resolveOpenRouterModel } from "../ai/provider";
 import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
 import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
+import type { BylineTrouble } from "../../lib/reports/byline-page";
 import { blankDetails, carries, DETAILS_MAX_BYTES, DETAIL_CAPS, DETAIL_TEXT, type Metadata } from "../../lib/reports/report";
 import { storedBytes } from "./pdfBytes";
 import { FILE_LIMIT, readDetails, type Read } from "./reader";
@@ -38,8 +39,8 @@ function capped(metadata: Metadata): Metadata {
   };
 }
 
-/** The code that adds Openscholar's page, loaded only by a reading that needs it: it brings a PDF library with it. */
-const bylinePage = () => import("../../lib/reports/byline-page");
+/** The code that adds Openscholar's page, loaded only by a reading that needs it: it brings a PDF library and fonts with it. */
+const stamping = () => import("./stamping");
 
 export const read = internalAction({
   args: { reportId: v.id("reports"), at: v.number() },
@@ -64,7 +65,8 @@ export const read = internalAction({
     }
     // Built from its pieces as the extraction does, so a line break in the PDF is a break, not two words run together.
     // A page Openscholar added before is its own text, not the report's: the reader and the checks are given the rest.
-    const read = (job.stamped ? opened.pages.slice(0, -1) : opened.pages).map((page) => buildPageTextFromItems(page.items).text).join("\n");
+    const texts = opened.pages.map((page) => buildPageTextFromItems(page.items).text);
+    const read = (job.stamped ? texts.slice(0, -1) : texts).join("\n");
     // A scan holds no text: said to its author as that, whatever is added to the PDF below.
     const scanned = !read.trim();
     let metadata: Metadata | null = null;
@@ -75,9 +77,9 @@ export const read = internalAction({
       try {
         if (!job.modelId) throw new Error("The model that reads PDFs is no longer offered.");
         const { model, modelSlug } = await resolveOpenRouterModel(ctx, job.modelId);
-        // The page Openscholar added says details read before: the reader is given the report's own pages.
-        // A PDF too large to send is read from its text, so its bytes are never asked for.
-        const own = job.stamped ? await (await bylinePage()).withoutLastPage(await bytes()) : size > FILE_LIMIT && !scanned ? null : await bytes();
+        // The page Openscholar added says details read before: the reader is given the report's own pages, the PDF as
+        // its author uploaded it. A PDF too large to send is read from its text, so its bytes are never asked for.
+        const own = job.stamped ? (job.original ? await storedBytes(ctx, job.original) : await (await import("../../lib/reports/byline-page")).withoutLastPage(await bytes())) : size > FILE_LIMIT && !scanned ? null : await bytes();
         const done = await readDetails({ pdf: own, text: read, fileName: job.name, ownDoi: job.doi, reader: { model, slug: modelSlug, effort: job.effort } });
         const found = capped(done.metadata);
         // A reading that found neither a title nor an abstract read nothing: the author fills the details in, as for one that failed.
@@ -98,16 +100,20 @@ export const read = internalAction({
     let text = job.stamped ? `${read}\n${job.line}` : read;
     let pages = opened.totalPages;
     let withByline: { file: Id<"_storage">; bytes: number } | undefined;
+    let bylineTrouble: BylineTrouble | undefined;
     if (job.added && !carries(text, job.line)) {
       try {
         // Details a reading couldn't find are a file name and today's date: the page waits for the author's own.
         const known = job.held ?? metadata ?? undefined;
-        const added = await (await bylinePage()).withBylinePage(await bytes(), { line: job.line, series: job.series, ...(known && { details: known }) });
-        withByline = { file: await ctx.storage.store(new Blob([added as Uint8Array<ArrayBuffer>], { type: "application/pdf" })), bytes: added.byteLength };
+        const added = await (await stamping()).stampedPdf(bytes, { line: job.line, series: job.series, ...(known && { details: known }) }, { before: texts });
+        withByline = { file: await ctx.storage.store(added.file), bytes: added.bytes };
         text = `${text}\n${job.line}`;
         pages += 1;
       } catch (error) {
-        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId, name: job.name, bytes: size, error: String(error).slice(0, 300) }));
+        // Its author is told why and what to do: protected against changes, or not a PDF the page can be added to whole;
+        // anything else (a byline the page's font can't write) gets the general message.
+        bylineTrouble = (error as { trouble?: BylineTrouble }).trouble;
+        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId, name: job.name, bytes: size, trouble: bylineTrouble, error: String(error).slice(0, 300) }));
       }
     }
     const textFile = await ctx.storage.store(new Blob([text], { type: "text/plain" }));
@@ -117,7 +123,7 @@ export const read = internalAction({
     const lacksByline = (job.byline !== null && !scanned && !carries(text, job.byline)) || (job.added && !carries(text, job.line));
     // A scan holds no text for the checks to read, which matters more to its author than a reading that fell short.
     const trouble = scanned ? ("textless" as const) : details && !metadata ? ("unread" as const) : undefined;
-    await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }) });
+    await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
     return null;
   },
 });

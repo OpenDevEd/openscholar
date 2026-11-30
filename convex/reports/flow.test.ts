@@ -291,7 +291,7 @@ describe("a report's PDF", () => {
     expect(again.pdf?.kept).toBeUndefined();
   });
 
-  it("has the byline's page added to a PDF that lacks the line, when its author asks, and moves on with the new file", async () => {
+  it("has the byline's page added to a PDF that lacks the line, when its author asks, and moves on with the new file, keeping the one uploaded", async () => {
     const world = await setup();
     const { key, reportId } = await atDetails(world);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });
@@ -300,27 +300,42 @@ describe("a report's PDF", () => {
     // Nothing to add while the PDF hasn't been found lacking.
     await expect(world.author.mutation(api.reports.flow.addByline, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: (await row(world.t, key)).pdf!.at, pages: 4, lacksByline: true });
+    // A reason the page couldn't be added is kept only with a page asked for: this author said they add the line.
+    expect((await row(world.t, key)).pdf!.bylineTrouble).toBeUndefined();
     await world.author.mutation(api.reports.flow.addByline, { workspaceId: world.own, key });
     const asked = (await row(world.t, key)).pdf!;
     expect(asked).toMatchObject({ file, bylineBy: "added" });
     expect((await world.t.query(internal.reports.readingState.begin, { reportId, at: asked.at }))?.added).toBe(true);
-    // The reading adds the page: the file with it replaces the upload, which is deleted.
+    // The reading adds the page: readers get the file with it, and the upload is kept as its original.
     const added = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 no line, and a page with it"])));
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: asked.at, pages: 5, withByline: { file: added, bytes: 36 } });
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "details", pdf: { pages: 5, bytes: 36, bylineBy: "added" }, metadata: { title: "Shade trees and maize yields" } });
-    expect((await row(world.t, key)).pdf!).toMatchObject({ file: added, stamped: true });
-    expect(await world.t.run((ctx) => ctx.db.system.get(file))).toBeNull();
-    // The checks write the page again with the details they read: that file takes the last one's place.
+    expect((await row(world.t, key)).pdf!).toMatchObject({ file: added, stamped: true, original: file });
+    expect(await world.t.run((ctx) => ctx.db.system.get(file))).not.toBeNull();
+    // A reading again is given the original, the report's own pages, to read.
+    expect((await world.t.query(internal.reports.readingState.begin, { reportId, at: asked.at }))?.original).toBe(file);
+    // The checks write the page again with the details they read, from the original: that file takes the last one's place.
     const again = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 no line, and the page again"])));
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { run: { id: "run-1", at: Date.now() } }));
     await world.t.mutation(internal.reports.readingState.restamped, { reportId, runId: "run-1", at: asked.at, file: again, bytes: 37 });
-    expect((await row(world.t, key)).pdf!).toMatchObject({ file: again, bytes: 37, stamped: true });
+    expect((await row(world.t, key)).pdf!).toMatchObject({ file: again, bytes: 37, stamped: true, original: file });
     expect(await world.t.run((ctx) => ctx.db.system.get(added))).toBeNull();
+    expect(await world.t.run((ctx) => ctx.db.system.get(file))).not.toBeNull();
     // One written by a run that is no longer the report's is given up.
     const late = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 late"])));
     await world.t.mutation(internal.reports.readingState.restamped, { reportId, runId: "run-0", at: asked.at, file: late, bytes: 13 });
     expect((await row(world.t, key)).pdf!.file).toBe(again);
     expect(await world.t.run((ctx) => ctx.db.system.get(late))).toBeNull();
+    // A new upload takes the place of both: the PDF with the page and its original.
+    const replacing = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 another file"])));
+    await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });
+    await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file: replacing, name: "another.pdf", bylineBy: "added" });
+    expect(await world.t.run((ctx) => ctx.db.system.get(again))).toBeNull();
+    expect(await world.t.run((ctx) => ctx.db.system.get(file))).toBeNull();
+    expect((await row(world.t, key)).pdf!.original).toBeUndefined();
+    // Its page couldn't be added, as it is protected against changes: its author is told why.
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: (await row(world.t, key)).pdf!.at, pages: 2, lacksByline: true, bylineTrouble: "protected" });
+    expect(await read(world.author, world.own, key)).toMatchObject({ step: "upload", pdf: { lacksByline: true, bylineTrouble: "protected", bylineBy: "added" } });
   });
 
   it("stays at the upload, saying so, when its PDF's text doesn't carry the byline, with the way on to its details", async () => {

@@ -24,8 +24,10 @@ export type PdfPageText = {
   items: PdfJsTextItem[];
 };
 
+/** Each page's text, from page `from` on (the first by default): `totalPages` counts them all. */
 export async function extractPdfJsTextPages(
-  pdfBuffer: ArrayBuffer
+  pdfBuffer: ArrayBuffer,
+  { from = 1 }: { from?: number } = {}
 ): Promise<{ pages: PdfPageText[]; totalPages: number }> {
   // pdf.js builds a DOMMatrix as it loads, for drawing pages, and takes the class from a canvas package a Convex
   // action doesn't have. Reading text draws nothing, so an empty stand-in is enough to let it load.
@@ -46,7 +48,7 @@ export async function extractPdfJsTextPages(
   const pages: PdfPageText[] = [];
 
   try {
-    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+    for (let pageNumber = Math.max(1, from); pageNumber <= totalPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
       const textContent = await page.getTextContent({
         disableNormalization: false,
