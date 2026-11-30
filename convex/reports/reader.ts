@@ -122,7 +122,10 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     };
     const first = await call(as, [opening], reading);
     if (first.output.references.length) return first.output;
-    const again = await call(as, [opening, { role: "assistant", content: first.text }, { role: "user", content: REFERENCES_AGAIN }], z.object({ references: reading.shape.references })).catch((error: unknown) => {
+    // The same schema as the first reading, so the provider's cache holds all of it; only its references are kept. Text
+    // past what the first reading was given goes with the question: a reference list sits at the end.
+    const rest = as === "text" && text.length > TEXT_LIMIT ? `\n\nThe rest of its text:\n\n${text.slice(Math.max(TEXT_LIMIT, text.length - TEXT_LIMIT))}` : "";
+    const again = await call(as, [opening, { role: "assistant", content: first.text }, { role: "user", content: REFERENCES_AGAIN + rest }], reading).catch((error: unknown) => {
       console.error(JSON.stringify({ event: "report-reference-list-unread", model: slug, error: String(error).slice(0, 300) }));
       return null;
     });

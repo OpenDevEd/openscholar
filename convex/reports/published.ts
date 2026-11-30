@@ -103,7 +103,7 @@ async function inOurIndex(m: Report, ownDoi: string, missed: Missed, ownKey?: st
     return results.flatMap((w) => {
       const text = abstractOf(w.abstract_inverted_index);
       // The report itself, once our index holds it: by its DOI, or by its key for one that only has a DOCiD.
-      return text && !isReport(w.doi, ownDoi) && w.id.split("/").at(-1) !== ownKey ? [{ title: w.title, abstract: text, url: w.doi ?? `/papers/${w.id.split("/").at(-1)}`, where: CHECK_WHERE.ourIndex, year: String(w.publication_year ?? ""), authors: namesOf(w) }] : [];
+      return !isReport(w.doi, ownDoi) && w.id.split("/").at(-1) !== ownKey ? [{ title: w.title, abstract: text, url: w.doi ?? `/papers/${w.id.split("/").at(-1)}`, where: CHECK_WHERE.ourIndex, year: String(w.publication_year ?? ""), authors: namesOf(w) }] : [];
     });
   } catch (error) {
     console.error(JSON.stringify({ event: "report-index-search-failed", error: String(error).slice(0, 300) }));
@@ -159,19 +159,25 @@ const recordFor = (c: Candidate) => ({ title: c.title, ...(c.authors && { author
  * Every candidate judged by a decision model, a question each, a few to a call so the report's text fits beside them:
  * one call for a handful where an LLM takes one a candidate, so a report with many near matches never sends a burst.
  */
-async function sameWorks(m: Report, candidates: Candidate[], slug: string): Promise<Array<false | string>> {
+/** Each candidate's verdict: why it is the same work, false when it isn't, or null when its call failed. */
+async function sameWorks(m: Report, candidates: Candidate[], slug: string): Promise<Array<false | string | null>> {
   const calls = Array.from({ length: Math.ceil(candidates.length / PER_CALL) }, (_, n) => candidates.slice(n * PER_CALL, (n + 1) * PER_CALL));
   const answered = await Promise.all(
     calls.map(async (some) => {
       const records = Object.fromEntries(some.map((c, i) => [`record${i + 1}`, recordFor(c)]));
       const questions = some.map((_, i) => SAME_WORK(`record${i + 1}`));
       const text = fitText((m.text ?? "").replace(/\s+/g, " ").trim(), [JSON.stringify(records), JSON.stringify(reportFor(m, "")), ...questions]);
-      const { answers } = await decide({ model: slug, state: { report: reportFor(m, text), existingRecords: records }, questions });
-      return answers;
+      try {
+        const { answers } = await decide({ model: slug, state: { report: reportFor(m, text), existingRecords: records }, questions });
+        // Sure of yes, or it isn't a match: an unclear answer never stops a report.
+        return answers.map(({ answer, confidence }) => (answer === true && confidence >= 0.5 ? sameStudySaid(Math.round(confidence * 100)) : false));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { candidates: some.length, error: String(error) } }));
+        return some.map(() => null);
+      }
     }),
   );
-  // Sure of yes, or it isn't a match: an unclear answer never stops a report.
-  return answered.flat().map(({ answer, confidence }) => (answer === true && confidence >= 0.5 ? sameStudySaid(Math.round(confidence * 100)) : false));
+  return answered.flat();
 }
 
 async function sameWork(m: Report, c: Candidate, { model, effort, language }: CheckModel): Promise<boolean | string> {
@@ -198,16 +204,20 @@ export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckMo
   if (ours === null) missed.push("Openscholar Reports");
   // Openscholar Reports' own live reports first (`ours`, reports/ownReports.ts): one published here is in no other place for days.
   const [onOpenAlexFound, inIndex, inCommunities] = await Promise.all([onOpenAlex(m, ownDoi, missed), inOurIndex(m, ownDoi, missed, ownKey), inOurCommunities(m, ownDoi, communities, missed)]);
-  // Each record once: OpenAlex and our index can find the same work.
-  const candidates = [...(ours ?? []), ...onOpenAlexFound, ...inIndex, ...inCommunities].filter((c, i, all) => (c.abstract || c.title) && all.findIndex((other) => other.url.toLowerCase() === c.url.toLowerCase()) === i);
+  // Each record once, with everything the places that found it know: OpenAlex and our index can find the same work.
+  const candidates: Candidate[] = [];
+  for (const c of [...(ours ?? []), ...onOpenAlexFound, ...inIndex, ...inCommunities]) {
+    if (!c.abstract && !c.title) continue;
+    const same = candidates.find((other) => other.url.toLowerCase() === c.url.toLowerCase());
+    if (!same) candidates.push({ ...c });
+    else Object.assign(same, { title: same.title || c.title, abstract: same.abstract || c.abstract, year: same.year || c.year, authors: same.authors || c.authors });
+  }
   const judged = isDecisionModel(judge.slug)
-    ? await sameWorks(m, candidates, judge.slug).then(
-        (same) => candidates.map((c, i) => ({ c, same: same[i] ?? (false as const) })),
-        (error: unknown) => {
-          console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { candidates: candidates.length, error: String(error) } }));
-          missed.push("a comparison with what it found");
-          return candidates.map((c) => ({ c, same: false as const }));
-        },
+    ? await sameWorks(m, candidates, judge.slug).then((same) =>
+        candidates.map((c, i) => {
+          if (same[i] === null && !missed.includes("a comparison with what it found")) missed.push("a comparison with what it found");
+          return { c, same: same[i] ?? (false as const) };
+        }),
       )
     : await Promise.all(
     candidates.map(async (c) => {

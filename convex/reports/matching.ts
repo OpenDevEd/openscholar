@@ -63,16 +63,9 @@ async function organisations(entity: Entity, names: string[]): Promise<Organisat
     if (!same) merged.push({ ...record });
     else Object.assign(same, { openalexId: same.openalexId ?? record.openalexId, ror: same.ror ?? record.ror, place: same.place || record.place, aliases: [...new Set([...same.aliases, ...record.aliases])] });
   }
-  // Registers keep twins under one name (two "World Bank Group" records on ROR), which split Jev's certainty: the first
-  // of a name is offered, OpenAlex's where it has one, as its records carry both IDs. Namesakes in different countries
-  // (a Ministry of Health in each) are different organisations, and each is offered.
-  const kept: Organisation[] = [];
-  for (const o of merged) {
-    const country = countryOfPlace(o.place);
-    const twin = kept.some((k) => k.name.toLowerCase() === o.name.toLowerCase() && (!country || !countryOfPlace(k.place) || countryOfPlace(k.place) === country));
-    if (!twin) kept.push(o);
-  }
-  return described(entity, kept.slice(0, OFFERED));
+  // Records under the same name (two "World Bank Group" records on ROR) are each offered with what tells them apart:
+  // Jev chooses, and a pick it is unsure of between twins is asked again on its own.
+  return described(entity, merged.slice(0, OFFERED));
 }
 
 /** The OpenAlex fields that tell one organisation from another named alike, for each kind. */
