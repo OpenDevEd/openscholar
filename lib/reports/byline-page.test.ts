@@ -79,7 +79,7 @@ test("an ordinary PDF keeps every byte it had: the page is appended after them, 
 test("a PDF protected against changes gets the page, written again whole, with its pages' text as it was", async () => {
   const doc = await PDFDocument.create();
   doc.addPage([595, 842]).drawText("A protected report", { x: 50, y: 700, size: 12 });
-  doc.encrypt({ ownerPassword: "owner-only", permissions: { modifying: false, copying: false } });
+  doc.encrypt({ ownerPassword: crypto.randomUUID(), permissions: { modifying: false, copying: false } });
   const original = await doc.save();
   await expect(PDFDocument.load(original)).rejects.toThrow(/encrypted/);
   const made = await stampedPdf(fresh(original), { line: LINE, series: "Openscholar Reports", details: details("A title") });
@@ -95,7 +95,7 @@ test("a file that isn't a PDF says so as damaged, one that needs a password to o
   await expect(withBylinePage(new TextEncoder().encode("not a PDF at all"), said)).rejects.toMatchObject({ trouble: "damaged" });
   const doc = await PDFDocument.create();
   doc.addPage([595, 842]);
-  doc.encrypt({ userPassword: "to-open", ownerPassword: "owner" });
+  doc.encrypt({ userPassword: crypto.randomUUID(), ownerPassword: crypto.randomUUID() });
   const locked = await doc.save();
   const error = await withBylinePage(locked, said).catch((caught: unknown) => caught);
   expect(error).toBeInstanceOf(BylinePageError);
