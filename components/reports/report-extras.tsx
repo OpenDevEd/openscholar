@@ -10,6 +10,9 @@ import { CountryFlag } from "@/components/ui/country-flag";
 import { ExternalLink, Lock, PenLine } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import WorkspaceLink from "@/components/workspace-link";
+import { AuthorName } from "@/components/papers/paper-entities";
+import { buildShareableUrl } from "@/lib/search-params";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { useKindName, useRelationName, useRoleName } from "@/components/reports/words";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -17,6 +20,8 @@ import { isAuthor, linkHref, type FileAccess, type Metadata } from "@/lib/report
 import { cn } from "@/lib/utils";
 
 const CHIP = "inline-flex h-6 items-center gap-1.5 rounded-md bg-inset px-2 text-xs text-muted-foreground";
+/** A chip that starts a search by what it names, as the page's goals and keywords do. */
+const FILTER_CHIP = `${CHIP} transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring`;
 const REFS_PER_PAGE = 8;
 const REF_ROW = 24;
 
@@ -52,7 +57,7 @@ export function ReportMain({ m }: { m: Metadata }) {
           <ul className="space-y-3">
             {credited.map((a) => (
               <li key={a.name} className="text-sm">
-                <p className="font-medium">{a.name}</p>
+                <p className="font-medium"><AuthorName id={a.openalexId} name={a.name} /></p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {isAuthor(a) ? null : <span className={cn(CHIP, "font-medium text-foreground")}>{kindName(a.kind!)}</span>}
                   {a.roles.map((role) => (
@@ -140,10 +145,11 @@ export function ReportSide({ m }: { m: Metadata }) {
         <Section id="report-places" title={t("places")}>
           <div className="flex flex-wrap gap-1.5">
             {m.countries.map((code) => (
-              <span key={code} className={CHIP}>
+              // A search of works about the place, as the search's Country focus finds them.
+              <WorkspaceLink key={code} href={buildShareableUrl("", { focus: [code] })} className={FILTER_CHIP}>
                 {code.length === 2 ? <CountryFlag countryCode={code} /> : null}
                 {placeName(code)}
-              </span>
+              </WorkspaceLink>
             ))}
           </div>
         </Section>
@@ -152,6 +158,7 @@ export function ReportSide({ m }: { m: Metadata }) {
         <Section id="report-design" title={t("studyDesign")}>
           <div className="flex flex-wrap gap-1.5">
             {designs.map((d) => (
+              // Not a search: our index refuses the study design filter (study_designs.id), checked 2026-11-30.
               <span key={d.id} className={CHIP}>
                 {d.name}
               </span>

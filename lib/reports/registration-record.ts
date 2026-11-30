@@ -157,6 +157,12 @@ const ZENODO_ITEM_TYPE: Record<string, string> = {
   "peer-review": "Document", "supplementary-materials": "Document", erratum: "Document", retraction: "Document", libguides: "Document", paratext: "Document", other: "Document",
 };
 
+/**
+ * Where a report's Zenodo copy is kept: its author's own account is always on zenodo.org, as sandbox.zenodo.org has
+ * accounts of its own; Openscholar's is in the sandbox while the publishing settings say so.
+ */
+export const zenodoEndpoint = (own: boolean, mode: string) => (own || mode !== "sandbox" ? "https://zenodo.org" : "https://sandbox.zenodo.org");
+
 /** A report's registration record as Zenodo is sent it: of the kind its author chose (ZENODO_ITEM_TYPE). */
 export function zenodoRecord<R extends ReturnType<typeof registrationRecord>>(record: R, m: Metadata): R {
   // A thesis names the university that awarded it: its first author's first institution, never Openscholar (the

@@ -24,6 +24,29 @@ describe("a report's page", () => {
     expect(await world.t.query(api.reports.paper.keyByDoi, { doi: "10.53832/OPENSCHOLAR-R.R100002" })).toBe(key);
   });
 
+  it("names its Zenodo copy where Zenodo keeps it, with the file only while anyone may have it", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    const zenodoCopy = async () => {
+      const page = await world.t.query(api.reports.paper.get, { key });
+      if (page?.state !== "live") throw new Error("The report isn't live");
+      return { url: page.zenodoUrl, copy: (reportPaper(page, page.metadata, page.series).locations as { landing_page_url: string; pdf_url: string | null; restricted?: { until: string | null } }[])[1] };
+    };
+    expect((await zenodoCopy()).url).toBeUndefined();
+
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoRecordId: "643268" }));
+    expect(await zenodoCopy()).toMatchObject({ url: "https://zenodo.org/records/643268", copy: { pdf_url: `https://zenodo.org/records/643268/files/${key}.pdf` } });
+    // Openscholar's archive in Zenodo's sandbox, as shared dev's is.
+    await world.t.run(async (ctx) => {
+      const settings = (await ctx.db.query("reportSettings").first())!;
+      await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } } });
+    });
+    expect((await zenodoCopy()).url).toBe("https://sandbox.zenodo.org/records/643268");
+
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { fileAccess: { mode: "embargo", until: "2099-01-01" }, fileOpensOn: "2099-01-01" }));
+    expect((await zenodoCopy()).copy).toMatchObject({ landing_page_url: "https://sandbox.zenodo.org/records/643268", pdf_url: null, restricted: { until: "2099-01-01" } });
+  });
+
   it("keeps the series name it was signed under when the series is renamed, as its registrations do", async () => {
     const world = await setup();
     const { key } = await live(world);

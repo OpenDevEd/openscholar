@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { OWN_ONLY_FIELDS, SEMANTIC_FIELD, UNSERVED_FILTER_PANELS } from "@/lib/search/source";
+import { OWN_ONLY_FIELDS, SEMANTIC_FIELD, UNSERVED_FILTERS } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { Button } from "@/components/ui/button";
 import {
@@ -831,7 +831,7 @@ export const SidebarContent = React.memo(function SidebarContent({
 
       <WorkTypeFilterPanel />
       <WorkLanguageFilterPanel />
-      {!UNSERVED_FILTER_PANELS[source].includes("studyDesign") && <StudyDesignFilterPanel />}
+      {!UNSERVED_FILTERS[source].some((unserved) => unserved.panel === "studyDesign") && <StudyDesignFilterPanel />}
       <ResearchAreaFilterPanel />
       <SdgFilterPanel />
       <JournalFilterPanel />

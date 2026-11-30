@@ -41,10 +41,15 @@ export const asKeywords = <Filters extends { searchField: string }>(filters: Fil
 export const paramsAsRun = <Params extends { field: string; q: string }>(params: Params, source: SearchSource): Params =>
   source === "openalex" && params.field === SEMANTIC_FIELD ? { ...params, field: "title_and_abstract", q: questionAsWords(params.q) } : params;
 
-/** Filters a source can't serve, by their panel in the search sidebar. They aren't offered while it's active. */
-export const UNSERVED_FILTER_PANELS: Record<SearchSource, readonly string[]> = {
+/**
+ * Filters a source can't serve: their panel in the search sidebar, not offered while it's active, and their key in a
+ * works request, left out of it, since our index answers a filter it doesn't know with 400. The search keeps them, in
+ * its address and when saved, so they apply again once search runs where they're served.
+ */
+export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; key: string }[]> = {
   openalex: [],
-  openscholar: ["studyDesign"],
+  // study_designs.id, refused as of 2026-11-30.
+  openscholar: [{ panel: "studyDesign", key: "study_designs" }],
 };
 
 /** The page of the paper a whole query is the ID of: an OpenAlex work, a paper on our index or a report published on Openscholar; null for anything else. */

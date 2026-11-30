@@ -16,7 +16,7 @@ import { requireAppUrl } from "../lib/env";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
 import type { Metadata } from "../../lib/reports/report";
-import { openAlexKey, registrationRecord, rorKey, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
+import { openAlexKey, registrationRecord, rorKey, zenodoEndpoint, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
 import { rorFacts } from "../../lib/people/identifiers";
 
 /**
@@ -153,12 +153,12 @@ export const register = internalAction({
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
             if (!(await settle(provider, registered ? { outcome: "done" } : { outcome: "unreached", error: "Crossref took the deposit and doesn't show the record yet." }))) return null;
           } else if (provider === "zenodo") {
-            // In its author's own Zenodo account (#1237), under their name: always zenodo.org, as sandbox.zenodo.org has
-            // accounts of its own. A connection Zenodo no longer accepts refuses the report, which waits for them.
+            // In its author's own Zenodo account (#1237), under their name. A connection Zenodo no longer accepts refuses the
+            // report, which waits for them.
             const own = job.archiveOwnerId !== undefined;
             if (!own && (zenodo.mode === "off" || !secrets.zenodoToken)) throw new Error("Zenodo isn't connected in the publishing settings.");
             const token = own ? (await zenodoAccessToken(ctx, job.archiveOwnerId!)).accessToken : secrets.zenodoToken!;
-            const endpoint = own || zenodo.mode !== "sandbox" ? "https://zenodo.org" : "https://sandbox.zenodo.org";
+            const endpoint = zenodoEndpoint(own, zenodo.mode);
             // The copy carries the report's Crossref DOI: one from Crossref's test system (shared dev) is never published as
             // a real record in someone's own account. It leaves a draft there, which they may discard.
             const draftOnly = own && crossref.mode !== "custom";
