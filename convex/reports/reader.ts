@@ -96,7 +96,10 @@ const READ_MS = 100_000;
  */
 const LIST_PART = 50;
 const LIST_PARTS = 8;
-const LIST_MS = 120_000;
+/** From the reading's start: what is left of READING_MS then is the registers' matching's. */
+const LIST_MS = 150_000;
+/** The least time worth giving a part: about one of 50 entries. */
+const PART_MS = 15_000;
 /** Asked of a reading that listed no references: on a long PDF the model sometimes leaves the list out. */
 const REFERENCES_AGAIN = `You listed no references. Look through the whole PDF again, its end included, and list the entries of its reference lists or bibliography as printed, in order from the first, at most ${LIST_PART} of them, each work once and each on its own, with its DOI when it prints one. List none when it has no such list.`;
 /** Asked after each part of the list the model gives: on a long list it stops early (40 of a thesis's 195 on 2026-11-30). */
@@ -110,7 +113,9 @@ const LIST_TEXT = 160_000;
  * list until it says there is none, or for the list when it gave none.
  */
 export async function catalogue(pdf: Uint8Array | null, text: string, fileName: string, { model, slug, effort }: Reader): Promise<Reading> {
-  const call = async <T>(as: "file" | "text", messages: ModelMessage[], schema: z.ZodType<T>) => {
+  // One deadline for the list's parts, whichever way the PDF is read: a reading as text after the file failed gets no more.
+  const listUntil = Date.now() + LIST_MS;
+  const call = async <T>(as: "file" | "text", messages: ModelMessage[], schema: z.ZodType<T>, until = Infinity) => {
     const started = Date.now();
     const result = await generateText({
       model,
@@ -119,7 +124,7 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
       instructions: INSTRUCTIONS,
       messages,
       providerOptions: callOptions(model, { effort }),
-      abortSignal: AbortSignal.timeout(READ_MS),
+      abortSignal: AbortSignal.timeout(Math.min(READ_MS, until - started)),
     });
     const usage = result.providerMetadata?.openrouter?.usage as { cost?: number } | undefined;
     console.info(JSON.stringify({ event: "report-pdf-read", model: slug, effort: effort ?? null, as, again: messages.length > 1, seconds: Math.round((Date.now() - started) / 1000), costUsd: usage?.cost ?? null, tokens: result.usage }));
@@ -133,28 +138,39 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
           ? [{ type: "text", text: "Catalogue this PDF." }, { type: "file", data: pdf!, mediaType: "application/pdf", filename: fileName }]
           : [{ type: "text", text: `Catalogue this PDF, given here as its text.\n\n${text.slice(0, TEXT_LIMIT)}` }],
     };
-    const started = Date.now();
     const first = await call(as, [opening], reading);
     const references = [...first.output.references];
+    const listed = new Set(references.map((entry) => entry.text));
     const messages: ModelMessage[] = [opening, { role: "assistant", content: first.text }];
     // The end of its text goes with the first question, where a reference list sits: a provider may not pass a long
     // PDF's last pages to the model (40 of a 173-page thesis's 195 references on 2026-11-30), and a text reading was cut.
     const end = as === "file" || text.length > TEXT_LIMIT ? text.slice(Math.max(as === "text" ? TEXT_LIMIT : 0, text.length - LIST_TEXT)).trim() : "";
     const rest = end ? `\n\nThe end of the PDF's text, as extracted:\n\n${end}` : "";
     // Only the references are asked for: answering the whole reading again would take far longer than the cache saves.
-    for (let part = 0; part < LIST_PARTS && Date.now() - started < LIST_MS; part++) {
+    // Whether the list ended: the model listed nothing more, or a part failed.
+    let ended = false;
+    let part = 0;
+    for (; part < LIST_PARTS && listUntil - Date.now() >= PART_MS; part++) {
       const question = (references.length ? REFERENCES_AFTER(references.at(-1)!.text) : REFERENCES_AGAIN) + (part === 0 ? rest : "");
-      const more = await call(as, [...messages, { role: "user", content: question }], referenceList).catch((error: unknown) => {
+      const more = await call(as, [...messages, { role: "user", content: question }], referenceList, listUntil).catch((error: unknown) => {
         console.error(JSON.stringify({ event: "report-reference-list-unread", model: slug, part, error: String(error).slice(0, 300) }));
         return null;
       });
-      if (!more?.output.references.length) break;
+      if (!more?.output.references.length) {
+        ended = true;
+        break;
+      }
       // An entry it gives again, word for word, is listed once; a part of nothing new ends the list.
-      const fresh = more.output.references.filter((entry) => !references.some((listed) => listed.text === entry.text));
-      if (!fresh.length) break;
+      const fresh = more.output.references.filter((entry) => !listed.has(entry.text) && listed.add(entry.text));
+      if (!fresh.length) {
+        ended = true;
+        break;
+      }
       references.push(...fresh);
       messages.push({ role: "user", content: question }, { role: "assistant", content: more.text });
     }
+    // Stopped by the limits rather than by the model: the list may go on, which the author sees on the details form.
+    if (!ended) console.warn(JSON.stringify({ event: "report-reference-list-cut", model: slug, parts: part, references: references.length }));
     return { ...first.output, references };
   };
   // No file is given when it is too large to send and its text is there to read.
