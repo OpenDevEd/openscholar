@@ -64,6 +64,20 @@ export function paperState(paper: { title: string; abstract?: string; fullText?:
   return { title: paper.title, ...(abstract.text && { abstract: abstract.text }), ...(fullText && { fullText }) }
 }
 
+// Jev 1.13 reads 262,144 tokens (OpenRouter's endpoint, 2026-11-30), at $0.042 a million. Room is left for our estimate
+// of tokens running short. ponytail: screening's paperState still keeps to MAX_REQUEST_TOKENS; raise it there when
+// screening should read whole papers.
+const CONTEXT_TOKENS = 200_000
+
+/**
+ * As much of `text` as Jev can read beside everything else its request holds (`besides`: each question, its criteria
+ * and the rest of what it reads), so a long document is given in full up to Jev's context and never past it.
+ */
+export function fitText(text: string, besides: string[]) {
+  const room = CONTEXT_TOKENS - besides.reduce((n, part) => n + tokensIn(part) + PER_QUESTION_TOKENS, 0)
+  return within(text, Math.max(0, room)).text
+}
+
 /** A yes/no answer, null when the text doesn't say enough, with how sure Jev is. */
 export type YesNo = { answer: boolean | null; confidence: number }
 
