@@ -3291,16 +3291,16 @@
       "noPeople": "No people have their own settings",
       "organization": "Organisation",
       "person": "Person",
-      "intro": "Each section follows the series until you make it this workspace's own. It then starts as the series' settings are now, and later changes to the series no longer reach it. Reports already signed keep the settings they were signed under.",
+      "intro": "Each section follows the series until you make it this workspace's own. The first time, it starts as a copy of the series' settings, and changes to the series no longer reach it. Switching back to the series keeps its own settings for when you switch again. Reports already signed keep the settings they were signed under.",
       "submissions": "Open its submissions",
       "reset": "Use the series' settings",
-      "cleared": "Back on the series' settings",
+      "cleared": "Every section follows the series. Its own settings are kept for when you switch back.",
       "missing": "This workspace was opened in another browser. Open it from the list.",
       "series": "Series",
       "own": "Own",
       "whose": "Whose settings {section} uses",
-      "followsNow": "{section} is back on the series' settings",
-      "ownNow": "Now its own, starting from the series' settings",
+      "followsNow": "{section} follows the series. Its own settings are kept for when you switch back.",
+      "ownNow": "{section} is its own now, starting from the series' settings",
       "sections": {
         "publishing": "Publishing",
         "intake": "New reports",
@@ -3312,7 +3312,7 @@
         "checks": "Checks",
         "agreement": "Agreement"
       },
-      "undo": "Undo"
+      "ownAgain": "{section} is back on its own settings"
     }
   },
   "settingsAi": {

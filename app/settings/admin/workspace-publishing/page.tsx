@@ -6,7 +6,7 @@ import { ChevronRight, FileX, Hash } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/settings/parts";
 import { WorkspaceDirectory } from "@/components/settings/workspace-directory";
-import { keepRow, numberingOf, ownSections, useMockStore } from "@/components/reports/settings-scope";
+import { activeOf, keepRow, numberingOf, ownSections, useMockStore } from "@/components/reports/settings-scope";
 import Link from "@/components/workspace-link";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -42,7 +42,7 @@ export default function WorkspacePublishingPage() {
         />
       }
       trailing={(row) => {
-        const kept = store.workspaces[row._id]?.own;
+        const kept = activeOf(store.workspaces[row._id]?.own);
         const sections = ownSections(kept);
         // The series' own namespace, copied with its Series section, is no namespace of the workspace's.
         const namespace = kept?.series?.namespace && kept.series.namespace !== seriesNamespace ? kept.series.namespace : null;

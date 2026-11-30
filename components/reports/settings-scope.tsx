@@ -39,6 +39,8 @@ export type Own = {
   metadata?: { model: Settings["metadataModel"]; effort?: Effort };
   checks?: { checks: Settings["checks"]; version: number };
   agreement?: Settings["agreement"];
+  /** Sections whose own settings are kept but not used: the workspace follows the series in them for now. */
+  following?: Section[];
 };
 type Store = { /** The series' own "Require the byline" and publisher, which aren't saved anywhere yet. */ bylineOff?: boolean; publisher?: string; workspaces: Record<string, { row: WorkspaceRow; own: Own }> };
 
@@ -85,8 +87,14 @@ const subscribe = (listener: () => void) => {
 };
 export const useMockStore = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
-/** The sections a workspace sets for itself. */
-export const ownSections = (own: Own | undefined) => SECTIONS.filter((section) => own?.[section] !== undefined);
+/** A workspace's own settings in use: those of the sections it doesn't follow the series in. */
+export const activeOf = (own: Own | undefined): Own => {
+  if (!own) return {};
+  const { following = [], ...kept } = own;
+  return Object.fromEntries(Object.entries(kept).filter(([section]) => !following.includes(section as Section))) as Own;
+};
+/** The sections a workspace sets for itself now. */
+export const ownSections = (own: Own | undefined) => SECTIONS.filter((section) => activeOf(own)[section] !== undefined);
 
 /** Remembers the row a workspace is opened from, so its page can name it. */
 export const keepRow = (row: WorkspaceRow) => write((store) => ({ ...store, workspaces: { ...store.workspaces, [row._id]: { row, own: store.workspaces[row._id]?.own ?? {} } } }));
@@ -98,9 +106,8 @@ const setOwn = (id: string, change: (own: Own) => Own) => write((store) => {
   const kept = store.workspaces[id];
   return kept ? { ...store, workspaces: { ...store.workspaces, [id]: { ...kept, own: change(kept.own) } } } : store;
 });
-/** Puts back what a workspace had set, after it went back to the series' settings. */
-export const restoreOwn = (id: string, own: Own) => setOwn(id, () => own);
-export const clearOwn = (id: string) => setOwn(id, () => ({}));
+/** Every section back on the series' settings, with the workspace's own kept for when it switches back. */
+export const followAll = (id: string) => setOwn(id, (own) => ({ ...own, following: SECTIONS.filter((section) => own[section] !== undefined) }));
 
 // MOCK: what Crossref had under 10.53832 on 2026-11-30. Built, the first report under a namespace reads Crossref for
 // its highest number and goes on from there at the same width, and every reservation checks the number is still free.
@@ -209,7 +216,7 @@ export type Scope = {
 /** A workspace's page, with the series' settings it starts its own from. */
 export function useScope(row: WorkspaceRow, series: Settings | undefined, intake: Intake | undefined): Scope {
   const store = useMockStore();
-  const own = store.workspaces[row._id]?.own ?? {};
+  const own = activeOf(store.workspaces[row._id]?.own);
   const t = useTranslations("settingsAdmin.workspacePublishing");
   const change = (patch: (own: Own) => Own): Saved => (setOwn(row._id, patch), done);
   const checks = (own: Own, next: Settings["checks"]) => ({ ...own, checks: { checks: next, version: (own.checks?.version ?? 0) + 1 } });
@@ -221,17 +228,19 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     setPublisher: (publisher) => change((now) => (now.series ? { ...now, series: { ...now.series, publisher } } : now)),
     seriesNamespace: series?.publication.crossref.suffixNamespace ?? "",
     setNamespace: (namespace) => change((now) => (now.series ? { ...now, series: { ...now.series, namespace } } : now)),
+    // Like a credentials tab: following the series keeps the workspace's own settings, and switching back brings
+    // them back as they were. Only the first switch to its own starts them, as a copy of the series'.
     follow: (section, follows) => {
       if (!series || !intake) return;
-      const before = own;
+      const kept = store.workspaces[row._id]?.own?.[section] !== undefined;
       setOwn(row._id, (now) => {
-        const { [section]: _left, ...rest } = now;
+        const following = (now.following ?? []).filter((one) => one !== section);
+        if (follows) return { ...now, following: [...following, section] };
+        if (now[section] !== undefined) return { ...now, following };
         const started = fromSeries(section, series, intake, !!store.bylineOff);
-        return follows ? rest : { ...now, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
+        return { ...now, following, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
       });
-      // Going back to the series drops what was set: the toast can put it back.
-      if (follows) toast.success(t("followsNow", { section: t(`sections.${section}`) }), { action: { label: t("undo"), onClick: () => restoreOwn(row._id, before) } });
-      else toast.success(t("ownNow"));
+      toast.success(t(follows ? "followsNow" : kept ? "ownAgain" : "ownNow", { section: t(`sections.${section}`) }));
     },
     update: ({ enabled, humanReview, series: part, prices, identifiers }) =>
       change((now) => ({
@@ -298,7 +307,7 @@ export function useHere(): Here {
   const store = useMockStore();
   const current = useCurrentWorkspace();
   const kept = current ? Object.values(store.workspaces).find(({ row }) => row.name === current.name && (row.kind === "organization") === (current.kind === "organization")) : undefined;
-  const own = kept?.own ?? {};
+  const own = activeOf(kept?.own);
   return { own, bylineOff: own.series ? !!own.series.bylineOff : !!store.bylineOff, publisher: (own.series ? own.series.publisher : store.publisher) || PUBLISHER };
 }
 
