@@ -7003,6 +7003,8 @@
         "choose": "Kies wie die reël byvoeg om voort te gaan.",
         "chooseFirst": "Kies eers wie die reël byvoeg",
         "failed": "Ons kon nie die bladsy by {name} voeg nie. Voeg self die reël by en laai die PDF weer op.",
+        "failedProtected": "{name} is teen veranderinge beskerm, dus kon ons nie die bladsy daarby voeg nie. Stoor 'n kopie sonder die beskerming en laai dit op, of voeg self die reël by en laai die PDF weer op.",
+        "failedDamaged": "{name} het foute wat ons nie veilig kan omseil nie, dus kon ons nie die bladsy daarby voeg nie. Stoor dit weer as PDF uit die program wat dit gemaak het en laai dit op, of voeg self die reël by en laai die PDF weer op.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Ek voeg dit self by",

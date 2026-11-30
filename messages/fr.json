@@ -7002,6 +7002,8 @@
         "choose": "Choisissez qui ajoute la mention pour continuer.",
         "chooseFirst": "Choisissez d’abord qui ajoute la mention",
         "failed": "Nous n’avons pas pu ajouter la page à {name}. Ajoutez la mention vous-même et téléversez de nouveau le PDF.",
+        "failedProtected": "{name} est protégé contre les modifications, nous n’avons donc pas pu y ajouter la page. Enregistrez une copie sans la protection et téléversez-la, ou ajoutez la mention vous-même et téléversez de nouveau le PDF.",
+        "failedDamaged": "{name} contient des erreurs que nous ne pouvons pas contourner sans risque, nous n’avons donc pas pu y ajouter la page. Enregistrez-le de nouveau en PDF depuis le logiciel qui l’a créé et téléversez-le, ou ajoutez la mention vous-même et téléversez de nouveau le PDF.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Je l’ajoute moi-même",

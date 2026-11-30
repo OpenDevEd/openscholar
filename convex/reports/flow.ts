@@ -27,7 +27,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings, settingsRow } from "./settings";
-import { authorRowValidator, bylineByValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
+import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What someone who sees a workspace's report but may not change it is told. */
 export const OWNERS_ONLY = "Only this report's owner and the workspace's admins can change it.";
@@ -167,9 +167,9 @@ export const sweep = internalMutation({
   },
 });
 
-/** Deletes a report with everything kept for it: its PDF, the PDF's text, its cover, its details, what reviewers said of it and the emails about it. */
+/** Deletes a report with everything kept for it: its PDF and the one its author uploaded, the PDF's text, its cover, its details, what reviewers said of it and the emails about it. */
 export async function removeReport(ctx: MutationCtx, report: Doc<"reports">) {
-  await forget(ctx, report.pdf?.file, report.pdf?.text, report.cover?.file);
+  await forget(ctx, report.pdf?.file, report.pdf?.original, report.pdf?.text, report.cover?.file);
   // Only a deleted workspace's report has any: one its author can discard was never declined or approved.
   // The first step of its reviewers' decisions and its emails goes with it; a report its author kept sending for
   // review can have more than one step's worth, and the rest follow in steps of their own.
@@ -509,9 +509,9 @@ export const readAgain = workspaceMutation({
     // Back to a PDF just attached, its reading to come: the reading stores its text afresh. It counts as attached now,
     // so a Details form left open in another tab on the kept details is refused when it saves or asks for the checks.
     await forget(ctx, report.pdf.text);
-    const { file, name, bytes, bylineBy, stamped } = report.pdf;
+    const { file, name, bytes, bylineBy, stamped, original } = report.pdf;
     const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }) }, step: "upload", reopened: undefined });
+    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }), ...(original && { original }) }, step: "upload", reopened: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -578,7 +578,7 @@ export const attachPdf = workspaceMutation({
       await forget(ctx, file, picture ? cover : undefined);
       return refused;
     }
-    await forget(ctx, report.pdf?.file, report.pdf?.text, report.cover?.file);
+    await forget(ctx, report.pdf?.file, report.pdf?.original, report.pdf?.text, report.cover?.file);
     // Later than the PDF it replaces, even within one millisecond: a reading of that one must never be taken for this one's.
     const at = Math.max(Date.now(), (report.pdf?.at ?? 0) + 1);
     // The picture of its first page, drawn by the browser that uploaded it. One that is too big or no picture is
@@ -834,7 +834,7 @@ const reportValidator = v.object({
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
   run: v.optional(v.object({ at: v.number(), results: plainResults })),
-  pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
+  pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
@@ -892,7 +892,7 @@ export const getAction = defineUserQuery({
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
         ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [] } }),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
-        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
+        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),
         ...(details.lookup && { lookup: details.lookup }),
         ...(details.results && { results: plain(details.results) }),

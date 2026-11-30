@@ -7002,6 +7002,8 @@
         "choose": "Khetha ukuthi ubani owengeza umugqa ukuze uqhubeke.",
         "chooseFirst": "Khetha kuqala ukuthi ubani owengeza umugqa",
         "failed": "Asikwazanga ukwengeza ikhasi ku-{name}. Zengezele umugqa bese ulayisha i-PDF futhi.",
+        "failedProtected": "I-{name} ivikelwe ezinguqukweni, ngakho asikwazanga ukwengeza ikhasi kuyo. Londoloza ikhophi engenakho ukuvikelwa bese uyilayisha, noma uzengezele umugqa bese ulayisha i-PDF futhi.",
+        "failedDamaged": "I-{name} inamaphutha esingakwazi ukuwadlula ngokuphephile, ngakho asikwazanga ukwengeza ikhasi kuyo. Yilondoloze futhi njenge-PDF ohlelweni oluyenzile bese uyilayisha, noma uzengezele umugqa bese ulayisha i-PDF futhi.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Ngizowengeza mina",

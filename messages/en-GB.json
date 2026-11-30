@@ -7002,6 +7002,8 @@
         "choose": "Choose who adds the line to continue.",
         "chooseFirst": "Choose who adds the line first",
         "failed": "We couldn't add the page to {name}. Add the line yourself and upload the PDF again.",
+        "failedProtected": "{name} is protected against changes, so we couldn't add the page to it. Save a copy without the protection and upload that, or add the line yourself and upload the PDF again.",
+        "failedDamaged": "{name} has errors we can't safely write around, so we couldn't add the page to it. Save it as a PDF again from the program that made it and upload that, or add the line yourself and upload the PDF again.",
         "addFailed": "The page couldn't be added.",
         "self": {
           "title": "I'll add it myself",

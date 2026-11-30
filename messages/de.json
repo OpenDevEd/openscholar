@@ -7003,6 +7003,8 @@
         "choose": "Wählen Sie, wer den Vermerk hinzufügt, um fortzufahren.",
         "chooseFirst": "Wählen Sie zuerst, wer den Vermerk hinzufügt",
         "failed": "Wir konnten die Seite nicht zu {name} hinzufügen. Fügen Sie den Vermerk selbst hinzu und laden Sie das PDF erneut hoch.",
+        "failedProtected": "{name} ist gegen Änderungen geschützt, daher konnten wir die Seite nicht hinzufügen. Speichern Sie eine Kopie ohne den Schutz und laden Sie diese hoch, oder fügen Sie den Vermerk selbst hinzu und laden Sie das PDF erneut hoch.",
+        "failedDamaged": "{name} enthält Fehler, die wir nicht sicher umgehen können, daher konnten wir die Seite nicht hinzufügen. Speichern Sie es aus dem Programm, mit dem es erstellt wurde, erneut als PDF und laden Sie es hoch, oder fügen Sie den Vermerk selbst hinzu und laden Sie das PDF erneut hoch.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Ich füge ihn selbst hinzu",

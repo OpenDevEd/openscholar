@@ -7002,6 +7002,8 @@
         "choose": "请选择由谁添加署名以继续。",
         "chooseFirst": "请先选择由谁添加署名",
         "failed": "我们无法在 {name} 中添加该页。请自行添加署名并重新上传 PDF。",
+        "failedProtected": "{name} 受保护，无法更改，因此我们无法添加该页。请另存一份去掉保护的副本并上传，或自行添加署名并重新上传 PDF。",
+        "failedDamaged": "{name} 存在我们无法安全绕过的错误，因此我们无法添加该页。请用创建它的程序重新另存为 PDF 并上传，或自行添加署名并重新上传 PDF。",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "我自己添加",
