@@ -93,12 +93,15 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: Id<"_storage">; at: number; line: string; series: string }, details: Metadata) {
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: Id<"_storage">; original?: Id<"_storage">; at: number; line: string; series: string }, details: Metadata) {
   // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
-  const { withBylinePage } = await import("../../lib/reports/byline-page");
-  const next = await withBylinePage(await storedBytes(ctx, page.file), { line: page.line, series: page.series, details }, { replaceLast: true });
-  const file = await ctx.storage.store(new Blob([next as Uint8Array<ArrayBuffer>], { type: "application/pdf" }));
-  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.byteLength });
+  const { stampedPdf } = await import("./stamping");
+  // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
+  const said = { line: page.line, series: page.series, details };
+  const { original, file: stamped } = page;
+  const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
+  const file = await ctx.storage.store(next.file);
+  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes });
 }
 
 export const run = action({
@@ -120,9 +123,15 @@ export const run = action({
       try {
         await restamp(ctx, reportId, runId, started.page, { ...metadata, licence: started.licence });
       } catch (error) {
-        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId, error: String(error).slice(0, 300) }));
+        const trouble = (error as { trouble?: string }).trouble;
+        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId, trouble: trouble ?? null, error: String(error).slice(0, 300) }));
         await ctx.runMutation(internal.reports.checkRuns.abandon, { reportId, runId });
-        throw createError("EXTERNAL_SERVICE_ERROR", "The page we added to your PDF couldn't be updated with these details. Run the checks again. If it keeps failing, upload the PDF with the line on it yourself.");
+        throw createError(
+          "EXTERNAL_SERVICE_ERROR",
+          trouble === "protected"
+            ? "Your PDF is protected against changes, so the page we added couldn't be updated with these details. Save a copy of it without the protection and upload that, or upload the PDF with the line on it yourself."
+            : "The page we added to your PDF couldn't be updated with these details. Run the checks again. If it keeps failing, upload the PDF with the line on it yourself.",
+        );
       }
     }
     const communities: Community[] = started.checks.some((check) => check.builtIn)

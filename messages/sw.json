@@ -7003,6 +7003,8 @@
         "choose": "Chagua nani anaongeza mstari ili kuendelea.",
         "chooseFirst": "Chagua kwanza nani anaongeza mstari",
         "failed": "Hatukuweza kuongeza ukurasa kwenye {name}. Ongeza mstari mwenyewe na upakie PDF tena.",
+        "failedProtected": "{name} imelindwa dhidi ya mabadiliko, kwa hivyo hatukuweza kuongeza ukurasa. Hifadhi nakala bila ulinzi huo na uipakie, au ongeza mstari mwenyewe na upakie PDF tena.",
+        "failedDamaged": "{name} ina hitilafu ambazo hatuwezi kuzizunguka kwa usalama, kwa hivyo hatukuweza kuongeza ukurasa. Ihifadhi tena kama PDF kutoka kwenye programu iliyoiunda na uipakie, au ongeza mstari mwenyewe na upakie PDF tena.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Nitauongeza mwenyewe",

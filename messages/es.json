@@ -7003,6 +7003,8 @@
         "choose": "Elige quién añade la mención para continuar.",
         "chooseFirst": "Elige primero quién añade la mención",
         "failed": "No pudimos añadir la página a {name}. Añade la mención tú mismo y vuelve a subir el PDF.",
+        "failedProtected": "{name} está protegido contra cambios, así que no pudimos añadirle la página. Guarda una copia sin la protección y súbela, o añade la mención tú mismo y vuelve a subir el PDF.",
+        "failedDamaged": "{name} tiene errores que no podemos sortear con seguridad, así que no pudimos añadirle la página. Vuelve a guardarlo como PDF desde el programa que lo creó y súbelo, o añade la mención tú mismo y vuelve a subir el PDF.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "La añado yo",

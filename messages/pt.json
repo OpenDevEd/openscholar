@@ -7003,6 +7003,8 @@
         "choose": "Escolha quem acrescenta a menção para continuar.",
         "chooseFirst": "Escolha primeiro quem acrescenta a menção",
         "failed": "Não conseguimos acrescentar a página a {name}. Acrescente a menção e carregue o PDF de novo.",
+        "failedProtected": "{name} está protegido contra alterações, por isso não conseguimos acrescentar-lhe a página. Guarde uma cópia sem a proteção e carregue-a, ou acrescente a menção e carregue o PDF de novo.",
+        "failedDamaged": "{name} tem erros que não conseguimos contornar com segurança, por isso não conseguimos acrescentar-lhe a página. Guarde-o de novo como PDF a partir do programa que o criou e carregue-o, ou acrescente a menção e carregue o PDF de novo.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Acrescento eu",

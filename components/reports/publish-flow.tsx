@@ -1881,11 +1881,11 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
         </p>
       ) : report.pdf?.lacksByline && !busy ? (
         // Said here, where the PDF is replaced, not after the checks: the line is shown above, with its copy button,
-        // and so is the way out for an author who can't edit their PDF.
+        // and so is the way out for an author who can't edit their PDF. A page that couldn't be added says why.
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 ps-1 text-sm text-destructive">
           <p className="flex min-w-0 flex-1 basis-72 items-start gap-2">
             <CircleX className="mt-0.5 size-4 shrink-0" />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{t(report.pdf.bylineBy === "added" ? "bylineBy.failed" : "lacksByline", { name: report.pdf.name })}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t(report.pdf.bylineBy !== "added" ? "lacksByline" : report.pdf.bylineTrouble === "protected" ? "bylineBy.failedProtected" : report.pdf.bylineTrouble === "damaged" ? "bylineBy.failedDamaged" : "bylineBy.failed", { name: report.pdf.name })}</span>
           </p>
           {report.pdf.bylineBy === "added" ? null : (
             <Button
