@@ -90,13 +90,17 @@ export const FILE_LIMIT = 20 * 1024 * 1024;
 /** How long one reading may take. Two of them, as a file and then as text, end before the page gives up on the PDF (STUCK_MS). */
 const READ_MS = 100_000;
 
-/** Asked of a reading that listed no references: on a long PDF the model sometimes leaves the list out. */
-const REFERENCES_AGAIN = "You listed no references. Look through the whole PDF again, its end included, and list every entry of its reference lists or bibliography as printed, in order, each work once and each on its own, with its DOI when it prints one. List none when it has no such list.";
-/** Asked after each part of the list the model gives: on a long list it stops early (40 of a thesis's 195 on 2026-11-30). */
-const REFERENCES_AFTER = (last: string) => `The list may go on, and the PDF may have more than one, such as one a chapter. List every entry that comes after "${last.slice(0, 300)}" in its reference lists or bibliography, in order, as printed, with its DOI when it prints one, leaving out works you have listed already. List none when that was the last entry of its last list.`;
-/** The most parts of the list asked for after the first reading, and the time after which no more are asked. */
+/**
+ * The most parts of the list asked for after the first reading, the most entries in each, and the time after which no
+ * more are asked. A part of a few hundred entries outran READ_MS (a thesis, 2026-11-30); one of 50 takes about 20 s.
+ */
+const LIST_PART = 50;
 const LIST_PARTS = 8;
 const LIST_MS = 120_000;
+/** Asked of a reading that listed no references: on a long PDF the model sometimes leaves the list out. */
+const REFERENCES_AGAIN = `You listed no references. Look through the whole PDF again, its end included, and list the entries of its reference lists or bibliography as printed, in order from the first, at most ${LIST_PART} of them, each work once and each on its own, with its DOI when it prints one. List none when it has no such list.`;
+/** Asked after each part of the list the model gives: on a long list it stops early (40 of a thesis's 195 on 2026-11-30). */
+const REFERENCES_AFTER = (last: string) => `The list may go on, and the PDF may have more than one, such as one a chapter. List the entries that come after "${last.slice(0, 300)}" in its reference lists or bibliography, in order, at most ${LIST_PART} of them, as printed, with its DOI when it prints one, leaving out works you have listed already. List none when that was the last entry of its last list.`;
 /** The end of the PDF's text sent with the first of those questions: about 40,000 tokens, where a reference list sits. */
 const LIST_TEXT = 160_000;
 
@@ -145,7 +149,8 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
         return null;
       });
       if (!more?.output.references.length) break;
-      references.push(...more.output.references);
+      // An entry it gives again, word for word, is listed once.
+      references.push(...more.output.references.filter((entry) => !references.some((listed) => listed.text === entry.text)));
       messages.push({ role: "user", content: question }, { role: "assistant", content: more.text });
     }
     return { ...first.output, references };
