@@ -309,13 +309,14 @@ const PLACE = {
 };
 
 /**
- * A promotion code a link carries (`/publish?code=…`, handed out at an event): it starts typed in the code's field,
- * ready to apply, wherever the person goes on the page, and leaves the address once it is applied. The browser keeps it
- * too (lib/reports/linked-code.ts), so signing in or a later visit brings it back until it is the report's.
+ * A promotion code a link carries (`/publish?code=…`, handed out at an event): it starts typed in the code's field and
+ * is applied to every report the person makes, wherever they go on the page. The browser keeps it too
+ * (lib/reports/linked-code.ts), so signing in or a later visit brings it back. Only taking it off forgets it: signing,
+ * sending for review and activating keep it for the next report.
  */
 const useLinkedCode = () => {
   const [code, setCode] = useQueryState("code", parseAsString);
-  /** Done with the link's code (kept with a report, taken off, refused for good): the address and the browser drop it. */
+  /** The person took the link's code off: the address and the browser drop it. */
   const forget = () => {
     forgetLinkedCode();
     void setCode(null);
@@ -1204,7 +1205,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // A code is quoted for one workspace's customer, so it counts only for the workspace it was asked for: with another
   // picked it is asked again, and an answer that comes back after the pick is not the new workspace's either.
   const voucher: Quote | null = quoted && quoted.for === workspaceId ? { code: quoted.code, off: quoted.off } : null;
-  const [linkedCode, setLinkedCode, forgetLink] = useLinkedCode();
+  const [linkedCode] = useLinkedCode();
   const [typedCode, setTypedCode] = useState(() => linkedCode ?? "");
   const quoteCode = useAction(api.reports.activation.quoteCode);
   // How the report is to be paid: from the balance while it holds something, unless the author picks the card. Kept
@@ -1369,7 +1370,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
               <AutoHeight>
                 {bought > 0 ? (
                   <div className={cn("py-1", starts.balance !== 0 && "px-3")}>
-                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode && workspaceId ? { code: linkedCode, key: `${workspaceId}:${bought}` } : null} fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
+                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode && workspaceId ? { code: linkedCode, key: `${workspaceId}:${bought}` } : null} fixed={starts.balance === 0} applied={voucher} onApply={setQuoted} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
                   </div>
                 ) : null}
               </AutoHeight>
@@ -1442,8 +1443,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
                   // The licence is the report's from here on; what pays and the code can still change until it is activated.
                   const key = await sign({ workspaceId: workspaceId!, name, onBehalfOfAll: true, version: agreement.version, licence: licence!, fileAccess: fileAccessOf(licence!, access), archive, payWith, services: picks, ...(voucher && { voucher }) });
                   setMade(key);
-                  // The code is the report's now: the browser stops bringing it back.
-                  if (voucher) forgetLink();
                   // Signed, the tick has done its work: the next report's agreement starts unticked.
                   keepTicks(null);
                   signedFor(key);
@@ -2088,7 +2087,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   // What pays and the code are kept with the report, so the bill reads the same on every step and after a reload.
   // A link's code starts on the card, which the code lowers, until the person picks what pays; applying it keeps
   // the card with the report.
-  const [linkedCode, , forgetLink] = useLinkedCode();
+  const [linkedCode] = useLinkedCode();
   const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
   // Read when a code's check comes back: a choice made while it was being checked is the one kept.
   const picked = useRef(false);
@@ -2224,7 +2223,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => void onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }).then((kept) => kept && quote && forgetLink())} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => void onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) })} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
@@ -2448,8 +2447,6 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   const close = useTranslations("common");
   const said = (error: unknown) => {
     const reason = promoReason(error);
-    // The link's code refused for good (unknown, used, nothing off): the address and the browser stop bringing it back.
-    if (reason && linked && typed.trim() === linked.code.trim()) forgetLink();
     return reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed"));
   };
   const take = (quote: Quote) => {
@@ -2468,7 +2465,9 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
     revalidateOnReconnect: false,
     shouldRetryOnError: false,
     onSuccess: (quote, key) => current(key) && take(quote),
-    onError: (error: unknown, key) => current(key) && onWrong(said(error)),
+    // The person didn't type it, so a refusal is no mistake of theirs to be told about: the field is emptied, so nothing
+    // waits on it, and the code stays kept for the next report.
+    onError: (_error: unknown, key) => current(key) && onTyped(""),
   });
   const apply = () =>
     check(async () => {
