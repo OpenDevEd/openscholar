@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUpRight, FileText, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
+import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
 import { DEFAULT_LICENCE, isPrice, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
@@ -36,7 +36,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, crossrefDoiOf, isIssn } from "@/lib/reports/settings";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
-import { Scoped, merged, reservedUnder, setSeriesByline, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
+import { PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesPublisher, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -84,6 +84,15 @@ function Row({ label, hint, children, wide = false }: { label: string; hint?: st
   );
 }
 
+/**
+ * MOCK: the saved agreement with blanks for the series and its publisher where it names Openscholar Reports. Built, a
+ * new version of the agreement is saved with them (lib/reports/agreement-text.ts has them already).
+ */
+const withBlanks = (settings: Settings): Settings => ({
+  ...settings,
+  agreement: { ...settings.agreement, text: blanked(settings.agreement.text) },
+});
+
 /** The series' settings, or on a workspace's page (`ScopeProvider`) the ones its reports get. */
 export function AdminPublishingSettings() {
   const { data: series } = useProtectedQuery(api.reports.settings.admin, {});
@@ -95,7 +104,7 @@ export function AdminPublishingSettings() {
   const data = scope?.own.intake ? { intake: scope.own.intake, uses: [] } : intake.data;
   return (
     <Enter ready>
-      <SettingsView settings={scope ? merged(series, scope.own) : series} autumn={links.autumn ?? null} intake={{ ...intake, data }} />
+      <SettingsView settings={withBlanks(scope ? merged(series, scope.own) : series)} autumn={links.autumn ?? null} intake={{ ...intake, data }} />
     </Enter>
   );
 }
@@ -151,8 +160,9 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const registers = canRegister(settings.publication, settings.identifiers);
   // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
   const ownNamespace = scope?.own.registration && crossref.mode !== "off" ? crossref.suffixNamespace : null;
-  const taken = ownNamespace ? reservedUnder(ownNamespace) : 0;
-  const sampleDoi = ownNamespace ? `${crossref.prefix}/${ownNamespace}.${taken + 1}` : crossrefDoiOf(settings.publication, "R100015");
+  const numbering = ownNamespace ? numberingOf(ownNamespace) : null;
+  const sampleDoi = ownNamespace && numbering ? `${crossref.prefix}/${ownNamespace}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
+  const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   const editing: CheckRow | "new" | null = nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
 
@@ -199,6 +209,20 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
+          </Row>
+          <Row label={t("publisher")} hint={t("publisherHint")}>
+            <SavedInput
+              value={publisher}
+              onSave={(typed) => {
+                if (!typed) return (toast.error(t("enterPublisher")), Promise.resolve(false));
+                if (scope) void scope.setPublisher(typed);
+                else setSeriesPublisher(typed);
+                toast.success(t("publisherSaved"));
+                return Promise.resolve(true);
+              }}
+              className="w-64"
+              ariaLabel={t("publisher")}
+            />
           </Row>
           <li>
             <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
@@ -263,11 +287,13 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               <Hash className="size-3.5 shrink-0" />
               <span className="min-w-0 truncate">{sampleDoi ?? t("noDoi")}</span>
             </p>
-            {ownNamespace ? <p className="ps-5.5 text-xs text-muted-foreground">{taken > 0 ? t("namespaceGoesOn", { count: taken, namespace: ownNamespace, next: taken + 1 }) : t("namespaceStarts", { namespace: ownNamespace })}</p> : null}
+            {ownNamespace && numbering ? <p className="ps-5.5 text-xs text-muted-foreground">{numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: ownNamespace, next: numbering.next }) : t("namespaceStarts", { namespace: ownNamespace })}</p> : null}
           </div>
         </div>
       </Zone>
       </Scoped>
+
+      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
@@ -329,7 +355,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} publisher={publisher} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -548,7 +574,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
   );
 }
 
-function AgreementDialog({ open, agreement, series, bylineOff, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; /** Reports go without the byline: its paragraph is left out. */ bylineOff: boolean; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
+function AgreementDialog({ open, agreement, series, publisher, bylineOff, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; publisher: string; /** Reports go without the byline: its paragraph is left out. */ bylineOff: boolean; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
   const setAgreementOnSeries = useMutation(api.reports.settings.setAgreement);
   const scope = useSettingsScope();
   const setAgreement = scope ? scope.setAgreement : setAgreementOnSeries;
@@ -591,7 +617,7 @@ function AgreementDialog({ open, agreement, series, bylineOff, services, onClose
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
@@ -624,5 +650,58 @@ function AgreementDialog({ open, agreement, series, bylineOff, services, onClose
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A sample report under these settings: a key, a title and its first author, the same on every page. */
+const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Kenya", author: "Otieno, A.", year: 2026 };
+
+/**
+ * How the reports these settings publish read, wherever they go: their DOI, the byline in their PDF, how they're
+ * cited, what the registries, the emails and DOCiD's first record name them.
+ */
+function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: Settings["series"]; publisher: string; doi: string | null; bylineOff: boolean; docid: boolean }) {
+  const t = useTranslations("publishReports.settings.appear");
+  const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
+  const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
+  const Named = ({ children }: { children: React.ReactNode }) => <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs">{children}</span>;
+  return (
+    <Zone label={t("title")}>
+      <ul className={LIST}>
+        <Row label={t("doi")} wide>
+          <Value mono>{doi ?? t("noDoi")}</Value>
+        </Row>
+        <Row label={t("byline")} wide>
+          {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
+        </Row>
+        <Row label={t("citation")} wide>
+          <Value>
+            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i> ({series.name} {SAMPLE.key}). {publisher}. {link}
+          </Value>
+        </Row>
+        <Row label={t("registries")} hint={docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Named>
+              <span className="me-1.5 text-muted-foreground">{t("publisher")}</span> {publisher}
+            </Named>
+            <Named>
+              <span className="me-1.5 text-muted-foreground">{t("series")}</span> {series.name}
+            </Named>
+            {series.issn ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {series.issn}</Named> : null}
+          </span>
+        </Row>
+        <Row label={t("emails")} hint={t("emailsHint")}>
+          <Value>{series.name}</Value>
+        </Row>
+        {docid ? (
+          <Row label={t("docidFirst")} hint={t("docidFirstHint")}>
+            <Value>{`${series.name} ${SAMPLE.key}`}</Value>
+          </Row>
+        ) : null}
+        <Row label={t("withdrawn")} hint={t("withdrawnHint")}>
+          <Value>{t("withdrawnNote", { series: series.name })}</Value>
+        </Row>
+      </ul>
+    </Zone>
   );
 }

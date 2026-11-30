@@ -6777,8 +6777,32 @@
       "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
       "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
       "namespaceHintOwn": "Its reports are numbered under it from 1, counted for each namespace, in place of their report key.",
-      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace}, so the next report gets number {next}.",
-      "namespaceStarts": "The first report under {namespace} gets number 1."
+      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace} in Crossref, so the next report gets {next}.",
+      "namespaceStarts": "The first report under {namespace} gets number 1.",
+      "publisher": "Publisher",
+      "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
+      "enterPublisher": "Enter who publishes the series.",
+      "publisherSaved": "Publisher saved",
+      "appear": {
+        "title": "How reports appear",
+        "doi": "DOI",
+        "noDoi": "No DOI while Crossref is off",
+        "byline": "Byline in the PDF",
+        "noByline": "None asked for",
+        "citation": "Citation",
+        "registries": "Crossref, Zenodo and DOCiD records",
+        "registriesHint": "Each registry names the publisher and the series",
+        "registriesHintNoDocid": "Crossref and Zenodo name the publisher and the series",
+        "publisher": "Publisher",
+        "series": "Series",
+        "emails": "Emails to authors",
+        "emailsHint": "The name they come from",
+        "docidFirst": "DOCiD at signing",
+        "docidFirstHint": "Its title until the report's details are read",
+        "withdrawn": "Withdrawal note",
+        "withdrawnHint": "Sent to each registry when a report is withdrawn",
+        "withdrawnNote": "Withdrawn from {series}."
+      }
     },
     "flow": {
       "steps": {
@@ -7083,7 +7107,8 @@
         },
         "pdf": {
           "title": "Upload your PDF",
-          "body": "With one line that names the series and the DOI. Add it yourself, or we add it on a last page."
+          "body": "With one line that names the series and the DOI. Add it yourself, or we add it on a last page.",
+          "bodyAsIs": "Just as it is. Nothing needs adding to it."
         },
         "details": {
           "title": "Check the details",
@@ -7091,7 +7116,8 @@
         },
         "checks": {
           "title": "Automatic checks",
-          "body": "About a minute. They look for that line and anything published before."
+          "body": "About a minute. They look for that line and anything published before.",
+          "bodyAsIs": "About a minute. They look for anything published before."
         },
         "activate": {
           "title": "Activate",
@@ -7314,7 +7340,10 @@
           "emailed": "{service} emails you the link to join.",
           "emailedAny": "Once you sign up, you get the link to join."
         }
-      }
+      },
+      "asItIs": "Your PDF as it is",
+      "asItIsBody": "This series doesn't ask for a byline in your PDF. Upload it next, just as it is.",
+      "uploadIntroAsIs": "Upload your report as a PDF, just as it is. Nothing needs adding to it."
     },
     "meta": {
       "publish": "Publish | Openscholar",

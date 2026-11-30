@@ -14,6 +14,10 @@ import { Segmented, ZoneScope } from "@/components/settings/parts";
 import type { MapModel } from "@/components/settings/model-map";
 import type { WorkspaceRow } from "@/components/settings/workspace-directory";
 import type { Effort } from "@/lib/ai/core/call-options";
+import { useCurrentWorkspace } from "@/components/workspaces/parts";
+
+/** The check that looks for the byline in a report's PDF, skipped where the byline isn't asked for. */
+const BYLINE_CHECK = "byline";
 
 type Settings = FunctionReturnType<typeof api.reports.settings.admin>;
 type IntakeAdmin = FunctionReturnType<typeof api.reports.intake.admin>;
@@ -28,14 +32,14 @@ export type Own = {
   publishing?: Pick<Settings, "enabled" | "humanReview">;
   intake?: Intake;
   prices?: Settings["prices"];
-  series?: Settings["series"] & { bylineOff?: boolean };
+  series?: Settings["series"] & { bylineOff?: boolean; publisher?: string };
   registration?: { publication: Settings["publication"]; savedAt: number };
   identifiers?: Settings["identifiers"];
   metadata?: { model: Settings["metadataModel"]; effort?: Effort };
   checks?: { checks: Settings["checks"]; version: number };
   agreement?: Settings["agreement"];
 };
-type Store = { /** The series' own "Require the byline", which isn't saved anywhere yet. */ bylineOff?: boolean; workspaces: Record<string, { row: WorkspaceRow; own: Own }> };
+type Store = { /** The series' own "Require the byline" and publisher, which aren't saved anywhere yet. */ bylineOff?: boolean; publisher?: string; workspaces: Record<string, { row: WorkspaceRow; own: Own }> };
 
 const KEY = "mock-workspace-settings";
 const EMPTY: Store = { workspaces: {} };
@@ -86,15 +90,29 @@ export const ownSections = (own: Own | undefined) => SECTIONS.filter((section) =
 /** Remembers the row a workspace is opened from, so its page can name it. */
 export const keepRow = (row: WorkspaceRow) => write((store) => ({ ...store, workspaces: { ...store.workspaces, [row._id]: { row, own: store.workspaces[row._id]?.own ?? {} } } }));
 export const setSeriesByline = (off: boolean) => write((store) => ({ ...store, bylineOff: off }));
+export const setSeriesPublisher = (publisher: string) => write((store) => ({ ...store, publisher }));
+/** Who publishes the series' reports, as every registry, citation and added byline page names it. */
+export const PUBLISHER = "Openscholar";
 const setOwn = (id: string, change: (own: Own) => Own) => write((store) => {
   const kept = store.workspaces[id];
   return kept ? { ...store, workspaces: { ...store.workspaces, [id]: { ...kept, own: change(kept.own) } } } : store;
 });
 export const clearOwn = (id: string) => setOwn(id, () => ({}));
 
-// MOCK: the DOIs already under a namespace are made up.
-const RESERVED: Record<string, number> = { afew: 4, "unesco-iicba": 12 };
-export const reservedUnder = (namespace: string) => RESERVED[namespace] ?? 0;
+// MOCK: what Crossref had under 10.53832 on 2026-11-30. Built, the first report under a namespace reads Crossref for
+// its highest number and goes on from there at the same width, and every reservation checks the number is still free.
+const IN_CROSSREF: Record<string, { count: number; highest: string }> = {
+  edtechhub: { count: 334, highest: "1251" },
+  opendeved: { count: 133, highest: "1209" },
+  "evidence-fund": { count: 126, highest: "0147" },
+  unlockingdata: { count: 35, highest: "1059" },
+  ekitabu: { count: 24, highest: "1032" },
+};
+/** How many DOIs a namespace has in Crossref, and the number its next report gets, as wide as its highest. */
+export const numberingOf = (namespace: string) => {
+  const held = IN_CROSSREF[namespace];
+  return held ? { count: held.count, next: String(Number(held.highest) + 1).padStart(held.highest.length, "0") } : { count: 0, next: "1" };
+};
 
 /** A model as the catalog summary has it, from the picker's card. */
 const summaryOf = (model: MapModel): Summary => ({
@@ -160,6 +178,9 @@ export type Scope = {
   own: Own;
   /** Whether its reports' PDFs go without the byline: its own rule, or the series'. */
   bylineOff: boolean;
+  /** Who publishes its reports: its own, or the series'. */
+  publisher: string;
+  setPublisher: (publisher: string) => Saved;
   follow: (section: Section, follows: boolean) => void;
   update: (patch: { enabled?: boolean; humanReview?: boolean; series?: Partial<Settings["series"]>; prices?: Partial<Settings["prices"]>; identifiers?: Settings["identifiers"] }) => Saved;
   setByline: (off: boolean) => void;
@@ -183,11 +204,14 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     row,
     own,
     bylineOff: own.series ? !!own.series.bylineOff : !!store.bylineOff,
+    publisher: (own.series ? own.series.publisher : store.publisher) || PUBLISHER,
+    setPublisher: (publisher) => change((now) => (now.series ? { ...now, series: { ...now.series, publisher } } : now)),
     follow: (section, follows) => {
       if (!series || !intake) return;
       setOwn(row._id, (now) => {
         const { [section]: _left, ...rest } = now;
-        return follows ? rest : { ...now, [section]: fromSeries(section, series, intake, !!store.bylineOff) };
+        const started = fromSeries(section, series, intake, !!store.bylineOff);
+        return follows ? rest : { ...now, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER } : started };
       });
       toast.success(t(follows ? "followsNow" : "ownNow"));
     },
@@ -243,3 +267,33 @@ export function Scoped({ section, children }: { section: Section; children: Reac
   );
   return <ZoneScope.Provider value={{ control, following }}>{children}</ZoneScope.Provider>;
 }
+
+/** MOCK: the saved agreement with the blanks a new version gets for the series and its publisher. */
+export const blanked = (text: string) => text.replace("single work (Openscholar Reports)", "single work ([series])").replace("in the series Openscholar Reports", "in the series [series], published by [publisher],");
+
+type ForAuthors = FunctionReturnType<typeof api.reports.settings.forAuthors>;
+/** What the Publish page and the rail read of the workspace they are in: its own settings, its byline rule and publisher. */
+export type Here = { own: Own; bylineOff: boolean; publisher: string };
+
+/** MOCK: the workspace the page is in, found among those given settings by its name and kind; built, by its ID. */
+export function useHere(): Here {
+  const store = useMockStore();
+  const current = useCurrentWorkspace();
+  const kept = current ? Object.values(store.workspaces).find(({ row }) => row.name === current.name && (row.kind === "organization") === (current.kind === "organization")) : undefined;
+  const own = kept?.own ?? {};
+  return { own, bylineOff: own.series ? !!own.series.bylineOff : !!store.bylineOff, publisher: (own.series ? own.series.publisher : store.publisher) || PUBLISHER };
+}
+
+/** The Publish page's settings for the workspace it is in: its own sections over the series'. */
+export const authorsOf = (basics: ForAuthors | undefined, { own, bylineOff }: Here): ForAuthors | undefined =>
+  basics && {
+    ...basics,
+    ...(own.publishing && { open: own.publishing.enabled, humanReview: own.publishing.humanReview }),
+    series: own.series ? { name: own.series.name, issn: own.series.issn, byline: own.series.byline } : basics.series,
+    prices: own.prices ?? basics.prices,
+    identifiers: own.identifiers ?? basics.identifiers,
+    // The series' version is kept: signing checks it against the series' until the build keeps each workspace's.
+    agreement: { version: basics.agreement.version, text: blanked(own.agreement ? own.agreement.text : basics.agreement.text) },
+    intake: own.intake ?? basics.intake,
+    checks: (own.checks ? own.checks.checks.filter((check) => check.enabled).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })) : basics.checks).filter((check) => !(bylineOff && check.id === BYLINE_CHECK)),
+  };

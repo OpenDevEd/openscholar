@@ -6,7 +6,7 @@ import { ChevronRight, FileX, Hash } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/settings/parts";
 import { WorkspaceDirectory } from "@/components/settings/workspace-directory";
-import { keepRow, ownSections, reservedUnder, useMockStore } from "@/components/reports/settings-scope";
+import { keepRow, numberingOf, ownSections, useMockStore } from "@/components/reports/settings-scope";
 import Link from "@/components/workspace-link";
 
 const CHIP = "hidden h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs text-muted-foreground sm:inline-flex";
@@ -49,7 +49,7 @@ export default function WorkspacePublishingPage() {
               <span className={`${CHIP} min-w-0 max-w-48 font-mono`}>
                 <Hash className="size-3.5 shrink-0" />
                 <span className="truncate">{namespace}</span>
-                {reservedUnder(namespace) ? <span className="shrink-0 font-sans tabular-nums">{t("dois", { count: reservedUnder(namespace) })}</span> : null}
+                {numberingOf(namespace).count ? <span className="shrink-0 font-sans tabular-nums">{t("dois", { count: numberingOf(namespace).count })}</span> : null}
               </span>
             ) : null}
             {kept?.series?.bylineOff ? (

@@ -4,6 +4,7 @@
 // uses are shown locked, saying why; the ones authors pick from can be ticked, each with what it adds to the price.
 
 import { useId } from "react";
+import { useHere } from "@/components/reports/settings-scope";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,7 +31,8 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
   const money = useMoney();
   const label = useId();
   const all = withNeeded(ids, picked);
-  const cited = citedOf(ids, picked);
+  // Where no byline is asked for, nothing is printed in one.
+  const cited = useHere().bylineOff ? null : citedOf(ids, picked);
   const problem = pickProblem(ids, picked);
   const shown = SERVICE_IDS.filter((service) => ids.services[service].mode !== "off");
   const one = ids.choose.max === 1;

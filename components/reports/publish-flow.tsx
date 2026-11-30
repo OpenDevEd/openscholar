@@ -42,6 +42,7 @@ import { useChangeLabel, useCheckWords } from "@/components/reports/words";
 import { Working } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AutoHeight } from "@/components/ui/auto-height";
+import { authorsOf, useHere } from "@/components/reports/settings-scope";
 import { SaveControl } from "@/components/library/save-control";
 import { Button } from "@/components/ui/button";
 import { NextButton } from "@/components/reports/next-button";
@@ -344,7 +345,8 @@ export function PublishFlow() {
   // Asked once for the minute the page opened in, so the count isn't read again on every draw; a report started
   // here changes the count by itself.
   const [now] = useState(thisMinute);
-  const basics = useQuery(api.reports.settings.forAuthors, {});
+  // MOCK: the workspace's own settings over the series' (components/reports/settings-scope.tsx); built, `forAuthors` takes the workspace.
+  const basics = authorsOf(useQuery(api.reports.settings.forAuthors, {}), useHere());
   const { data: counts } = useProtectedQuery(api.reports.flow.counts, inWorkspace(workspaceId, {}));
   // Reports ready in the person's other workspaces, read with the page so their notice is there when it opens.
   const { data: waiting } = useProtectedQuery(api.reports.flow.waitingElsewhere, inWorkspace(workspaceId, {}));
@@ -1185,6 +1187,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // The report this step just signed, which the day then counts as reserved and untouched.
   const [made, setMade] = useState<string | null>(null);
   const { agreement } = basics;
+  const { bylineOff, publisher } = useHere();
   // The licence, which the agreement names: CC BY unless the author picks another, and only where the agreement lets them.
   const [pick, setPick] = useState<LicencePick>(DEFAULT_LICENCE);
   // Who gets its PDF, as the licence allows: anyone, unless the author picks otherwise.
@@ -1374,7 +1377,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       <h3 className={SECTION}>{t("payment.sign")}</h3>
       {/* In the page, not a box of its own: scrolling down to sign caught in it, and people looked for the signature inside. */}
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
-        <MarkdownContent content={fillAgreement(agreement.text, { name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
         <div>
@@ -1459,6 +1462,8 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
  * light across it. Plays only right after signing; opened any other way it is already settled.
  */
 function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; onNext: () => void }) {
+  // A workspace that doesn't ask for the byline has no line to make and no choice of who adds it.
+  const { bylineOff } = useHere();
   // The choice made here, or the one a PDF already attached was uploaded with.
   const [chosen, setBy] = useBylineBy();
   const by = chosen ?? report.pdf?.bylineBy ?? null;
@@ -1473,7 +1478,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const minting = useId();
   const mintAgain = useMutation(api.reports.flow.mintAgain);
   const workspaceId = useWorkspace();
-  const next = () => go([!printed && minting, !by && bylineField(choice)], onNext);
+  const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
   // The prefix and what follows it: a narrow screen breaks the identifier between them, never inside one.
@@ -1563,8 +1568,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
           out as the upload's page is, which comes next. */}
       <motion.div className="mt-8 flex flex-1 flex-col border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
-        <StepHead title={t("bylineFirst")} help="byline">{t("bylineFirstBody")}</StepHead>
-        <BylineChoice id={choice} byline={report.byline} by={by} error={tried && !by ? t("bylineBy.choose") : null} onPick={(picked) => void setBy(picked)} />
+        {bylineOff ? (
+          <StepHead title={t("asItIs")}>{t("asItIsBody")}</StepHead>
+        ) : (
+          <>
+            <StepHead title={t("bylineFirst")} help="byline">{t("bylineFirstBody")}</StepHead>
+            <BylineChoice id={choice} byline={report.byline} by={by} error={tried && !by ? t("bylineBy.choose") : null} onPick={(picked) => void setBy(picked)} />
+          </>
+        )}
         <StepNav next={<NextButton onClick={next}>{t("nextUpload")}</NextButton>} />
       </motion.div>
     </div>
@@ -1628,6 +1639,9 @@ function Overview({ series, reviewed, prices, balance, onStart }: { series: stri
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
+  // Without the byline asked for, the PDF goes up as it is, and no check looks for a line in it.
+  const { bylineOff } = useHere();
+  const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
   const items = [
@@ -1652,7 +1666,7 @@ function Overview({ series, reviewed, prices, balance, onStart }: { series: stri
             </span>
             <span className="min-w-0 pt-1">
               <span className="block text-sm font-medium">{t(`${id}.title`)}</span>
-              <span className="block text-sm text-muted-foreground">{id === "activate" ? activating : t(`${id}.body`)}</span>
+              <span className="block text-sm text-muted-foreground">{id === "activate" ? activating : bodyOf(id)}</span>
             </span>
           </li>
         ))}
@@ -1768,9 +1782,11 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
   // The file on its way up. Once it's the report's, the report itself says it is being read.
   const [sending, setSending] = useState<File | null>(null);
   const addByline = useMutation(api.reports.flow.addByline);
-  // The choice made on the way here, or the one the PDF already attached was uploaded with.
+  // The choice made on the way here, or the one the PDF already attached was uploaded with. Without the byline asked
+  // for, the PDF goes up as it is: the author's own, with nothing to add.
+  const { bylineOff } = useHere();
   const [chosen, setBy] = useBylineBy();
-  const by = chosen ?? report.pdf?.bylineBy ?? null;
+  const by = bylineOff ? "self" : (chosen ?? report.pdf?.bylineBy ?? null);
   // Next or the drop area, pressed with something missing, says what at its field and goes there: the line's choice
   // first, then the PDF.
   const choice = useId();
@@ -1830,8 +1846,14 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
     // The drop area takes the height the step has to spare (`Screens`), so Back and Next sit at its foot.
     <div className="flex flex-1 flex-col">
       {/* With the line added for them, the PDF needn't carry it: said so, as people read "must carry" and went to edit theirs. */}
-      <StepHead title={t("uploadPdf")} help="byline">{t(by === "added" ? "uploadIntroAdded" : "uploadIntro")}</StepHead>
-      <BylineChoice id={choice} byline={report.byline} by={by} disabled={busy} error={tried && !by ? t("bylineBy.choose") : null} onPick={pick} />
+      {bylineOff ? (
+        <StepHead title={t("uploadPdf")}>{t("uploadIntroAsIs")}</StepHead>
+      ) : (
+        <>
+          <StepHead title={t("uploadPdf")} help="byline">{t(by === "added" ? "uploadIntroAdded" : "uploadIntro")}</StepHead>
+          <BylineChoice id={choice} byline={report.byline} by={by} disabled={busy} error={tried && !by ? t("bylineBy.choose") : null} onPick={pick} />
+        </>
+      )}
       <button
         id={drop}
         type="button"
@@ -1879,7 +1901,7 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
           <CircleX className="mt-0.5 size-4 shrink-0" />
           {t("unopenedPdf", { name: report.pdf.name })}
         </p>
-      ) : report.pdf?.lacksByline && !busy ? (
+      ) : report.pdf?.lacksByline && !busy && !bylineOff ? (
         // Said here, where the PDF is replaced, not after the checks: the line is shown above, with its copy button,
         // and so is the way out for an author who can't edit their PDF.
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 ps-1 text-sm text-destructive">
