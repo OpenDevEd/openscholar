@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useSettingsScope } from "@/components/reports/settings-scope";
 import { LIMITS_MAX, LIMIT_COUNT_MAX, MEETING_NAME_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
@@ -69,10 +70,12 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
   const failed = useFailed();
   const when = useWhen(intake.timezone);
   // A change shows at once and the server's answer follows; a refusal puts it back and says why.
-  const save = useMutation(api.reports.intake.save).withOptimisticUpdate((store, asked) => {
+  const saveSeries = useMutation(api.reports.intake.save).withOptimisticUpdate((store, asked) => {
     const shown = store.getQuery(api.reports.intake.admin, { now: minute });
     if (shown) store.setQuery(api.reports.intake.admin, { now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
   });
+  const scope = useSettingsScope();
+  const save = scope ? scope.saveIntake : saveSeries;
   // Only what changed is sent: the server keeps the rest as saved.
   const set = (patch: Partial<Omit<Intake, "openedAt">>) => void save(patch).catch(failed);
   const setLimit = (id: string, patch: Partial<Limit>) => set({ limits: intake.limits.map((limit) => (limit.id === id ? { ...limit, ...patch } : limit)) });

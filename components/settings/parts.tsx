@@ -3,7 +3,7 @@
 // Shared parts of the settings pages: section labels, tiles, the pill switch,
 // the pager under a list, and the page entrance.
 
-import { useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { radioKeys, radioTabIndex } from "@/lib/radio-keys";
@@ -13,6 +13,12 @@ import { Spinner } from "@/components/ui/spinner";
 import Link from "@/components/workspace-link";
 
 export type Ico = ComponentType<{ className?: string }>;
+
+/**
+ * What a page that sets a section for someone else puts on it: a control beside its label, and whether its contents
+ * are only shown, as what applies, and take no input.
+ */
+export const ZoneScope = createContext<{ control: ReactNode; following: boolean } | null>(null);
 
 /** A labelled group on the page, with an optional control on the right. No box around it. */
 export function Zone({
@@ -26,14 +32,28 @@ export function Zone({
   className?: string;
   children: ReactNode;
 }) {
+  const scope = useContext(ZoneScope);
   return (
     <section className={cn("space-y-2.5", className)}>
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1 ps-1">
         <h2 className="shrink-0 text-xs font-medium text-muted-foreground">{label}</h2>
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
-        {aside ? <div className="flex min-w-0 justify-end">{aside}</div> : null}
+        {scope ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+            {aside}
+            {scope.control}
+          </div>
+        ) : aside ? (
+          <div className="flex min-w-0 justify-end">{aside}</div>
+        ) : null}
       </div>
-      {children}
+      {scope ? (
+        <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-60")}>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </section>
   );
 }

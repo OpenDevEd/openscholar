@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { api } from "@/convex/_generated/api";
+import { Building2, Check, ChevronDown, Layers, Search, UserRound, X } from "@/components/icons";
+import { Input } from "@/components/ui/input";
+import { IdentityAvatar } from "@/components/ui/identity-avatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { WorkspaceRow } from "@/components/settings/workspace-directory";
+import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
+import { cn } from "@/lib/utils";
+
+/** Most of each kind the menu lists: a search finds the rest. */
+const SHOWN = 5;
+
+function Face({ row, className }: { row: Pick<WorkspaceRow, "name" | "imageUrl" | "kind">; className?: string }) {
+  return row.imageUrl ? (
+    <IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className={cn("size-5", className)} />
+  ) : (
+    <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground", className)}>{row.kind === "organization" ? <Building2 className="size-3" /> : <UserRound className="size-3" />}</span>
+  );
+}
+
+/** Which workspace's reports the list shows: every one, or an organization's or a person's own, found by name. */
+export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen, as its row; null for every one. */ value: WorkspaceRow | null; onChange: (row: WorkspaceRow | null) => void }) {
+  const t = useTranslations("publishReports.review.workspaceFilter");
+  const workspaceId = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = useDebouncedValue(query.trim(), 250);
+  const args = inWorkspace(workspaceId, { paginationOpts: { numItems: SHOWN, cursor: null }, show: "all" as const, ...(search ? { search } : {}) });
+  const { data: organizations } = useProtectedQuery(api.organizations.libraryAccess.list, open ? args : "skip");
+  const { data: people } = useProtectedQuery(api.organizations.libraryAccess.listPeople, open ? args : "skip");
+  const rows: WorkspaceRow[] = [
+    ...(organizations?.page ?? []).map((row) => ({ _id: row._id, name: row.name, imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "organization" as const })),
+    ...(people?.page ?? []).map((row) => ({ _id: row._id, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "person" as const })),
+  ];
+  const pick = (row: WorkspaceRow | null) => {
+    onChange(row);
+    setOpen(false);
+    setQuery("");
+  };
+  const loading = !organizations || !people;
+
+  return (
+    <span className="flex items-center">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("label")}
+            className={cn(
+              "flex h-8 w-48 items-center gap-2 border bg-field px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow] hover:bg-inset focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              value ? "rounded-s-md border-primary/40 bg-primary/5" : "rounded-md",
+            )}
+          >
+            {value ? <Face row={value} className="size-4" /> : <Layers className="size-4 shrink-0 text-muted-foreground" />}
+            <span className="min-w-0 flex-1 truncate text-start">{value ? value.name : t("all")}</span>
+            <ChevronDown className="size-4 shrink-0 opacity-50" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 p-1.5">
+          <div className="relative mb-1">
+            <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="h-8 ps-8" autoFocus />
+          </div>
+          <ul className="space-y-px">
+            <li>
+              <button type="button" onClick={() => pick(null)} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                <Layers className="size-4 shrink-0 text-muted-foreground" />
+                <span className="flex-1 text-start">{t("all")}</span>
+                {value ? null : <Check className="size-4 shrink-0 text-primary" />}
+              </button>
+            </li>
+            {/* Room for both kinds' rows from the first frame, so the menu keeps its size while they are read. */}
+            <li className={cn("min-h-[17.5rem] transition-opacity", loading && "opacity-60")}>
+              {(["organization", "person"] as const).map((kind) => {
+                const listed = rows.filter((row) => row.kind === kind);
+                return (
+                  <div key={kind}>
+                    <p className="px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground">{t(kind === "organization" ? "organizations" : "people")}</p>
+                    {listed.length ? (
+                      listed.map((row) => (
+                        <button key={row._id} type="button" onClick={() => pick(row)} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                          <Face row={row} />
+                          <span className="min-w-0 flex-1 text-start">
+                            <span className="block truncate">{row.name}</span>
+                            {row.detail ? <span className="block truncate text-xs text-muted-foreground">{row.detail}</span> : null}
+                          </span>
+                          {value?._id === row._id ? <Check className="size-4 shrink-0 text-primary" /> : null}
+                        </button>
+                      ))
+                    ) : loading ? null : (
+                      <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("none")}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </li>
+          </ul>
+        </PopoverContent>
+      </Popover>
+      {value ? (
+        <button type="button" aria-label={t("clear")} onClick={() => pick(null)} className="flex size-8 items-center justify-center rounded-e-md border border-s-0 border-primary/40 bg-primary/5 text-muted-foreground shadow-xs hover:bg-inset hover:text-foreground">
+          <X className="size-3.5" />
+        </button>
+      ) : null}
+    </span>
+  );
+}

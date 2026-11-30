@@ -3280,30 +3280,38 @@
       "title": "Workspace publishing",
       "show": "Show",
       "all": "All",
-      "own": "Own settings",
-      "edit": "Edit",
-      "editLabel": "Publishing settings for {name}",
+      "ownSettings": "Own settings",
+      "open": "Open",
+      "openLabel": "Open the publishing settings of {name}",
+      "ownCount": "{count, plural, one {# own section} other {# own sections}}",
+      "allSeries": "Follows the series",
       "dois": "{count, plural, one {# DOI} other {# DOIs}}",
       "noByline": "No byline",
-      "dialogTitle": "Publishing for {name}",
-      "dialogIntro": "Its reports get these instead of the series' settings.",
-      "namespace": "DOI namespace",
-      "emptyHint": "Leave it empty to use the site-wide namespace, {site}. DOIs already reserved keep theirs.",
-      "invalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
-      "goesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace}, so the next report gets number {next}.",
-      "startsAt": "The first report under {namespace} gets number 1.",
-      "siteWide": "Reports get the site-wide namespace with their report key.",
-      "noCrossref": "Crossref is off in Publications, so reports get no Crossref DOI.",
-      "byline": "Require the byline",
-      "bylineOn": "Authors copy the byline into their PDF or have it added on a last page, and the byline check looks for it.",
-      "bylineOff": "Authors upload their PDF as it is, and the byline check is skipped.",
-      "reset": "Use the series' settings",
-      "cancel": "Cancel",
-      "save": "Save",
-      "saved": "Settings saved",
-      "cleared": "Back on the series' settings",
       "noOrganizations": "No organizations have their own settings",
-      "noPeople": "No people have their own settings"
+      "noPeople": "No people have their own settings",
+      "organization": "Organization",
+      "person": "Person",
+      "intro": "Each section follows the series until you make it this workspace's own. It then starts as the series' settings are now, and later changes to the series no longer reach it. Reports already signed keep the settings they were signed under.",
+      "submissions": "Open its submissions",
+      "reset": "Use the series' settings",
+      "cleared": "Back on the series' settings",
+      "missing": "This workspace was opened in another browser. Open it from the list.",
+      "series": "Series",
+      "own": "Own",
+      "whose": "Whose settings {section} uses",
+      "followsNow": "Back on the series' settings",
+      "ownNow": "Now its own, starting from the series' settings",
+      "sections": {
+        "publishing": "Publishing",
+        "intake": "New reports",
+        "prices": "Prices",
+        "series": "Series",
+        "registration": "DOI registration",
+        "identifiers": "Identifiers",
+        "metadata": "Metadata",
+        "checks": "Checks",
+        "agreement": "Agreement"
+      }
     }
   },
   "settingsAi": {
@@ -6536,7 +6544,17 @@
       },
       "emailedAdmins": "Emailed to the organization's admins",
       "docidStays": "Its DOCiD can't be deleted. It will show a retired page instead of the report.",
-      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD."
+      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD.",
+      "workspaceFilter": {
+        "label": "Workspace",
+        "all": "All workspaces",
+        "search": "Find a workspace",
+        "organizations": "Organizations",
+        "people": "People",
+        "none": "None found",
+        "clear": "Show every workspace",
+        "noneFrom": "No reports from {name}"
+      }
     },
     "common": {
       "failed": "Something went wrong"
@@ -6754,7 +6772,13 @@
             "register": "Authors can sign up at any time, and the service sends them the link to join."
           }
         }
-      }
+      },
+      "requireByline": "Require the byline",
+      "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
+      "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
+      "namespaceHintOwn": "Its reports are numbered under it from 1, counted for each namespace, in place of their report key.",
+      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace}, so the next report gets number {next}.",
+      "namespaceStarts": "The first report under {namespace} gets number 1."
     },
     "flow": {
       "steps": {

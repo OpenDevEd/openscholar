@@ -161,6 +161,11 @@ function Shell({ children }: { children: ReactNode }) {
       keeps: isAdmin && !links?.autumn,
     },
   ].filter((g) => g.items.length > 0);
+  // A page under an item, such as one workspace's publishing, keeps that item marked: the longest item it is under.
+  const activeHref = groups
+    .flatMap((group) => group.items.map((item) => item.href))
+    .filter((href) => path === href || path.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <PageWrapper>
@@ -216,7 +221,7 @@ function Shell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     icon={item.icon}
-                    active={path === item.href}
+                    active={item.href === activeHref}
                     onClick={() => {
                       if (item.external) {
                         window.open(item.href, "_blank", "noopener,noreferrer");

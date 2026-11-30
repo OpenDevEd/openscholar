@@ -5,7 +5,7 @@
 // one, and opens its details to edit.
 
 import { useState, useTransition, type ReactNode, useRef } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
@@ -37,6 +37,8 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { REVIEW_TEXT_MAX, changesOf, stageOf, type Metadata, type Stage } from "@/lib/reports/report";
 import { cn, finePointer } from "@/lib/utils";
+import { WorkspaceFilter } from "@/components/reports/workspace-filter";
+import { keepRow, useMockStore } from "@/components/reports/settings-scope";
 
 type Page = FunctionReturnType<typeof api.reports.review.page>;
 type Row = Page["rows"][number];
@@ -76,10 +78,15 @@ export const LIST_PLACE = {
   show: parseAsStringLiteral(SHOWS).withDefault("all"),
   sort: parseAsStringLiteral(SORTS).withDefault("newest"),
   page: parseAsInteger.withDefault(1),
+  /** The workspace whose reports it shows; none is every one. */
+  workspace: parseAsString,
 };
 
 export function Submissions({ open, onOpen, onEdit }: { /** The report the address names. */ open: string | null; onOpen: (key: string | null) => void; onEdit: () => void }) {
-  const [{ q: query, show, sort, page }, setList] = useQueryStates(LIST_PLACE);
+  const [{ q: query, show, sort, page, workspace }, setList] = useQueryStates(LIST_PLACE);
+  // MOCK: the workspace chosen, as the row it was picked from. Built, `review.page` takes the workspace and counts
+  // and pages its reports; here only the page shown is narrowed, by the workspace each of its reports names.
+  const chosen = useMockStore().workspaces[workspace ?? ""]?.row ?? null;
   const { data: list } = useProtectedQuery(api.reports.review.page, { page, show, sort, ...(query.trim() && { q: query.trim() }) });
   const { data: opened } = useProtectedQuery(api.reports.review.get, open ? { key: open } : "skip");
   // The last page read stays up, dimmed, while a search, a filter or the next page is read.
@@ -94,7 +101,14 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const typed = useRef(0);
   const t = useTranslations("publishReports.review");
   const failed = useFailed();
+  const owners = useQueries(Object.fromEntries(chosen && shown ? shown.rows.map((row) => [row.key, { query: api.reports.review.get, args: { key: row.key } }]) : []));
+  const fromChosen = (key: string) => {
+    const report = owners[key] as Report | null | undefined;
+    if (!chosen || !report) return !chosen;
+    return chosen.kind === "organization" ? report.workspace === chosen.name : report.workspace === null && report.owner.email === (chosen.detail ?? chosen.name);
+  };
   if (!shown) return <Enter ready={false}>{null}</Enter>;
+  const rows = shown.rows.filter((row) => fromChosen(row.key));
   // Another filter or order is another list, and a step Back returns from; typing in the box changes the address in place.
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
@@ -119,6 +133,13 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
               className="h-9 ps-9"
             />
           </div>
+          <WorkspaceFilter
+            value={chosen}
+            onChange={(row) => {
+              if (row) keepRow(row);
+              step({ workspace: row?._id ?? null, page: null });
+            }}
+          />
           <Select value={sort} onValueChange={(v) => step({ sort: v as Sort, page: null })}>
             <SelectTrigger size="sm" className="w-32" aria-label={t("sort")}>
               <SelectValue />
@@ -133,9 +154,9 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
         <Segmented label={t("which")} value={show} fill="labels" onChange={(next) => step({ show: next, page: null })} options={SHOWS.map((id) => ({ id, label: t(`show.${id}`), detail: <span className="tabular-nums opacity-70">{shown.counts[id]}</span> }))} />
         <div className={cn("transition-opacity", !list && "opacity-60")} aria-busy={!list || undefined}>
           <Paged pager={pager} rowHeight={ROW} label={t("pagerItems")}>
-            {shown.rows.length ? (
+            {rows.length ? (
               <ul className={LIST}>
-                {shown.rows.map((row) => (
+                {rows.map((row) => (
                   <SubmissionRow
                     key={row.key}
                     row={row}
@@ -149,7 +170,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
             ) : (
               <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border border-border-subtle text-center">
                 <SearchX className="size-5 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">{t(query || show !== "all" ? "noMatch" : "noReports")}</p>
+                <p className="text-sm text-muted-foreground">{chosen ? t("workspaceFilter.noneFrom", { name: chosen.name }) : t(query || show !== "all" ? "noMatch" : "noReports")}</p>
               </div>
             )}
           </Paged>

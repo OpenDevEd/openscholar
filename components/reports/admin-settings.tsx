@@ -11,7 +11,7 @@ import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
-import { Enter, LIST, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, Enter, LIST, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
 import { NodeCard, toMapModel, tintOf, type MapModel, type PickedModel } from "@/components/settings/model-map";
 import { getModelIcon } from "@/components/icons/provider-icons";
 import { ModelPicker } from "@/components/models/model-picker";
@@ -36,6 +36,9 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, crossrefDoiOf, isIssn } from "@/lib/reports/settings";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
+import { Scoped, merged, reservedUnder, setSeriesByline, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { cn } from "@/lib/utils";
 
@@ -81,14 +84,18 @@ function Row({ label, hint, children, wide = false }: { label: string; hint?: st
   );
 }
 
+/** The series' settings, or on a workspace's page (`ScopeProvider`) the ones its reports get. */
 export function AdminPublishingSettings() {
-  const { data: settings } = useProtectedQuery(api.reports.settings.admin, {});
+  const { data: series } = useProtectedQuery(api.reports.settings.admin, {});
   const links = useQuery(api.admins.queries.links, {});
   const intake = useIntakeAdmin();
-  if (!settings || links === undefined || !intake.data) return <Enter ready={false}>{null}</Enter>;
+  const scope = useSettingsScope();
+  if (!series || links === undefined || !intake.data) return <Enter ready={false}>{null}</Enter>;
+  // MOCK: a workspace's own new reports count nothing yet; built, its limits count its own activations.
+  const data = scope?.own.intake ? { intake: scope.own.intake, uses: [] } : intake.data;
   return (
     <Enter ready>
-      <SettingsView settings={settings} autumn={links.autumn ?? null} intake={{ ...intake, data: intake.data }} />
+      <SettingsView settings={scope ? merged(series, scope.own) : series} autumn={links.autumn ?? null} intake={{ ...intake, data }} />
     </Enter>
   );
 }
@@ -115,13 +122,18 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   });
   const setMetadataModel = useMutation(api.reports.settings.setMetadataModel);
   const savePublication = useAction(api.reports.publicationActions.save);
+  const scope = useSettingsScope();
+  const store = useMockStore();
+  // Whether reports' PDFs go without the byline: the workspace's rule on its page, else the series'.
+  const bylineOff = scope ? scope.bylineOff : !!store.bylineOff;
   // A typed value says it was saved, since leaving the box is all that saves it.
   const said = (work: Promise<unknown>, saved: string) =>
     work.then(
       () => (toast.success(saved), true),
       (error) => (failed(error), false),
     );
-  const save = (patch: Parameters<typeof update>[0], saved: string) => said(update(patch), saved);
+  const put = (patch: Parameters<typeof update>[0]) => (scope ? scope.update(patch) : update(patch));
+  const save = (patch: Parameters<typeof update>[0], saved: string) => said(put(patch), saved);
   // What the server refuses in the series, said here in the page's language before anything is sent.
   const seriesRefusal = ({ name, byline, issn }: Partial<Settings["series"]>) =>
     name !== undefined && !name.trim() ? t("enterSeriesName")
@@ -137,12 +149,16 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
 
   const { zenodo, crossref, docid } = settings.publication;
   const registers = canRegister(settings.publication, settings.identifiers);
-  const sampleDoi = crossrefDoiOf(settings.publication, "R100015");
+  // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
+  const ownNamespace = scope?.own.registration && crossref.mode !== "off" ? crossref.suffixNamespace : null;
+  const taken = ownNamespace ? reservedUnder(ownNamespace) : 0;
+  const sampleDoi = ownNamespace ? `${crossref.prefix}/${ownNamespace}.${taken + 1}` : crossrefDoiOf(settings.publication, "R100015");
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   const editing: CheckRow | "new" | null = nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
 
   return (
     <div className="space-y-8">
+      <Scoped section="publishing">
       <Zone label={t("publishing")}>
         <ul className={LIST}>
           <li>
@@ -151,7 +167,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("publishButton")}</span>
                 <span className="block text-xs text-muted-foreground">{t(registers ? "publishOn" : "publishOff")}</span>
               </span>
-              <Switch className="mt-px self-start" checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void update({ enabled }).catch(failed)} />
+              <Switch className="mt-px self-start" checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void put({ enabled }).catch(failed)} />
             </label>
           </li>
           <li>
@@ -160,16 +176,22 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("humanReview")}</span>
                 <span className="block text-xs text-muted-foreground">{t("humanReviewHint")}</span>
               </span>
-              <Switch className="mt-px self-start" checked={settings.humanReview} onCheckedChange={(humanReview) => void update({ humanReview }).catch(failed)} />
+              <Switch className="mt-px self-start" checked={settings.humanReview} onCheckedChange={(humanReview) => void put({ humanReview }).catch(failed)} />
             </label>
           </li>
         </ul>
       </Zone>
+      </Scoped>
 
-      <NewReportSettings {...intake} />
+      <Scoped section="intake">
+        <NewReportSettings {...intake} />
+      </Scoped>
 
-      <PriceSettings prices={settings.prices} autumn={autumn} />
+      <Scoped section="prices">
+        <PriceSettings prices={settings.prices} autumn={autumn} />
+      </Scoped>
 
+      <Scoped section="series">
       <Zone label={t("series")}>
         <ul className={LIST}>
           <Row label={t("series")}>
@@ -178,17 +200,39 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           <Row label={t("issn")} hint={t("issnHint")}>
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
           </Row>
-          <Row label={t("byline")} hint={t("bylineHint", { series: "{series}", issn: "{issn}", doi: "{doi}", licence: "{licence}" })} wide>
-            <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
-            <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
-              <FileText className="mt-px size-3.5 shrink-0" />
-              <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
-            </p>
-          </Row>
+          <li>
+            <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{t("requireByline")}</span>
+                <span className="block text-xs text-muted-foreground">{t(bylineOff ? "requireBylineOff" : "requireBylineOn")}</span>
+              </span>
+              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (scope ? scope.setByline(!on) : setSeriesByline(!on))} />
+            </label>
+          </li>
+          {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
+          <AnimatePresence initial={false}>
+            {bylineOff ? null : (
+              <motion.li key="byline" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
+                <div className="flex flex-col gap-y-2 px-4 py-3.5">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{t("byline")}</span>
+                    <span className="block text-xs text-muted-foreground">{t("bylineHint", { series: "{series}", issn: "{issn}", doi: "{doi}", licence: "{licence}" })}</span>
+                  </span>
+                  <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
+                  <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
+                    <FileText className="mt-px size-3.5 shrink-0" />
+                    <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
+                  </p>
+                </div>
+              </motion.li>
+            )}
+          </AnimatePresence>
         </ul>
       </Zone>
+      </Scoped>
 
       {/* The form a community's settings use, with the same rule: Crossref needs Zenodo, which keeps every report's copy. */}
+      <Scoped section="registration">
       <Zone
         label={t("registration")}
         aside={
@@ -208,34 +252,43 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             words={{
               zenodoHint: t("zenodoHint"),
               crossrefHint: t("crossrefHint"),
-              namespaceHint: t("namespaceHint"),
+              namespaceHint: t(scope?.own.registration ? "namespaceHintOwn" : "namespaceHint"),
               namespacePlaceholder: "openscholar-reports",
               savedHint: t("savedHint"),
             }}
-            onSave={savePublication}
+            onSave={scope ? scope.savePublication : savePublication}
           />
-          <p className="flex items-center gap-2 rounded-xl bg-inset px-3 py-2.5 font-mono text-xs text-muted-foreground">
-            <Hash className="size-3.5 shrink-0" />
-            <span className="min-w-0 truncate">{sampleDoi ?? t("noDoi")}</span>
-          </p>
+          <div className="space-y-1.5 rounded-xl bg-inset px-3 py-2.5">
+            <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+              <Hash className="size-3.5 shrink-0" />
+              <span className="min-w-0 truncate">{sampleDoi ?? t("noDoi")}</span>
+            </p>
+            {ownNamespace ? <p className="ps-5.5 text-xs text-muted-foreground">{taken > 0 ? t("namespaceGoesOn", { count: taken, namespace: ownNamespace, next: taken + 1 }) : t("namespaceStarts", { namespace: ownNamespace })}</p> : null}
+          </div>
         </div>
       </Zone>
+      </Scoped>
 
-      <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
+      <Scoped section="identifiers">
+        <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
+      </Scoped>
 
+      <Scoped section="metadata">
       <Zone label={t("metadata")}>
         <div className="space-y-2">
           <ModelPicker
             current={reader}
             efforts
             tasks={["extraction"]}
-            onChange={(picked, effort) => void setMetadataModel({ modelId: picked._id!, ...(effort && { effort }) }).catch(failed)}
+            onChange={(picked, effort) => void (scope ? scope.setMetadataModel(picked, effort) : setMetadataModel({ modelId: picked._id!, ...(effort && { effort }) })).catch(failed)}
             trigger={reader ? <NodeCard model={reader} paidBy="credits" interactive /> : <PickButton />}
           />
           <p className="ps-1 text-xs text-muted-foreground">{t(reader ? "readerHint" : "readerGone")}</p>
         </div>
       </Zone>
+      </Scoped>
 
+      <Scoped section="checks">
       <Zone
         label={t("checks")}
         aside={
@@ -249,12 +302,14 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       >
         <ul className={LIST}>
           {settings.checks.map((check) => (
-            <CheckSettingRow key={check.id} check={check} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void switchCheck({ id: check.id, enabled }).catch(failed)} />
+            <CheckSettingRow key={check.id} check={check} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void (scope ? scope.switchCheck({ id: check.id, enabled }) : switchCheck({ id: check.id, enabled })).catch(failed)} />
           ))}
         </ul>
         <p className="ps-1 text-xs text-muted-foreground">{t("checksHint")}</p>
       </Zone>
+      </Scoped>
 
+      <Scoped section="agreement">
       <Zone label={t("agreement")}>
         <ul className={LIST}>
           <li className="flex items-center gap-3 px-4 py-3.5">
@@ -271,9 +326,10 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           </li>
         </ul>
       </Zone>
+      </Scoped>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement} agreement={settings.agreement} series={settings.series} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -291,7 +347,9 @@ const PRICE_ROWS = [
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
   const t = useTranslations("publishReports.settings");
-  const update = useMutation(api.reports.settings.update);
+  const realUpdate = useMutation(api.reports.settings.update);
+  const scope = useSettingsScope();
+  const update = scope ? scope.update : realUpdate;
   // A price is whole dollars: anything else is refused, and the box shows what is saved.
   const save = (which: keyof Prices) => (typed: string) => {
     const dollars = Number(typed.replace(/^\$/, ""));
@@ -382,8 +440,10 @@ const formOf = (check: CheckRow): CheckForm => ({ id: check.id, name: check.name
 
 /** A check: a yes-or-no question, the model that answers it, how sure of yes it must be, and what a fail does. */
 function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClose: () => void }) {
-  const saveCheck = useMutation(api.reports.settings.saveCheck);
-  const removeCheck = useMutation(api.reports.settings.removeCheck);
+  const saveCheckOnSeries = useMutation(api.reports.settings.saveCheck);
+  const removeCheckOnSeries = useMutation(api.reports.settings.removeCheck);
+  const scope = useSettingsScope();
+  const removeCheck = scope ? scope.removeCheck : removeCheckOnSeries;
   const [form, setForm] = useState<CheckForm>(BLANK);
   const [was, setWas] = useState<CheckRow | "new" | null>(null);
   // Filled when it opens, and left as it is while it closes, so the fade-out shows what was there.
@@ -471,7 +531,10 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
               disabled={busy || !ready}
               onClick={() =>
                 run(
-                  () => saveCheck({ ...(form.id && { id: form.id }), name: form.name, question: form.question, fix: form.fix, modelId: form.model!._id!, ...(form.model!.effort && { effort: form.model!.effort }), threshold: form.threshold, blocking: form.blocking, enabled: form.enabled }),
+                  () => {
+                    const check = { ...(form.id && { id: form.id }), name: form.name, question: form.question, fix: form.fix, modelId: form.model!._id!, ...(form.model!.effort && { effort: form.model!.effort }), threshold: form.threshold, blocking: form.blocking, enabled: form.enabled };
+                    return scope ? scope.saveCheck(check, form.model!) : saveCheckOnSeries(check);
+                  },
                   t(isNew ? "checkAdded" : "checkSaved"),
                 )
               }
@@ -485,8 +548,10 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
   );
 }
 
-function AgreementDialog({ open, agreement, series, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
-  const setAgreement = useMutation(api.reports.settings.setAgreement);
+function AgreementDialog({ open, agreement, series, bylineOff, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; /** Reports go without the byline: its paragraph is left out. */ bylineOff: boolean; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
+  const setAgreementOnSeries = useMutation(api.reports.settings.setAgreement);
+  const scope = useSettingsScope();
+  const setAgreement = scope ? scope.setAgreement : setAgreementOnSeries;
   const { user } = useUser();
   const [today] = useState(() => new Date());
   const [text, setText] = useState(agreement.text);
@@ -526,7 +591,7 @@ function AgreementDialog({ open, agreement, series, services, onClose }: { open:
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
