@@ -13,6 +13,7 @@ import type { PaperResult } from "@/lib/types/search.types";
 import { paperPageId, paperPath } from "@/lib/papers/page-address";
 import { paperDetail } from "@/lib/papers/paper-detail";
 import { readReport } from "@/lib/reports/paper-data";
+import { mockZenodoRecord } from "@/lib/mock/report-zenodo";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { copyOf, type CommunityCopy } from "./community-copies";
 
@@ -148,7 +149,7 @@ export async function readAskedPaper(asked: string | null): Promise<PaperResult 
   // A report published on Openscholar (R…) is Convex's to give, and only while it is live.
   if (asked.startsWith("R")) {
     const report = await readReport(asked);
-    return report?.state === "live" ? reportPaper(report, report.metadata, report.series) : null;
+    return report?.state === "live" ? reportPaper({ ...report, zenodo: mockZenodoRecord(report.key) }, report.metadata, report.series) : null;
   }
   const openalexId = asked.startsWith("W") ? asked : null;
   const indexed = await readPaperForPage(asked).catch((error: unknown) => { if (!openalexId) throw error; return quietly("our index's record", asked, null)(error); });
