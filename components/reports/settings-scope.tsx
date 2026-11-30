@@ -154,7 +154,7 @@ const fromSeries = (section: Section, series: Settings, intake: Intake, bylineOf
   }
 };
 
-/** A workspace's own namespace over the accounts' settings, which it otherwise takes from the series. */
+/** The namespace from a workspace's Series section over the accounts' settings, which name the series'. */
 const withNamespace = (publication: Settings["publication"], namespace: string | undefined): Settings["publication"] =>
   namespace ? { ...publication, crossref: { ...publication.crossref, suffixNamespace: namespace } } : publication;
 
@@ -186,11 +186,11 @@ export type Scope = {
   own: Own;
   /** Whether its reports' PDFs go without the byline: its own rule, or the series'. */
   bylineOff: boolean;
-  /** Who publishes its reports: its own, or the series'. */
+  /** Who publishes its reports, from its Series section or the series'. */
   publisher: string;
   setPublisher: (publisher: string) => Saved;
   setNamespace: (namespace: string) => Saved;
-  /** The series' namespace, which its reports take with their key while it sets none of its own. */
+  /** The series' namespace: under it, a DOI ends with the report's key. */
   seriesNamespace: string;
   follow: (section: Section, follows: boolean) => void;
   update: (patch: { enabled?: boolean; humanReview?: boolean; series?: Partial<Settings["series"]>; prices?: Partial<Settings["prices"]>; identifiers?: Settings["identifiers"] }) => Saved;

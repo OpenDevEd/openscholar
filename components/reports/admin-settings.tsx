@@ -144,8 +144,11 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const put = (patch: Parameters<typeof update>[0]) => (scope ? scope.update(patch) : update(patch));
   const save = (patch: Parameters<typeof update>[0], saved: string) => said(put(patch), saved);
   // What the server refuses in the series, said here in the page's language before anything is sent.
+  // A byline that names the series needs one: with none, its wording is written without {series}.
+  const named = (part: Partial<Settings["series"]>) => !(part.name ?? settings.series.name).trim() && (part.byline ?? settings.series.byline).includes("{series}");
   const seriesRefusal = ({ name, byline, issn }: Partial<Settings["series"]>) =>
-    byline !== undefined && !byline.trim() ? t("enterByline")
+    !bylineOff && named({ name, byline }) ? t(name !== undefined ? "bylineNamesSeries" : "bylineWithoutSeries", { series: "{series}" })
+    : byline !== undefined && !byline.trim() ? t("enterByline")
     : byline !== undefined && !byline.includes("{doi}") ? t("bylineNeedsDoi", { doi: "{doi}" })
     : byline !== undefined && !byline.includes("{licence}") ? t("bylineNeedsLicence", { licence: "{licence}" })
     : issn?.trim() && !isIssn(issn.trim().toUpperCase()) ? t("notIssn")
@@ -244,7 +247,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("requireByline")}</span>
                 <span className="block text-xs text-muted-foreground">{t(bylineOff ? "requireBylineOff" : "requireBylineOn")}</span>
               </span>
-              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (scope ? scope.setByline(!on) : setSeriesByline(!on))} />
+              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (on && named({}) ? toast.error(t("bylineWithoutSeries", { series: "{series}" })) : scope ? scope.setByline(!on) : setSeriesByline(!on))} />
             </label>
           </li>
           {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
@@ -259,7 +262,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                   <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
                   <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
                     <FileText className="mt-px size-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">{bylineOf(namedBy(settings.series, publisher), `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
+                    <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
                   </p>
                 </div>
               </motion.li>
@@ -296,18 +299,18 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             }}
             onSave={scope ? scope.savePublication : savePublication}
           />
-          <div className="space-y-1.5 rounded-xl bg-inset px-3 py-2.5">
-            <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          {/* A workspace's DOI, which its Series section names, is under How reports appear. */}
+          {scope ? null : (
+            <p className="flex items-center gap-2 rounded-xl bg-inset px-3 py-2.5 font-mono text-xs text-muted-foreground">
               <Hash className="size-3.5 shrink-0" />
               <span className="min-w-0 truncate">{sampleDoi ?? t("noDoi")}</span>
             </p>
-            {ownNamespace && numbering ? <p className="ps-5.5 text-xs text-muted-foreground">{numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: ownNamespace, next: numbering.next }) : t("namespaceStarts", { namespace: ownNamespace })}</p> : null}
-          </div>
+          )}
         </div>
       </Zone>
       </Scoped>
 
-      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} numbered={ownNamespace && numbering ? (numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: ownNamespace, next: numbering.next }) : t("namespaceStarts", { namespace: ownNamespace })) : undefined} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
@@ -631,7 +634,7 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(namedBy(series, publisher), "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
@@ -667,9 +670,6 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
   );
 }
 
-/** The series as a byline names it: the publisher in its place when it has no name. */
-const namedBy = (series: Settings["series"], publisher: string) => ({ ...series, name: series.name || publisher });
-
 /** A sample report under these settings: a key, a title and its first author, the same on every page. */
 const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Kenya", author: "Otieno, A.", year: 2026 };
 
@@ -677,7 +677,7 @@ const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Ken
  * How the reports these settings publish read, wherever they go: their DOI, the byline in their PDF, how they're
  * cited, what the registries, the emails and DOCiD's first record name them.
  */
-function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: Settings["series"]; publisher: string; doi: string | null; bylineOff: boolean; docid: boolean }) {
+function ReportsAppear({ series, publisher, doi, numbered, bylineOff, docid }: { series: Settings["series"]; publisher: string; doi: string | null; /** How its DOIs are numbered, where its namespace isn't the series'. */ numbered?: string; bylineOff: boolean; docid: boolean }) {
   const t = useTranslations("publishReports.settings.appear");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
   // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
@@ -687,11 +687,11 @@ function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: S
   return (
     <Zone label={t("title")}>
       <ul className={LIST}>
-        <Row label={t("doi")} wide>
+        <Row label={t("doi")} hint={numbered} wide>
           <Value mono>{doi ?? t("noDoi")}</Value>
         </Row>
         <Row label={t("byline")} wide>
-          {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(namedBy(series, publisher), link, DEFAULT_LICENCE)}</Value>}
+          {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
           <Value>
@@ -716,7 +716,8 @@ function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: S
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>
-          <Value>{t("via", { name: named })}</Value>
+          {/* Mail from Openscholar's address under another's name says whose service sends it. */}
+          <Value>{publisher === PUBLISHER ? named : t("via", { name: named })}</Value>
         </Row>
         {docid ? (
           <Row label={t("docidFirst")} hint={t("docidFirstHint")}>
@@ -724,7 +725,7 @@ function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: S
           </Row>
         ) : null}
         <Row label={t("withdrawn")} hint={t("withdrawnHint")}>
-          <Value>{t("withdrawnNote", { series: named })}</Value>
+          <Value>{series.name ? t("withdrawnNote", { series: series.name }) : t("withdrawnNoSeries")}</Value>
         </Row>
       </ul>
     </Zone>

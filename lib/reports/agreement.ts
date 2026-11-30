@@ -28,7 +28,7 @@ export type AgreementFacts = {
 };
 
 /** With no series, the work is published on behalf of its publisher, who names it where the series would. */
-const withoutSeries = (text: string, none: boolean) => (none ? text.replace("in the series [series], published by [publisher],", "on behalf of [publisher],") : text);
+const withoutSeries = (text: string, none: boolean) => (none ? text.replace(" ([series])", "").replace("in the series [series], published by [publisher],", "on behalf of [publisher],") : text);
 
 /** The text without the numbered clause that holds `[byline]`, its section's later clauses numbered one less. */
 function withoutByline(text: string) {
@@ -66,7 +66,7 @@ export function fillAgreement(text: string, { name, date, byline, licence, servi
       // Versions signed before the final text open with a note to the people drafting it, which isn't part of what's signed.
       .replace(/^Draft for discussion.*\n+/m, "")
       .replaceAll("[date]", day(date))
-      .replaceAll("[series]", series || publisher)
+      .replaceAll("[series]", series)
       .replaceAll("[publisher]", publisher)
       .replaceAll("[byline]", `“${byline}”`)
       .replaceAll("[licence]", licenceWords(licence))
