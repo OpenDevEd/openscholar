@@ -13,6 +13,7 @@ import { slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
+import { LINKED_CODE_COOKIE, LINKED_CODE_MAX_AGE, linkedCode } from "@/lib/reports/linked-code";
 
 const COOKIE_NAME = "NEXT_LOCALE";
 const ONE_YEAR = 60 * 60 * 24 * 365;
@@ -96,6 +97,10 @@ export default async function proxy(
     return redirect;
   }
 
+  // A Publish link's promotion code outlasts the address it came in: signing in, a new tab, a later visit.
+  const code = request.method === "GET" && !request.headers.has("next-action") ? linkedCode(request.nextUrl, request.cookies.get(LINKED_CODE_COOKIE)?.value) : null;
+  if (code && "back" in code) return NextResponse.redirect(code.back);
+
   const needsLocaleCookie = !hasValidLocaleCookie(request);
   const detectedLocale = needsLocaleCookie
     ? detectLocaleFromAcceptLanguage(request.headers.get("accept-language"))
@@ -110,6 +115,8 @@ export default async function proxy(
     ...(Object.keys(CITATION_FILES) as CitationFile[]).map((kind) => `<${citeFilePath(paperPage.toUpperCase(), kind)}>; rel="describedby"; type="${CITATION_FILES[kind].type}"`),
     '<https://schema.org/ScholarlyArticle>; rel="type"',
   ].join(", "));
+
+  if (code && response instanceof NextResponse) response.cookies.set(LINKED_CODE_COOKIE, code.keep, { maxAge: LINKED_CODE_MAX_AGE, path: "/", sameSite: "lax" });
 
   if (needsLocaleCookie && detectedLocale) {
     const cookieValue = `${COOKIE_NAME}=${encodeURIComponent(detectedLocale)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`;
