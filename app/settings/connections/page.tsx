@@ -24,6 +24,7 @@ import { WorkspaceTag } from "@/components/workspaces/parts";
 import { APPS_PER_PAGE, DeveloperApps } from "@/components/settings/developer-apps";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
+import { MORE_REPORT_CHOICES } from "@/lib/reports/report";
 
 const PER_PAGE = 8;
 const APP_TINTS = ["#a78bfa", "#60a5fa", "#34d399", "#f472b6", "#2dd4bf", "#d9a27c"];
@@ -35,7 +36,7 @@ export default function ConnectionsPage() {
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   // Zenodo's row comes with the lists: its mark is fetched with the page, so it is there when the row is.
-  preloadZenodoMark();
+  if (MORE_REPORT_CHOICES) preloadZenodoMark();
   // Each list is read a page at a time, newest first; the counts total their pages.
   const active = useCursorPageAt("keys", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: true }), PER_PAGE, { scroll: false });
   const revoked = useCursorPageAt("revoked", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: false }), PER_PAGE, { scroll: false });
@@ -68,7 +69,8 @@ export default function ConnectionsPage() {
         <Zone label={t("integrations")}>
           <ul className={`${LIST} @container/integrations`}>
             <ZoteroRow account={zotero} />
-            <ZenodoRow />
+            {/* Reports keep their copy in Openscholar's Zenodo account for now (MORE_REPORT_CHOICES): nothing to connect. */}
+            {MORE_REPORT_CHOICES ? <ZenodoRow /> : null}
           </ul>
         </Zone>
 
