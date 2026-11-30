@@ -64,6 +64,15 @@ export function paperState(paper: { title: string; abstract?: string; fullText?:
   return { title: paper.title, ...(abstract.text && { abstract: abstract.text }), ...(fullText && { fullText }) }
 }
 
+/**
+ * As much of `text` as Jev can read beside everything else its request holds (`besides`: each question, its criteria
+ * and the rest of what it reads), so a long document is given in full up to Jev's context and never past it.
+ */
+export function fitText(text: string, besides: string[]) {
+  const room = MAX_REQUEST_TOKENS - besides.reduce((n, part) => n + tokensIn(part) + PER_QUESTION_TOKENS, 0)
+  return within(text, Math.max(0, room)).text
+}
+
 /** A yes/no answer, null when the text doesn't say enough, with how sure Jev is. */
 export type YesNo = { answer: boolean | null; confidence: number }
 

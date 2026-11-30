@@ -4,7 +4,6 @@ import { api, internal } from "../_generated/api";
 import { stageOf, type Metadata } from "../../lib/reports/report";
 import { startsLeft } from "./limits";
 import { activate, atDetails, checked, details, passed, read, refused, row, setup, sign } from "./reports.test-support";
-import { sameTitle } from "./published";
 import { purgeWorkspace } from "../workspaces/purge";
 import { ensureWorkspace } from "../workspaces/create";
 
@@ -596,16 +595,6 @@ describe("a deleted workspace's reports", () => {
     expect(await world.t.run((ctx) => ctx.db.system.get(draftFile))).toBeNull();
     expect(await world.t.run((ctx) => ctx.db.query("reportStarts").withIndex("by_workspaceId_and_at", (q) => q.eq("workspaceId", world.lab)).collect())).toEqual([]);
     expect(await row(world.t, published.key)).toMatchObject({ status: "live" });
-  });
-});
-
-describe("the already-published check's titles", () => {
-  it("match across case, accents and punctuation, in any script, and never on nothing", () => {
-    expect(sameTitle("Shade Trees & Maize Yields.", "shade trees maize yields")).toBe(true);
-    expect(sameTitle("Éducation à l'école", "Education a l ecole")).toBe(true);
-    expect(sameTitle("学校教育研究", "学校教育政策研究")).toBe(false);
-    expect(sameTitle("学校教育研究", "学校教育研究")).toBe(true);
-    expect(sameTitle("…", "!!!")).toBe(false);
   });
 });
 

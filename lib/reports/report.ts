@@ -72,6 +72,7 @@ export const CHECK_SAID = {
   notPublished: "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
   unfinished: "This check couldn't finish.",
   bylineFound: "The PDF's text has the line word for word.",
+  // Said by checks before 2026-12 that matched a title and year without a model; kept so their saved results still read.
   sameTitle: "The same title, from the same year.",
 } as const;
 /** Where a check found the report already published, when it is no community's or series' name (`check.foundAt`). */
