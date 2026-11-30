@@ -6298,7 +6298,7 @@
       "correct": "Correct the details",
       "openDoi": "Open the DOI {doi}",
       "filePrivate": "PDF private",
-      "fileUntil": "PDF private until {date}"
+      "fileUntil": "PDF embargoed until {date}"
     },
     "stages": {
       "draft": "Draft",
@@ -7042,7 +7042,9 @@
         "activate": {
           "title": "Activate",
           "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
+          "bodyPricesCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
+          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
+          "bodyCardCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
         }
       },
       "licence": {
@@ -7056,6 +7058,7 @@
         "ownMeaning": "Your organization's own terms, at their own address.",
         "other": "Another license",
         "otherBody": "Non-commercial, no derivatives, or your own.",
+        "otherBodyCc": "Non-commercial or no derivatives.",
         "which": "Which license",
         "reserved": "All rights reserved",
         "reservedMeaning": "No one may share or reuse it without your permission.",
@@ -7125,12 +7128,12 @@
       "status": "Status",
       "fileAccess": {
         "label": "Who gets the file",
-        "open": "Anyone",
+        "open": "Public",
         "openBody": "On Openscholar, Zenodo and communities.",
         "private": "Private",
         "privateBody": "Only people who can change the report.",
         "embargo": "From a date",
-        "embargoBody": "Private until the day you choose.",
+        "embargoBody": "Embargoed until the day you choose.",
         "readers": "Openscholar readers",
         "readersBody": "Read here, kept private on Zenodo.",
         "opensOn": "Opens on",
@@ -7148,7 +7151,7 @@
         "confirmTitle": "Change who gets the file?",
         "confirmLive": "Readers may keep a file once they have had it, so this can't be undone: from now on the file can only open further. Zenodo and Crossref are updated too.",
         "confirmBefore": "Nothing is public yet: this applies once the report goes live, and can change until then.",
-        "until": "Private until {date}",
+        "until": "Embargoed until {date}",
         "readersMost": "Its license doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
         "short": "Access",
         "untilPast": "Pick a day after today.",

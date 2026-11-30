@@ -78,7 +78,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { bylineOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -1224,7 +1224,8 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const picks = (pickedIds ?? firstPick(ids)).filter((id, i, all) => ids.services[id].mode === "optional" && all.indexOf(id) === i);
   // An own Zenodo account keeps a copy under the report's Crossref DOI (#1237): offered only while it gets one.
   const crossrefChosen = routeOf(ids, picks, false).crossref;
-  const archive = crossrefChosen ? archivePicked : "openscholar";
+  // Their own account is held back for now (MORE_REPORT_CHOICES): every report's copy goes to Openscholar's.
+  const archive = crossrefChosen && MORE_REPORT_CHOICES ? archivePicked : "openscholar";
   const zenodo = useZenodoAccount();
   const connectZenodo = useConnectZenodo();
   const [connecting, setConnecting] = useState(false);
@@ -1322,7 +1323,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       </section>
       {/* Where the permanent copy goes, said before the agreement that promises one: a copy kept under its Crossref DOI,
           so only while it gets one. */}
-      {crossrefChosen ? (
+      {crossrefChosen && MORE_REPORT_CHOICES ? (
       <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
         <ArchiveChoice
           value={archive}
@@ -1650,7 +1651,7 @@ function Overview({ series, reviewed, prices, balance, onStart }: { series: stri
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable ? BadgeCheck : CreditCard },
   ] as const;
-  const activating = t(spendable ? "activate.bodyPrices" : "activate.bodyCard", { price: money(prices.standard), priceOfThree: money(prices.other), priceClosed: money(prices.closed) });
+  const activating = t(`activate.${spendable ? "bodyPrices" : "bodyCard"}${MORE_REPORT_CHOICES ? "" : "Cc"}`, { price: money(prices.standard), priceOfThree: money(prices.other), priceClosed: money(prices.closed) });
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
@@ -3044,7 +3045,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
           <dl className="mt-4 space-y-1.5 border-t border-border-subtle pt-3 text-sm">
             {facts.map((fact) => (
               <div key={fact.id} className="fade-enter flex items-center justify-between gap-3">
-                {/* The labels are a word each and keep it; a long value ("Private until Nov 20, 2027") wraps instead. */}
+                {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">
                   {fact.href ? (

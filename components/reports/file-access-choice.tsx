@@ -12,7 +12,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { fileAccessModes, fileAccessOf, isCalendarDay, licenceOpen, utcDay, type FileAccess, type Licence } from "@/lib/reports/report";
+import { fileAccessModes, fileAccessOf, isCalendarDay, MORE_REPORT_CHOICES, utcDay, type FileAccess, type Licence } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { FieldMessage, useStepForm } from "@/components/reports/form";
 
@@ -44,7 +44,8 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
   const format = useFormatter();
   const id = useId();
   const access = fileAccessOf(licence, value);
-  const open = licenceOpen(licence);
+  // Private is held back for now (MORE_REPORT_CHOICES), but still shown on a report whose file is.
+  const modes = fileAccessModes(licence).filter((mode) => MORE_REPORT_CHOICES || mode !== "private" || access.mode === "private");
   // The first day an embargo can end on, taken when the row opens.
   const [tomorrow] = useState(tomorrowDay);
   const date = dateId ?? `${id}-date`;
@@ -54,7 +55,7 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
       ? t("embargoBody")
       : access.mode === "embargo"
       ? t("meaning.embargo", { date: format.dateTime(new Date(`${access.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })
-      : t(access.mode === "private" && !open ? "meaning.privateClosed" : `meaning.${access.mode}`);
+      : t(access.mode === "private" && !modes.includes("open") ? "meaning.privateClosed" : `meaning.${access.mode}`);
   return (
     <div className="space-y-3">
       <h3 id={`${id}-label`} className="text-sm font-semibold">
@@ -66,9 +67,9 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
         disabled={disabled}
         // An embargo picked from one it is under starts on the day before it ends; otherwise a year on.
         onValueChange={(mode) => onChange(mode === "embargo" ? { mode, until: from?.mode === "embargo" ? dayBefore(from.until) : aYearOn() } : ({ mode } as FileAccess))}
-        className={cn("grid-cols-1 gap-3", open ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+        className={cn("grid-cols-1 gap-3", modes.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}
       >
-        {fileAccessModes(licence).map((mode) => {
+        {modes.map((mode) => {
           const on = access.mode === mode;
           const off = disabled || (from !== null && !reachable(from, mode));
           return (

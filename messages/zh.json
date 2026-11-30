@@ -6298,7 +6298,7 @@
       "correct": "更正信息",
       "openDoi": "打开 DOI {doi}",
       "filePrivate": "PDF 不公开",
-      "fileUntil": "PDF 在 {date} 前不公开"
+      "fileUntil": "PDF 在 {date} 前处于禁发期"
     },
     "stages": {
       "draft": "草稿",
@@ -7042,7 +7042,9 @@
         "activate": {
           "title": "激活",
           "bodyPrices": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
+          "bodyPricesCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
+          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。",
+          "bodyCardCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
         }
       },
       "licence": {
@@ -7056,6 +7058,7 @@
         "ownMeaning": "你所在机构自己的条款，放在其自己的网址上。",
         "other": "其他许可",
         "otherBody": "非商业、禁止演绎，或你自己的许可。",
+        "otherBodyCc": "非商业或禁止演绎。",
         "which": "选择许可",
         "reserved": "保留所有权利",
         "reservedMeaning": "未经你的许可，任何人不得分享或再利用。",
@@ -7125,12 +7128,12 @@
       "status": "状态",
       "fileAccess": {
         "label": "谁能获得文件",
-        "open": "任何人",
+        "open": "公开",
         "openBody": "在 Openscholar、Zenodo 和社区中。",
         "private": "私密",
         "privateBody": "只有能修改报告的人。",
         "embargo": "从某日起",
-        "embargoBody": "在你选择的日期前保持私密。",
+        "embargoBody": "在你选择的日期前处于禁发期。",
         "readers": "Openscholar 读者",
         "readersBody": "在这里阅读,在 Zenodo 上保持私密。",
         "opensOn": "开放日期",
@@ -7148,7 +7151,7 @@
         "confirmTitle": "更改谁能获得文件？",
         "confirmLive": "读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。",
         "confirmBefore": "目前尚未公开任何内容：此设置在报告上线时生效，在此之前可以更改。",
-        "until": "{date} 前不公开",
+        "until": "{date} 前处于禁发期",
         "readersMost": "其许可不允许任何人分享，因此最多只有 Openscholar 的读者能获得该文件。",
         "short": "访问",
         "untilPast": "请选择今天之后的日期。",
