@@ -14,6 +14,7 @@ import { ChevronDown, FileText, Globe } from "@/components/icons";
 import { EASE } from "@/components/settings/model-map";
 import { HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { RECORD_CHIP, recordChipStyle } from "./mentions";
+import { onSite } from "@/lib/assistant/view";
 
 export type WebSource = { title: string; url: string; excerpt: string };
 type Cites = { files: ReadonlyMap<string, { name: string; url: string | null }>; sources: ReadonlyMap<string, WebSource>; papers: ReadonlySet<string> };
@@ -38,7 +39,7 @@ export function useCited(href: string | undefined, children: ReactNode) {
   const { files, sources, papers } = useContext(Cited);
   // A page of a paper's open-access PDF, by its address (convex/research/papers.ts `readPdf`).
   const paperPage = href?.match(/^(https?:\/\/[^#]+)#page=(\d+)$/);
-  if (paperPage && papers.has(paperPage[1])) return <PageChip url={paperPage[1]} page={Number(paperPage[2])} outside>{children}</PageChip>;
+  if (paperPage && papers.has(paperPage[1])) return <PageChip url={paperPage[1]} page={Number(paperPage[2])} outside={typeof window === "undefined" || !onSite(paperPage[1], window.location.origin)}>{children}</PageChip>;
   const page = href?.match(/^\/files\/([^/#?]+)#page=(\d+)$/);
   if (page) {
     // By ID, or by the name a model wrote into the address in its place, escaped or not (convex/assistant/files.ts `cited`).
@@ -75,7 +76,7 @@ export const safeDecode = (text: string) => {
   }
 };
 
-/** A page of a PDF: opens it in a new tab at that page, while the PDF is still in the chat. A paper's PDF is on another site (`outside`): following it asks first. */
+/** A page of a PDF: opens it in a new tab at that page, while the PDF is still in the chat. A paper's PDF on another site (`outside`) asks first. */
 function PageChip({ url, page, outside, children }: { url: string | null; page: number; outside?: boolean; children: ReactNode }) {
   const [asking, setAsking] = useState(false);
   const inside = (
@@ -85,7 +86,7 @@ function PageChip({ url, page, outside, children }: { url: string | null; page: 
     </>
   );
   const href = `${url}#page=${page}`;
-  // A paper's PDF is on another site, so following it asks first, as any page outside the app does.
+  // A paper's PDF on another site asks first, as any page outside the app does.
   const ask = (event: MouseEvent) => {
     if (!outside || (event.type === "auxclick" && event.button !== 1)) return;
     event.preventDefault();

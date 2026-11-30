@@ -51,7 +51,8 @@ export const intakeFields = {
   opensAt: v.union(v.number(), v.null()),
   closesAt: v.union(v.number(), v.null()),
   timezone: v.string(),
-  limits: capped(v.array(v.object({ id: v.string(), count: v.number(), period: v.union(...PERIODS.map((period) => v.literal(period))), reset: v.union(...RESETS.map((reset) => v.literal(reset))) })), LIMITS_MAX),
+  /** `since` is set when the limit is first saved (reports/intake.ts `save`), whatever a request sends for it. */
+  limits: capped(v.array(v.object({ id: v.string(), count: v.number(), period: v.union(...PERIODS.map((period) => v.literal(period))), reset: v.union(...RESETS.map((reset) => v.literal(reset))), since: v.optional(v.number()) })), LIMITS_MAX),
   /** With dates: the hours they open each day, none being all day. Saved before it existed, a row has none. */
   hours: v.optional(v.union(v.object({ from: v.number(), to: v.number(), days: capped(v.array(v.number()), 7) }), v.null())),
   /** The live session authors see on the Publish page. */

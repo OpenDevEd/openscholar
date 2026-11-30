@@ -6666,7 +6666,7 @@
         "startsAgain": "Begin weer {date}",
         "frees": "'n Plek kom vry {date}",
         "untilClose": "Totdat hulle sluit",
-        "sinceOpen": "Sedert hulle oopgegaan het",
+        "sinceAdded": "Sedert {date}",
         "state": {
           "open": "Oop",
           "openUntil": "Oop tot {date}",

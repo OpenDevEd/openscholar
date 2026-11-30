@@ -6665,7 +6665,7 @@
         "startsAgain": "{date} फिर से शुरू",
         "frees": "{date} एक जगह खाली होगी",
         "untilClose": "बंद होने तक",
-        "sinceOpen": "खुलने के बाद से",
+        "sinceAdded": "{date} से",
         "state": {
           "open": "खुली",
           "openUntil": "{date} तक खुली",

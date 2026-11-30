@@ -6665,7 +6665,7 @@
         "startsAgain": "Iqala kabusha {date}",
         "frees": "Kukhululeka indawo {date}",
         "untilClose": "Kuze kuvalwe",
-        "sinceOpen": "Selokhu kwavulwa",
+        "sinceAdded": "Kusukela ngo-{date}",
         "state": {
           "open": "Kuvuliwe",
           "openUntil": "Kuvuliwe kuze kube ngu-{date}",

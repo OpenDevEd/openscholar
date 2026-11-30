@@ -6666,7 +6666,7 @@
         "startsAgain": "Inaanza upya {date}",
         "frees": "Nafasi inapatikana {date}",
         "untilClose": "Hadi zitakapofungwa",
-        "sinceOpen": "Tangu zilipofunguliwa",
+        "sinceAdded": "Tangu {date}",
         "state": {
           "open": "Wazi",
           "openUntil": "Wazi hadi {date}",
