@@ -6801,8 +6801,11 @@
         "docidFirstHint": "Its title until the report's details are read",
         "withdrawn": "Withdrawal note",
         "withdrawnHint": "Sent to each registry when a report is withdrawn",
-        "withdrawnNote": "Withdrawn from {series}."
-      }
+        "withdrawnNote": "Withdrawn from {series}.",
+        "institution": "Institution",
+        "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
+      },
+      "seriesOptional": "Leave it empty for reports that carry only their publisher"
     },
     "flow": {
       "steps": {

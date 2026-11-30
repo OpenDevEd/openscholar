@@ -145,8 +145,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const save = (patch: Parameters<typeof update>[0], saved: string) => said(put(patch), saved);
   // What the server refuses in the series, said here in the page's language before anything is sent.
   const seriesRefusal = ({ name, byline, issn }: Partial<Settings["series"]>) =>
-    name !== undefined && !name.trim() ? t("enterSeriesName")
-    : byline !== undefined && !byline.trim() ? t("enterByline")
+    byline !== undefined && !byline.trim() ? t("enterByline")
     : byline !== undefined && !byline.includes("{doi}") ? t("bylineNeedsDoi", { doi: "{doi}" })
     : byline !== undefined && !byline.includes("{licence}") ? t("bylineNeedsLicence", { licence: "{licence}" })
     : issn?.trim() && !isIssn(issn.trim().toUpperCase()) ? t("notIssn")
@@ -204,7 +203,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Scoped section="series">
       <Zone label={t("series")}>
         <ul className={LIST}>
-          <Row label={t("series")}>
+          <Row label={t("series")} hint={t("seriesOptional")}>
             <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-64" ariaLabel={t("seriesName")} />
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
@@ -245,7 +244,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                   <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
                   <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
                     <FileText className="mt-px size-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
+                    <span className="min-w-0 break-words">{bylineOf(namedBy(settings.series, publisher), `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
                   </p>
                 </div>
               </motion.li>
@@ -617,7 +616,7 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(namedBy(series, publisher), "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
@@ -653,6 +652,9 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
   );
 }
 
+/** The series as a byline names it: the publisher in its place when it has no name. */
+const namedBy = (series: Settings["series"], publisher: string) => ({ ...series, name: series.name || publisher });
+
 /** A sample report under these settings: a key, a title and its first author, the same on every page. */
 const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Kenya", author: "Otieno, A.", year: 2026 };
 
@@ -663,6 +665,8 @@ const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Ken
 function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: Settings["series"]; publisher: string; doi: string | null; bylineOff: boolean; docid: boolean }) {
   const t = useTranslations("publishReports.settings.appear");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
+  // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
+  const named = series.name || publisher;
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
   const Named = ({ children }: { children: React.ReactNode }) => <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs">{children}</span>;
   return (
@@ -672,34 +676,40 @@ function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: S
           <Value mono>{doi ?? t("noDoi")}</Value>
         </Row>
         <Row label={t("byline")} wide>
-          {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
+          {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(namedBy(series, publisher), link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
           <Value>
-            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i> ({series.name} {SAMPLE.key}). {publisher}. {link}
+            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i>{series.name ? ` (${series.name} ${SAMPLE.key})` : ""}. {publisher}. {link}
           </Value>
         </Row>
-        <Row label={t("registries")} hint={docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
+        <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
           <span className="flex flex-wrap items-center gap-1.5">
             <Named>
               <span className="me-1.5 text-muted-foreground">{t("publisher")}</span> {publisher}
             </Named>
-            <Named>
-              <span className="me-1.5 text-muted-foreground">{t("series")}</span> {series.name}
-            </Named>
+            {series.name ? (
+              <Named>
+                <span className="me-1.5 text-muted-foreground">{t("series")}</span> {series.name}
+              </Named>
+            ) : (
+              <Named>
+                <span className="me-1.5 text-muted-foreground">{t("institution")}</span> {publisher}
+              </Named>
+            )}
             {series.issn ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {series.issn}</Named> : null}
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>
-          <Value>{series.name}</Value>
+          <Value>{named}</Value>
         </Row>
         {docid ? (
           <Row label={t("docidFirst")} hint={t("docidFirstHint")}>
-            <Value>{`${series.name} ${SAMPLE.key}`}</Value>
+            <Value>{`${named} ${SAMPLE.key}`}</Value>
           </Row>
         ) : null}
         <Row label={t("withdrawn")} hint={t("withdrawnHint")}>
-          <Value>{t("withdrawnNote", { series: series.name })}</Value>
+          <Value>{t("withdrawnNote", { series: named })}</Value>
         </Row>
       </ul>
     </Zone>

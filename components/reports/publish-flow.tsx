@@ -1187,7 +1187,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // The report this step just signed, which the day then counts as reserved and untouched.
   const [made, setMade] = useState<string | null>(null);
   const { agreement } = basics;
-  const { bylineOff, publisher } = useHere();
+  const { bylineOff, publisher, own: ownSettings } = useHere();
   // The licence, which the agreement names: CC BY unless the author picks another, and only where the agreement lets them.
   const [pick, setPick] = useState<LicencePick>(DEFAULT_LICENCE);
   // Who gets its PDF, as the licence allows: anyone, unless the author picks otherwise.
@@ -1377,7 +1377,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       <h3 className={SECTION}>{t("payment.sign")}</h3>
       {/* In the page, not a box of its own: scrolling down to sign caught in it, and people looked for the signature inside. */}
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
-        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: ownSettings.series ? ownSettings.series.name : basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
         <div>

@@ -285,11 +285,12 @@ export function useHere(): Here {
 }
 
 /** The Publish page's settings for the workspace it is in: its own sections over the series'. */
-export const authorsOf = (basics: ForAuthors | undefined, { own, bylineOff }: Here): ForAuthors | undefined =>
+export const authorsOf = (basics: ForAuthors | undefined, { own, bylineOff, publisher }: Here): ForAuthors | undefined =>
   basics && {
     ...basics,
     ...(own.publishing && { open: own.publishing.enabled, humanReview: own.publishing.humanReview }),
-    series: own.series ? { name: own.series.name, issn: own.series.issn, byline: own.series.byline } : basics.series,
+    // A series with no name is named by its publisher wherever the page names it.
+    series: own.series ? { name: own.series.name || publisher, issn: own.series.issn, byline: own.series.byline } : basics.series,
     prices: own.prices ?? basics.prices,
     identifiers: own.identifiers ?? basics.identifiers,
     // The series' version is kept: signing checks it against the series' until the build keeps each workspace's.
