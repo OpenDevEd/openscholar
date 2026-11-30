@@ -31,7 +31,7 @@ import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, licenceOf, payment,
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
-import { notify } from "./mail";
+import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings } from "./settings";
 import { refuseClosed } from "./intake";
@@ -683,9 +683,7 @@ const dollars = (amount: number) => ({ feature: PUBLICATION_FEATURE, amount });
  * was shown as due, in US dollars: a charge that would take more is refused, never made. Answers `live`, or the page
  * to pay or confirm on, after which the report goes live by itself.
  */
-export const activate = action({
-  args: {
-    workspaceId: v.id("workspaces"),
+const activateArgs = {
     key: v.string(),
     payWith: payWithValidator,
     code: v.optional(v.string()),
@@ -699,11 +697,21 @@ export const activate = action({
     card: v.optional(v.union(v.string(), v.null())),
     /** Paid this once with a card other than the saved one: on Stripe's page, which offers the saved cards and takes a new one. */
     otherCard: v.optional(v.boolean()),
-  },
+};
+const activateArgsValidator = v.object(activateArgs);
+
+export const activate = action({
+  args: { workspaceId: v.id("workspaces"), ...activateArgs },
   returns: v.union(v.object({ live: v.literal(true) }), v.object({ url: v.string() })),
-  handler: async (ctx, { workspaceId, key, payWith, code: typed, price, expect, locale, card, otherCard }): Promise<{ live: true } | { url: string }> => {
+  handler: async (ctx, { workspaceId, ...args }): Promise<{ live: true } | { url: string }> => {
     await refuseApps(ctx);
-    const actor = await actorIn(ctx, workspaceId);
+    return await activateAs(ctx, await actorIn(ctx, workspaceId), args);
+  },
+});
+
+/** Activating as `actor`: what Activate does, and what an approval does for a report with nothing to pay (`activateApproved`). */
+async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: typed, price, expect, locale, card, otherCard }: Infer<typeof activateArgsValidator>): Promise<{ live: true } | { url: string }> {
+    const { workspaceId } = actor;
     const code = codeOf(typed);
     const once = code ? await eventCode(code) : false;
     const first: Prepared = await ctx.runQuery(internal.reports.activation.prepare, { actor, key });
@@ -814,6 +822,53 @@ export const activate = action({
       },
       LOCK_WAIT_MS,
     );
+}
+
+/**
+ * What a report just approved needs to go live with nothing to pay: it costs nothing, or the code kept with it takes
+ * all of it off what the card pays. One paid from its balance isn't free: its author decides when that is spent. Null
+ * when it isn't one of these, or isn't ready to go live.
+ */
+export const freeActivation = internalQuery({
+  args: { reportId: v.id("reports") },
+  returns: v.union(v.null(), v.object({ actor: actorValidator, args: activateArgsValidator })),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
+    const price = await priceFor(ctx, report);
+    const coded = report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
+    if (price > 0 && !coded) return null;
+    // Its owner, as the one activating: with nothing charged, nobody's money is spent, so an organisation's member's
+    // report needs no admin for it.
+    const actor = { userId: report.ownerId, workspaceId: report.workspaceId, role: "admin" as const };
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && { code: report.voucher }) } };
+  },
+});
+
+/**
+ * A report a reviewer approved with nothing to pay goes live at once, as Activate would put it, and its author hears
+ * that it is live rather than that it was approved. Anything that stops it (the code refused, the price changed, new
+ * reports closed) leaves it approved, and its author is told so, as for any other.
+ */
+export const activateApproved = internalAction({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const free = await ctx.runQuery(internal.reports.activation.freeActivation, { reportId });
+    const live = free ? await activateAs(ctx, free.actor, free.args).then((done) => "live" in done, (error: unknown) => (console.log(JSON.stringify({ event: "report-auto-activation-refused", reportId, error: error instanceof Error ? error.message : String(error) })), false)) : false;
+    if (!live) await ctx.runMutation(internal.reports.activation.approvedOnly, { reportId });
+    return null;
+  },
+});
+
+/** What an approval sets off for a report its author activates: the approval email, and its admins told it waits for them. */
+export const approvedOnly = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    await notify(ctx, reportId, "approved");
+    await becameReady(ctx, reportId);
+    return null;
   },
 });
 
