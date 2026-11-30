@@ -13,7 +13,7 @@ const SEARCH_TERMS = 16;
 /** Live reports whose titles are closest to `title`, never the report being checked, with what each says of itself. */
 export const alike = internalQuery({
   args: { reportId: v.id("reports"), title: v.string() },
-  returns: v.array(v.object({ title: v.string(), abstract: v.string(), url: v.string(), where: v.string(), year: v.string(), text: v.union(v.id("_storage"), v.null()) })),
+  returns: v.array(v.object({ title: v.string(), abstract: v.string(), url: v.string(), where: v.string(), year: v.string(), authors: v.string(), text: v.union(v.id("_storage"), v.null()) })),
   handler: async (ctx, { reportId, title }) => {
     if (!title.trim()) return [];
     const { series } = await reportSettings(ctx);
@@ -32,6 +32,7 @@ export const alike = internalQuery({
           url: `/papers/${report.key}`,
           where: series.name,
           year: metadata?.date.slice(0, 4) ?? "",
+          authors: (metadata?.authors ?? []).map((a) => a.name).join(", "),
           // A report with no abstract is compared by the opening of its PDF's text, which the check reads.
           text: report.pdf?.text ?? null,
         };

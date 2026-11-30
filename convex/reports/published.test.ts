@@ -11,6 +11,6 @@ describe("what a report is compared by", () => {
   it("is the opening of its PDF's text when it has no abstract", () => {
     const said = reportSays({ ...report, abstract: "", text: "Learn fast,\nact more slowly\n\n" + "slide ".repeat(1000) });
     expect(said.startsWith("Learn fast, act more slowly slide")).toBe(true);
-    expect(said.length).toBeLessThanOrEqual(2500);
+    expect(said.length).toBeLessThanOrEqual(6000);
   });
 });

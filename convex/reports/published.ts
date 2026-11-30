@@ -1,17 +1,17 @@
-// The "Already published" check's search. Openscholar Reports' own live reports (reports/ownReports.ts), then three places, cheapest first:
-// 1. OpenAlex, for the exact title or a sentence of the abstract, confirmed by an author's surname or the year.
+// The "Already published" check's search. Openscholar Reports' own live reports (reports/ownReports.ts), and three places:
+// 1. OpenAlex, for the exact title or a sentence of the abstract.
 // 2. Our index, searched by meaning with the abstract, which finds reworded copies among other related work.
 // 3. Our communities' records, which hold grey literature neither of the others has.
-// What 2 and 3 find goes to the check's model, which says whether it's the same work.
+// Everything they find goes to the check's model, which says whether it's the same work.
 // Tested 2026-11-09 on 30 of our communities' reports and 20 reworded abstracts from the index.
 import { normalDoi } from "../../lib/papers/paper-ref";
 import { generateText, Output, type LanguageModel } from "ai";
 import { z } from "zod";
 import { callOptions, type Effort } from "../../lib/ai/core/call-options";
-import { DecisionsError, decideYesNo, isDecisionModel } from "../../lib/ai/decisions";
+import { DecisionsError, decideYesNo, fitText, isDecisionModel } from "../../lib/ai/decisions";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl, searchUrl } from "../../lib/openalex/request-url";
-import { CHECK_SAID, CHECK_WHERE, sameStudySaid, type Metadata } from "../../lib/reports/report";
+import { CHECK_WHERE, sameStudySaid, type Metadata } from "../../lib/reports/report";
 
 /** The model a check runs on, as the server resolved it, the effort it runs at, and the language it says why in: its author's. */
 export type CheckModel = { model: LanguageModel; slug: string; effort?: Effort; language: string };
@@ -36,27 +36,28 @@ export async function decide(args: Omit<Parameters<typeof decideYesNo>[0], "apiK
 }
 
 type Report = Pick<Metadata, "title" | "abstract" | "date" | "authors"> & { /** Its PDF's text, which a report with no abstract is compared by. */ text?: string };
-/** The most of the PDF's opening text compared when a report has no abstract: about what an abstract runs to. */
-const OPENING = 2500;
+/** The most of a live report's PDF text compared when it has no abstract: a few pages, so many fit in one comparison. */
+const OPENING = 6000;
 /**
  * What the report says of itself, to search and compare by: its abstract, or with none (a deck, a brief), the opening
  * of its PDF's text. Compared by its title alone, a deck was taken for a paper on the same topic (2026-11-12).
  */
 export const reportSays = (m: Pick<Report, "abstract" | "text">) => m.abstract.trim() || (m.text ?? "").replace(/\s+/g, " ").trim().slice(0, OPENING);
-const saysLabel = (m: Report) => (m.abstract.trim() ? "Abstract" : "The opening of its text");
 export type Found = { title: string; url: string; where: string; reason?: string };
-export type Candidate = { title: string; abstract: string; url: string; where: string; year: string };
+export type Candidate = { title: string; abstract: string; url: string; where: string; year: string; /** Its authors' names, where the place gives them. */ authors?: string };
 
 /** Candidates from our index, and from each community, that the model compares with the report. */
 const INDEX_CANDIDATES = 5;
 const COMMUNITY_CANDIDATES = 2;
 const USER_AGENT = { "User-Agent": "Openscholar (https://openscholar.ai)" };
 
-/** Text as its letters and digits alone, of any script, without accents or case: what two spellings of one title share. */
-const plain = (text: string) => text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-/** Whether two titles are the same words. A title with no letters or digits in it is the same as nothing. */
-export const sameTitle = (a: string, b: string) => plain(a) !== "" && plain(a) === plain(b);
-const surname = (name: string) => plain(name).split(" ").at(-1) ?? "";
+/** The most of the report's PDF text an LLM judge reads beside its abstract: about 20,000 tokens. */
+const JUDGE_TEXT = 80_000;
+/** Candidates one decision-model call compares, each a question with its record, so the report's text still fits beside them. */
+const PER_CALL = 8;
+type Work = { title: string; doi: string | null; id: string; publication_year?: number; authorships?: Array<{ author: { display_name: string } }>; abstract_inverted_index?: Record<string, number[]> | null };
+const longer = (a: string, b: string) => (b.length > a.length ? b : a);
+const namesOf = (w: Work) => (w.authorships ?? []).map((a) => a.author.display_name).join(", ");
 // Letters, digits, spaces, apostrophes and hyphens: OpenAlex refuses a quoted phrase with Markdown or other symbols in it.
 const quoted = (s: string) => `"${s.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200)}"`;
 const abstractOf = (inverted: Record<string, number[]> | null | undefined) =>
@@ -73,30 +74,25 @@ type Missed = string[];
 // A report with only a DOCiD has no DOI to be recognised by: no work found is taken for it.
 const isReport = (doi: string | null | undefined, ownDoi: string) => !!ownDoi && normalDoi(doi) === normalDoi(ownDoi);
 
-async function onOpenAlex(m: Report, ownDoi: string, missed: Missed): Promise<Found | null> {
+/** The works OpenAlex finds under the report's exact title or a sentence of its abstract. */
+async function onOpenAlex(m: Report, ownDoi: string, missed: Missed): Promise<Candidate[]> {
   const sentence = m.abstract.split(/(?<=[.!?])\s+/).find((s) => s.length > 80 && s.length < 260);
-  // A title can be shared by unrelated works of the same year; a sentence of the abstract rarely is.
-  const searches = [{ filter: `title.search:${quoted(m.title)}`, byTitle: true }, ...(sentence ? [{ filter: `title_and_abstract.search:${quoted(sentence)}`, byTitle: false }] : [])];
-  const mine = new Set(m.authors.map((a) => surname(a.name)).filter(Boolean));
-  const year = m.date.slice(0, 4);
-  for (const { filter, byTitle } of searches) {
-    try {
-      const response = await openAlexFetch(openAlexUrl("works", { filter, select: "title,doi,id,publication_year,authorships", "per-page": "5" }), { timeoutMs: 12000 });
-      if (!response.ok) throw new Error(`OpenAlex works ${response.status}`);
-      const { results } = (await response.json()) as { results: Array<{ title: string; doi: string | null; id: string; publication_year: number; authorships: Array<{ author: { display_name: string } }> }> };
-      const match = results.find((w) => {
-        if (isReport(w.doi, ownDoi)) return false;
-        const sameAuthor = w.authorships.some((a) => mine.has(surname(a.author.display_name)));
-        const sameYear = String(w.publication_year) === year;
-        return sameAuthor || (sameYear && (!byTitle || sameTitle(w.title ?? "", m.title)));
-      });
-      if (match) return { title: match.title, url: match.doi ?? match.id, where: "OpenAlex" };
-    } catch (error) {
-      console.error(JSON.stringify({ event: "report-openalex-search-failed", detail: { filter, error: String(error) } }));
-      if (!missed.includes("OpenAlex")) missed.push("OpenAlex");
-    }
-  }
-  return null;
+  const filters = [`title.search:${quoted(m.title)}`, ...(sentence ? [`title_and_abstract.search:${quoted(sentence)}`] : [])];
+  const found = await Promise.all(
+    filters.map(async (filter) => {
+      try {
+        const response = await openAlexFetch(openAlexUrl("works", { filter, select: "title,doi,id,publication_year,authorships,abstract_inverted_index", "per-page": "5" }), { timeoutMs: 12000 });
+        if (!response.ok) throw new Error(`OpenAlex works ${response.status}`);
+        const { results } = (await response.json()) as { results: Work[] };
+        return results.filter((w) => !isReport(w.doi, ownDoi)).map((w) => ({ title: w.title ?? "", abstract: abstractOf(w.abstract_inverted_index), url: w.doi ?? w.id, where: "OpenAlex", year: String(w.publication_year ?? ""), authors: namesOf(w) }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-openalex-search-failed", detail: { filter, error: String(error) } }));
+        if (!missed.includes("OpenAlex")) missed.push("OpenAlex");
+        return [];
+      }
+    }),
+  );
+  return found.flat();
 }
 
 /** The works our index finds closest in meaning to the report's abstract. */
@@ -104,11 +100,11 @@ async function inOurIndex(m: Report, ownDoi: string, missed: Missed, ownKey?: st
   try {
     const response = await openAlexFetch(searchUrl("openscholar", "works", { "search.semantic": (reportSays(m) || m.title).slice(0, 1500), per_page: String(INDEX_CANDIDATES) }), { headers: USER_AGENT, timeoutMs: 20_000 });
     if (!response.ok) throw new Error(`our index ${response.status}: ${(await response.text()).slice(0, 200)}`);
-    const { results } = (await response.json()) as { results: Array<{ id: string; title: string; doi: string | null; publication_year?: number; abstract_inverted_index?: Record<string, number[]> | null }> };
+    const { results } = (await response.json()) as { results: Work[] };
     return results.flatMap((w) => {
       const text = abstractOf(w.abstract_inverted_index);
       // The report itself, once our index holds it: by its DOI, or by its key for one that only has a DOCiD.
-      return text && !isReport(w.doi, ownDoi) && w.id.split("/").at(-1) !== ownKey ? [{ title: w.title, abstract: text, url: w.doi ?? `/papers/${w.id.split("/").at(-1)}`, where: CHECK_WHERE.ourIndex, year: String(w.publication_year ?? "") }] : [];
+      return !isReport(w.doi, ownDoi) && w.id.split("/").at(-1) !== ownKey ? [{ title: w.title, abstract: text, url: w.doi ?? `/papers/${w.id.split("/").at(-1)}`, where: CHECK_WHERE.ourIndex, year: String(w.publication_year ?? ""), authors: namesOf(w) }] : [];
     });
   } catch (error) {
     console.error(JSON.stringify({ event: "report-index-search-failed", error: String(error).slice(0, 300) }));
@@ -142,7 +138,7 @@ async function inOurCommunities(m: Report, ownDoi: string, communities: Communit
  * Tested 2026-11-12 on 81 known cases, three runs: with it, decks with no abstract on another paper's topic stopped being
  * flagged, and no copy was missed that was found without it.
  */
-const TITLE_RULE = "A similar title or the same topic is never enough: the report's own text has to show the same study. Without that, it is not the same work.";
+const TITLE_RULE = "Judge by everything given: titles, authors, years and texts. A similar title or the same topic alone is never enough: what is given has to show the same work, such as the same authors or the same text. A record that gives too little to tell is not the same work.";
 const verdict = z.object({ same: z.boolean(), reason: z.string().describe("One sentence on why") });
 const JUDGE = [
   "A report is being published. Say whether it is the same work as an existing record, or a copy or rewording of it.",
@@ -156,29 +152,43 @@ const JUDGE = [
 const SAME_WORK = (record: string) =>
   `Is the report the same work as the existing record "${record}", or a copy or rewording of it? Same work means the same study: the same data, setting and findings, even when worded differently or published under another title. A different study of the same question, an earlier or later study by the same people, or a summary of other work is not the same work. ${TITLE_RULE}`;
 
+/** The report as a judge reads it: its details, its abstract and as much of its PDF's text as `text` gives. */
+const reportFor = (m: Report, text: string) => ({ title: m.title, authors: m.authors.map((a) => a.name).join(", "), date: m.date, ...(m.abstract.trim() && { abstract: m.abstract }), ...(text && { text }) });
+const recordFor = (c: Candidate) => ({ title: c.title, ...(c.authors && { authors: c.authors }), ...(c.year && { year: c.year }), abstract: c.abstract || "(none)" });
+
 /**
- * Every candidate judged by a decision model in one call, a question each: one call where an LLM takes one a
- * candidate, so a report with many near matches never sends the model a burst.
+ * Every candidate judged by a decision model, a question each, a few to a call so the report's text fits beside them:
+ * one call for a handful where an LLM takes one a candidate, so a report with many near matches never sends a burst.
  */
-async function sameWorks(m: Report, candidates: Candidate[], slug: string): Promise<Array<false | string>> {
-  if (!candidates.length) return [];
-  const records = Object.fromEntries(candidates.map((c, i) => [`record${i + 1}`, { title: c.title, abstract: c.abstract.slice(0, 2500) || "(none)" }]));
-  const { answers } = await decide({
-    model: slug,
-    state: { report: { title: m.title, [m.abstract.trim() ? "abstract" : "openingOfItsText"]: reportSays(m).slice(0, 2500) || "(none)" }, existingRecords: records },
-    questions: candidates.map((_, i) => SAME_WORK(`record${i + 1}`)),
-  });
-  // Sure of yes, or it isn't a match: an unclear answer never stops a report.
-  return answers.map(({ answer, confidence }) => (answer === true && confidence >= 0.5 ? sameStudySaid(Math.round(confidence * 100)) : false));
+/** Each candidate's verdict: why it is the same work, false when it isn't, or null when its call failed. */
+async function sameWorks(m: Report, candidates: Candidate[], slug: string): Promise<Array<false | string | null>> {
+  const calls = Array.from({ length: Math.ceil(candidates.length / PER_CALL) }, (_, n) => candidates.slice(n * PER_CALL, (n + 1) * PER_CALL));
+  const answered = await Promise.all(
+    calls.map(async (some) => {
+      const records = Object.fromEntries(some.map((c, i) => [`record${i + 1}`, recordFor(c)]));
+      const questions = some.map((_, i) => SAME_WORK(`record${i + 1}`));
+      const text = fitText((m.text ?? "").replace(/\s+/g, " ").trim(), [JSON.stringify(records), JSON.stringify(reportFor(m, "")), ...questions]);
+      try {
+        const { answers } = await decide({ model: slug, state: { report: reportFor(m, text), existingRecords: records }, questions });
+        // Sure of yes, or it isn't a match: an unclear answer never stops a report.
+        return answers.map(({ answer, confidence }) => (answer === true && confidence >= 0.5 ? sameStudySaid(Math.round(confidence * 100)) : false));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { candidates: some.length, error: String(error) } }));
+        return some.map(() => null);
+      }
+    }),
+  );
+  return answered.flat();
 }
 
 async function sameWork(m: Report, c: Candidate, { model, effort, language }: CheckModel): Promise<boolean | string> {
+  const report = reportFor(m, (m.text ?? "").slice(0, JUDGE_TEXT));
   const result = await generateText({
     model,
     maxRetries: 1,
     instructions: `${JUDGE}\nWrite the reason in ${language}.`,
     output: Output.object({ schema: verdict }),
-    prompt: `The report\nTitle: ${m.title}\n${saysLabel(m)}: ${reportSays(m).slice(0, 2500) || "(none)"}\n\nThe existing record\nTitle: ${c.title}\nAbstract: ${c.abstract.slice(0, 2500) || "(none)"}`,
+    prompt: `The report\n${JSON.stringify(report, null, 1)}\n\nThe existing record\n${JSON.stringify(recordFor(c), null, 1)}`,
     providerOptions: callOptions(model, { effort }),
   });
   return result.output.same ? result.output.reason : false;
@@ -193,23 +203,23 @@ export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckMo
   const missed: Missed = [];
   // Our own reports couldn't be read: nothing found elsewhere makes the report new.
   if (ours === null) missed.push("Openscholar Reports");
-  const exact = await onOpenAlex(m, ownDoi, missed);
-  if (exact) return exact;
   // Openscholar Reports' own live reports first (`ours`, reports/ownReports.ts): one published here is in no other place for days.
-  const candidates = [...(ours ?? []), ...(await inOurIndex(m, ownDoi, missed, ownKey)), ...(await inOurCommunities(m, ownDoi, communities, missed))].filter((c) => c.abstract || c.title);
-  // The very same title from the same year is the work: no model needed. Both years must be known. The judge decides the
-  // near matches, where on 2026-11-09 it once took a sibling report from the same assessment for the report itself.
-  const year = m.date.slice(0, 4);
-  const identical = candidates.find((c) => sameTitle(c.title, m.title) && year !== "" && c.year === year);
-  if (identical) return { title: identical.title, url: identical.url, where: identical.where, reason: CHECK_SAID.sameTitle };
+  const [onOpenAlexFound, inIndex, inCommunities] = await Promise.all([onOpenAlex(m, ownDoi, missed), inOurIndex(m, ownDoi, missed, ownKey), inOurCommunities(m, ownDoi, communities, missed)]);
+  // Each record once, with everything the places that found it know: OpenAlex and our index can find the same work.
+  const candidates: Candidate[] = [];
+  for (const c of [...(ours ?? []), ...onOpenAlexFound, ...inIndex, ...inCommunities]) {
+    if (!c.abstract && !c.title) continue;
+    const same = candidates.find((other) => other.url.toLowerCase() === c.url.toLowerCase());
+    if (!same) candidates.push({ ...c });
+    // The fuller of what each place says: one may give a work without its abstract or with fewer of its authors.
+    else Object.assign(same, { title: same.title || c.title, abstract: longer(same.abstract, c.abstract), year: same.year || c.year, authors: longer(same.authors ?? "", c.authors ?? "") });
+  }
   const judged = isDecisionModel(judge.slug)
-    ? await sameWorks(m, candidates, judge.slug).then(
-        (same) => candidates.map((c, i) => ({ c, same: same[i] ?? (false as const) })),
-        (error: unknown) => {
-          console.error(JSON.stringify({ event: "report-same-work-judge-failed", detail: { candidates: candidates.length, error: String(error) } }));
-          missed.push("a comparison with what it found");
-          return candidates.map((c) => ({ c, same: false as const }));
-        },
+    ? await sameWorks(m, candidates, judge.slug).then((same) =>
+        candidates.map((c, i) => {
+          if (same[i] === null && !missed.includes("a comparison with what it found")) missed.push("a comparison with what it found");
+          return { c, same: same[i] ?? (false as const) };
+        }),
       )
     : await Promise.all(
     candidates.map(async (c) => {
