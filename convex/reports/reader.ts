@@ -149,8 +149,10 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
         return null;
       });
       if (!more?.output.references.length) break;
-      // An entry it gives again, word for word, is listed once.
-      references.push(...more.output.references.filter((entry) => !references.some((listed) => listed.text === entry.text)));
+      // An entry it gives again, word for word, is listed once; a part of nothing new ends the list.
+      const fresh = more.output.references.filter((entry) => !references.some((listed) => listed.text === entry.text));
+      if (!fresh.length) break;
+      references.push(...fresh);
       messages.push({ role: "user", content: question }, { role: "assistant", content: more.text });
     }
     return { ...first.output, references };
