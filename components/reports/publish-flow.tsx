@@ -497,7 +497,8 @@ export function PublishFlow() {
   const preparing = !report && at !== "agreement" && !arriving;
   // On to a report's next step: a step forward in the browser's history. Asked for when the work that leads there
   // is done (a PDF sent, the checks run), which can be after the person has left for another report: then nothing.
-  const stepOn = (step: Exclude<(typeof TRAIL)[number], "doi">) => {
+  // `scroll` for a press that moves it on, which opens the next step at its top; the page's own moves leave it where it is.
+  const stepOn = (step: Exclude<(typeof TRAIL)[number], "doi">, scroll = false) => {
     setFresh(null);
     const from = saved && stepIn(new URL(window.location.href), saved.key);
     if (!from || from === step) return;
@@ -509,7 +510,7 @@ export function PublishFlow() {
       // screen: a report opened from the list at its upload has an address that names no step.
       const shown = report ? (report.step === "done" ? "checks" : report.step) : from;
       const named = shown !== from && shown !== step && hearsHistory() ? setPlace({ step: shown === "doi" ? null : shown }) : Promise.resolve();
-      void named.then(() => go({ step }, false));
+      void named.then(() => go({ step }, scroll));
     } else if (from !== "doi") up("step");
   };
   // To a step the trail or a screen's own button names. Back is the browser's own step back when the entry behind
@@ -519,7 +520,7 @@ export function PublishFlow() {
     setFresh(null);
     if (TRAIL.indexOf(step) > TRAIL.indexOf(report.step === "done" ? "checks" : report.step)) {
       send(step);
-      return stepOn(step as "upload" | "details" | "checks");
+      return stepOn(step as "upload" | "details" | "checks", true);
     }
     // A step back the address alone makes, or one the history then sends the report to (useStepHistory).
     // Only where the history will send the report there itself (it won't for one a review was asked for, which Back
@@ -527,7 +528,7 @@ export function PublishFlow() {
     if (step === "checks") return;
     if ((saved.step === step || (hearsHistory() && opens(saved, step, basics.humanReview))) && stepBack((behind) => stepIn(behind, saved.key) === step, (between) => stepIn(between, saved.key) !== null)) return;
     if (saved.step !== step) send(step);
-    void setPlace({ step: step === "doi" ? null : step });
+    void setPlace({ step: step === "doi" ? null : step }, { scroll: true });
   };
   const elsewhere = found && "elsewhere" in found ? found.elsewhere : null;
   const missing = !listing && shownKey !== "new" && !report && !arriving;
@@ -870,7 +871,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
             // Changes to a live report skip Already published (convex/reports/checkRuns.ts), so it never waits among them.
             <Checks rows={basics.checks.filter((check) => !(live && check.builtIn)).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
-            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => onMoved("upload")} />
+            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
             <UploadStep report={report} workspaceId={workspaceId!} onAttached={() => onMoved("details")} onBack={() => onStep("doi")} onNext={report.pdf?.pages !== undefined && report.metadata ? () => onStep("details") : undefined} />
           ) : report.step === "details" && report.metadata && report.pdf ? (
@@ -2270,11 +2271,16 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
             between={
               stage === "failed" ? (
                 <>
-                  {report.asked ? null : (
+                  {/* Asked for a review, it waits for a reviewer: Publish another is the way on, and a new PDF one more way. */}
+                  {!report.asked ? (
                     <Button variant="outline" onClick={() => setAsking(true)}>
                       <ReviewQueueIcon /> {t("requestReview")}
                     </Button>
-                  )}
+                  ) : onAnother ? (
+                    <Button variant="outline" onClick={onFix}>
+                      <RotateCcw /> {t("uploadNew")}
+                    </Button>
+                  ) : null}
                   <Button variant="outline" onClick={onDetails}>
                     <PenLine /> {t("changeDetails")}
                   </Button>
@@ -2292,7 +2298,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
               ) : null
             }
             next={
-              stage === "failed" ? (
+              stage === "failed" && !(onAnother && report.asked) ? (
                 <Button onClick={onFix}>
                   <RotateCcw /> {t("uploadNew")}
                 </Button>
@@ -2300,7 +2306,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : onAnother && (stage === "declined" || stage === "review") ? (
+              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked)) ? (
                 // Where nothing more is the author's to do with this report: declined for good, or waiting for a
                 // reviewer. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
                 // with this report.
