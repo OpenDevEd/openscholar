@@ -14,7 +14,7 @@ import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
 import { reportSettings } from "./settings";
 import { bylineOf, seriesOf } from "../../lib/reports/settings";
-import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator } from "./validators";
+import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
 /** Where one registration of a report stands, in its own words: "queued" while it is to be done. */
@@ -148,14 +148,14 @@ export const noted = internalMutation({
  * to the next registrar: not after anything but `done`, and not for an asking that a newer one replaced.
  */
 export const settle = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoDoi: v.optional(v.string()) },
+  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()) },
   returns: v.boolean(),
-  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoDoi }) => {
+  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return false;
     // Zenodo's record is the report's whichever asking made it: kept even when a newer asking has replaced this one.
-    if (zenodoRecordId && report.zenodoRecordId !== zenodoRecordId) {
-      const kept = { zenodoRecordId, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };
+    if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost)) {
+      const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };
       // A DOI Zenodo minted is part of what the search index holds of the report (./searchIndex.ts): it counts as a change.
       if (zenodoDoi && zenodoDoi !== report.zenodoDoi) await touch(ctx, report, kept);
       else await ctx.db.patch("reports", reportId, kept);

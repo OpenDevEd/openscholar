@@ -84,7 +84,9 @@ export const start = internalMutation({
     if (version === undefined) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
     const checks = changes ? (await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique())?.checks : settings.checks;
     if (!checks) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
-    const on = checks.filter((check) => check.enabled);
+    // Already published is for new reports: a live report is published already, and a correction checked against
+    // other places only holds again what its reviewer let through, or what its own copies look like.
+    const on = checks.filter((check) => check.enabled && !(changes && check.builtIn === "already-published"));
     return {
       reportId: report._id,
       key: report.key,

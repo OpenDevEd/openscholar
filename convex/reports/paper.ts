@@ -46,6 +46,8 @@ export const get = query({
       // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
       pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
+      // Its copy on Zenodo, once archived, where it was archived.
+      ...(report.zenodoRecordId && report.zenodoHost && { zenodoUrl: `https://${report.zenodoHost}/records/${report.zenodoRecordId}` }),
       // The cover is a picture of the PDF's first page: shown only to those who may have the PDF.
       coverUrl: report.cover && readersGetFile(report) ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
       updatedAt: report.updatedAt,
