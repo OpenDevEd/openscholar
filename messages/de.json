@@ -6299,7 +6299,7 @@
       "correct": "Angaben korrigieren",
       "openDoi": "DOI {doi} öffnen",
       "filePrivate": "PDF privat",
-      "fileUntil": "PDF privat bis {date}"
+      "fileUntil": "PDF unter Embargo bis {date}"
     },
     "stages": {
       "draft": "Entwurf",
@@ -7043,7 +7043,9 @@
         "activate": {
           "title": "Aktivieren",
           "bodyPrices": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, {priceClosed} unter Ihrer eigenen, nicht offenen Lizenz. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
-          "bodyCard": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, {priceClosed} unter Ihrer eigenen, nicht offenen Lizenz, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live."
+          "bodyPricesCc": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
+          "bodyCard": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, {priceClosed} unter Ihrer eigenen, nicht offenen Lizenz, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.",
+          "bodyCardCc": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live."
         }
       },
       "licence": {
@@ -7057,6 +7059,7 @@
         "ownMeaning": "Die eigenen Bedingungen Ihrer Organisation, unter deren eigener Adresse.",
         "other": "Eine andere Lizenz",
         "otherBody": "Nicht kommerziell, keine Bearbeitungen oder Ihre eigene.",
+        "otherBodyCc": "Nicht kommerziell oder keine Bearbeitungen.",
         "which": "Welche Lizenz",
         "reserved": "Alle Rechte vorbehalten",
         "reservedMeaning": "Niemand darf ihn ohne Ihre Erlaubnis teilen oder weiterverwenden.",
@@ -7126,12 +7129,12 @@
       "status": "Status",
       "fileAccess": {
         "label": "Wer die Datei bekommt",
-        "open": "Alle",
+        "open": "Öffentlich",
         "openBody": "Auf Openscholar, Zenodo und in Communities.",
         "private": "Privat",
         "privateBody": "Nur Personen, die den Bericht ändern können.",
         "embargo": "Ab einem Datum",
-        "embargoBody": "Privat bis zu dem Tag, den Sie wählen.",
+        "embargoBody": "Unter Embargo bis zu dem Tag, den Sie wählen.",
         "readers": "Leser auf Openscholar",
         "readersBody": "Hier lesbar, auf Zenodo privat.",
         "opensOn": "Öffnet am",
@@ -7149,7 +7152,7 @@
         "confirmTitle": "Ändern, wer die Datei bekommt?",
         "confirmLive": "Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen: Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo und Crossref werden ebenfalls aktualisiert.",
         "confirmBefore": "Noch ist nichts öffentlich: Das gilt, sobald der Bericht live geht, und kann sich bis dahin ändern.",
-        "until": "Privat bis {date}",
+        "until": "Unter Embargo bis {date}",
         "readersMost": "Seine Lizenz erlaubt nicht, dass jeder ihn teilt, daher können höchstens die Leser auf Openscholar die Datei erhalten.",
         "short": "Zugriff",
         "untilPast": "Wählen Sie einen Tag nach heute.",

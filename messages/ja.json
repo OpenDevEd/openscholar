@@ -6298,7 +6298,7 @@
       "correct": "詳細を修正",
       "openDoi": "DOI {doi} を開く",
       "filePrivate": "PDF は非公開",
-      "fileUntil": "PDF は {date} まで非公開"
+      "fileUntil": "PDF は {date} までエンバーゴ中"
     },
     "stages": {
       "draft": "下書き",
@@ -7042,7 +7042,9 @@
         "activate": {
           "title": "有効化",
           "bodyPrices": "CC BY または CC BY-SA は {price}、その他のライセンスは {priceOfThree}、オープンでない独自ライセンスは {priceClosed}。出版残高またはカードで支払います。DOI が登録され、レポートが公開されます。",
-          "bodyCard": "CC BY または CC BY-SA は {price}、その他のライセンスは {priceOfThree}、オープンでない独自ライセンスは {priceClosed}。カードで支払います。バウチャーコードで減額または全額をまかなえます。DOI が登録され、レポートが公開されます。"
+          "bodyPricesCc": "CC BY または CC BY-SA は {price}、その他のライセンスは {priceOfThree}。出版残高またはカードで支払います。DOI が登録され、レポートが公開されます。",
+          "bodyCard": "CC BY または CC BY-SA は {price}、その他のライセンスは {priceOfThree}、オープンでない独自ライセンスは {priceClosed}。カードで支払います。バウチャーコードで減額または全額をまかなえます。DOI が登録され、レポートが公開されます。",
+          "bodyCardCc": "CC BY または CC BY-SA は {price}、その他のライセンスは {priceOfThree}。カードで支払います。バウチャーコードで減額または全額をまかなえます。DOI が登録され、レポートが公開されます。"
         }
       },
       "licence": {
@@ -7056,6 +7058,7 @@
         "ownMeaning": "あなたの組織独自の条件で、その条件のアドレスに置かれたものです。",
         "other": "その他のライセンス",
         "otherBody": "非営利、改変禁止、または独自のもの。",
+        "otherBodyCc": "非営利または改変禁止。",
         "which": "ライセンスの種類",
         "reserved": "すべての権利を留保",
         "reservedMeaning": "あなたの許可なく、誰も共有や再利用はできません。",
@@ -7125,12 +7128,12 @@
       "status": "状態",
       "fileAccess": {
         "label": "ファイルを受け取れる人",
-        "open": "誰でも",
+        "open": "公開",
         "openBody": "Openscholar、Zenodo、コミュニティで。",
         "private": "非公開",
         "privateBody": "レポートを変更できる人だけ。",
         "embargo": "日付から",
-        "embargoBody": "選んだ日まで非公開。",
+        "embargoBody": "選んだ日までエンバーゴ。",
         "readers": "Openscholar の読者",
         "readersBody": "ここで読め、Zenodo では非公開。",
         "opensOn": "公開日",
@@ -7148,7 +7151,7 @@
         "confirmTitle": "ファイルを受け取れる人を変更しますか?",
         "confirmLive": "読者は一度入手したファイルを保持できるため、この変更は取り消せません。今後ファイルはさらに公開する方向にしか変えられません。Zenodo と Crossref も更新されます。",
         "confirmBefore": "まだ何も公開されていません。この設定はレポートの公開時に適用され、それまでは変更できます。",
-        "until": "{date} まで非公開",
+        "until": "{date} までエンバーゴ",
         "readersMost": "このライセンスでは誰でも共有することはできないため、ファイルを受け取れるのは最大でも Openscholar の読者までです。",
         "short": "アクセス",
         "untilPast": "明日以降の日を選んでください。",
