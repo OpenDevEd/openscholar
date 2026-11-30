@@ -28,7 +28,7 @@ export const checksValidator = capped(v.array(checkValidator), MAX_CHECKS);
 export const checkSummariesValidator = capped(v.array(v.object({ ...checkValidator.fields, model: v.union(modelSummaryValidator, v.null()) })), MAX_CHECKS);
 
 /** The checks as an author's page names them: nothing of what each asks, how sure it must be or what runs it. */
-export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), name: v.string(), blocking: v.boolean() })), MAX_CHECKS);
+export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) })), MAX_CHECKS);
 
 export const seriesValidator = v.object({ name: v.string(), issn: v.string(), byline: v.string() });
 

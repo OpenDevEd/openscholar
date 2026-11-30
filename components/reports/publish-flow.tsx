@@ -857,7 +857,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
           ) : !report.mine ? (
             <ReportSeen report={report} humanReview={basics.humanReview} />
           ) : busy ? (
-            <Checks rows={basics.checks.map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
+            // Changes to a live report skip Already published (convex/reports/checkRuns.ts), so it never waits among them.
+            <Checks rows={basics.checks.filter((check) => !(live && check.builtIn)).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
             <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => onMoved("upload")} />
           ) : report.step === "upload" ? (
