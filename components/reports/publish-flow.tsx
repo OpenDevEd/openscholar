@@ -2091,7 +2091,9 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
   // Read when a code's check comes back: a choice made while it was being checked is the one kept.
   const picked = useRef(false);
-  const payWith: PayWith = !terms || cardFirst ? "card" : payWithOf(terms);
+  // A report kept on the balance stays there: the code is kept for every report, and would otherwise move each one
+  // back to the card on every visit.
+  const payWith: PayWith = !terms || (cardFirst && terms.payWith !== "balance") ? "card" : payWithOf(terms);
   const choosePayWith = (next: PayWith) => {
     setCardFirst(false);
     picked.current = true;
@@ -2491,7 +2493,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
             <Tag className="size-4 shrink-0 text-muted-foreground" />
             <span className="font-mono font-medium">{applied.code}</span>
             <StatusChip tone="success">{t("off", { percent: off })}</StatusChip>
-            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => { forgetLink(); onApply(null); }}>
+            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => { forgetLink(); onTyped(""); onApply(null); }}>
               <X />
             </Button>
           </div>
