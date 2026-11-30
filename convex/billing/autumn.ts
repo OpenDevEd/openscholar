@@ -381,8 +381,10 @@ export const autumn = {
         ...(args.successUrl ? { success_url: args.successUrl } : {}),
         ...(args.newMonth ? { billing_cycle_anchor: "now" } : {}),
         ...(args.unbilled ? { invoice_mode: { enabled: true, enable_plan_immediately: true, finalize: true } } : {}),
-        // Used only when Autumn sends the person to Stripe's checkout: a customer with no card on file.
-        ...(args.checkout ? { checkout_session_params: checkoutParams(args.checkout) } : {}),
+        // Used only when Autumn sends the person to Stripe's checkout: a customer with no card on file. No checkout has
+        // Stripe's own promotion code box: a code goes through the Publish page's voucher field, which takes an event's
+        // code once a person; typed on Stripe's page it would skip that check, and nothing would record its use.
+        checkout_session_params: { ...(args.checkout ? checkoutParams(args.checkout) : {}), allow_promotion_codes: false },
         ...promotion(args.code),
         ...(args.report ? { metadata: { report: args.report } } : {}),
       },
