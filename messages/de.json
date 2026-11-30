@@ -6666,7 +6666,7 @@
         "startsAgain": "Beginnt neu {date}",
         "frees": "Ein Platz wird frei {date}",
         "untilClose": "Bis sie schließen",
-        "sinceOpen": "Seit sie geöffnet sind",
+        "sinceAdded": "Seit {date}",
         "state": {
           "open": "Offen",
           "openUntil": "Offen bis {date}",

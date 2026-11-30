@@ -59,10 +59,13 @@ describe("intakeAt", () => {
   });
 
   it("never reopens a limit on the whole time open, nor one whose next period starts after new reports close", () => {
-    const total = open({ limits: [limit({ period: "window" })] });
+    const total = open({ limits: [limit({ period: "window", since: at("2026-11-01T00:00Z") })] });
     expect(intakeAt(total, { a: at("2026-11-02T00:00Z") }, now)).toEqual({ open: false, why: "full", reopensAt: null });
-    // Filled before new reports were switched on this time: those don't count.
+    // Filled before the limit was added: those don't count.
     expect(intakeAt(total, { a: at("2026-10-30T00:00Z") }, now)).toEqual({ open: true, until: null });
+    // Switched to between dates, opening later and switched on again since, it still counts from when it was added.
+    const moved = { ...total, mode: "dates" as const, opensAt: at("2026-11-03T00:00Z"), openedAt: at("2026-11-05T00:00Z") };
+    expect(intakeAt(moved, { a: at("2026-11-02T00:00Z") }, now)).toEqual({ open: false, why: "full", reopensAt: null });
     const shortWindow = open({ mode: "dates", closesAt: at("2026-11-27T17:00Z"), limits: [limit({})] });
     expect(intakeAt(shortWindow, { a: at("2026-11-23T09:00Z") }, now)).toEqual({ open: false, why: "full", reopensAt: null });
   });

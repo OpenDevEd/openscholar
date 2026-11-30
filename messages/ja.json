@@ -6665,7 +6665,7 @@
         "startsAgain": "{date}にリセット",
         "frees": "{date}に枠が空きます",
         "untilClose": "終了まで",
-        "sinceOpen": "開始から",
+        "sinceAdded": "{date}から",
         "state": {
           "open": "受付中",
           "openUntil": "{date}まで受付中",

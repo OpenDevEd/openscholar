@@ -55,6 +55,28 @@ describe("starting a report", () => {
     expect(await sign(world.author, world.own)).toBe("R100001");
   });
 
+  it("counts a limit from when it was added, whatever the mode, dates or number change to, and afresh once removed", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 29, 9) });
+    onTestFinished(() => void vi.useRealTimers());
+    const world = await setup();
+    const added = Date.now();
+    const total = { id: "total", count: 1000, period: "window" as const, reset: "rolling" as const };
+    const save = (patch: Partial<Parameters<typeof world.reviewer.mutation<typeof api.reports.intake.save>>[1]>) => world.reviewer.mutation(api.reports.intake.save, { mode: "on", opensAt: null, closesAt: null, timezone: "UTC", limits: [total], ...patch });
+    const since = async () => (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.intake!.limits.map((limit) => limit.since);
+    await save({});
+    expect(await since()).toEqual([added]);
+    vi.setSystemTime(added + 3_600_000);
+    // A request's own `since` is never taken.
+    await save({ mode: "dates", opensAt: Date.now() + 86_400_000, limits: [{ ...total, count: 1200, since: 0 }] });
+    await save({ mode: "off" });
+    await save({ mode: "on" });
+    expect(await since()).toEqual([added]);
+    // Removed and added again, it starts again.
+    await save({ limits: [] });
+    await save({});
+    expect(await since()).toEqual([Date.now()]);
+  });
+
   it("keeps a discarded report's start used", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
