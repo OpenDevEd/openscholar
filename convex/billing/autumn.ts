@@ -173,7 +173,9 @@ function checkoutParams({ locale, saved }: { locale?: string; saved?: boolean })
   // The customer's saved cards, offered beside a new one: Stripe's page lists those that carry a name, an email and a
   // country, as the ones saved through its own pages do (docs.stripe.com/payments/existing-customers).
   const cards = saved ? { saved_payment_method_options: { allow_redisplay_filters: ["always", "limited", "unspecified"] } } : {};
-  return { ...methods, ...cards, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
+  // No promotion code box: a code goes through the Publish page's voucher field, which takes an event's code once a
+  // person. Typed on Stripe's page it would skip that check, and nothing would record that it was used.
+  return { ...methods, ...cards, allow_promotion_codes: false, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
 }
 
 async function call<T>(
