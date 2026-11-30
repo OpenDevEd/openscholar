@@ -54,6 +54,7 @@ const reading = z.object({
   references: z
     .array(z.object({ text: z.string().describe("The reference as the list prints it, on one line"), doi: z.string().describe("Its DOI as printed; empty when it prints none"), title: z.string().describe("The title of the work it cites, as printed, without authors, year or where it appeared; empty when it gives none") }))
     .describe("Every entry of its reference lists, in order, each work once, each on its own: with or without a DOI, or only a link"),
+  referencesComplete: z.boolean().describe("True when the references above hold every entry of every reference list the PDF has, or it has none; false when they stop before the end of its last list"),
   links: z.array(z.object({ kind: z.enum(ids(RELATION_KINDS)), url: z.string() })).describe("Links the PDF gives to its own data, code, other versions or supplements"),
   organisations: z
     .array(
@@ -66,7 +67,7 @@ const reading = z.object({
     .describe("Each institution, funder and organisation author named above, once"),
 });
 export type Reading = z.infer<typeof reading>;
-const referenceList = z.object({ references: reading.shape.references });
+const referenceList = z.object({ references: reading.shape.references, complete: z.boolean().describe("True when this part reaches the last entry of the PDF's last reference list") });
 
 const INSTRUCTIONS = [
   "You catalogue one PDF that its author is publishing. Read the whole PDF, including the cover, front matter, acknowledgements, end matter and reference list.",
@@ -108,8 +109,8 @@ const LIST_TEXT = 160_000;
 
 /**
  * The model's reading of the PDF. It is sent the file; when that fails, such as for a file the provider won't take, its
- * text. In the same conversation, whose PDF the provider has cached, it is then asked for the rest of the reference
- * list until it says there is none, or for the list when it gave none.
+ * text. When it says its reference list stops short, or gives none, it is asked in the same conversation, whose PDF
+ * the provider has cached, for the rest until it says that is all.
  */
 export async function catalogue(pdf: Uint8Array | null, text: string, fileName: string, { model, slug, effort }: Reader): Promise<Reading> {
   // One deadline for the list's parts, whichever way the PDF is read: a reading as text after the file failed gets no more.
@@ -148,10 +149,11 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     const end = as === "file" || text.length > TEXT_LIMIT ? text.slice(Math.max(as === "text" ? TEXT_LIMIT : 0, text.length - LIST_TEXT)).trim() : "";
     const rest = end ? `\n\nThe end of the PDF's text, as extracted:\n\n${end}` : "";
     // Only the references are asked for: answering the whole reading again would take far longer than the cache saves.
-    // Whether the list ended: the model listed nothing more.
-    let ended = false;
+    // Whether the list ended, as the model says: a first answer that lists some and says they are all needs no question.
+    // One that lists none is asked once more, as a model sometimes leaves a list out (a review's 250, 2026-11-30).
+    let ended = references.length > 0 && first.output.referencesComplete;
     let part = 0;
-    for (; listUntil - Date.now() >= PART_MS; part++) {
+    for (; !ended && listUntil - Date.now() >= PART_MS; part++) {
       const question = (references.length ? REFERENCES_AFTER(references.at(-1)!.text) : REFERENCES_AGAIN) + (part === 0 ? rest : "");
       const more = await call(as, [...messages, { role: "user", content: question }], referenceList, listUntil).catch((error: unknown) => {
         console.error(JSON.stringify({ event: "report-reference-list-unread", model: slug, part, error: String(error).slice(0, 300) }));
@@ -171,6 +173,7 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
       }
       references.push(...fresh);
       messages.push({ role: "user", content: question }, { role: "assistant", content: more.text });
+      ended = more.output.complete;
     }
     // Stopped by the limits rather than by the model: the list may go on, which the author sees on the details form.
     if (!ended) console.warn(JSON.stringify({ event: "report-reference-list-cut", model: slug, parts: part, references: references.length }));
