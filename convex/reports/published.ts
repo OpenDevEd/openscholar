@@ -137,7 +137,7 @@ async function inOurCommunities(m: Report, ownDoi: string, communities: Communit
  * Tested 2026-11-12 on 81 known cases, three runs: with it, decks with no abstract on another paper's topic stopped being
  * flagged, and no copy was missed that was found without it.
  */
-const TITLE_RULE = "Judge by everything given: titles, authors, years and texts. A similar title or the same topic alone is never enough.";
+const TITLE_RULE = "Judge by everything given: titles, authors, years and texts. A similar title or the same topic alone is never enough: what is given has to show the same work, such as the same authors or the same text. A record that gives too little to tell is not the same work.";
 const verdict = z.object({ same: z.boolean(), reason: z.string().describe("One sentence on why") });
 const JUDGE = [
   "A report is being published. Say whether it is the same work as an existing record, or a copy or rewording of it.",
