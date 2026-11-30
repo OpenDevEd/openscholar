@@ -249,7 +249,7 @@ export async function matchDetails({ text, authors, funders, otherNames, passage
   });
 
   // What the PDF says where it names each organisation, then as much of the PDF as Jev can take beside the questions.
-  const quoted = Object.fromEntries([...institutionNames, ...funderNames].flatMap((name) => (passages.get(name)?.trim() ? [[name, passages.get(name)!.trim()]] : [])));
+  const quoted = Object.fromEntries([...new Set([...institutionNames, ...funderNames, ...authors.map((a) => a.name)])].flatMap((name) => (passages.get(name)?.trim() ? [[name, passages.get(name)!.trim()]] : [])));
   const besides = [JSON.stringify(quoted), ...Object.values(questions).flatMap((q) => [q.instructions, ...Object.values(q.criteria)])];
   const call = { apiKey: process.env.OPENROUTER_API_KEY ?? "", model: JEV_MODEL, state: { whereTheDocumentNamesThem: quoted, document: fitText(text, besides) } };
   const left = () => AbortSignal.timeout(Math.max(1_000, deadline - Date.now()));

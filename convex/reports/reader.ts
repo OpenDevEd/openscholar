@@ -91,11 +91,10 @@ export const FILE_LIMIT = 20 * 1024 * 1024;
 const READ_MS = 100_000;
 
 /**
- * The most parts of the list asked for after the first reading, the most entries in each, and the time after which no
- * more are asked. A part of a few hundred entries outran READ_MS (a thesis, 2026-11-30); one of 50 takes about 20 s.
+ * The most entries asked for in each part of the list after the first reading, and the time after which no more are
+ * asked. A part of a few hundred entries outran READ_MS (a thesis, 2026-11-30); one of 50 takes about 20 s.
  */
 const LIST_PART = 50;
-const LIST_PARTS = 8;
 /** From the reading's start: what is left of READING_MS then is the registers' matching's. */
 const LIST_MS = 200_000;
 /** The least time worth giving a part: about one of 50 entries. */
@@ -139,8 +138,10 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
           : [{ type: "text", text: `Catalogue this PDF, given here as its text.\n\n${text.slice(0, TEXT_LIMIT)}` }],
     };
     const first = await call(as, [opening], reading);
-    const references = [...first.output.references];
-    const listed = new Set(references.map((entry) => entry.text));
+    // An entry given again, word for word, is listed once, in the first answer as in the parts after it.
+    const listed = new Set<string>();
+    const once = (entries: Reading["references"]) => entries.filter((entry) => !listed.has(entry.text) && listed.add(entry.text));
+    const references = once(first.output.references);
     const messages: ModelMessage[] = [opening, { role: "assistant", content: first.text }];
     // The end of its text goes with the first question, where a reference list sits: a provider may not pass a long
     // PDF's last pages to the model (40 of a 173-page thesis's 195 references on 2026-11-30), and a text reading was cut.
@@ -150,7 +151,7 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     // Whether the list ended: the model listed nothing more, or a part failed.
     let ended = false;
     let part = 0;
-    for (; part < LIST_PARTS && listUntil - Date.now() >= PART_MS; part++) {
+    for (; listUntil - Date.now() >= PART_MS; part++) {
       const question = (references.length ? REFERENCES_AFTER(references.at(-1)!.text) : REFERENCES_AGAIN) + (part === 0 ? rest : "");
       const more = await call(as, [...messages, { role: "user", content: question }], referenceList, listUntil).catch((error: unknown) => {
         console.error(JSON.stringify({ event: "report-reference-list-unread", model: slug, part, error: String(error).slice(0, 300) }));
@@ -160,8 +161,8 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
         ended = true;
         break;
       }
-      // An entry it gives again, word for word, is listed once; a part of nothing new ends the list.
-      const fresh = more.output.references.filter((entry) => !listed.has(entry.text) && listed.add(entry.text));
+      // A part of nothing new ends the list.
+      const fresh = once(more.output.references);
       if (!fresh.length) {
         ended = true;
         break;

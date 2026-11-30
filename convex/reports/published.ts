@@ -56,6 +56,7 @@ const JUDGE_TEXT = 80_000;
 /** Candidates one decision-model call compares, each a question with its record, so the report's text still fits beside them. */
 const PER_CALL = 8;
 type Work = { title: string; doi: string | null; id: string; publication_year?: number; authorships?: Array<{ author: { display_name: string } }>; abstract_inverted_index?: Record<string, number[]> | null };
+const longer = (a: string, b: string) => (b.length > a.length ? b : a);
 const namesOf = (w: Work) => (w.authorships ?? []).map((a) => a.author.display_name).join(", ");
 // Letters, digits, spaces, apostrophes and hyphens: OpenAlex refuses a quoted phrase with Markdown or other symbols in it.
 const quoted = (s: string) => `"${s.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200)}"`;
@@ -210,7 +211,8 @@ export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckMo
     if (!c.abstract && !c.title) continue;
     const same = candidates.find((other) => other.url.toLowerCase() === c.url.toLowerCase());
     if (!same) candidates.push({ ...c });
-    else Object.assign(same, { title: same.title || c.title, abstract: same.abstract || c.abstract, year: same.year || c.year, authors: same.authors || c.authors });
+    // The fuller of what each place says: one may give a work without its abstract or with fewer of its authors.
+    else Object.assign(same, { title: same.title || c.title, abstract: longer(same.abstract, c.abstract), year: same.year || c.year, authors: longer(same.authors ?? "", c.authors ?? "") });
   }
   const judged = isDecisionModel(judge.slug)
     ? await sameWorks(m, candidates, judge.slug).then((same) =>
