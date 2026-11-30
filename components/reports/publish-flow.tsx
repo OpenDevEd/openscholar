@@ -78,7 +78,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { bylineOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -309,13 +309,14 @@ const PLACE = {
 };
 
 /**
- * A promotion code a link carries (`/publish?code=…`, handed out at an event): it starts typed in the code's field,
- * ready to apply, wherever the person goes on the page, and leaves the address once it is applied. The browser keeps it
- * too (lib/reports/linked-code.ts), so signing in or a later visit brings it back until it is the report's.
+ * A promotion code a link carries (`/publish?code=…`, handed out at an event): it starts typed in the code's field and
+ * is applied to every report the person makes, wherever they go on the page. The browser keeps it too
+ * (lib/reports/linked-code.ts), so signing in or a later visit brings it back. Only taking it off forgets it: signing,
+ * sending for review and activating keep it for the next report.
  */
 const useLinkedCode = () => {
   const [code, setCode] = useQueryState("code", parseAsString);
-  /** Done with the link's code (kept with a report, taken off, refused for good): the address and the browser drop it. */
+  /** The person took the link's code off: the address and the browser drop it. */
   const forget = () => {
     forgetLinkedCode();
     void setCode(null);
@@ -341,9 +342,10 @@ export function PublishFlow() {
   // the browser puts the place back on the way back.
   // What went wrong with something done on this page, said on the screen it was done on, until the page moves on.
   const trouble = useProblem(`${view}:${asked ?? ""}`);
-  const go = (next: Partial<{ [K in keyof typeof PLACE]: ReturnType<(typeof PLACE)[K]["parse"]> | null }>) => {
+  // `scroll` false for a move the page makes by itself, as when the PDF is read: the person stays where they were.
+  const go = (next: Partial<{ [K in keyof typeof PLACE]: ReturnType<(typeof PLACE)[K]["parse"]> | null }>, scroll = true) => {
     trouble.say(null);
-    void setPlace("report" in next ? { byline: null, ...next } : next, { history: "push", scroll: true });
+    void setPlace("report" in next ? { byline: null, ...next } : next, { history: "push", scroll });
   };
   // Leaving a screen with its own button is the step back when that step is there (lib/url-state/step-back.ts), so
   // Back afterwards never reopens it; what a link or a reload opened closes in place.
@@ -496,7 +498,8 @@ export function PublishFlow() {
   const preparing = !report && at !== "agreement" && !arriving;
   // On to a report's next step: a step forward in the browser's history. Asked for when the work that leads there
   // is done (a PDF sent, the checks run), which can be after the person has left for another report: then nothing.
-  const stepOn = (step: Exclude<(typeof TRAIL)[number], "doi">) => {
+  // `scroll` for a press that moves it on, which opens the next step at its top; the page's own moves leave it where it is.
+  const stepOn = (step: Exclude<(typeof TRAIL)[number], "doi">, scroll = false) => {
     setFresh(null);
     const from = saved && stepIn(new URL(window.location.href), saved.key);
     if (!from || from === step) return;
@@ -508,7 +511,7 @@ export function PublishFlow() {
       // screen: a report opened from the list at its upload has an address that names no step.
       const shown = report ? (report.step === "done" ? "checks" : report.step) : from;
       const named = shown !== from && shown !== step && hearsHistory() ? setPlace({ step: shown === "doi" ? null : shown }) : Promise.resolve();
-      void named.then(() => go({ step }));
+      void named.then(() => go({ step }, scroll));
     } else if (from !== "doi") up("step");
   };
   // To a step the trail or a screen's own button names. Back is the browser's own step back when the entry behind
@@ -518,7 +521,7 @@ export function PublishFlow() {
     setFresh(null);
     if (TRAIL.indexOf(step) > TRAIL.indexOf(report.step === "done" ? "checks" : report.step)) {
       send(step);
-      return stepOn(step as "upload" | "details" | "checks");
+      return stepOn(step as "upload" | "details" | "checks", true);
     }
     // A step back the address alone makes, or one the history then sends the report to (useStepHistory).
     // Only where the history will send the report there itself (it won't for one a review was asked for, which Back
@@ -526,7 +529,7 @@ export function PublishFlow() {
     if (step === "checks") return;
     if ((saved.step === step || (hearsHistory() && opens(saved, step, basics.humanReview))) && stepBack((behind) => stepIn(behind, saved.key) === step, (between) => stepIn(between, saved.key) !== null)) return;
     if (saved.step !== step) send(step);
-    void setPlace({ step: step === "doi" ? null : step });
+    void setPlace({ step: step === "doi" ? null : step }, { scroll: true });
   };
   const elsewhere = found && "elsewhere" in found ? found.elsewhere : null;
   const missing = !listing && shownKey !== "new" && !report && !arriving;
@@ -817,10 +820,9 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
       shown.current = true;
       return;
     }
-    // A screen that changed without a press here, as when the report went live from another tab, opens at its top
-    // too: left where the page was scrolled, its heading sat under the page's bar.
-    // The bars fixed at the top of the page (the notice, the phone's header, the page's own) cover about this much.
-    if (window.scrollY > 0 && node.getBoundingClientRect().top < 160) window.scrollTo({ top: 0 });
+    // A screen that changed without a press here (the PDF read, the checks done) leaves the page where it is: sending
+    // it to the top each time took the person away from what they were reading. A press that changes it goes to the
+    // top itself (`toTop`).
     const heading = node.querySelector("h2");
     // Only focus the old screen lost, which has fallen to the page: someone typing elsewhere, in the assistant say, keeps theirs.
     if (!heading || (document.activeElement && document.activeElement !== document.body)) return;
@@ -870,7 +872,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
             // Changes to a live report skip Already published (convex/reports/checkRuns.ts), so it never waits among them.
             <Checks rows={basics.checks.filter((check) => !(live && check.builtIn)).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
-            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => onMoved("upload")} />
+            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
             <UploadStep report={report} workspaceId={workspaceId!} onAttached={() => onMoved("details")} onBack={() => onStep("doi")} onNext={report.pdf?.pages !== undefined && report.metadata ? () => onStep("details") : undefined} />
           ) : report.step === "details" && report.metadata && report.pdf ? (
@@ -1204,7 +1206,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // A code is quoted for one workspace's customer, so it counts only for the workspace it was asked for: with another
   // picked it is asked again, and an answer that comes back after the pick is not the new workspace's either.
   const voucher: Quote | null = quoted && quoted.for === workspaceId ? { code: quoted.code, off: quoted.off } : null;
-  const [linkedCode, setLinkedCode, forgetLink] = useLinkedCode();
+  const [linkedCode] = useLinkedCode();
   const [typedCode, setTypedCode] = useState(() => linkedCode ?? "");
   const quoteCode = useAction(api.reports.activation.quoteCode);
   // How the report is to be paid: from the balance while it holds something, unless the author picks the card. Kept
@@ -1224,7 +1226,8 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const picks = (pickedIds ?? firstPick(ids)).filter((id, i, all) => ids.services[id].mode === "optional" && all.indexOf(id) === i);
   // An own Zenodo account keeps a copy under the report's Crossref DOI (#1237): offered only while it gets one.
   const crossrefChosen = routeOf(ids, picks, false).crossref;
-  const archive = crossrefChosen ? archivePicked : "openscholar";
+  // Their own account is held back for now (MORE_REPORT_CHOICES): every report's copy goes to Openscholar's.
+  const archive = crossrefChosen && MORE_REPORT_CHOICES ? archivePicked : "openscholar";
   const zenodo = useZenodoAccount();
   const connectZenodo = useConnectZenodo();
   const [connecting, setConnecting] = useState(false);
@@ -1322,7 +1325,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       </section>
       {/* Where the permanent copy goes, said before the agreement that promises one: a copy kept under its Crossref DOI,
           so only while it gets one. */}
-      {crossrefChosen ? (
+      {crossrefChosen && MORE_REPORT_CHOICES ? (
       <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
         <ArchiveChoice
           value={archive}
@@ -1369,7 +1372,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
               <AutoHeight>
                 {bought > 0 ? (
                   <div className={cn("py-1", starts.balance !== 0 && "px-3")}>
-                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode && workspaceId ? { code: linkedCode, key: `${workspaceId}:${bought}` } : null} fixed={starts.balance === 0} applied={voucher} onApply={(quote) => { setQuoted(quote); if (quote) void setLinkedCode(null); }} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
+                    <PromoCode message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode && workspaceId ? { code: linkedCode, key: `${workspaceId}:${bought}` } : null} fixed={starts.balance === 0} applied={voucher} onApply={setQuoted} onQuote={(code) => quoteCode({ workspaceId, code, amount: bought }).then(({ off }) => ({ code: code.trim(), off, for: workspaceId }))} typed={typedCode} onTyped={setTypedCode} />
                   </div>
                 ) : null}
               </AutoHeight>
@@ -1442,8 +1445,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
                   // The licence is the report's from here on; what pays and the code can still change until it is activated.
                   const key = await sign({ workspaceId: workspaceId!, name, onBehalfOfAll: true, version: agreement.version, licence: licence!, fileAccess: fileAccessOf(licence!, access), archive, payWith, services: picks, ...(voucher && { voucher }) });
                   setMade(key);
-                  // The code is the report's now: the browser stops bringing it back.
-                  if (voucher) forgetLink();
                   // Signed, the tick has done its work: the next report's agreement starts unticked.
                   keepTicks(null);
                   signedFor(key);
@@ -1650,7 +1651,7 @@ function Overview({ series, reviewed, prices, balance, onStart }: { series: stri
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable ? BadgeCheck : CreditCard },
   ] as const;
-  const activating = t(spendable ? "activate.bodyPrices" : "activate.bodyCard", { price: money(prices.standard), priceOfThree: money(prices.other), priceClosed: money(prices.closed) });
+  const activating = t(`activate.${spendable ? "bodyPrices" : "bodyCard"}${MORE_REPORT_CHOICES ? "" : "Cc"}`, { price: money(prices.standard), priceOfThree: money(prices.other), priceClosed: money(prices.closed) });
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
@@ -2088,11 +2089,13 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   // What pays and the code are kept with the report, so the bill reads the same on every step and after a reload.
   // A link's code starts on the card, which the code lowers, until the person picks what pays; applying it keeps
   // the card with the report.
-  const [linkedCode, , forgetLink] = useLinkedCode();
+  const [linkedCode] = useLinkedCode();
   const [cardFirst, setCardFirst] = useState(() => linkedCode !== null);
   // Read when a code's check comes back: a choice made while it was being checked is the one kept.
   const picked = useRef(false);
-  const payWith: PayWith = !terms || cardFirst ? "card" : payWithOf(terms);
+  // A report kept on the balance stays there: the code is kept for every report, and would otherwise move each one
+  // back to the card on every visit.
+  const payWith: PayWith = !terms || (cardFirst && terms.payWith !== "balance") ? "card" : payWithOf(terms);
   const choosePayWith = (next: PayWith) => {
     setCardFirst(false);
     picked.current = true;
@@ -2224,7 +2227,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <AutoHeight className="min-w-0 flex-1 basis-64 sm:max-w-sm">
                       {vouchers ? (
                         <div className={cn("py-1", terms.balance !== 0 && "px-3")}>
-                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => void onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) }).then((kept) => kept && quote && forgetLink())} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
+                          <PromoCode id={codeField} message={codeMessage} messageId={codeMessageId} onWrong={setCodeWrong} linked={linkedCode ? { code: linkedCode, key: `${report.key}:${sum.bought}` } : null} fixed={terms.balance === 0} applied={code} onApply={(quote) => void onChoose?.({ voucher: quote, ...(cardFirst && !picked.current && { payWith: "card" as const }) })} onQuote={(typedCode) => onQuote(typedCode, sum.bought)} typed={typed} onTyped={setTyped} />
                         </div>
                       ) : null}
                     </AutoHeight>
@@ -2269,11 +2272,16 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
             between={
               stage === "failed" ? (
                 <>
-                  {report.asked ? null : (
+                  {/* Asked for a review, it waits for a reviewer: Publish another is the way on, and a new PDF one more way. */}
+                  {!report.asked ? (
                     <Button variant="outline" onClick={() => setAsking(true)}>
                       <ReviewQueueIcon /> {t("requestReview")}
                     </Button>
-                  )}
+                  ) : onAnother ? (
+                    <Button variant="outline" onClick={onFix}>
+                      <RotateCcw /> {t("uploadNew")}
+                    </Button>
+                  ) : null}
                   <Button variant="outline" onClick={onDetails}>
                     <PenLine /> {t("changeDetails")}
                   </Button>
@@ -2291,7 +2299,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
               ) : null
             }
             next={
-              stage === "failed" ? (
+              stage === "failed" && !(onAnother && report.asked) ? (
                 <Button onClick={onFix}>
                   <RotateCcw /> {t("uploadNew")}
                 </Button>
@@ -2299,10 +2307,10 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : onAnother && stage === "declined" ? (
-                // Only where this report has come to its end, declined for good or taken down: there it is the way
-                // on. Beside Pay, or beside the buttons that change the report, it read as one more thing to do with
-                // this report. A new one starts from the list, as ever.
+              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked)) ? (
+                // Where nothing more is the author's to do with this report: declined for good, or waiting for a
+                // reviewer. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
+                // with this report.
                 <Button onClick={onAnother}>
                   <Plus /> {t("publishAnother")}
                 </Button>
@@ -2448,8 +2456,6 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   const close = useTranslations("common");
   const said = (error: unknown) => {
     const reason = promoReason(error);
-    // The link's code refused for good (unknown, used, nothing off): the address and the browser stop bringing it back.
-    if (reason && linked && typed.trim() === linked.code.trim()) forgetLink();
     return reason ? t(reason, { code: typed.trim() }) : getErrorMessage(error, t("failed"));
   };
   const take = (quote: Quote) => {
@@ -2460,7 +2466,9 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   // A link's code is checked as soon as the field shows it, and applied without a press. Typed over, it waits for Apply.
   // Each time the field shows it is a check of its own, never an answer kept from an earlier visit, which would apply nothing.
   const [visit] = useState(() => crypto.randomUUID());
-  const auto = linked && onQuote && !applied && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
+  // Typed by the person, even the link's own code is theirs: Apply checks it and says what is wrong.
+  const [edited, setEdited] = useState(false);
+  const auto = linked && onQuote && !applied && !edited && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
   // An answer counts only for the code still in the field: one typed over while it was checked gets nothing from it.
   const current = (key: string) => auto !== null && key === unstable_serialize(auto);
   const linkedCheck = useSWR(auto, () => onQuote!(typed), {
@@ -2468,7 +2476,9 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
     revalidateOnReconnect: false,
     shouldRetryOnError: false,
     onSuccess: (quote, key) => current(key) && take(quote),
-    onError: (error: unknown, key) => current(key) && onWrong(said(error)),
+    // The person didn't type it, so a refusal is no mistake of theirs to be told about: the field is emptied, so nothing
+    // waits on it, and the code stays kept for the next report.
+    onError: (_error: unknown, key) => current(key) && onTyped(""),
   });
   const apply = () =>
     check(async () => {
@@ -2492,7 +2502,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
             <Tag className="size-4 shrink-0 text-muted-foreground" />
             <span className="font-mono font-medium">{applied.code}</span>
             <StatusChip tone="success">{t("off", { percent: off })}</StatusChip>
-            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => { forgetLink(); onApply(null); }}>
+            <Button variant="ghost" size="icon-sm" className="ms-auto text-muted-foreground" aria-label={t("remove", { code: applied.code })} onClick={() => { forgetLink(); onTyped(""); onApply(null); }}>
               <X />
             </Button>
           </div>
@@ -2517,6 +2527,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
                 value={typed}
                 maxLength={100}
                 onChange={(e) => {
+                  setEdited(true);
                   onTyped(e.target.value);
                   onWrong(null);
                 }}
@@ -3044,7 +3055,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
           <dl className="mt-4 space-y-1.5 border-t border-border-subtle pt-3 text-sm">
             {facts.map((fact) => (
               <div key={fact.id} className="fade-enter flex items-center justify-between gap-3">
-                {/* The labels are a word each and keep it; a long value ("Private until Nov 20, 2027") wraps instead. */}
+                {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">
                   {fact.href ? (

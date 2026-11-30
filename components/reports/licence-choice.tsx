@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CircleHelp, ExternalLink } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 import { useMoney } from "@/lib/hooks/use-money";
-import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
+import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, MORE_REPORT_CHOICES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { FieldMessage } from "@/components/reports/form";
 
@@ -49,7 +49,7 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
   const cards = [
     ...STANDARD.map((name) => ({ id: name, title: name, body: t(MEANING[name]), price: prices.standard })),
     // An own licence that isn't open has its own price, which its card shows once the author says so.
-    { id: "other", title: t("other"), body: t("otherBody"), price: other && value !== ANOTHER ? priceOf(pickedLicence(value), prices) : prices.other },
+    { id: "other", title: t("other"), body: t(MORE_REPORT_CHOICES ? "otherBody" : "otherBodyCc"), price: other && value !== ANOTHER ? priceOf(pickedLicence(value), prices) : prices.other },
   ];
   return (
     <div className="space-y-3">
@@ -87,12 +87,17 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
                     <Meaning name={name}>{t(MEANING[name])}</Meaning>
                   </SelectItem>
                 ))}
-                <SelectItem value={RESERVED}>
-                  <Meaning name={t("reserved")}>{t("reservedMeaning")}</Meaning>
-                </SelectItem>
-                <SelectItem value={OWN}>
-                  <Meaning name={t("own")}>{t("ownMeaning")}</Meaning>
-                </SelectItem>
+                {/* Held back for now, but still shown on a report that has one. */}
+                {MORE_REPORT_CHOICES || reserved ? (
+                  <SelectItem value={RESERVED}>
+                    <Meaning name={t("reserved")}>{t("reservedMeaning")}</Meaning>
+                  </SelectItem>
+                ) : null}
+                {MORE_REPORT_CHOICES || (typeof value !== "string" && !reserved) ? (
+                  <SelectItem value={OWN}>
+                    <Meaning name={t("own")}>{t("ownMeaning")}</Meaning>
+                  </SelectItem>
+                ) : null}
               </SelectContent>
             </Select>
             {errors.which ? <FieldMessage id={`${fields.which}-error`}>{errors.which}</FieldMessage> : null}

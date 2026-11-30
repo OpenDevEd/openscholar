@@ -1,12 +1,12 @@
 // A promotion code a Publish link carries (`/publish?code=…`, handed out at an event) is kept in the browser too, so
 // signing in, a new tab or a later visit to Publish brings it back. The proxy keeps it and puts it back in the
-// address; the page forgets it once it is kept with a report, taken off, or refused for good (publish-flow.tsx).
+// address; only taking it off on the page forgets it (publish-flow.tsx).
 import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { CODE_MAX } from "./report";
 
 export const LINKED_CODE_COOKIE = "os-publish-code";
-/** An event lasts days: a month covers signing up after it. */
-export const LINKED_CODE_MAX_AGE = 60 * 60 * 24 * 30;
+/** Kept until it is taken off: 400 days, the longest a browser keeps a cookie. */
+export const LINKED_CODE_MAX_AGE = 60 * 60 * 24 * 400;
 
 /**
  * What the proxy does for a Publish page: keep the code its address carries, or put back the one kept when the address
