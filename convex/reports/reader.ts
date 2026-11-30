@@ -148,7 +148,7 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     const end = as === "file" || text.length > TEXT_LIMIT ? text.slice(Math.max(as === "text" ? TEXT_LIMIT : 0, text.length - LIST_TEXT)).trim() : "";
     const rest = end ? `\n\nThe end of the PDF's text, as extracted:\n\n${end}` : "";
     // Only the references are asked for: answering the whole reading again would take far longer than the cache saves.
-    // Whether the list ended: the model listed nothing more, or a part failed.
+    // Whether the list ended: the model listed nothing more.
     let ended = false;
     let part = 0;
     for (; listUntil - Date.now() >= PART_MS; part++) {
@@ -157,7 +157,9 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
         console.error(JSON.stringify({ event: "report-reference-list-unread", model: slug, part, error: String(error).slice(0, 300) }));
         return null;
       });
-      if (!more?.output.references.length) {
+      // A part that failed, as at the deadline, leaves the list unfinished; one of no entries ends it.
+      if (!more) break;
+      if (!more.output.references.length) {
         ended = true;
         break;
       }
