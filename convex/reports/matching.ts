@@ -153,9 +153,10 @@ async function coauthorsOf(person: Candidate): Promise<string> {
   }
   const response = await openAlexFetch(openAlexUrl("works", { filter: `author.id:${id}`, "per-page": "100", select: "authorships" }), { timeoutMs: 12_000 });
   if (!response.ok) return "";
-  const works = ((await response.json()) as { results: Array<{ authorships: Array<{ author: { id: string; display_name: string } }> }> }).results;
+  const works = ((await response.json()) as { results: Array<{ authorships: Array<{ author: { id: string | null; display_name: string } }> }> }).results;
   const times = new Map<string, number>();
-  for (const a of works.flatMap((w) => w.authorships)) if (!a.author.id.endsWith(`/${id}`)) times.set(a.author.display_name, (times.get(a.author.display_name) ?? 0) + 1);
+  // An authorship OpenAlex has no author for has no id: its name still counts.
+  for (const a of works.flatMap((w) => w.authorships)) if (!a.author.id?.endsWith(`/${id}`)) times.set(a.author.display_name, (times.get(a.author.display_name) ?? 0) + 1);
   const most = [...times].sort((a, b) => b[1] - a[1]).slice(0, COAUTHORS);
   return most.length ? `has published with ${most.map(([name, n]) => (n > 1 ? `${name} (${n} works)` : name)).join(", ")}` : "";
 }
