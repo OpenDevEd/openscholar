@@ -143,8 +143,8 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
             requestAnimationFrame(() => writing.current?.scrollIntoView({ block: "nearest" }));
           }}
           // Enter sends, as in any chat; Shift and Enter starts a new line. Enter that ends a character an input method is
-          // composing (Japanese, Chinese) is that method's, and sends nothing.
-          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(); } }}
+          // composing (Japanese, Chinese) is that method's, and sends nothing: Safari marks it only by keyCode 229.
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); send(); } }}
           placeholder={owed ? t("discussion.answerPlaceholder", { name: firstName(owed.name) }) : to ? t("discussion.askPlaceholder", { name: firstName(to.name) }) : t("discussion.allPlaceholder")}
           aria-label={owed ? t("discussion.answerLabel", { name: owed.name }) : to ? t("discussion.askLabel", { name: to.name }) : t("discussion.allLabel")}
           className="max-h-32 min-h-0 min-w-0 flex-1 resize-none py-1.5 text-sm"
