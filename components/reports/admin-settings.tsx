@@ -701,7 +701,7 @@ function ReportsAppear({ series, publisher, doi, bylineOff, docid }: { series: S
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>
-          <Value>{named}</Value>
+          <Value>{t("via", { name: named })}</Value>
         </Row>
         {docid ? (
           <Row label={t("docidFirst")} hint={t("docidFirstHint")}>

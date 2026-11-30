@@ -6803,7 +6803,8 @@
         "withdrawnHint": "Sent to each registry when a report is withdrawn",
         "withdrawnNote": "Withdrawn from {series}.",
         "institution": "Institution",
-        "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
+        "registriesHintNoSeries": "With no series, they name the publisher as the institution too",
+        "via": "{name} via Openscholar"
       },
       "seriesOptional": "Leave it empty for reports that carry only their publisher",
       "skippedNoByline": "Skipped, no byline asked for"
