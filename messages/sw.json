@@ -3206,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Ufikiaji wa Evidence Community",
-      "organizations": "mashirika",
-      "search": "Tafuta mashirika",
       "show": "Onyesha",
       "all": "Yote",
       "on": "Imewashwa",
       "off": "Imezimwa",
       "libraries": "{count, plural, one {Jumuiya #} other {Jumuiya #}}",
-      "switchLabel": "Evidence Communities za {name}",
-      "noMatches": "Hakuna mashirika yanayolingana",
-      "kind": "Nafasi za kazi",
-      "organizationsTab": "Mashirika",
-      "peopleTab": "Watu",
-      "searchPeople": "Tafuta watu kwa barua pepe",
-      "people": "watu",
-      "noPeopleMatch": "Hakuna watu wanaolingana"
+      "switchLabel": "Evidence Communities za {name}"
     },
     "communityReleases": {
       "releases": "Matoleo",
@@ -3273,6 +3264,17 @@
       "confirmTitle": "Sasisha {count, plural, one {jumuiya #} other {jumuiya #}} hadi {commit}?",
       "confirmBody": "Moja baada ya nyingine, ndogo zaidi kwanza. Inasimama kwenye kushindwa kwa kwanza, na wageni hubaki kwenye toleo la zamani ikiwa moja itashindwa.",
       "confirmDatabase": "Baadhi ya masasisho haya hubadilisha hifadhidata."
+    },
+    "directory": {
+      "kind": "Nafasi za kazi",
+      "organizationsTab": "Mashirika",
+      "peopleTab": "Watu",
+      "search": "Tafuta mashirika",
+      "searchPeople": "Tafuta watu kwa barua pepe",
+      "organizations": "mashirika",
+      "people": "watu",
+      "noMatches": "Hakuna mashirika yanayolingana",
+      "noPeopleMatch": "Hakuna watu wanaolingana"
     }
   },
   "settingsAi": {

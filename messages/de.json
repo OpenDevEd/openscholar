@@ -3206,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Zugang zur Evidence Community",
-      "organizations": "Organisationen",
-      "search": "Organisationen suchen",
       "show": "Anzeigen",
       "all": "Alle",
       "on": "An",
       "off": "Aus",
       "libraries": "{count, plural, one {# Community} other {# Communitys}}",
-      "switchLabel": "Evidence Communities für {name}",
-      "noMatches": "Keine passenden Organisationen",
-      "kind": "Arbeitsbereiche",
-      "organizationsTab": "Organisationen",
-      "peopleTab": "Personen",
-      "searchPeople": "Personen nach E-Mail suchen",
-      "people": "Personen",
-      "noPeopleMatch": "Keine passenden Personen"
+      "switchLabel": "Evidence Communities für {name}"
     },
     "communityReleases": {
       "releases": "Releases",
@@ -3273,6 +3264,17 @@
       "confirmTitle": "{count, plural, one {# Community} other {# Communitys}} auf {commit} aktualisieren?",
       "confirmBody": "Eine nach der anderen, die kleinste zuerst. Beim ersten Fehler wird angehalten, und Besucher bleiben dann auf dem alten Release.",
       "confirmDatabase": "Einige dieser Updates ändern die Datenbank."
+    },
+    "directory": {
+      "kind": "Arbeitsbereiche",
+      "organizationsTab": "Organisationen",
+      "peopleTab": "Personen",
+      "search": "Organisationen suchen",
+      "searchPeople": "Personen nach E-Mail suchen",
+      "organizations": "Organisationen",
+      "people": "Personen",
+      "noMatches": "Keine passenden Organisationen",
+      "noPeopleMatch": "Keine passenden Personen"
     }
   },
   "settingsAi": {

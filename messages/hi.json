@@ -3205,21 +3205,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community की पहुँच",
-      "organizations": "संगठन",
-      "search": "संगठन खोजें",
       "show": "दिखाएँ",
       "all": "सभी",
       "on": "चालू",
       "off": "बंद",
       "libraries": "{count, plural, one {# कम्युनिटी} other {# कम्युनिटी}}",
-      "switchLabel": "{name} के लिए Evidence Communities",
-      "noMatches": "कोई संगठन मेल नहीं खाता",
-      "kind": "वर्कस्पेस",
-      "organizationsTab": "संगठन",
-      "peopleTab": "लोग",
-      "searchPeople": "ईमेल से लोग खोजें",
-      "people": "लोग",
-      "noPeopleMatch": "कोई व्यक्ति मेल नहीं खाता"
+      "switchLabel": "{name} के लिए Evidence Communities"
     },
     "communityReleases": {
       "releases": "रिलीज़",
@@ -3272,6 +3263,17 @@
       "confirmTitle": "{count, plural, one {# कम्युनिटी} other {# कम्युनिटी}} को {commit} पर अपडेट करें?",
       "confirmBody": "एक बार में एक, सबसे छोटी पहले। पहली विफलता पर यह रुक जाता है, और तब आगंतुक पुरानी रिलीज़ पर ही रहते हैं।",
       "confirmDatabase": "इनमें से कुछ अपडेट डेटाबेस बदलते हैं।"
+    },
+    "directory": {
+      "kind": "वर्कस्पेस",
+      "organizationsTab": "संगठन",
+      "peopleTab": "लोग",
+      "search": "संगठन खोजें",
+      "searchPeople": "ईमेल से लोग खोजें",
+      "organizations": "संगठन",
+      "people": "लोग",
+      "noMatches": "कोई संगठन मेल नहीं खाता",
+      "noPeopleMatch": "कोई व्यक्ति मेल नहीं खाता"
     }
   },
   "settingsAi": {

@@ -3206,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Acesso à Evidence Community",
-      "organizations": "organizações",
-      "search": "Pesquisar organizações",
       "show": "Mostrar",
       "all": "Todas",
       "on": "Ativado",
       "off": "Desativado",
       "libraries": "{count, plural, one {# comunidade} other {# comunidades}}",
-      "switchLabel": "Evidence Communities para {name}",
-      "noMatches": "Nenhuma organização corresponde",
-      "kind": "Espaços de trabalho",
-      "organizationsTab": "Organizações",
-      "peopleTab": "Pessoas",
-      "searchPeople": "Pesquisar pessoas por e-mail",
-      "people": "pessoas",
-      "noPeopleMatch": "Nenhuma pessoa corresponde"
+      "switchLabel": "Evidence Communities para {name}"
     },
     "communityReleases": {
       "releases": "Versões",
@@ -3273,6 +3264,17 @@
       "confirmTitle": "Atualizar {count, plural, one {# comunidade} other {# comunidades}} para {commit}?",
       "confirmBody": "Uma de cada vez, a mais pequena primeiro. Para na primeira falha e, se uma falhar, os visitantes ficam na versão antiga.",
       "confirmDatabase": "Algumas destas atualizações alteram a base de dados."
+    },
+    "directory": {
+      "kind": "Espaços de trabalho",
+      "organizationsTab": "Organizações",
+      "peopleTab": "Pessoas",
+      "search": "Pesquisar organizações",
+      "searchPeople": "Pesquisar pessoas por e-mail",
+      "organizations": "organizações",
+      "people": "pessoas",
+      "noMatches": "Nenhuma organização corresponde",
+      "noPeopleMatch": "Nenhuma pessoa corresponde"
     }
   },
   "settingsAi": {

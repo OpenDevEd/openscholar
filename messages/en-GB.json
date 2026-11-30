@@ -3079,7 +3079,8 @@
       "aiModels": "AI models",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Community releases",
-      "publishing": "Publications"
+      "publishing": "Publications",
+      "doiNamespaces": "DOI namespaces"
     },
     "sharedDev": "Shared dev",
     "production": "Production",
@@ -3205,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community access",
-      "organizations": "organisations",
-      "search": "Search organisations",
       "show": "Show",
       "all": "All",
       "on": "On",
       "off": "Off",
       "libraries": "{count, plural, one {# community} other {# communities}}",
-      "switchLabel": "Evidence Communities for {name}",
-      "noMatches": "No organisations match",
-      "kind": "Workspaces",
-      "organizationsTab": "Organisations",
-      "peopleTab": "People",
-      "searchPeople": "Search people by email",
-      "people": "people",
-      "noPeopleMatch": "No people match"
+      "switchLabel": "Evidence Communities for {name}"
     },
     "communityReleases": {
       "releases": "Releases",
@@ -3272,6 +3264,43 @@
       "confirmTitle": "Update {count, plural, one {# community} other {# communities}} to {commit}?",
       "confirmBody": "One at a time, smallest first. It stops at the first failure, and visitors stay on the old release if one fails.",
       "confirmDatabase": "Some of these updates change the database."
+    },
+    "directory": {
+      "kind": "Workspaces",
+      "organizationsTab": "Organisations",
+      "peopleTab": "People",
+      "search": "Search organisations",
+      "searchPeople": "Search people by email",
+      "organizations": "organisations",
+      "people": "people",
+      "noMatches": "No organisations match",
+      "noPeopleMatch": "No people match"
+    },
+    "doiNamespaces": {
+      "title": "DOI namespaces",
+      "show": "Show",
+      "all": "All",
+      "own": "Own namespace",
+      "set": "Set namespace",
+      "dois": "{count, plural, one {# DOI} other {# DOIs}}",
+      "dialogTitle": "DOI namespace for {name}",
+      "dialogIntro": "Reports signed from now on get DOIs under this namespace. DOIs already reserved keep theirs.",
+      "namespace": "Namespace",
+      "emptyHint": "Leave it empty to use the site-wide namespace, {site}.",
+      "invalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+      "goesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace}, so the next report gets number {next}.",
+      "startsAt": "The first report under {namespace} gets number 1.",
+      "siteWide": "Reports get the site-wide namespace with their report key.",
+      "noCrossref": "Crossref is off in Publications, so reports get no Crossref DOI.",
+      "useSite": "Use the site-wide namespace",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Namespace saved",
+      "cleared": "Back on the site-wide namespace",
+      "noOrganizations": "No organisations have their own namespace",
+      "noPeople": "No people have their own namespace",
+      "setShort": "Set",
+      "changeLabel": "Change namespace {namespace}"
     }
   },
   "settingsAi": {

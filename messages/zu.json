@@ -3205,21 +3205,12 @@
     },
     "evidenceLibraries": {
       "title": "Ukufinyelela ku-Evidence Community",
-      "organizations": "izinhlangano",
-      "search": "Sesha izinhlangano",
       "show": "Bonisa",
       "all": "Konke",
       "on": "Kuvuliwe",
       "off": "Kuvaliwe",
       "libraries": "{count, plural, one {# umphakathi} other {# imiphakathi}}",
-      "switchLabel": "Ama-Evidence Communities ka-{name}",
-      "noMatches": "Azikho izinhlangano ezifanayo",
-      "kind": "Izindawo zokusebenza",
-      "organizationsTab": "Izinhlangano",
-      "peopleTab": "Abantu",
-      "searchPeople": "Sesha abantu nge-imeyili",
-      "people": "abantu",
-      "noPeopleMatch": "Abekho abantu abafanayo"
+      "switchLabel": "Ama-Evidence Communities ka-{name}"
     },
     "communityReleases": {
       "releases": "Okukhishwayo",
@@ -3272,6 +3263,17 @@
       "confirmTitle": "Buyekeza {count, plural, one {# umphakathi} other {# imiphakathi}} kuya ku-{commit}?",
       "confirmBody": "Ngamunye ngamunye, omncane kuqala. Kuyama ekuhlulekeni kokuqala, futhi izivakashi zihlala kokukhishwe okudala uma omunye ehluleka.",
       "confirmDatabase": "Ezinye zalezi zibuyekezo zishintsha isizindalwazi."
+    },
+    "directory": {
+      "kind": "Izindawo zokusebenza",
+      "organizationsTab": "Izinhlangano",
+      "peopleTab": "Abantu",
+      "search": "Sesha izinhlangano",
+      "searchPeople": "Sesha abantu nge-imeyili",
+      "organizations": "izinhlangano",
+      "people": "abantu",
+      "noMatches": "Azikho izinhlangano ezifanayo",
+      "noPeopleMatch": "Abekho abantu abafanayo"
     }
   },
   "settingsAi": {

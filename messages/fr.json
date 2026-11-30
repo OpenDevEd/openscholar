@@ -3205,21 +3205,12 @@
     },
     "evidenceLibraries": {
       "title": "Accès à l'Evidence Community",
-      "organizations": "organisations",
-      "search": "Rechercher des organisations",
       "show": "Afficher",
       "all": "Toutes",
       "on": "Activé",
       "off": "Désactivé",
       "libraries": "{count, plural, one {# communauté} other {# communautés}}",
-      "switchLabel": "Evidence Communities pour {name}",
-      "noMatches": "Aucune organisation ne correspond",
-      "kind": "Espaces de travail",
-      "organizationsTab": "Organisations",
-      "peopleTab": "Personnes",
-      "searchPeople": "Rechercher des personnes par e-mail",
-      "people": "personnes",
-      "noPeopleMatch": "Aucune personne ne correspond"
+      "switchLabel": "Evidence Communities pour {name}"
     },
     "communityReleases": {
       "releases": "Versions",
@@ -3272,6 +3263,17 @@
       "confirmTitle": "Mettre à jour {count, plural, one {# communauté} other {# communautés}} vers {commit} ?",
       "confirmBody": "Une à la fois, la plus petite d'abord. L'opération s'arrête au premier échec, et les visiteurs restent alors sur l'ancienne version.",
       "confirmDatabase": "Certaines de ces mises à jour modifient la base de données."
+    },
+    "directory": {
+      "kind": "Espaces de travail",
+      "organizationsTab": "Organisations",
+      "peopleTab": "Personnes",
+      "search": "Rechercher des organisations",
+      "searchPeople": "Rechercher des personnes par e-mail",
+      "organizations": "organisations",
+      "people": "personnes",
+      "noMatches": "Aucune organisation ne correspond",
+      "noPeopleMatch": "Aucune personne ne correspond"
     }
   },
   "settingsAi": {

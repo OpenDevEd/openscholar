@@ -3206,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Toegang tot Evidence Community",
-      "organizations": "organisasies",
-      "search": "Soek organisasies",
       "show": "Wys",
       "all": "Almal",
       "on": "Aan",
       "off": "Af",
       "libraries": "{count, plural, one {# gemeenskap} other {# gemeenskappe}}",
-      "switchLabel": "Evidence Communities vir {name}",
-      "noMatches": "Geen organisasies pas nie",
-      "kind": "Werkruimtes",
-      "organizationsTab": "Organisasies",
-      "peopleTab": "Mense",
-      "searchPeople": "Soek mense volgens e-pos",
-      "people": "mense",
-      "noPeopleMatch": "Geen mense pas nie"
+      "switchLabel": "Evidence Communities vir {name}"
     },
     "communityReleases": {
       "releases": "Vrystellings",
@@ -3273,6 +3264,17 @@
       "confirmTitle": "Dateer {count, plural, one {# gemeenskap} other {# gemeenskappe}} op na {commit}?",
       "confirmBody": "Een op 'n slag, kleinste eerste. Dit stop by die eerste mislukking, en besoekers bly op die ou vrystelling as een misluk.",
       "confirmDatabase": "Sommige van hierdie opdaterings verander die databasis."
+    },
+    "directory": {
+      "kind": "Werkruimtes",
+      "organizationsTab": "Organisasies",
+      "peopleTab": "Mense",
+      "search": "Soek organisasies",
+      "searchPeople": "Soek mense volgens e-pos",
+      "organizations": "organisasies",
+      "people": "mense",
+      "noMatches": "Geen organisasies pas nie",
+      "noPeopleMatch": "Geen mense pas nie"
     }
   },
   "settingsAi": {

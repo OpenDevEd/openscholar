@@ -3206,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "الوصول إلى Evidence Community",
-      "organizations": "مؤسسات",
-      "search": "ابحث عن مؤسسات",
       "show": "عرض",
       "all": "الكل",
       "on": "مفعّل",
       "off": "غير مفعّل",
       "libraries": "{count, plural, one {مجتمع واحد} two {مجتمعان} few {# مجتمعات} other {# مجتمع}}",
-      "switchLabel": "Evidence Communities لـ {name}",
-      "noMatches": "لا توجد مؤسسات مطابقة",
-      "kind": "مساحات العمل",
-      "organizationsTab": "المؤسسات",
-      "peopleTab": "الأشخاص",
-      "searchPeople": "ابحث عن أشخاص بالبريد الإلكتروني",
-      "people": "أشخاص",
-      "noPeopleMatch": "لا يوجد أشخاص مطابقون"
+      "switchLabel": "Evidence Communities لـ {name}"
     },
     "communityReleases": {
       "releases": "الإصدارات",
@@ -3273,6 +3264,17 @@
       "confirmTitle": "تحديث {count, plural, one {مجتمع واحد} two {مجتمعين} few {# مجتمعات} other {# مجتمع}} إلى {commit}؟",
       "confirmBody": "واحدًا تلو الآخر، الأصغر أولًا. يتوقف عند أول فشل، ويبقى الزوار على الإصدار القديم إذا فشل أحدها.",
       "confirmDatabase": "بعض هذه التحديثات يغيّر قاعدة البيانات."
+    },
+    "directory": {
+      "kind": "مساحات العمل",
+      "organizationsTab": "المؤسسات",
+      "peopleTab": "الأشخاص",
+      "search": "ابحث عن مؤسسات",
+      "searchPeople": "ابحث عن أشخاص بالبريد الإلكتروني",
+      "organizations": "مؤسسات",
+      "people": "أشخاص",
+      "noMatches": "لا توجد مؤسسات مطابقة",
+      "noPeopleMatch": "لا يوجد أشخاص مطابقون"
     }
   },
   "settingsAi": {

@@ -3205,21 +3205,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community へのアクセス",
-      "organizations": "組織",
-      "search": "組織を検索",
       "show": "表示",
       "all": "すべて",
       "on": "オン",
       "off": "オフ",
       "libraries": "{count, plural, other {# 件のコミュニティ}}",
-      "switchLabel": "{name} の Evidence Communities",
-      "noMatches": "一致する組織はありません",
-      "kind": "ワークスペース",
-      "organizationsTab": "組織",
-      "peopleTab": "ユーザー",
-      "searchPeople": "メールでユーザーを検索",
-      "people": "ユーザー",
-      "noPeopleMatch": "一致するユーザーはいません"
+      "switchLabel": "{name} の Evidence Communities"
     },
     "communityReleases": {
       "releases": "リリース",
@@ -3272,6 +3263,17 @@
       "confirmTitle": "{count, plural, other {# 件のコミュニティ}}を {commit} に更新しますか?",
       "confirmBody": "小さいものから順に 1 件ずつ更新します。最初の失敗で停止し、その場合、訪問者は古いリリースのままです。",
       "confirmDatabase": "これらの更新の一部はデータベースを変更します。"
+    },
+    "directory": {
+      "kind": "ワークスペース",
+      "organizationsTab": "組織",
+      "peopleTab": "ユーザー",
+      "search": "組織を検索",
+      "searchPeople": "メールでユーザーを検索",
+      "organizations": "組織",
+      "people": "ユーザー",
+      "noMatches": "一致する組織はありません",
+      "noPeopleMatch": "一致するユーザーはいません"
     }
   },
   "settingsAi": {
