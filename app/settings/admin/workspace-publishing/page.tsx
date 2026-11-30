@@ -44,15 +44,16 @@ export default function WorkspacePublishingPage() {
       trailing={(row) => {
         const kept = activeOf(store.workspaces[row._id]?.own);
         const sections = ownSections(kept);
-        // The series' own namespace, copied with its Series section, is no namespace of the workspace's.
+        // A namespace the workspace chose: the series', copied with its Series section, is not one.
         const namespace = kept?.series?.namespace && kept.series.namespace !== seriesNamespace ? kept.series.namespace : null;
+        const numbered = kept?.series?.numbering === "numbered";
         return (
           <>
             {namespace ? (
               <span className={`${CHIP} min-w-0 max-w-48 font-mono`}>
                 <Hash className="size-3.5 shrink-0" />
                 <span className="truncate">{namespace}</span>
-                {numberingOf(namespace).count ? <span className="shrink-0 font-sans tabular-nums">{t("dois", { count: numberingOf(namespace).count })}</span> : null}
+                {numbered && numberingOf(namespace).count ? <span className="shrink-0 font-sans tabular-nums">{t("dois", { count: numberingOf(namespace).count })}</span> : null}
               </span>
             ) : null}
             {kept?.series?.bylineOff ? (

@@ -36,7 +36,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, crossrefDoiOf, isIssn } from "@/lib/reports/settings";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
-import { NAMESPACE, PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesPublisher, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
+import { NAMESPACE, PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesNumbering, setSeriesPublisher, useMockStore, useSettingsScope, type Numbering } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -162,9 +162,11 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const registers = canRegister(settings.publication, settings.identifiers);
   // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
   // A namespace other than the series' numbers its reports itself; the series' own takes each report's key.
-  const ownNamespace = scope && crossref.mode !== "off" && crossref.suffixNamespace !== scope.seriesNamespace ? crossref.suffixNamespace : null;
-  const numbering = ownNamespace ? numberingOf(ownNamespace) : null;
-  const sampleDoi = ownNamespace && numbering ? `${crossref.prefix}/${ownNamespace}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
+  // How DOIs end under the namespace: the report's key, or the namespace's next number, going on from Crossref.
+  const numberingStyle: Numbering = scope ? scope.numbering : (store.numbering ?? "key");
+  const numbered = numberingStyle === "numbered" && crossref.mode !== "off" ? crossref.suffixNamespace : null;
+  const numbering = numbered ? numberingOf(numbered) : null;
+  const sampleDoi = numbered && numbering ? `${crossref.prefix}/${numbered}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
   const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
@@ -215,7 +217,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           <Row label={t("issn")} hint={t("issnHint")}>
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
           </Row>
-          <Row label={t("namespaceRow")} hint={scope ? t("namespaceOwnHint", { namespace: scope.seriesNamespace }) : t("namespaceSeriesHint")}>
+          <Row label={t("namespaceRow")} hint={t("namespaceHintAny")}>
             <SavedInput
               value={crossref.suffixNamespace}
               onSave={(typed) => {
@@ -227,6 +229,17 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               }}
               className="w-48 font-mono"
               ariaLabel={t("namespaceRow")}
+            />
+          </Row>
+          <Row label={t("numberingRow")} hint={t(numberingStyle === "numbered" ? "numberingHintNumbered" : "numberingHintKey")}>
+            <Segmented
+              label={t("numberingRow")}
+              value={numberingStyle}
+              onChange={(next) => (scope ? scope.setNumbering(next) : setSeriesNumbering(next))}
+              options={[
+                { id: "key" as const, label: t("numberingKey") },
+                { id: "numbered" as const, label: t("numberingNumbered") },
+              ]}
             />
           </Row>
           <Row label={t("publisher")} hint={t("publisherHint")}>
@@ -312,7 +325,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Zone>
       </Scoped>
 
-      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} numbered={ownNamespace && numbering ? (numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: ownNamespace, next: numbering.next }) : t("namespaceStarts", { namespace: ownNamespace })) : undefined} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} numbered={numbered && numbering ? (numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: numbered, next: numbering.next }) : t("namespaceStarts", { namespace: numbered })) : undefined} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />

@@ -6811,14 +6811,18 @@
       "seriesOptional": "Empty, reports carry only their publisher",
       "skippedNoByline": "Skipped, no byline asked for",
       "namespaceRow": "DOI namespace",
-      "namespaceSeriesHint": "Comes before each report's key in its DOI",
-      "namespaceOwnHint": "Under {namespace}, a report's DOI ends with its key. Under any other, reports are numbered on from Crossref",
       "namespaceInvalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
       "namespaceNeeded": "Enter the namespace its DOIs go under.",
       "namespaceSaved": "Namespace saved",
       "bylineNamesSeries": "The byline names the series with {series}. Take it out of the byline before leaving the series without a name.",
       "bylineWithoutSeries": "This series has no name, so the byline can't use {series}.",
-      "publishOnWorkspace": "Publish in the sidebar, for its members"
+      "publishOnWorkspace": "Publish in the sidebar, for its members",
+      "namespaceHintAny": "Comes before the key or number that ends each DOI",
+      "numberingRow": "DOI numbering",
+      "numberingKey": "Report key",
+      "numberingNumbered": "Numbered",
+      "numberingHintKey": "Each DOI ends with its report's key, such as .r100015",
+      "numberingHintNumbered": "Each DOI ends with the next number under its namespace, going on from the highest in Crossref at the same width"
     },
     "flow": {
       "steps": {

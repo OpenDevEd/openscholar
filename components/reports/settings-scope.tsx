@@ -31,8 +31,8 @@ export type Own = {
   publishing?: Pick<Settings, "enabled" | "humanReview">;
   intake?: Intake;
   prices?: Settings["prices"];
-  /** Its DOIs' namespace, which starts as the series'. Under the series' namespace a DOI takes the report's key; under any other, the namespace's next number. */
-  series?: Settings["series"] & { bylineOff?: boolean; publisher?: string; namespace?: string };
+  /** Its DOIs' namespace and how they're numbered under it: by the report's key, or by the namespace's next number. */
+  series?: Settings["series"] & { bylineOff?: boolean; publisher?: string; namespace?: string; numbering?: Numbering };
   registration?: { publication: Settings["publication"]; savedAt: number };
   identifiers?: Settings["identifiers"];
   metadata?: { model: Settings["metadataModel"]; effort?: Effort };
@@ -41,7 +41,9 @@ export type Own = {
   /** Sections whose own settings are kept but not used: the workspace follows the series in them for now. */
   following?: Section[];
 };
-type Store = { /** The series' own "Require the byline" and publisher, which aren't saved anywhere yet. */ bylineOff?: boolean; publisher?: string; workspaces: Record<string, { row: WorkspaceRow; own: Own }> };
+/** How the DOIs under a namespace end: with the report's key (`.r100015`), or the namespace's next number (`.0148`). */
+export type Numbering = "key" | "numbered";
+type Store = { /** The series' own "Require the byline", publisher and numbering, which aren't saved anywhere yet. */ bylineOff?: boolean; publisher?: string; numbering?: Numbering; workspaces: Record<string, { row: WorkspaceRow; own: Own }> };
 
 const KEY = "mock-workspace-settings";
 const EMPTY: Store = { workspaces: {} };
@@ -99,6 +101,7 @@ export const ownSections = (own: Own | undefined) => SECTIONS.filter((section) =
 export const keepRow = (row: WorkspaceRow) => write((store) => ({ ...store, workspaces: { ...store.workspaces, [row._id]: { row, own: store.workspaces[row._id]?.own ?? {} } } }));
 export const setSeriesByline = (off: boolean) => write((store) => ({ ...store, bylineOff: off }));
 export const setSeriesPublisher = (publisher: string) => write((store) => ({ ...store, publisher }));
+export const setSeriesNumbering = (numbering: Numbering) => write((store) => ({ ...store, numbering }));
 /** Who publishes the series' reports, as every registry, citation and added byline page names it. */
 export const PUBLISHER = "Openscholar";
 const setOwn = (id: string, change: (own: Own) => Own) => write((store) => {
@@ -198,8 +201,9 @@ export type Scope = {
   publisher: string;
   setPublisher: (publisher: string) => Saved;
   setNamespace: (namespace: string) => Saved;
-  /** The series' namespace: under it, a DOI ends with the report's key. */
-  seriesNamespace: string;
+  /** How its DOIs are numbered, from its Series section or the series'. */
+  numbering: Numbering;
+  setNumbering: (numbering: Numbering) => void;
   follow: (section: Section, follows: boolean) => void;
   update: (patch: { enabled?: boolean; humanReview?: boolean; series?: Partial<Settings["series"]>; prices?: Partial<Settings["prices"]>; identifiers?: Settings["identifiers"] }) => Saved;
   setByline: (off: boolean) => void;
@@ -224,7 +228,8 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     bylineOff: own.series ? !!own.series.bylineOff : !!store.bylineOff,
     publisher: (own.series ? own.series.publisher : store.publisher) || PUBLISHER,
     setPublisher: (publisher) => change((now) => (now.series ? { ...now, series: { ...now.series, publisher } } : now)),
-    seriesNamespace: series?.publication.crossref.suffixNamespace ?? "",
+    numbering: (own.series ? own.series.numbering : store.numbering) ?? "key",
+    setNumbering: (numbering) => void change((now) => (now.series ? { ...now, series: { ...now.series, numbering } } : now)),
     setNamespace: (namespace) => change((now) => (now.series ? { ...now, series: { ...now.series, namespace } } : now)),
     // Like a credentials tab: following the series keeps the workspace's own settings, and switching back brings
     // them back as they were. Only the first switch to its own starts them, as a copy of the series'.
@@ -235,7 +240,7 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
         if (follows) return { ...now, following: [...following, section] };
         if (now[section] !== undefined) return { ...now, following };
         const started = fromSeries(section, series, intake, !!store.bylineOff);
-        return { ...now, following, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
+        return { ...now, following, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace, numbering: store.numbering ?? "key" } : started };
       });
     },
     update: ({ enabled, humanReview, series: part, prices, identifiers }) =>
