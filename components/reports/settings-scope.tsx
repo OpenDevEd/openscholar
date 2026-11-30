@@ -32,7 +32,7 @@ export type Own = {
   publishing?: Pick<Settings, "enabled" | "humanReview">;
   intake?: Intake;
   prices?: Settings["prices"];
-  /** `namespace`, set, numbers its DOIs from its own counter; empty, they take the series' namespace and the report key. */
+  /** Its DOIs' namespace, which starts as the series'. Under the series' namespace a DOI takes the report's key; under any other, the namespace's next number. */
   series?: Settings["series"] & { bylineOff?: boolean; publisher?: string; namespace?: string };
   registration?: { publication: Settings["publication"]; savedAt: number };
   identifiers?: Settings["identifiers"];
@@ -224,7 +224,7 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
       setOwn(row._id, (now) => {
         const { [section]: _left, ...rest } = now;
         const started = fromSeries(section, series, intake, !!store.bylineOff);
-        return follows ? rest : { ...now, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER } : started };
+        return follows ? rest : { ...now, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
       });
       toast.success(t(follows ? "followsNow" : "ownNow"));
     },

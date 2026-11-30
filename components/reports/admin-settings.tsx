@@ -158,9 +158,8 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const { zenodo, crossref, docid } = settings.publication;
   const registers = canRegister(settings.publication, settings.identifiers);
   // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
-  const ownNamespace = scope?.own.series?.namespace && crossref.mode !== "off" ? scope.own.series.namespace : null;
-  // The series' namespace as its accounts have it, under which reports take their key.
-  const seriesNamespace = scope ? null : crossref.suffixNamespace;
+  // A namespace other than the series' numbers its reports itself; the series' own takes each report's key.
+  const ownNamespace = scope && crossref.mode !== "off" && crossref.suffixNamespace !== scope.seriesNamespace ? crossref.suffixNamespace : null;
   const numbering = ownNamespace ? numberingOf(ownNamespace) : null;
   const sampleDoi = ownNamespace && numbering ? `${crossref.prefix}/${ownNamespace}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
   const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
@@ -213,12 +212,12 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           </Row>
           <Row label={t("namespaceRow")} hint={scope ? t("namespaceOwnHint", { namespace: scope.seriesNamespace }) : t("namespaceSeriesHint")}>
             <SavedInput
-              value={scope ? (scope.own.series?.namespace ?? "") : (seriesNamespace ?? "")}
+              value={crossref.suffixNamespace}
               onSave={(typed) => {
                 const namespace = typed.toLowerCase();
-                if (namespace && !NAMESPACE.test(namespace)) return (toast.error(t("namespaceInvalid")), Promise.resolve(false));
-                if (scope) return scope.setNamespace(namespace).then(() => (toast.success(t("namespaceSaved")), true));
                 if (!namespace) return (toast.error(t("namespaceNeeded")), Promise.resolve(false));
+                if (!NAMESPACE.test(namespace)) return (toast.error(t("namespaceInvalid")), Promise.resolve(false));
+                if (scope) return scope.setNamespace(namespace).then(() => (toast.success(t("namespaceSaved")), true));
                 return said(savePublication({ settings: { ...settings.publication, crossref: { ...crossref, suffixNamespace: namespace } }, credentials: {}, expectedUpdatedAt: settings.publicationSavedAt }), t("namespaceSaved"));
               }}
               className="w-48 font-mono"
