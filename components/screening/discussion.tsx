@@ -81,6 +81,7 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
   const setText = (next: string) => setDraft((now) => ({ ...now, text: next }));
   const setAsking = (next: string | null) => setDraft((now) => ({ ...now, asking: next }));
   const field = useRef<HTMLTextAreaElement>(null);
+  const writing = useRef<HTMLDivElement>(null);
   const me = open.me;
   const last = said.at(-1);
   // Who can be asked: the people still on the screening who vote on this paper or have written about it here, and the person who settles its conflicts. Someone taken off keeps their vote and their words here and can't be asked about them.
@@ -112,7 +113,7 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
   };
   // The box to write in: who the line is for, the field and Send. Drawn faint while the first lines are read, and whole once they are.
   const box = maySay ? (
-    <div className="space-y-2 rounded-2xl border border-border-subtle p-2.5">
+    <div ref={writing} className="scroll-mb-5 space-y-2 rounded-2xl border border-border-subtle p-2.5">
       {/* Who the line is for: everyone on the paper, or one reviewer, which makes it a question that waits with them. The line under the choices says which, and is always there, so choosing moves nothing. */}
       {people.length && !owed ? (
         <div className="space-y-1.5">
@@ -135,9 +136,15 @@ export function Discussion({ open, paper, draft: given, onDraft }: { open: Open;
           ref={field}
           rows={2}
           value={text}
-          onChange={(event) => setText(event.target.value)}
-          // Enter starts a new line, as in any note. With Ctrl or Cmd it sends.
-          onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); send(); } }}
+          onChange={(event) => {
+            setText(event.target.value);
+            // The pane's scroll is the outside system: the field grows downwards as lines are written, and the pane follows
+            // it, so the box's foot stays in view. A box already in view stays where it is.
+            requestAnimationFrame(() => writing.current?.scrollIntoView({ block: "nearest" }));
+          }}
+          // Enter sends, as in any chat; Shift and Enter starts a new line. Enter that ends a character an input method is
+          // composing (Japanese, Chinese) is that method's, and sends nothing: Safari marks it only by keyCode 229.
+          onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); send(); } }}
           placeholder={owed ? t("discussion.answerPlaceholder", { name: firstName(owed.name) }) : to ? t("discussion.askPlaceholder", { name: firstName(to.name) }) : t("discussion.allPlaceholder")}
           aria-label={owed ? t("discussion.answerLabel", { name: owed.name }) : to ? t("discussion.askLabel", { name: to.name }) : t("discussion.allLabel")}
           className="max-h-32 min-h-0 min-w-0 flex-1 resize-none py-1.5 text-sm"
