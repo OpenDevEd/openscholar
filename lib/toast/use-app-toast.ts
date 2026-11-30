@@ -17,7 +17,7 @@ function navigateTo(
   path: "/settings/ai" | "/settings/billing" | "/pricing" | "/sign-in"
 ) {
   if (path === "/sign-in") {
-    const redirectUrl = encodeURIComponent(window.location.pathname);
+    const redirectUrl = encodeURIComponent(window.location.pathname + window.location.search);
     window.location.href = `/sign-in?redirect_url=${redirectUrl}`;
     return;
   }
