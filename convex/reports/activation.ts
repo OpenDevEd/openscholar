@@ -289,11 +289,23 @@ export const begin = internalMutation({
     if ((await priceFor(ctx, report)) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
     // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
     await refuseClosed(ctx, (await reportSettings(ctx)).intake);
-    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price });
+    // An event's code is taken with the record, in the write that found it unused: two activations at once, from two
+    // workspaces, can't both find it unused. One that ends up buying nothing gives it back (`unreserve`).
+    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(code && once && { code: code.toUpperCase() }) });
   },
 });
 
-/** What a card buys for an activation, in dollars of the balance, and the code it buys with: kept with its record once that is known. A code is kept only once something is bought with it, in capitals, as an event's is looked up (`usedBefore`). */
+/** An activation's event code given back, for one its balance covers: nothing is bought with the code, so it isn't used. */
+export const unreserve = internalMutation({
+  args: { activationId: v.id("reportActivations") },
+  returns: v.null(),
+  handler: async (ctx, { activationId }) => {
+    if (await ctx.db.get("reportActivations", activationId)) await ctx.db.patch("reportActivations", activationId, { code: undefined });
+    return null;
+  },
+});
+
+/** What a card buys for an activation, in dollars of the balance, and the code it buys with: kept with its record once that is known, in capitals, as an event's is looked up (`usedBefore`). */
 export const buying = internalMutation({
   args: { activationId: v.id("reportActivations"), bought: v.number(), code: v.optional(v.string()) },
   returns: v.null(),
@@ -728,7 +740,8 @@ export const activate = action({
           const size = (off: number) => payment({ price, balance: held?.unlimited ? null : (held?.remaining ?? 0), payWith, off, credit: funds.credit, cardSaved: !cardless }).bought;
           let bought = size(0);
           if (bought === 0) {
-            // The balance covers it: nothing is bought, whatever card or code there is.
+            // The balance covers it: nothing is bought, whatever card or code there is, and the code is given back.
+            if (code && once) await ctx.runMutation(internal.reports.activation.unreserve, { activationId });
             if (await spend(ctx, first.customerId, activationId, price)) return { live: true };
             return await changed(CHANGED);
           }

@@ -173,9 +173,7 @@ function checkoutParams({ locale, saved }: { locale?: string; saved?: boolean })
   // The customer's saved cards, offered beside a new one: Stripe's page lists those that carry a name, an email and a
   // country, as the ones saved through its own pages do (docs.stripe.com/payments/existing-customers).
   const cards = saved ? { saved_payment_method_options: { allow_redisplay_filters: ["always", "limited", "unspecified"] } } : {};
-  // No promotion code box: a code goes through the Publish page's voucher field, which takes an event's code once a
-  // person. Typed on Stripe's page it would skip that check, and nothing would record that it was used.
-  return { ...methods, ...cards, allow_promotion_codes: false, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
+  return { ...methods, ...cards, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
 }
 
 async function call<T>(
@@ -383,8 +381,10 @@ export const autumn = {
         ...(args.successUrl ? { success_url: args.successUrl } : {}),
         ...(args.newMonth ? { billing_cycle_anchor: "now" } : {}),
         ...(args.unbilled ? { invoice_mode: { enabled: true, enable_plan_immediately: true, finalize: true } } : {}),
-        // Used only when Autumn sends the person to Stripe's checkout: a customer with no card on file.
-        ...(args.checkout ? { checkout_session_params: checkoutParams(args.checkout) } : {}),
+        // Used only when Autumn sends the person to Stripe's checkout: a customer with no card on file. No checkout has
+        // Stripe's own promotion code box: a code goes through the Publish page's voucher field, which takes an event's
+        // code once a person; typed on Stripe's page it would skip that check, and nothing would record its use.
+        checkout_session_params: { ...(args.checkout ? checkoutParams(args.checkout) : {}), allow_promotion_codes: false },
         ...promotion(args.code),
         ...(args.report ? { metadata: { report: args.report } } : {}),
       },
