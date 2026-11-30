@@ -6805,7 +6805,8 @@
         "institution": "Institution",
         "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
       },
-      "seriesOptional": "Leave it empty for reports that carry only their publisher"
+      "seriesOptional": "Leave it empty for reports that carry only their publisher",
+      "skippedNoByline": "Skipped, no byline asked for"
     },
     "flow": {
       "steps": {
@@ -7839,7 +7840,8 @@
       "moveDown": "Move {service} down",
       "problem_noService": "Turn on at least one service, or reports get no identifier.",
       "problem_rule": "The rule asks for more picks than there are services to pick.",
-      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing."
+      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing.",
+      "bylineHintOff": "No byline is asked for, so none is printed. The order is kept for when it is."
     }
   },
   "people": {

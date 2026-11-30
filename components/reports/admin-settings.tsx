@@ -327,7 +327,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       >
         <ul className={LIST}>
           {settings.checks.map((check) => (
-            <CheckSettingRow key={check.id} check={check} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void (scope ? scope.switchCheck({ id: check.id, enabled }) : switchCheck({ id: check.id, enabled })).catch(failed)} />
+            <CheckSettingRow key={check.id} check={check} skipped={bylineOff && check.id === "byline"} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void (scope ? scope.switchCheck({ id: check.id, enabled }) : switchCheck({ id: check.id, enabled })).catch(failed)} />
           ))}
         </ul>
         <p className="ps-1 text-xs text-muted-foreground">{t("checksHint")}</p>
@@ -431,14 +431,14 @@ function SavedInput({ value, onSave, className, ariaLabel }: { value: string; /*
   );
 }
 
-function CheckSettingRow({ check, onEdit, onToggle }: { check: CheckRow; onEdit: () => void; onToggle: (on: boolean) => void }) {
+function CheckSettingRow({ check, skipped, onEdit, onToggle }: { check: CheckRow; /** It looks for the byline, which isn't asked for: it never runs. */ skipped: boolean; onEdit: () => void; onToggle: (on: boolean) => void }) {
   const Brand = getModelIcon(check.modelId);
   const t = useTranslations("publishReports.settings");
   const pct = usePct();
   // In the admin's language while it is a check as Openscholar ships it; the form still edits the stored words.
   const name = useCheckWords().name(check.name);
   return (
-    <li className={cn("flex items-center gap-3 px-4 py-3", !check.enabled && "opacity-60")}>
+    <li className={cn("flex items-center gap-3 px-4 py-3", (!check.enabled || skipped) && "opacity-60")}>
       <Tile icon={Brand} tint={tintOf(check.modelId)} className="self-start" />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
@@ -448,13 +448,13 @@ function CheckSettingRow({ check, onEdit, onToggle }: { check: CheckRow; onEdit:
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="truncate">{check.model?.name ?? t("modelGone")}</span>
           {check.builtIn ? null : <Tag>{t("passesAt", { percent: pct(check.threshold) })}</Tag>}
-          <Tag>{t(check.blocking ? "blocks" : "flags")}</Tag>
+          {skipped ? <Tag>{t("skippedNoByline")}</Tag> : <Tag>{t(check.blocking ? "blocks" : "flags")}</Tag>}
         </span>
       </span>
       <Button variant="ghost" size="sm" aria-label={t("editCheck", { name })} className="text-muted-foreground" onClick={onEdit}>
         <Pencil /> {t("edit")}
       </Button>
-      <Switch checked={check.enabled} onCheckedChange={onToggle} aria-label={t("checkOn", { name })} />
+      <Switch checked={check.enabled && !skipped} disabled={skipped} onCheckedChange={onToggle} aria-label={t("checkOn", { name })} />
     </li>
   );
 }
