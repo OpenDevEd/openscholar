@@ -75,7 +75,7 @@ const Tag = ({ children }: { children: React.ReactNode }) => <span className="sh
 function Row({ label, hint, children, wide = false }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <li className={cn("flex gap-x-6 gap-y-2 px-4 py-3.5", wide ? "flex-col" : "flex-wrap items-center justify-between")}>
-      <span className="min-w-0">
+      <span className={cn("min-w-0", !wide && "flex-1 basis-56")}>
         <span className="block text-sm font-medium">{label}</span>
         {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
       </span>
@@ -231,7 +231,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               ariaLabel={t("namespaceRow")}
             />
           </Row>
-          <Row label={t("numberingRow")} hint={t(numberingStyle === "numbered" ? "numberingHintNumbered" : "numberingHintKey")}>
+          <Row label={t("numberingRow")} hint={t("numberingHint")}>
             <Segmented
               label={t("numberingRow")}
               value={numberingStyle}

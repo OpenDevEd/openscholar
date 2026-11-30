@@ -6821,8 +6821,7 @@
       "numberingRow": "DOI numbering",
       "numberingKey": "Report key",
       "numberingNumbered": "Numbered",
-      "numberingHintKey": "Each DOI ends with its report's key, such as .r100015",
-      "numberingHintNumbered": "Each DOI ends with the next number under its namespace, going on from the highest in Crossref at the same width"
+      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref."
     },
     "flow": {
       "steps": {
