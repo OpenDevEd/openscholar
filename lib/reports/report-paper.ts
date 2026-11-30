@@ -2,7 +2,7 @@
 import type { PaperResult } from "@/lib/types/search.types";
 import { SDGS } from "@/lib/openalex/vocabulary";
 import { catalogAncestors } from "@/lib/topics/search";
-import { LICENCES, fullTitle, isAuthor, licenceOpen, personName, type Metadata } from "./report";
+import { LICENCES, fullTitle, isAuthor, licenceOpen, personName, type FileAccess, type Metadata } from "./report";
 import type { Series } from "./settings";
 
 type Topic = Metadata["topics"][number];
@@ -16,7 +16,25 @@ function withParents(topic: Topic) {
   return { id: topic.id, display_name: topic.name, score: topic.score, ...parents };
 }
 
-export function reportPaper(report: { key: string; doi: string; pdfUrl: string | null; updatedAt: number }, m: Metadata, series: Pick<Series, "name" | "issn">): PaperResult {
+/**
+ * Its copy on Zenodo, as OpenAlex lists a paper's copy there: the record, and its file while anyone may have it. Zenodo
+ * shows a restricted or embargoed record's details without the file, which the copy says (`restricted`).
+ */
+function zenodoLocation(key: string, home: string, access: FileAccess, hasFile: boolean, license: string | null) {
+  // `hasFile`: whether its readers here get a file, which for an open one means it has one.
+  const open = access.mode === "open";
+  return {
+    is_oa: open && hasFile,
+    landing_page_url: home,
+    // The archive is sent the file as `<key>.pdf` (convex/reports/registrar.ts).
+    pdf_url: open && hasFile ? `${home}/files/${key}.pdf` : null,
+    license,
+    source: { id: null, display_name: "Zenodo", type: "repository", issn_l: null, host_organization_name: "CERN" },
+    ...(!open && { restricted: { until: access.mode === "embargo" ? access.until : null } }),
+  };
+}
+
+export function reportPaper(report: { key: string; doi: string; pdfUrl: string | null; updatedAt: number; fileAccess?: FileAccess; zenodoUrl?: string | undefined }, m: Metadata, series: Pick<Series, "name" | "issn">): PaperResult {
   // Free to read while its readers get the file: gold under a licence that lets anyone share it, bronze under one that doesn't.
   const free = report.pdfUrl !== null;
   const location = {
@@ -62,7 +80,8 @@ export function reportPaper(report: { key: string; doi: string; pdfUrl: string |
       is_corresponding: a.corresponding,
     })),
     primary_location: location,
-    locations: [location],
+    // Ours first, then its archived copy.
+    locations: report.zenodoUrl && report.fileAccess ? [location, zenodoLocation(report.key, report.zenodoUrl, report.fileAccess, free, location.license)] : [location],
     open_access: { is_oa: free, oa_status: !free ? "closed" : licenceOpen(m.licence) ? "gold" : "bronze", oa_url: location.pdf_url },
     ids: {},
   } as unknown as PaperResult;

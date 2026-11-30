@@ -2,7 +2,7 @@ import { abstractFromIndex } from "@/lib/papers/abstract-text";
 import type { Work, Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import { describeQueryError, type QueryErrorDetail } from "@/lib/search/search-error";
 import { OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
-import type { SearchSource } from "../search/source";
+import { servedOql, type SearchSource } from "../search/source";
 import { searchUrl } from "./request-url";
 import { appWork } from "./work-id";
 import { isOqlSentence, OQL_SENTENCE_REFUSAL, oqlForOwnIndex } from "./oql-for-own-index";
@@ -29,7 +29,8 @@ export async function fetchOqlWorks(
 ): Promise<OqlWorksResult> {
   if (isOqlSentence(oql)) return { ok: false, status: 400, message: OQL_SENTENCE_REFUSAL.problem, detail: OQL_SENTENCE_REFUSAL };
   // Our index is strict about how a query is written: errors point into what it was sent.
-  const sent = source === "openscholar" ? oqlForOwnIndex(oql) : oql;
+  // On our index, without the sidebar's filters it can't serve, which would fail the whole search.
+  const sent = source === "openscholar" ? oqlForOwnIndex(servedOql(oql, source)) : oql;
   let response: Response;
   try {
     // Inside the try: a request that can't be built, with our index's address unset, is answered like one that failed.

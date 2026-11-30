@@ -4,6 +4,7 @@
 // community's records with (@opendeved/doi-sync-core), so both make the same deposits. A report goes to its
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
+import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
 import { internal } from "../_generated/api";
@@ -80,7 +81,7 @@ export const register = internalAction({
       const said = error instanceof ProviderHttpError ? `${error.provider} answered ${error.status}: ${error.body.slice(0, 300)}` : String(error);
       return Object.values(secrets).reduce((text, secret) => (secret ? text.replaceAll(secret, "[hidden]") : text), said).slice(0, 500);
     };
-    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoDoi?: string }) =>
+    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string }) =>
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
@@ -216,7 +217,7 @@ export const register = internalAction({
               return null;
             }
             zenodoDoi = identifiers.versionDoi ?? zenodoDoi;
-            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
+            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
           } else {
             // DOCiD (plans/identifier-services): the Africa PID Alliance's Handle. Minted, then deposited under it with
             // the DOI the report registered, each kept the moment DOCiD gives it, so a later try carries on and never

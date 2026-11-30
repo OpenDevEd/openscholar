@@ -1,6 +1,6 @@
 import { buildUrl } from "@sickrin/openalex-sdk/dist/src/utils/helpers";
 import type { SearchParameters } from "@sickrin/openalex-sdk/dist/src/types/work";
-import type { SearchSource } from "../search/source";
+import { UNSERVED_FILTERS, type SearchSource } from "../search/source";
 import { searchUrl } from "./request-url";
 
 const encoded = (value: unknown): unknown =>
@@ -20,6 +20,9 @@ export function withEncodedValues<T extends { search?: string; filter?: object }
 
 /** A works search URL with OpenScholar's key, from the SDK's search parameters. */
 export function worksUrl(parameters: SearchParameters, extra: Record<string, string | undefined> = {}, source: SearchSource = "openalex") {
-  const { search, searchField, filter, groupBy, sortBy } = withEncodedValues(parameters);
+  const { search, searchField, filter: asked, groupBy, sortBy } = withEncodedValues(parameters);
+  // Without the filters this source can't serve (UNSERVED_FILTERS), which would fail the whole search.
+  const unserved = new Set(UNSERVED_FILTERS[source].map((unservedFilter) => unservedFilter.key));
+  const filter = asked && (Object.fromEntries(Object.entries(asked).filter(([key]) => !unserved.has(key))) as typeof asked);
   return searchUrl(source, buildUrl("", "works", search, searchField, filter, groupBy, sortBy), extra);
 }

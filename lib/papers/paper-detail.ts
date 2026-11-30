@@ -20,7 +20,8 @@ export type PaperDetail = {
   rank: { top1: boolean; top10: boolean; yearPercentile: number | null } | null;
   recentCitations: number | null;
   influentialCitations: number | null;
-  copies: { name: string; url: string; pdf: boolean; license: string | null; kind: "publisher" | "repository" | "index" }[];
+  /** `restricted`: the place shows the paper's details and keeps its file back, until a day under an embargo. */
+  copies: { name: string; url: string; pdf: boolean; license: string | null; kind: "publisher" | "repository" | "index"; restricted?: { until: string | null }; /** A place whose own mark the row shows. */ brand?: "openscholar" | "zenodo" }[];
   funding: { id: string | null; funder: string; awards: string[] }[];
   /** Each goal by its number, 1 to 17, as the search filters by it. */
   sdgs: { id: string; name: string }[];
@@ -38,7 +39,7 @@ export type PaperDetail = {
 export type PaperInstitution = { id: string | null; name: string; country: string | null; ror: string | null };
 type Institution = { id?: string | null; display_name?: string | null; country_code?: string | null; ror?: string | null };
 type Authorship = { author?: { id?: string | null; display_name?: string | null; orcid?: string | null }; institutions?: Institution[] | null; is_corresponding?: boolean | null };
-type Location = { landing_page_url?: string | null; pdf_url?: string | null; license?: string | null; raw_source_name?: string | null; source?: { id?: string | null; display_name?: string | null; type?: string | null; host_organization_name?: string | null; issn_l?: string | null } | null };
+type Location = { landing_page_url?: string | null; pdf_url?: string | null; license?: string | null; raw_source_name?: string | null; /** Only a report's copy on Zenodo says it (lib/reports/report-paper.ts). */ restricted?: { until: string | null }; source?: { id?: string | null; display_name?: string | null; type?: string | null; host_organization_name?: string | null; issn_l?: string | null } | null };
 /** The fields of a work this page reads, as either source gives them. */
 type Raw = {
   authorships?: Authorship[] | null;
@@ -79,6 +80,12 @@ const hostOf = (url: string) => {
   }
 };
 
+/** Openscholar, for a report's own copy, or Zenodo, wherever OpenAlex or a report lists a copy there. */
+function brandOf(location: Location, url: string): PaperDetail["copies"][number]["brand"] {
+  if (location.source?.host_organization_name === "Openscholar") return "openscholar";
+  return /^(?:sandbox\.)?zenodo\.org$/.test(hostOf(url)) ? "zenodo" : undefined;
+}
+
 /** Where a copy of the paper sits: the journal itself, a repository, or an index such as PubMed. */
 function kindOf(location: Location): PaperDetail["copies"][number]["kind"] {
   const type = location.source?.type;
@@ -112,7 +119,7 @@ export function paperDetail(own: PaperResult, openalex: PaperResult | null, open
     const name = plain(location.source?.display_name ?? location.raw_source_name ?? hostOf(url));
     const known = copiesByName.get(name);
     if (known && (known.pdf || !location.pdf_url)) continue;
-    copiesByName.set(name, { name, url, pdf: !!location.pdf_url, license: location.license ?? known?.license ?? null, kind: kindOf(location) });
+    copiesByName.set(name, { name, url, pdf: !!location.pdf_url, license: location.license ?? known?.license ?? null, kind: kindOf(location), ...(location.restricted && { restricted: location.restricted }), ...(brandOf(location, url) && { brand: brandOf(location, url)! }) });
   }
   const copies = [...copiesByName.values()];
   // By name, since the two sources agree on names more often than on IDs; the first ID either gives is kept for the search.

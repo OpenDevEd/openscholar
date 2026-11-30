@@ -17,6 +17,8 @@ import { PaperShare } from "@/components/papers/paper-links";
 import { AuthorName, FunderName, InstitutionName, JournalName, RorLink } from "@/components/papers/paper-entities";
 import { CountryFilterFlag } from "@/components/country-filter-flag";
 import { PaperCover } from "@/components/papers/paper-cover";
+import { LogoMark } from "@/components/logo";
+import { ZenodoMark } from "@/components/icons/zenodo-mark";
 import { REPORT_COVER, coverOf } from "@/lib/papers/cover";
 import { CitationControl } from "@/components/citation-control";
 import { SaveControl } from "@/components/library/save-control";
@@ -25,7 +27,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { OrcidIcon } from "@/components/icons/author-service-icons";
 import { OpenAlexIcon } from "@/components/icons/openalex-icon";
-import { Award, ArrowUpRight, BookOpen, Calendar, Check, ChevronRight, Compass, Copy, FileText, Globe, Library, LockOpen, MessageSquare, RefreshCw, Target, TriangleAlert, Users } from "@/components/icons";
+import { Award, ArrowUpRight, BookOpen, Calendar, Check, ChevronRight, Compass, Copy, FileText, Globe, Library, Lock, LockOpen, MessageSquare, RefreshCw, Target, TriangleAlert, Users } from "@/components/icons";
 import { useFeatureFlag } from "@/lib/feature-flags/hook";
 import { chatAbout } from "@/lib/assistant/place";
 import { topicHref } from "@/lib/topics/links";
@@ -491,6 +493,9 @@ function Authors({ detail }: { detail: PaperDetail }) {
 /** Every place the paper can be read: the journal, repositories and indexes, with which hold a PDF and under what licence. */
 function Copies({ copies }: { copies: PaperDetail["copies"] }) {
   const t = useTranslations("paperPage");
+  // A copy that keeps its file back says so as a report's page does under its cover (ReportFileNote).
+  const tFile = useTranslations("publishReports.page");
+  const format = useFormatter();
   const [all, setAll] = useState(false);
   if (!copies.length) return null;
   const kind = { publisher: t("kindPublisher"), repository: t("kindRepository"), index: t("kindIndex") };
@@ -504,12 +509,18 @@ function Copies({ copies }: { copies: PaperDetail["copies"] }) {
           {copies.map((copy, index) => (
             <li key={copy.name} className={cn(!all && index >= COPIES_SHOWN && "hidden")}>
               <a href={copy.url} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-                <span className={cn("flex size-8 shrink-0 items-center justify-center self-start rounded-lg", copy.pdf ? "bg-success/15 ink-success" : "bg-inset text-muted-foreground")}>
-                  {copy.pdf ? <FileText aria-hidden className="size-4" /> : copy.kind === "publisher" ? <BookOpen aria-hidden className="size-4" /> : <Library aria-hidden className="size-4" />}
-                </span>
+                {copy.brand === "zenodo" ? (
+                  // Zenodo's app icon is a tile of its own.
+                  <span className="size-8 shrink-0 self-start overflow-hidden rounded-lg bg-inset"><ZenodoMark className="size-full" /></span>
+                ) : (
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center self-start rounded-lg", copy.brand ? "bg-inset" : copy.pdf ? "bg-success/15 ink-success" : "bg-inset text-muted-foreground")}>
+                    {copy.brand === "openscholar" ? <LogoMark className="size-5" /> : copy.pdf ? <FileText aria-hidden className="size-4" /> : copy.kind === "publisher" ? <BookOpen aria-hidden className="size-4" /> : <Library aria-hidden className="size-4" />}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium group-hover:text-primary">{copy.name}</span>
-                  <span className="block text-xs text-muted-foreground">{kind[copy.kind]}{copy.pdf ? <span className="ms-1.5 ink-success">{t("pdf")}</span> : null}{creativeCommons(copy.license) ? <span className="ms-1.5">{creativeCommons(copy.license)!.name}</span> : null}</span>
+                  <span className="block text-xs text-muted-foreground">{kind[copy.kind]}{copy.pdf ? <span className="ms-1.5 ink-success">{t("pdf")}</span> : null}{creativeCommons(copy.license) ? <span className="ms-1.5 whitespace-nowrap">{creativeCommons(copy.license)!.name}</span> : null}</span>
+                  {copy.restricted ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden className="size-3 shrink-0" />{copy.restricted.until ? tFile("fileUntil", { date: format.dateTime(new Date(`${copy.restricted.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) }) : tFile("filePrivate")}</span> : null}
                 </span>
                 <ArrowUpRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               </a>
