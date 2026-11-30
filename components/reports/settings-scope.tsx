@@ -32,7 +32,8 @@ export type Own = {
   publishing?: Pick<Settings, "enabled" | "humanReview">;
   intake?: Intake;
   prices?: Settings["prices"];
-  series?: Settings["series"] & { bylineOff?: boolean; publisher?: string };
+  /** `namespace`, set, numbers its DOIs from its own counter; empty, they take the series' namespace and the report key. */
+  series?: Settings["series"] & { bylineOff?: boolean; publisher?: string; namespace?: string };
   registration?: { publication: Settings["publication"]; savedAt: number };
   identifiers?: Settings["identifiers"];
   metadata?: { model: Settings["metadataModel"]; effort?: Effort };
@@ -153,6 +154,13 @@ const fromSeries = (section: Section, series: Settings, intake: Intake, bylineOf
   }
 };
 
+/** A workspace's own namespace over the accounts' settings, which it otherwise takes from the series. */
+const withNamespace = (publication: Settings["publication"], namespace: string | undefined): Settings["publication"] =>
+  namespace ? { ...publication, crossref: { ...publication.crossref, suffixNamespace: namespace } } : publication;
+
+/** What a DOI namespace may be: lowercase, starting and ending with a letter or digit. */
+export const NAMESPACE = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
+
 /** The settings a workspace's reports get: its own sections over the series'. */
 export const merged = (series: Settings, own: Own): Settings => ({
   ...series,
@@ -160,7 +168,7 @@ export const merged = (series: Settings, own: Own): Settings => ({
   series: own.series ? { name: own.series.name, issn: own.series.issn, byline: own.series.byline } : series.series,
   prices: own.prices ?? series.prices,
   identifiers: own.identifiers ?? series.identifiers,
-  publication: own.registration?.publication ?? series.publication,
+  publication: withNamespace(own.registration?.publication ?? series.publication, own.series?.namespace),
   publicationSavedAt: own.registration?.savedAt ?? series.publicationSavedAt,
   metadataModel: own.metadata ? own.metadata.model : series.metadataModel,
   ...(own.metadata ? { metadataEffort: own.metadata.effort } : {}),
@@ -181,6 +189,9 @@ export type Scope = {
   /** Who publishes its reports: its own, or the series'. */
   publisher: string;
   setPublisher: (publisher: string) => Saved;
+  setNamespace: (namespace: string) => Saved;
+  /** The series' namespace, which its reports take with their key while it sets none of its own. */
+  seriesNamespace: string;
   follow: (section: Section, follows: boolean) => void;
   update: (patch: { enabled?: boolean; humanReview?: boolean; series?: Partial<Settings["series"]>; prices?: Partial<Settings["prices"]>; identifiers?: Settings["identifiers"] }) => Saved;
   setByline: (off: boolean) => void;
@@ -206,6 +217,8 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     bylineOff: own.series ? !!own.series.bylineOff : !!store.bylineOff,
     publisher: (own.series ? own.series.publisher : store.publisher) || PUBLISHER,
     setPublisher: (publisher) => change((now) => (now.series ? { ...now, series: { ...now.series, publisher } } : now)),
+    seriesNamespace: series?.publication.crossref.suffixNamespace ?? "",
+    setNamespace: (namespace) => change((now) => (now.series ? { ...now, series: { ...now.series, namespace } } : now)),
     follow: (section, follows) => {
       if (!series || !intake) return;
       setOwn(row._id, (now) => {

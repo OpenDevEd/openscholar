@@ -6807,7 +6807,13 @@
         "via": "{name} via Openscholar"
       },
       "seriesOptional": "Leave it empty for reports that carry only their publisher",
-      "skippedNoByline": "Skipped, no byline asked for"
+      "skippedNoByline": "Skipped, no byline asked for",
+      "namespaceRow": "DOI namespace",
+      "namespaceSeriesHint": "Comes before each report's key in its DOI",
+      "namespaceOwnHint": "Its reports are numbered under it, going on from Crossref. Leave it empty for the series', {namespace}, with each report's key",
+      "namespaceInvalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+      "namespaceNeeded": "Enter the namespace the series' DOIs go under.",
+      "namespaceSaved": "Namespace saved"
     },
     "flow": {
       "steps": {

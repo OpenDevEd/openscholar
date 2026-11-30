@@ -36,7 +36,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, crossrefDoiOf, isIssn } from "@/lib/reports/settings";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
-import { PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesPublisher, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
+import { NAMESPACE, PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesPublisher, useMockStore, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -158,7 +158,9 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const { zenodo, crossref, docid } = settings.publication;
   const registers = canRegister(settings.publication, settings.identifiers);
   // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
-  const ownNamespace = scope?.own.registration && crossref.mode !== "off" ? crossref.suffixNamespace : null;
+  const ownNamespace = scope?.own.series?.namespace && crossref.mode !== "off" ? scope.own.series.namespace : null;
+  // The series' namespace as its accounts have it, under which reports take their key.
+  const seriesNamespace = scope ? null : crossref.suffixNamespace;
   const numbering = ownNamespace ? numberingOf(ownNamespace) : null;
   const sampleDoi = ownNamespace && numbering ? `${crossref.prefix}/${ownNamespace}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
   const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
@@ -208,6 +210,20 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
+          </Row>
+          <Row label={t("namespaceRow")} hint={scope ? t("namespaceOwnHint", { namespace: scope.seriesNamespace }) : t("namespaceSeriesHint")}>
+            <SavedInput
+              value={scope ? (scope.own.series?.namespace ?? "") : (seriesNamespace ?? "")}
+              onSave={(typed) => {
+                const namespace = typed.toLowerCase();
+                if (namespace && !NAMESPACE.test(namespace)) return (toast.error(t("namespaceInvalid")), Promise.resolve(false));
+                if (scope) return scope.setNamespace(namespace).then(() => (toast.success(t("namespaceSaved")), true));
+                if (!namespace) return (toast.error(t("namespaceNeeded")), Promise.resolve(false));
+                return said(savePublication({ settings: { ...settings.publication, crossref: { ...crossref, suffixNamespace: namespace } }, credentials: {}, expectedUpdatedAt: settings.publicationSavedAt }), t("namespaceSaved"));
+              }}
+              className="w-48 font-mono"
+              ariaLabel={t("namespaceRow")}
+            />
           </Row>
           <Row label={t("publisher")} hint={t("publisherHint")}>
             <SavedInput
@@ -270,13 +286,13 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
         <div className="@container/settings space-y-5 rounded-2xl border border-border-subtle p-4">
           <PublicationForm
             docid
+            namespace={false}
             key={settings.publicationSavedAt}
             saved={{ settings: settings.publication, updatedAt: settings.publicationSavedAt, verifiedAt: settings.publicationSavedAt, custom: settings.publicationCustom }}
             words={{
               zenodoHint: t("zenodoHint"),
               crossrefHint: t("crossrefHint"),
-              namespaceHint: t(scope?.own.registration ? "namespaceHintOwn" : "namespaceHint"),
-              namespacePlaceholder: "openscholar-reports",
+                            namespacePlaceholder: "openscholar-reports",
               savedHint: t("savedHint"),
             }}
             onSave={scope ? scope.savePublication : savePublication}

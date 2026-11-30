@@ -41,8 +41,7 @@ export default function WorkspacePublishingPage() {
       trailing={(row) => {
         const kept = store.workspaces[row._id]?.own;
         const sections = ownSections(kept);
-        const crossref = kept?.registration?.publication.crossref;
-        const namespace = crossref && crossref.mode !== "off" ? crossref.suffixNamespace : null;
+        const namespace = kept?.series?.namespace || null;
         return (
           <>
             {namespace ? (

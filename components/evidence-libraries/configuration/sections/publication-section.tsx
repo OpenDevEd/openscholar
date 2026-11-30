@@ -166,7 +166,10 @@ export function PublicationForm({
   words,
   fileAccess = false,
   docid = false,
+  namespace = true,
 }: {
+  /** Off where the namespace is set beside the series' name, as Openscholar Reports does. */
+  namespace?: boolean;
   /** Openscholar Reports' form: its DOCiD account too. Communities show the DOCiDs their records come with and never register one. */
   docid?: boolean;
   saved: Saved;
@@ -505,18 +508,20 @@ export function PublicationForm({
                   )}
                 </div>
               </CredentialMode>
-              <Field label={t("namespace")} hint={words?.namespaceHint ?? t("namespaceHint")}>
-                {(id) => (
-                  <Input
-                    id={id}
-                    value={settings.crossref.suffixNamespace}
-                    placeholder={words?.namespacePlaceholder ?? t("libraryName")}
-                    onChange={(e) =>
-                      updateCrossref({ suffixNamespace: e.target.value })
-                    }
-                  />
-                )}
-              </Field>
+              {namespace ? (
+                <Field label={t("namespace")} hint={words?.namespaceHint ?? t("namespaceHint")}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      value={settings.crossref.suffixNamespace}
+                      placeholder={words?.namespacePlaceholder ?? t("libraryName")}
+                      onChange={(e) =>
+                        updateCrossref({ suffixNamespace: e.target.value })
+                      }
+                    />
+                  )}
+                </Field>
+              ) : null}
             </>
           )}
         </FieldGroup>
