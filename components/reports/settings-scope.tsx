@@ -7,7 +7,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
-import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Building2, Layers, UserRound } from "@/components/icons";
 import { Segmented, ZoneScope } from "@/components/settings/parts";
@@ -217,7 +216,6 @@ export type Scope = {
 export function useScope(row: WorkspaceRow, series: Settings | undefined, intake: Intake | undefined): Scope {
   const store = useMockStore();
   const own = activeOf(store.workspaces[row._id]?.own);
-  const t = useTranslations("settingsAdmin.workspacePublishing");
   const change = (patch: (own: Own) => Own): Saved => (setOwn(row._id, patch), done);
   const checks = (own: Own, next: Settings["checks"]) => ({ ...own, checks: { checks: next, version: (own.checks?.version ?? 0) + 1 } });
   return {
@@ -232,7 +230,6 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
     // them back as they were. Only the first switch to its own starts them, as a copy of the series'.
     follow: (section, follows) => {
       if (!series || !intake) return;
-      const kept = store.workspaces[row._id]?.own?.[section] !== undefined;
       setOwn(row._id, (now) => {
         const following = (now.following ?? []).filter((one) => one !== section);
         if (follows) return { ...now, following: [...following, section] };
@@ -240,7 +237,6 @@ export function useScope(row: WorkspaceRow, series: Settings | undefined, intake
         const started = fromSeries(section, series, intake, !!store.bylineOff);
         return { ...now, following, [section]: section === "series" ? { ...(started as Own["series"]), publisher: store.publisher || PUBLISHER, namespace: series.publication.crossref.suffixNamespace } : started };
       });
-      toast.success(t(follows ? "followsNow" : kept ? "ownAgain" : "ownNow", { section: t(`sections.${section}`) }));
     },
     update: ({ enabled, humanReview, series: part, prices, identifiers }) =>
       change((now) => ({

@@ -3294,13 +3294,10 @@
       "intro": "Each section follows the series until you make it this workspace's own. The first time, it starts as a copy of the series' settings, and changes to the series no longer reach it. Switching back to the series keeps its own settings for when you switch again. Reports already signed keep the settings they were signed under.",
       "submissions": "Open its submissions",
       "reset": "Use the series' settings",
-      "cleared": "Every section follows the series. Its own settings are kept for when you switch back.",
       "missing": "This workspace was opened in another browser. Open it from the list.",
       "series": "Series",
       "own": "Own",
       "whose": "Whose settings {section} uses",
-      "followsNow": "{section} follows the series. Its own settings are kept for when you switch back.",
-      "ownNow": "{section} is its own now, starting from the series' settings",
       "sections": {
         "publishing": "Publishing",
         "intake": "New reports",
@@ -3311,8 +3308,7 @@
         "metadata": "Metadata",
         "checks": "Checks",
         "agreement": "Agreement"
-      },
-      "ownAgain": "{section} is back on its own settings"
+      }
     }
   },
   "settingsAi": {

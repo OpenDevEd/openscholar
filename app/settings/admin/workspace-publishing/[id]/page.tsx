@@ -2,7 +2,6 @@
 
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { Building2, ChevronLeft, FileText, RotateCcw, UserRound } from "@/components/icons";
 import { AdminPublishingSettings } from "@/components/reports/admin-settings";
@@ -78,10 +77,7 @@ export default function WorkspaceSettingsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    followAll(row._id);
-                    toast.success(t("cleared"));
-                  }}
+                  onClick={() => followAll(row._id)}
                 >
                   <RotateCcw /> {t("reset")}
                 </Button>
