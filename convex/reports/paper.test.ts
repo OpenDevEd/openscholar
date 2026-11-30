@@ -34,13 +34,10 @@ describe("a report's page", () => {
     };
     expect((await zenodoCopy()).url).toBeUndefined();
 
-    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoRecordId: "643268" }));
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoRecordId: "643268", zenodoHost: "zenodo.org" }));
     expect(await zenodoCopy()).toMatchObject({ url: "https://zenodo.org/records/643268", copy: { pdf_url: `https://zenodo.org/records/643268/files/${key}.pdf` } });
-    // Openscholar's archive in Zenodo's sandbox, as shared dev's is.
-    await world.t.run(async (ctx) => {
-      const settings = (await ctx.db.query("reportSettings").first())!;
-      await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } } });
-    });
+    // Archived in Zenodo's sandbox, as shared dev's are: the page follows where it was archived, whatever the settings say now.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoHost: "sandbox.zenodo.org" }));
     expect((await zenodoCopy()).url).toBe("https://sandbox.zenodo.org/records/643268");
 
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { fileAccess: { mode: "embargo", until: "2099-01-01" }, fileOpensOn: "2099-01-01" }));

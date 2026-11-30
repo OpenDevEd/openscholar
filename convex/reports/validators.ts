@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import { FUNDER_TYPES } from "@opendeved/doi-sync-core/docid";
@@ -211,6 +211,9 @@ export const pdfValidator = v.object({
   kept: v.optional(v.boolean()),
 });
 
+export const zenodoHostValidator = v.union(v.literal("zenodo.org"), v.literal("sandbox.zenodo.org"));
+export type ZenodoHost = Infer<typeof zenodoHostValidator>;
+
 export const reportFields = {
   /** The report's key, R and six digits, which its page is named by. */
   key: v.string(),
@@ -276,6 +279,8 @@ export const reportFields = {
   registrations: v.optional(registrationsValidator),
   /** Its record on Zenodo once there is one, which a correction edits, and the DOI Zenodo gave it when it mints its own. */
   zenodoRecordId: v.optional(v.string()),
+  /** Where that record is: zenodo.org, or Zenodo's sandbox while the publishing settings archived there. */
+  zenodoHost: v.optional(zenodoHostValidator),
   zenodoDoi: v.optional(v.string()),
   /** Why its last registration was refused or couldn't be made, for a reviewer, and how often it has been tried again. */
   registrationError: v.optional(v.string()),

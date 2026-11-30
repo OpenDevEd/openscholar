@@ -51,6 +51,23 @@ export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; ke
   // study_designs.id, refused as of 2026-11-30.
   openscholar: [{ panel: "studyDesign", key: "study_designs" }],
 };
+const unservedKeys = (source: SearchSource) => UNSERVED_FILTERS[source].map((unserved) => unserved.key);
+
+/** A works filter as the API writes it (`key:values,key:values`), without the filters `source` can't serve. */
+export function servedFilterText(filter: string | undefined, source: SearchSource): string | undefined {
+  return filter?.split(",").filter((part) => !unservedKeys(source).some((key) => part.startsWith(`${key}.`))).join(",") || undefined;
+}
+
+/** An OQL query without its clauses on filters `source` can't serve, as `worksOql` writes them: `key.field is (a or b)`. */
+export function servedOql(query: string, source: SearchSource): string {
+  return unservedKeys(source)
+    .reduce((oql, key) => {
+      const clause = `${key}\\.[\\w.]+ is \\([^()]*\\)`;
+      return oql.replace(new RegExp(`\\s+and\\s+${clause}`, "g"), "").replace(new RegExp(`\\bwhere\\s+${clause}(?:\\s+and\\s+)?`, "g"), "where ");
+    }, query)
+    .replace(/^(\s*works) where\s*(?=sample\b|$)/i, "$1 ")
+    .trim();
+}
 
 /** The page of the paper a whole query is the ID of: an OpenAlex work, a paper on our index or a report published on Openscholar; null for anything else. */
 export function paperOfQuery(query: string): string | null {

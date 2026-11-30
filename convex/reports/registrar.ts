@@ -4,6 +4,7 @@
 // community's records with (@opendeved/doi-sync-core), so both make the same deposits. A report goes to its
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
+import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
 import { internal } from "../_generated/api";
@@ -16,7 +17,7 @@ import { requireAppUrl } from "../lib/env";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
 import type { Metadata } from "../../lib/reports/report";
-import { openAlexKey, registrationRecord, rorKey, zenodoEndpoint, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
+import { openAlexKey, registrationRecord, rorKey, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
 import { rorFacts } from "../../lib/people/identifiers";
 
 /**
@@ -80,7 +81,7 @@ export const register = internalAction({
       const said = error instanceof ProviderHttpError ? `${error.provider} answered ${error.status}: ${error.body.slice(0, 300)}` : String(error);
       return Object.values(secrets).reduce((text, secret) => (secret ? text.replaceAll(secret, "[hidden]") : text), said).slice(0, 500);
     };
-    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoDoi?: string }) =>
+    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string }) =>
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
@@ -153,12 +154,12 @@ export const register = internalAction({
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
             if (!(await settle(provider, registered ? { outcome: "done" } : { outcome: "unreached", error: "Crossref took the deposit and doesn't show the record yet." }))) return null;
           } else if (provider === "zenodo") {
-            // In its author's own Zenodo account (#1237), under their name. A connection Zenodo no longer accepts refuses the
-            // report, which waits for them.
+            // In its author's own Zenodo account (#1237), under their name: always zenodo.org, as sandbox.zenodo.org has
+            // accounts of its own. A connection Zenodo no longer accepts refuses the report, which waits for them.
             const own = job.archiveOwnerId !== undefined;
             if (!own && (zenodo.mode === "off" || !secrets.zenodoToken)) throw new Error("Zenodo isn't connected in the publishing settings.");
             const token = own ? (await zenodoAccessToken(ctx, job.archiveOwnerId!)).accessToken : secrets.zenodoToken!;
-            const endpoint = zenodoEndpoint(own, zenodo.mode);
+            const endpoint = own || zenodo.mode !== "sandbox" ? "https://zenodo.org" : "https://sandbox.zenodo.org";
             // The copy carries the report's Crossref DOI: one from Crossref's test system (shared dev) is never published as
             // a real record in someone's own account. It leaves a draft there, which they may discard.
             const draftOnly = own && crossref.mode !== "custom";
@@ -216,7 +217,7 @@ export const register = internalAction({
               return null;
             }
             zenodoDoi = identifiers.versionDoi ?? zenodoDoi;
-            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
+            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
           } else {
             // DOCiD (plans/identifier-services): the Africa PID Alliance's Handle. Minted, then deposited under it with
             // the DOI the report registered, each kept the moment DOCiD gives it, so a later try carries on and never

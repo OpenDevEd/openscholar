@@ -10,7 +10,7 @@ import { openAlexFetch, openAlexReason } from "../../lib/openalex/fetch";
 import { searchUrl } from "../../lib/openalex/request-url";
 import { appWork, selectWithIds } from "../../lib/openalex/work-id";
 import { oqlForOwnIndex } from "../../lib/openalex/oql-for-own-index";
-import { questionAsWords, SEARCH_SOURCE_NAMES, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../../lib/search/source";
+import { questionAsWords, SEARCH_SOURCE_NAMES, servedFilterText, servedOql, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../../lib/search/source";
 import { OpenAlexLimitedError } from "../../lib/openalex/limited";
 import { autocompleteOptions, autocompleteParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "../../lib/openalex/autocomplete";
 import { pairedRecords } from "../../lib/openalex/whole-person";
@@ -67,7 +67,7 @@ const sourceOf = (request: SearchRequest): SearchSource => request.source ?? "op
 
 /** What says which works a request means, as its source takes it. OpenAlex reads a question as words, and has no similar papers. */
 function asked(request: SearchRequest): Record<string, string | undefined> {
-  if (sourceOf(request) === "openscholar") return { search: request.search, filter: request.filter, "search.semantic": request.semantic, similar_to: request.similarTo };
+  if (sourceOf(request) === "openscholar") return { search: request.search, filter: servedFilterText(request.filter, "openscholar"), "search.semantic": request.semantic, similar_to: request.similarTo };
   if (request.similarTo) throw createError("VALIDATION_ERROR", SIMILAR_NEEDS_OWN_INDEX);
   const words = request.semantic && questionAsWords(request.semantic);
   return { search: request.search, filter: [request.filter, words && `title_and_abstract.search:${words}`].filter(Boolean).join(",") || undefined };
@@ -112,7 +112,7 @@ async function readPage<Work>(request: SearchRequest, at: Page, select: string, 
   try {
     response = await openAlexFetch(url, {
       timeoutMs: PAGE_TIMEOUT_MS,
-      ...(request.oql ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oql: source === "openscholar" ? oqlForOwnIndex(request.oql) : request.oql }) } : {}),
+      ...(request.oql ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ oql: source === "openscholar" ? oqlForOwnIndex(servedOql(request.oql, source)) : request.oql }) } : {}),
     });
   } catch (error) {
     console.error(`[paperSets] ${SEARCH_SOURCE_NAMES[source]} page ${JSON.stringify(at)} didn't answer`, error);

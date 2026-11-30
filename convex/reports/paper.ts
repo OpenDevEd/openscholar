@@ -11,7 +11,6 @@ import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
 import { reportSettings } from "./settings";
 import { seriesOf } from "../../lib/reports/settings";
-import { zenodoEndpoint } from "../../lib/reports/registration-record";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
 import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, readersGetFile } from "../../lib/reports/report";
@@ -33,7 +32,7 @@ export const get = query({
     if (!report || (report.status !== "live" && report.withdrawnAt === undefined)) return null;
     const { metadata } = await detailsOf(ctx, report._id);
     if (!metadata) return null;
-    const { series, publication } = await reportSettings(ctx);
+    const { series } = await reportSettings(ctx);
     if (report.status !== "live") {
       return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: seriesOf(report, series).name, withdrawnAt: report.withdrawnAt! };
     }
@@ -47,9 +46,8 @@ export const get = query({
       // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
       pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
-      // Its copy on Zenodo, once archived. ponytail: the host follows today's publishing settings; a report archived before
-      // they moved between sandbox and production points at the other host. Keep the host on the report if that happens.
-      ...(report.zenodoRecordId && { zenodoUrl: `${zenodoEndpoint(report.archiveOwnerId !== undefined, publication.zenodo.mode)}/records/${report.zenodoRecordId}` }),
+      // Its copy on Zenodo, once archived, where it was archived.
+      ...(report.zenodoRecordId && report.zenodoHost && { zenodoUrl: `https://${report.zenodoHost}/records/${report.zenodoRecordId}` }),
       // The cover is a picture of the PDF's first page: shown only to those who may have the PDF.
       coverUrl: report.cover && readersGetFile(report) ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
       updatedAt: report.updatedAt,

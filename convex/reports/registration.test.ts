@@ -221,8 +221,8 @@ describe("registering a live report", () => {
     expect(await settle(world, reportId, "crossref", "done", undefined, before)).toBe(false);
     expect(await row(world.t, key)).toMatchObject({ deposit: "queued" });
     // The record Zenodo made is the report's whichever asking made it.
-    await world.t.mutation(internal.reports.registration.settle, { reportId, rev: before, provider: "zenodo", outcome: "done", zenodoRecordId: "638432" });
-    expect(await row(world.t, key)).toMatchObject({ zenodoRecordId: "638432" });
+    await world.t.mutation(internal.reports.registration.settle, { reportId, rev: before, provider: "zenodo", outcome: "done", zenodoRecordId: "638432", zenodoHost: "sandbox.zenodo.org" });
+    expect(await row(world.t, key)).toMatchObject({ zenodoRecordId: "638432", zenodoHost: "sandbox.zenodo.org" });
     // Two actions for the same asking: the first is given the report, the second nothing until the first lets go.
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { registrationLease: undefined }));
     const rev = await revOf(world, reportId);
