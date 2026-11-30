@@ -185,7 +185,7 @@ export const forAuthors = query({
       prices: settings.prices,
       identifiers: withAccounts(settings.identifiers, settings.publication),
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
-      checks: settings.checks.filter((check) => check.enabled).map(({ id, name, blocking }) => ({ id, name, blocking })),
+      checks: settings.checks.filter((check) => check.enabled).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
       intake: settings.intake,
       nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake)),
     };
