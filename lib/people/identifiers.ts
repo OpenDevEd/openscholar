@@ -4,6 +4,12 @@
 const ORCID_SEARCH = "https://pub.orcid.org/v3.0/expanded-search/";
 /** ORCID and ROR both ask a client to name itself. */
 const USER_AGENT = "Openscholar (https://openscholar.ai)";
+/**
+ * ORCID's public API: anonymous use has a daily quota for each address, which a busy day of readings used up on
+ * 2026-11-30 (every search then answered 429). Openscholar's read-public token (ORCID_TOKEN, from its Public API client)
+ * has none.
+ */
+const orcidHeaders = () => ({ Accept: "application/json", "User-Agent": USER_AGENT, ...(process.env.ORCID_TOKEN && { Authorization: `Bearer ${process.env.ORCID_TOKEN}` }) });
 
 export type OrcidPerson = { orcid: string; name: string; institutions: string[] };
 
@@ -12,7 +18,7 @@ async function searchOrcidPage(q: string, rows: number): Promise<{ people: Orcid
   const url = new URL(ORCID_SEARCH);
   url.searchParams.set("q", q);
   url.searchParams.set("rows", String(rows));
-  const response = await fetch(url, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(url, { headers: orcidHeaders(), signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`ORCID search ${response.status}: ${(await response.text()).slice(0, 200)}`);
   const body = (await response.json()) as { "expanded-result": Array<{ "orcid-id": string; "given-names"?: string | null; "family-names"?: string | null; "institution-name"?: string[] }> | null; "num-found"?: number };
   const people = (body["expanded-result"] ?? []).map((r) => ({
@@ -109,7 +115,7 @@ const affiliationLine = (a: OrcidAffiliation) => `${a.organization.name}${a.orga
  * roles and years, their keywords and sites, and how many works they list with a few titles. Empty when it can't be read.
  */
 export async function orcidProfile(orcid: string): Promise<string> {
-  const read = () => fetch(`https://pub.orcid.org/v3.0/${orcid}/record`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  const read = () => fetch(`https://pub.orcid.org/v3.0/${orcid}/record`, { headers: orcidHeaders(), signal: AbortSignal.timeout(10_000) });
   let response = await read();
   // ORCID turns a burst away (503 or 429) and answers the same request a moment later.
   if (response.status === 503 || response.status === 429) response = await new Promise((wait) => setTimeout(wait, 1500)).then(read);
@@ -160,7 +166,7 @@ export async function rorAffiliationMatches(affiliation: string): Promise<Array<
 
 /** A person's given and family names as their own ORCID record has them; null when it gives no family name. */
 export async function orcidName(orcid: string): Promise<{ given: string; family: string } | null> {
-  const response = await fetch(`https://pub.orcid.org/v3.0/${orcid}/person`, { headers: { Accept: "application/json", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(`https://pub.orcid.org/v3.0/${orcid}/person`, { headers: orcidHeaders(), signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`ORCID person ${response.status}`);
   const name = ((await response.json()) as { name?: { "given-names"?: { value: string } | null; "family-name"?: { value: string } | null } | null }).name;
   const family = name?.["family-name"]?.value?.trim();
