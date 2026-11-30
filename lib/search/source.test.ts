@@ -7,6 +7,7 @@ import { autocompleteParameters } from "../openalex/autocomplete";
 import { authorFilterValue, isAuthorId } from "../openalex/author-filter";
 import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchOwnWorks } from "../openalex/read-works";
+import { worksUrl } from "../openalex/works-url";
 import { paperOfQuery, sourceForId } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -63,6 +64,15 @@ describe("each source gets only its own secrets", () => {
     expect((await openAlexFetch(searchUrl("openalex", "works"))).status).toBe(503);
     expect(fetcher).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it("leaves a filter our index can't serve out of its request, and keeps it for OpenAlex", () => {
+    ownApi();
+    const filter = { publication_year: 2020, study_designs: { id: "study-designs/systematic-review" } };
+    const own = worksUrl({ search: "school", filter } as never, {}, "openscholar").searchParams.get("filter");
+    expect(own).toContain("publication_year:2020");
+    expect(own).not.toContain("study_designs");
+    expect(worksUrl({ search: "school", filter } as never).searchParams.get("filter")).toContain("study_designs.id:study-designs/systematic-review");
   });
 });
 
