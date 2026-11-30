@@ -2460,7 +2460,9 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
   // A link's code is checked as soon as the field shows it, and applied without a press. Typed over, it waits for Apply.
   // Each time the field shows it is a check of its own, never an answer kept from an earlier visit, which would apply nothing.
   const [visit] = useState(() => crypto.randomUUID());
-  const auto = linked && onQuote && !applied && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
+  // Typed by the person, even the link's own code is theirs: Apply checks it and says what is wrong.
+  const [edited, setEdited] = useState(false);
+  const auto = linked && onQuote && !applied && !edited && typed.trim() !== "" && typed.trim() === linked.code.trim() ? ["linked-code", visit, linked.key, typed.trim()] : null;
   // An answer counts only for the code still in the field: one typed over while it was checked gets nothing from it.
   const current = (key: string) => auto !== null && key === unstable_serialize(auto);
   const linkedCheck = useSWR(auto, () => onQuote!(typed), {
@@ -2519,6 +2521,7 @@ function PromoCode({ id, message, messageId, onWrong, applied, onApply, onQuote,
                 value={typed}
                 maxLength={100}
                 onChange={(e) => {
+                  setEdited(true);
                   onTyped(e.target.value);
                   onWrong(null);
                 }}
