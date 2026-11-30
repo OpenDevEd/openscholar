@@ -7,7 +7,9 @@ import { autocompleteParameters } from "../openalex/autocomplete";
 import { authorFilterValue, isAuthorId } from "../openalex/author-filter";
 import { fetchOqlWorks } from "../openalex/oql-works";
 import { fetchOwnWorks } from "../openalex/read-works";
-import { paperOfQuery, sourceForId } from "./source";
+import { worksUrl } from "../openalex/works-url";
+import { worksOql } from "../openalex/oql";
+import { paperOfQuery, servedFilterText, servedOql, sourceForId } from "./source";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -63,6 +65,27 @@ describe("each source gets only its own secrets", () => {
     expect((await openAlexFetch(searchUrl("openalex", "works"))).status).toBe(503);
     expect(fetcher).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it("leaves a filter our index can't serve out of its request, and keeps it for OpenAlex", () => {
+    ownApi();
+    const filter = { publication_year: 2020, study_designs: { id: "study-designs/systematic-review" } };
+    const own = worksUrl({ search: "school", filter } as never, {}, "openscholar").searchParams.get("filter");
+    expect(own).toContain("publication_year:2020");
+    expect(own).not.toContain("study_designs");
+    expect(worksUrl({ search: "school", filter } as never).searchParams.get("filter")).toContain("study_designs.id:study-designs/systematic-review");
+  });
+
+  it("leaves those filters out of a saved search's filter and OQL on our index too", () => {
+    const designs = { study_designs: { id: "study-designs/systematic-review|study-designs/meta-analysis" } };
+    expect(servedFilterText("publication_year:2020,study_designs.id:study-designs/systematic-review", "openscholar")).toBe("publication_year:2020");
+    expect(servedFilterText("study_designs.id:study-designs/systematic-review", "openscholar")).toBeUndefined();
+    expect(servedFilterText("study_designs.id:study-designs/systematic-review", "openalex")).toBe("study_designs.id:study-designs/systematic-review");
+    const typed = "works where title.search has (school)";
+    expect(servedOql(worksOql(typed, { ...designs, publication_year: 2020 }), "openscholar")).toBe(worksOql(typed, { publication_year: 2020 }));
+    expect(servedOql(worksOql("", designs), "openscholar")).toBe("works");
+    expect(servedOql(worksOql("works sample 10", designs), "openscholar")).toBe("works sample 10");
+    expect(servedOql(worksOql(typed, designs), "openalex")).toBe(worksOql(typed, designs));
   });
 });
 

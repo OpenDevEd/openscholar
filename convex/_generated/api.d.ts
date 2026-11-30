@@ -381,6 +381,7 @@ import type * as migrations_upgradeLiveData from "../migrations/upgradeLiveData.
 import type * as migrations_versionChangedSections from "../migrations/versionChangedSections.js";
 import type * as migrations_walletKeyWorkspaces from "../migrations/walletKeyWorkspaces.js";
 import type * as migrations_workspaces from "../migrations/workspaces.js";
+import type * as migrations_zenodoHosts from "../migrations/zenodoHosts.js";
 import type * as models_admin from "../models/admin.js";
 import type * as models_catalog from "../models/catalog.js";
 import type * as models_mutations from "../models/mutations.js";
@@ -938,6 +939,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/versionChangedSections": typeof migrations_versionChangedSections;
   "migrations/walletKeyWorkspaces": typeof migrations_walletKeyWorkspaces;
   "migrations/workspaces": typeof migrations_workspaces;
+  "migrations/zenodoHosts": typeof migrations_zenodoHosts;
   "models/admin": typeof models_admin;
   "models/catalog": typeof models_catalog;
   "models/mutations": typeof models_mutations;
