@@ -7232,7 +7232,7 @@
         "cancel": "Khansela",
         "confirm": "Kushintshe",
         "confirmTitle": "Shintsha ukuthi ubani othola ifayela?",
-        "confirmLive": "{sent, select, both {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.} zenodo {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo nayo iyabuyekezwa.} other {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela.}}",
+        "confirmLive": "{sent, select, both {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.} zenodo {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo nayo iyabuyekezwa.} crossref {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Crossref nayo iyabuyekezwa.} other {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela.}}",
         "confirmBefore": "Akukho okusobala okwamanje. Lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
         "until": "Kuvinjelwe kuze kube ngu-{date}",
         "readersMost": "Ilayisense yayo ayivumeli noma ubani ukwabelana ngayo, ngakho abafundi be-Openscholar yibo abaningi abangathola ifayela.",

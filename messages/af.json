@@ -7233,7 +7233,7 @@
         "cancel": "Kanselleer",
         "confirm": "Verander dit",
         "confirmTitle": "Verander wie die lêer kry?",
-        "confirmLive": "{sent, select, both {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.} zenodo {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo word ook bygewerk.} other {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak.}}",
+        "confirmLive": "{sent, select, both {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.} zenodo {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo word ook bygewerk.} crossref {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Crossref word ook bygewerk.} other {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak.}}",
         "confirmBefore": "Niks is nog publiek nie. Dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
         "until": "Onder embargo tot {date}",
         "readersMost": "Sy lisensie laat nie toe dat enigiemand dit deel nie, dus is Openscholar se lesers die meeste wat die lêer kan kry.",

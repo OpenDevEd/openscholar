@@ -7232,7 +7232,7 @@
         "cancel": "取消",
         "confirm": "更改",
         "confirmTitle": "更改谁能获得文件？",
-        "confirmLive": "{sent, select, both {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。} zenodo {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 也会更新。} other {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。}}",
+        "confirmLive": "{sent, select, both {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。} zenodo {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 也会更新。} crossref {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Crossref 也会更新。} other {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。}}",
         "confirmBefore": "目前尚未公开任何内容：此设置在报告上线时生效，在此之前可以更改。",
         "until": "{date} 前处于禁发期",
         "readersMost": "其许可不允许任何人分享，因此最多只有 Openscholar 的读者能获得该文件。",

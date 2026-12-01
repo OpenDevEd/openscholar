@@ -7232,7 +7232,7 @@
         "cancel": "Annuler",
         "confirm": "Le changer",
         "confirmTitle": "Changer qui reçoit le fichier ?",
-        "confirmLive": "{sent, select, both {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.} zenodo {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo est mis à jour aussi.} other {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage.}}",
+        "confirmLive": "{sent, select, both {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.} zenodo {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo est mis à jour aussi.} crossref {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Crossref est mis à jour aussi.} other {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage.}}",
         "confirmBefore": "Rien n’est encore public. Ce choix s’applique quand le rapport est mis en ligne, et peut changer d’ici là.",
         "until": "Sous embargo jusqu'au {date}",
         "readersMost": "Sa licence ne permet pas à tout le monde de le partager. Au plus, les lecteurs d'Openscholar peuvent avoir le fichier.",

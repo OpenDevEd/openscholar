@@ -172,7 +172,7 @@ export function FileAccessChange({ licence, registers, saved, live, onSave, disa
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{live ? t("confirmLive", { sent: registers.crossref && registers.zenodo ? "both" : registers.zenodo ? "zenodo" : "none" }) : t("confirmBefore")}</AlertDialogDescription>
+            <AlertDialogDescription>{live ? t("confirmLive", { sent: registers.crossref && registers.zenodo ? "both" : registers.zenodo ? "zenodo" : registers.crossref ? "crossref" : "none" }) : t("confirmBefore")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>{t("cancel")}</AlertDialogCancel>

@@ -7233,7 +7233,7 @@
         "cancel": "Cancelar",
         "confirm": "Mudar",
         "confirmTitle": "Mudar quem recebe o arquivo?",
-        "confirmLive": "{sent, select, both {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo e o Crossref também são atualizados.} zenodo {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo também é atualizado.} other {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais.}}",
+        "confirmLive": "{sent, select, both {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo e o Crossref também são atualizados.} zenodo {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo também é atualizado.} crossref {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Crossref também é atualizado.} other {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais.}}",
         "confirmBefore": "Nada é público ainda. Isto vale quando o relatório entrar no ar e pode mudar até lá.",
         "until": "Sob embargo até {date}",
         "readersMost": "A licença não permite que qualquer pessoa o compartilhe, então no máximo os leitores do Openscholar podem ter o arquivo.",

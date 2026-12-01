@@ -7232,7 +7232,7 @@
         "cancel": "Cancel",
         "confirm": "Change it",
         "confirmTitle": "Change who gets the file?",
-        "confirmLive": "{sent, select, both {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.} zenodo {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo is updated too.} other {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further.}}",
+        "confirmLive": "{sent, select, both {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.} zenodo {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo is updated too.} crossref {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Crossref is updated too.} other {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further.}}",
         "confirmBefore": "Nothing is public yet. This applies once the report goes live, and can change until then.",
         "until": "Embargoed until {date}",
         "readersMost": "Its license doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
