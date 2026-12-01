@@ -66,7 +66,10 @@ type Help = {
   sent?: { crossref: boolean; zenodo: boolean; docid?: true };
 };
 const BOTH = { crossref: true, zenodo: true } as const;
-/** Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and funders. */
+/**
+ * Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and
+ * funders, and its PDF with its date and licence.
+ */
 const ALL = { crossref: true, zenodo: true, docid: true } as const;
 
 /** Each part's facts. Its title, what it is and its note are in messages/ under publishReports.help.parts. */
@@ -80,6 +83,7 @@ const HELP = {
   licence: { sources: ["ccLicences"], sent: ALL },
   authors: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefContributors"], sent: ALL },
   name: { note: true, filled: "pdf", entry: "typed", sent: ALL },
+  given: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   family: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   // One of two kinds is chosen: neither is "off", as a switch's states are.
   authorType: { note: true, filled: "judged", entry: "chosen", sent: ALL },
@@ -151,6 +155,13 @@ function Taker({ takes, name, does, href, children }: { takes: boolean; name: st
   );
 }
 
+/** The registrars' logos, fetched with the page so they are there when the first "?" opens. */
+export function preloadRegistrarMarks() {
+  preload("/brands/crossref.svg", { as: "image" });
+  preload("/brands/zenodo.svg", { as: "image" });
+  preload("/brands/docid.png", { as: "image" });
+}
+
 /**
  * Who a part of the report is sent to, at the foot of its "?": each registrar the report's route uses, ticked where
  * it takes that part, then Openscholar. A field's help and the licence's both end with it, so neither names a
@@ -216,9 +227,7 @@ export function FieldHelp({
   const beside = !useIsMobile();
   const help: Help = HELP[field];
   const title = t(`parts.${field}.title`);
-  // The registrars' logos are fetched with the page, so they are there when the first "?" opens.
-  preload("/brands/crossref.svg", { as: "image" });
-  preload("/brands/zenodo.svg", { as: "image" });
+  preloadRegistrarMarks();
   const trigger = (
     <PopoverTrigger asChild>
       <HelpButton aria-label={t("aboutLabel", { title })} className={className} />

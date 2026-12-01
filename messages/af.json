@@ -7436,6 +7436,7 @@
       "affiliations": "Affiliasies",
       "asTyped": "soos getik",
       "name": "Naam",
+      "given": "Voorname",
       "moveUp": "Skuif op",
       "moveDown": "Skuif af",
       "removeAuthor": "Verwyder persoon",
@@ -7780,7 +7781,7 @@
         "date": {
           "title": "Publikasiedatum",
           "about": "Wanneer die verslag gepubliseer is. ’n jaar, ’n maand of ’n dag, so presies as wat die PDF dit sê, en hoogstens vandag.",
-          "note": "Crossref hou dit so presies as wat dit is. Zenodo neem ’n volle datum, dus gaan ’n jaar of ’n maand daarheen as sy eerste dag. ’n PDF sonder ’n datum laat dit aan jou om dit te gee."
+          "note": "Crossref en DOCiD hou dit so presies as wat dit is. Zenodo neem ’n volle datum, dus gaan ’n jaar of ’n maand daarheen as sy eerste dag. ’n PDF sonder ’n datum laat dit aan jou om dit te gee."
         },
         "licence": {
           "title": "Lisensie",
@@ -7793,8 +7794,13 @@
         },
         "name": {
           "title": "Naam",
-          "about": "Die naam soos die verslag dit druk. ’n Organisasie se volle naam werk ook.",
-          "note": "'n Persoon se naam bereik Crossref en Zenodo as hul van, dan voorname. Sien Van. 'n Organisasie se naam word heel gestuur."
+          "about": "Die organisasie se volle naam, soos die verslag dit druk.",
+          "note": "Dit word heel gestuur en net so aangehaal."
+        },
+        "given": {
+          "title": "Voorname",
+          "about": "Hierdie persoon se voorname of voorletters, soos die verslag dit druk.",
+          "note": "Iemand wat net een naam het, laat dit leeg en sit daardie naam onder Van. Dit word uit die PDF of die persoon se ORCID-rekord ingevul."
         },
         "kind": {
           "title": "Rol",
@@ -7809,7 +7815,7 @@
         "affiliations": {
           "title": "Affiliasies",
           "about": "Waar hierdie persoon gewerk het toe die verslag geskryf is.",
-          "note": "’n Instelling met ’n ROR-ID word daarmee gestuur, sodat Crossref en Zenodo weet watter een dit is. Een wat met die hand getik is, gaan net as ’n naam."
+          "note": "’n Instelling met ’n ROR-ID word daarmee gestuur, sodat Crossref, Zenodo en DOCiD weet watter een dit is. Een wat met die hand getik is, gaan net as ’n naam."
         },
         "contributions": {
           "title": "Bydraes",
@@ -7917,13 +7923,13 @@
         },
         "family": {
           "title": "Van",
-          "about": "Die naam waarvolgens hierdie persoon aangehaal word, volgens hul taal. Albei vanne in Spaans (Medina Vera), die laaste in Portugees (Barros).",
-          "note": "Crossref, Zenodo, DOCiD en aanhalings neem dit as die van, en die res as voorname. Dit word uit die PDF of die persoon se ORCID-rekord ingevul."
+          "about": "Die naam waarvolgens hierdie persoon aangehaal word, volgens hul taal. Dit is albei vanne in Spaans (Medina Vera) en die laaste in Portugees (Barros).",
+          "note": "Crossref, Zenodo, DOCiD en aanhalings neem dit as die van. Dit word uit die PDF of die persoon se ORCID-rekord ingevul."
         },
         "authorType": {
           "title": "Persoon of organisasie",
           "about": "Of 'n persoon, of 'n organisasie soos 'n ministerie of 'n navorsingsgroep, die verslag geskryf het.",
-          "note": "'n Organisasie se naam word heel gestuur, sonder van of ORCID iD."
+          "note": "'n Persoon het voorname, 'n van en 'n ORCID iD. 'n Organisasie het een naam, wat heel gestuur word."
         }
       }
     },
