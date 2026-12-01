@@ -1,7 +1,9 @@
 // A published report as the rest of Openscholar reads it (plans/publish-reports): its paper page at /papers/R…, and
 // the DOI a community is given for a link to that page. Only a live report, or one withdrawn after going live, is
 // ever read here: a report that never went live has no page and nothing finds it.
+import { fileAddress } from "../files/read";
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
 import { getCurrentUser, getIdentity } from "../lib/auth";
@@ -13,7 +15,7 @@ import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./se
 import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, readersGetFile } from "../../lib/reports/report";
+import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 
@@ -44,12 +46,12 @@ export const get = query({
       metadata,
       series,
       // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
-      pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
+      pdfUrl: report.pdf && readersGetFile(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(key, "pdf")) : null,
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
       // Its copy on Zenodo, once archived, where it was archived.
       ...(report.zenodoRecordId && report.zenodoHost && { zenodoUrl: `https://${report.zenodoHost}/records/${report.zenodoRecordId}` }),
       // The cover is a picture of the PDF's first page: shown only to those who may have the PDF.
-      coverUrl: report.cover && readersGetFile(report) ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
+      coverUrl: report.cover && readersGetFile(report) ? await fileAddress(ctx, report.cover.file, openFilePath(key, "cover")) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
       updatedAt: report.updatedAt,
     };
   },
@@ -64,7 +66,7 @@ export const get = query({
  */
 export const keptFile = internalQuery({
   args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
-  returns: v.union(v.null(), v.id("_storage")),
+  returns: v.union(v.null(), fileRefValidator),
   handler: async (ctx, { key, part }) => {
     const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
     const report = user ? await byKey(ctx, key) : null;
@@ -73,6 +75,17 @@ export const keptFile = internalQuery({
     const actor = await actorIn(ctx, user, report.workspaceId);
     const sees = (actor && (mayChange(actor, report) || readersGetFile(report))) || (await isAdmin(ctx, user._id));
     return sees ? file : null;
+  },
+});
+
+/** A report's PDF or first-page picture while it is out for everyone (live, and its readers get it); null otherwise. */
+export const outFile = internalQuery({
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
+  returns: v.union(v.null(), fileRefValidator),
+  handler: async (ctx, { key, part }) => {
+    const report = await byKey(ctx, key);
+    if (!report || !fileOut(report)) return null;
+    return (part === "pdf" ? report.pdf?.file : report.cover?.file) ?? null;
   },
 });
 

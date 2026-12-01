@@ -1,0 +1,35 @@
+import { v, type Infer } from "convex/values";
+import { MAX_UPLOAD_PARTS } from "../../lib/files/limits";
+import { capped } from "../lib/listCaps";
+
+/** What a file is uploaded as, which sets how large it may be (lib/files/limits.ts `UPLOAD_MAX_BYTES`). */
+export const uploadPurposeValidator = v.union(v.literal("report-pdf"), v.literal("report-cover"), v.literal("report-supplement"));
+/** What a file is: one uploaded, or one the server made (the text read from a report's PDF). */
+export const filePurposeValidator = v.union(uploadPurposeValidator, v.literal("report-text"));
+
+/**
+ * A file kept in R2 (./r2.ts). `sending` while the browser sends it, `kept` once R2 holds all of it. `heldBy` names
+ * what it belongs to once something takes it (a report's PDF, say); a kept file nothing holds a day after it was sent
+ * is deleted (`sweep`), as is one never finished.
+ */
+export const storedFileFields = {
+  key: v.string(),
+  name: v.string(),
+  contentType: v.string(),
+  bytes: v.number(),
+  purpose: filePurposeValidator,
+  /** Who sent it; none for a file the server made (a PDF with its byline page added, the text read from one). */
+  by: v.optional(v.id("users")),
+  state: v.union(v.literal("sending"), v.literal("kept")),
+  /** Sent in parts: the upload R2 joins them under. */
+  parts: v.optional(v.object({ uploadId: v.string(), count: v.number() })),
+  keptAt: v.optional(v.number()),
+  heldBy: v.optional(v.string()),
+};
+
+/** A file as reports keep it: in Convex storage, as every one was before R2, or in R2. */
+export const fileRefValidator = v.union(v.id("_storage"), v.id("storedFiles"));
+export type FileRef = Infer<typeof fileRefValidator>;
+
+/** Where the browser sends a file: one address, or one for each part of `partBytes`. */
+export const uploadTargetValidator = v.object({ fileId: v.id("storedFiles"), url: v.optional(v.string()), partBytes: v.optional(v.number()), parts: capped(v.optional(v.array(v.string())), MAX_UPLOAD_PARTS) });

@@ -6,7 +6,7 @@ import { REGISTRATION_TRIES } from "./registration";
 import { register } from "./registering";
 import { encrypt } from "../lib/crypto";
 import { keptAccess } from "../../lib/reports/report";
-import { details, live, refused, row, setup, type World } from "./reports.test-support";
+import { details, live, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -262,7 +262,11 @@ describe("registering a live report", () => {
     // DOCiD as its API answers (Africa-PID-Alliance/DOCiD publications.py, publication_edit.py), holding record 4321.
     const sent: string[] = [];
     const held: Array<Record<string, unknown>> = [];
+    // The report's PDF, kept in R2 (convex/files/r2.ts).
+    stubUploads();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      // aws4fetch hands fetch a signed Request, not an address.
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" }), { headers: { "Content-Type": "application/pdf" } });
       const path = new URL(url).pathname.replace("/api/v1", "");
       if (url.includes("docid")) sent.push(`${init.method ?? "GET"} ${path}`);
       const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });

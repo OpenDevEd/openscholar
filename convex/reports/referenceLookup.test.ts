@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
-import { details, row, setup, sign } from "./reports.test-support";
+import { details, row, setup, sign, uploaded } from "./reports.test-support";
 import { register } from "./registering";
 
 // The scheduled lookup itself asks doi.org, Crossref and Jev, so it never runs here: the tests give its findings to `save`.
@@ -11,7 +11,7 @@ describe("the lookup of a report's references' DOIs", () => {
   it("writes what it finds onto the references still as read, keeps a found DOI from a form made before it, and the registration waits until it is over", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    const file = await uploaded(world, { bytes: 17 });
     expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" })).toBeNull();
     const { _id: reportId, pdf } = await row(world.t, key);
     // The reading checked the printed DOI; the other three are looked up after it.
@@ -54,7 +54,7 @@ describe("the lookup of a report's references' DOIs", () => {
   it("asks OpenAlex first, sends what it can't place to Crossref a chunk at a time, and ends when time runs out before the last", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    const file = await uploaded(world, { bytes: 17 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
     const { _id: reportId, pdf } = await row(world.t, key);
     const citations = Array.from({ length: 22 }, (_, n) => ({ text: `Reference ${n}` }));
@@ -114,7 +114,7 @@ describe("the lookup of a report's references' DOIs", () => {
   it("looks a reference printed twice up once, and ends when its DOI is found", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    const file = await uploaded(world, { bytes: 17 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
     const { _id: reportId, pdf } = await row(world.t, key);
     const citations = [{ text: "Barro 1991" }, { text: "Barro 1991" }];
