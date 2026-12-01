@@ -476,6 +476,20 @@ export const forAuthors = query({
 
 /** The checks a report runs: those switched on, less the one that looks for the byline where none is asked for. */
 export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !(bylineOff && check.id === BYLINE_CHECK));
+/**
+ * The checks a run of a report's runs, and their version. A new report is checked by the checks its workspace has
+ * now. Changes to a live report are checked as it was published: by the checks of that version, so new checks never
+ * fail a report published before them, and without Already published, since a live report is published already and a
+ * correction checked against other places would only hold again what its reviewer let through. Nothing looks for the
+ * byline in a report signed where none was asked for. Null when the report was never checked, or its version is gone.
+ */
+export async function checksOf(ctx: QueryCtx, report: Pick<Doc<"reports">, "workspaceId" | "checksVersion" | "bylineOff">, changes: boolean, settings?: Pick<ReportSettings, "checks" | "checksVersion">) {
+  const now = settings ?? (changes ? null : await reportSettings(ctx, report.workspaceId));
+  const version = changes ? report.checksVersion : now!.checksVersion;
+  if (version === undefined) return null;
+  const checks = changes ? (await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique())?.checks : now!.checks;
+  return { version, checks: checks ? checksRun(checks, report.bylineOff === true).filter((check) => !(changes && check.builtIn === "already-published")) : null };
+}
 /** Whose limits on new reports a workspace's activations count against: its own where New reports is its own, else the series'. */
 export const limitsOf = (settings: Pick<ReportSettings, "own">, workspaceId: Id<"workspaces"> | undefined) => (settings.own.includes("intake") ? workspaceId : undefined);
 

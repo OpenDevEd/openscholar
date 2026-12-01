@@ -454,7 +454,14 @@ export const reportRowValidator = v.object({
   mine: v.boolean(),
 });
 /** A report in its workspace's list, at the stage the Publish page shows: one that passed its checks but a check flagged waits for review. */
-export const authorRowValidator = v.object({ ...reportRowValidator.fields, stage: stageValidator, /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */ free: v.optional(v.boolean()) });
+export const authorRowValidator = v.object({
+  ...reportRowValidator.fields,
+  stage: stageValidator,
+  /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */
+  free: v.optional(v.boolean()),
+  /** The series it was signed in, which its cover, its page and its saved copy name: not the one its workspace has now. */
+  series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
+});
 export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_PER_PAGE);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);

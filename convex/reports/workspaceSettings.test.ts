@@ -104,6 +104,8 @@ describe("a report signed in a workspace with its own series", () => {
     // Renaming the series afterwards names only reports signed after.
     await labSeries(world, { publisher: "Another publisher" });
     expect(await world.author.query(api.reports.flow.agreement, { workspaceId: world.lab, key: theirs })).toMatchObject({ series: "", publisher: "FCDO", bylineOff: true });
+    // Its workspace's list and its own page name the series it was signed in too, not the one the workspace has now.
+    expect((await world.author.query(api.reports.flow.page, { workspaceId: world.lab, page: 1 })).rows[0]).toMatchObject({ key: theirs, series: { name: "", publisher: "FCDO" } });
   });
 
   it("has no byline looked for in its PDF, by its reading or by its checks, where none is asked for", async () => {

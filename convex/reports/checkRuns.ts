@@ -10,7 +10,7 @@ import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow
 import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
-import { checksRun, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
+import { checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
 
 /**
@@ -80,14 +80,10 @@ export const start = internalMutation({
     }
     // Changes to a live report are checked as it was published: by the checks of that version and against the line
     // its PDF carries, so new checks or a new byline never fail a report published before them.
-    const version = changes ? report.checksVersion : settings.checksVersion;
-    if (version === undefined) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
-    const checks = changes ? (await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique())?.checks : settings.checks;
-    if (!checks) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
-    // Already published is for new reports: a live report is published already, and a correction checked against
-    // other places only holds again what its reviewer let through, or what its own copies look like.
-    // Nor does anything look for the byline in a report signed where none was asked for.
-    const on = checksRun(checks, report.bylineOff === true).filter((check) => !(changes && check.builtIn === "already-published"));
+    const run = await checksOf(ctx, report, changes, settings);
+    if (!run) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
+    const { version, checks: on } = run;
+    if (!on) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
     const series = await seriesFor(ctx, report);
     return {
       reportId: report._id,

@@ -80,10 +80,13 @@ const hostOf = (url: string) => {
   }
 };
 
-/** Openscholar, for a report's own copy, or Zenodo, wherever OpenAlex or a report lists a copy there. */
-function brandOf(location: Location, url: string): PaperDetail["copies"][number]["brand"] {
-  if (location.source?.host_organization_name === "Openscholar") return "openscholar";
-  return /^(?:sandbox\.)?zenodo\.org$/.test(hostOf(url)) ? "zenodo" : undefined;
+/**
+ * Zenodo, wherever OpenAlex or a report lists a copy there, or Openscholar, for a report's own copy: the one a
+ * report (R…) lists that isn't Zenodo's, whoever its series names as publisher.
+ */
+function brandOf(url: string, reportsOwn: boolean): PaperDetail["copies"][number]["brand"] {
+  if (/^(?:sandbox\.)?zenodo\.org$/.test(hostOf(url))) return "zenodo";
+  return reportsOwn ? "openscholar" : undefined;
 }
 
 /** Where a copy of the paper sits: the journal itself, a repository, or an index such as PubMed. */
@@ -112,14 +115,15 @@ export function paperDetail(own: PaperResult, openalex: PaperResult | null, open
   const yearPercentile = theirs.cited_by_percentile_year?.min ?? ours.cited_by_percentile_year?.min ?? null;
   // Both sources' copies, one per place; a place's PDF wins over its landing page, whichever source knew it.
   const copiesByName = new Map<string, PaperDetail["copies"][number]>();
-  for (const location of [...(theirs.locations ?? []), ...(ours.locations ?? [])]) {
+  const report = /(?:^|\/)R\d+$/.test(own.id);
+  for (const [location, mine] of [...(theirs.locations ?? []).map((location) => [location, false] as const), ...(ours.locations ?? []).map((location) => [location, true] as const)]) {
     const url = location.pdf_url ?? location.landing_page_url;
     // Our index points a copy it has no address for at Semantic Scholar's page, which isn't where the journal published it.
     if (!url || /^https?:\/\/(?:www\.)?semanticscholar\.org\//.test(url)) continue;
     const name = plain(location.source?.display_name ?? location.raw_source_name ?? hostOf(url));
     const known = copiesByName.get(name);
     if (known && (known.pdf || !location.pdf_url)) continue;
-    copiesByName.set(name, { name, url, pdf: !!location.pdf_url, license: location.license ?? known?.license ?? null, kind: kindOf(location), ...(location.restricted && { restricted: location.restricted }), ...(brandOf(location, url) && { brand: brandOf(location, url)! }) });
+    copiesByName.set(name, { name, url, pdf: !!location.pdf_url, license: location.license ?? known?.license ?? null, kind: kindOf(location), ...(location.restricted && { restricted: location.restricted }), ...(brandOf(url, report && mine) && { brand: brandOf(url, report && mine)! }) });
   }
   const copies = [...copiesByName.values()];
   // By name, since the two sources agree on names more often than on IDs; the first ID either gives is kept for the search.

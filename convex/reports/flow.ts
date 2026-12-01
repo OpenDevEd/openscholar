@@ -26,7 +26,7 @@ import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, settingsRow, type ReportSettings } from "./settings";
+import { accountsFor, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
 import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
@@ -719,7 +719,7 @@ export const discardChanges = workspaceMutation({
 
 const rowValidator = authorRowValidator;
 
-async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">): Promise<Infer<typeof rowValidator>> {
+async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">, /** Reads the series a report was signed in (settings.ts `seriesReader`). */ signedIn: ReturnType<typeof seriesReader>): Promise<Infer<typeof rowValidator>> {
   const { key, step, status, approved, flagged, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   const stage = stageOf(report, humanReview);
   return {
@@ -727,6 +727,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanR
     ...(registrations && { registrations }),
     stage,
     ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
+    series: await signedIn(report),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
     ...(changes && { changes }),
@@ -758,11 +759,12 @@ export const pageAction = defineUserQuery({
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
   run: async (ctx, actor, { page, show }) => {
     const settings = await reportSettings(ctx, actor.workspaceId);
+    const signedIn = seriesReader(ctx, (await reportSettings(ctx)).series);
     const reports = await newest(ctx, actor.workspaceId);
     const listed = show ? reports.filter((report) => stageOf(report, settings.humanReview) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings))), page: at, pages, total: listed.length };
+    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings, signedIn))), page: at, pages, total: listed.length };
   },
 });
 export const page = userQuery(pageAction);
@@ -864,7 +866,7 @@ const reportValidator = v.object({
   payWith: v.optional(payWithValidator),
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
-  run: v.optional(v.object({ at: v.number(), results: plainResults })),
+  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run runs, by name, so the page lists them and no others (settings.ts `checksOf`). */ checks: v.array(v.object({ id: v.string(), name: v.string() })) })),
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
@@ -906,7 +908,7 @@ export const getAction = defineUserQuery({
     const settings = await reportSettings(ctx, report.workspaceId);
     return {
       report: {
-        ...(await row(ctx, actor, report, settings)),
+        ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
@@ -923,7 +925,7 @@ export const getAction = defineUserQuery({
         ...(report.voucher && { voucher: { code: report.voucher, off: report.voucherOff ?? 0 } }),
         ...(report.payWith && { payWith: report.payWith }),
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
-        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [] } }),
+        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: ((await checksOf(ctx, report, report.run.changes === true, settings))?.checks ?? []).map(({ id, name }) => ({ id, name })) } }),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),

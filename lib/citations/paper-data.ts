@@ -38,11 +38,14 @@ export function paperToCitationData(paper: PaperResult): CitationData | null {
   if (paper.publication_date && /^\d{4}(?:-\d{2}){0,2}$/.test(paper.publication_date)) {
     data.issued = { "date-parts": [paper.publication_date.split("-").map(Number)] };
   } else if (paper.publication_year) data.issued = { "date-parts": [[paper.publication_year]] };
-  // An Openscholar Report is numbered in a series Openscholar publishes, and is cited as such: "Title (Openscholar
-  // Reports R100022). Openscholar." BibTeX and RIS carry the series as `series` and T2. A container title as well
-  // printed the series twice ("In Openscholar Reports (Openscholar Reports)").
+  // A report is numbered in the series its publisher publishes, and is cited as such: "Title (Openscholar Reports
+  // R100022). Openscholar." BibTeX and RIS carry the series as `series` and T2. A container title as well printed the
+  // series twice ("In Openscholar Reports (Openscholar Reports)"). The publisher is the report's own
+  // (lib/reports/report-paper.ts). A report with no series has its publisher as its source's name, and is cited by its
+  // number and that publisher alone.
   if (source?.display_name && id.startsWith("R")) {
-    Object.assign(data, { "collection-title": source.display_name, "collection-number": id, publisher: "Openscholar" });
+    const publisher = (source as { host_organization_name?: string | null }).host_organization_name || "Openscholar";
+    Object.assign(data, { ...(source.display_name !== publisher && { "collection-title": source.display_name }), "collection-number": id, publisher });
     // A presentation is cited as a report in the series, as Crossref registers it: its number stays in every format.
     if ((paper.type as string | undefined) === "presentation") data.type = "report";
     // A thesis is cited with the university that awarded it, its first author's first institution, as Zenodo files it
