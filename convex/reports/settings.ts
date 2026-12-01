@@ -355,7 +355,7 @@ export async function publishingSummaries(ctx: QueryCtx) {
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
-      ...((prices || identifiers) && nothingCosts({ prices: prices ?? site.prices, identifiers: identifiers ?? site.identifiers }) && { free: true }),
+      ...((prices || identifiers) && nothingCosts({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers }) && { free: true }),
     };
   };
 }
