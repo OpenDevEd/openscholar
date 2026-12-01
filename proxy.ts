@@ -74,15 +74,25 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
 }
 
 /**
+ * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
+ * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
+ */
+function fromSignIn(request: NextRequest) {
+  const referer = request.headers.get("referer");
+  return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
+}
+
+/**
  * Where a page request goes instead, for someone who arrives from outside the site at an address that starts
  * something new and names no workspace (lib/workspaces/paths.ts `startIn`): the same address in the organization this
  * browser's rail drew last for them. Null for any other request. Only when the browser loads the page itself
- * (`Sec-Fetch-Dest: document`): a link followed inside the site stays in the workspace its page is in, so a tab in a
- * person's own workspace is never moved by what another tab did. An organization they are no longer in, or an
- * answer that can't be had, lets the page through as it is: its layout would send them straight back here.
+ * (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in the workspace its
+ * page is in, so a tab in a person's own workspace is never moved by what another tab did. An organization they are
+ * no longer in, or an answer that can't be had, lets the page through as it is: its layout would send them straight
+ * back here.
  */
 async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
-  if (request.method !== "GET" || request.headers.get("sec-fetch-dest") !== "document") return null;
+  if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
   const raw = request.cookies.get(LOOK_COOKIE)?.value;
   if (!raw) return null;
   const { userId, getToken } = await auth();

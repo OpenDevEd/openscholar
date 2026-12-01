@@ -1,7 +1,7 @@
 // The rail's cookie (#651): it's the person's to change, sent with every request, and shared by
 // whoever signs in on the browser.
 import { describe, expect, it } from "vitest";
-import { lastOrganization, lookCookieIn, readCache, writeCache, type CachedLook } from "./look-cache";
+import { lookCookieIn, readCache, writeCache, type CachedLook } from "./look-cache";
 
 const lab = (n: number): CachedLook => ({ kind: "organization", workspaceId: `w${n}`, name: `Lab ${n}`, colour: "#16a34a", extract: true });
 const own: CachedLook = { kind: "personal", workspaceId: "w0", name: "Ada" };
@@ -19,14 +19,10 @@ describe("the rail's cookie", () => {
   it("says which organization the rail drew last, and none once it drew the person's own workspace", () => {
     const inLab = writeCache({ looks: {} }, "user_ada", "lab-1", lab(1), ada)!;
     expect(readCache(inLab, "user_ada").last).toBe("lab-1");
+    // Someone else signing in on the same browser starts in their own workspace.
     expect(readCache(inLab, "user_bob").last).toBeUndefined();
-    // The sign-in page reads it before anyone is signed in.
-    expect(lastOrganization(inLab)).toBe("lab-1");
     const atHome = writeCache(readCache(inLab, "user_ada"), "user_ada", "~", own, undefined)!;
     expect(readCache(atHome, "user_ada").last).toBeUndefined();
-    expect(lastOrganization(atHome)).toBeUndefined();
-    expect(lastOrganization("not json")).toBeUndefined();
-    expect(lastOrganization(undefined)).toBeUndefined();
   });
 
   it("drops a colour, photo or section that isn't one, and anything that isn't a look", () => {

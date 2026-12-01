@@ -128,6 +128,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const pathname = usePathname();
   const path = bareWorkspacePath(pathname);
   const searchParams = useSearchParams();
+  const query = searchParams.toString();
   const here = useWorkspace();
   const loaded = useCurrentWorkspace();
   // Invitations waiting for the person's answer: counted on Screening for screenings, and on Shared for every kind, so one is found without its email.
@@ -197,8 +198,9 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
     if (!look && !live) return;
     const next = writeCache(cache, userId, lookKey(slug), look, live);
     if (next && next !== raw) document.cookie = `${LOOK_COOKIE}=${next}; Path=/; Max-Age=${LOOK_KEPT_S}; SameSite=Lax`;
-    // On every page it draws: the cookie also says which workspace was used last, and another tab may have said otherwise since.
-  }, [userId, slug, pathname, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
+    // On every page it draws, an item opened by the address's query included: the cookie also says which workspace
+    // was used last, and another tab may have said otherwise since.
+  }, [userId, slug, pathname, query, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
   const { currentQuery } = useCurrentQueryStore();
   const { keywords } = useKeywordExpansionStore();
 

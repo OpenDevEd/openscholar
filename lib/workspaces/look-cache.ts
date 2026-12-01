@@ -67,18 +67,6 @@ export function readCache(raw: string | undefined, user: string | null | undefin
 const lastIn = (parsed: { last?: unknown } | null) => (typeof parsed?.last === "string" && parsed.last && parsed.last !== OWN ? parsed.last : undefined);
 
 /**
- * The organization this browser's rail drew last, whoever it was for: what the sign-in page goes by, before anyone
- * is signed in. Someone else signing in is sent on from it to their own workspace (app/o/[slug]/layout.tsx).
- */
-export function lastOrganization(raw: string | undefined) {
-  try {
-    return raw ? lastIn(JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { last?: unknown } | null) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
  * The cookie's value for `user`, with `me` and the look kept under `key` newest, `key` as the workspace drawn last,
  * and the oldest organizations dropped, past KEPT or until it fits. Null when even that doesn't fit.
  */
