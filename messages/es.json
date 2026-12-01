@@ -8980,6 +8980,7 @@
       "allSettled": "{finish, select, true {Todos los artículos están resueltos, listo para terminar} other {Todos los artículos están resueltos}}",
       "none": "{show, select, you {Nada le espera.} finished {No hay cribados terminados.} open {No hay cribados en curso.} other {No hay cribados.}}",
       "noneElse": "Nada en este espacio de trabajo te necesita.",
+      "noneElseCalled": "Nada llamado {name} en este espacio de trabajo le espera.",
       "needsYouHere": "Te necesita en este espacio de trabajo",
       "noneCalled": "{show, select, you {Nada llamado {name} le espera.} finished {No hay cribados terminados llamados {name}.} open {No hay cribados en curso llamados {name}.} other {No hay cribados llamados {name}.}}",
       "showEvery": "Mostrar todos los cribados",
