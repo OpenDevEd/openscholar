@@ -33,7 +33,7 @@ import { SETUP_HEADER } from "@/lib/profile/setup";
 import { LOOK_COOKIE, lookKey, readCache, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER, addressWorkspace } from "@/lib/workspaces/paths";
 import { AssistantPanel } from "@/components/assistant/panel";
-import { ItemHome, TabWorkspace, WorkspaceGone } from "@/components/workspaces/item-home";
+import { ItemHome, LastWorkspace, TabWorkspace, WorkspaceGone } from "@/components/workspaces/item-home";
 import { WorkspacesProvider } from "@/components/workspaces/parts";
 import { QueryHighlightProvider } from "@/components/query-highlight";
 import { QUERY_HIGHLIGHT_COOKIE } from "@/lib/search/boolean-query";
@@ -140,6 +140,7 @@ export default async function RootLayout({
                           <Suspense fallback={null}>
                             <ItemHome />
                             <WorkspaceGone />
+                            <LastWorkspace />
                           </Suspense>
                           <AssistantPanel />
                           <CookieConsentBanner />

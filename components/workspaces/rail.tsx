@@ -68,7 +68,7 @@ import { cn } from "@/lib/utils";
 import { bareWorkspacePath, switchTarget } from "@/lib/workspaces/paths";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { useWorkspaceSlug } from "@/lib/workspaces/href";
-import { LOOK_COOKIE, lookCookieIn, lookKey, readCache, writeCache, type CachedLook, type CachedMe, type FirstWorkspace } from "@/lib/workspaces/look-cache";
+import { lookCookieIn, lookCookieOut, lookKey, readCache, writeCache, type CachedLook, type CachedMe, type FirstWorkspace } from "@/lib/workspaces/look-cache";
 import { CreateOrganization, RoleOf, WorkspaceMenu } from "./switcher";
 import { Framed, Opening, PlanChip, settingsHref, useCurrentWorkspace, useWorkspaces, workspaceTint, WorkspaceTile, type WorkspaceLook, type WorkspaceRow } from "./parts";
 
@@ -101,9 +101,6 @@ function ProgressRing({ value }: { value: number }) {
   );
 }
 
-/** A year: how long the browser keeps the rail's looks. */
-const LOOK_KEPT_S = 365 * 24 * 60 * 60;
-
 /**
  * How the rail looked last time in this browser, for the person and the address's workspace:
  * what the server drew the page with (`first`), then the cookie as the address changes. Nothing
@@ -128,7 +125,6 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const pathname = usePathname();
   const path = bareWorkspacePath(pathname);
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
   const here = useWorkspace();
   const loaded = useCurrentWorkspace();
   // Invitations waiting for the person's answer: counted on Screening for screenings, and on Shared for every kind, so one is found without its email.
@@ -197,10 +193,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
     const look: CachedLook | undefined = loaded && (loaded.slug ?? null) === slug ? { kind: loaded.kind, workspaceId: loaded.workspaceId, name: loaded.name, ...(loaded.imageUrl ? { imageUrl: loaded.imageUrl } : {}), ...(loaded.colour ? { colour: loaded.colour } : {}), ...(extract ? { extract: true as const } : {}), ...(publish ? { publish: true as const } : {}), ...(author ? { author: true as const } : {}) } : undefined;
     if (!look && !live) return;
     const next = writeCache(cache, userId, lookKey(slug), look, live);
-    if (next && next !== raw) document.cookie = `${LOOK_COOKIE}=${next}; Path=/; Max-Age=${LOOK_KEPT_S}; SameSite=Lax`;
-    // On every page it draws, an item opened by the address's query included: the cookie also says which workspace
-    // was used last, and another tab may have said otherwise since.
-  }, [userId, slug, pathname, query, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
+    if (next && next !== raw) document.cookie = lookCookieOut(next);
+  }, [userId, slug, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
   const { currentQuery } = useCurrentQueryStore();
   const { keywords } = useKeywordExpansionStore();
 

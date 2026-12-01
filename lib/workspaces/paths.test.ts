@@ -86,6 +86,7 @@ it("starts the home page, a search and a new report in the organization used las
   expect(start("/")).toBe("/o/lab");
   expect(start("/results?q=tvet")).toBe("/o/lab/results");
   expect(start("/publish?code=EVENT")).toBe("/o/lab/publish");
+  expect(start("/publish?report=new&step=agreement")).toBe("/o/lab/publish");
   // A report under way is an item, opened where it is.
   expect(start("/publish?report=R100001")).toBeNull();
   expect(start("/results/abc")).toBeNull();

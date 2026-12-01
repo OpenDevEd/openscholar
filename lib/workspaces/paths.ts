@@ -60,7 +60,7 @@ export function pageItem(path: string, params: URLSearchParams): Item | null {
   const collection = path === "/library" ? params.get("col") : null;
   if (collection) return { kind: "collection", id: collection };
   const report = path === "/publish" ? params.get("report") : null;
-  return report ? { kind: "report", id: report } : null;
+  return report && report !== "new" ? { kind: "report", id: report } : null;
 }
 
 /** The addresses that start something new: the home page, a search and a report. */
