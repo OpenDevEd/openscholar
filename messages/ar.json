@@ -3288,6 +3288,7 @@
       "allSeries": "تتبع السلسلة",
       "dois": "{count, plural, one {معرّف DOI واحد} two {معرّفا DOI} few {# معرّفات DOI} many {# معرّف DOI} other {# معرّف DOI}}",
       "noByline": "بلا سطر إسناد",
+      "free": "مجاني",
       "noOrganizations": "لا توجد مؤسسات لها إعدادات خاصة",
       "noPeople": "لا يوجد أشخاص لهم إعدادات خاصة",
       "organization": "مؤسسة",

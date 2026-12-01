@@ -77,7 +77,16 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
       <PopoverContent align="start" className={cn("w-(--radix-popover-trigger-width) p-1.5", AVATARS_FADE_IN)}>
         <div className="relative mb-1">
           <Search className="absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="h-8 ps-8" autoFocus />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            // Enter picks the workspace a search has narrowed to, once that search is the one answered.
+            onKeyDown={(e) => e.key === "Enter" && !loading && search === query.trim() && rows.length === 1 && pick(rows[0]!)}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            className="h-8 ps-8"
+            autoFocus
+          />
         </div>
         <ul className="space-y-px">
           <li>

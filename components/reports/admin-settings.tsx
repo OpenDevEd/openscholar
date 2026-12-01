@@ -246,10 +246,6 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                     <span className="block text-xs text-muted-foreground">{t("bylineHint", { series: "{series}", issn: "{issn}", doi: "{doi}", licence: "{licence}" })}</span>
                   </span>
                   <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} maxLength={SERIES_TEXT_MAX} />
-                  <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
-                    <FileText className="mt-px size-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">{bylineOf(settings.series, sampleDoi ? `https://doi.org/${sampleDoi}` : PENDING_DOI, DEFAULT_LICENCE)}</span>
-                  </p>
                 </div>
               </motion.li>
             )}

@@ -3287,6 +3287,7 @@
       "allSeries": "Suit la collection",
       "dois": "{count, plural, one {# DOI} other {# DOI}}",
       "noByline": "Sans mention",
+      "free": "Gratuit",
       "noOrganizations": "Aucune organisation n'a ses propres paramètres",
       "noPeople": "Personne n'a ses propres paramètres",
       "organization": "Organisation",

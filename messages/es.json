@@ -3288,6 +3288,7 @@
       "allSeries": "Sigue la serie",
       "dois": "{count, plural, one {# DOI} other {# DOI}}",
       "noByline": "Sin mención",
+      "free": "Gratis",
       "noOrganizations": "Ninguna organización tiene ajustes propios",
       "noPeople": "Ninguna persona tiene ajustes propios",
       "organization": "Organización",

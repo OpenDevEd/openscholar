@@ -3287,6 +3287,7 @@
       "allSeries": "Follows the series",
       "dois": "{count, plural, one {# DOI} other {# DOIs}}",
       "noByline": "No byline",
+      "free": "Free",
       "noOrganizations": "No organisations have their own settings",
       "noPeople": "No people have their own settings",
       "organization": "Organisation",

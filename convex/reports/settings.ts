@@ -22,7 +22,7 @@ import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validat
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
-import { PRICE_MAX, isPrice, type Prices } from "../../lib/reports/report";
+import { PRICE_MAX, isPrice, nothingCosts, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
@@ -336,15 +336,18 @@ export const workspace = query({
 /**
  * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
  * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
- * where it numbers them, and whether it publishes without the byline.
+ * where it numbers them, and whether it publishes without the byline. And whether its own prices or identifiers
+ * leave nothing to pay for any report (lib/reports/report.ts `nothingCosts`).
  */
-export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()) });
+export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()), free: v.optional(v.boolean()) });
 export async function publishingSummaries(ctx: QueryCtx) {
   const site = sectionsOf(await ctx.db.query("reportSettings").first());
   return async (workspaceId: Id<"workspaces">) => {
     const kept = await ownRow(ctx, workspaceId);
     const own = inUse(kept);
     const series = ownSection(kept, "series") ?? null;
+    const prices = ownSection(kept, "prices");
+    const identifiers = ownSection(kept, "identifiers");
     const under = series ? numberedUnder(ownSection(kept, "registration")?.publication ?? site.registration.publication, series) : null;
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
@@ -352,6 +355,7 @@ export async function publishingSummaries(ctx: QueryCtx) {
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
+      ...((prices || identifiers) && nothingCosts({ prices: prices ?? site.prices, identifiers: identifiers ?? site.identifiers }) && { free: true }),
     };
   };
 }

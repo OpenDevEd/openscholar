@@ -59,7 +59,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { UpgradeConfirmationDialog } from "@/components/billing/upgrade-confirmation-dialog";
-import { AiIcon, ArrowLeft, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
+import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
@@ -600,9 +600,10 @@ export function PublishFlow() {
     >
       {listing ? (
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
-          <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{intake.open && meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
+          {/* Under the session's bar, as on a new report's first screen. */}
+          <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
               closes with them. */}
@@ -749,7 +750,7 @@ function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: strin
           <Button size="sm" variant="outline" asChild>
             {/* A plain address: the other workspace's own reports, the ready ones. */}
             <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-              {t("waitingOpen", { count: ready })} <ArrowUpRight />
+              {t("waitingOpen", { count: ready })} <ArrowRight />
             </a>
           </Button>
         </p>

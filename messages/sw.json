@@ -3288,6 +3288,7 @@
       "allSeries": "Inafuata mfululizo",
       "dois": "{count, plural, one {DOI #} other {DOI #}}",
       "noByline": "Hakuna mstari wa utambulisho",
+      "free": "Bila malipo",
       "noOrganizations": "Hakuna shirika lenye mipangilio yake yenyewe",
       "noPeople": "Hakuna mtu mwenye mipangilio yake mwenyewe",
       "organization": "Shirika",

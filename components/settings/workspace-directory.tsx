@@ -43,7 +43,7 @@ export type WorkspaceRow = {
   libraries: number;
   kind: "person" | "organization";
   /** Its publishing settings of its own (convex/reports/settings.ts `publishingSummaries`). */
-  publishing?: { own: number; namespace?: string | undefined; dois?: number | undefined; bylineOff?: boolean | undefined } | undefined;
+  publishing?: { own: number; namespace?: string | undefined; dois?: number | undefined; bylineOff?: boolean | undefined; free?: boolean | undefined } | undefined;
 };
 
 /**

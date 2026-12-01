@@ -46,6 +46,8 @@ export default function WorkspacePublishingPage() {
               {t("noByline")}
             </Chip>
           ) : null}
+          {/* Its own prices or identifiers leave nothing to pay: the own setting with most to it for its authors. */}
+          {publishing?.free ? <Chip className="max-sm:hidden">{t("free")}</Chip> : null}
           {publishing?.own ? <Chip strong>{t("ownCount", { count: publishing.own })}</Chip> : null}
           {workspaceId ? (
             <Button asChild variant="outline" size="sm" className="shrink-0">

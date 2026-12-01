@@ -3287,6 +3287,7 @@
       "allSeries": "沿用系列",
       "dois": "{count, plural, other {# 个 DOI}}",
       "noByline": "无署名",
+      "free": "免费",
       "noOrganizations": "没有组织拥有自有设置",
       "noPeople": "没有成员拥有自有设置",
       "organization": "组织",

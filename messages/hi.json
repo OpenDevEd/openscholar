@@ -3287,6 +3287,7 @@
       "allSeries": "शृंखला के अनुसार",
       "dois": "{count, plural, one {# DOI} other {# DOI}}",
       "noByline": "कोई उल्लेख नहीं",
+      "free": "निःशुल्क",
       "noOrganizations": "किसी संगठन की अपनी सेटिंग्स नहीं हैं",
       "noPeople": "किसी व्यक्ति की अपनी सेटिंग्स नहीं हैं",
       "organization": "संगठन",

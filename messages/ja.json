@@ -3287,6 +3287,7 @@
       "allSeries": "シリーズに従う",
       "dois": "{count, plural, other {DOI # 件}}",
       "noByline": "表記なし",
+      "free": "無料",
       "noOrganizations": "独自の設定を持つ組織はありません",
       "noPeople": "独自の設定を持つユーザーはいません",
       "organization": "組織",

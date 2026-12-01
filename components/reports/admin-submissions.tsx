@@ -479,13 +479,13 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 </Fact>
                 <Fact icon={Building2} label={t("owner")} wide>
                   <TooltipHint label={[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")} onlyWhenClipped>
-                    <span className="truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                    <span className="min-w-0 truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
                   </TooltipHint>
                 </Fact>
                 {/* What it goes out under: the series it was signed in, or its publisher alone where it has none. */}
                 <Fact icon={Layers} label={settings(s.series.name ? "series" : "publisher")} wide>
                   <TooltipHint label={[s.series.name, s.series.publisher].filter(Boolean).join(", ")} onlyWhenClipped>
-                    <span className="truncate">{[s.series.name, s.series.publisher].filter(Boolean).join(", ")}</span>
+                    <span className="min-w-0 truncate">{[s.series.name, s.series.publisher].filter(Boolean).join(", ")}</span>
                   </TooltipHint>
                 </Fact>
                 <Fact icon={PenLine} label={t("signed")}>

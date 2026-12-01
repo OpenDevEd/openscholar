@@ -27,21 +27,26 @@ export const ZoneScope = createContext<{ control: ReactNode; following: boolean;
 /** Inside a section that is locked whole: nothing in it draws a lock of its own. */
 const WithinLocked = createContext(false);
 
+/** How anything locked is drawn: faded, and without the colour that marks what is on or chosen. */
+const LOCKED_LOOK = "opacity-50 grayscale";
+
 /**
- * What can't be changed here, drawn as the app draws anything locked: a lock, its contents faded and taking no
- * input, and why on hover. With `locked` off it is only its contents, in the same place, so a lock that comes and
- * goes never remounts them. Inside a section that is locked whole it adds nothing: the section says so once.
+ * What can't be changed here, drawn as the app draws anything locked: a lock, its contents in the locked look and
+ * taking no input, and why on hover. With `locked` off it is only its contents, in the same place, so a lock that
+ * comes and goes never remounts them. With no contents it is the lock alone, for what is locked beside it. Inside a
+ * section that is locked whole it adds nothing: the section says so once.
  */
-export function Locked({ why, locked = true, className, inner, children }: { why: string; locked?: boolean; className?: string; /** The contents' own layout. */ inner?: string; children: ReactNode }) {
+export function Locked({ why, locked = true, className, inner, children }: { why: string; locked?: boolean; className?: string; /** The contents' own layout. */ inner?: string; children?: ReactNode }) {
   const shown = locked && !useContext(WithinLocked);
   return (
     <TooltipHint label={shown ? why : undefined}>
       <span tabIndex={shown ? 0 : undefined} className={cn("flex items-center gap-2 rounded-sm", shown && "cursor-default", className)}>
-        {/* First, so it comes and goes at the row's far end and moves nothing. */}
         {shown ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
-        <span inert={shown} className={cn("flex items-center transition-opacity duration-200", shown && "opacity-50", inner)}>
-          {children}
-        </span>
+        {children ? (
+          <span inert={shown} className={cn("flex items-center transition-[opacity,filter] duration-200", shown && LOCKED_LOOK, inner)}>
+            {children}
+          </span>
+        ) : null}
       </span>
     </TooltipHint>
   );
@@ -98,9 +103,13 @@ export function Zone({
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             {/* What the heading offers (Add a check, a state) is the section's too: locked with it while it follows. */}
-            <Locked why={scope.why} locked={scope.following} className="min-w-0 flex-wrap justify-end" inner="min-w-0 flex-wrap justify-end gap-2">
-              {aside}
-            </Locked>
+            {aside ? (
+              <div inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+                {aside}
+              </div>
+            ) : null}
+            {/* The lock, right before the control it explains, in a place kept for it: it comes and goes and nothing moves. */}
+            <Locked why={scope.why} locked={scope.following} className="w-3.5 shrink-0" />
             {scope.control}
           </div>
         ) : aside ? (
@@ -108,8 +117,11 @@ export function Zone({
         ) : null}
       </div>
       {scope ? (
-        <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-50")}>
-          <WithinLocked value={scope.following}>{children}</WithinLocked>
+        // Over what is locked the pointer says so, anywhere in it: what is inside takes no pointer of its own.
+        <div className={cn(scope.following && "cursor-not-allowed")}>
+          <div inert={scope.following} className={cn("space-y-2.5 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+            <WithinLocked value={scope.following}>{children}</WithinLocked>
+          </div>
         </div>
       ) : (
         children

@@ -3288,6 +3288,7 @@
       "allSeries": "Folgt der Reihe",
       "dois": "{count, plural, one {# DOI} other {# DOIs}}",
       "noByline": "Kein Vermerk",
+      "free": "Kostenlos",
       "noOrganizations": "Keine Organisation hat eigene Einstellungen",
       "noPeople": "Keine Person hat eigene Einstellungen",
       "organization": "Organisation",
