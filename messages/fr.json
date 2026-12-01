@@ -7136,6 +7136,7 @@
         },
         "activate": {
           "title": "Activer",
+          "every": "{price} sous n’importe quelle licence",
           "standard": "{price} sous CC BY ou CC BY-SA",
           "other": "{price} sous une autre licence",
           "closed": "{price} sous votre propre licence non ouverte",

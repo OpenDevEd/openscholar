@@ -7136,6 +7136,7 @@
         },
         "activate": {
           "title": "激活",
+          "every": "任何许可均为 {price}",
           "standard": "CC BY 或 CC BY-SA 为 {price}",
           "other": "其他许可为 {price}",
           "closed": "不开放的自有许可为 {price}",

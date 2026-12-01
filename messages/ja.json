@@ -7136,6 +7136,7 @@
         },
         "activate": {
           "title": "有効化",
+          "every": "どのライセンスでも {price}",
           "standard": "CC BY または CC BY-SA は {price}",
           "other": "その他のライセンスは {price}",
           "closed": "オープンでない独自ライセンスは {price}",

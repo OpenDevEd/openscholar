@@ -610,7 +610,6 @@ export function PublishFlow() {
           <AutoHeight>{waiting?.first || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
           <YourReports
             list={(list ?? lastList)!}
-            humanReview={basics.humanReview}
             shared={shared}
             show={show}
             onPage={(next) => go({ view: "reports", page: next })}
@@ -857,7 +856,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
         >
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
-            <Overview series={namedOf(basics.series)} bylineOff={basics.series.bylineOff} reviewed={basics.humanReview} prices={basics.prices} identifiers={basics.identifiers} balance={starts ? starts.balance : 0} onStart={onPrepared} />
+            <Prepare basics={basics} starts={starts} workspaceId={workspaceId} into={into} onInto={onInto} onStart={onPrepared} />
           ) : !report ? (
             <AgreementStep
               onBack={onUnprepare}
@@ -1149,6 +1148,48 @@ function keepTicks(ticks: Ticks | null) {
   }
 }
 
+/**
+ * The workspaces a new report can belong to, and the one it would: the page's, until another of the person's is picked
+ * on Prepare or on the agreement. The first page of them, with the page's own, which someone in more than a page of
+ * them may be past. One picked and then left, as when a membership is taken away meanwhile, is picked no longer.
+ */
+function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
+  const first = useWorkspaces().list?.slice(0, OFFERED);
+  const current = useCurrentWorkspace();
+  const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
+  const chosen = into !== null && into !== pageWorkspace ? list?.find((workspace) => workspace.workspaceId === into) : undefined;
+  return { list, current, chosen, workspaceId: chosen ? chosen.workspaceId : pageWorkspace };
+}
+
+/**
+ * Prepare, for the workspace the report would belong to. Someone in more than one picks it here first: the series, what
+ * each licence costs and whether a line goes in the PDF are that workspace's, and two walkers out of three read their
+ * own workspace's prices before publishing for their organization. The agreement opens on the same pick.
+ */
+function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto, onStart }: { basics: Basics; starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; onStart: () => void }) {
+  const { list, chosen, workspaceId } = useOffered(into, pageWorkspace);
+  const [now] = useState(thisMinute);
+  const theirs = useQuery(api.reports.settings.forAuthors, chosen ? { workspaceId: chosen.workspaceId } : "skip");
+  const there = useQuery(api.reports.flow.starts, chosen ? { workspaceId: chosen.workspaceId, now } : "skip");
+  // Until the picked workspace's settings and balance are read, the page's stay up, dimmed.
+  const settling = !!chosen && (theirs === undefined || there === undefined);
+  const basics = chosen && !settling ? theirs! : ours;
+  const starts = chosen && !settling ? there! : here;
+  return (
+    <Overview
+      series={namedOf(basics.series)}
+      bylineOff={basics.series.bylineOff}
+      reviewed={basics.humanReview}
+      prices={basics.prices}
+      identifiers={basics.identifiers}
+      balance={starts ? starts.balance : 0}
+      settling={settling}
+      onStart={onStart}
+      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto } : null}
+    />
+  );
+}
+
 function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
   const { openSignIn } = useClerk();
   const { user } = useUser();
@@ -1159,14 +1200,9 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // The workspace the report is to belong to: the page's, until another of the person's is picked here. What the
   // others' days and balances hold is read with the step, so picking one changes the payment at once.
   // The first page of them, with the page's own, which someone in more than a page of them may be past.
-  const first = useWorkspaces().list?.slice(0, OFFERED);
-  const current = useCurrentWorkspace();
-  const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
+  const { list, current, chosen, workspaceId } = useOffered(into, pageWorkspace);
   const slug = useWorkspaceSlug();
-  // One picked and then left, as when a membership is taken away meanwhile, is picked no longer: the page's own is back.
-  const chosen = into !== null && into !== pageWorkspace ? list?.find((workspace) => workspace.workspaceId === into) : undefined;
   const away = chosen !== undefined;
-  const workspaceId = chosen ? chosen.workspaceId : pageWorkspace;
   // Whose Stripe credit the bill names: the organisation that would pay, or null for the person's own.
   const paying = chosen ?? current;
   const payer = paying?.kind === "organization" ? paying.name : null;
@@ -1676,7 +1712,7 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart }: { /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
@@ -1686,7 +1722,10 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
   // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report
   // gets add to it. One that costs nothing isn't priced, and with none that does the step says nothing of paying.
   const added = routeAddOns(identifiers, routeOf(identifiers, firstPick(identifiers), false));
-  const costs = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0).map((tier) => t(`activate.${tier}`, { price: money(prices[tier] + added) }));
+  const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
+  // One price for every licence is said once, never as the same amount under each kind.
+  const same = priced.length === OFFERED_TIERS.length && priced.every((tier) => prices[tier] === prices[priced[0]!]);
+  const costs = same ? [t("activate.every", { price: money(prices[priced[0]!] + added) })] : priced.map((tier) => t(`activate.${tier}`, { price: money(prices[tier] + added) }));
   const items = [
     { id: "agreement", icon: PenLine },
     { id: "doi", icon: Hash },
@@ -1699,7 +1738,12 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
-      <ol className="relative space-y-1">
+      {workspace ? (
+        <section className="mb-6">
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={!costs.length} />
+        </section>
+      ) : null}
+      <ol className={cn("relative space-y-1 transition-opacity", settling && "opacity-60")} aria-busy={settling || undefined}>
         {/* One line through the icons: the steps as one road. */}
         <span aria-hidden className="absolute inset-y-5 start-[1.1875rem] w-px bg-border" />
         {items.map(({ id, icon: Icon }) => (

@@ -7137,6 +7137,7 @@
         },
         "activate": {
           "title": "تفعيل",
+          "every": "{price} بأي رخصة",
           "standard": "{price} برخصة CC BY أو CC BY-SA",
           "other": "{price} برخصة أخرى",
           "closed": "{price} برخصتك الخاصة غير المفتوحة",

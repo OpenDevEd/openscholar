@@ -7136,6 +7136,7 @@
         },
         "activate": {
           "title": "Yenza kusebenze",
+          "every": "{price} ngaphansi kwanoma iyiphi ilayisense",
           "standard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA",
           "other": "{price} ngaphansi kwenye ilayisense",
           "closed": "{price} ngaphansi kwelayisense yakho engavulekile",

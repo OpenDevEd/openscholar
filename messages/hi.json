@@ -7136,6 +7136,7 @@
         },
         "activate": {
           "title": "सक्रिय करें",
+          "every": "किसी भी लाइसेंस के तहत {price}",
           "standard": "CC BY या CC BY-SA के तहत {price}",
           "other": "किसी और लाइसेंस के तहत {price}",
           "closed": "आपके अपने ऐसे लाइसेंस के तहत जो खुला नहीं है {price}",

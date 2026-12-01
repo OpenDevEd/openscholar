@@ -145,6 +145,10 @@ describe("activating a report", () => {
     const { key } = await checked(world, [passed("byline")], world.author, world.lab);
     await expect(activate(world, key, { as: "author", workspaceId: world.lab })).rejects.toMatchObject(refused("FORBIDDEN"));
     expect(await world.author.query(api.reports.activation.terms, { workspaceId: world.lab, key })).toMatchObject({ admin: false, organization: "Learning Lab" });
+    // The list offers activating it only to who can: the member's way in opens it.
+    const listed = async (who: World["author"]) => (await who.query(api.reports.flow.page, { workspaceId: world.lab, page: 1 })).rows[0]!;
+    expect((await listed(world.author)).activates).toBeUndefined();
+    expect(await listed(world.orgAdmin)).toMatchObject({ key, stage: "ready", activates: true });
     await activate(world, key, { as: "orgadmin", workspaceId: world.lab });
     expect(await row(world.t, key)).toMatchObject({ status: "live" });
     expect(await activations(world)).toMatchObject([{ state: "live", charge: { invoice: `in_${key}` } }]);

@@ -7137,6 +7137,7 @@
         },
         "activate": {
           "title": "Aktiveer",
+          "every": "{price} onder enige lisensie",
           "standard": "{price} onder CC BY of CC BY-SA",
           "other": "{price} onder ’n ander lisensie",
           "closed": "{price} onder jou eie lisensie wat nie oop is nie",

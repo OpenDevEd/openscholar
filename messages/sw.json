@@ -7137,6 +7137,7 @@
         },
         "activate": {
           "title": "Washa",
+          "every": "{price} chini ya leseni yoyote",
           "standard": "{price} chini ya CC BY au CC BY-SA",
           "other": "{price} chini ya leseni nyingine",
           "closed": "{price} chini ya leseni yako isiyo wazi",

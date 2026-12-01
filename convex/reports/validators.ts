@@ -457,6 +457,8 @@ export const reportRowValidator = v.object({
 export const authorRowValidator = v.object({
   ...reportRowValidator.fields,
   stage: stageValidator,
+  /** Ready, and the person asking may activate it: an organisation's admin, or the person in their own workspace. A member's way in only opens it. */
+  activates: v.optional(v.boolean()),
   /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */
   free: v.optional(v.boolean()),
   /** The series it was signed in, which its cover, its page and its saved copy name: not the one its workspace has now. */
