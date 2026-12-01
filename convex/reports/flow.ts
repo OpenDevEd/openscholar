@@ -1,7 +1,7 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
-import { chosenOf, citedOf, connectedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
+import { chosenOf, citedOf, connectedOf, identifierName, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
 import { v, type Infer } from "convex/values";
 import { fundsOf, readAccount } from "../billing/accounts";
 import { balancePartsValidator } from "../billing/validators";
@@ -221,6 +221,8 @@ export const startsAction = defineUserQuery({
     left: v.union(v.number(), v.null()),
     /** A DOI the person reserved here and did nothing with, which signing gives them again whatever the day has left. */
     untouched: v.optional(v.string()),
+    /** What that report reserved, as the texts call it: a DOCiD where it gets no DOI. */
+    untouchedId: v.optional(v.union(v.literal("doi"), v.literal("docid"))),
     /** What the workspace's publication balance holds, in US dollars, as last read from Autumn; null for no limit. */
     balance: v.union(v.number(), v.null()),
     /** That balance by part: what refills, by when, and what stays until used. */
@@ -234,7 +236,7 @@ export const startsAction = defineUserQuery({
   }),
   run: async (ctx, { userId, workspaceId }, { now }) => {
     const untouched = await untouchedOf(ctx, workspaceId, userId);
-    return { ...(await startsLeft(ctx, workspaceId, now)), ...(untouched && { untouched: untouched.key }), ...fundsOf(await readAccount(ctx, workspaceId)) };
+    return { ...(await startsLeft(ctx, workspaceId, now)), ...(untouched && { untouched: untouched.key, untouchedId: identifierName(untouched.registration) }), ...fundsOf(await readAccount(ctx, workspaceId)) };
   },
 });
 export const starts = userQuery(startsAction);

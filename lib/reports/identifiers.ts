@@ -46,7 +46,7 @@ export function withNeeded(ids: Identifiers, chosen: ServiceId[]): ServiceId[] {
 
 /** The services a report registers with, as its route has them. */
 /** What a text calls the identifier of a report that registers this way: a DOCiD where neither Crossref nor Zenodo gives it a DOI. */
-export const identifierName = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }) => (!r.crossref && !r.zenodo && r.docid ? "docid" : "doi");
+export const identifierName = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }): "doi" | "docid" => (!r.crossref && !r.zenodo && r.docid ? "docid" : "doi");
 export const chosenOf = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }): ServiceId[] => SERVICE_IDS.filter((id) => r[id] === true);
 
 /** What each service of a report adds to its price, in dollars, as the settings price them now: a line of its bill each, for those that add something. */

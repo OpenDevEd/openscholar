@@ -66,7 +66,7 @@ import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
 import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
-import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers } from "@/lib/reports/identifiers";
+import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers, type ServiceId } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
@@ -335,6 +335,13 @@ const useLinkedCode = () => {
 /** What a report's screens call its identifier: a DOCiD where no registrar gives it a DOI (`identifierName`). */
 const IdName = createContext<ReturnType<typeof identifierName>>("doi");
 const useIdName = () => useContext(IdName);
+/** The identifiers picked for a new report, kept in the address (`?ids=`). */
+const PICKED_IDS = parseAsArrayOf(parseAsStringLiteral(SERVICE_IDS));
+/**
+ * Those picks among the services the series still offers as optional, as signing keeps them: an address kept from
+ * before a service was turned off never prices it or names it in the agreement. With none in the address, the first pick.
+ */
+const picksOf = (ids: Identifiers, picked: ServiceId[] | null) => (picked ?? firstPick(ids)).filter((id, i, all) => ids.services[id].mode === "optional" && all.indexOf(id) === i);
 
 export function PublishFlow() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -347,6 +354,8 @@ export function PublishFlow() {
   // In an organisation's workspace every member sees its reports, so each row says who signed.
   const shared = useWorkspaceSlug() !== undefined;
   const [{ view, report: named, correct, step: at, show, page, for: pickedFor }, setPlace] = useQueryStates(PLACE);
+  // The identifiers picked on the agreement, read here too: the step trail and the cover name what they give.
+  const [pickedIds] = useQueryState("ids", PICKED_IDS);
   // An address cut off after "report=" names none: it is the page with no report named.
   const asked = named || null;
   // Moving to another report, view or page of the list is a step forward in the browser's history, so Back returns
@@ -569,7 +578,7 @@ export function PublishFlow() {
     <IntakeOpen.Provider value={intake}>
     <IntakeMeeting.Provider value={meeting}>
     <IntakeClock.Provider value={basics.intake.timezone}>
-    <IdName.Provider value={identifierName(report ? report.registration : routeOf(offering, firstPick(offering), false))}>
+    <IdName.Provider value={identifierName(report ? report.registration : routeOf(offering, picksOf(offering, pickedIds), false))}>
     <LibraryPageShell
       icon={PublishIcon}
       title={listing || missing || closed ? t("publish") : report?.metadata?.title || report?.title || t("newReport")}
@@ -1340,10 +1349,8 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // The identifiers it gets (plans/identifier-services): the series' own and those picked here, kept in the address
   // with the archive. Each that costs more is a line of the bill.
   const ids = basics.identifiers;
-  const [pickedIds, setPickedIds] = useQueryState("ids", parseAsArrayOf(parseAsStringLiteral(SERVICE_IDS)));
-  // Only services the series still offers as optional, as signing keeps them: an address kept from before a service
-  // was turned off never prices it or names it in the agreement.
-  const picks = (pickedIds ?? firstPick(ids)).filter((id, i, all) => ids.services[id].mode === "optional" && all.indexOf(id) === i);
+  const [pickedIds, setPickedIds] = useQueryState("ids", PICKED_IDS);
+  const picks = picksOf(ids, pickedIds);
   // An own Zenodo account keeps a copy under the report's Crossref DOI (#1237): offered only while it gets one.
   const crossrefChosen = routeOf(ids, picks, false).crossref;
   // Their own account is held back for now (MORE_REPORT_CHOICES): every report's copy goes to Openscholar's.
@@ -1541,7 +1548,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         // A reload while signing lands here with the DOI already reserved: it is this one, and signing gives it again.
         <p role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="min-w-0 flex-1 basis-56">
-            {t.rich("untouched", { id: called, key: day.untouched, mono: (chunks) => <span className="font-mono">{chunks}</span> })}
+            {t.rich("untouched", { id: day.untouchedId ?? called, key: day.untouched, mono: (chunks) => <span className="font-mono">{chunks}</span> })}
           </span>
           <Button size="sm" variant="outline" disabled={leaving} onClick={() => signedFor(day.untouched!)}>
             {t("continueWith")} <ArrowUpRight />
