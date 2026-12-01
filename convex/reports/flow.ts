@@ -16,9 +16,9 @@ import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
+import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -212,7 +212,7 @@ async function uploaded(ctx: MutationCtx, file: Id<"_storage">) {
 export const startsAction = defineUserQuery({
   path: "reports/flow:starts",
   description:
-    "How many more reports the workspace may start today on Openscholar Reports: its plan's daily limit (`perDay`), how many are left (`left`), both null when its plan sets none, and whether the workspace is a person's own or an organization's. " +
+    "How many more reports the workspace may start today on Openscholar: its plan's daily limit (`perDay`), how many are left (`left`), both null when its plan sets none, and whether the workspace is a person's own or an organization's. " +
     "`balance` is what the workspace's publication balance holds in US dollars, which pays for a report before a card does, or null for no limit, and `parts` is that balance by part: what refills (by the day, week, month...) with when it is next back to full, and what stays until it is used. `credit` is the credit on the workspace's Stripe customer in US dollars, which Stripe takes what a card would pay from first. What a report costs is in `reports/settings:forAuthors`. `now` is the current time in milliseconds since 1970. `untouched` is the key of a report the person signed for here and never uploaded a PDF to. A report is started, signed and published on the Publish page, never here.",
   args: { now: v.number() },
   returns: v.object({
@@ -284,7 +284,7 @@ export const sign = workspaceMutation({
     const mintNow = route.docid && identifiers.docidAtSigning;
     // What its DOI is under. Where they're numbered, its number is reserved once Crossref has been read (./numbering.ts).
     const under = route.crossref ? doisUnder(settings.publication, settings.series)! : null;
-    const numbered = under !== null && settings.series.numbering === "numbered";
+    const numbered = under !== null && numberedUnder(settings.publication, settings.series) !== null;
     // The line its PDF carries: with its DOI, or with its DOCiD once DOCiD has given it (registration.ts `mintedAtSigning`).
     const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
     // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
@@ -478,7 +478,7 @@ export const goTo = workspaceMutation({
     // Its details wait for its PDF to be read: the checks read that PDF's text.
     if (step === "details" && (!details?.metadata || report.pdf?.pages === undefined)) throw createError("CONFLICT", "That step isn't open for this report yet.");
     // So is one that failed them with its author asking for a reviewer: its request stands until something changes.
-    const waiting = stage === "ready" || stage === "review" || (stage === "failed" && report.asked === true);
+    const waiting = stage !== null && waitsOnSomeone(stage, report.asked);
     await touch(ctx, report, { step, ...(checked && waiting && { reopened: true }) });
     return null;
   },
@@ -769,7 +769,7 @@ const newest = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.query("r
 export const pageAction = defineUserQuery({
   path: "reports/flow:page",
   description:
-    "A page of the reports the workspace has on Openscholar Reports, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). A ready one with nothing to pay for it says `free`. " +
+    "A page of the reports the workspace has on Openscholar, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). A ready one with nothing to pay for it says `free`. " +
     "`page` counts from 1; `show` keeps those at one stage. The answer says the page given, how many pages there are and the total. reports/flow:get reads one of them in full.",
   args: { page: v.number(), show: v.optional(stageValidator) },
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
@@ -791,7 +791,7 @@ const countFields = Object.fromEntries(STAGES.map((stage) => [stage, v.number()]
 /** How many of the workspace's reports are at each stage, and in all: with any, Publish opens the list, with none a new report. */
 export const countsAction = defineUserQuery({
   path: "reports/flow:counts",
-  description: "How many reports the workspace has on Openscholar Reports at each stage (draft, failed, review, ready, live, declined), in all (`all`), and how many wait for the person asking to activate them (`toActivate`: the ready ones, for the workspace's admin).",
+  description: "How many reports the workspace has on Openscholar at each stage (draft, failed, review, ready, live, declined), in all (`all`), and how many wait for the person asking to activate them (`toActivate`: the ready ones, for the workspace's admin).",
   args: {},
   returns: v.object({ ...countFields, all: v.number(), toActivate: v.number() }),
   run: async (ctx, { workspaceId, role }) => {
@@ -818,7 +818,7 @@ const ELSEWHERE_REPORTS = 200;
 export const waitingElsewhereAction = defineUserQuery({
   path: "reports/flow:waitingElsewhere",
   description:
-    "The person's other workspaces that hold reports ready for them to activate on Openscholar Reports: their own workspace and each organization they are an admin of, " +
+    "The person's other workspaces that hold reports ready for them to activate on Openscholar: their own workspace and each organization they are an admin of, " +
     "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names the first workspace that holds some (`first`): its name, " +
     "its address (`slug`, none for their own) and how many are ready there. `first` is null when nothing waits.",
   args: {},
@@ -905,7 +905,7 @@ const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ mode
 export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
-    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved), its details as they are now, " +
+    "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved), its details as they are now, " +
     "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),

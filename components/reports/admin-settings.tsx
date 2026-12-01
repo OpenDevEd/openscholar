@@ -33,12 +33,12 @@ import { DEFAULT_LICENCE, costOf, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, SERIES_TEXT_MAX, bylineOf, canRegister, doisUnder, issnOf, keyedDoi, namedOf, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, PENDING_DOI, SERIES_TEXT_MAX, bylineOf, canRegister, checkSkipped, doisUnder, issnOf, keyedDoi, namedOf, numberedUnder, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
 import { PriceInput, SavedInput } from "@/components/reports/saved-input";
-import { Scoped, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
+import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -163,11 +163,12 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   // highest, which the server reads when the numbering or the namespace is saved (`numbers`).
   const { namespace, numbering } = settings.series;
   const under = doisUnder(settings.publication, settings.series);
-  const numbered = numbering === "numbered" && under !== null;
+  const numbered = numberedUnder(settings.publication, settings.series) !== null;
   const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, SAMPLE.key);
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
-  const checksOpen = !scope || scope.own.includes("checks");
+  const checksOpen = useOwns("checks");
+  const agreementOpen = useOwns("agreement");
   const editing: CheckRow | "new" | null = !checksOpen ? null : nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
 
   return (
@@ -252,7 +253,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                   <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} maxLength={SERIES_TEXT_MAX} />
                   <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
                     <FileText className="mt-px size-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
+                    <span className="min-w-0 break-words">{bylineOf(settings.series, sampleDoi ? `https://doi.org/${sampleDoi}` : PENDING_DOI, DEFAULT_LICENCE)}</span>
                   </p>
                 </div>
               </motion.li>
@@ -335,7 +336,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       >
         <ul className={LIST}>
           {settings.checks.map((check) => (
-            <CheckSettingRow key={check.id} check={check} skipped={bylineOff && check.id === BYLINE_CHECK} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void switchCheck({ ...at, id: check.id, enabled }).catch(failed)} />
+            <CheckSettingRow key={check.id} check={check} skipped={checkSkipped(check, bylineOff)} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void switchCheck({ ...at, id: check.id, enabled }).catch(failed)} />
           ))}
         </ul>
         <p className="ps-1 text-xs text-muted-foreground">{t("checksHint")}</p>
@@ -362,7 +363,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} bylineOff={!!bylineOff} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement && (!scope || scope.own.includes("agreement"))} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -479,7 +480,7 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
         <DialogHeader>
           <DialogTitle>{t(isNew ? "addTitle" : "editTitle")}</DialogTitle>
           <DialogDescription>
-            {t(bylineOff && form.id === BYLINE_CHECK ? "skippedIntro" : form.builtIn ? "builtInIntro" : "checkIntro")}
+            {t(checkSkipped(form, bylineOff) ? "skippedIntro" : form.builtIn ? "builtInIntro" : "checkIntro")}
           </DialogDescription>
         </DialogHeader>
         {/* min-w-0: the sample answer's long lines scroll in their own box and never widen the dialog past a phone's screen. */}
@@ -590,7 +591,7 @@ function AgreementDialog({ open, agreement, series, services, feeOff, onClose }:
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, PENDING_DOI, DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />

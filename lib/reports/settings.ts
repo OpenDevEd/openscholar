@@ -56,6 +56,8 @@ export const MAX_OWN_WORKSPACES = 500;
 export const PUBLISHER = "Openscholar";
 /** The check that looks for the byline in a report's PDF, which never runs where no byline is asked for. */
 export const BYLINE_CHECK = "byline";
+/** The check that looks for the byline never runs where none is asked for: a run leaves it out, and the settings say it is skipped. */
+export const checkSkipped = (check: { id?: string | undefined }, bylineOff: boolean) => bylineOff && check.id === BYLINE_CHECK;
 /** The namespace reports' DOIs are under until an admin names another: 10.xxxx/openscholar-reports.r100045. */
 export const DEFAULT_NAMESPACE = "openscholar-reports";
 export const NAMESPACE_MAX = 64;
@@ -219,6 +221,8 @@ export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, print
 export const withdrawalNote = (series: Pick<Series, "name" | "publisher">) => `Withdrawn from ${namedOf(series)}.`;
 /** What a series' DOIs are under, the Crossref prefix and its namespace; with Crossref off, nothing (canRegister). */
 export const doisUnder = ({ crossref }: PublicationSettings, { namespace }: Pick<Series, "namespace">) => (crossref.mode === "off" ? null : `${crossref.prefix}/${namespace}`);
+/** What the DOIs a scope numbers itself are under; null where they end with each report's key, or where it registers none. Signing, the count of its DOIs and the page's sample all ask here. */
+export const numberedUnder = (publication: PublicationSettings, series: Pick<Series, "namespace" | "numbering">) => (series.numbering === "numbered" ? doisUnder(publication, series) : null);
 /** A DOI under `under` that ends with its report's key. */
 export const keyedDoi = (under: string, key: string) => `${under}.${key.toLowerCase()}`;
 /** A DOI under `under` that ends with a number, written as wide as the widest already there: `0148` after `0147`. */

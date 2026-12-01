@@ -20,7 +20,7 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, doisUnder, numberedDoi, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
@@ -91,6 +91,12 @@ export const ownRow = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.q
 /** The sections of its own a workspace uses: those it has and doesn't follow the series in. */
 export const inUse = (kept: Pick<OwnRow, Section | "following"> | null): Section[] => (kept ? SECTIONS.filter((section) => kept[section] !== undefined && !kept.following.includes(section)) : []);
 
+/** A section of its own that a workspace uses, as its row keeps it; undefined where it follows the series in it. */
+const ownSection = <S extends Section>(kept: OwnRow | null, section: S) => (kept && inUse(kept).includes(section) ? kept[section] : undefined);
+
+/** Whether publishing is open under these settings: switched on, with a way to register a report. */
+const openOf = (settings: Pick<ReportSettings, "enabled" | "publication" | "identifiers">) => settings.enabled && canRegister(settings.publication, settings.identifiers);
+
 /**
  * A workspace's own sections as its reports read them. Its checks and its agreement are kept by version alone, so its
  * row stays small enough for a list to read every workspace's: their words are the version's (`reportCheckVersions`,
@@ -147,14 +153,14 @@ export type ReportSettings = Awaited<ReturnType<typeof reportSettings>>;
  */
 export async function reviewedIn(ctx: QueryCtx) {
   const site = (await reportSettings(ctx)).humanReview;
-  const own = new Map((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (kept.publishing && inUse(kept).includes("publishing") ? [[kept.workspaceId, kept.publishing.humanReview] as const] : [])));
+  const own = new Map((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (ownSection(kept, "publishing") ? [[kept.workspaceId, ownSection(kept, "publishing")!.humanReview] as const] : [])));
   return (workspaceId: Id<"workspaces">) => own.get(workspaceId) ?? site;
 }
 
 /** Whether a person reviews every report of one workspace's (`reviewedIn`), read without the rest of its settings. */
 export async function humanReviewOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
   const kept = await ownRow(ctx, workspaceId);
-  return kept?.publishing && inUse(kept).includes("publishing") ? kept.publishing.humanReview : (await ctx.db.query("reportSettings").first())?.humanReview ?? REPORT_DEFAULTS.humanReview;
+  return ownSection(kept, "publishing")?.humanReview ?? (await ctx.db.query("reportSettings").first())?.humanReview ?? REPORT_DEFAULTS.humanReview;
 }
 
 /**
@@ -237,9 +243,6 @@ async function nextVersion(ctx: QueryCtx, table: "reportCheckVersions" | "report
   return Math.max(latest?.version ?? 0, now) + 1;
 }
 
-/** The DOIs a scope numbers itself are under this prefix and namespace; null where they end with each report's key. */
-const numberedUnder = (settings: Pick<ReportSettings, "series" | "publication">) => (settings.series.numbering === "numbered" ? doisUnder(settings.publication, settings.series) : null);
-
 /** What follows a change to a scope's settings, told from what applied before it and what applies now. */
 export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | undefined, before: ReportSettings) {
   const after = await reportSettings(ctx, workspaceId);
@@ -250,8 +253,8 @@ export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | 
   }
   // Numbered DOIs go on from Crossref's highest, read now so the page says where the next one starts (./numbering.ts).
   // A read Crossref never answered left nothing: any later save of these settings asks again.
-  const under = numberedUnder(after);
-  if (under && (under !== numberedUnder(before) || !(await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).first()))) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
+  const under = numberedUnder(after.publication, after.series);
+  if (under && (under !== numberedUnder(before.publication, before.series) || !(await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).first()))) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
 }
 
 /**
@@ -334,8 +337,8 @@ export async function publishingSummaries(ctx: QueryCtx) {
   return async (workspaceId: Id<"workspaces">) => {
     const kept = await ownRow(ctx, workspaceId);
     const own = inUse(kept);
-    const series = own.includes("series") ? kept!.series! : null;
-    const under = series?.numbering === "numbered" ? doisUnder(own.includes("registration") ? kept!.registration!.publication : site.registration.publication, series) : null;
+    const series = ownSection(kept, "series") ?? null;
+    const under = series ? numberedUnder(ownSection(kept, "registration")?.publication ?? site.registration.publication, series) : null;
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       own: own.length,
@@ -375,7 +378,7 @@ export const admin = query({
     await requireAdmin(ctx);
     const settings = await reportSettings(ctx, workspaceId);
     const reader = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, READING_TASK);
-    const under = numberedUnder(settings);
+    const under = numberedUnder(settings.publication, settings.series);
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       enabled: settings.enabled,
@@ -421,7 +424,7 @@ export const open = query({
   returns: v.boolean(),
   handler: async (ctx, { workspaceId }) => {
     const { settings } = await settingsHere(ctx, workspaceId);
-    return settings.enabled && canRegister(settings.publication, settings.identifiers);
+    return openOf(settings);
   },
 });
 
@@ -449,7 +452,7 @@ export const forAuthors = query({
   handler: async (ctx, { workspaceId }) => {
     const { settings, limits } = await settingsHere(ctx, workspaceId);
     return {
-      open: settings.enabled && canRegister(settings.publication, settings.identifiers),
+      open: openOf(settings),
       humanReview: settings.humanReview,
       series: settings.series,
       prices: settings.prices,
@@ -463,7 +466,7 @@ export const forAuthors = query({
 });
 
 /** The checks a report runs: those switched on, less the one that looks for the byline where none is asked for. */
-export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !(bylineOff && check.id === BYLINE_CHECK));
+export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !checkSkipped(check, bylineOff));
 /**
  * The checks a run of a report's runs, and their version. A new report is checked by the checks its workspace has
  * now. Changes to a live report are checked as it was published: by the checks of that version, so new checks never

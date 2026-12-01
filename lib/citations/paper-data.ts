@@ -1,5 +1,6 @@
 import type { PaperResult } from "@/lib/types/search.types";
 import type { CitationData } from "./formats";
+import { PUBLISHER } from "@/lib/reports/settings";
 
 const types: Record<string, string> = {
   "journal-article": "article-journal", "posted-content": "article", "proceedings-article": "paper-conference",
@@ -46,7 +47,7 @@ export function paperToCitationData(paper: PaperResult): CitationData | null {
   // as our index gives a report, is in a series Openscholar publishes.
   if (source?.display_name && id.startsWith("R")) {
     const host = (source as { host_organization_name?: string | null }).host_organization_name;
-    Object.assign(data, { ...(host !== null && { "collection-title": source.display_name }), "collection-number": id, publisher: host === null ? source.display_name : host || "Openscholar" });
+    Object.assign(data, { ...(host !== null && { "collection-title": source.display_name }), "collection-number": id, publisher: host === null ? source.display_name : host || PUBLISHER });
     // A presentation is cited as a report in the series, as Crossref registers it: its number stays in every format.
     if ((paper.type as string | undefined) === "presentation") data.type = "report";
     // A thesis is cited with the university that awarded it, its first author's first institution, as Zenodo files it

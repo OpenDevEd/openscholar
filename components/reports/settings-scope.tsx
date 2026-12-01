@@ -26,6 +26,12 @@ export const useScopeArgs = (): { workspace?: Id<"workspaces"> } => {
   return scope ? { workspace: scope.workspace } : {};
 };
 
+/** Whether a section is set on the page it is shown on: the series' own page, or a workspace's page where the section is its own. Following the series, it is only shown. */
+export function useOwns(section: Section) {
+  const scope = useSettingsScope();
+  return !scope || scope.own.includes(section);
+}
+
 /** Switches sections of a workspace's between the series' settings and its own. */
 export function useFollow() {
   // The switch moves with the server's answer, which brings the section's other values with it: moved at once, it
@@ -42,8 +48,8 @@ export function Scoped({ section, children }: { section: Section; children: Reac
   const t = useTranslations("settingsAdmin.workspacePublishing");
   const follow = useFollow();
   const failed = useFailed();
+  const following = !useOwns(section);
   if (!scope) return children;
-  const following = !scope.own.includes(section);
   const control = (
     <Segmented
       label={t("whose", { section: t(`sections.${section}`) })}

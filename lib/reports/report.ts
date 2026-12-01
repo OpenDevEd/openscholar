@@ -479,6 +479,9 @@ export function stageOf(report: Standing, humanReview: boolean): Stage {
  */
 export const listedStage = (stage: Stage, asked: boolean | undefined): Stage => (stage === "failed" && asked ? "review" : stage);
 
+/** A checked report that waits on someone other than its author's next change: ready to activate, with a reviewer, or failed with a review asked. Stepped back from with nothing changed, it goes back to its checks as they were. */
+export const waitsOnSomeone = (stage: Stage, asked: boolean | undefined) => stage === "ready" || listedStage(stage, asked) === "review";
+
 /** Where a live report's waiting changes stand: a check they newly fail holds them for the author to fix or ask
  * about, anything else waits for a reviewer. */
 export const CHANGE_STAGES = ["failed", "review", "declined"] as const;
