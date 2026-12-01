@@ -46,10 +46,12 @@ describe("paper citations", () => {
     expect(apa).toContain("R100018");
   });
   it("cites a report by the publisher of its own series, and one with no series by its number and publisher alone", () => {
-    const report = (source: { display_name: string; host_organization_name: string }) => paperToCitationData({ ...paper, id: "https://openscholar.ai/papers/R100022", type: "report", primary_location: { source: { id: "", type: "repository", ...source } } } as unknown as Parameters<typeof paperToCitationData>[0])!;
+    const report = (source: { display_name: string; host_organization_name: string | null }) => paperToCitationData({ ...paper, id: "https://openscholar.ai/papers/R100022", type: "report", primary_location: { source: { id: "", type: "repository", ...source } } } as unknown as Parameters<typeof paperToCitationData>[0])!;
     expect(report({ display_name: "TCLR Working Papers", host_organization_name: "Tamale Centre for Learning Research" })).toMatchObject({ "collection-title": "TCLR Working Papers", "collection-number": "R100022", publisher: "Tamale Centre for Learning Research" });
-    // No series: the source is named for the publisher (lib/reports/report-paper.ts), which is never cited as a series too.
-    const alone = report({ display_name: "FCDO", host_organization_name: "FCDO" });
+    // A series named as its publisher is still a series.
+    expect(report({ display_name: "EdTech Hub", host_organization_name: "EdTech Hub" })).toMatchObject({ "collection-title": "EdTech Hub", publisher: "EdTech Hub" });
+    // No series: the source is the publisher itself, with no host over it (lib/reports/report-paper.ts), never cited as a series too.
+    const alone = report({ display_name: "FCDO", host_organization_name: null });
     expect(alone).toMatchObject({ "collection-number": "R100022", publisher: "FCDO" });
     expect(alone["collection-title"]).toBeUndefined();
   });
