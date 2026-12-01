@@ -511,7 +511,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               </div>
               {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. Not
                   for a withdrawn report, whose file nobody gets: "Anyone can read and download the PDF" was untrue of it. */}
-              {s.withdrawn ? null : <FileAccessChange licence={s.licence} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
+              {s.withdrawn ? null : <FileAccessChange licence={s.licence} registers={s.registration} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (

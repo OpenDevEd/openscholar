@@ -6846,7 +6846,7 @@
       "version": "Version {version}",
       "agreementIntro": "{id, select, docid {Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOCiD.} other {Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOI.}}",
       "signedBy": "Signé par",
-      "agree": "J'accepte cet accord, pour moi et pour les éventuels coauteurs, qui ont donné leur accord",
+      "agree": "J'accepte cet accord pour les auteurs du rapport, qui ont tous donné leur accord. Je suis l'un d'eux, ou ils m'ont demandé de signer",
       "untouched": "{id, select, docid {Vous avez déjà réservé un DOCiD pour <mono>{key}</mono> et n'avez pas téléversé son PDF.} other {Vous avez déjà réservé un DOI pour <mono>{key}</mono> et n'avez pas téléversé son PDF.}}",
       "continueWith": "Continuer avec celui-ci",
       "agreementChanged": "L'accord a changé pendant que cette page était ouverte. Relisez-le, puis cochez la case.",
@@ -7212,7 +7212,7 @@
       "fileAccess": {
         "label": "Qui reçoit le fichier",
         "open": "Public",
-        "openBody": "Sur Openscholar, Zenodo et les communautés.",
+        "openBody": "{zenodo, select, yes {Sur Openscholar, Zenodo et les communautés.} other {Sur Openscholar et les communautés.}}",
         "private": "Privé",
         "privateBody": "Seulement les personnes qui peuvent modifier le rapport.",
         "embargo": "À partir d’une date",
@@ -7224,7 +7224,7 @@
           "open": "Tout le monde peut lire et télécharger le PDF, et les communautés qui ajoutent le rapport le reçoivent aussi.",
           "private": "La page du rapport et son DOI restent publics, mais seules les personnes qui peuvent le modifier peuvent ouvrir le PDF. Zenodo le garde privé, et les communautés reçoivent le rapport sans lui.",
           "privateClosed": "La page du rapport et son DOI restent publics, mais seules les personnes qui peuvent le modifier peuvent ouvrir le PDF. Zenodo le garde privé, car sa licence ne permet à personne de le partager.",
-          "embargo": "Personne ne peut télécharger le PDF avant le {date}. Il s’ouvre alors de lui-même sur Openscholar et Zenodo, et les communautés le reçoivent aussi.",
+          "embargo": "{zenodo, select, yes {Personne ne peut télécharger le PDF avant le {date}. Il s’ouvre alors de lui-même sur Openscholar et Zenodo, et les communautés le reçoivent aussi.} other {Personne ne peut télécharger le PDF avant le {date}. Il s’ouvre alors de lui-même sur Openscholar, et les communautés le reçoivent aussi.}}",
           "readers": "Tout le monde peut lire le PDF sur Openscholar. Zenodo le garde privé, car sa licence ne permet à personne de le partager, et une communauté ne le reçoit que si une personne qui peut modifier le rapport l’accepte lors de l’ajout."
         },
         "oneWay": "Une fois que les lecteurs peuvent avoir le fichier, il ne peut que s’ouvrir davantage.",
@@ -7232,7 +7232,7 @@
         "cancel": "Annuler",
         "confirm": "Le changer",
         "confirmTitle": "Changer qui reçoit le fichier ?",
-        "confirmLive": "Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.",
+        "confirmLive": "{sent, select, both {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.} zenodo {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo est mis à jour aussi.} other {Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage.}}",
         "confirmBefore": "Rien n’est encore public. Ce choix s’applique quand le rapport est mis en ligne, et peut changer d’ici là.",
         "until": "Sous embargo jusqu'au {date}",
         "readersMost": "Sa licence ne permet pas à tout le monde de le partager. Au plus, les lecteurs d'Openscholar peuvent avoir le fichier.",
@@ -7778,7 +7778,7 @@
         "agreement": {
           "title": "L’accord de publication",
           "about": "Ce que vous et Openscholar acceptez avant que votre rapport soit publié.",
-          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour vous et chaque coauteur. Vérifiez d’abord qu’ils sont d’accord. Un accord signé ne peut pas être modifié."
+          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour chaque auteur du rapport. Vérifiez d’abord qu’ils sont d’accord. Un accord signé ne peut pas être modifié."
         },
         "doi": {
           "title": "DOI",

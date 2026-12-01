@@ -6847,7 +6847,7 @@
       "version": "Version {version}",
       "agreementIntro": "{id, select, docid {Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihre DOCiD reserviert.} other {Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.}}",
       "signedBy": "Unterzeichnet von",
-      "agree": "Ich stimme dieser Vereinbarung zu, für mich und alle Mitautorinnen und Mitautoren, die alle zugestimmt haben",
+      "agree": "Ich stimme dieser Vereinbarung für die Autorinnen und Autoren des Berichts zu, die alle zugestimmt haben. Ich gehöre zu ihnen, oder sie haben mich gebeten zu unterschreiben",
       "untouched": "{id, select, docid {Sie haben bereits eine DOCiD für <mono>{key}</mono> reserviert und sein PDF noch nicht hochgeladen.} other {Sie haben bereits einen DOI für <mono>{key}</mono> reserviert und sein PDF noch nicht hochgeladen.}}",
       "continueWith": "Damit weitermachen",
       "agreementChanged": "Die Vereinbarung hat sich geändert, während diese Seite offen war. Lesen Sie sie erneut und setzen Sie dann das Häkchen.",
@@ -7213,7 +7213,7 @@
       "fileAccess": {
         "label": "Wer die Datei bekommt",
         "open": "Öffentlich",
-        "openBody": "Auf Openscholar, Zenodo und in Communities.",
+        "openBody": "{zenodo, select, yes {Auf Openscholar, Zenodo und in Communities.} other {Auf Openscholar und in Communities.}}",
         "private": "Privat",
         "privateBody": "Nur Personen, die den Bericht ändern können.",
         "embargo": "Ab einem Datum",
@@ -7225,7 +7225,7 @@
           "open": "Alle können das PDF lesen und herunterladen, und Communities, die den Bericht hinzufügen, bekommen es auch.",
           "private": "Die Seite des Berichts und sein DOI bleiben öffentlich, aber nur Personen, die ihn ändern können, können das PDF öffnen. Zenodo hält es privat, und Communities bekommen den Bericht ohne das PDF.",
           "privateClosed": "Die Seite des Berichts und sein DOI bleiben öffentlich, aber nur Personen, die ihn ändern können, können das PDF öffnen. Zenodo hält es privat, da seine Lizenz niemandem erlaubt, es zu teilen.",
-          "embargo": "Niemand kann das PDF vor dem {date} herunterladen. Dann öffnet es sich auf Openscholar und Zenodo von selbst, und Communities bekommen es auch.",
+          "embargo": "{zenodo, select, yes {Niemand kann das PDF vor dem {date} herunterladen. Dann öffnet es sich auf Openscholar und Zenodo von selbst, und Communities bekommen es auch.} other {Niemand kann das PDF vor dem {date} herunterladen. Dann öffnet es sich auf Openscholar von selbst, und Communities bekommen es auch.}}",
           "readers": "Alle können das PDF auf Openscholar lesen. Zenodo hält es privat, da seine Lizenz niemandem erlaubt, es zu teilen, und eine Community bekommt es nur, wenn jemand, der den Bericht ändern kann, beim Hinzufügen zustimmt."
         },
         "oneWay": "Sobald Leser die Datei haben können, kann sie sich nur noch weiter öffnen.",
@@ -7233,7 +7233,7 @@
         "cancel": "Abbrechen",
         "confirm": "Ändern",
         "confirmTitle": "Ändern, wer die Datei bekommt?",
-        "confirmLive": "Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen. Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo und Crossref werden ebenfalls aktualisiert.",
+        "confirmLive": "{sent, select, both {Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen. Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo und Crossref werden ebenfalls aktualisiert.} zenodo {Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen. Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo wird ebenfalls aktualisiert.} other {Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen. Die Datei kann sich ab jetzt nur noch weiter öffnen.}}",
         "confirmBefore": "Noch ist nichts öffentlich. Das gilt, sobald der Bericht live geht, und kann sich bis dahin ändern.",
         "until": "Unter Embargo bis {date}",
         "readersMost": "Seine Lizenz erlaubt nicht, dass jeder ihn teilt, daher können höchstens die Leser auf Openscholar die Datei erhalten.",
@@ -7779,7 +7779,7 @@
         "agreement": {
           "title": "Die Veröffentlichungsvereinbarung",
           "about": "Worauf Sie und Openscholar sich einigen, bevor Ihr Bericht erscheint.",
-          "note": "Sie behalten das Urheberrecht. Das Häkchen stimmt für Sie und alle Mitautorinnen und Mitautoren zu, prüfen Sie also vorher, dass sie zugestimmt haben. Eine unterschriebene Vereinbarung lässt sich nicht ändern."
+          "note": "Sie behalten das Urheberrecht. Das Häkchen stimmt für alle Autorinnen und Autoren des Berichts zu, prüfen Sie also vorher, dass sie zugestimmt haben. Eine unterschriebene Vereinbarung lässt sich nicht ändern."
         },
         "doi": {
           "title": "DOI",

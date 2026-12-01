@@ -6847,7 +6847,7 @@
       "version": "Toleo {version}",
       "agreementIntro": "{id, select, docid {Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOCiD yako.} other {Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOI yako.}}",
       "signedBy": "Inasainiwa na",
-      "agree": "Ninakubali makubaliano haya, kwa niaba yangu na ya waandishi wenza wote, ambao wote wamekubali",
+      "agree": "Ninakubali makubaliano haya kwa niaba ya waandishi wa ripoti, ambao wote wamekubali. Mimi ni mmoja wao, au wameniomba nisaini",
       "untouched": "{id, select, docid {Tayari umehifadhi DOCiD kwa <mono>{key}</mono> na hujapakia PDF yake.} other {Tayari umehifadhi DOI kwa <mono>{key}</mono> na hujapakia PDF yake.}}",
       "continueWith": "Endelea nayo",
       "agreementChanged": "Makubaliano yalibadilika ukurasa huu ukiwa wazi. Yasome tena, kisha weka alama kwenye kisanduku.",
@@ -7213,7 +7213,7 @@
       "fileAccess": {
         "label": "Nani anapata faili",
         "open": "Hadharani",
-        "openBody": "Kwenye Openscholar, Zenodo na jumuiya.",
+        "openBody": "{zenodo, select, yes {Kwenye Openscholar, Zenodo na jumuiya.} other {Kwenye Openscholar na jumuiya.}}",
         "private": "Faragha",
         "privateBody": "Watu wanaoweza kubadilisha ripoti pekee.",
         "embargo": "Kuanzia tarehe",
@@ -7225,7 +7225,7 @@
           "open": "Mtu yeyote anaweza kusoma na kupakua PDF, na jumuiya zinazoongeza ripoti zinaipata pia.",
           "private": "Ukurasa wa ripoti na DOI yake vinabaki wazi kwa umma, lakini watu wanaoweza kuibadilisha pekee ndio wanaweza kufungua PDF. Zenodo inaiweka faragha, na jumuiya zinapata ripoti bila PDF.",
           "privateClosed": "Ukurasa wa ripoti na DOI yake vinabaki wazi kwa umma, lakini watu wanaoweza kuibadilisha pekee ndio wanaweza kufungua PDF. Zenodo inaiweka faragha, kwa kuwa leseni yake hairuhusu mtu yeyote kuishiriki.",
-          "embargo": "Hakuna anayeweza kupakua PDF kabla ya {date}. Kisha inafunguka yenyewe kwenye Openscholar na Zenodo, na jumuiya zinaipata pia.",
+          "embargo": "{zenodo, select, yes {Hakuna anayeweza kupakua PDF kabla ya {date}. Kisha inafunguka yenyewe kwenye Openscholar na Zenodo, na jumuiya zinaipata pia.} other {Hakuna anayeweza kupakua PDF kabla ya {date}. Kisha inafunguka yenyewe kwenye Openscholar, na jumuiya zinaipata pia.}}",
           "readers": "Mtu yeyote anaweza kusoma PDF kwenye Openscholar. Zenodo inaiweka faragha, kwa kuwa leseni yake hairuhusu mtu yeyote kuishiriki, na jumuiya inaipata tu mtu anayeweza kubadilisha ripoti akikubali inapoongezwa."
         },
         "oneWay": "Wasomaji wakishaweza kupata faili, inaweza tu kufunguka zaidi.",
@@ -7233,7 +7233,7 @@
         "cancel": "Ghairi",
         "confirm": "Ibadilishe",
         "confirmTitle": "Kubadilisha nani anapata faili?",
-        "confirmLive": "Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa. Kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo na Crossref zinasasishwa pia.",
+        "confirmLive": "{sent, select, both {Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa. Kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo na Crossref zinasasishwa pia.} zenodo {Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa. Kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo inasasishwa pia.} other {Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa. Kuanzia sasa faili inaweza tu kufunguka zaidi.}}",
         "confirmBefore": "Hakuna kilicho wazi bado. Hili linatumika ripoti ikiwa hewani, na linaweza kubadilika hadi wakati huo.",
         "until": "Imezuiliwa hadi {date}",
         "readersMost": "Leseni yake hairuhusu mtu yeyote kuishiriki, kwa hivyo wasomaji wa Openscholar ndio wengi zaidi wanaoweza kupata faili.",
@@ -7779,7 +7779,7 @@
         "agreement": {
           "title": "Makubaliano ya uchapishaji",
           "about": "Kile wewe na Openscholar mnakubaliana kabla ripoti yako haijachapishwa.",
-          "note": "Hakimiliki inabaki kwako. Kuweka alama kwenye kisanduku ni kukubali kwa niaba yako na ya kila mwandishi mwenza, kwa hiyo hakikisha kwanza wamekubali. Makubaliano yaliyosainiwa hayawezi kubadilishwa."
+          "note": "Hakimiliki inabaki kwako. Kuweka alama kwenye kisanduku ni kukubali kwa niaba ya kila mwandishi wa ripoti, kwa hiyo hakikisha kwanza wamekubali. Makubaliano yaliyosainiwa hayawezi kubadilishwa."
         },
         "doi": {
           "title": "DOI",

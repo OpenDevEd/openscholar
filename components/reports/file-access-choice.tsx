@@ -3,7 +3,7 @@
 // Who gets a report's PDF, under the licence it is published under (#1467): the choices follow the licence. Under one
 // that lets anyone share the report: anyone, nobody but the people who can change it, or anyone from a date. Under the
 // author's own that doesn't: Openscholar's readers, or nobody but those people. Zenodo keeps the file private whenever
-// it isn't anyone's.
+// it isn't anyone's. What a choice says names Zenodo and Crossref only for a report they are sent (`Registers`).
 
 import { useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -15,6 +15,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { fileAccessModes, fileAccessOf, isCalendarDay, MORE_REPORT_CHOICES, utcDay, type FileAccess, type Licence } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { FieldMessage, useStepForm } from "@/components/reports/form";
+
+/** The registrars a report is sent to, of those the choices name. */
+type Registers = { crossref: boolean; zenodo: boolean };
 
 /** A year from today, where an embargo starts when it is picked: changed in the date box under it. */
 const aYearOn = () => {
@@ -39,7 +42,7 @@ const tomorrowDay = () => utcDay(new Date(Date.now() + 24 * 60 * 60 * 1000));
 export const embargoProblem = (access: FileAccess, from: FileAccess | null = null): "past" | "notSooner" | null =>
   access.mode !== "embargo" ? null : !isCalendarDay(access.until) || access.until < tomorrowDay() ? "past" : from?.mode === "embargo" && access.until >= from.until ? "notSooner" : null;
 
-export function FileAccessChoice({ licence, value, onChange, disabled = false, from = null, dateId }: { licence: Licence; /** The choice made, which the licence may not allow: then it gets the licence's own. */ value: FileAccess | null; onChange: (access: FileAccess) => void; disabled?: boolean; /** A live report's saved access, which it may only open further from: every other choice is off. */ from?: FileAccess | null; /** The embargo day's box, for the step's Next to take the person to. */ dateId?: string }) {
+export function FileAccessChoice({ licence, registers, value, onChange, disabled = false, from = null, dateId }: { licence: Licence; registers: Registers; /** The choice made, which the licence may not allow: then it gets the licence's own. */ value: FileAccess | null; onChange: (access: FileAccess) => void; disabled?: boolean; /** A live report's saved access, which it may only open further from: every other choice is off. */ from?: FileAccess | null; /** The embargo day's box, for the step's Next to take the person to. */ dateId?: string }) {
   const t = useTranslations("publishReports.flow.fileAccess");
   const format = useFormatter();
   const id = useId();
@@ -50,11 +53,14 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
   const [tomorrow] = useState(tomorrowDay);
   const date = dateId ?? `${id}-date`;
   const wrong = embargoProblem(access, from);
+  // ponytail: only the choices offered today leave Zenodo out where a report has none (Public, From a date). Private and
+  // Openscholar readers, held back (MORE_REPORT_CHOICES), still name it: give them the same forms when they come back.
+  const zenodo = registers.zenodo ? "yes" : "no";
   const meaning =
     access.mode === "embargo" && wrong
       ? t("embargoBody")
       : access.mode === "embargo"
-      ? t("meaning.embargo", { date: format.dateTime(new Date(`${access.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })
+      ? t("meaning.embargo", { zenodo, date: format.dateTime(new Date(`${access.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })
       : t(access.mode === "private" && !modes.includes("open") ? "meaning.privateClosed" : `meaning.${access.mode}`);
   return (
     <div className="space-y-3">
@@ -77,7 +83,7 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
               <RadioGroupItem id={`${id}-${mode}`} value={mode} disabled={off} className="mt-0.5" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t(mode)}</span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${mode}Body`)}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${mode}Body`, { zenodo })}</span>
               </span>
             </label>
           );
@@ -125,7 +131,7 @@ export function FileAccessChoice({ licence, value, onChange, disabled = false, f
  * Who gets a report's file, changed after signing: picked here, then confirmed, so a change is meant and the
  * registrars aren't sent one for every click. Live, the file only ever opens further, which the prompt says.
  */
-export function FileAccessChange({ licence, saved, live, onSave, disabled = false }: { licence: Licence; saved: FileAccess; /** Readers may have had the file: it only opens further. */ live: boolean; onSave: (access: FileAccess) => Promise<unknown>; disabled?: boolean }) {
+export function FileAccessChange({ licence, registers, saved, live, onSave, disabled = false }: { licence: Licence; registers: Registers; saved: FileAccess; /** Readers may have had the file: it only opens further. */ live: boolean; onSave: (access: FileAccess) => Promise<unknown>; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.fileAccess");
   const [picked, setPicked] = useState<FileAccess | null>(null);
   const [asking, setAsking] = useState(false);
@@ -145,7 +151,7 @@ export function FileAccessChange({ licence, saved, live, onSave, disabled = fals
   };
   return (
     <div className="space-y-3">
-      <FileAccessChoice licence={licence} value={picked ?? saved} onChange={setPicked} disabled={disabled || saving} from={live ? saved : null} dateId={date} />
+      <FileAccessChoice licence={licence} registers={registers} value={picked ?? saved} onChange={setPicked} disabled={disabled || saving} from={live ? saved : null} dateId={date} />
       {/* Live, it only opens further, said while it can: one already as open as its licence allows is told why it stops there. */}
       {live && (saved.mode === "private" || saved.mode === "embargo") ? <p className="text-xs text-pretty text-muted-foreground">{t("oneWay")}</p> : null}
       {live && saved.mode === "readers" ? <p className="text-xs text-pretty text-muted-foreground">{t("readersMost")}</p> : null}
@@ -166,7 +172,7 @@ export function FileAccessChange({ licence, saved, live, onSave, disabled = fals
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t(live ? "confirmLive" : "confirmBefore")}</AlertDialogDescription>
+            <AlertDialogDescription>{live ? t("confirmLive", { sent: registers.crossref && registers.zenodo ? "both" : registers.zenodo ? "zenodo" : "none" }) : t("confirmBefore")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={saving}>{t("cancel")}</AlertDialogCancel>

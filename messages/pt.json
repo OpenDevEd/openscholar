@@ -6847,7 +6847,7 @@
       "version": "Versão {version}",
       "agreementIntro": "{id, select, docid {Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOCiD.} other {Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOI.}}",
       "signedBy": "Assinado por",
-      "agree": "Aceito este acordo, por mim e por eventuais coautores, que concordaram",
+      "agree": "Aceito este acordo em nome dos autores do relatório, que concordaram todos. Sou um deles, ou eles me pediram para assinar",
       "untouched": "{id, select, docid {Já reservou um DOCiD para <mono>{key}</mono> e ainda não carregou o PDF.} other {Já reservou um DOI para <mono>{key}</mono> e ainda não carregou o PDF.}}",
       "continueWith": "Continuar com ele",
       "agreementChanged": "O acordo mudou enquanto esta página estava aberta. Leia-o de novo e assinale a caixa.",
@@ -7213,7 +7213,7 @@
       "fileAccess": {
         "label": "Quem recebe o arquivo",
         "open": "Público",
-        "openBody": "No Openscholar, no Zenodo e nas comunidades.",
+        "openBody": "{zenodo, select, yes {No Openscholar, no Zenodo e nas comunidades.} other {No Openscholar e nas comunidades.}}",
         "private": "Privado",
         "privateBody": "Só quem pode alterar o relatório.",
         "embargo": "A partir de uma data",
@@ -7225,7 +7225,7 @@
           "open": "Qualquer pessoa pode ler e baixar o PDF, e as comunidades que adicionarem o relatório também o recebem.",
           "private": "A página do relatório e o DOI continuam públicos, mas só quem pode alterá-lo consegue abrir o PDF. O Zenodo o mantém privado, e as comunidades recebem o relatório sem ele.",
           "privateClosed": "A página do relatório e o DOI continuam públicos, mas só quem pode alterá-lo consegue abrir o PDF. O Zenodo o mantém privado, pois a licença dele não permite que ninguém o compartilhe.",
-          "embargo": "Ninguém pode baixar o PDF antes de {date}. Depois ele abre sozinho no Openscholar e no Zenodo, e as comunidades também o recebem.",
+          "embargo": "{zenodo, select, yes {Ninguém pode baixar o PDF antes de {date}. Depois ele abre sozinho no Openscholar e no Zenodo, e as comunidades também o recebem.} other {Ninguém pode baixar o PDF antes de {date}. Depois ele abre sozinho no Openscholar, e as comunidades também o recebem.}}",
           "readers": "Qualquer pessoa pode ler o PDF no Openscholar. O Zenodo o mantém privado, pois a licença dele não permite que ninguém o compartilhe, e uma comunidade só o recebe se alguém que pode alterar o relatório concordar ao adicioná-lo."
         },
         "oneWay": "Depois que os leitores podem ter o arquivo, ele só pode abrir mais.",
@@ -7233,7 +7233,7 @@
         "cancel": "Cancelar",
         "confirm": "Mudar",
         "confirmTitle": "Mudar quem recebe o arquivo?",
-        "confirmLive": "Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo e o Crossref também são atualizados.",
+        "confirmLive": "{sent, select, both {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo e o Crossref também são atualizados.} zenodo {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais. O Zenodo também é atualizado.} other {Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito. A partir de agora o arquivo só poderá abrir mais.}}",
         "confirmBefore": "Nada é público ainda. Isto vale quando o relatório entrar no ar e pode mudar até lá.",
         "until": "Sob embargo até {date}",
         "readersMost": "A licença não permite que qualquer pessoa o compartilhe, então no máximo os leitores do Openscholar podem ter o arquivo.",
@@ -7779,7 +7779,7 @@
         "agreement": {
           "title": "O acordo de publicação",
           "about": "O que você e a Openscholar aceitam antes de o seu relatório ser publicado.",
-          "note": "Mantém os direitos de autor. Marcar a caixa vale como acordo seu e de cada coautor, por isso confirme antes que eles concordaram. Um acordo assinado não pode ser alterado."
+          "note": "Mantém os direitos de autor. Marcar a caixa vale como acordo de cada autor do relatório, por isso confirme antes que eles concordaram. Um acordo assinado não pode ser alterado."
         },
         "doi": {
           "title": "DOI",
