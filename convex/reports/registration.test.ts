@@ -240,6 +240,19 @@ describe("registering a live report", () => {
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: before })).toBeNull();
   });
 
+  it("sends a correction with the ISSN the report went live with, never one its series got since", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
+    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { registrationLease: undefined }));
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: await revOf(world, reportId) })).toMatchObject({ series: { issn: "" } });
+    // One that goes live from then on carries it. In the organisation, as a plan starts one report a day.
+    const next = await live(world, world.author, world.lab);
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId: next.reportId, rev: await revOf(world, next.reportId) })).toMatchObject({ series: { issn: "2049-3630" } });
+  });
+
   it("goes to its registrars again when it is withdrawn and when it is reinstated", async () => {
     const world = await setup();
     const { key, reportId } = await live(world);

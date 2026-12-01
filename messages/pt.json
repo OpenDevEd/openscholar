@@ -6564,7 +6564,7 @@
       "seriesSaved": "Nome da série guardado",
       "seriesName": "Nome da série",
       "issn": "ISSN",
-      "issnHint": "Deixe vazio até a série ter um. Até lá, as linhas de crédito não indicam o ISSN.",
+      "issnHint": "Deixe vazio até a série ter um. Até lá, as linhas de crédito não indicam o ISSN. Os relatórios já publicados não recebem um novo.",
       "issnSaved": "ISSN guardado",
       "enterByline": "Escreva a linha de crédito.",
       "bylineNeedsDoi": "A linha de crédito precisa de {doi}, que se torna o DOI de cada relatório.",

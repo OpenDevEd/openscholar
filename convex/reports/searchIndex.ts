@@ -57,7 +57,7 @@ const pageValidator = v.object({
   after: v.union(positionValidator, v.null()),
   cursor: v.union(v.string(), v.null()),
   done: v.boolean(),
-  /** When the series' settings last changed: a new ISSN changes every record, though no report's own `updatedAt` moves. */
+  /** When the series' settings last changed: a new name changes the record of a report signed before reports kept theirs, though no report's own `updatedAt` moves. */
   seriesChangedAt: v.number(),
 });
 

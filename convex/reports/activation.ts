@@ -34,7 +34,7 @@ import { MOVED_ON, activatingOwner, byKey, changing, mayChange, paymentOf, touch
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { accountsOf } from "./registration";
-import { humanReviewOf, limitsOf, reportSettings } from "./settings";
+import { humanReviewOf, limitsOf, reportSettings, seriesFor } from "./settings";
 import { refuseClosed } from "./intake";
 import { billLinesValidator, payWithValidator } from "./validators";
 
@@ -254,7 +254,8 @@ const chargeValidator = v.object({ invoice: v.string(), total: v.number(), curre
 
 /** Puts the report live and registers its DOI, as its first activation. */
 async function putLive(ctx: MutationCtx, report: Doc<"reports">) {
-  await touch(ctx, report, { status: "live", activatedAt: Date.now() });
+  // With the ISSN its series has now, which it keeps whatever the series gets later.
+  await touch(ctx, report, { status: "live", activatedAt: Date.now(), issn: (await seriesFor(ctx, report)).issn });
   await register(ctx, report);
   await notify(ctx, report._id, "live");
   await notify(ctx, report._id, "live-author");

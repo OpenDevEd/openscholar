@@ -87,14 +87,18 @@ describe("the search index's feed of reports", () => {
     expect(Number.isInteger(all.seriesChangedAt)).toBe(true);
   });
 
-  it("says when the series changed, which every record names", async () => {
+  it("says when the series changed, and leaves a live report the ISSN it went live with", async () => {
     const world = await setup();
-    await live(world);
+    const { key } = await live(world);
     const before = (await page(world, { after: null, limit: 200 })).seriesChangedAt;
     await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
+    // In the organisation, as a plan starts one report a day.
+    const later = await live(world, world.author, world.lab);
     const next = await page(world, { all: true, cursor: null, limit: 200 });
     expect(next.seriesChangedAt).toBeGreaterThan(before);
-    expect(next.items[0]!.record).toMatchObject({ series: { issn: "2049-3630" } });
+    const record = (of: string) => next.items.find((item) => item.key === of)!.record;
+    expect(record(key)).toMatchObject({ series: { issn: null } });
+    expect(record(later.key)).toMatchObject({ series: { issn: "2049-3630" } });
   });
 
   it("gives a report again when Zenodo's DOI for it arrives after it went live", async () => {

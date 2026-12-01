@@ -189,11 +189,12 @@ export const startWords = (perDay: number, kind: WorkspaceKind) => {
 export const canRegister = (publication: PublicationSettings, identifiers: Identifiers = DEFAULT_IDENTIFIERS) => settingsProblem(withAccounts(identifiers, publication)) === null;
 /**
  * The series a report is published in: the name and publisher it was signed under, which its byline prints, and the
- * ISSN as the series has it now. One signed before publishers were kept is Openscholar's.
+ * ISSN it went live with, which a later ISSN never replaces. One not yet live reads the ISSN the series has now, and
+ * one signed before publishers were kept is Openscholar's.
  */
-export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => {
+export const seriesOf = (report: { seriesName?: string; publisher?: string; issn?: string }, series: Pick<Series, "name" | "issn">) => {
   const name = report.seriesName ?? series.name;
-  return { name, issn: issnOf({ name, issn: series.issn }), publisher: report.publisher ?? PUBLISHER };
+  return { name, issn: issnOf({ name, issn: report.issn ?? series.issn }), publisher: report.publisher ?? PUBLISHER };
 };
 /**
  * A series' ISSN as anything shows or sends it: an ISSN is a series', so with no series name there is none, whatever

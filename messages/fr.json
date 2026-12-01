@@ -6563,7 +6563,7 @@
       "seriesSaved": "Nom de la collection enregistré",
       "seriesName": "Nom de la collection",
       "issn": "ISSN",
-      "issnHint": "Laissez vide tant que la série n'en a pas. D'ici là, les mentions n'indiquent pas d'ISSN.",
+      "issnHint": "Laissez vide tant que la série n'en a pas. D'ici là, les mentions n'indiquent pas d'ISSN. Les rapports déjà publiés n'en reçoivent pas de nouveau.",
       "issnSaved": "ISSN enregistré",
       "enterByline": "Saisissez la mention.",
       "bylineNeedsDoi": "La mention doit contenir {doi}, qui devient le DOI de chaque rapport.",

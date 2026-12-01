@@ -6563,7 +6563,7 @@
       "seriesSaved": "Series name saved",
       "seriesName": "Series name",
       "issn": "ISSN",
-      "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then.",
+      "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then. Reports already published don't take a new one.",
       "issnSaved": "ISSN saved",
       "enterByline": "Enter the byline.",
       "bylineNeedsDoi": "The byline needs {doi} in it, which becomes each report's DOI.",

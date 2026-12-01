@@ -313,6 +313,12 @@ export const reportFields = {
   publisher: v.optional(v.string()),
   /** It was signed under its workspace's own Series section, whose ISSN it takes; without, the series' own. */
   ownSeries: v.optional(v.literal(true)),
+  /**
+   * The ISSN its series had the moment it went live, empty for none. It keeps that one: an ISSN the series gets later
+   * never reaches the page, the feed or the registrations of a report already published. Until it goes live it has
+   * none here, and reads the series' as it is (`seriesOf`).
+   */
+  issn: v.optional(v.string()),
   /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
   bylineOff: v.optional(v.literal(true)),
   /** What it was signed for cost nothing then: its agreement leaves out the fee section, and it stays free whatever the settings charge later (lib/reports/report.ts `costOf`). */

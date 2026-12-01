@@ -6564,7 +6564,7 @@
       "seriesSaved": "Reeksnaam gestoor",
       "seriesName": "Reeksnaam",
       "issn": "ISSN",
-      "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan laat die eienaarsreël die ISSN uit.",
+      "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan laat die eienaarsreël die ISSN uit. Verslae wat reeds gepubliseer is, kry nie 'n nuwe een nie.",
       "issnSaved": "ISSN gestoor",
       "enterByline": "Tik die eienaarsreël.",
       "bylineNeedsDoi": "Die eienaarsreël moet {doi} bevat, wat elke verslag se DOI word.",
