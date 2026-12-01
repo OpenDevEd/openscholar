@@ -28,16 +28,16 @@ export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, det
     correctedAt: now,
     updatedAt: now,
   });
-  // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its record.
-  await register(ctx, report);
-  // The page Openscholar added to its PDF says the details too.
-  await redoPage(ctx, report);
+  // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its
+  // record. A page Openscholar added to its PDF says the details too: they wait for it, so none is sent the old PDF.
+  if (report.pdf?.stamped) await redoPage(ctx, report, true);
+  else await register(ctx, report);
   return changed;
 }
 
 /** Has the page Openscholar added to a report's PDF written again with its details as they now are (./checks.ts `redoPage`). */
-export async function redoPage(ctx: MutationCtx, report: Doc<"reports">) {
-  if (report.pdf?.stamped) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id });
+export async function redoPage(ctx: MutationCtx, report: Doc<"reports">, /** Its registrars take it again once the page is written, or couldn't be. */ register = false) {
+  if (report.pdf?.stamped) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id, ...(register && { register }) });
 }
 
 /**

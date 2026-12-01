@@ -116,18 +116,20 @@ async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, p
  * corrections. A page that can't be written keeps the one before, and says why in the logs.
  */
 export const redoPage = internalAction({
-  args: { reportId: v.id("reports") },
+  args: { reportId: v.id("reports"), /** A live report's registrars take it again afterwards, with the PDF as it then is. */ register: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { reportId }) => {
+  handler: async (ctx, { reportId, register }) => {
     const redo = await ctx.runQuery(internal.reports.readingState.pageToRedo, { reportId });
-    if (!redo) return null;
     try {
-      const next = await pageWith(ctx, redo.page, redo.details);
-      await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next });
-      console.info(JSON.stringify({ event: "report-byline-page-redone", reportId }));
+      if (redo) {
+        const next = await pageWith(ctx, redo.page, redo.details);
+        await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next });
+        console.info(JSON.stringify({ event: "report-byline-page-redone", reportId }));
+      }
     } catch (error) {
       console.error(JSON.stringify({ event: "report-byline-page-redo-failed", reportId, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
     }
+    if (register) await ctx.runMutation(internal.reports.readingState.registerAgain, { reportId });
     return null;
   },
 });

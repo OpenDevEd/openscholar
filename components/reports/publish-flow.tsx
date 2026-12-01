@@ -1642,7 +1642,9 @@ function Overview({ series, reviewed, prices, balance, onStart, signedOut }: { /
     const back = new URL(window.location.href);
     back.searchParams.set("report", "new");
     back.searchParams.set("step", "agreement");
-    void redirectToSignIn({ signInForceRedirectUrl: back.pathname + back.search });
+    const agreement = back.pathname + back.search;
+    // Someone new makes an account there instead, and comes back to it too.
+    void redirectToSignIn({ signInForceRedirectUrl: agreement, signUpForceRedirectUrl: agreement });
   };
   const money = useMoney();
   /** The balance has something to pay the last step with. */

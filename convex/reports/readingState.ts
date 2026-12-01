@@ -14,6 +14,7 @@ import { onReport } from "../presence";
 import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings } from "./settings";
+import { register } from "./registering";
 import { seriesOf } from "../../lib/reports/settings";
 import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -189,6 +190,17 @@ export const pageToRedo = internalQuery({
       details: { ...details.metadata, licence },
       says: pageSays(details.metadata, licence),
     };
+  },
+});
+
+/** A live report's registrars take it again, once the page Openscholar added to its PDF says its corrected details. */
+export const registerAgain = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (report?.status === "live") await register(ctx, report);
+    return null;
   },
 });
 

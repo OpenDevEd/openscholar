@@ -349,9 +349,11 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
           institutions={author.affiliations.map((a) => a.name)}
           current={author.orcid}
           onPick={(orcid, found) => {
-            // The names stay as the report prints them; empty ones take ORCID's.
-            const named = !given.trim() && !family.trim() && found?.family;
-            onChange({ orcid, orcidFound: undefined, ...(named && { given: found.given, family: found.family, name: printedName(names, found.given, found.family) }) });
+            // The names stay as the report prints them; empty ones take ORCID's. Someone ORCID knows by one name has it as
+            // their family name, as Crossref needs one.
+            const orcidName = found && (found.family ? { given: found.given, family: found.family } : { given: "", family: found.given });
+            const named = !given.trim() && !family.trim() && orcidName?.family;
+            onChange({ orcid, orcidFound: undefined, ...(named && { ...orcidName, name: printedName(names, orcidName.given, orcidName.family) }) });
             setFinding(false);
           }}
           onRemove={() => {
