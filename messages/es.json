@@ -6685,7 +6685,6 @@
         "noLimits": "Sin límite. Cualquier informe listo se puede activar.",
         "limitsHint": "Cada límite cuenta activaciones. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
         "countLabel": "Activaciones permitidas",
-        "countWrong": "Escribe un número entero del 1 al {max}.",
         "activations": "{count, plural, one {activación} other {activaciones}}",
         "periodLabel": "Periodo",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "Numeración de DOI",
       "numberingKey": "Clave del informe",
       "numberingNumbered": "Numerado",
-      "numberingHint": "Con la clave del informe, cada DOI termina con ella (.r100015). Numerado continúa desde el número más alto en Crossref."
+      "numberingHint": "Con la clave del informe, cada DOI termina con ella (.r100015). Numerado continúa desde el número más alto en Crossref.",
+      "wholeNumber": "Escribe un número entero del {min} al {max}."
     },
     "flow": {
       "steps": {

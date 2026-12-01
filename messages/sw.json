@@ -6685,7 +6685,6 @@
         "noLimits": "Hakuna kikomo. Kila ripoti iliyo tayari inaweza kuwashwa.",
         "limitsHint": "Kila kikomo huhesabu uwashaji. Kimoja kikifikiwa, ripoti mpya na uwashaji husubiri kipindi chake kijacho.",
         "countLabel": "Uwashaji unaoruhusiwa",
-        "countWrong": "Andika namba kamili kutoka 1 hadi {max}.",
         "activations": "{count, plural, one {uwashaji} other {uwashaji}}",
         "periodLabel": "Kipindi",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "Upangaji wa nambari za DOI",
       "numberingKey": "Ufunguo wa ripoti",
       "numberingNumbered": "Kwa nambari",
-      "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref."
+      "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref.",
+      "wholeNumber": "Andika namba kamili kutoka {min} hadi {max}."
     },
     "flow": {
       "steps": {

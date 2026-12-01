@@ -6684,7 +6684,6 @@
         "noLimits": "No limit. Every report that's ready can be activated.",
         "limitsHint": "Each limit counts activations. Once one is reached, new reports and activations wait for its next period.",
         "countLabel": "Activations allowed",
-        "countWrong": "Enter a whole number from 1 to {max}.",
         "activations": "{count, plural, one {activation} other {activations}}",
         "periodLabel": "Period",
         "period": {
@@ -6817,7 +6816,8 @@
       "numberingRow": "DOI numbering",
       "numberingKey": "Report key",
       "numberingNumbered": "Numbered",
-      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref."
+      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref.",
+      "wholeNumber": "Enter a whole number from {min} to {max}."
     },
     "flow": {
       "steps": {

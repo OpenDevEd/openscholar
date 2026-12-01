@@ -6684,7 +6684,6 @@
         "noLimits": "没有限额。每份准备好的报告都可以激活。",
         "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
         "countLabel": "允许的激活次数",
-        "countWrong": "请输入 1 到 {max} 之间的整数。",
         "activations": "{count, plural, other {次激活}}",
         "periodLabel": "周期",
         "period": {
@@ -6817,7 +6816,8 @@
       "numberingRow": "DOI 编号方式",
       "numberingKey": "报告键",
       "numberingNumbered": "顺序编号",
-      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。"
+      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。",
+      "wholeNumber": "请输入 {min} 到 {max} 之间的整数。"
     },
     "flow": {
       "steps": {

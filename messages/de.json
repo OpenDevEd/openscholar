@@ -6685,7 +6685,6 @@
         "noLimits": "Keine Grenze. Jeder fertige Bericht kann aktiviert werden.",
         "limitsHint": "Jede Grenze zählt Aktivierungen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
         "countLabel": "Erlaubte Aktivierungen",
-        "countWrong": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
         "activations": "{count, plural, one {Aktivierung} other {Aktivierungen}}",
         "periodLabel": "Zeitraum",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "DOI-Nummerierung",
       "numberingKey": "Berichtsschlüssel",
       "numberingNumbered": "Nummeriert",
-      "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort."
+      "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort.",
+      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein."
     },
     "flow": {
       "steps": {

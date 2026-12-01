@@ -6685,7 +6685,6 @@
         "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan geaktiveer word.",
         "limitsHint": "Elke perk tel aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
         "countLabel": "Toegelate aktiverings",
-        "countWrong": "Tik 'n heelgetal van 1 tot {max}.",
         "activations": "{count, plural, one {aktivering} other {aktiverings}}",
         "periodLabel": "Tydperk",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "DOI-nommering",
       "numberingKey": "Verslagsleutel",
       "numberingNumbered": "Genommer",
-      "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref."
+      "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref.",
+      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}."
     },
     "flow": {
       "steps": {

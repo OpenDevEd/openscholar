@@ -6685,7 +6685,6 @@
         "noLimits": "لا يوجد حد. يمكن تفعيل كل تقرير جاهز.",
         "limitsHint": "يعدّ كل حد عمليات التفعيل. عند بلوغ أحدها، تنتظر التقارير الجديدة وعمليات التفعيل فترته التالية.",
         "countLabel": "عمليات التفعيل المسموح بها",
-        "countWrong": "أدخل عددًا صحيحًا من 1 إلى {max}.",
         "activations": "{count, plural, one {تفعيل} other {عمليات تفعيل}}",
         "periodLabel": "الفترة",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "ترقيم DOI",
       "numberingKey": "مفتاح التقرير",
       "numberingNumbered": "مرقّم",
-      "numberingHint": "بمفتاح التقرير، ينتهي كل DOI به (.r100015). المرقّم يُكمل من أعلى رقم في Crossref."
+      "numberingHint": "بمفتاح التقرير، ينتهي كل DOI به (.r100015). المرقّم يُكمل من أعلى رقم في Crossref.",
+      "wholeNumber": "أدخل عددًا صحيحًا من {min} إلى {max}."
     },
     "flow": {
       "steps": {

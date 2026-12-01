@@ -6684,7 +6684,6 @@
         "noLimits": "Awukho umkhawulo. Wonke umbiko olungile ungenziwa usebenze.",
         "limitsHint": "Umkhawulo ngamunye ubala ukwenziwa kusebenze. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
         "countLabel": "Ukwenziwa kusebenze okuvunyelwe",
-        "countWrong": "Faka inombolo ephelele kusuka ku-1 kuya ku-{max}.",
         "activations": "{count, plural, one {ukwenziwa kusebenze} other {ukwenziwa kusebenze}}",
         "periodLabel": "Isikhathi",
         "period": {
@@ -6817,7 +6816,8 @@
       "numberingRow": "Ukunombola kwe-DOI",
       "numberingKey": "Ukhiye wombiko",
       "numberingNumbered": "Ngezinombolo",
-      "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref."
+      "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref.",
+      "wholeNumber": "Faka inombolo ephelele kusuka ku-{min} kuya ku-{max}."
     },
     "flow": {
       "steps": {

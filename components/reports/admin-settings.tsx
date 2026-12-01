@@ -29,7 +29,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
-import { DEFAULT_LICENCE, isPrice, type Prices } from "@/lib/reports/report";
+import { DEFAULT_LICENCE, PRICE_MAX, isPrice, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -374,15 +374,18 @@ const PRICE_ROWS = [
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
   const t = useTranslations("publishReports.settings");
+  const format = useFormatter();
+  const failed = useFailed();
   const at = useScopeArgs();
   const send = useMutation(api.reports.settings.update);
   const update = (patch: { prices: Partial<Prices> }) => send({ ...at, ...patch });
-  // A price is whole dollars, 0 for none: anything else is refused, and the box shows what is saved. A box left
-  // empty is not a 0.
+  // A price is whole dollars, 0 for none: anything else is refused with why, as the series' boxes above say theirs,
+  // and the box shows what is saved. A box left empty is not a 0.
   const save = (which: keyof Prices) => (typed: string) => {
     const text = typed.replace(/^\$/, "");
     const dollars = text === "" ? NaN : Number(text);
-    return isPrice(dollars) ? update({ prices: { [which]: dollars } }).then(() => true, () => false) : Promise.resolve(false);
+    if (!isPrice(dollars)) return (toast.error(t("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) })), Promise.resolve(false));
+    return update({ prices: { [which]: dollars } }).then(() => true, (error: unknown) => (failed(error), false));
   };
   return (
     <Zone label={t("prices")}>

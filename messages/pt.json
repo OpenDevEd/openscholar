@@ -6685,7 +6685,6 @@
         "noLimits": "Sem limite. Qualquer relatório pronto pode ser ativado.",
         "limitsHint": "Cada limite conta ativações. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
         "countLabel": "Ativações permitidas",
-        "countWrong": "Digite um número inteiro de 1 a {max}.",
         "activations": "{count, plural, one {ativação} other {ativações}}",
         "periodLabel": "Período",
         "period": {
@@ -6818,7 +6817,8 @@
       "numberingRow": "Numeração dos DOI",
       "numberingKey": "Chave do relatório",
       "numberingNumbered": "Numerado",
-      "numberingHint": "Com a chave do relatório, cada DOI termina com ela (.r100015). Numerado continua a partir do número mais alto na Crossref."
+      "numberingHint": "Com a chave do relatório, cada DOI termina com ela (.r100015). Numerado continua a partir do número mais alto na Crossref.",
+      "wholeNumber": "Digite um número inteiro de {min} a {max}."
     },
     "flow": {
       "steps": {

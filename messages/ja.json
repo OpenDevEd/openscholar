@@ -6684,7 +6684,6 @@
         "noLimits": "上限はありません。準備ができたレポートはすべて有効化できます。",
         "limitsHint": "各上限は有効化の数を数えます。いずれかに達すると、新しいレポートと有効化は次の期間まで待機します。",
         "countLabel": "許可する有効化の数",
-        "countWrong": "1 から {max} までの整数を入力してください。",
         "activations": "{count, plural, other {件の有効化}}",
         "periodLabel": "期間",
         "period": {
@@ -6817,7 +6816,8 @@
       "numberingRow": "DOI の番号付け",
       "numberingKey": "レポートキー",
       "numberingNumbered": "連番",
-      "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。"
+      "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。",
+      "wholeNumber": "{min} から {max} までの整数を入力してください。"
     },
     "flow": {
       "steps": {
