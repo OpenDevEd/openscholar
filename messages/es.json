@@ -458,7 +458,7 @@
     "seePlans": "Ver planes",
     "publication": {
       "title": "Saldo de publicación",
-      "hint": "Paga los informes que publicas en Openscholar Reports.",
+      "hint": "Paga los informes que publicas.",
       "every": "{interval, select, hour {Cada hora} day {Cada día} week {Cada semana} month {Cada mes} quarter {Cada tres meses} semi_annual {Cada seis meses} other {Cada año}}",
       "backTo": "Vuelve a {amount} el {date}",
       "kept": "{amount} guardados hasta usarlos",
@@ -6926,7 +6926,7 @@
         "foundIn": "Encontrado en {where}:",
         "foundAs": "Encontrado como",
         "said": {
-          "notPublished": "No está en Openscholar Reports, en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
+          "notPublished": "No está en los informes de Openscholar, en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
           "notPublishedElsewhere": "No está en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
           "unfinished": "Esta comprobación no pudo terminar.",
           "bylineFound": "El texto del PDF contiene la línea palabra por palabra.",
@@ -7692,7 +7692,7 @@
         "type": {
           "title": "Tipo",
           "about": "La clase de trabajo que es.",
-          "note": "Crossref archiva cada Openscholar Report como informe. Zenodo y Openscholar usan el tipo elegido aquí."
+          "note": "Crossref archiva cada informe de aquí como informe. Zenodo y Openscholar usan el tipo elegido aquí."
         },
         "language": {
           "title": "Idioma",

@@ -457,7 +457,7 @@
     "seePlans": "查看方案",
     "publication": {
       "title": "出版余额",
-      "hint": "用于支付你在 Openscholar Reports 上发布的报告。",
+      "hint": "用于支付你发布的报告。",
       "every": "{interval, select, hour {每小时} day {每天} week {每周} month {每月} quarter {每三个月} semi_annual {每六个月} other {每年}}",
       "backTo": "{date}恢复为 {amount}",
       "kept": "{amount} 保留至使用",
@@ -6925,7 +6925,7 @@
         "foundIn": "在{where}中找到：",
         "foundAs": "找到为",
         "said": {
-          "notPublished": "不在 Openscholar Reports、OpenAlex、Openscholar 索引或我们的社区中。",
+          "notPublished": "不在 Openscholar 的报告、OpenAlex、Openscholar 索引或我们的社区中。",
           "notPublishedElsewhere": "不在 OpenAlex、Openscholar 索引或我们的社区中。",
           "unfinished": "此项检查未能完成。",
           "bylineFound": "PDF 文本中逐字包含这一行。",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "类型",
           "about": "作品的种类。",
-          "note": "Crossref 把每份 Openscholar Report 都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
+          "note": "Crossref 把这里的每份报告都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
         },
         "language": {
           "title": "语言",

@@ -457,7 +457,7 @@
     "seePlans": "See plans",
     "publication": {
       "title": "Publication balance",
-      "hint": "Pays for the reports you publish on Openscholar Reports.",
+      "hint": "Pays for the reports you publish.",
       "every": "{interval, select, hour {Every hour} day {Every day} week {Every week} month {Every month} quarter {Every three months} semi_annual {Every six months} other {Every year}}",
       "backTo": "Back to {amount} on {date}",
       "kept": "{amount} kept until used",
@@ -6925,7 +6925,7 @@
         "foundIn": "Found in {where}:",
         "foundAs": "Found as",
         "said": {
-          "notPublished": "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
+          "notPublished": "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
           "notPublishedElsewhere": "Not in OpenAlex, Openscholar's index or our communities.",
           "unfinished": "This check couldn't finish.",
           "bylineFound": "The PDF's text has the line word for word.",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "Type",
           "about": "The kind of work this is.",
-          "note": "Crossref files every Openscholar Report as a report. Zenodo and Openscholar use the type chosen here."
+          "note": "Crossref files every report here as a report. Zenodo and Openscholar use the type chosen here."
         },
         "language": {
           "title": "Language",

@@ -78,7 +78,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { bylineOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -2004,7 +2004,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
     if (words === BEFORE_OWN_REPORTS) return t("check.said.notPublishedElsewhere");
     const sure = sameStudySure(words);
     if (sure !== undefined) return t("check.said.sameStudy", { percent: format.number(sure / 100, { style: "percent" }) });
-    const key = (Object.keys(CHECK_SAID) as Array<keyof typeof CHECK_SAID>).find((said) => CHECK_SAID[said] === words);
+    const key = (Object.keys(CHECK_SAID) as Array<keyof typeof CHECK_SAID>).find((said) => CHECK_SAID[said] === words) ?? (words === undefined ? undefined : CHECK_SAID_BEFORE[words]);
     return key ? t(`check.said.${key}`) : words;
   };
   /** Where it was found, said whole for the places that aren't a community's or series' name: languages join "in" to what follows. */

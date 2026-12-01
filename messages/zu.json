@@ -457,7 +457,7 @@
     "seePlans": "Bona amapulani",
     "publication": {
       "title": "Ibhalansi yokushicilela",
-      "hint": "Ikhokhela imibiko oyishicilela ku-Openscholar Reports.",
+      "hint": "Ikhokhela imibiko oyishicilelayo.",
       "every": "{interval, select, hour {Njalo ngehora} day {Nsuku zonke} week {Njalo ngesonto} month {Njalo ngenyanga} quarter {Njalo ezinyangeni ezintathu} semi_annual {Njalo ezinyangeni eziyisithupha} other {Njalo ngonyaka}}",
       "backTo": "Ibuyela ku-{amount} ngo-{date}",
       "kept": "{amount} igcinwa kuze kusetshenziswe",
@@ -6925,7 +6925,7 @@
         "foundIn": "Kutholwe ku-{where}:",
         "foundAs": "Kutholwe njenge-",
         "said": {
-          "notPublished": "Akukho ku-Openscholar Reports, ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
+          "notPublished": "Akukho emibikweni ye-Openscholar, ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
           "notPublishedElsewhere": "Akukho ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
           "unfinished": "Lokhu kuhlola akukwazanga ukuqedwa.",
           "bylineFound": "Umbhalo we-PDF unalo mugqa igama ngegama.",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "Uhlobo",
           "about": "Uhlobo lomsebenzi lona.",
-          "note": "I-Crossref ifaka yonke i-Openscholar Report njengombiko. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
+          "note": "I-Crossref ifaka yonke imibiko yalapha njengombiko. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
         },
         "language": {
           "title": "Ulimi",

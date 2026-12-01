@@ -457,7 +457,7 @@
     "seePlans": "Voir les plans",
     "publication": {
       "title": "Solde de publication",
-      "hint": "Paie les rapports que vous publiez sur Openscholar Reports.",
+      "hint": "Paie les rapports que vous publiez.",
       "every": "{interval, select, hour {Chaque heure} day {Chaque jour} week {Chaque semaine} month {Chaque mois} quarter {Tous les trois mois} semi_annual {Tous les six mois} other {Chaque année}}",
       "backTo": "De retour à {amount} le {date}",
       "kept": "{amount} conservés jusqu’à utilisation",
@@ -6925,7 +6925,7 @@
         "foundIn": "Trouvé dans {where} :",
         "foundAs": "Trouvé sous",
         "said": {
-          "notPublished": "Absent d’Openscholar Reports, d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
+          "notPublished": "Absent des rapports d’Openscholar, d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
           "notPublishedElsewhere": "Absent d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
           "unfinished": "Cette vérification n’a pas pu aboutir.",
           "bylineFound": "Le texte du PDF contient la ligne mot pour mot.",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "Type",
           "about": "Le genre de travail dont il s’agit.",
-          "note": "Crossref classe chaque Openscholar Report comme un rapport. Zenodo et Openscholar utilisent le type choisi ici."
+          "note": "Crossref classe chaque rapport publié ici comme un rapport. Zenodo et Openscholar utilisent le type choisi ici."
         },
         "language": {
           "title": "Langue",

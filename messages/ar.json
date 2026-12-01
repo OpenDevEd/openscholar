@@ -458,7 +458,7 @@
     "seePlans": "عرض الخطط",
     "publication": {
       "title": "رصيد النشر",
-      "hint": "يدفع ثمن التقارير التي تنشرها على Openscholar Reports.",
+      "hint": "يدفع ثمن التقارير التي تنشرها.",
       "every": "{interval, select, hour {كل ساعة} day {كل يوم} week {كل أسبوع} month {كل شهر} quarter {كل ثلاثة أشهر} semi_annual {كل ستة أشهر} other {كل سنة}}",
       "backTo": "يعود إلى {amount} في {date}",
       "kept": "{amount} محفوظة حتى استخدامها",
@@ -6926,7 +6926,7 @@
         "foundIn": "وُجد في {where}:",
         "foundAs": "وُجد بصيغة",
         "said": {
-          "notPublished": "غير موجود في Openscholar Reports أو OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
+          "notPublished": "غير موجود في تقارير Openscholar أو OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
           "notPublishedElsewhere": "غير موجود في OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
           "unfinished": "تعذّر إكمال هذا الفحص.",
           "bylineFound": "يحتوي نص ملف PDF على السطر حرفيًا.",
@@ -7692,7 +7692,7 @@
         "type": {
           "title": "النوع",
           "about": "نوع العمل.",
-          "note": "يسجّل Crossref كل Openscholar Report تقريرًا. ويستخدم Zenodo وOpenscholar النوع المختار هنا."
+          "note": "يسجّل Crossref كل تقرير هنا تقريرًا. ويستخدم Zenodo وOpenscholar النوع المختار هنا."
         },
         "language": {
           "title": "اللغة",

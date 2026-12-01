@@ -458,7 +458,7 @@
     "seePlans": "Pläne ansehen",
     "publication": {
       "title": "Publikationsguthaben",
-      "hint": "Bezahlt die Berichte, die Sie bei Openscholar Reports veröffentlichen.",
+      "hint": "Bezahlt die Berichte, die Sie veröffentlichen.",
       "every": "{interval, select, hour {Jede Stunde} day {Jeden Tag} week {Jede Woche} month {Jeden Monat} quarter {Alle drei Monate} semi_annual {Alle sechs Monate} other {Jedes Jahr}}",
       "backTo": "Am {date} wieder {amount}",
       "kept": "{amount} bleiben bis zur Nutzung",
@@ -6926,7 +6926,7 @@
         "foundIn": "Gefunden in {where}:",
         "foundAs": "Gefunden als",
         "said": {
-          "notPublished": "Nicht in Openscholar Reports, in OpenAlex, im Index von Openscholar oder in unseren Communities.",
+          "notPublished": "Nicht in den Berichten von Openscholar, in OpenAlex, im Index von Openscholar oder in unseren Communities.",
           "notPublishedElsewhere": "Nicht in OpenAlex, im Index von Openscholar oder in unseren Communities.",
           "unfinished": "Diese Prüfung konnte nicht abgeschlossen werden.",
           "bylineFound": "Der Text des PDFs enthält die Zeile wörtlich.",
@@ -7692,7 +7692,7 @@
         "type": {
           "title": "Typ",
           "about": "Die Art von Werk, um die es sich handelt.",
-          "note": "Crossref führt jeden Openscholar Report als Bericht. Zenodo und Openscholar verwenden den hier gewählten Typ."
+          "note": "Crossref führt jeden Bericht hier als Bericht. Zenodo und Openscholar verwenden den hier gewählten Typ."
         },
         "language": {
           "title": "Sprache",

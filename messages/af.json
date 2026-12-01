@@ -458,7 +458,7 @@
     "seePlans": "Sien planne",
     "publication": {
       "title": "Publikasiebalans",
-      "hint": "Betaal vir die verslae wat jy op Openscholar Reports publiseer.",
+      "hint": "Betaal vir die verslae wat jy publiseer.",
       "every": "{interval, select, hour {Elke uur} day {Elke dag} week {Elke week} month {Elke maand} quarter {Elke drie maande} semi_annual {Elke ses maande} other {Elke jaar}}",
       "backTo": "Terug na {amount} op {date}",
       "kept": "{amount} bly tot gebruik",
@@ -6926,7 +6926,7 @@
         "foundIn": "Gevind in {where}:",
         "foundAs": "Gevind as",
         "said": {
-          "notPublished": "Nie in Openscholar Reports, OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
+          "notPublished": "Nie in Openscholar se verslae, OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
           "notPublishedElsewhere": "Nie in OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
           "unfinished": "Hierdie kontrole kon nie klaarmaak nie.",
           "bylineFound": "Die PDF se teks bevat die reël woord vir woord.",
@@ -7692,7 +7692,7 @@
         "type": {
           "title": "Soort",
           "about": "Watter soort werk dit is.",
-          "note": "Crossref teken elke Openscholar Report as ’n verslag op. Zenodo en Openscholar gebruik die soort wat hier gekies is."
+          "note": "Crossref teken elke verslag hier as ’n verslag op. Zenodo en Openscholar gebruik die soort wat hier gekies is."
         },
         "language": {
           "title": "Taal",

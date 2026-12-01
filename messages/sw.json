@@ -458,7 +458,7 @@
     "seePlans": "Tazama mipango",
     "publication": {
       "title": "Salio la uchapishaji",
-      "hint": "Hulipia ripoti unazochapisha kwenye Openscholar Reports.",
+      "hint": "Hulipia ripoti unazochapisha.",
       "every": "{interval, select, hour {Kila saa} day {Kila siku} week {Kila wiki} month {Kila mwezi} quarter {Kila miezi mitatu} semi_annual {Kila miezi sita} other {Kila mwaka}}",
       "backTo": "Hurudi kuwa {amount} tarehe {date}",
       "kept": "{amount} zimehifadhiwa hadi zitumike",
@@ -6926,7 +6926,7 @@
         "foundIn": "Imepatikana katika {where}:",
         "foundAs": "Imepatikana kama",
         "said": {
-          "notPublished": "Haipo katika Openscholar Reports, OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
+          "notPublished": "Haipo katika ripoti za Openscholar, OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
           "notPublishedElsewhere": "Haipo katika OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
           "unfinished": "Ukaguzi huu haukuweza kukamilika.",
           "bylineFound": "Maandishi ya PDF yana mstari huu neno kwa neno.",
@@ -7692,7 +7692,7 @@
         "type": {
           "title": "Aina",
           "about": "Aina ya kazi hii.",
-          "note": "Crossref husajili kila Openscholar Report kama ripoti. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
+          "note": "Crossref husajili kila ripoti ya hapa kama ripoti. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
         },
         "language": {
           "title": "Lugha",

@@ -457,7 +457,7 @@
     "seePlans": "योजनाएँ देखें",
     "publication": {
       "title": "प्रकाशन शेष",
-      "hint": "Openscholar Reports पर आपकी प्रकाशित रिपोर्टों का भुगतान करता है।",
+      "hint": "आपकी प्रकाशित रिपोर्टों का भुगतान करता है।",
       "every": "{interval, select, hour {हर घंटे} day {हर दिन} week {हर हफ़्ते} month {हर महीने} quarter {हर तीन महीने} semi_annual {हर छह महीने} other {हर साल}}",
       "backTo": "{date} को फिर {amount}",
       "kept": "{amount} इस्तेमाल होने तक रखे गए",
@@ -6925,7 +6925,7 @@
         "foundIn": "{where} में मिला:",
         "foundAs": "इस रूप में मिला",
         "said": {
-          "notPublished": "Openscholar Reports, OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
+          "notPublished": "Openscholar की रिपोर्टों, OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
           "notPublishedElsewhere": "OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
           "unfinished": "यह जाँच पूरी नहीं हो सकी।",
           "bylineFound": "PDF के टेक्स्ट में यह पंक्ति शब्दशः है।",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "प्रकार",
           "about": "यह किस तरह की कृति है।",
-          "note": "Crossref हर Openscholar Report को रिपोर्ट के रूप में दर्ज करता है। Zenodo और Openscholar यहाँ चुना गया प्रकार इस्तेमाल करते हैं।"
+          "note": "Crossref यहाँ की हर रिपोर्ट को रिपोर्ट के रूप में दर्ज करता है। Zenodo और Openscholar यहाँ चुना गया प्रकार इस्तेमाल करते हैं।"
         },
         "language": {
           "title": "भाषा",

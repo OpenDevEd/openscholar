@@ -222,7 +222,7 @@ export async function alreadyPublished(m: Report, ownDoi: string, judge: CheckMo
   // One session for the check's comparisons, so the provider sends them where the report is cached.
   const session = crypto.randomUUID();
   // Our own reports couldn't be read: nothing found elsewhere makes the report new.
-  if (ours === null) missed.push("Openscholar Reports");
+  if (ours === null) missed.push("Openscholar's reports");
   // Openscholar Reports' own live reports first (`ours`, reports/ownReports.ts): one published here is in no other place for days.
   const [onOpenAlexFound, inIndex, inCommunities] = await Promise.all([onOpenAlex(m, ownDoi, missed), inOurIndex(m, ownDoi, missed, ownKey), inOurCommunities(m, ownDoi, communities, missed)]);
   // Each record once, with everything the places that found it know: OpenAlex and our index can find the same work.

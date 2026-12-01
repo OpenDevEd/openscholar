@@ -457,7 +457,7 @@
     "seePlans": "プランを見る",
     "publication": {
       "title": "出版残高",
-      "hint": "Openscholar Reports で公開するレポートの支払いに使われます。",
+      "hint": "公開するレポートの支払いに使われます。",
       "every": "{interval, select, hour {1時間ごと} day {毎日} week {毎週} month {毎月} quarter {3か月ごと} semi_annual {6か月ごと} other {毎年}}",
       "backTo": "{date}に{amount}に戻ります",
       "kept": "使うまで残る {amount}",
@@ -6925,7 +6925,7 @@
         "foundIn": "{where}で見つかりました：",
         "foundAs": "見つかった作品",
         "said": {
-          "notPublished": "Openscholar Reports、OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
+          "notPublished": "Openscholar のレポート、OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
           "notPublishedElsewhere": "OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
           "unfinished": "このチェックは完了できませんでした。",
           "bylineFound": "PDF のテキストにこの行がそのまま含まれています。",
@@ -7691,7 +7691,7 @@
         "type": {
           "title": "種別",
           "about": "どのような種類の資料か。",
-          "note": "Crossref はすべての Openscholar Report を報告書として登録します。Zenodo と Openscholar はここで選んだ種別を使います。"
+          "note": "Crossref はここで公開するすべてのレポートを報告書として登録します。Zenodo と Openscholar はここで選んだ種別を使います。"
         },
         "language": {
           "title": "言語",
