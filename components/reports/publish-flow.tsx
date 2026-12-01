@@ -34,7 +34,7 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
-import { FieldHelp, type HelpKey } from "@/components/reports/field-help";
+import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageLabel } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
@@ -473,8 +473,9 @@ export function PublishFlow() {
   const intakeShut = useIntakeShut(intake, basics?.intake.timezone);
   const meeting = basics?.open ? (basics.intake.meeting ?? null) : null;
   const signedOut = isLoaded && !isSignedIn;
-  // A link to a report or to the list is its workspace's to open: signing in comes back to it.
-  if (signedOut && (view === "reports" || (asked !== null && asked !== "new"))) return <RedirectToSignIn />;
+  // A link to a report or to the list is its workspace's to open, and the agreement is signed by someone: signing in
+  // comes back to it. Prepare stays open to anyone, and its Start brings a signed-out visitor here.
+  if (signedOut && (view === "reports" || (asked !== null && asked !== "new") || at === "agreement")) return <RedirectToSignIn />;
   const ready = basics !== undefined && isLoaded && (signedOut || (counts !== undefined && waiting !== undefined && starts !== undefined && workspaceId !== undefined && (workspaces.list !== undefined || shownKey !== "new") && (listed ? (list ?? lastList) !== undefined : shownKey === "new" || (found !== undefined && (!found || !("report" in found) || terms !== undefined)) || arriving || opening)));
   // The page's own shell while it loads, as the app's loading frame draws it: its bar is there from the first frame
   // and names nothing until the page knows whether its title sits beside a back arrow, so the title never moves
@@ -850,7 +851,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
         >
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
-            <Overview series={basics.series.name} reviewed={basics.humanReview} prices={basics.prices} balance={starts ? starts.balance : 0} onStart={onPrepared} />
+            <Overview series={basics.series.name} reviewed={basics.humanReview} prices={basics.prices} balance={starts ? starts.balance : 0} onStart={onPrepared} signedOut={starts === null} />
           ) : !report ? (
             <AgreementStep
               onBack={onUnprepare}
@@ -1139,7 +1140,6 @@ function keepTicks(ticks: Ticks | null) {
 }
 
 function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
-  const { openSignIn } = useClerk();
   const { user } = useUser();
   const t = useTranslations("publishReports.flow");
   const { problem, say, failed } = useProblem();
@@ -1317,7 +1317,10 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
           the first two come to is a bill beside them, under the cover, so the steps themselves stay short. */}
       {choosing ? (
         <section className="mb-7">
-          <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          {/* Its "?" names the registrars this report goes to, as picked here. */}
+          <RegistrarsProvider value={routeOf(ids, picks, archive === "own")}>
+            <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          </RegistrarsProvider>
         </section>
       ) : null}
       <section className="mb-7">
@@ -1335,8 +1338,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
           connectId={fields.archive}
           invalid={!!shown.archive}
           onConnect={() => {
-            // Signed out, there is no one to connect Zenodo for yet: signing in comes first, back on this step.
-            if (!user) return openSignIn();
             // A window of its own, so everything picked on this step stays as it is while Zenodo is connected.
             setConnecting(true);
             void connectZenodo(window.location.pathname + window.location.search, { window: true })
@@ -1434,7 +1435,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       <StepNav
         onBack={onBack}
         next={
-          starts ? (
           <NextButton
             busy={busy || !!signed || leaving}
             disabled={busy || !!signed || leaving || settling || !workspaceId}
@@ -1456,11 +1456,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
           >
             {t("sign")}
           </NextButton>
-          ) : (
-            <Button onClick={() => openSignIn()}>
-              <PenLine /> {t("signIn")}
-            </Button>
-          )
         }
       />
     </div>
@@ -1637,9 +1632,20 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, reviewed, prices, balance, onStart }: { series: string; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, reviewed, prices, balance, onStart, signedOut }: { /** Start then signs the visitor in, and brings them back to the agreement. */ signedOut: boolean; series: string; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
+  const { redirectToSignIn } = useClerk();
+  // Signed out, Start signs the visitor in and brings them back on the new report's agreement: an address that names
+  // no report opens the list for someone who has reports already.
+  const signIn = () => {
+    const back = new URL(window.location.href);
+    back.searchParams.set("report", "new");
+    back.searchParams.set("step", "agreement");
+    const agreement = back.pathname + back.search;
+    // Someone new makes an account there instead, and comes back to it too.
+    void redirectToSignIn({ signInForceRedirectUrl: agreement, signUpForceRedirectUrl: agreement });
+  };
   const money = useMoney();
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
@@ -1670,7 +1676,7 @@ function Overview({ series, reviewed, prices, balance, onStart }: { series: stri
           </li>
         ))}
       </ol>
-      <StepNav next={<NextButton onClick={onStart}>{t("start")}</NextButton>} />
+      <StepNav next={<NextButton onClick={signedOut ? signIn : onStart}>{signedOut ? flow("signIn") : t("start")}</NextButton>} />
     </div>
   );
 }

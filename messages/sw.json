@@ -7075,11 +7075,7 @@
           "nc": "Hakuna anayeweza kuitumia kibiashara bila kukuomba.",
           "nd": "Wengine hawawezi kushiriki matoleo yaliyobadilishwa.",
           "mining": "Zote zinamruhusu yeyote kusoma, kupakua na kushiriki ripoti kama ilivyo, na kuchimba data kutoka maandishi yake, ila si kibiashara chini ya NC. Makubaliano yanaruhusu Openscholar kuichapisha na kuihifadhi chini ya yoyote kati yake.",
-          "compare": "Kila leseni inaruhusu nini",
-          "sentTo": "Hutumwa kwa",
-          "crossref": "Husajili DOI",
-          "zenodo": "Huhifadhi nakala",
-          "openscholar": "Huonyesha ripoti"
+          "compare": "Kila leseni inaruhusu nini"
         },
         "ownOpen": "Je, inaruhusu mtu yeyote kushiriki ripoti?",
         "ownOpenYes": "Ndiyo, mtu yeyote anaweza kuishiriki",
@@ -7277,6 +7273,7 @@
       "affiliations": "Taasisi",
       "asTyped": "kama ilivyoandikwa",
       "name": "Jina",
+      "given": "Majina ya kwanza",
       "moveUp": "Sogeza juu",
       "moveDown": "Sogeza chini",
       "removeAuthor": "Ondoa mtu",
@@ -7593,7 +7590,7 @@
         "date": {
           "title": "Tarehe ya kuchapishwa",
           "about": "Ripoti ilichapishwa lini: mwaka, mwezi au siku, kwa usahihi ambao PDF inaeleza, na si zaidi ya leo.",
-          "note": "Crossref huihifadhi kwa usahihi ilionao. Zenodo huchukua tarehe kamili, hivyo mwaka au mwezi hutumwa kama siku yake ya kwanza. PDF isiyo na tarehe hupewa ya leo."
+          "note": "Crossref na DOCiD huihifadhi kwa usahihi ilionao. Zenodo huchukua tarehe kamili, hivyo mwaka au mwezi hutumwa kama siku yake ya kwanza. PDF isiyo na tarehe hupewa ya leo."
         },
         "licence": {
           "title": "Leseni",
@@ -7606,8 +7603,13 @@
         },
         "name": {
           "title": "Jina",
-          "about": "Jina kama ripoti inavyolichapisha. Jina kamili la shirika pia linafaa.",
-          "note": "Jina la mtu hufika Crossref na Zenodo kama jina la ukoo, kisha majina ya kwanza: angalia Jina la ukoo. Jina la shirika hutumwa lote."
+          "about": "Jina kamili la shirika, kama ripoti inavyolichapisha.",
+          "note": "Hutumwa lote na kunukuliwa kama lilivyo."
+        },
+        "given": {
+          "title": "Majina ya kwanza",
+          "about": "Majina ya kwanza au herufi za mwanzo za mtu huyu, kama ripoti inavyoyachapisha.",
+          "note": "Mtu anayejulikana kwa jina moja huacha hapa wazi na kuweka jina hilo chini ya Jina la ukoo. Hujazwa kutoka kwenye PDF, au kutoka kwenye rekodi ya ORCID ya mtu huyo."
         },
         "kind": {
           "title": "Jukumu",
@@ -7622,7 +7624,7 @@
         "affiliations": {
           "title": "Taasisi",
           "about": "Mahali mtu huyu alipofanya kazi ripoti ilipoandikwa.",
-          "note": "Taasisi yenye kitambulisho cha ROR hutumwa nacho, ili Crossref na Zenodo wajue ni ipi. Iliyoandikwa kwa mkono hutumwa kwa jina pekee."
+          "note": "Taasisi yenye kitambulisho cha ROR hutumwa nacho, ili Crossref, Zenodo na DOCiD wajue ni ipi. Iliyoandikwa kwa mkono hutumwa kwa jina pekee."
         },
         "contributions": {
           "title": "Michango",
@@ -7719,13 +7721,13 @@
         },
         "family": {
           "title": "Jina la ukoo",
-          "about": "Jina ambalo mtu huyu hunukuliwa nalo, kwa desturi ya lugha yake: majina yote mawili ya ukoo kwa Kihispania (Medina Vera), la mwisho kwa Kireno (Barros).",
-          "note": "Crossref, Zenodo, DOCiD na manukuu hulichukua kama jina la ukoo, na sehemu iliyobaki kama majina ya kwanza. Hujazwa kutoka kwenye PDF, au kutoka kwenye rekodi ya ORCID ya mtu huyo."
+          "about": "Jina ambalo mtu huyu hunukuliwa nalo, kwa desturi ya lugha yake. Ni majina yote mawili ya ukoo kwa Kihispania (Medina Vera) na la mwisho kwa Kireno (Barros).",
+          "note": "Crossref, Zenodo, DOCiD na manukuu hulichukua kama jina la ukoo. Hujazwa kutoka kwenye PDF, au kutoka kwenye rekodi ya ORCID ya mtu huyo."
         },
         "authorType": {
           "title": "Mtu au shirika",
           "about": "Kama ripoti iliandikwa na mtu, au na shirika kama wizara au kikundi cha utafiti.",
-          "note": "Jina la shirika hutumwa lote, bila jina la ukoo wala ORCID iD."
+          "note": "Mtu ana majina ya kwanza, jina la ukoo na ORCID iD. Shirika lina jina moja, linalotumwa lote."
         }
       }
     },

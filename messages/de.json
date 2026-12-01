@@ -7075,11 +7075,7 @@
           "nc": "Niemand darf ihn kommerziell nutzen, ohne Sie zu fragen.",
           "nd": "Andere dürfen keine veränderten Fassungen teilen.",
           "mining": "Alle erlauben jedem, den Bericht unverändert zu lesen, herunterzuladen und zu teilen und seinen Text nach Daten auszuwerten, unter NC jedoch nicht kommerziell. Die Vereinbarung erlaubt Openscholar, ihn unter jeder davon zu veröffentlichen und zu archivieren.",
-          "compare": "Was jede Lizenz erlaubt",
-          "sentTo": "Gesendet an",
-          "crossref": "Registriert den DOI",
-          "zenodo": "Archiviert eine Kopie",
-          "openscholar": "Zeigt den Bericht"
+          "compare": "Was jede Lizenz erlaubt"
         },
         "ownOpen": "Erlaubt sie allen, den Bericht zu teilen?",
         "ownOpenYes": "Ja, jeder darf ihn teilen",
@@ -7277,6 +7273,7 @@
       "affiliations": "Zugehörigkeiten",
       "asTyped": "Wie eingegeben",
       "name": "Name",
+      "given": "Vornamen",
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "removeAuthor": "Person entfernen",
@@ -7593,7 +7590,7 @@
         "date": {
           "title": "Veröffentlicht am",
           "about": "Wann der Bericht erschien: ein Jahr, ein Monat oder ein Tag, so genau wie das PDF es angibt, und spätestens heute.",
-          "note": "Crossref behält es so genau, wie es ist. Zenodo nimmt ein ganzes Datum, daher geht ein Jahr oder Monat als dessen erster Tag dorthin. Ein PDF ohne Datum bekommt das heutige."
+          "note": "Crossref und DOCiD behalten es so genau, wie es ist. Zenodo nimmt ein ganzes Datum, daher geht ein Jahr oder Monat als dessen erster Tag dorthin. Ein PDF ohne Datum bekommt das heutige."
         },
         "licence": {
           "title": "Lizenz",
@@ -7606,8 +7603,13 @@
         },
         "name": {
           "title": "Name",
-          "about": "Der Name, wie der Bericht ihn druckt. Der volle Name einer Organisation geht auch.",
-          "note": "Der Name einer Person geht als Nachname und Vornamen an Crossref und Zenodo, siehe Nachname. Der Name einer Organisation wird vollständig übermittelt."
+          "about": "Der volle Name der Organisation, wie der Bericht ihn druckt.",
+          "note": "Er wird vollständig übermittelt und so zitiert."
+        },
+        "given": {
+          "title": "Vornamen",
+          "about": "Die Vornamen oder Initialen dieser Person, wie der Bericht sie druckt.",
+          "note": "Wer nur einen Namen hat, lässt dieses Feld leer und trägt den Namen unter Nachname ein. Es wird aus dem PDF oder aus dem ORCID-Eintrag der Person übernommen."
         },
         "kind": {
           "title": "Rolle",
@@ -7622,7 +7624,7 @@
         "affiliations": {
           "title": "Zugehörigkeiten",
           "about": "Wo diese Person arbeitete, als der Bericht entstand.",
-          "note": "Eine Einrichtung mit ROR-ID wird mit ihr geschickt, damit Crossref und Zenodo wissen, welche es ist. Eine von Hand eingegebene geht nur mit ihrem Namen."
+          "note": "Eine Einrichtung mit ROR-ID wird mit ihr geschickt, damit Crossref, Zenodo und DOCiD wissen, welche es ist. Eine von Hand eingegebene geht nur mit ihrem Namen."
         },
         "contributions": {
           "title": "Beiträge",
@@ -7719,13 +7721,13 @@
         },
         "family": {
           "title": "Nachname",
-          "about": "Der Name, unter dem diese Person zitiert wird, wie es ihre Sprache vorsieht: im Spanischen beide Nachnamen (Medina Vera), im Portugiesischen der letzte (Barros).",
-          "note": "Crossref, Zenodo, DOCiD und Zitationen übernehmen ihn als Nachnamen und den Rest als Vornamen. Er wird aus dem PDF oder aus dem ORCID-Eintrag der Person übernommen."
+          "about": "Der Name, unter dem diese Person zitiert wird, wie es ihre Sprache vorsieht. Im Spanischen sind das beide Nachnamen (Medina Vera), im Portugiesischen der letzte (Barros).",
+          "note": "Crossref, Zenodo, DOCiD und Zitationen übernehmen ihn als Nachnamen. Er wird aus dem PDF oder aus dem ORCID-Eintrag der Person übernommen."
         },
         "authorType": {
           "title": "Person oder Organisation",
           "about": "Ob eine Person oder eine Organisation, etwa ein Ministerium oder eine Forschungsgruppe, den Bericht verfasst hat.",
-          "note": "Der Name einer Organisation wird vollständig übermittelt, ohne Nachnamen und ohne ORCID iD."
+          "note": "Eine Person hat Vornamen, einen Nachnamen und eine ORCID iD. Eine Organisation hat einen Namen, der vollständig übermittelt wird."
         }
       }
     },

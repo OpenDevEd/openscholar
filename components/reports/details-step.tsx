@@ -35,7 +35,7 @@ import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { searchTopicCatalog, topicName } from "@/lib/topics/search";
 import { useFunderNames, rememberFunderNames } from "@/lib/openalex/use-record-names";
 import { useKindName, useRelationName, useRoleDetail, useRoleName } from "@/components/reports/words";
-import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
+import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, printedName, withNames, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
 import { motion } from "motion/react";
@@ -241,14 +241,14 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
   const who = author.name || t("author");
   const id = useId();
   const person = !author.organisation;
-  // A name typed afresh is cited by its last word until its family name is changed: what was filled in by the reading,
-  // or typed, stays as it is ("Medina Vera").
-  const lastWord = (name: string) => name.trim().split(/\s+/).at(-1) ?? "";
-  // The given names are what is left of the name once the family name is taken out, whichever of the two changes.
-  const rename = (name: string) => {
-    const family = person && (!author.family || author.family === lastWord(author.name)) ? lastWord(name) : author.family;
-    onChange({ name, ...(person && family !== undefined && { family, given: givenOf(name, family) }) });
-  };
+  // A person is typed as given and family names, and printed as both: a name the details hold without them is split at
+  // its last word, as it is saved (`withNames`).
+  const names = withNames(author);
+  const given = names.given ?? "";
+  const family = names.family ?? "";
+  // The first box's id, which the step's Next takes the person to on the first row.
+  const nameBox = nameId ?? `${id}-name`;
+  const rename = (next: { given: string; family: string }) => onChange({ ...next, name: printedName(names, next.given, next.family) });
   return (
     <li className="space-y-3 p-4">
       {/* What the entry is comes first, since it decides the boxes under it: a person or an organisation, whose name is
@@ -260,7 +260,12 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
           <Segmented
             label={t("authorType")}
             value={person ? "person" : "organisation"}
-            onChange={(type) => onChange(type === "organisation" ? { organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined } : { organisation: undefined, family: lastWord(author.name), given: givenOf(author.name, lastWord(author.name)) })}
+            onChange={(type) => {
+              // An organisation keeps the name as printed, whole; a person is split from it again.
+              if (type === "organisation") return onChange({ organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined });
+              const split = withNames({ ...author, organisation: undefined, given: undefined, family: undefined });
+              onChange({ organisation: undefined, given: split.given, family: split.family });
+            }}
             options={[
               { id: "person", label: t("person"), icon: UserRound },
               { id: "organisation", label: t("organisation"), icon: Building2 },
@@ -292,17 +297,24 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
       <PopoverAnchor asChild>
       {/* Each box on the line has its name and "?" over it. */}
       <div className="flex flex-wrap items-end gap-2 @xl:ps-9">
-        <div className="min-w-0 flex-1 basis-44 space-y-1.5">
-          <FieldLabel label={t("name")} help="name" htmlFor={`${id}-name`} />
-          <Input id={nameId ?? `${id}-name`} placeholder={t("name")} maxLength={DETAIL_TEXT.name} value={author.name} onChange={(e) => rename(e.target.value)} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
-        </div>
-        {/* The name a person is cited by, which registrars and citations take; an organisation's stays whole. */}
+        {/* A person's given and family names, which registrars and citations take; an organisation's name stays whole. */}
         {person ? (
-          <div className="w-full shrink-0 space-y-1.5 @md:w-40">
-            <FieldLabel label={t("family")} help="family" htmlFor={`${id}-family`} />
-            <Input id={`${id}-family`} placeholder={t("family")} maxLength={DETAIL_TEXT.name} value={author.family ?? lastWord(author.name)} onChange={(e) => onChange({ family: e.target.value, given: givenOf(author.name, e.target.value) })} />
+          <>
+            <div className="min-w-0 flex-1 basis-44 space-y-1.5">
+              <FieldLabel label={t("given")} help="given" htmlFor={nameBox} />
+              <Input id={nameBox} placeholder={t("given")} maxLength={DETAIL_TEXT.name} value={given} onChange={(e) => rename({ given: e.target.value, family })} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
+            </div>
+            <div className="w-full shrink-0 space-y-1.5 @md:w-40">
+              <FieldLabel label={t("family")} help="family" htmlFor={`${id}-family`} />
+              <Input id={`${id}-family`} placeholder={t("family")} maxLength={DETAIL_TEXT.name} value={family} onChange={(e) => rename({ given, family: e.target.value })} className="font-medium" />
+            </div>
+          </>
+        ) : (
+          <div className="min-w-0 flex-1 basis-44 space-y-1.5">
+            <FieldLabel label={t("name")} help="name" htmlFor={nameBox} />
+            <Input id={nameBox} placeholder={t("name")} maxLength={DETAIL_TEXT.name} value={author.name} onChange={(e) => onChange({ name: e.target.value })} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
           </div>
-        ) : null}
+        )}
         {/* What the person is to the report, in Crossref's own roles: an author unless set. */}
         <div className="w-full shrink-0 space-y-1.5 @md:w-44">
           <FieldLabel label={t("role")} help="kind" htmlFor={`${id}-kind`} />
@@ -336,9 +348,12 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
           name={author.name}
           institutions={author.affiliations.map((a) => a.name)}
           current={author.orcid}
-          onPick={(orcid, name) => {
-            // The name stays as the report prints it; an empty one takes ORCID's.
-            onChange({ orcid, orcidFound: undefined, ...(!author.name.trim() && name && { name }) });
+          onPick={(orcid, found) => {
+            // The names stay as the report prints them; empty ones take ORCID's. Someone ORCID knows by one name has it as
+            // their family name, as Crossref needs one.
+            const orcidName = found && (found.family ? { given: found.given, family: found.family } : { given: "", family: found.given });
+            const named = !given.trim() && !family.trim() && orcidName?.family;
+            onChange({ orcid, orcidFound: undefined, ...(named && { ...orcidName, name: printedName(names, orcidName.given, orcidName.family) }) });
             setFinding(false);
           }}
           onRemove={() => {

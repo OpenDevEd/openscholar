@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { findOrcid } from "@/app/actions/people-lookup";
+import type { OrcidPerson } from "@/lib/people/identifiers";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { isOrcid } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,7 @@ function usePlacesOf() {
  * The people on ORCID for the words typed, which start as the person's name, those at their institutions first, with
  * an iD typed or pasted as the first choice. It lives inside a popover, so it starts afresh each time that opens.
  */
-export function OrcidSearch({ name, institutions, current, onPick, onRemove }: { name: string; institutions: string[]; /** The iD chosen so far, or empty. */ current: string; onPick: (orcid: string, name: string) => void; onRemove: () => void }) {
+export function OrcidSearch({ name, institutions, current, onPick, onRemove }: { name: string; institutions: string[]; /** The iD chosen so far, or empty. */ current: string; /** The person picked, or none for an iD typed in. */ onPick: (orcid: string, person?: OrcidPerson) => void; onRemove: () => void }) {
   const t = useTranslations("people");
   const placesOf = usePlacesOf();
   const [search, setSearch] = useState(name.trim());
@@ -79,7 +80,7 @@ export function OrcidSearch({ name, institutions, current, onPick, onRemove }: {
         )}
         {typed ? (
           <CommandGroup>
-            <CommandItem value={`typed ${typed}`} onSelect={() => onPick(typed, "")}>
+            <CommandItem value={`typed ${typed}`} onSelect={() => onPick(typed)}>
               <OrcidIcon />
               <span className="font-mono text-xs">{typed}</span>
               <span className="ms-auto text-xs text-muted-foreground">{t("asTyped")}</span>
@@ -90,7 +91,7 @@ export function OrcidSearch({ name, institutions, current, onPick, onRemove }: {
           <CommandGroup key={group.heading} heading={group.heading} className={cn("transition-opacity", stale && "opacity-60")}>
             {group.people.map((person) => (
               // People found for words since changed can't be picked: Enter never takes someone from the last search.
-              <CommandItem key={person.orcid} value={person.orcid} disabled={stale} onSelect={() => onPick(person.orcid, person.name)} className="items-start">
+              <CommandItem key={person.orcid} value={person.orcid} disabled={stale} onSelect={() => onPick(person.orcid, person)} className="items-start">
                 <Check className={cn("mt-0.5 size-4", person.orcid === current ? "opacity-100" : "opacity-0")} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">

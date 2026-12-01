@@ -7074,11 +7074,7 @@
           "nc": "未经你同意，任何人不得用于商业用途。",
           "nd": "他人不得分享修改后的版本。",
           "mining": "所有许可都允许任何人按原样阅读、下载和分享报告，并从其文本中挖掘数据，但在 NC 下不得用于商业目的。协议允许 Openscholar 在其中任何一种许可下发布和存档报告。",
-          "compare": "各许可允许的内容",
-          "sentTo": "发送给",
-          "crossref": "登记 DOI",
-          "zenodo": "存档一份副本",
-          "openscholar": "展示报告"
+          "compare": "各许可允许的内容"
         },
         "ownOpen": "它允许任何人分享报告吗?",
         "ownOpenYes": "是，任何人都可以分享",
@@ -7276,6 +7272,7 @@
       "affiliations": "所属机构",
       "asTyped": "按输入内容",
       "name": "姓名",
+      "given": "名字",
       "moveUp": "上移",
       "moveDown": "下移",
       "removeAuthor": "移除人员",
@@ -7592,7 +7589,7 @@
         "date": {
           "title": "发布日期",
           "about": "报告发布的时间：年份、月份或具体日期，与 PDF 写明的精确程度一致，最晚为今天。",
-          "note": "Crossref 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时使用今天。"
+          "note": "Crossref 和 DOCiD 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时使用今天。"
         },
         "licence": {
           "title": "许可",
@@ -7605,8 +7602,13 @@
         },
         "name": {
           "title": "姓名",
-          "about": "报告上印的姓名。也可以填写机构的全称。",
-          "note": "个人姓名以姓氏和名字的形式发送给 Crossref 和 Zenodo：见“姓氏”。机构名称按原样完整发送。"
+          "about": "报告上印的机构全称。",
+          "note": "按原样完整发送，并按原样引用。"
+        },
+        "given": {
+          "title": "名字",
+          "about": "报告上印的此人名字或首字母。",
+          "note": "只有一个名字的人此处留空，把名字填在“姓氏”里。它来自 PDF 或此人的 ORCID 记录。"
         },
         "kind": {
           "title": "角色",
@@ -7621,7 +7623,7 @@
         "affiliations": {
           "title": "所属机构",
           "about": "撰写报告时此人的工作单位。",
-          "note": "有 ROR 标识符的机构会连同标识符一起发送，让 Crossref 和 Zenodo 知道是哪一家。手动输入的机构只发送名称。"
+          "note": "有 ROR 标识符的机构会连同标识符一起发送，让 Crossref、Zenodo 和 DOCiD 知道是哪一家。手动输入的机构只发送名称。"
         },
         "contributions": {
           "title": "贡献",
@@ -7718,13 +7720,13 @@
         },
         "family": {
           "title": "姓氏",
-          "about": "按其语言习惯引用此人时使用的姓：西班牙语取两个姓（Medina Vera），葡萄牙语取最后一个（Barros）。",
-          "note": "Crossref、Zenodo、DOCiD 和引文将其作为姓氏，其余部分作为名字。它来自 PDF 或此人的 ORCID 记录。"
+          "about": "按其语言习惯引用此人时使用的姓。西班牙语取两个姓（Medina Vera），葡萄牙语取最后一个（Barros）。",
+          "note": "Crossref、Zenodo、DOCiD 和引文将其作为姓氏。它来自 PDF 或此人的 ORCID 记录。"
         },
         "authorType": {
           "title": "个人或机构",
           "about": "报告的作者是个人，还是部委、研究小组等机构。",
-          "note": "机构名称按原样完整发送，不含姓氏或 ORCID iD。"
+          "note": "个人有名字、姓氏和 ORCID iD。机构只有一个名称，按原样完整发送。"
         }
       }
     },

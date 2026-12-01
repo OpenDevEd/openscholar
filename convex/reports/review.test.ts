@@ -1,4 +1,7 @@
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
+import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
+import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import { api, internal } from "../_generated/api";
 import { stageOf } from "../../lib/reports/report";
 import { SAME_PDF_ADVICE } from "./corrections";
@@ -34,7 +37,7 @@ describe("reviewing", () => {
     await expect(world.author.query(api.reports.review.page, { page: 1 })).rejects.toMatchObject(no);
     await expect(world.author.query(api.reports.review.get, { key })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: await seen(world, key) })).rejects.toMatchObject(no);
-    await expect(world.author.mutation(api.reports.review.editDetails, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
+    await expect(world.author.mutation(internal.reports.review.saveEdit, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decideChanges, { key, decision: "approve", seenAt: 1 })).rejects.toMatchObject(no);
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "failed" });
   });
@@ -359,7 +362,7 @@ describe("a reviewer's own edit", () => {
     const world = await setup();
     const { key } = await live(world);
     const opened = (await row(world.t, key)).updatedAt;
-    const edit = (seenAt: number, title: string) => world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: details(title) });
+    const edit = (seenAt: number, title: string) => world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt, metadata: details(title) });
     await expect(edit(opened, "Shade trees and maize yields")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
     expect(await edit(opened, "Fixed by a reviewer")).toBe("Title");
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "live", title: "Fixed by a reviewer", deposit: "queued" });
@@ -371,10 +374,28 @@ describe("a reviewer's own edit", () => {
     expect((await reviewed(world, key)).reviews).toMatchObject([{ decision: "edit", note: "Title" }]);
   });
 
+  it("has the page Openscholar added to the PDF written again with it, from the PDF as uploaded", async () => {
+    const world = await setup({ humanReview: true });
+    const { key } = await checked(world, [passed("byline")]);
+    const report = await row(world.t, key);
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
+    const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
+    await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" } }));
+    // Written with the edit, and saved with it: the PDF the details are read with already says them.
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
+    const pdf = (await row(world.t, key)).pdf!;
+    expect(pdf).toMatchObject({ original, stamped: true });
+    const bytes = await world.t.run(async (ctx) => (await ctx.storage.get(pdf.file))!.arrayBuffer());
+    const text = (await extractPdfJsTextPages(bytes)).pages.map((page) => buildPageTextFromItems(page.items).text).join("\n");
+    expect(text).toContain("The report's own page");
+    expect(text).toContain("Fixed by a reviewer");
+  });
+
   it("reaches a report that isn't live without making it so", async () => {
     const world = await setup({ humanReview: true });
     const { key } = await checked(world, [passed("byline")]);
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
+    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "passed", title: "Tidied before approval" });
   });
 });

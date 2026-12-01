@@ -3,7 +3,7 @@
 // Settings > Admin > Publishing (plans/publish-reports): the reports reviewers work on, and the series' settings.
 
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction } from "convex/react";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -42,7 +42,7 @@ export function AdminPublishing() {
   };
   const { data: waiting } = useProtectedQuery(api.reports.review.page, { page: 1, show: "review" });
   const { data: editing } = useProtectedQuery(api.reports.review.get, nav.edit && nav.report ? { key: nav.report } : "skip");
-  const editDetails = useMutation(api.reports.review.editDetails);
+  const editDetails = useAction(api.reports.checks.editDetails);
   // The report whose details a reviewer has typed into here. When its author takes it back meanwhile (to change its
   // details or its PDF), the form can't be kept: the page says so instead of dropping what was typed without a word.
   const [typed, setTyped] = useState<{ key: string; lost: boolean } | null>(null);

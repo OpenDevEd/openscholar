@@ -7074,11 +7074,7 @@
           "nc": "Akekho ongawusebenzisela ukuhweba ngaphandle kokukucela.",
           "nd": "Abanye abakwazi ukwabelana ngezinguqulo eziguquliwe.",
           "mining": "Onke avumela noma ubani ukuthi afunde, alande futhi abelane ngombiko njengoba unjalo, futhi akhiphe idatha embhalweni wawo, kodwa hhayi ngokuhweba ngaphansi kwe-NC. Isivumelwano sivumela i-Openscholar ukuthi iwushicilele futhi iwugcine ngaphansi kwanoma iyiphi yawo.",
-          "compare": "Lokho ilayisense ngayinye ekuvumelayo",
-          "sentTo": "Kuthunyelwa ku-",
-          "crossref": "Ibhalisa i-DOI",
-          "zenodo": "Igcina ikhophi",
-          "openscholar": "Ibonisa umbiko"
+          "compare": "Lokho ilayisense ngayinye ekuvumelayo"
         },
         "ownOpen": "Ingabe ivumela noma ubani ukwabelana ngombiko?",
         "ownOpenYes": "Yebo, noma ubani angayabelana ngayo",
@@ -7276,6 +7272,7 @@
       "affiliations": "Izikhungo ahlobene nazo",
       "asTyped": "njengoba kuthayiphiwe",
       "name": "Igama",
+      "given": "Amagama okuqala",
       "moveUp": "Hambisa phezulu",
       "moveDown": "Hambisa phansi",
       "removeAuthor": "Susa umuntu",
@@ -7592,7 +7589,7 @@
         "date": {
           "title": "Usuku lokushicilelwa",
           "about": "Lapho umbiko ushicilelwe khona: unyaka, inyanga noma usuku, ngokunemba i-PDF ekusho ngakho, futhi kungadluli namuhla.",
-          "note": "I-Crossref iyigcina inembile njengoba injalo. I-Zenodo ithatha usuku oluphelele, ngakho unyaka noma inyanga iya khona njengosuku lwayo lokuqala. I-PDF engashongo usuku ithola olwanamuhla."
+          "note": "I-Crossref ne-DOCiD ziyigcina inembile njengoba injalo. I-Zenodo ithatha usuku oluphelele, ngakho unyaka noma inyanga iya khona njengosuku lwayo lokuqala. I-PDF engashongo usuku ithola olwanamuhla."
         },
         "licence": {
           "title": "Ilayisensi",
@@ -7605,8 +7602,13 @@
         },
         "name": {
           "title": "Igama",
-          "about": "Igama njengoba umbiko uliphrinta. Igama eliphelele lenhlangano nalo liyasebenza.",
-          "note": "Igama lomuntu lifika ku-Crossref naku-Zenodo njengesibongo, bese kuba amagama okuqala: bheka Isibongo. Igama lenhlangano lithunyelwa liphelele."
+          "about": "Igama eliphelele lenhlangano, njengoba umbiko uliphrinta.",
+          "note": "Lithunyelwa liphelele futhi licashunwe njengoba linjalo."
+        },
+        "given": {
+          "title": "Amagama okuqala",
+          "about": "Amagama okuqala noma izinhlamvu zokuqala zalo muntu, njengoba umbiko uwaphrinta.",
+          "note": "Umuntu owaziwa ngegama elilodwa ushiya lapha kungenalutho abhale lelo gama ngaphansi kwesithi Isibongo. Agcwaliswa kusuka ku-PDF, noma kurekhodi le-ORCID lalo muntu."
         },
         "kind": {
           "title": "Indima",
@@ -7621,7 +7623,7 @@
         "affiliations": {
           "title": "Izikhungo ahlobene nazo",
           "about": "Lapho lo muntu ayesebenza khona lapho umbiko ubhalwa.",
-          "note": "Isikhungo esine-ID ye-ROR sithunyelwa nayo, ukuze i-Crossref ne-Zenodo zazi ukuthi yisiphi. Esithayiphwe ngesandla sihamba nje ngegama."
+          "note": "Isikhungo esine-ID ye-ROR sithunyelwa nayo, ukuze i-Crossref, i-Zenodo ne-DOCiD zazi ukuthi yisiphi. Esithayiphwe ngesandla sihamba nje ngegama."
         },
         "contributions": {
           "title": "Iminikelo",
@@ -7718,13 +7720,13 @@
         },
         "family": {
           "title": "Isibongo",
-          "about": "Igama lo muntu acashunwa ngalo, ngokwesiko lolimi lwakhe: zombili izibongo ngeSpanishi (Medina Vera), esokugcina ngesiPutukezi (Barros).",
-          "note": "I-Crossref, i-Zenodo, i-DOCiD nezicaphuno ziluthatha njengesibongo, bese okunye kube amagama okuqala. Ligcwaliswa kusuka ku-PDF, noma kurekhodi le-ORCID lalo muntu."
+          "about": "Igama lo muntu acashunwa ngalo, ngokwesiko lolimi lwakhe. Yizibongo zombili ngeSpanishi (Medina Vera) nesokugcina ngesiPutukezi (Barros).",
+          "note": "I-Crossref, i-Zenodo, i-DOCiD nezicaphuno ziluthatha njengesibongo. Ligcwaliswa kusuka ku-PDF, noma kurekhodi le-ORCID lalo muntu."
         },
         "authorType": {
           "title": "Umuntu noma inhlangano",
           "about": "Ukuthi umbiko ubhalwe umuntu, noma inhlangano efana nomnyango kahulumeni noma iqembu lokucwaninga.",
-          "note": "Igama lenhlangano lithunyelwa liphelele, ngaphandle kwesibongo noma i-ORCID iD."
+          "note": "Umuntu unamagama okuqala, isibongo ne-ORCID iD. Inhlangano inegama elilodwa, elithunyelwa liphelele."
         }
       }
     },

@@ -64,8 +64,11 @@ type Help = {
   sent?: { crossref: boolean; zenodo: boolean; docid?: true };
 };
 const BOTH = { crossref: true, zenodo: true } as const;
-/** Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and funders. */
-const ALL = { crossref: true, zenodo: true, docid: true } as const;
+/**
+ * Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and
+ * funders, and its PDF with its date and licence.
+ */
+export const ALL = { crossref: true, zenodo: true, docid: true } as const;
 
 /** Each part's facts. Its title, what it is and its note are in messages/ under publishReports.help.parts. */
 const HELP = {
@@ -73,10 +76,11 @@ const HELP = {
   subtitle: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
   type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: { crossref: false, zenodo: true, docid: true } },
   language: { filled: "pdf", entry: "list", sources: ["iso639"], sent: BOTH },
-  date: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
-  licence: { sources: ["ccLicences"], sent: BOTH },
+  date: { note: true, filled: "pdf", entry: "typed", sent: ALL },
+  licence: { sources: ["ccLicences"], sent: ALL },
   authors: { note: true, filled: "pdf", entry: "typed", sources: ["crossrefContributors"], sent: ALL },
   name: { note: true, filled: "pdf", entry: "typed", sent: ALL },
+  given: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   family: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   authorType: { note: true, filled: "judged", entry: "toggle", sent: ALL },
   kind: { note: true, filled: "author", entry: "list", sources: ["crossrefRoles"], sent: BOTH },
@@ -144,6 +148,45 @@ function Taker({ takes, name, does, href, children }: { takes: boolean; name: st
   );
 }
 
+/** The registrars' logos, fetched with the page so they are there when the first "?" opens. */
+export function preloadRegistrarMarks() {
+  preload("/brands/crossref.svg", { as: "image" });
+  preload("/brands/zenodo.svg", { as: "image" });
+  preload("/brands/docid.png", { as: "image" });
+}
+
+/** Who is sent a part, of the registrars the report goes to, and Openscholar, which shows it. */
+export function SentTo({ sent }: { sent: NonNullable<Help["sent"]> }) {
+  const t = useTranslations("publishReports.help");
+  const registrars = useContext(Registrars);
+  return (
+    <div className="rounded-b-[inherit] border-t border-border-subtle bg-inset/60 p-1.5 text-xs font-medium">
+      <p className="px-2.5 pt-1.5 pb-1 text-muted-foreground">{t("sentTo")}</p>
+      <ul>
+        {registrars.crossref ? (
+          <Taker takes={sent.crossref} name="Crossref" does={t("does.crossref")} href="https://www.crossref.org/">
+            <FadeImage src="/brands/crossref.svg" className="h-4 w-[47px]" />
+          </Taker>
+        ) : null}
+        {registrars.zenodo ? (
+          <Taker takes={sent.zenodo} name="Zenodo" does={t("does.zenodo")} href="https://zenodo.org/">
+            <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
+          </Taker>
+        ) : null}
+        {registrars.docid ? (
+          <Taker takes={sent.docid === true} name="DOCiD" does={t("does.docid")} href="https://docid.africapidalliance.org/">
+            <FadeImage src="/brands/docid.png" className="h-4 w-[58px]" />
+          </Taker>
+        ) : null}
+        <Taker takes name="Openscholar" does={t("does.openscholar")}>
+          <LogoMark className="size-4" />
+          Openscholar
+        </Taker>
+      </ul>
+    </div>
+  );
+}
+
 /** The "?" beside a part of a report's details or a publish step. */
 export function FieldHelp({
   field,
@@ -165,12 +208,9 @@ export function FieldHelp({
   // Beside its "?" where the screen is wide, where the whole window's height is free: above or below a field low on a
   // laptop's screen, the longest help ran past the window and hid where the field is sent.
   const beside = !useIsMobile();
-  const registrars = useContext(Registrars);
   const help: Help = HELP[field];
   const title = t(`parts.${field}.title`);
-  // The registrars' logos are fetched with the page, so they are there when the first "?" opens.
-  preload("/brands/crossref.svg", { as: "image" });
-  preload("/brands/zenodo.svg", { as: "image" });
+  preloadRegistrarMarks();
   const trigger = (
     <PopoverTrigger asChild>
       <HelpButton aria-label={t("aboutLabel", { title })} className={className} />
@@ -221,32 +261,7 @@ export function FieldHelp({
             ))}
           </ul>
         ) : null}
-        {help.sent ? (
-          <div className="rounded-b-[inherit] border-t border-border-subtle bg-inset/60 p-1.5 text-xs font-medium">
-            <p className="px-2.5 pt-1.5 pb-1 text-muted-foreground">{t("sentTo")}</p>
-            <ul>
-              {registrars.crossref ? (
-                <Taker takes={help.sent.crossref} name="Crossref" does={t("does.crossref")} href="https://www.crossref.org/">
-                  <FadeImage src="/brands/crossref.svg" className="h-4 w-[47px]" />
-                </Taker>
-              ) : null}
-              {registrars.zenodo ? (
-                <Taker takes={help.sent.zenodo} name="Zenodo" does={t("does.zenodo")} href="https://zenodo.org/">
-                  <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
-                </Taker>
-              ) : null}
-              {registrars.docid ? (
-                <Taker takes={help.sent.docid === true} name="DOCiD" does={t("does.docid")} href="https://docid.africapidalliance.org/">
-                  <FadeImage src="/brands/docid.png" className="h-4 w-[58px]" />
-                </Taker>
-              ) : null}
-              <Taker takes name="Openscholar" does={t("does.openscholar")}>
-                <LogoMark className="size-4" />
-                Openscholar
-              </Taker>
-            </ul>
-          </div>
-        ) : null}
+        {help.sent ? <SentTo sent={help.sent} /> : null}
       </PopoverContent>
     </Popover>
   );
