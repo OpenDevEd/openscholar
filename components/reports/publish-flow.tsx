@@ -1330,8 +1330,16 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         {/* Said before it is read: the agreement's text is the same for everyone, whatever language the page is in. */}
         {locale.startsWith("en") ? null : ` ${t("agreementInEnglish")}`}
       </StepHead>
-      {/* Three things in turn, each under its own name: the licence, how it is paid, and the agreement to sign. What
-          the first two come to is a bill beside them, under the cover, so the steps themselves stay short. */}
+      {/* Whose the report will be, for someone in more than one workspace, asked first: the workspace picked decides
+          the series, what each licence costs, the identifiers on offer and the agreement, so everything under it is
+          that workspace's. Someone with one workspace has nothing to pick and is shown none of it. */}
+      {here && workspaceId && list && list.length > 1 ? (
+        <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
+          <WorkspaceChoice heading={SECTION} workspaces={list} value={workspaceId} onChange={setInto} blocked={shut ? { why: shut, way } : null} free={priceNow === 0} />
+        </section>
+      ) : null}
+      {/* Then three things in turn, each under its own name: the licence, how it is paid, and the agreement to sign.
+          What the first two come to is a bill beside them, under the cover, so the steps themselves stay short. */}
       {choosing ? (
         <section className="mb-7">
           <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
@@ -1367,12 +1375,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       {showsIdentifiers(ids) ? (
         <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
           <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} bylineOff={bylineOff} costless={costless} />
-        </section>
-      ) : null}
-      {/* Whose the report will be, for someone in more than one workspace: said before what pays, which is that workspace's balance. */}
-      {here && workspaceId && list && list.length > 1 ? (
-        <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
-          <WorkspaceChoice heading={SECTION} workspaces={list} value={workspaceId} onChange={setInto} blocked={shut ? { why: shut, way } : null} free={priceNow === 0} />
         </section>
       ) : null}
       {/* For the workspace that would pay: signed out, the licences show their prices and no more. A pick that costs
