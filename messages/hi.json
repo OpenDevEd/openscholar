@@ -6781,6 +6781,7 @@
       "publisherHint": "Crossref, Zenodo और DOCiD में, संदर्भों में और जोड़े गए उल्लेख पृष्ठ पर प्रकाशक के रूप में नामित",
       "enterPublisher": "लिखें कि शृंखला कौन प्रकाशित करता है।",
       "publisherSaved": "प्रकाशक सहेजा गया",
+      "priceSaved": "कीमत सहेजी गई",
       "appear": {
         "title": "रिपोर्टें कैसी दिखती हैं",
         "doi": "DOI",
@@ -7291,6 +7292,7 @@
         "included": "शामिल",
         "noExtra": "कोई अतिरिक्त शुल्क नहीं",
         "gives_crossref": "एक DOI, रिपोर्ट पर छपा हुआ",
+        "gives_crossrefPlain": "एक DOI",
         "gives_zenodo": "एक स्थायी प्रति, रिपोर्ट के DOI के अंतर्गत",
         "gives_zenodoOwn": "Zenodo से एक DOI, और एक स्थायी प्रति",
         "gives_docid": "एक DOCiD, Africa PID Alliance का Handle",

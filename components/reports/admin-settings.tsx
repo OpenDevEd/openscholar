@@ -385,7 +385,8 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
     const text = typed.replace(/^\$/, "");
     const dollars = text === "" ? NaN : Number(text);
     if (!isPrice(dollars)) return (toast.error(t("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) })), Promise.resolve(false));
-    return update({ prices: { [which]: dollars } }).then(() => true, (error: unknown) => (failed(error), false));
+    // Leaving the box is all that saves it, so it says it was saved, as the series' boxes do.
+    return update({ prices: { [which]: dollars } }).then(() => (toast.success(t("priceSaved")), true), (error: unknown) => (failed(error), false));
   };
   return (
     <Zone label={t("prices")}>

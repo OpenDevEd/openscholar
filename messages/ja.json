@@ -6781,6 +6781,7 @@
       "publisherHint": "Crossref、Zenodo、DOCiD、引用、追加される表記ページで発行者として示されます",
       "enterPublisher": "シリーズの発行者を入力してください。",
       "publisherSaved": "発行者を保存しました",
+      "priceSaved": "価格を保存しました",
       "appear": {
         "title": "レポートの表示のされ方",
         "doi": "DOI",
@@ -7291,6 +7292,7 @@
         "included": "含まれます",
         "noExtra": "追加料金なし",
         "gives_crossref": "レポートに印字される DOI",
+        "gives_crossrefPlain": "DOI",
         "gives_zenodo": "レポートの DOI のもとでの永続的なコピー",
         "gives_zenodoOwn": "Zenodo の DOI と永続的なコピー",
         "gives_docid": "Africa PID Alliance の Handle である DOCiD",

@@ -6782,6 +6782,7 @@
       "publisherHint": "يُذكر ناشرًا في Crossref وZenodo وDOCiD، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
       "enterPublisher": "أدخل اسم من ينشر السلسلة.",
       "publisherSaved": "تم حفظ الناشر",
+      "priceSaved": "تم حفظ السعر",
       "appear": {
         "title": "كيف تظهر التقارير",
         "doi": "DOI",
@@ -7292,6 +7293,7 @@
         "included": "مشمول",
         "noExtra": "بلا تكلفة إضافية",
         "gives_crossref": "معرّف DOI مطبوع على التقرير",
+        "gives_crossrefPlain": "معرّف DOI",
         "gives_zenodo": "نسخة دائمة تحت معرّف DOI الخاص بالتقرير",
         "gives_zenodoOwn": "معرّف DOI من Zenodo ونسخة دائمة",
         "gives_docid": "DOCiD، وهو Handle تحالف Africa PID Alliance",

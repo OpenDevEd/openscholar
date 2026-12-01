@@ -6781,6 +6781,7 @@
       "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
       "publisherSaved": "出版方已保存",
+      "priceSaved": "价格已保存",
       "appear": {
         "title": "报告的呈现方式",
         "doi": "DOI",
@@ -7291,6 +7292,7 @@
         "included": "已包含",
         "noExtra": "无额外费用",
         "gives_crossref": "印在报告上的 DOI",
+        "gives_crossrefPlain": "一个 DOI",
         "gives_zenodo": "报告 DOI 下的永久副本",
         "gives_zenodoOwn": "来自 Zenodo 的 DOI 和永久副本",
         "gives_docid": "DOCiD，即 Africa PID Alliance 的 Handle",

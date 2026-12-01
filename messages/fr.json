@@ -6781,6 +6781,7 @@
       "publisherHint": "Nommé comme éditeur dans Crossref, Zenodo et DOCiD, dans les citations et sur la page de mention ajoutée",
       "enterPublisher": "Indiquez qui publie la collection.",
       "publisherSaved": "Éditeur enregistré",
+      "priceSaved": "Prix enregistré",
       "appear": {
         "title": "Présentation des rapports",
         "doi": "DOI",
@@ -7291,6 +7292,7 @@
         "included": "Inclus",
         "noExtra": "Sans supplément",
         "gives_crossref": "Un DOI, imprimé sur le rapport",
+        "gives_crossrefPlain": "Un DOI",
         "gives_zenodo": "Une copie permanente, sous le DOI du rapport",
         "gives_zenodoOwn": "Un DOI de Zenodo et une copie permanente",
         "gives_docid": "Un DOCiD, le Handle de l'Africa PID Alliance",

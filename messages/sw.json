@@ -6782,6 +6782,7 @@
       "publisherHint": "Anatajwa kama mchapishaji katika Crossref, Zenodo na DOCiD, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
       "enterPublisher": "Andika nani anachapisha mfululizo.",
       "publisherSaved": "Mchapishaji amehifadhiwa",
+      "priceSaved": "Bei imehifadhiwa",
       "appear": {
         "title": "Jinsi ripoti zinavyoonekana",
         "doi": "DOI",
@@ -7292,6 +7293,7 @@
         "included": "Imejumuishwa",
         "noExtra": "Bila gharama ya ziada",
         "gives_crossref": "DOI, iliyochapishwa kwenye ripoti",
+        "gives_crossrefPlain": "DOI",
         "gives_zenodo": "Nakala ya kudumu, chini ya DOI ya ripoti",
         "gives_zenodoOwn": "DOI kutoka Zenodo, na nakala ya kudumu",
         "gives_docid": "DOCiD, Handle ya Africa PID Alliance",

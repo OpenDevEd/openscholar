@@ -6781,6 +6781,7 @@
       "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
       "enterPublisher": "Enter who publishes the series.",
       "publisherSaved": "Publisher saved",
+      "priceSaved": "Price saved",
       "appear": {
         "title": "How reports appear",
         "doi": "DOI",
@@ -7291,6 +7292,7 @@
         "included": "Included",
         "noExtra": "No extra cost",
         "gives_crossref": "A DOI, printed on the report",
+        "gives_crossrefPlain": "A DOI",
         "gives_zenodo": "A permanent copy, under the report's DOI",
         "gives_zenodoOwn": "A DOI from Zenodo, and a permanent copy",
         "gives_docid": "A DOCiD, the Africa PID Alliance's Handle",

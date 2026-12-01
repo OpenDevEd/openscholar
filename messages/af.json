@@ -6782,6 +6782,7 @@
       "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
       "enterPublisher": "Sê wie die reeks uitgee.",
       "publisherSaved": "Uitgewer gestoor",
+      "priceSaved": "Prys gestoor",
       "appear": {
         "title": "Hoe verslae verskyn",
         "doi": "DOI",
@@ -7292,6 +7293,7 @@
         "included": "Ingesluit",
         "noExtra": "Geen ekstra koste",
         "gives_crossref": "'n DOI, op die verslag gedruk",
+        "gives_crossrefPlain": "'n DOI",
         "gives_zenodo": "'n Permanente kopie, onder die verslag se DOI",
         "gives_zenodoOwn": "'n DOI van Zenodo, en 'n permanente kopie",
         "gives_docid": "'n DOCiD, die Africa PID Alliance se Handle",

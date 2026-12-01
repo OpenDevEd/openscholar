@@ -6781,6 +6781,7 @@
       "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
       "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
       "publisherSaved": "Umshicileli ulondoloziwe",
+      "priceSaved": "Intengo ilondoloziwe",
       "appear": {
         "title": "Indlela imibiko evela ngayo",
         "doi": "I-DOI",
@@ -7291,6 +7292,7 @@
         "included": "Kufakiwe",
         "noExtra": "Akukho zindleko ezengeziwe",
         "gives_crossref": "I-DOI, ephrintwe embikweni",
+        "gives_crossrefPlain": "I-DOI",
         "gives_zenodo": "Ikhophi yaphakade, ngaphansi kwe-DOI yombiko",
         "gives_zenodoOwn": "I-DOI evela ku-Zenodo, nekhophi yaphakade",
         "gives_docid": "I-DOCiD, i-Handle ye-Africa PID Alliance",

@@ -6782,6 +6782,7 @@
       "publisherHint": "Indicado como editor na Crossref, no Zenodo e no DOCiD, nas citações e na página de menção acrescentada",
       "enterPublisher": "Indique quem publica a série.",
       "publisherSaved": "Editor guardado",
+      "priceSaved": "Preço guardado",
       "appear": {
         "title": "Como aparecem os relatórios",
         "doi": "DOI",
@@ -7292,6 +7293,7 @@
         "included": "Incluído",
         "noExtra": "Sem custo extra",
         "gives_crossref": "Um DOI, impresso no relatório",
+        "gives_crossrefPlain": "Um DOI",
         "gives_zenodo": "Uma cópia permanente, sob o DOI do relatório",
         "gives_zenodoOwn": "Um DOI do Zenodo e uma cópia permanente",
         "gives_docid": "Um DOCiD, o Handle da Africa PID Alliance",
