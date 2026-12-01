@@ -6955,7 +6955,7 @@
           },
           "research": {
             "name": "Navorsing, nie advertensie nie",
-            "fix": "Openscholar Reports publiseer navorsing. As joune navorsing is, vra om 'n hersiening en sê wat die toets gemis het."
+            "fix": "Slegs navorsing word hier gepubliseer. As joune navorsing is, vra om 'n hersiening en sê wat die toets gemis het."
           }
         }
       },
