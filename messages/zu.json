@@ -6911,7 +6911,7 @@
         "flagged": "Kuphawuliwe",
         "unclear": "Akucacile",
         "sure": "{percent}",
-        "foundIn": "Kutholwe ku-{where}:",
+        "foundIn": "Kutholwe ku-{where}",
         "foundAs": "Kutholwe njenge-",
         "said": {
           "notPublished": "Akukho emibikweni ye-Openscholar, ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
@@ -6922,12 +6922,12 @@
           "sameStudy": "Ucwaningo olufanayo nale rekhodi, ngokwesihloko nesifingqo sayo (ukuqiniseka {percent})."
         },
         "foundAt": {
-          "ourIndex": "Kutholwe kunkomba ka-Openscholar:"
+          "ourIndex": "Kutholwe kunkomba ka-Openscholar"
         },
         "defaults": {
           "byline": {
             "name": "Umugqa wokushicilela ne-DOI ku-PDF",
-            "fix": "Beka lo mugqa ekhasini lokuqala noma ngaphakathi kwekhava, njengombhalo hhayi njengesithombe, bese ulayisha i-PDF futhi: {byline}"
+            "fix": "Beka lo mugqa ekhasini lokuqala noma ngaphakathi kwekhava, njengombhalo hhayi njengesithombe, bese ulayisha i-PDF futhi. {byline}"
           },
           "published": {
             "name": "Akukaze kushicilelwe ngaphambili",
@@ -6950,7 +6950,7 @@
       "activateFailed": "Akukwazanga ukwenziwa kusebenze.",
       "running": "Kwenziwa ukuhlolwa",
       "ofTotal": "{done} kokungu-{total}",
-      "runningHint": "Ukufuna amakhophi angaphambili kuthatha imizuzwana embalwa. Ungashiya leli khasi: ukuhlolwa kuyaqhubeka.",
+      "runningHint": "Ukufuna amakhophi angaphambili kuthatha imizuzwana embalwa. Ungashiya leli khasi. Ukuhlolwa kuyaqhubeka.",
       "ready": "Kulungele ukwenziwa kusebenze",
       "approved": "Kuvunyiwe",
       "passed": "Kuphumelele",
@@ -6971,7 +6971,7 @@
       "notYet": "Akukashicilelwa",
       "aCheckFailed": "Ukuhlolwa kuhlulekile",
       "failedAsked": "Ucele ukubuyekezwa ngumuntu. Ungashintsha imininingwane noma ulayishe i-PDF entsha ukuze uphinde wenze ukuhlolwa.",
-      "failedFix": "Lungisa lokho okutholwe ukuhlolwa: shintsha imininingwane, noma ulayishe i-PDF entsha. I-DOI yakho ihlala igodliwe.",
+      "failedFix": "Lungisa lokho okutholwe ukuhlolwa. Shintsha imininingwane, noma ulayishe i-PDF entsha. I-DOI yakho ihlala igodliwe.",
       "yourRequest": "Isicelo sakho",
       "noComment": "Kuthunyelwe ngaphandle kokuphawula",
       "reviewerNote": "Inothi lombuyekezi",
@@ -7117,7 +7117,7 @@
         },
         "details": {
           "title": "Hlola imininingwane",
-          "body": "Ifundwa ku-PDF egameni lakho: isihloko, ababhali, ama-ORCID iD, izikhungo nabaxhasi."
+          "body": "Ifundwa ku-PDF egameni lakho. Isihloko, ababhali, ama-ORCID iD, izikhungo nabaxhasi."
         },
         "checks": {
           "title": "Ukuhlolwa okuzenzakalelayo",
@@ -7173,11 +7173,11 @@
         "ownOpenYes": "Yebo, noma ubani angayabelana ngayo",
         "ownOpenNo": "Cha, ivimba ukwabelana",
         "ownOpenYesBody": "Noma ubani angafunda futhi alande i-PDF, njengakwi-Creative Commons.",
-        "ownOpenNoBody": "Kakhulu, abafundi be-Openscholar kuphela abathola i-PDF: i-Zenodo ayiyitholi neze, futhi umphakathi uyithola kuphela uma uvuma.",
+        "ownOpenNoBody": "Kakhulu, abafundi be-Openscholar kuphela abathola i-PDF. I-Zenodo ayiyitholi neze, futhi umphakathi uyithola kuphela uma uvuma.",
         "ownName_missing": "Faka igama lelayisense yakho.",
         "ownName_long": "Finyeza igama layo libe izinhlamvu ezingu-{max}.",
-        "ownName_latin": "Bhala igama layo ngezinhlamvu zesiLatini: liphrintwa ku-PDF yakho.",
-        "ownName_known": "Leyo yilayisense ye-Creative Commons: yikhethe ngenhla esikhundleni salokho.",
+        "ownName_latin": "Bhala igama layo ngezinhlamvu zesiLatini. Liphrintwa ku-PDF yakho.",
+        "ownName_known": "Leyo yilayisense ye-Creative Commons. Yikhethe ngenhla esikhundleni salokho.",
         "ownUrl_missing": "Faka ikheli lewebhu lombhalo wayo.",
         "ownUrl_invalid": "Faka ikheli lewebhu eliphelele eliqala ngo-https://.",
         "ownOpenMissing": "Sho ukuthi iyamvumela yini noma ubani ukwabelana ngombiko.",
@@ -7238,13 +7238,13 @@
         "cancel": "Khansela",
         "confirm": "Kushintshe",
         "confirmTitle": "Shintsha ukuthi ubani othola ifayela?",
-        "confirmLive": "Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa: kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.",
-        "confirmBefore": "Akukho okusobala okwamanje: lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
+        "confirmLive": "Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.",
+        "confirmBefore": "Akukho okusobala okwamanje. Lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
         "until": "Kuvinjelwe kuze kube ngu-{date}",
         "readersMost": "Ilayisense yayo ayivumeli noma ubani ukwabelana ngayo, ngakho abafundi be-Openscholar yibo abaningi abangathola ifayela.",
         "short": "Ukufinyelela",
         "untilPast": "Khetha usuku olulandela namuhla.",
-        "untilNotSooner": "Khetha usuku olungaphambi kuka-{date}: ukuvinjelwa kungaphela ngaphambili kuphela."
+        "untilNotSooner": "Khetha usuku olungaphambi kuka-{date}. Ukuvinjelwa kungaphela ngaphambili kuphela."
       },
       "archive": {
         "label": "Inqolobane",
@@ -7274,7 +7274,7 @@
       "noteQuestion": "Inothi lakho",
       "sendNote": "Thumela inothi",
       "yourNote": "Inothi lakho lomhloli",
-      "uploadIntroAdded": "Layisha i-PDF yakho njengoba injalo: sengeza lo mugqa ekhasini lokugcina lapho ilayishwa.",
+      "uploadIntroAdded": "Layisha i-PDF yakho njengoba injalo. Sengeza lo mugqa ekhasini lokugcina lapho ilayishwa.",
       "identifiers": {
         "title": "Izihlonzi",
         "inByline": "Emugqeni",
@@ -7298,7 +7298,7 @@
       "docidReserved": "I-DOCiD yakho igodliwe",
       "docidReservedBody": "Kusukela manje ingeyombiko wakho, futhi izoshicilelwa nawo. Yibeke ku-PDF yakho njengoba umugqa ongezansi ubonisa.",
       "docidMinting": "I-DOCiD inikeza umbiko wakho i-DOCiD",
-      "docidRefused": "I-DOCiD ayikwazanga ukunikeza umbiko wakho i-DOCiD. Ithe: {said}",
+      "docidRefused": "I-DOCiD ayikwazanga ukunikeza umbiko wakho i-DOCiD. {said}",
       "docidAgain": "Cela i-DOCiD futhi",
       "doiReserving": "I-DOI yakho iyagodlwa",
       "doiReservingBody": "Ithatha inombolo elandelayo ochungechungeni lwakho, ngemva kweyokugcina ekwi-Crossref.",
@@ -7380,15 +7380,15 @@
       "moveUpLabel": "Hambisa u-{name} phezulu",
       "moveDownLabel": "Hambisa u-{name} phansi",
       "author": "Umbhali",
-      "noContribution": "Awukho umnikelo onjalo. Ukuhlela noma ukuhumusha umbiko kuyindima: yikhethe ngaphansi kwe-Indima.",
+      "noContribution": "Awukho umnikelo onjalo. Ukuhlela noma ukuhumusha umbiko kuyindima. Yikhethe ngaphansi kwe-Indima.",
       "corresponding": "Umbhali wokuxhumana",
       "orcidFound": "Kutholwe ku-ORCID ngegama labo kanye ne-{institution}",
       "correctTitle": "Lungisa imininingwane",
       "checkTitle": "Hlola imininingwane",
       "correctWaits": "Izinguquko zakho ziyahlolwa, bese umbuyekezi ezivuma ngaphambi kokuthi zishicilelwe. Umbiko wakho uhlala ushicilelwe njengoba unjalo kuze kube yileso sikhathi. I-PDF ihlala injalo.",
       "correctLive": "Umbiko wakho uhlala ushicilelwe njengoba unjalo ngesikhathi izinguquko zakho zihlolwa. Zishicilelwa lapho konke ukuhlolwa kuphumelela. I-PDF ihlala injalo.",
-      "introUnread": "Gcwalisa imininingwane: ikhasi lombiko libonisa konke, futhi i-Crossref ithola ingxenye yayo.",
-      "introRead": "Kugcwaliswe kusuka ku-PDF yakho. Lungisa okungalungile bese wengeza okushodayo: ikhasi lombiko libonisa konke, futhi i-Crossref ithola ingxenye yayo.",
+      "introUnread": "Gcwalisa imininingwane. Ikhasi lombiko libonisa konke, futhi i-Crossref ithola ingxenye yayo.",
+      "introRead": "Kugcwaliswe kusuka ku-PDF yakho. Lungisa okungalungile bese wengeza okushodayo. Ikhasi lombiko libonisa konke, futhi i-Crossref ithola ingxenye yayo.",
       "work": "Umsebenzi",
       "title": "Isihloko",
       "subtitle": "Isihlokwana",
@@ -7505,7 +7505,7 @@
       "openReferenceDoi": "Vula i-DOI yenkomba {number}",
       "titleMissing": "Faka isihloko sombiko.",
       "authorsMissing": "Bala okungenani umbhali oyedwa.",
-      "unchanged": "Shintsha imininingwane kuqala: akukho okushintshile okwamanje.",
+      "unchanged": "Shintsha imininingwane kuqala. Akukho okushintshile okwamanje.",
       "family": "Isibongo",
       "authorType": "Umuntu noma inhlangano",
       "person": "Umuntu",
@@ -7540,7 +7540,7 @@
       "writingReviewEditing": "Wabuyekeza futhi walungisa umbhalo"
     },
     "help": {
-      "aboutLabel": "Mayelana: {title}",
+      "aboutLabel": "Mayelana {title}",
       "sentTo": "Kuthunyelwa ku",
       "does": {
         "crossref": "Ibhalisa i-DOI",
@@ -7548,8 +7548,8 @@
         "openscholar": "Ibonisa umbiko",
         "docid": "Inikeza i-Handle"
       },
-      "sent": "{name}, iyakuthola lokhu: {does}",
-      "notSent": "{name}, ayikutholi lokhu: {does}",
+      "sent": "{name}, iyakuthola lokhu. {does}",
+      "notSent": "{name}, ayikutholi lokhu. {does}",
       "filled": {
         "pdf": "Kufundwe ku-PDF yakho",
         "judged": "Kucatshangwe ku-PDF yakho",
@@ -7689,7 +7689,7 @@
         },
         "date": {
           "title": "Usuku lokushicilelwa",
-          "about": "Lapho umbiko ushicilelwe khona: unyaka, inyanga noma usuku, ngokunemba i-PDF ekusho ngakho, futhi kungadluli namuhla.",
+          "about": "Lapho umbiko ushicilelwe khona. Unyaka, inyanga noma usuku, ngokunemba i-PDF ekusho ngakho, futhi kungadluli namuhla.",
           "note": "I-Crossref iyigcina inembile njengoba injalo. I-Zenodo ithatha usuku oluphelele, ngakho unyaka noma inyanga iya khona njengosuku lwayo lokuqala. I-PDF engashongo usuku ithola olwanamuhla."
         },
         "licence": {
@@ -7704,7 +7704,7 @@
         "name": {
           "title": "Igama",
           "about": "Igama njengoba umbiko uliphrinta. Igama eliphelele lenhlangano nalo liyasebenza.",
-          "note": "Igama lomuntu lifika ku-Crossref naku-Zenodo njengesibongo, bese kuba amagama okuqala: bheka Isibongo. Igama lenhlangano lithunyelwa liphelele."
+          "note": "Igama lomuntu lifika ku-Crossref naku-Zenodo njengesibongo, bese kuba amagama okuqala. Bheka Isibongo. Igama lenhlangano lithunyelwa liphelele."
         },
         "kind": {
           "title": "Indima",
@@ -7714,7 +7714,7 @@
         "orcid": {
           "title": "I-ORCID iD",
           "about": "Inombolo yamahhala ehlukanisa abacwaningi abanegama elifanayo.",
-          "note": "Uma i-PDF ingaphrintanga i-iD, kuseshwa lo mbhali ku-ORCID naku-OpenAlex. I-iD igcwaliswa kuphela uma irekhodi lifana ngokusobala: lapho asebenze khona, abhale nobani noma abhaleni."
+          "note": "Uma i-PDF ingaphrintanga i-iD, kuseshwa lo mbhali ku-ORCID naku-OpenAlex. I-iD igcwaliswa kuphela uma irekhodi lifana ngokusobala. Lapho asebenze khona, abhale nobani noma abhaleni."
         },
         "affiliations": {
           "title": "Izikhungo ahlobene nazo",
@@ -7767,7 +7767,7 @@
         },
         "funderType": {
           "title": "Uhlobo lomxhasi",
-          "about": "Uhlobo lwesikhungo esixhase umsebenzi: esinikeza izibonelelo, esitshala imali kuwo, noma inkampani.",
+          "about": "Uhlobo lwesikhungo esixhase umsebenzi. Esinikeza izibonelelo, esitshala imali kuwo, noma inkampani.",
           "note": "Yi-DOCiD kuphela eyirekhodayo. Umxhasi oshiywe njengoba enjalo uthunyelwa njengomniki-sibonelelo."
         },
         "references": {
@@ -7812,12 +7812,12 @@
         },
         "activation": {
           "title": "Ukwenza kusebenze",
-          "about": "Ukwenza kusebenze kwenza umbiko wakho ube sobala: ikhasi lawo liyavuleka, i-DOI yawo iqala ukusebenza, futhi uyabhaliswa.",
-          "note": "Okukweletwayo kukhokhwa kuqala: ngebhalansi yokushicilela yendawo yakho yokusebenza, ngekhadi, noma ngakho kokubili. Ikhodi yevawusha yehlisa lokho okukhokhwa yikhadi. Inkokhelo yekhadi iboniswa kuqala ukuze uyiqinisekise, futhi lapho ungayikhokha ngelinye ikhadi."
+          "about": "Ukwenza kusebenze kwenza umbiko wakho ube sobala. Ikhasi lawo liyavuleka, i-DOI yawo iqala ukusebenza, futhi uyabhaliswa.",
+          "note": "Okukweletwayo kukhokhwa kuqala. Ngebhalansi yokushicilela yendawo yakho yokusebenza, ngekhadi, noma ngakho kokubili. Ikhodi yevawusha yehlisa lokho okukhokhwa yikhadi. Inkokhelo yekhadi iboniswa kuqala ukuze uyiqinisekise, futhi lapho ungayikhokha ngelinye ikhadi."
         },
         "family": {
           "title": "Isibongo",
-          "about": "Igama lo muntu acashunwa ngalo, ngokwesiko lolimi lwakhe: zombili izibongo ngeSpanishi (Medina Vera), esokugcina ngesiPutukezi (Barros).",
+          "about": "Igama lo muntu acashunwa ngalo, ngokwesiko lolimi lwakhe. Zombili izibongo ngeSpanishi (Medina Vera), esokugcina ngesiPutukezi (Barros).",
           "note": "I-Crossref, i-Zenodo, i-DOCiD nezicaphuno ziluthatha njengesibongo, bese okunye kube amagama okuqala. Ligcwaliswa kusuka ku-PDF, noma kurekhodi le-ORCID lalo muntu."
         },
         "authorType": {
@@ -7832,7 +7832,7 @@
       "always": "Njalo",
       "authorPicks": "Umbhali uyakhetha",
       "off": "Kucishiwe",
-      "when": "{service}: nini",
+      "when": "Lapho i-{service} isetshenziswa",
       "addOn": "Lokho {service} ekwengeza entengweni",
       "hint_crossref": "I-DOI ephrintwe embikweni.",
       "hint_zenodo": "Igcina ikhophi i-DOI ye-Crossref eholela kuyo, ngakho ihamba ne-DOI ngayinye ye-Crossref.",

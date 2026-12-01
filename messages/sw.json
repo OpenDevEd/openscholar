@@ -6912,7 +6912,7 @@
         "flagged": "Imewekewa alama",
         "unclear": "Haieleweki",
         "sure": "{percent}",
-        "foundIn": "Imepatikana katika {where}:",
+        "foundIn": "Imepatikana katika {where}",
         "foundAs": "Imepatikana kama",
         "said": {
           "notPublished": "Haipo katika ripoti za Openscholar, OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
@@ -6923,12 +6923,12 @@
           "sameStudy": "Utafiti uleule na rekodi hii, kwa kichwa na muhtasari wake (uhakika {percent})."
         },
         "foundAt": {
-          "ourIndex": "Imepatikana katika faharasa ya Openscholar:"
+          "ourIndex": "Imepatikana katika faharasa ya Openscholar"
         },
         "defaults": {
           "byline": {
             "name": "Mstari wa uchapishaji na DOI ndani ya PDF",
-            "fix": "Weka mstari huu kwenye jalada au ndani ya jalada, kama maandishi na si picha, kisha pakia PDF tena: {byline}"
+            "fix": "Weka mstari huu kwenye jalada au ndani ya jalada, kama maandishi na si picha, kisha pakia PDF tena. {byline}"
           },
           "published": {
             "name": "Haijachapishwa kabla",
@@ -6951,7 +6951,7 @@
       "activateFailed": "Haikuweza kuwashwa.",
       "running": "Inaendesha ukaguzi",
       "ofTotal": "{done} kati ya {total}",
-      "runningHint": "Kutafuta nakala za awali huchukua sekunde chache. Unaweza kuondoka kwenye ukurasa huu: ukaguzi unaendelea.",
+      "runningHint": "Kutafuta nakala za awali huchukua sekunde chache. Unaweza kuondoka kwenye ukurasa huu. Ukaguzi unaendelea.",
       "ready": "Tayari kuwashwa",
       "approved": "Imeidhinishwa",
       "passed": "Imepita",
@@ -6972,7 +6972,7 @@
       "notYet": "Bado haijachapishwa",
       "aCheckFailed": "Ukaguzi ulishindwa",
       "failedAsked": "Uliomba ukaguzi wa binadamu. Unaweza kubadilisha maelezo au kupakia PDF mpya ili kuendesha ukaguzi tena.",
-      "failedFix": "Rekebisha kile ukaguzi ulichopata: badilisha maelezo, au pakia PDF mpya. DOI yako inabaki imehifadhiwa.",
+      "failedFix": "Rekebisha kile ukaguzi ulichopata. Badilisha maelezo, au pakia PDF mpya. DOI yako inabaki imehifadhiwa.",
       "yourRequest": "Ombi lako",
       "noComment": "Imetumwa bila maoni",
       "reviewerNote": "Maoni ya mkaguzi",
@@ -7118,7 +7118,7 @@
         },
         "details": {
           "title": "Kagua maelezo",
-          "body": "Yanasomwa kwa ajili yako kutoka PDF: kichwa, waandishi, ORCID iD, taasisi na wafadhili."
+          "body": "Yanasomwa kwa ajili yako kutoka PDF. Kichwa, waandishi, ORCID iD, taasisi na wafadhili."
         },
         "checks": {
           "title": "Ukaguzi wa kiotomatiki",
@@ -7174,11 +7174,11 @@
         "ownOpenYes": "Ndiyo, mtu yeyote anaweza kuishiriki",
         "ownOpenNo": "Hapana, inazuia kushiriki",
         "ownOpenYesBody": "Mtu yeyote anaweza kusoma na kupakua PDF, kama kwa Creative Commons.",
-        "ownOpenNoBody": "Hadi wasomaji wa Openscholar tu ndio hupata PDF: Zenodo kamwe, na jumuiya ikiwa tu utakubali.",
+        "ownOpenNoBody": "Hadi wasomaji wa Openscholar tu ndio hupata PDF. Zenodo kamwe, na jumuiya ikiwa tu utakubali.",
         "ownName_missing": "Andika jina la leseni yako.",
         "ownName_long": "Fupisha jina lake hadi herufi {max}.",
-        "ownName_latin": "Andika jina lake kwa herufi za Kilatini: linachapishwa kwenye PDF yako.",
-        "ownName_known": "Hiyo ni leseni ya Creative Commons: ichague hapo juu badala yake.",
+        "ownName_latin": "Andika jina lake kwa herufi za Kilatini. Linachapishwa kwenye PDF yako.",
+        "ownName_known": "Hiyo ni leseni ya Creative Commons. Ichague hapo juu badala yake.",
         "ownUrl_missing": "Andika anwani ya wavuti ya maandishi yake.",
         "ownUrl_invalid": "Andika anwani kamili ya wavuti inayoanza na https://.",
         "ownOpenMissing": "Sema kama inamruhusu mtu yeyote kushiriki ripoti.",
@@ -7239,13 +7239,13 @@
         "cancel": "Ghairi",
         "confirm": "Ibadilishe",
         "confirmTitle": "Kubadilisha nani anapata faili?",
-        "confirmLive": "Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa: kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo na Crossref zinasasishwa pia.",
-        "confirmBefore": "Hakuna kilicho wazi bado: hili linatumika ripoti ikiwa hewani, na linaweza kubadilika hadi wakati huo.",
+        "confirmLive": "Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa. Kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo na Crossref zinasasishwa pia.",
+        "confirmBefore": "Hakuna kilicho wazi bado. Hili linatumika ripoti ikiwa hewani, na linaweza kubadilika hadi wakati huo.",
         "until": "Imezuiliwa hadi {date}",
         "readersMost": "Leseni yake hairuhusu mtu yeyote kuishiriki, kwa hivyo wasomaji wa Openscholar ndio wengi zaidi wanaoweza kupata faili.",
         "short": "Ufikiaji",
         "untilPast": "Chagua siku baada ya leo.",
-        "untilNotSooner": "Chagua siku kabla ya {date}: zuio linaweza kuisha mapema tu."
+        "untilNotSooner": "Chagua siku kabla ya {date}. Zuio linaweza kuisha mapema tu."
       },
       "archive": {
         "label": "Hifadhi",
@@ -7275,7 +7275,7 @@
       "noteQuestion": "Ujumbe wako",
       "sendNote": "Tuma ujumbe",
       "yourNote": "Ujumbe wako kwa mkaguzi",
-      "uploadIntroAdded": "Pakia PDF yako kama ilivyo: tunaongeza mstari huu kwenye ukurasa wa mwisho inapopakiwa.",
+      "uploadIntroAdded": "Pakia PDF yako kama ilivyo. Tunaongeza mstari huu kwenye ukurasa wa mwisho inapopakiwa.",
       "identifiers": {
         "title": "Vitambulisho",
         "inByline": "Kwenye mstari",
@@ -7299,7 +7299,7 @@
       "docidReserved": "DOCiD yako imehifadhiwa",
       "docidReservedBody": "Kuanzia sasa ni ya ripoti yako, na itachapishwa pamoja nayo. Iweke kwenye PDF yako kama mstari ulio hapa chini unavyoonyesha.",
       "docidMinting": "DOCiD inatoa DOCiD ya ripoti yako",
-      "docidRefused": "DOCiD haikuweza kutoa DOCiD ya ripoti yako. Ilisema: {said}",
+      "docidRefused": "DOCiD haikuweza kutoa DOCiD ya ripoti yako. {said}",
       "docidAgain": "Iombe DOCiD tena",
       "doiReserving": "DOI yako inahifadhiwa",
       "doiReservingBody": "Inachukua nambari inayofuata katika mfululizo wako, baada ya ya mwisho iliyo katika Crossref.",
@@ -7381,15 +7381,15 @@
       "moveUpLabel": "Sogeza {name} juu",
       "moveDownLabel": "Sogeza {name} chini",
       "author": "Mwandishi",
-      "noContribution": "Hakuna mchango kama huo. Kuhariri au kutafsiri ripoti ni jukumu: lichague chini ya Jukumu.",
+      "noContribution": "Hakuna mchango kama huo. Kuhariri au kutafsiri ripoti ni jukumu. Lichague chini ya Jukumu.",
       "corresponding": "Mwandishi wa mawasiliano",
       "orcidFound": "Imepatikana kwenye ORCID kwa jina lake na {institution}",
       "correctTitle": "Sahihisha maelezo",
       "checkTitle": "Kagua maelezo",
       "correctWaits": "Mabadiliko yako yanakaguliwa, kisha mkaguzi anayaidhinisha kabla hayajachapishwa. Ripoti yako inabaki imechapishwa kama ilivyo hadi hapo. PDF inabaki ileile.",
       "correctLive": "Ripoti yako inabaki imechapishwa kama ilivyo wakati mabadiliko yako yanakaguliwa. Yanachapishwa mara tu kila ukaguzi unapopita. PDF inabaki ileile.",
-      "introUnread": "Jaza maelezo: ukurasa wa ripoti unaonyesha kila kitu, na Crossref inapata sehemu yake.",
-      "introRead": "Yamejazwa kutoka PDF yako. Sahihisha kilichokosewa na ongeza kilichokosekana: ukurasa wa ripoti unaonyesha kila kitu, na Crossref inapata sehemu yake.",
+      "introUnread": "Jaza maelezo. Ukurasa wa ripoti unaonyesha kila kitu, na Crossref inapata sehemu yake.",
+      "introRead": "Yamejazwa kutoka PDF yako. Sahihisha kilichokosewa na ongeza kilichokosekana. Ukurasa wa ripoti unaonyesha kila kitu, na Crossref inapata sehemu yake.",
       "work": "Kazi",
       "title": "Kichwa",
       "subtitle": "Kichwa kidogo",
@@ -7506,7 +7506,7 @@
       "openReferenceDoi": "Fungua DOI ya rejeleo {number}",
       "titleMissing": "Andika kichwa cha ripoti.",
       "authorsMissing": "Taja angalau mwandishi mmoja.",
-      "unchanged": "Badilisha taarifa kwanza: hakuna kilichobadilika bado.",
+      "unchanged": "Badilisha taarifa kwanza. Hakuna kilichobadilika bado.",
       "family": "Jina la ukoo",
       "authorType": "Mtu au shirika",
       "person": "Mtu",
@@ -7541,7 +7541,7 @@
       "writingReviewEditing": "Alipitia na kusahihisha maandishi"
     },
     "help": {
-      "aboutLabel": "Kuhusu: {title}",
+      "aboutLabel": "Kuhusu {title}",
       "sentTo": "Hutumwa kwa",
       "does": {
         "crossref": "Husajili DOI",
@@ -7549,8 +7549,8 @@
         "openscholar": "Huonyesha ripoti",
         "docid": "Hutoa Handle"
       },
-      "sent": "{name}, hupokea hiki: {does}",
-      "notSent": "{name}, haipokei hiki: {does}",
+      "sent": "{name}, hupokea hiki. {does}",
+      "notSent": "{name}, haipokei hiki. {does}",
       "filled": {
         "pdf": "Imesomwa kutoka kwenye PDF yako",
         "judged": "Imekadiriwa kutoka kwenye PDF yako",
@@ -7690,7 +7690,7 @@
         },
         "date": {
           "title": "Tarehe ya kuchapishwa",
-          "about": "Ripoti ilichapishwa lini: mwaka, mwezi au siku, kwa usahihi ambao PDF inaeleza, na si zaidi ya leo.",
+          "about": "Ripoti ilichapishwa lini. Mwaka, mwezi au siku, kwa usahihi ambao PDF inaeleza, na si zaidi ya leo.",
           "note": "Crossref huihifadhi kwa usahihi ilionao. Zenodo huchukua tarehe kamili, hivyo mwaka au mwezi hutumwa kama siku yake ya kwanza. PDF isiyo na tarehe hupewa ya leo."
         },
         "licence": {
@@ -7705,7 +7705,7 @@
         "name": {
           "title": "Jina",
           "about": "Jina kama ripoti inavyolichapisha. Jina kamili la shirika pia linafaa.",
-          "note": "Jina la mtu hufika Crossref na Zenodo kama jina la ukoo, kisha majina ya kwanza: angalia Jina la ukoo. Jina la shirika hutumwa lote."
+          "note": "Jina la mtu hufika Crossref na Zenodo kama jina la ukoo, kisha majina ya kwanza. Angalia Jina la ukoo. Jina la shirika hutumwa lote."
         },
         "kind": {
           "title": "Jukumu",
@@ -7715,7 +7715,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "Namba ya bure inayotofautisha watafiti wenye jina moja.",
-          "note": "PDF isipochapisha iD, ORCID na OpenAlex hutafutwa kwa ajili ya mwandishi huyu. iD hujazwa tu pale rekodi inapolingana wazi: alipofanya kazi, aliyeandika naye au alichoandika."
+          "note": "PDF isipochapisha iD, ORCID na OpenAlex hutafutwa kwa ajili ya mwandishi huyu. iD hujazwa tu pale rekodi inapolingana wazi. Alipofanya kazi, aliyeandika naye au alichoandika."
         },
         "affiliations": {
           "title": "Taasisi",
@@ -7768,7 +7768,7 @@
         },
         "funderType": {
           "title": "Aina ya mfadhili",
-          "about": "Aina ya taasisi iliyofadhili kazi: inayotoa ruzuku, inayowekeza ndani yake, au kampuni.",
+          "about": "Aina ya taasisi iliyofadhili kazi. Inayotoa ruzuku, inayowekeza ndani yake, au kampuni.",
           "note": "Ni DOCiD pekee inayoirekodi. Mfadhili aliyeachwa kama alivyo hutumwa kama mtoa ruzuku."
         },
         "references": {
@@ -7813,12 +7813,12 @@
         },
         "activation": {
           "title": "Kuwezesha",
-          "about": "Kuwezesha hufanya ripoti yako iwe ya umma: ukurasa wake hufunguka, DOI yake huanza kufanya kazi, na husajiliwa.",
-          "note": "Kinachodaiwa hulipwa kwanza: kutoka kwenye salio la uchapishaji la eneo lako la kazi, kwa kadi, au vyote viwili. Msimbo wa vocha hupunguza kile kadi inacholipa. Malipo ya kadi huonyeshwa kwanza ili uyathibitishe, na hapo unaweza kuyalipa kwa kadi nyingine."
+          "about": "Kuwezesha hufanya ripoti yako iwe ya umma. Ukurasa wake hufunguka, DOI yake huanza kufanya kazi, na husajiliwa.",
+          "note": "Kinachodaiwa hulipwa kwanza. Kutoka kwenye salio la uchapishaji la eneo lako la kazi, kwa kadi, au vyote viwili. Msimbo wa vocha hupunguza kile kadi inacholipa. Malipo ya kadi huonyeshwa kwanza ili uyathibitishe, na hapo unaweza kuyalipa kwa kadi nyingine."
         },
         "family": {
           "title": "Jina la ukoo",
-          "about": "Jina ambalo mtu huyu hunukuliwa nalo, kwa desturi ya lugha yake: majina yote mawili ya ukoo kwa Kihispania (Medina Vera), la mwisho kwa Kireno (Barros).",
+          "about": "Jina ambalo mtu huyu hunukuliwa nalo, kwa desturi ya lugha yake. Majina yote mawili ya ukoo kwa Kihispania (Medina Vera), la mwisho kwa Kireno (Barros).",
           "note": "Crossref, Zenodo, DOCiD na manukuu hulichukua kama jina la ukoo, na sehemu iliyobaki kama majina ya kwanza. Hujazwa kutoka kwenye PDF, au kutoka kwenye rekodi ya ORCID ya mtu huyo."
         },
         "authorType": {
@@ -7833,7 +7833,7 @@
       "always": "Kila mara",
       "authorPicks": "Mwandishi anachagua",
       "off": "Imezimwa",
-      "when": "{service}: lini",
+      "when": "Wakati {service} inatumika",
       "addOn": "Kiasi {service} kinachoongeza kwenye bei",
       "hint_crossref": "DOI iliyochapishwa kwenye ripoti.",
       "hint_zenodo": "Huhifadhi nakala ambayo DOI ya Crossref inaelekeza, kwa hiyo huja na kila DOI ya Crossref.",

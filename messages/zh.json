@@ -6911,7 +6911,7 @@
         "flagged": "已标记",
         "unclear": "不确定",
         "sure": "{percent}",
-        "foundIn": "在{where}中找到：",
+        "foundIn": "在{where}中找到",
         "foundAs": "找到为",
         "said": {
           "notPublished": "不在 Openscholar 的报告、OpenAlex、Openscholar 索引或我们的社区中。",
@@ -6922,7 +6922,7 @@
           "sameStudy": "根据标题和摘要，与此记录是同一项研究（把握度 {percent}）。"
         },
         "foundAt": {
-          "ourIndex": "在 Openscholar 索引中找到："
+          "ourIndex": "在 Openscholar 索引中找到"
         },
         "defaults": {
           "byline": {

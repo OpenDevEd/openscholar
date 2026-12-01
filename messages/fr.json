@@ -6291,7 +6291,7 @@
     },
     "admin": {
       "backToReport": "Retour au rapport",
-      "editLost": "L'auteur a repris {key} pour le modifier pendant que vous le modifiiez : ce que vous aviez saisi n'a pas été conservé. Rouvrez-le une fois ses vérifications terminées.",
+      "editLost": "L'auteur a repris {key} pour le modifier pendant que vous le modifiiez. Ce que vous aviez saisi n'a pas été conservé. Rouvrez-le une fois ses vérifications terminées.",
       "editTitle": "Modifier les informations",
       "editIntroLive": "{key} est en ligne. L'enregistrement met votre modification en ligne aussitôt, sans les vérifications, et le rapport est enregistré à nouveau.",
       "editIntroNotLive": "{key} n'est pas encore en ligne. L'enregistrement applique votre modification aussitôt, sans les vérifications.",
@@ -6911,7 +6911,7 @@
         "flagged": "Signalée",
         "unclear": "Incertain",
         "sure": "{percent}",
-        "foundIn": "Trouvé dans {where} :",
+        "foundIn": "Trouvé dans {where}",
         "foundAs": "Trouvé sous",
         "said": {
           "notPublished": "Absent des rapports d’Openscholar, d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
@@ -6922,12 +6922,12 @@
           "sameStudy": "La même étude que cette notice, d’après son titre et son résumé (sûr à {percent})."
         },
         "foundAt": {
-          "ourIndex": "Trouvé dans l’index d’Openscholar :"
+          "ourIndex": "Trouvé dans l’index d’Openscholar"
         },
         "defaults": {
           "byline": {
             "name": "Ligne de publication et DOI dans le PDF",
-            "fix": "Placez cette ligne sur la couverture ou la deuxième de couverture, sous forme de texte et non d'image, puis téléversez à nouveau le PDF : {byline}"
+            "fix": "Placez cette ligne sur la couverture ou la deuxième de couverture, sous forme de texte et non d'image, puis téléversez à nouveau le PDF. {byline}"
           },
           "published": {
             "name": "Jamais publié auparavant",
@@ -6950,7 +6950,7 @@
       "activateFailed": "Il n'a pas pu être activé.",
       "running": "Vérifications en cours",
       "ofTotal": "{done} sur {total}",
-      "runningHint": "La recherche de copies antérieures prend quelques secondes. Vous pouvez quitter cette page : les vérifications continuent.",
+      "runningHint": "La recherche de copies antérieures prend quelques secondes. Vous pouvez quitter cette page. Les vérifications continuent.",
       "ready": "Prêt à activer",
       "approved": "Approuvé",
       "passed": "Réussi",
@@ -6958,7 +6958,7 @@
       "readyPassed": "Votre rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
       "waiting": "En attente de relecture",
       "inReview": "En relecture",
-      "waitingFlagged": "Une vérification a signalé votre rapport : un relecteur l'examine avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",
+      "waitingFlagged": "Une vérification a signalé votre rapport. Un relecteur l'examine avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",
       "reviewTakes": "Une relecture prend jusqu'à trois jours ouvrés.",
       "waitingPassed": "Votre rapport a réussi ses vérifications. Un relecteur l'approuve maintenant avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",
       "withdrawn": "Retiré",
@@ -6971,7 +6971,7 @@
       "notYet": "Pas encore publié",
       "aCheckFailed": "Une vérification a échoué",
       "failedAsked": "Vous avez demandé une relecture humaine. Vous pouvez aussi modifier les informations ou téléverser un nouveau PDF, et relancer les vérifications.",
-      "failedFix": "Corrigez ce que la vérification a trouvé : modifiez les informations, ou téléversez un nouveau PDF. Votre DOI reste réservé.",
+      "failedFix": "Corrigez ce que la vérification a trouvé. Modifiez les informations, ou téléversez un nouveau PDF. Votre DOI reste réservé.",
       "yourRequest": "Votre demande",
       "noComment": "Envoyée sans commentaire",
       "reviewerNote": "La note du relecteur",
@@ -7053,7 +7053,7 @@
         "card": {
           "bankAsked": "Votre banque demande de confirmer le paiement",
           "goesLive": "Il sera en ligne dès que le paiement sera effectué.",
-          "refused": "Votre banque n’a pas confirmé le dernier paiement : rien n’a été débité.",
+          "refused": "Votre banque n’a pas confirmé le dernier paiement. Rien n’a été débité.",
           "confirm": "Confirmer le paiement",
           "toPayment": "Continuer vers le paiement",
           "unfinished": "Le paiement n’est pas terminé",
@@ -7061,7 +7061,7 @@
           "cancelFailed": "Le paiement n’a pas pu être annulé. Réessayez."
         },
         "declined": "Votre carte a été refusée. Rien n’a été débité. Réessayez, ou payez autrement.",
-        "paused": "La publication est en pause pour le moment : rien ne peut être mis en ligne. Votre rapport garde sa place.",
+        "paused": "La publication est en pause pour le moment. Rien ne peut être mis en ligne. Votre rapport garde sa place.",
         "kept": "Ce qui a été payé pour ce rapport est allé à votre solde de publication. Le prochain rapport que vous activez l’utilise.",
         "keptOrg": "Ce qui a été payé pour ce rapport est allé au solde de publication de {organization}. Le prochain rapport activé là-bas l’utilise.",
         "balanceLine": "Solde de publication",
@@ -7117,7 +7117,7 @@
         },
         "details": {
           "title": "Vérifier les informations",
-          "body": "Lues pour vous dans le PDF : titre, auteurs, identifiants ORCID, institutions et financeurs."
+          "body": "Lues pour vous dans le PDF. Titre, auteurs, identifiants ORCID, institutions et financeurs."
         },
         "checks": {
           "title": "Vérifications automatiques",
@@ -7173,11 +7173,11 @@
         "ownOpenYes": "Oui, tout le monde peut le partager",
         "ownOpenNo": "Non, elle restreint le partage",
         "ownOpenYesBody": "Tout le monde peut lire et télécharger le PDF, comme avec Creative Commons.",
-        "ownOpenNoBody": "Au plus, les lecteurs d'Openscholar reçoivent le PDF : jamais Zenodo, et une communauté seulement avec votre accord.",
+        "ownOpenNoBody": "Au plus, les lecteurs d'Openscholar reçoivent le PDF. Jamais Zenodo, et une communauté seulement avec votre accord.",
         "ownName_missing": "Indiquez le nom de votre licence.",
         "ownName_long": "Raccourcissez son nom à {max} caractères.",
-        "ownName_latin": "Écrivez son nom en lettres latines : il est imprimé dans votre PDF.",
-        "ownName_known": "C'est une licence Creative Commons : choisissez-la plutôt ci-dessus.",
+        "ownName_latin": "Écrivez son nom en lettres latines. Il est imprimé dans votre PDF.",
+        "ownName_known": "C'est une licence Creative Commons. Choisissez-la plutôt ci-dessus.",
         "ownUrl_missing": "Indiquez l'adresse web de son texte.",
         "ownUrl_invalid": "Indiquez une adresse web complète commençant par https://.",
         "ownOpenMissing": "Indiquez si elle permet à tout le monde de partager le rapport.",
@@ -7199,9 +7199,9 @@
         "creditYours": "Vous avez <amount></amount> chez Stripe",
         "creditTheirs": "{owner} a <amount></amount> chez Stripe",
         "creditIdle": "La page de paiement de Stripe ne peut pas utiliser les <amount></amount> de crédit Stripe. Avec une carte enregistrée, Stripe prend d’abord le crédit et la carte paie le reste.",
-        "least": "Une carte paie au moins {least} : {spare} restent donc dans votre solde.",
+        "least": "Une carte paie au moins {least}. {spare} restent donc dans votre solde.",
         "leastStripe": "Stripe débite une carte d’au moins {least}, donc {spare} reste dans votre solde.",
-        "currency": "Le compte Stripe de cet espace de travail est en {currency} et les rapports se paient en dollars américains : une carte ne peut pas payer ici tant que nous ne l’avons pas changé.",
+        "currency": "Le compte Stripe de cet espace de travail est en {currency} et les rapports se paient en dollars américains. Une carte ne peut pas payer ici tant que nous ne l’avons pas changé.",
         "emailUs": "Écrivez-nous",
         "saveCard": "Enregistrer une carte",
         "codeOff": "{off} sur les {amount} que paie la carte",
@@ -7238,13 +7238,13 @@
         "cancel": "Annuler",
         "confirm": "Le changer",
         "confirmTitle": "Changer qui reçoit le fichier ?",
-        "confirmLive": "Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif : le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.",
-        "confirmBefore": "Rien n’est encore public : ce choix s’applique quand le rapport est mis en ligne, et peut changer d’ici là.",
+        "confirmLive": "Les lecteurs peuvent garder un fichier qu’ils ont eu, donc ce choix est définitif. Le fichier ne pourra plus que s’ouvrir davantage. Zenodo et Crossref sont mis à jour aussi.",
+        "confirmBefore": "Rien n’est encore public. Ce choix s’applique quand le rapport est mis en ligne, et peut changer d’ici là.",
         "until": "Sous embargo jusqu'au {date}",
-        "readersMost": "Sa licence ne permet pas à tout le monde de le partager : au plus, les lecteurs d'Openscholar peuvent avoir le fichier.",
+        "readersMost": "Sa licence ne permet pas à tout le monde de le partager. Au plus, les lecteurs d'Openscholar peuvent avoir le fichier.",
         "short": "Accès",
         "untilPast": "Choisissez un jour après aujourd'hui.",
-        "untilNotSooner": "Choisissez un jour avant le {date} : un embargo ne peut que se terminer plus tôt."
+        "untilNotSooner": "Choisissez un jour avant le {date}. Un embargo ne peut que se terminer plus tôt."
       },
       "archive": {
         "label": "Archive",
@@ -7255,7 +7255,7 @@
         "connectFirst": "Connectez votre compte Zenodo pour y conserver le rapport.",
         "connect": "Connecter Zenodo",
         "broken": "Zenodo n’accepte plus votre connexion. Connectez-le à nouveau.",
-        "refusedReconnect": "Zenodo n’accepte plus votre connexion : le rapport n’est pas encore dans votre compte. Reconnectez-le et il y sera envoyé.",
+        "refusedReconnect": "Zenodo n’accepte plus votre connexion. Le rapport n’est pas encore dans votre compte. Reconnectez-le et il y sera envoyé.",
         "refusedTeam": "Zenodo a refusé la copie dans votre compte. L’équipe d’Openscholar est prévenue et la renverra.",
         "help": {
           "about": "Pourquoi les rapports sont archivés",
@@ -7274,7 +7274,7 @@
       "noteQuestion": "Votre note",
       "sendNote": "Envoyer la note",
       "yourNote": "Votre note pour la relecture",
-      "uploadIntroAdded": "Téléversez votre PDF tel quel : nous ajoutons cette ligne sur une dernière page au téléversement.",
+      "uploadIntroAdded": "Téléversez votre PDF tel quel. Nous ajoutons cette ligne sur une dernière page au téléversement.",
       "identifiers": {
         "title": "Identifiants",
         "inByline": "Dans la ligne",
@@ -7298,7 +7298,7 @@
       "docidReserved": "Votre DOCiD est réservé",
       "docidReservedBody": "Il appartient désormais à votre rapport et sera publié avec lui. Mettez-le sur votre PDF comme le montre la ligne ci-dessous.",
       "docidMinting": "DOCiD attribue le DOCiD de votre rapport",
-      "docidRefused": "DOCiD n'a pas pu attribuer le DOCiD de votre rapport. Réponse : {said}",
+      "docidRefused": "DOCiD n'a pas pu attribuer le DOCiD de votre rapport. {said}",
       "docidAgain": "Redemander à DOCiD",
       "doiReserving": "Réservation de votre DOI",
       "doiReservingBody": "Il prend le numéro suivant de votre collection, après le dernier que détient Crossref.",
@@ -7380,15 +7380,15 @@
       "moveUpLabel": "Monter {name}",
       "moveDownLabel": "Descendre {name}",
       "author": "auteur",
-      "noContribution": "Aucune contribution de ce nom. Éditer ou traduire le rapport est un rôle : choisissez-le sous Rôle.",
+      "noContribution": "Aucune contribution de ce nom. Éditer ou traduire le rapport est un rôle. Choisissez-le sous Rôle.",
       "corresponding": "Auteur correspondant",
       "orcidFound": "Trouvé sur ORCID par son nom et {institution}",
       "correctTitle": "Corriger les informations",
       "checkTitle": "Vérifier les informations",
       "correctWaits": "Vos modifications sont vérifiées, puis un relecteur les approuve avant qu'elles soient mises en ligne. Votre rapport reste en ligne tel quel jusque-là. Le PDF reste le même.",
       "correctLive": "Votre rapport reste en ligne tel quel pendant la vérification de vos modifications. Elles sont mises en ligne quand toutes les vérifications réussissent. Le PDF reste le même.",
-      "introUnread": "Remplissez les informations : la page du rapport les affiche toutes, et Crossref en reçoit sa part.",
-      "introRead": "Rempli à partir de votre PDF. Corrigez ce qui est faux et ajoutez ce qui manque : la page du rapport affiche tout, et Crossref en reçoit sa part.",
+      "introUnread": "Remplissez les informations. La page du rapport les affiche toutes, et Crossref en reçoit sa part.",
+      "introRead": "Rempli à partir de votre PDF. Corrigez ce qui est faux et ajoutez ce qui manque. La page du rapport affiche tout, et Crossref en reçoit sa part.",
       "work": "L'œuvre",
       "title": "Titre",
       "subtitle": "Sous-titre",
@@ -7505,7 +7505,7 @@
       "openReferenceDoi": "Ouvrir le DOI de la référence {number}",
       "titleMissing": "Indiquez le titre du rapport.",
       "authorsMissing": "Indiquez au moins un auteur.",
-      "unchanged": "Modifiez d'abord un détail : rien n'a encore changé.",
+      "unchanged": "Modifiez d'abord un détail. Rien n'a encore changé.",
       "family": "Nom de famille",
       "authorType": "Personne ou organisation",
       "person": "Personne",
@@ -7540,7 +7540,7 @@
       "writingReviewEditing": "A relu et révisé le texte"
     },
     "help": {
-      "aboutLabel": "À propos de : {title}",
+      "aboutLabel": "À propos de {title}",
       "sentTo": "Envoyé à",
       "does": {
         "crossref": "Enregistre le DOI",
@@ -7548,8 +7548,8 @@
         "openscholar": "Affiche le rapport",
         "docid": "Attribue un Handle"
       },
-      "sent": "{name}, reçoit ceci : {does}",
-      "notSent": "{name}, ne reçoit pas ceci : {does}",
+      "sent": "{name}, reçoit ceci. {does}",
+      "notSent": "{name}, ne reçoit pas ceci. {does}",
       "filled": {
         "pdf": "Lu dans votre PDF",
         "judged": "Déduit de votre PDF",
@@ -7689,8 +7689,8 @@
         },
         "date": {
           "title": "Date de publication",
-          "about": "Quand le rapport a été publié : une année, un mois ou un jour, aussi précisément que le PDF l’indique, et au plus tard aujourd’hui.",
-          "note": "Crossref la garde aussi précise qu’elle l’est. Zenodo prend une date complète : une année ou un mois y part comme son premier jour. Un PDF sans date prend celle d’aujourd’hui."
+          "about": "Quand le rapport a été publié. Une année, un mois ou un jour, aussi précisément que le PDF l’indique, et au plus tard aujourd’hui.",
+          "note": "Crossref la garde aussi précise qu’elle l’est. Zenodo prend une date complète. Une année ou un mois y part comme son premier jour. Un PDF sans date prend celle d’aujourd’hui."
         },
         "licence": {
           "title": "Licence",
@@ -7704,7 +7704,7 @@
         "name": {
           "title": "Nom",
           "about": "Le nom tel que le rapport l’imprime. Le nom complet d’une organisation convient aussi.",
-          "note": "Le nom d'une personne parvient à Crossref et Zenodo sous forme de nom de famille puis de prénoms : voir Nom de famille. Le nom d'une organisation est envoyé en entier."
+          "note": "Le nom d'une personne parvient à Crossref et Zenodo sous forme de nom de famille puis de prénoms. Voir Nom de famille. Le nom d'une organisation est envoyé en entier."
         },
         "kind": {
           "title": "Rôle",
@@ -7714,7 +7714,7 @@
         "orcid": {
           "title": "Identifiant ORCID",
           "about": "Un numéro gratuit qui distingue les chercheurs portant le même nom.",
-          "note": "Quand le PDF n'en imprime aucun, cette personne est recherchée dans ORCID et OpenAlex. Un iD n'est renseigné que si la fiche correspond clairement : lieu de travail, coauteurs ou publications."
+          "note": "Quand le PDF n'en imprime aucun, cette personne est recherchée dans ORCID et OpenAlex. Un iD n'est renseigné que si la fiche correspond clairement. Lieu de travail, coauteurs ou publications."
         },
         "affiliations": {
           "title": "Affiliations",
@@ -7767,7 +7767,7 @@
         },
         "funderType": {
           "title": "Type de financeur",
-          "about": "Le genre d'organisme qui a financé le travail : un qui accorde des subventions, un qui y investit, ou une entreprise.",
+          "about": "Le genre d'organisme qui a financé le travail. Un qui accorde des subventions, un qui y investit, ou une entreprise.",
           "note": "Seul DOCiD l'enregistre. Un financeur laissé tel quel est envoyé comme bailleur."
         },
         "references": {
@@ -7789,7 +7789,7 @@
         "agreement": {
           "title": "L’accord de publication",
           "about": "Ce que vous et Openscholar acceptez avant que votre rapport soit publié.",
-          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour vous et chaque coauteur : vérifiez d’abord qu’ils sont d’accord. Un accord signé ne peut pas être modifié."
+          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour vous et chaque coauteur. Vérifiez d’abord qu’ils sont d’accord. Un accord signé ne peut pas être modifié."
         },
         "doi": {
           "title": "DOI",
@@ -7812,12 +7812,12 @@
         },
         "activation": {
           "title": "Activation",
-          "about": "Activer rend votre rapport public : sa page s’ouvre, son DOI se met à fonctionner, et il est enregistré.",
-          "note": "Ce qui est dû est payé d'abord : avec le solde de publication de votre espace de travail, par carte, ou les deux. Un code promo réduit ce que la carte paie. Un paiement par carte vous est d'abord présenté pour confirmation, et vous pouvez alors le régler avec une autre carte."
+          "about": "Activer rend votre rapport public. Sa page s’ouvre, son DOI se met à fonctionner, et il est enregistré.",
+          "note": "Ce qui est dû est payé d'abord. Avec le solde de publication de votre espace de travail, par carte, ou les deux. Un code promo réduit ce que la carte paie. Un paiement par carte vous est d'abord présenté pour confirmation, et vous pouvez alors le régler avec une autre carte."
         },
         "family": {
           "title": "Nom de famille",
-          "about": "Le nom sous lequel cette personne est citée, selon sa langue : les deux noms en espagnol (Medina Vera), le dernier en portugais (Barros).",
+          "about": "Le nom sous lequel cette personne est citée, selon sa langue. Les deux noms en espagnol (Medina Vera), le dernier en portugais (Barros).",
           "note": "Crossref, Zenodo, DOCiD et les citations le prennent comme nom de famille, et le reste comme prénoms. Il est repris du PDF ou de la fiche ORCID de la personne."
         },
         "authorType": {
@@ -7832,7 +7832,7 @@
       "always": "Toujours",
       "authorPicks": "Au choix de l'auteur",
       "off": "Désactivé",
-      "when": "{service} : quand",
+      "when": "Quand {service} est utilisé",
       "addOn": "Ce que {service} ajoute au prix",
       "hint_crossref": "Le DOI imprimé sur le rapport.",
       "hint_zenodo": "Conserve la copie vers laquelle mène un DOI Crossref, il accompagne donc chaque DOI Crossref.",

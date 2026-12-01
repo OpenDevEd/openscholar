@@ -6911,7 +6911,7 @@
         "flagged": "フラグあり",
         "unclear": "不明",
         "sure": "{percent}",
-        "foundIn": "{where}で見つかりました：",
+        "foundIn": "{where}で見つかりました",
         "foundAs": "見つかった作品",
         "said": {
           "notPublished": "Openscholar のレポート、OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
@@ -6922,7 +6922,7 @@
           "sameStudy": "タイトルと要旨から、このレコードと同じ研究です（確信度 {percent}）。"
         },
         "foundAt": {
-          "ourIndex": "Openscholar のインデックスで見つかりました："
+          "ourIndex": "Openscholar のインデックスで見つかりました"
         },
         "defaults": {
           "byline": {
@@ -7298,7 +7298,7 @@
       "docidReserved": "DOCiD を予約しました",
       "docidReservedBody": "これからはあなたのレポートのもので、レポートとともに公開されます。下の行のとおり PDF に記載してください。",
       "docidMinting": "DOCiD がレポートの DOCiD を発行しています",
-      "docidRefused": "DOCiD はレポートの DOCiD を発行できませんでした。応答: {said}",
+      "docidRefused": "DOCiD はレポートの DOCiD を発行できませんでした。 {said}",
       "docidAgain": "DOCiD にもう一度依頼",
       "doiReserving": "DOI を予約しています",
       "doiReservingBody": "シリーズの次の番号になります。Crossref にある最後の番号の次です。",
@@ -7832,7 +7832,7 @@
       "always": "常に",
       "authorPicks": "著者が選択",
       "off": "オフ",
-      "when": "{service}: いつ",
+      "when": "{service} を使う場合",
       "addOn": "{service} が価格に加える額",
       "hint_crossref": "レポートに印字される DOI。",
       "hint_zenodo": "Crossref の DOI がつながるコピーを保存するため、すべての Crossref の DOI に伴います。",

@@ -6912,7 +6912,7 @@
         "flagged": "Gemerk",
         "unclear": "Onduidelik",
         "sure": "{percent}",
-        "foundIn": "Gevind in {where}:",
+        "foundIn": "Gevind in {where}",
         "foundAs": "Gevind as",
         "said": {
           "notPublished": "Nie in Openscholar se verslae, OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
@@ -6923,12 +6923,12 @@
           "sameStudy": "Dieselfde studie as hierdie rekord, volgens sy titel en opsomming ({percent} seker)."
         },
         "foundAt": {
-          "ourIndex": "Gevind in Openscholar se indeks:"
+          "ourIndex": "Gevind in Openscholar se indeks"
         },
         "defaults": {
           "byline": {
             "name": "Publikasiereël en DOI in die PDF",
-            "fix": "Sit hierdie reël op die voorblad of die binnekant van die voorblad, as teks en nie as 'n prent nie, en laai dan die PDF weer op: {byline}"
+            "fix": "Sit hierdie reël op die voorblad of die binnekant van die voorblad, as teks en nie as 'n prent nie, en laai dan die PDF weer op. {byline}"
           },
           "published": {
             "name": "Nog nie vantevore gepubliseer nie",
@@ -6951,7 +6951,7 @@
       "activateFailed": "Dit kon nie geaktiveer word nie.",
       "running": "Kontroles loop",
       "ofTotal": "{done} van {total}",
-      "runningHint": "Om na vroeëre kopieë te soek neem 'n paar sekondes. Jy kan hierdie bladsy verlaat: die kontroles gaan voort.",
+      "runningHint": "Om na vroeëre kopieë te soek neem 'n paar sekondes. Jy kan hierdie bladsy verlaat. Die kontroles gaan voort.",
       "ready": "Gereed om te aktiveer",
       "approved": "Goedgekeur",
       "passed": "Geslaag",
@@ -6972,7 +6972,7 @@
       "notYet": "Nog nie gepubliseer nie",
       "aCheckFailed": "'n Kontrole het gefaal",
       "failedAsked": "Jy het 'n menslike hersiening gevra. Jy kan die besonderhede verander of 'n nuwe PDF oplaai om die kontroles weer te laat loop.",
-      "failedFix": "Stel reg wat die kontrole gevind het: verander die besonderhede, of laai 'n nuwe PDF op. Jou DOI bly gereserveer.",
+      "failedFix": "Stel reg wat die kontrole gevind het. Verander die besonderhede, of laai 'n nuwe PDF op. Jou DOI bly gereserveer.",
       "yourRequest": "Jou versoek",
       "noComment": "Sonder kommentaar gestuur",
       "reviewerNote": "Hersiener se nota",
@@ -7118,7 +7118,7 @@
         },
         "details": {
           "title": "Gaan die besonderhede na",
-          "body": "Vir jou uit die PDF gelees: titel, outeurs, ORCID iD's, instellings en befondsers."
+          "body": "Vir jou uit die PDF gelees. Titel, outeurs, ORCID iD's, instellings en befondsers."
         },
         "checks": {
           "title": "Outomatiese kontroles",
@@ -7174,11 +7174,11 @@
         "ownOpenYes": "Ja, enigiemand mag dit deel",
         "ownOpenNo": "Nee, dit hou deel terug",
         "ownOpenYesBody": "Enigiemand mag die PDF lees en aflaai, soos met Creative Commons.",
-        "ownOpenNoBody": "Hoogstens Openscholar se lesers kry die PDF: nooit Zenodo nie, en 'n gemeenskap net as jy instem.",
+        "ownOpenNoBody": "Hoogstens Openscholar se lesers kry die PDF. Nooit Zenodo nie, en 'n gemeenskap net as jy instem.",
         "ownName_missing": "Gee jou lisensie sy naam.",
         "ownName_long": "Verkort sy naam tot {max} karakters.",
-        "ownName_latin": "Skryf sy naam in Latynse letters: dit word in jou PDF gedruk.",
-        "ownName_known": "Dis 'n Creative Commons-lisensie: kies dit eerder hierbo.",
+        "ownName_latin": "Skryf sy naam in Latynse letters. Dit word in jou PDF gedruk.",
+        "ownName_known": "Dis 'n Creative Commons-lisensie. Kies dit eerder hierbo.",
         "ownUrl_missing": "Gee die webadres van sy teks.",
         "ownUrl_invalid": "Gee 'n volledige webadres wat met https:// begin.",
         "ownOpenMissing": "Sê of dit enigiemand toelaat om die verslag te deel.",
@@ -7239,13 +7239,13 @@
         "cancel": "Kanselleer",
         "confirm": "Verander dit",
         "confirmTitle": "Verander wie die lêer kry?",
-        "confirmLive": "Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie: van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.",
-        "confirmBefore": "Niks is nog publiek nie: dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
+        "confirmLive": "Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.",
+        "confirmBefore": "Niks is nog publiek nie. Dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
         "until": "Onder embargo tot {date}",
         "readersMost": "Sy lisensie laat nie toe dat enigiemand dit deel nie, dus is Openscholar se lesers die meeste wat die lêer kan kry.",
         "short": "Toegang",
         "untilPast": "Kies 'n dag ná vandag.",
-        "untilNotSooner": "Kies 'n dag voor {date}: 'n embargo kan net vroeër eindig."
+        "untilNotSooner": "Kies 'n dag voor {date}. 'n embargo kan net vroeër eindig."
       },
       "archive": {
         "label": "Argief",
@@ -7275,7 +7275,7 @@
       "noteQuestion": "Jou nota",
       "sendNote": "Stuur die nota",
       "yourNote": "Jou nota vir die beoordelaar",
-      "uploadIntroAdded": "Laai jou PDF op soos dit is: ons voeg hierdie reël op 'n laaste bladsy by wanneer dit opgelaai word.",
+      "uploadIntroAdded": "Laai jou PDF op soos dit is. Ons voeg hierdie reël op 'n laaste bladsy by wanneer dit opgelaai word.",
       "identifiers": {
         "title": "Identifiseerders",
         "inByline": "In die reël",
@@ -7299,7 +7299,7 @@
       "docidReserved": "Jou DOCiD is gereserveer",
       "docidReservedBody": "Dit behoort van nou af aan jou verslag en gaan saam daarmee lewendig. Sit dit op jou PDF soos die reël hieronder wys.",
       "docidMinting": "DOCiD ken jou verslag se DOCiD toe",
-      "docidRefused": "DOCiD kon nie jou verslag se DOCiD toeken nie. Dit het gesê: {said}",
+      "docidRefused": "DOCiD kon nie jou verslag se DOCiD toeken nie. {said}",
       "docidAgain": "Vra DOCiD weer",
       "doiReserving": "Jou DOI word gereserveer",
       "doiReservingBody": "Dit kry die volgende nommer in jou reeks, ná die laaste een wat Crossref het.",
@@ -7381,15 +7381,15 @@
       "moveUpLabel": "Skuif {name} op",
       "moveDownLabel": "Skuif {name} af",
       "author": "Skrywer",
-      "noContribution": "Geen sulke bydrae nie. Om die verslag te redigeer of te vertaal is ’n rol: kies dit onder Rol.",
+      "noContribution": "Geen sulke bydrae nie. Om die verslag te redigeer of te vertaal is ’n rol. Kies dit onder Rol.",
       "corresponding": "Korresponderende skrywer",
       "orcidFound": "Op ORCID gevind deur hul naam en {institution}",
       "correctTitle": "Korrigeer besonderhede",
       "checkTitle": "Kontroleer die besonderhede",
       "correctWaits": "Jou wysigings word gekontroleer, en dan keur 'n hersiener hulle goed voordat hulle gepubliseer word. Jou verslag bly tot dan gepubliseer soos dit is. Die PDF bly dieselfde.",
       "correctLive": "Jou verslag bly gepubliseer soos dit is terwyl jou wysigings gekontroleer word. Hulle word gepubliseer sodra elke kontrole slaag. Die PDF bly dieselfde.",
-      "introUnread": "Vul die besonderhede in: die verslag se bladsy wys alles, en Crossref kry sy deel.",
-      "introRead": "Uit jou PDF ingevul. Korrigeer wat verkeerd is en voeg by wat ontbreek: die verslag se bladsy wys alles, en Crossref kry sy deel.",
+      "introUnread": "Vul die besonderhede in. Die verslag se bladsy wys alles, en Crossref kry sy deel.",
+      "introRead": "Uit jou PDF ingevul. Korrigeer wat verkeerd is en voeg by wat ontbreek. Die verslag se bladsy wys alles, en Crossref kry sy deel.",
       "work": "Werk",
       "title": "Titel",
       "subtitle": "Subtitel",
@@ -7506,7 +7506,7 @@
       "openReferenceDoi": "Maak die DOI van verwysing {number} oop",
       "titleMissing": "Gee die verslag sy titel.",
       "authorsMissing": "Noem ten minste een outeur.",
-      "unchanged": "Verander eers 'n besonderheid: niks het nog verander nie.",
+      "unchanged": "Verander eers 'n besonderheid. Niks het nog verander nie.",
       "family": "Van",
       "authorType": "Persoon of organisasie",
       "person": "Persoon",
@@ -7541,7 +7541,7 @@
       "writingReviewEditing": "Het die teks nagegaan en hersien"
     },
     "help": {
-      "aboutLabel": "Oor: {title}",
+      "aboutLabel": "Oor {title}",
       "sentTo": "Gestuur na",
       "does": {
         "crossref": "Registreer die DOI",
@@ -7549,8 +7549,8 @@
         "openscholar": "Wys die verslag",
         "docid": "Gee 'n Handle"
       },
-      "sent": "{name}, kry dit: {does}",
-      "notSent": "{name}, kry dit nie: {does}",
+      "sent": "{name}, kry dit. {does}",
+      "notSent": "{name}, kry dit nie. {does}",
       "filled": {
         "pdf": "Uit jou PDF gelees",
         "judged": "Uit jou PDF beoordeel",
@@ -7690,7 +7690,7 @@
         },
         "date": {
           "title": "Publikasiedatum",
-          "about": "Wanneer die verslag gepubliseer is: ’n jaar, ’n maand of ’n dag, so presies as wat die PDF dit sê, en hoogstens vandag.",
+          "about": "Wanneer die verslag gepubliseer is. ’n jaar, ’n maand of ’n dag, so presies as wat die PDF dit sê, en hoogstens vandag.",
           "note": "Crossref hou dit so presies as wat dit is. Zenodo neem ’n volle datum, dus gaan ’n jaar of ’n maand daarheen as sy eerste dag. ’n PDF sonder ’n datum kry vandag s’n."
         },
         "licence": {
@@ -7705,7 +7705,7 @@
         "name": {
           "title": "Naam",
           "about": "Die naam soos die verslag dit druk. ’n Organisasie se volle naam werk ook.",
-          "note": "'n Persoon se naam bereik Crossref en Zenodo as hul van, dan voorname: sien Van. 'n Organisasie se naam word heel gestuur."
+          "note": "'n Persoon se naam bereik Crossref en Zenodo as hul van, dan voorname. Sien Van. 'n Organisasie se naam word heel gestuur."
         },
         "kind": {
           "title": "Rol",
@@ -7715,7 +7715,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "’n Gratis nommer wat navorsers met dieselfde naam van mekaar onderskei.",
-          "note": "As die PDF geen druk nie, word ORCID en OpenAlex na hierdie outeur deursoek. 'n iD word net ingevul as die rekord duidelik ooreenstem: waar hulle gewerk het, met wie hulle geskryf het of wat hulle geskryf het."
+          "note": "As die PDF geen druk nie, word ORCID en OpenAlex na hierdie outeur deursoek. 'n iD word net ingevul as die rekord duidelik ooreenstem. Waar hulle gewerk het, met wie hulle geskryf het of wat hulle geskryf het."
         },
         "affiliations": {
           "title": "Affiliasies",
@@ -7768,7 +7768,7 @@
         },
         "funderType": {
           "title": "Soort befondser",
-          "about": "Watter soort liggaam die werk befonds het: een wat toekennings gee, een wat daarin belê, of 'n maatskappy.",
+          "about": "Watter soort liggaam die werk befonds het. Een wat toekennings gee, een wat daarin belê, of 'n maatskappy.",
           "note": "Net DOCiD hou dit by. 'n Befondser wat so gelaat word, gaan as 'n toekenner."
         },
         "references": {
@@ -7813,12 +7813,12 @@
         },
         "activation": {
           "title": "Aktiveer",
-          "about": "Aktivering maak jou verslag openbaar: sy bladsy gaan oop, sy DOI begin werk, en dit word geregistreer.",
-          "note": "Wat verskuldig is, word eers betaal: uit jou werkruimte se publikasiebalans, per kaart, of albei. ’n Koeponkode verminder wat die kaart betaal. ’n Kaartbetaling word eers vir jou gewys om te bevestig, en jy kan dit daar met ’n ander kaart betaal."
+          "about": "Aktivering maak jou verslag openbaar. Sy bladsy gaan oop, sy DOI begin werk, en dit word geregistreer.",
+          "note": "Wat verskuldig is, word eers betaal. Uit jou werkruimte se publikasiebalans, per kaart, of albei. ’n Koeponkode verminder wat die kaart betaal. ’n Kaartbetaling word eers vir jou gewys om te bevestig, en jy kan dit daar met ’n ander kaart betaal."
         },
         "family": {
           "title": "Van",
-          "about": "Die naam waarvolgens hierdie persoon aangehaal word, volgens hul taal: albei vanne in Spaans (Medina Vera), die laaste in Portugees (Barros).",
+          "about": "Die naam waarvolgens hierdie persoon aangehaal word, volgens hul taal. Albei vanne in Spaans (Medina Vera), die laaste in Portugees (Barros).",
           "note": "Crossref, Zenodo, DOCiD en aanhalings neem dit as die van, en die res as voorname. Dit word uit die PDF of die persoon se ORCID-rekord ingevul."
         },
         "authorType": {
@@ -7833,7 +7833,7 @@
       "always": "Altyd",
       "authorPicks": "Outeur kies",
       "off": "Af",
-      "when": "{service}: wanneer",
+      "when": "Wanneer {service} gebruik word",
       "addOn": "Wat {service} by die prys voeg",
       "hint_crossref": "Die DOI wat op die verslag gedruk word.",
       "hint_zenodo": "Bewaar die kopie waarna 'n Crossref-DOI lei, so dit kom saam met elke Crossref-DOI.",

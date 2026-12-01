@@ -6911,7 +6911,7 @@
         "flagged": "Flagged",
         "unclear": "Unclear",
         "sure": "{percent}",
-        "foundIn": "Found in {where}:",
+        "foundIn": "Found in {where}",
         "foundAs": "Found as",
         "said": {
           "notPublished": "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
@@ -6922,12 +6922,12 @@
           "sameStudy": "The same study as this record, by its title and abstract ({percent} sure)."
         },
         "foundAt": {
-          "ourIndex": "Found in Openscholar's index:"
+          "ourIndex": "Found in Openscholar's index"
         },
         "defaults": {
           "byline": {
             "name": "Byline and DOI in the PDF",
-            "fix": "Put this line on the cover or the inside cover, as text and not as a picture, then upload the PDF again: {byline}"
+            "fix": "Put this line on the cover or the inside cover, as text and not as a picture, then upload the PDF again. {byline}"
           },
           "published": {
             "name": "Not published before",
@@ -6950,7 +6950,7 @@
       "activateFailed": "It couldn't be activated.",
       "running": "Running the checks",
       "ofTotal": "{done} of {total}",
-      "runningHint": "Looking for earlier copies takes a few seconds. You can leave this page: the checks carry on.",
+      "runningHint": "Looking for earlier copies takes a few seconds. You can leave this page, and the checks carry on.",
       "ready": "Ready to activate",
       "approved": "Approved",
       "passed": "Passed",
@@ -6971,7 +6971,7 @@
       "notYet": "Not published yet",
       "aCheckFailed": "A check failed",
       "failedAsked": "You asked for a human review. You can also change the details or upload a new PDF, and run the checks again.",
-      "failedFix": "Fix what the check found: change the details, or upload a new PDF. Your DOI stays reserved.",
+      "failedFix": "Fix what the check found by changing the details or uploading a new PDF. Your DOI stays reserved.",
       "yourRequest": "Your request",
       "noComment": "Sent without a comment",
       "reviewerNote": "The reviewer's note",
@@ -7117,7 +7117,7 @@
         },
         "details": {
           "title": "Check the details",
-          "body": "Read from the PDF for you: title, authors, ORCID iDs, institutions and funders."
+          "body": "The title, authors, ORCID iDs, institutions and funders are read from the PDF for you."
         },
         "checks": {
           "title": "Automatic checks",
@@ -7173,11 +7173,11 @@
         "ownOpenYes": "Yes, anyone may share it",
         "ownOpenNo": "No, it holds sharing back",
         "ownOpenYesBody": "Anyone may read and download the PDF, as with Creative Commons.",
-        "ownOpenNoBody": "Openscholar's readers at most get the PDF: never Zenodo, and a community only if you agree.",
+        "ownOpenNoBody": "Openscholar's readers at most get the PDF. Zenodo never does, and a community only if you agree.",
         "ownName_missing": "Give your license its name.",
         "ownName_long": "Shorten its name to {max} characters.",
-        "ownName_latin": "Write its name in Latin letters: it's printed in your PDF.",
-        "ownName_known": "That's a Creative Commons license: pick it above instead.",
+        "ownName_latin": "Write its name in Latin letters. It's printed in your PDF.",
+        "ownName_known": "That's a Creative Commons license. Pick it above instead.",
         "ownUrl_missing": "Give the web address of its text.",
         "ownUrl_invalid": "Give a full web address, starting with https://.",
         "ownOpenMissing": "Say whether it lets anyone share the report.",
@@ -7238,13 +7238,13 @@
         "cancel": "Cancel",
         "confirm": "Change it",
         "confirmTitle": "Change who gets the file?",
-        "confirmLive": "Readers may keep a file once they have had it, so this can't be undone: from now on the file can only open further. Zenodo and Crossref are updated too.",
-        "confirmBefore": "Nothing is public yet: this applies once the report goes live, and can change until then.",
+        "confirmLive": "Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.",
+        "confirmBefore": "Nothing is public yet. This applies once the report goes live, and can change until then.",
         "until": "Embargoed until {date}",
         "readersMost": "Its license doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
         "short": "Access",
         "untilPast": "Pick a day after today.",
-        "untilNotSooner": "Pick a day before {date}: an embargo can only end sooner."
+        "untilNotSooner": "Pick a day before {date}. An embargo can only end sooner."
       },
       "archive": {
         "label": "Archive",
@@ -7274,7 +7274,7 @@
       "noteQuestion": "Your note",
       "sendNote": "Send the note",
       "yourNote": "Your note for the reviewer",
-      "uploadIntroAdded": "Upload your PDF as it is: we add this line on a last page when it's uploaded.",
+      "uploadIntroAdded": "Upload your PDF as it is. We add this line on a last page when it's uploaded.",
       "identifiers": {
         "title": "Identifiers",
         "inByline": "In the byline",
@@ -7298,7 +7298,7 @@
       "docidReserved": "Your DOCiD is reserved",
       "docidReservedBody": "It's your report's from now on, and goes live with it. Put it on your PDF as the line below shows.",
       "docidMinting": "DOCiD is minting your report's DOCiD",
-      "docidRefused": "DOCiD couldn't mint your report's DOCiD. It said: {said}",
+      "docidRefused": "DOCiD couldn't mint your report's DOCiD. {said}",
       "docidAgain": "Ask DOCiD again",
       "doiReserving": "Reserving your DOI",
       "doiReservingBody": "It takes the next number in your series, after the last one Crossref holds.",
@@ -7380,15 +7380,15 @@
       "moveUpLabel": "Move {name} up",
       "moveDownLabel": "Move {name} down",
       "author": "author",
-      "noContribution": "No such contribution. Editing or translating the report is a role: pick it under Role.",
+      "noContribution": "No such contribution. Editing or translating the report is a role, picked under Role.",
       "corresponding": "Corresponding author",
       "orcidFound": "Found on ORCID by their name and {institution}",
       "correctTitle": "Correct the details",
       "checkTitle": "Check the details",
       "correctWaits": "Your changes are checked, then a reviewer approves them before they go live. Your report stays live as it is until then. The PDF stays the same.",
       "correctLive": "Your report stays live as it is while your changes are checked. They go live when every check passes. The PDF stays the same.",
-      "introUnread": "Fill in the details: the report's page shows all of it, and Crossref gets its part.",
-      "introRead": "Filled in from your PDF. Correct anything that's wrong and add what's missing: the report's page shows all of it, and Crossref gets its part.",
+      "introUnread": "Fill in the details. The report's page shows all of it, and Crossref gets its part.",
+      "introRead": "Filled in from your PDF. Correct anything that's wrong and add what's missing. The report's page shows all of it, and Crossref gets its part.",
       "work": "The work",
       "title": "Title",
       "subtitle": "Subtitle",
@@ -7505,7 +7505,7 @@
       "openReferenceDoi": "Open the DOI of reference {number}",
       "titleMissing": "Give the report its title.",
       "authorsMissing": "Name at least one author.",
-      "unchanged": "Change a detail first: nothing has changed yet.",
+      "unchanged": "Change a detail first. Nothing has changed yet.",
       "family": "Family name",
       "authorType": "Person or organization",
       "person": "Person",
@@ -7548,8 +7548,8 @@
         "openscholar": "Shows the report",
         "docid": "Gives a Handle"
       },
-      "sent": "{name}, sent this: {does}",
-      "notSent": "{name}, not sent this: {does}",
+      "sent": "{name}, sent this. {does}",
+      "notSent": "{name}, not sent this. {does}",
       "filled": {
         "pdf": "Read from your PDF",
         "judged": "Judged from your PDF",
@@ -7689,7 +7689,7 @@
         },
         "date": {
           "title": "Date published",
-          "about": "When the report was published: a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
+          "about": "When the report was published, as a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
           "note": "Crossref keeps it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date gets today."
         },
         "licence": {
@@ -7704,7 +7704,7 @@
         "name": {
           "title": "Name",
           "about": "The name as the report prints it. An organization's full name works too.",
-          "note": "A person's name reaches Crossref and Zenodo as their family name, then given names: see Family name. An organization's name is sent whole."
+          "note": "A person's name reaches Crossref and Zenodo as their family name, then given names. See Family name. An organization's name is sent whole."
         },
         "kind": {
           "title": "Role",
@@ -7767,7 +7767,7 @@
         },
         "funderType": {
           "title": "Funder type",
-          "about": "What kind of body funded the work: one that gives grants, one that invests in it, or a company.",
+          "about": "What kind of body funded the work, one that gives grants, one that invests in it, or a company.",
           "note": "Only DOCiD records it. A funder left as it is goes as a grantor."
         },
         "references": {
@@ -7812,12 +7812,12 @@
         },
         "activation": {
           "title": "Activating",
-          "about": "Activating makes your report public: its page opens, its DOI starts working, and it's registered.",
-          "note": "What's due is paid first: from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
+          "about": "Activating makes your report public. Its page opens, its DOI starts working, and it's registered.",
+          "note": "What's due is paid first, from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
         },
         "family": {
           "title": "Family name",
-          "about": "The name this person is cited by, as their language has it: both family names in Spanish (Medina Vera), the last one in Portuguese (Barros).",
+          "about": "The name this person is cited by, as their language has it. Both family names in Spanish (Medina Vera), the last one in Portuguese (Barros).",
           "note": "Crossref, Zenodo, DOCiD and citations take it as the family name, and the rest of the name as given names. It's filled in from the PDF, or from the person's ORCID record."
         },
         "authorType": {
@@ -7832,7 +7832,7 @@
       "always": "Always",
       "authorPicks": "Author picks",
       "off": "Off",
-      "when": "{service}: when",
+      "when": "When {service} is used",
       "addOn": "What {service} adds to the price",
       "hint_crossref": "The DOI printed on the report.",
       "hint_zenodo": "Keeps the copy a Crossref DOI leads to, so it goes with every Crossref DOI.",
