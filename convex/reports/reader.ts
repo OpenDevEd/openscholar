@@ -191,6 +191,8 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     if (!ended) console.warn(JSON.stringify({ event: "report-reference-list-cut", model: slug, parts: part, references: references.length }));
     return { ...first.output, references };
   };
+  // Nothing to read: no file (a scan too large to give whole) and no text. Asked about nothing, a model invents.
+  if (!pdf && !text.trim()) throw new Error("The PDF has no text, and it is too large to be given whole.");
   // No file is given when it is too large to send and its text is there to read.
   if (!pdf || (pdf.length > FILE_LIMIT && text.trim())) return ask("text");
   if (pdf.length > SCAN_LIMIT) throw new Error(`The PDF is ${Math.round(pdf.length / 1048576)} MB and has no text, more than the reader is given whole.`);

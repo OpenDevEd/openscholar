@@ -14,6 +14,8 @@ describe("a report's PDF read whole", () => {
       },
     });
     await expect(catalogue(new Uint8Array(SCAN_LIMIT + 1), "", "scan.pdf", { model, slug: "test/model" })).rejects.toThrow(/no text/);
+    // As the reading asks for it: without the file's bytes, which it never reads past the limit, and with no text.
+    await expect(catalogue(null, "", "scan.pdf", { model, slug: "test/model" })).rejects.toThrow(/no text/);
     expect(asked).toBe(0);
   });
 });
