@@ -19,7 +19,7 @@ export type Identifiers = {
   choose: { min: number; max: number };
   /** In order: the first chosen service that can be printed is the identifier the byline prints. */
   citeFirst: ServiceId[];
-  /** DOCiD is minted at signing, so its Handle can be printed; a declined report's Handle is then retired. */
+  /** DOCiD is minted at signing, so its Handle can be printed; a declined report keeps its Handle, which stays reserved with DOCiD. */
   docidAtSigning: boolean;
 };
 

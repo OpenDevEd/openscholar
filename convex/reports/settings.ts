@@ -4,7 +4,7 @@
 //
 // The series has one row. A workspace can be given settings of its own, a section of that page at a time (Settings >
 // Admin > Workspace publishing): its reports then take those sections from its own row, and the rest from the series'.
-import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, withAccounts, type Identifiers } from "../../lib/reports/identifiers";
+import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, type Identifiers } from "../../lib/reports/identifiers";
 import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { v } from "convex/values";
@@ -22,7 +22,7 @@ import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validat
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
-import { PRICE_MAX, isPrice, nothingCosts, type Prices } from "../../lib/reports/report";
+import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
@@ -94,13 +94,6 @@ export const inUse = (kept: Pick<OwnRow, Section | "following"> | null): Section
 
 /** A section of its own that a workspace uses, as its row keeps it; undefined where it follows the series in it. */
 const ownSection = <S extends Section>(kept: OwnRow | null, section: S) => (kept && inUse(kept).includes(section) ? kept[section] : undefined);
-
-/**
- * What a workspace's authors are offered and at what price: its prices, and its identifier services less any whose
- * account is off under Registration. The Publish page and the admins' list of workspaces both read it, so "free"
- * means one thing in both.
- */
-const offeredOf = ({ prices, identifiers, publication }: Pick<ReportSettings, "prices" | "identifiers" | "publication">) => ({ prices, identifiers: withAccounts(identifiers, publication) });
 
 /** Whether publishing is open under these settings: switched on, with a way to register a report. */
 const openOf = (settings: Pick<ReportSettings, "enabled" | "publication" | "identifiers">) => settings.enabled && canRegister(settings.publication, settings.identifiers);
@@ -301,11 +294,14 @@ const AGREEMENT_PROBLEM = {
   byline: "Keep [byline] in a numbered clause, such as \"2.2. The Work will carry the byline [byline]\": the clause is left out of the agreement where no byline is asked for.",
 };
 
-/** What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`): the page says its own, in its language, before it asks. */
+/**
+ * What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`), in the page's own
+ * English words (`publishReports.settings` in messages/en-GB.json): the page says them in its language before it asks.
+ */
 const SERIES_PROBLEM: Record<SeriesProblem, string> = {
-  namespaceNeeded: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
-  namespaceInvalid: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
-  publisherNeeded: "Enter the publisher.",
+  namespaceNeeded: "Enter the namespace its DOIs go under.",
+  namespaceInvalid: "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+  publisherNeeded: "Enter who publishes the series.",
   bylineNamesSeries: "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.",
   bylineNeeded: "Enter the byline.",
   bylineNeedsDoi: "The byline needs {doi} in it, which becomes each report's DOI.",
@@ -343,8 +339,8 @@ export const workspace = query({
 /**
  * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
  * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
- * where it numbers them, and whether it publishes without the byline. And whether its own prices, identifiers or
- * accounts leave nothing to pay for any report it offers (lib/reports/report.ts `nothingCosts`).
+ * where it numbers them, and whether it publishes without the byline. And whether nothing it offers its authors
+ * costs anything (lib/reports/report.ts `nothingCosts` of `offeredOf`).
  */
 export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()), free: v.optional(v.boolean()) });
 export async function publishingSummaries(ctx: QueryCtx) {
@@ -364,8 +360,9 @@ export async function publishingSummaries(ctx: QueryCtx) {
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
-      // Its own accounts count too: a service the series charges for that this workspace's Registration leaves off is never offered here.
-      ...((prices || identifiers || registration) && nothingCosts(offeredOf({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers, publication })) && { free: true }),
+      // By what it offers its authors, its own accounts counted: a service the series charges for that this
+      // workspace's Registration leaves off is never offered here. Its own page says the same of it.
+      ...(nothingCosts(offeredOf({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers, publication })) && { free: true }),
     };
   };
 }

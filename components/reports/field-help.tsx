@@ -147,6 +147,45 @@ function Taker({ takes, name, does, href, children }: { takes: boolean; name: st
   );
 }
 
+/**
+ * Who a part of the report is sent to, at the foot of its "?": each registrar the report's route uses, ticked where
+ * it takes that part, then Openscholar. A field's help and the licence's both end with it, so neither names a
+ * registrar the workspace doesn't use.
+ */
+export function SentTo({ sent }: { sent: NonNullable<Help["sent"]> }) {
+  const t = useTranslations("publishReports.help");
+  const registrars = useContext(Registrars);
+  return (
+    <div className="rounded-b-[inherit] border-t border-border-subtle bg-inset/60 p-1.5 text-xs font-medium">
+      <p className="px-2.5 pt-1.5 pb-1 text-muted-foreground">{t("sentTo")}</p>
+      <ul>
+        {registrars.crossref ? (
+          <Taker takes={sent.crossref} name="Crossref" does={t("does.crossref")} href="https://www.crossref.org/">
+            <FadeImage src="/brands/crossref.svg" className="h-4 w-[47px]" />
+          </Taker>
+        ) : null}
+        {registrars.zenodo ? (
+          <Taker takes={sent.zenodo} name="Zenodo" does={t("does.zenodo")} href="https://zenodo.org/">
+            <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
+          </Taker>
+        ) : null}
+        {registrars.docid ? (
+          <Taker takes={sent.docid === true} name="DOCiD" does={t("does.docid")} href="https://docid.africapidalliance.org/">
+            <FadeImage src="/brands/docid.png" className="h-4 w-[58px]" />
+          </Taker>
+        ) : null}
+        <Taker takes name="Openscholar" does={t("does.openscholar")}>
+          <LogoMark className="size-4" />
+          Openscholar
+        </Taker>
+      </ul>
+    </div>
+  );
+}
+
+/** What is sent of the licence an author picks, for its own "?" on the agreement. */
+export const LICENCE_SENT = HELP.licence.sent;
+
 /** The "?" beside a part of a report's details or a publish step. */
 export function FieldHelp({
   field,
@@ -171,7 +210,6 @@ export function FieldHelp({
   // Beside its "?" where the screen is wide, where the whole window's height is free: above or below a field low on a
   // laptop's screen, the longest help ran past the window and hid where the field is sent.
   const beside = !useIsMobile();
-  const registrars = useContext(Registrars);
   const help: Help = HELP[field];
   const title = t(`parts.${field}.title`);
   // The registrars' logos are fetched with the page, so they are there when the first "?" opens.
@@ -227,32 +265,7 @@ export function FieldHelp({
             ))}
           </ul>
         ) : null}
-        {help.sent ? (
-          <div className="rounded-b-[inherit] border-t border-border-subtle bg-inset/60 p-1.5 text-xs font-medium">
-            <p className="px-2.5 pt-1.5 pb-1 text-muted-foreground">{t("sentTo")}</p>
-            <ul>
-              {registrars.crossref ? (
-                <Taker takes={help.sent.crossref} name="Crossref" does={t("does.crossref")} href="https://www.crossref.org/">
-                  <FadeImage src="/brands/crossref.svg" className="h-4 w-[47px]" />
-                </Taker>
-              ) : null}
-              {registrars.zenodo ? (
-                <Taker takes={help.sent.zenodo} name="Zenodo" does={t("does.zenodo")} href="https://zenodo.org/">
-                  <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
-                </Taker>
-              ) : null}
-              {registrars.docid ? (
-                <Taker takes={help.sent.docid === true} name="DOCiD" does={t("does.docid")} href="https://docid.africapidalliance.org/">
-                  <FadeImage src="/brands/docid.png" className="h-4 w-[58px]" />
-                </Taker>
-              ) : null}
-              <Taker takes name="Openscholar" does={t("does.openscholar")}>
-                <LogoMark className="size-4" />
-                Openscholar
-              </Taker>
-            </ul>
-          </div>
-        ) : null}
+        {help.sent ? <SentTo sent={help.sent} /> : null}
       </PopoverContent>
     </Popover>
   );

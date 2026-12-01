@@ -6390,7 +6390,8 @@
         "manage": "Vula ku-Shicilela"
       },
       "seeChanges": "Bona izinguquko zakho",
-      "correct": "Lungisa imininingwane"
+      "correct": "Lungisa imininingwane",
+      "startedBy": "Uqalwe ngu-{name}"
     },
     "fields": {
       "title": "Isihloko",
@@ -6828,7 +6829,6 @@
       "publish": "Shicilela",
       "newReport": "Umbiko omusha",
       "yourReports": "Imibiko yakho",
-      "discarded": "Umbiko ulahliwe",
       "discardFailed": "Umbiko awukwazanga ukulahlwa.",
       "closedTitle": "Ukushicilela kuvaliwe manje",
       "closedWithReports": "Imibiko emisha ayikwazi ukuqalwa manje. Imibiko yakho ekhona ihlala njengoba injalo.",
@@ -6842,8 +6842,6 @@
       "stepFailed": "Leso sinyathelo asikwazanga ukuvulwa.",
       "checksFailed": "Ukuhlolwa akukwazanga ukwenziwa.",
       "saveFailed": "Izinguquko zakho azikwazanga ukulondolozwa",
-      "changesLive": "Izinguquko zakho zishicilelwe",
-      "changesWithReviewer": "Izinguquko zakho zikumbuyekezi",
       "agreementTitle": "Isivumelwano sokushicilela se-{series}",
       "version": "Inguqulo {version}",
       "agreementIntro": "Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOI yakho.",
@@ -6990,7 +6988,6 @@
       "waitingOwn": "{count, plural, one {Umbiko ongu-# endaweni yakho yokusebenza ulungele ukuthi uwenze usebenze.} other {Imibiko engu-# endaweni yakho yokusebenza ilungele ukuthi uyenze isebenze.}}",
       "waitingOpen": "{count, plural, one {Wuvule} other {Yivule}}",
       "registering": "Ikhasi selivuliwe manje futhi lingabelwa. I-DOI iqala ukusebenza uma isibhalisiwe, ngokuvamile emizuzwini embalwa.",
-      "sentToReviewer": "Kuthunyelwe kumbuyekezi",
       "requestFailed": "Isicelo asikwazanga ukuthunyelwa.",
       "reviewIntro": "Umbuyekezi ufunda umbiko wakho nemiphumela yokuhlolwa. Cela uma ucabanga ukuthi ukuhlolwa kwenze iphutha.",
       "reviewQuestion": "Yini ukuhlolwa okungayenzanga kahle?",
@@ -7015,7 +7012,6 @@
       "discardTitle": "Lahla izinguquko zakho?",
       "discardBody": "Umbiko wakho uhlala ushicilelwe njengoba unjalo manje. Izinguquko ozenzile ziyalahlwa.",
       "keepThem": "Zigcine",
-      "changesDiscarded": "Izinguquko zilahliwe",
       "changesDiscardFailed": "Izinguquko azikwazanga ukulahlwa.",
       "discard": "Lahla",
       "pages": "{count, plural, one {ikhasi elingu-#} other {amakhasi angu-#}}",
@@ -7134,7 +7130,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
           "paidByCard": "{prices}, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "free": "I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
+          "free": "I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "byAdmin": "Umphathi we-{organization} nguye owenza lesi sinyathelo."
         }
       },
       "licence": {
@@ -7164,11 +7161,7 @@
           "nc": "Akekho ongawusebenzisela ukuhweba ngaphandle kokukucela.",
           "nd": "Abanye abakwazi ukwabelana ngezinguqulo eziguquliwe.",
           "mining": "Onke avumela noma ubani ukuthi afunde, alande futhi abelane ngombiko njengoba unjalo, futhi akhiphe idatha embhalweni wawo, kodwa hhayi ngokuhweba ngaphansi kwe-NC. Isivumelwano sivumela i-Openscholar ukuthi iwushicilele futhi iwugcine ngaphansi kwanoma iyiphi yawo.",
-          "compare": "Lokho ilayisense ngayinye ekuvumelayo",
-          "sentTo": "Kuthunyelwa ku-",
-          "crossref": "Ibhalisa i-DOI",
-          "zenodo": "Igcina ikhophi",
-          "openscholar": "Ibonisa umbiko"
+          "compare": "Lokho ilayisense ngayinye ekuvumelayo"
         },
         "ownOpen": "Ingabe ivumela noma ubani ukwabelana ngombiko?",
         "ownOpenYes": "Yebo, noma ubani angayabelana ngayo",

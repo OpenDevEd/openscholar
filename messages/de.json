@@ -6391,7 +6391,8 @@
         "manage": "In Publizieren öffnen"
       },
       "seeChanges": "Ihre Änderungen ansehen",
-      "correct": "Angaben korrigieren"
+      "correct": "Angaben korrigieren",
+      "startedBy": "Begonnen von {name}"
     },
     "fields": {
       "title": "Titel",
@@ -6829,7 +6830,6 @@
       "publish": "Veröffentlichen",
       "newReport": "Neuer Bericht",
       "yourReports": "Ihre Berichte",
-      "discarded": "Bericht verworfen",
       "discardFailed": "Der Bericht konnte nicht verworfen werden.",
       "closedTitle": "Die Veröffentlichung ist vorerst geschlossen",
       "closedWithReports": "Derzeit kann kein neuer Bericht begonnen werden. Ihre vorhandenen Berichte bleiben, wie sie sind.",
@@ -6843,8 +6843,6 @@
       "stepFailed": "Dieser Schritt konnte nicht geöffnet werden.",
       "checksFailed": "Die Prüfungen konnten nicht laufen.",
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
-      "changesLive": "Ihre Änderungen sind online",
-      "changesWithReviewer": "Ihre Änderungen liegen bei einer Prüferin oder einem Prüfer",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.",
@@ -6991,7 +6989,6 @@
       "waitingOwn": "{count, plural, one {# Bericht in Ihrem eigenen Arbeitsbereich wartet darauf, von Ihnen aktiviert zu werden.} other {# Berichte in Ihrem eigenen Arbeitsbereich warten darauf, von Ihnen aktiviert zu werden.}}",
       "waitingOpen": "{count, plural, one {Öffnen} other {Öffnen}}",
       "registering": "Die Seite ist jetzt offen und kann geteilt werden. Der DOI funktioniert, sobald er registriert ist, meist innerhalb weniger Minuten.",
-      "sentToReviewer": "An eine Prüfung gesendet",
       "requestFailed": "Die Anfrage konnte nicht gesendet werden.",
       "reviewIntro": "Jemand liest Ihren Bericht und was die Prüfungen gesagt haben. Fragen Sie an, wenn Sie meinen, dass eine Prüfung sich geirrt hat.",
       "reviewQuestion": "Was haben die Prüfungen falsch gemacht?",
@@ -7016,7 +7013,6 @@
       "discardTitle": "Ihre Änderungen verwerfen?",
       "discardBody": "Ihr Bericht bleibt so online, wie er jetzt ist. Ihre Änderungen werden aufgegeben.",
       "keepThem": "Behalten",
-      "changesDiscarded": "Änderungen verworfen",
       "changesDiscardFailed": "Die Änderungen konnten nicht verworfen werden.",
       "discard": "Verwerfen",
       "pages": "{count, plural, one {# Seite} other {# Seiten}}",
@@ -7135,7 +7131,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
           "paidByCard": "{prices}, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.",
-          "free": "Der DOI wird registriert und der Bericht geht live."
+          "free": "Der DOI wird registriert und der Bericht geht live.",
+          "byAdmin": "Diesen Schritt übernimmt ein Admin von {organization}."
         }
       },
       "licence": {
@@ -7165,11 +7162,7 @@
           "nc": "Niemand darf ihn kommerziell nutzen, ohne Sie zu fragen.",
           "nd": "Andere dürfen keine veränderten Fassungen teilen.",
           "mining": "Alle erlauben jedem, den Bericht unverändert zu lesen, herunterzuladen und zu teilen und seinen Text nach Daten auszuwerten, unter NC jedoch nicht kommerziell. Die Vereinbarung erlaubt Openscholar, ihn unter jeder davon zu veröffentlichen und zu archivieren.",
-          "compare": "Was jede Lizenz erlaubt",
-          "sentTo": "Gesendet an",
-          "crossref": "Registriert den DOI",
-          "zenodo": "Archiviert eine Kopie",
-          "openscholar": "Zeigt den Bericht"
+          "compare": "Was jede Lizenz erlaubt"
         },
         "ownOpen": "Erlaubt sie allen, den Bericht zu teilen?",
         "ownOpenYes": "Ja, jeder darf ihn teilen",

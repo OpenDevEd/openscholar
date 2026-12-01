@@ -82,6 +82,10 @@ describe("reviewing", () => {
     const { key } = await checked(world, [passed("byline")]);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "details" });
     expect(stageOf(await row(world.t, key), true)).toBe("review");
+    // Looking at it took nothing from the reviewers' list: it is still there to decide on, and found by its key.
+    const listed = async (args: { show?: "review"; q?: string }) => (await world.reviewer.query(api.reports.review.page, { page: 1, ...args })).rows.map((listed) => listed.key);
+    expect(await listed({ show: "review" })).toContain(key);
+    expect(await listed({ q: key })).toEqual([key]);
     await decide(world, key, "approve");
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "done", reopened: false, stage: "ready" });
   });

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, Hourglass, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
@@ -43,6 +43,18 @@ export const STATUS: Record<Stage, { tone: "neutral" | "running" | "success" | "
 export function useStageLabel() {
   const t = useTranslations("publishReports.stages");
   return (stage: Stage, withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
+}
+
+/**
+ * A report's status for the person looking at it, as a list's row and a report's own page both draw it: its stage,
+ * except that one ready to activate reads "Waiting for an admin" to someone who can't activate it (an organization's
+ * member, whose admins do), drawn as anything that waits on someone else is.
+ */
+export function useStageChip() {
+  const stageLabel = useStageLabel();
+  const flow = useTranslations("publishReports.flow");
+  return (stage: Stage, { withdrawn, activates }: { withdrawn?: boolean | undefined; /** The person can activate it. */ activates: boolean }) =>
+    stage === "ready" && !activates ? { tone: STATUS.review.tone, icon: Hourglass, label: flow("activation.waitingAdmin") } : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
 }
 
 export const SHOWS = ["all", "draft", "review", "ready", "live", "failed", "declined"] as const satisfies ReadonlyArray<"all" | Stage>;
@@ -158,9 +170,8 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
   const flow = useTranslations("publishReports.flow");
   const format = useFormatter();
   const stepWords = useStepWords();
-  const stageLabel = useStageLabel();
-  const shown = listedStage(stage, r.asked);
-  const status = STATUS[shown];
+  const stageChip = useStageChip();
+  const status = stageChip(listedStage(stage, r.asked), { withdrawn: r.withdrawn, activates: !!r.activates });
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";
   const title = r.title ?? t("untitled");
@@ -201,7 +212,8 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
         </TooltipHint>
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="shrink-0 font-mono">{r.key}</span>
-          {shared && r.signer ? <span className="shrink-0">{r.signer}</span> : null}
+          {/* Whose name this is: the person who started it, who need not be one of its authors. */}
+          {shared && r.signer ? <span className="shrink-0">{t("startedBy", { name: r.signer })}</span> : null}
           <span className="shrink-0 tabular-nums">{format.dateTime(r.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span>
           {r.status === "declined" && r.note ? (
             <span className="truncate">{r.note}</span>
@@ -224,8 +236,7 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
           press, each above the row's own hit area: none waits for a pointer. */}
       <div className="flex shrink-0 items-center gap-3 max-sm:basis-full max-sm:justify-between max-sm:ps-12">
         <StatusChip tone={status.tone} icon={status.icon} className="shrink-0">
-          {/* A member's ready report waits for an admin of its organization, as its Checks step says. */}
-          {stage === "ready" && !r.activates ? flow("activation.waitingAdmin") : stageLabel(shown, r.withdrawn)}
+          {status.label}
         </StatusChip>
         {/* Room for the two buttons a row can have, so every row's status ends on the same line. */}
         <div className="relative z-10 flex min-w-[4.25rem] items-center justify-end gap-1">

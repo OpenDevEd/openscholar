@@ -24,6 +24,12 @@ describe("a report's emails", () => {
     expect(email.text).not.toContain("head@example.org");
   });
 
+  it("tell an organisation's admins a report passed its checks only when every one did", () => {
+    const waiting = (pass: boolean) => reportEmail("waiting-for-admin", { ...report, prefix: "/o/lab", admins: { emails: ["head@example.org"], organization: "Learning Lab" }, results: [{ checkId: "rights", name: "Rights match the licence", pass, blocking: true }] }, origin)!.text;
+    // One a reviewer approved over a failed check reads otherwise than one that passed.
+    expect(waiting(false)).not.toBe(waiting(true));
+  });
+
   it("are not written to an author with no address, and the team's then reply to the team", () => {
     const nobody = { ...report, authorEmail: null };
     expect(reportEmail("declined", nobody, origin)).toBeNull();

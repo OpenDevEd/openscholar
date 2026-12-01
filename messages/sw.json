@@ -6391,7 +6391,8 @@
         "manage": "Fungua katika Chapisha"
       },
       "seeChanges": "Tazama mabadiliko yako",
-      "correct": "Sahihisha maelezo"
+      "correct": "Sahihisha maelezo",
+      "startedBy": "Imeanzishwa na {name}"
     },
     "fields": {
       "title": "Kichwa",
@@ -6829,7 +6830,6 @@
       "publish": "Chapisha",
       "newReport": "Ripoti mpya",
       "yourReports": "Ripoti zako",
-      "discarded": "Ripoti imeachwa",
       "discardFailed": "Ripoti haikuweza kuachwa.",
       "closedTitle": "Uchapishaji umefungwa kwa sasa",
       "closedWithReports": "Ripoti mpya haziwezi kuanzishwa kwa sasa. Ripoti zako zilizopo zinabaki kama zilivyo.",
@@ -6843,8 +6843,6 @@
       "stepFailed": "Hatua hiyo haikuweza kufunguliwa.",
       "checksFailed": "Ukaguzi haukuweza kuendeshwa.",
       "saveFailed": "Mabadiliko yako hayakuweza kuhifadhiwa",
-      "changesLive": "Mabadiliko yako yamechapishwa",
-      "changesWithReviewer": "Mabadiliko yako yako kwa mkaguzi",
       "agreementTitle": "Makubaliano ya uchapishaji kwa {series}",
       "version": "Toleo {version}",
       "agreementIntro": "Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOI yako.",
@@ -6991,7 +6989,6 @@
       "waitingOwn": "{count, plural, one {Ripoti # katika nafasi yako binafsi iko tayari uiwashe.} other {Ripoti # katika nafasi yako binafsi ziko tayari uziwashe.}}",
       "waitingOpen": "{count, plural, one {Ifungue} other {Zifungue}}",
       "registering": "Ukurasa uko wazi sasa na unaweza kushirikiwa. DOI huanza kufanya kazi ikishasajiliwa, kwa kawaida ndani ya dakika chache.",
-      "sentToReviewer": "Imetumwa kwa mkaguzi",
       "requestFailed": "Ombi halikuweza kutumwa.",
       "reviewIntro": "Mkaguzi anasoma ripoti yako na matokeo ya ukaguzi. Omba ikiwa unaamini ukaguzi ulikosea.",
       "reviewQuestion": "Ukaguzi ulikosea nini?",
@@ -7016,7 +7013,6 @@
       "discardTitle": "Uache mabadiliko yako?",
       "discardBody": "Ripoti yako inabaki imechapishwa kama ilivyo sasa. Mabadiliko uliyofanya yanaachwa.",
       "keepThem": "Yabaki",
-      "changesDiscarded": "Mabadiliko yameachwa",
       "changesDiscardFailed": "Mabadiliko hayakuweza kuachwa.",
       "discard": "Acha",
       "pages": "{count, plural, one {ukurasa #} other {kurasa #}}",
@@ -7135,7 +7131,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
           "paidByCard": "{prices}, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani.",
-          "free": "DOI husajiliwa na ripoti huwa hewani."
+          "free": "DOI husajiliwa na ripoti huwa hewani.",
+          "byAdmin": "Msimamizi wa {organization} ndiye hufanya hatua hii."
         }
       },
       "licence": {
@@ -7165,11 +7162,7 @@
           "nc": "Hakuna anayeweza kuitumia kibiashara bila kukuomba.",
           "nd": "Wengine hawawezi kushiriki matoleo yaliyobadilishwa.",
           "mining": "Zote zinamruhusu yeyote kusoma, kupakua na kushiriki ripoti kama ilivyo, na kuchimba data kutoka maandishi yake, ila si kibiashara chini ya NC. Makubaliano yanaruhusu Openscholar kuichapisha na kuihifadhi chini ya yoyote kati yake.",
-          "compare": "Kila leseni inaruhusu nini",
-          "sentTo": "Hutumwa kwa",
-          "crossref": "Husajili DOI",
-          "zenodo": "Huhifadhi nakala",
-          "openscholar": "Huonyesha ripoti"
+          "compare": "Kila leseni inaruhusu nini"
         },
         "ownOpen": "Je, inaruhusu mtu yeyote kushiriki ripoti?",
         "ownOpenYes": "Ndiyo, mtu yeyote anaweza kuishiriki",

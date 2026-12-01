@@ -6390,7 +6390,8 @@
         "manage": "Open in Publish"
       },
       "seeChanges": "See your changes",
-      "correct": "Correct the details"
+      "correct": "Correct the details",
+      "startedBy": "Started by {name}"
     },
     "fields": {
       "title": "Title",
@@ -6828,7 +6829,6 @@
       "publish": "Publish",
       "newReport": "New report",
       "yourReports": "Your reports",
-      "discarded": "Report discarded",
       "discardFailed": "The report couldn't be discarded.",
       "closedTitle": "Publishing is off for now",
       "closedWithReports": "No new report can be started for now. The reports you already have stay as they are.",
@@ -6842,8 +6842,6 @@
       "stepFailed": "That step couldn't be opened.",
       "checksFailed": "The checks couldn't run.",
       "saveFailed": "Your changes couldn't be saved",
-      "changesLive": "Your changes are live",
-      "changesWithReviewer": "Your changes are with a reviewer",
       "agreementTitle": "Publishing agreement for {series}",
       "version": "Version {version}",
       "agreementIntro": "You keep the copyright and choose the license, which can't change once you sign. Signing reserves your DOI.",
@@ -6990,7 +6988,6 @@
       "waitingOwn": "{count, plural, one {# report in your own workspace is ready for you to activate.} other {# reports in your own workspace are ready for you to activate.}}",
       "waitingOpen": "{count, plural, one {Open it} other {Open them}}",
       "registering": "The page is open now and can be shared. The DOI starts working once it is registered, usually within a few minutes.",
-      "sentToReviewer": "Sent to a reviewer",
       "requestFailed": "The request couldn't be sent.",
       "reviewIntro": "A reviewer reads your report and what the checks said. Ask when you think a check got it wrong.",
       "reviewQuestion": "What did the checks get wrong?",
@@ -7015,7 +7012,6 @@
       "discardTitle": "Discard your changes?",
       "discardBody": "Your report stays live as it is now. The changes you made are given up.",
       "keepThem": "Keep them",
-      "changesDiscarded": "Changes discarded",
       "changesDiscardFailed": "The changes couldn't be discarded.",
       "discard": "Discard",
       "pages": "{count, plural, one {# page} other {# pages}}",
@@ -7134,7 +7130,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
           "paidByCard": "{prices}, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
-          "free": "The DOI is registered and the report goes live."
+          "free": "The DOI is registered and the report goes live.",
+          "byAdmin": "An admin of {organization} does this step."
         }
       },
       "licence": {
@@ -7164,11 +7161,7 @@
           "nc": "Nobody may use it commercially without asking you.",
           "nd": "Others may not share changed versions of it.",
           "mining": "All of them let anyone read, download and share the report as it is, and mine its text for data, though not commercially under NC. The agreement lets Openscholar publish and archive it under any of them.",
-          "compare": "What each license allows",
-          "sentTo": "Sent to",
-          "crossref": "Registers the DOI",
-          "zenodo": "Archives a copy",
-          "openscholar": "Shows the report"
+          "compare": "What each license allows"
         },
         "ownOpen": "Does it let anyone share the report?",
         "ownOpenYes": "Yes, anyone may share it",

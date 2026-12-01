@@ -21,4 +21,10 @@ describe("a series' byline", () => {
     expect(line("{series} [ISSN {issn}] {doi}")).toBe(`Openscholar Reports ${DOI}`);
     expect(line("{series} (ISSN {issn}, online) {doi}")).toBe(`Openscholar Reports (online) ${DOI}`);
   });
+
+  it("fills a blank every time the line uses it", () => {
+    expect(line("{series} / {series}, {doi}, mirrored at {doi}, under {licence} ({licence})")).toBe(`Openscholar Reports / Openscholar Reports, ${DOI}, mirrored at ${DOI}, under CC BY 4.0 (CC BY 4.0)`);
+    expect(line("ISSN {issn}, {series}, {doi} (ISSN {issn})", "2049-3630")).toBe(`ISSN 2049-3630, Openscholar Reports, ${DOI} (ISSN 2049-3630)`);
+    expect(line("ISSN {issn}, {series}, {doi} (ISSN {issn})")).toBe(`Openscholar Reports, ${DOI}`);
+  });
 });

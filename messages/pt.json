@@ -6391,7 +6391,8 @@
         "manage": "Abrir em Publicar"
       },
       "seeChanges": "Ver as suas alterações",
-      "correct": "Corrigir os dados"
+      "correct": "Corrigir os dados",
+      "startedBy": "Começado por {name}"
     },
     "fields": {
       "title": "Título",
@@ -6829,7 +6830,6 @@
       "publish": "Publicar",
       "newReport": "Novo relatório",
       "yourReports": "Os seus relatórios",
-      "discarded": "Relatório descartado",
       "discardFailed": "Não foi possível descartar o relatório.",
       "closedTitle": "A publicação está fechada por agora",
       "closedWithReports": "Por agora não é possível começar um novo relatório. Os relatórios que já tem ficam como estão.",
@@ -6843,8 +6843,6 @@
       "stepFailed": "Não foi possível abrir esse passo.",
       "checksFailed": "Não foi possível executar as verificações.",
       "saveFailed": "Não foi possível guardar as suas alterações",
-      "changesLive": "As suas alterações estão publicadas",
-      "changesWithReviewer": "As suas alterações estão com um revisor",
       "agreementTitle": "Acordo de publicação para {series}",
       "version": "Versão {version}",
       "agreementIntro": "Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOI.",
@@ -6991,7 +6989,6 @@
       "waitingOwn": "{count, plural, one {# relatório do seu próprio espaço está pronto para você ativar.} other {# relatórios do seu próprio espaço estão prontos para você ativar.}}",
       "waitingOpen": "{count, plural, one {Abrir} other {Abrir}}",
       "registering": "A página já está aberta e pode ser compartilhada. O DOI começa a funcionar quando é registrado, geralmente em alguns minutos.",
-      "sentToReviewer": "Enviado a um revisor",
       "requestFailed": "Não foi possível enviar o pedido.",
       "reviewIntro": "Um revisor lê o seu relatório e o que as verificações disseram. Peça quando achar que uma verificação se enganou.",
       "reviewQuestion": "Em que é que as verificações se enganaram?",
@@ -7016,7 +7013,6 @@
       "discardTitle": "Descartar as suas alterações?",
       "discardBody": "O seu relatório continua publicado como está agora. As alterações que fez perdem-se.",
       "keepThem": "Mantê-las",
-      "changesDiscarded": "Alterações descartadas",
       "changesDiscardFailed": "Não foi possível descartar as alterações.",
       "discard": "Descartar",
       "pages": "{count, plural, one {# página} other {# páginas}}",
@@ -7135,7 +7131,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Pago com o seu saldo de publicação ou com cartão. O DOI é registrado e o relatório entra no ar.",
           "paidByCard": "{prices}, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOI é registrado e o relatório entra no ar.",
-          "free": "O DOI é registrado e o relatório entra no ar."
+          "free": "O DOI é registrado e o relatório entra no ar.",
+          "byAdmin": "Um administrador de {organization} faz esta etapa."
         }
       },
       "licence": {
@@ -7165,11 +7162,7 @@
           "nc": "Ninguém pode usá-lo comercialmente sem pedir a você.",
           "nd": "Outros não podem compartilhar versões alteradas.",
           "mining": "Todas permitem que qualquer pessoa leia, baixe e compartilhe o relatório como está e extraia dados do texto, mas não comercialmente sob NC. O acordo permite que o Openscholar o publique e arquive sob qualquer uma delas.",
-          "compare": "O que cada licença permite",
-          "sentTo": "Enviada para",
-          "crossref": "Registra o DOI",
-          "zenodo": "Arquiva uma cópia",
-          "openscholar": "Mostra o relatório"
+          "compare": "O que cada licença permite"
         },
         "ownOpen": "Ela permite que qualquer pessoa compartilhe o relatório?",
         "ownOpenYes": "Sim, qualquer pessoa pode compartilhá-lo",

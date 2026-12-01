@@ -3,7 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
-import { SERVICE_IDS, addOnsOf, type Identifiers } from "./identifiers";
+import { SERVICE_IDS, addOnsOf, withAccounts, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -239,6 +239,12 @@ export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licen
 export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
 /** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
+/**
+ * What a workspace's authors are offered and at what price: its prices, and its identifier services less any whose
+ * account is off under Registration. Whoever asks whether a workspace publishes for nothing reads this (the Publish
+ * page, the admins' list of workspaces and a workspace's own page), so "free" means one thing in all of them.
+ */
+export const offeredOf = ({ prices, identifiers, publication }: { prices: Prices; identifiers: Identifiers; publication: Parameters<typeof withAccounts>[1] }) => ({ prices, identifiers: withAccounts(identifiers, publication) });
 /** Nothing published under these settings costs anything, whichever licence and identifiers are picked: no screen for them speaks of cost. */
 export const nothingCosts = ({ prices, identifiers }: { prices: Prices; identifiers: Identifiers }) => OFFERED_TIERS.every((tier) => prices[tier] === 0) && SERVICE_IDS.every((id) => identifiers.services[id].mode === "off" || identifiers.services[id].price === 0);
 /**
@@ -467,11 +473,15 @@ export const STAGES = ["draft", "review", "ready", "live", "failed", "declined"]
 export type Stage = (typeof STAGES)[number];
 /** What a report's standing is told from: `flagged` is that one of its checks didn't pass. */
 export type Standing = { step: Step; status: Status; approved?: boolean; flagged?: boolean; reopened?: boolean };
+/**
+ * Its author is working on it again: not yet checked, or sent back for a new PDF or changed since, so nothing about
+ * its last checks waits on anyone. One its author only went back to look at, with nothing changed (`reopened`), still
+ * stands where its checks left it: in review, ready, or failed with a reviewer asked. Its stage and the reviewers'
+ * list both go by this, so looking at a report never takes it from a reviewer's list.
+ */
+export const beingWorkedOn = (report: Pick<Standing, "step" | "reopened">) => report.step !== "done" && !report.reopened;
 export function stageOf(report: Standing, humanReview: boolean): Stage {
-  // Sent back for a new PDF, a report is being worked on again: nothing about its last checks is waiting on anyone.
-  // One its author only went back to look at, with nothing changed (`reopened`), still waits as it did: in review,
-  // ready, or failed with a reviewer asked.
-  if (report.step !== "done" && !report.reopened) return "draft";
+  if (beingWorkedOn(report)) return "draft";
   // A reviewer may approve a report whatever its checks said: it is then its author's to activate.
   if (report.status === "failed") return report.approved ? "ready" : "failed";
   if (report.status !== "passed") return report.status;

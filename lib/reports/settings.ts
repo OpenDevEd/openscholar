@@ -209,14 +209,18 @@ export const namedOf = ({ name, publisher }: Pick<Series, "name" | "publisher">)
 const GAP = "\u0000";
 const withoutIssn = (byline: string) =>
   byline
-    .replace(/(?:\bISSN\b\s*:?\s*)?\{issn\}/i, GAP)
-    .replace(/\s*[([]\s*\u0000\s*[)\]]/, GAP)
-    .replace(/\s*[,;]\s*\u0000(?=\s*[,;:)\]]|\s*$)/, "")
-    .replace(/(^|[([])\s*\u0000\s*[,;:]\s*/, "$1")
-    .replace(/\s*\u0000/, "");
-/** The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report prints, its DOI's or its DOCiD's. */
+    .replace(/(?:\bISSN\b\s*:?\s*)?\{issn\}/gi, GAP)
+    .replace(/\s*[([]\s*\u0000\s*[)\]]/g, GAP)
+    .replace(/\s*[,;]\s*\u0000(?=\s*[,;:)\]]|\s*$)/g, "")
+    .replace(/(^|[([])\s*\u0000\s*[,;:]\s*/g, "$1")
+    .replace(/\s*\u0000/g, "");
+/**
+ * The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report
+ * prints, its DOI's or its DOCiD's. Every use of a blank is filled: a line that names its series or its DOI twice
+ * left the second as it was typed, braces and all, for authors to copy into their PDF.
+ */
 export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, printed: string, licence: Licence) =>
-  (issnOf(series) ? series.byline.replace("{issn}", issnOf(series)) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
+  (issnOf(series) ? series.byline.replaceAll("{issn}", issnOf(series)) : withoutIssn(series.byline)).replaceAll("{doi}", printed).replaceAll("{series}", series.name).replaceAll("{licence}", licenceInByline(licence));
 /** What a registry is told of a report that is withdrawn. */
 export const withdrawalNote = (series: Pick<Series, "name" | "publisher">) => `Withdrawn from ${namedOf(series)}.`;
 /** What DOCiD holds of a report minted at signing until its details are read: its series, or its publisher where the series has no name, and its key. */
@@ -255,7 +259,9 @@ export type SeriesProblem = "namespaceNeeded" | "namespaceInvalid" | "publisherN
  * `NAMESPACE_MAX`), which the server holds too.
  */
 export function seriesProblem(part: Partial<Pick<Series, "name" | "issn" | "byline" | "publisher" | "namespace" | "bylineOff">>, now: Pick<Series, "name" | "byline" | "bylineOff">): SeriesProblem | null {
-  const { issn, byline, publisher, namespace } = part;
+  const { issn, byline, publisher } = part;
+  // Tidied here as the server keeps it, so a box and the server judge the same text: "ACME" is the namespace "acme".
+  const namespace = part.namespace?.trim().toLowerCase();
   if (namespace !== undefined && !namespace) return "namespaceNeeded";
   if (namespace !== undefined && !isNamespace(namespace)) return "namespaceInvalid";
   if (publisher !== undefined && !publisher.trim()) return "publisherNeeded";

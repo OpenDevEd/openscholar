@@ -28,7 +28,7 @@ export const ZoneScope = createContext<{ control: ReactNode; following: boolean;
 const WithinLocked = createContext(false);
 
 /** How anything locked is drawn: faded, and without the colour that marks what is on or chosen. */
-const LOCKED_LOOK = "opacity-50 grayscale";
+export const LOCKED_LOOK = "opacity-50 grayscale";
 
 /**
  * What can't be changed here, drawn as the app draws anything locked: a lock, its contents in the locked look and

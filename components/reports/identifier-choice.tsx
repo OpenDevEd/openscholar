@@ -52,12 +52,13 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
                 {cited === service ? <span className="ms-auto shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t("inByline")}</span> : null}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{gives(service)}</span>
-              {/* What a service costs, or that it is included or adds nothing, where something there costs: where nothing
-                  does, no card speaks of cost at all. */}
-              {!costless ? (
+              {/* A service every report gets says it is included, whatever anything costs: locked and faded with no
+                  word, it read as one that wasn't on offer. What a service costs, or that it adds nothing, is said
+                  only where something there costs. */}
+              {locked || !costless ? (
                 <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                   {locked ? <span>{t("included")}</span> : null}
-                  {s.price > 0 ? (
+                  {costless ? null : s.price > 0 ? (
                     <bdi dir="ltr" className="tabular-nums">
                       {locked ? money(s.price) : `+${money(s.price)}`}
                     </bdi>

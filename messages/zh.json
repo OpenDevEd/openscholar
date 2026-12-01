@@ -6390,7 +6390,8 @@
         "manage": "在“发布”中打开"
       },
       "seeChanges": "查看您的修改",
-      "correct": "更正信息"
+      "correct": "更正信息",
+      "startedBy": "由{name}开始"
     },
     "fields": {
       "title": "标题",
@@ -6828,7 +6829,6 @@
       "publish": "发布",
       "newReport": "新报告",
       "yourReports": "您的报告",
-      "discarded": "报告已放弃",
       "discardFailed": "无法放弃报告。",
       "closedTitle": "发布功能暂时关闭",
       "closedWithReports": "目前无法开始新的报告。您已有的报告保持不变。",
@@ -6842,8 +6842,6 @@
       "stepFailed": "无法打开该步骤。",
       "checksFailed": "检查无法运行。",
       "saveFailed": "无法保存您的修改",
-      "changesLive": "您的修改已上线",
-      "changesWithReviewer": "您的修改正在由审核人处理",
       "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
       "agreementIntro": "版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。",
@@ -6990,7 +6988,6 @@
       "waitingOwn": "您自己的工作区中有 {count} 份报告等待您激活。",
       "waitingOpen": "打开",
       "registering": "页面现已开放，可以分享。DOI 在登记完成后生效，通常只需几分钟。",
-      "sentToReviewer": "已发送给审核人",
       "requestFailed": "无法发送请求。",
       "reviewIntro": "审核人会阅读您的报告和检查结果。如果您认为某项检查有误，请提出申请。",
       "reviewQuestion": "检查哪里出错了？",
@@ -7015,7 +7012,6 @@
       "discardTitle": "放弃您的修改？",
       "discardBody": "您的报告保持当前状态上线。您所做的修改将被放弃。",
       "keepThem": "保留",
-      "changesDiscarded": "修改已放弃",
       "changesDiscardFailed": "无法放弃修改。",
       "discard": "放弃",
       "pages": "{count, plural, other {# 页}}",
@@ -7134,7 +7130,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}，{b}} other {{a}，{b}，{c}}}",
           "paid": "{prices}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
           "paidByCard": "{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。",
-          "free": "DOI 完成登记，报告上线。"
+          "free": "DOI 完成登记，报告上线。",
+          "byAdmin": "此步骤由 {organization} 的管理员完成。"
         }
       },
       "licence": {
@@ -7164,11 +7161,7 @@
           "nc": "未经你同意，任何人不得用于商业用途。",
           "nd": "他人不得分享修改后的版本。",
           "mining": "所有许可都允许任何人按原样阅读、下载和分享报告，并从其文本中挖掘数据，但在 NC 下不得用于商业目的。协议允许 Openscholar 在其中任何一种许可下发布和存档报告。",
-          "compare": "各许可允许的内容",
-          "sentTo": "发送给",
-          "crossref": "登记 DOI",
-          "zenodo": "存档一份副本",
-          "openscholar": "展示报告"
+          "compare": "各许可允许的内容"
         },
         "ownOpen": "它允许任何人分享报告吗?",
         "ownOpenYes": "是，任何人都可以分享",
