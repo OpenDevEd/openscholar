@@ -6588,7 +6588,6 @@
       "off": "Af",
       "zenodoHint": "Argiveer elke verslag se PDF.",
       "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering, tensy elke verslag 'n DOCiD kry wanneer dit onderteken word. Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
-      "namespaceHint": "Kom voor elke verslag se sleutel in die DOI.",
       "savedHint": "Nuwe verslae word so geregistreer. Verslae wat reeds 'n DOI het, hou dit.",
       "noDoi": "Geen DOI totdat Crossref aan is nie",
       "metadata": "Metadata",

@@ -6588,7 +6588,6 @@
       "off": "Desativado",
       "zenodoHint": "Arquiva o PDF de cada relatório.",
       "crossrefHint": "Cada relatório recebe um DOI com o seu prefixo. Desativado, a publicação para, a menos que cada relatório receba um DOCiD na assinatura. O Zenodo sozinho ainda não consegue dar um DOI a um relatório.",
-      "namespaceHint": "Vem antes da chave de cada relatório no seu DOI.",
       "savedHint": "Os novos relatórios são registados assim. Os relatórios com DOI mantêm o seu.",
       "noDoi": "Sem DOI até a Crossref estar ativa",
       "metadata": "Metadados",

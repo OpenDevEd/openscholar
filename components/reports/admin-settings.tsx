@@ -8,7 +8,8 @@ import { useAction, useMutation, useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import useSWR from "swr";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { DIVIDED_ROW, Enter, LIST, Segmented, Tile, Working, Zone, SwitchRow, Chip } from "@/components/settings/parts";
@@ -29,14 +30,19 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
-import { DEFAULT_LICENCE, costOf, type Prices } from "@/lib/reports/report";
+import { DEFAULT_LICENCE, costOf, type Metadata, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, PENDING_DOI, SERIES_TEXT_MAX, bylineOf, canRegister, checkSkipped, doisUnder, issnOf, keyedDoi, namedOf, numberedUnder, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, PENDING_DOI, SERIES_TEXT_MAX, bylineOf, canRegister, checkSkipped, docidPlaceholder, doisUnder, issnOf, keyedDoi, numberedUnder, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
+import { CitationText } from "@/components/citation-text";
+import { AutoHeight } from "@/components/ui/auto-height";
+import { loadPaperCitations } from "@/lib/citations/client";
+import { paperToCitationData } from "@/lib/citations/paper-data";
+import { reportPaper } from "@/lib/reports/report-paper";
 import { PriceInput, SavedInput } from "@/components/reports/saved-input";
 import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
@@ -345,6 +351,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} bylineOff={!!bylineOff} onClose={() => up("check")} />
+      {/* The preview is the agreement a report signs under the first licence with no identifier of the author's own picked: its fee section is there or not as that selection costs (lib/reports/report.ts `costOf`). */}
       <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
@@ -603,8 +610,26 @@ function AgreementDialog({ open, agreement, series, services, feeOff, onClose }:
   );
 }
 
-/** A sample report under these settings: a key, a title and its first author, the same on every page. */
-const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Kenya", author: "Otieno, A.", year: 2026 };
+/** A sample report under these settings: a key, and the details a citation is made from, the same on every page. */
+const SAMPLE = { key: "R100123" };
+const SAMPLE_DETAILS: Metadata = {
+  title: "Coaching teachers by phone in rural Kenya",
+  subtitle: "",
+  type: "report",
+  language: "en",
+  date: "2026-03-01",
+  licence: DEFAULT_LICENCE,
+  authors: [{ name: "Achieng Otieno", given: "Achieng", family: "Otieno", orcid: "", openalexId: null, affiliations: [], corresponding: true, roles: [] }],
+  abstract: "",
+  topics: [],
+  keywords: [],
+  sdgs: [],
+  studyDesigns: [],
+  countries: [],
+  funding: [],
+  references: [],
+  relations: [],
+};
 
 /**
  * How the reports these settings publish read, wherever they go: their DOI, the byline in their PDF, how they're
@@ -615,8 +640,11 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
   const t = useTranslations("publishReports.settings.appear");
   const settings = useTranslations("publishReports.settings");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
-  // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
-  const named = namedOf(series);
+  // The sample cited as a reader's Cite menu cites a report: through the same record and the same formatter, so a
+  // change to either shows here. It is made when the page opens, and the row slides to its height.
+  const locale = useLocale();
+  const record = paperToCitationData(reportPaper({ key: SAMPLE.key, doi: doi ?? "", pdfUrl: null, updatedAt: 0 }, SAMPLE_DETAILS, series));
+  const { data: cited } = useSWR(record ? (["paper-citations", record, locale] as const) : null, loadPaperCitations, { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false, keepPreviousData: true });
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
   const Named = ({ children }: { children: React.ReactNode }) => <Chip className="text-foreground">{children}</Chip>;
   return (
@@ -629,9 +657,16 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
           {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
-          <Value>
-            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i> ({series.name ? `${series.name} ${SAMPLE.key}` : SAMPLE.key}). {publisher}. {link}
-          </Value>
+          {/* A sample: its links lead nowhere, so it takes no press. */}
+          <AutoHeight>
+            {cited ? (
+              <div inert className="text-sm animate-in fade-in duration-200">
+                <CitationText citation={cited.citations.apa} />
+              </div>
+            ) : (
+              <span aria-hidden className="block h-10" />
+            )}
+          </AutoHeight>
         </Row>
         <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
           <span className="flex flex-wrap items-center gap-1.5">
@@ -656,7 +691,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
         </Row>
         {docid ? (
           <Row label={t("docidFirst")} hint={t("docidFirstHint")} wide>
-            <Value>{`${named} ${SAMPLE.key}`}</Value>
+            <Value>{docidPlaceholder(series, SAMPLE.key).title}</Value>
           </Row>
         ) : null}
         <Row label={t("withdrawn")} hint={t("withdrawnHint")} wide>

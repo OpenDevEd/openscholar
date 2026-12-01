@@ -6587,7 +6587,6 @@
       "off": "Off",
       "zenodoHint": "Archives each report's PDF.",
       "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops unless each report gets a DOCiD when it is signed. Zenodo alone can't give a report its DOI yet.",
-      "namespaceHint": "Comes before each report's key in its DOI.",
       "savedHint": "New reports register this way. Reports with a DOI keep theirs.",
       "noDoi": "No DOI until Crossref is on",
       "metadata": "Metadata",

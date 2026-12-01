@@ -183,7 +183,7 @@ export function PublicationForm({
     expectedUpdatedAt: number | null;
   }) => Promise<unknown>;
   /** What differs from a community's wording, where the form isn't a community's. */
-  words?: { zenodoHint?: string; crossrefHint?: string; namespaceHint?: string; namespacePlaceholder?: string; savedHint?: string };
+  words?: { zenodoHint?: string; crossrefHint?: string; savedHint?: string };
 }) {
   const t = useTranslations("publicationSettings");
   const format = useFormatter();
@@ -509,12 +509,12 @@ export function PublicationForm({
                 </div>
               </CredentialMode>
               {namespace ? (
-                <Field label={t("namespace")} hint={words?.namespaceHint ?? t("namespaceHint")}>
+                <Field label={t("namespace")} hint={t("namespaceHint")}>
                   {(id) => (
                     <Input
                       id={id}
                       value={settings.crossref.suffixNamespace}
-                      placeholder={words?.namespacePlaceholder ?? t("libraryName")}
+                      placeholder={t("libraryName")}
                       onChange={(e) =>
                         updateCrossref({ suffixNamespace: e.target.value })
                       }

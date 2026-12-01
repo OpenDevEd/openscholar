@@ -6588,7 +6588,6 @@
       "off": "Imezimwa",
       "zenodoHint": "Inahifadhi PDF ya kila ripoti.",
       "crossrefHint": "Inaipa kila ripoti DOI chini ya kiambishi chako. Ikizimwa, uchapishaji unasimama, isipokuwa kila ripoti ipate DOCiD wakati wa kusaini. Zenodo peke yake bado haiwezi kuipa ripoti DOI yake.",
-      "namespaceHint": "Inakuja kabla ya ufunguo wa kila ripoti katika DOI.",
       "savedHint": "Ripoti mpya zinasajiliwa hivi. Ripoti ambazo tayari zina DOI zinabaki nayo.",
       "noDoi": "Hakuna DOI hadi Crossref iwashwe",
       "metadata": "Metadata",

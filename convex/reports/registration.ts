@@ -13,7 +13,7 @@ import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
 import { reportSettings, seriesFor } from "./settings";
-import { bylineOf, namedOf } from "../../lib/reports/settings";
+import { bylineOf, docidPlaceholder } from "../../lib/reports/settings";
 import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
@@ -234,7 +234,7 @@ export const toMint = internalQuery({
     const report = await ctx.db.get("reports", reportId);
     if (!report?.registration.docid || report.registrations?.docid?.handle) return null;
     const series = await seriesFor(ctx, report);
-    return { key: report.key, title: `${namedOf(series)} ${report.key}`, description: series.name ? `A report in ${series.name}, ${report.key}.` : `A report published by ${series.publisher}, ${report.key}.`, ...(await accountsOf(ctx, report)) };
+    return { key: report.key, ...docidPlaceholder(series, report.key), ...(await accountsOf(ctx, report)) };
   },
 });
 
