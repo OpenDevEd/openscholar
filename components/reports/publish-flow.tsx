@@ -1743,11 +1743,14 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
           <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={!costs.length} />
         </section>
       ) : null}
+      {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}
+      <AutoHeight>
       <ol className={cn("relative space-y-1 transition-opacity", settling && "opacity-60")} aria-busy={settling || undefined}>
-        {/* One line through the icons: the steps as one road. */}
-        <span aria-hidden className="absolute inset-y-5 start-[1.1875rem] w-px bg-border" />
-        {items.map(({ id, icon: Icon }) => (
+        {items.map(({ id, icon: Icon }, at) => (
           <li key={id} className="relative flex items-start gap-4 py-2">
+            {/* One line through the icons, the steps as one road: from each icon to the next, so it ends at the last
+                icon however many lines that step's words take. */}
+            {at < items.length - 1 ? <span aria-hidden className="absolute -bottom-3 start-[1.1875rem] top-2 w-px bg-border" /> : null}
             <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-background text-primary">
               <Icon className="size-4" />
             </span>
@@ -1758,6 +1761,7 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
           </li>
         ))}
       </ol>
+      </AutoHeight>
       <StepNav next={<NextButton onClick={onStart}>{t("start")}</NextButton>} />
     </div>
   );
