@@ -28,7 +28,10 @@ export const checksValidator = capped(v.array(checkValidator), MAX_CHECKS);
 export const checkSummariesValidator = capped(v.array(v.object({ ...checkValidator.fields, model: v.union(modelSummaryValidator, v.null()) })), MAX_CHECKS);
 
 /** The checks as an author's page names them: nothing of what each asks, how sure it must be or what runs it. */
-export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) })), MAX_CHECKS);
+const checkName = v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) });
+export const checkNamesValidator = capped(v.array(checkName), MAX_CHECKS);
+/** The same where a record may hold none: the cap goes on the outermost validator, since `v.optional` copies the one it is given. */
+const optionalCheckNames = capped(v.optional(v.array(checkName)), MAX_CHECKS);
 
 export const numberingValidator = v.union(v.literal("key"), v.literal("numbered"));
 const seriesFirstFields = { name: v.string(), issn: v.string(), byline: v.string() };
@@ -356,7 +359,7 @@ export const reportFields = {
   agreementVersion: v.number(),
   checksVersion: v.optional(v.number()),
   /** The run of the checks under way and when it began, so only that run's answers are saved: a new PDF clears it. */
-  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: v.optional(checkNamesValidator) })),
+  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: optionalCheckNames })),
   pdf: v.optional(pdfValidator),
   /** A picture of the PDF's first page, and when it was made. */
   cover: v.optional(v.object({ file: v.id("_storage"), at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
