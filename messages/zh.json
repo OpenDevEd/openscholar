@@ -6477,7 +6477,8 @@
         "approve": "已批准。现在可以激活了。",
         "reinstate": "已恢复，重新上线。",
         "withdraw": "已撤回",
-        "decline": "已拒绝"
+        "decline": "已拒绝",
+        "approveLive": "已批准。现在上线。"
       },
       "changesApproved": "修改已批准，已上线。",
       "changesDeclined": "修改已拒绝。报告保持原样。",
@@ -6491,6 +6492,7 @@
       },
       "approving": "批准后，作者即可激活它，激活时即上线。",
       "approvingOrg": "批准后，{organization} 的管理员即可激活它，激活后即上线。",
+      "approvingFree": "由于无需付款，批准后会立即上线。",
       "standing": {
         "failedAsked": "有一项检查未通过。{approving}",
         "failed": "有一项检查未通过，因此报告已退回作者修正。您仍然可以作出决定。{approving}",

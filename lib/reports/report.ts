@@ -232,6 +232,11 @@ export const DEFAULT_PRICES: Prices = { standard: 10, other: 30, closed: 100 };
 export const PRICE_MAX = 10_000;
 export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 0 && dollars <= PRICE_MAX;
 export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licence)];
+/**
+ * Whether a report goes live with nothing to pay as soon as a reviewer approves it: it costs nothing, or a code kept
+ * with it takes all of it off what a card pays. One paid from its balance doesn't: its author decides when that is spent.
+ */
+export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
 /** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
 /**

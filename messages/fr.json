@@ -6477,7 +6477,8 @@
         "approve": "Approuvé. Il peut maintenant être activé.",
         "reinstate": "Rétabli. Il est de nouveau en ligne.",
         "withdraw": "Retiré",
-        "decline": "Refusé"
+        "decline": "Refusé",
+        "approveLive": "Approuvé. Il est mis en ligne maintenant."
       },
       "changesApproved": "Modifications approuvées. Elles sont en ligne.",
       "changesDeclined": "Modifications refusées. Le rapport reste tel qu'il était.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "L'approuver permet à son auteur de l'activer, et il est mis en ligne quand l'auteur le fait.",
       "approvingOrg": "L’approbation permet à un administrateur de {organization} de l’activer ; il est mis en ligne à ce moment-là.",
+      "approvingFree": "L’approuver le met en ligne tout de suite, car il n’y a rien à payer pour lui.",
       "standing": {
         "failedAsked": "Une vérification a échoué. {approving}",
         "failed": "Une vérification a échoué, le rapport est donc chez son auteur pour correction. Vous pouvez quand même décider. {approving}",

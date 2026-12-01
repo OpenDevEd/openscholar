@@ -6477,7 +6477,8 @@
         "approve": "Kuvunyiwe. Manje ungenziwa usebenze.",
         "reinstate": "Kubuyiselwe. Kushicilelwe futhi.",
         "withdraw": "Kuhoxisiwe",
-        "decline": "Kwenqatshiwe"
+        "decline": "Kwenqatshiwe",
+        "approveLive": "Kugunyaziwe. Uba ku-inthanethi manje."
       },
       "changesApproved": "Izinguquko zivunyiwe. Zishicilelwe.",
       "changesDeclined": "Izinguquko zenqatshiwe. Umbiko uhlala njengoba ubunjalo.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "Ukuvuma kuvumela umbhali wawo ukuthi awenze usebenze, futhi ushicilelwa lapho ewenza usebenze.",
       "approvingOrg": "Ukuvuma kuvumela umphathi we-{organization} ukuthi awenze usebenze, futhi ushicilelwa uma enza kanjalo.",
+      "approvingFree": "Ukuwugunyaza kuwenza ube ku-inthanethi khona manje, ngoba akukho okukhokhelwayo.",
       "standing": {
         "failedAsked": "Ukuhlolwa kuhlulekile. {approving}",
         "failed": "Ukuhlolwa kuhlulekile, ngakho umbiko ubuyele kumbhali ukuze awulungise. Usengakwazi ukunquma. {approving}",

@@ -6478,7 +6478,8 @@
         "approve": "Aprobado. Ya se puede activar.",
         "reinstate": "Restablecido. Vuelve a estar publicado.",
         "withdraw": "Retirado",
-        "decline": "Rechazado"
+        "decline": "Rechazado",
+        "approveLive": "Aprobado. Se publica ahora."
       },
       "changesApproved": "Cambios aprobados. Ya están publicados.",
       "changesDeclined": "Cambios rechazados. El informe sigue como estaba.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Aprobarlo permite que su autor lo active, y se publica cuando lo haga.",
       "approvingOrg": "Al aprobarlo, un administrador de {organization} puede activarlo, y se publica cuando lo hace.",
+      "approvingFree": "Al aprobarlo se publica de inmediato, porque no hay nada que pagar por él.",
       "standing": {
         "failedAsked": "Una comprobación falló. {approving}",
         "failed": "Una comprobación falló, así que el informe está en manos de su autor para corregirlo. Aun así puedes decidir. {approving}",

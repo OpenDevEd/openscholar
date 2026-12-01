@@ -6477,7 +6477,8 @@
         "approve": "Approved. It can be activated now.",
         "reinstate": "Reinstated. It's live again.",
         "withdraw": "Withdrawn",
-        "decline": "Declined"
+        "decline": "Declined",
+        "approveLive": "Approved. It goes live now."
       },
       "changesApproved": "Changes approved. They're live.",
       "changesDeclined": "Changes declined. The report stays as it was.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "Approving lets its author activate it, and it goes live when they do.",
       "approvingOrg": "Approving lets an admin of {organization} activate it, and it goes live when they do.",
+      "approvingFree": "Approving makes it live at once, since there is nothing to pay for it.",
       "standing": {
         "failedAsked": "A check failed. {approving}",
         "failed": "A check failed, so the report is with its author to fix. You can still decide. {approving}",

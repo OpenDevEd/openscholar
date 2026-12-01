@@ -6478,7 +6478,8 @@
         "approve": "Aprovado. Já pode ser ativado.",
         "reinstate": "Reposto. Está publicado de novo.",
         "withdraw": "Retirado",
-        "decline": "Recusado"
+        "decline": "Recusado",
+        "approveLive": "Aprovado. Entra no ar agora."
       },
       "changesApproved": "Alterações aprovadas. Estão publicadas.",
       "changesDeclined": "Alterações recusadas. O relatório fica como estava.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Aprová-lo permite ao autor ativá-lo, e fica publicado quando o fizer.",
       "approvingOrg": "A aprovação permite que um administrador de {organization} o ative, e ele vai ao ar quando isso acontece.",
+      "approvingFree": "Aprovar coloca-o no ar de imediato, pois não há nada a pagar por ele.",
       "standing": {
         "failedAsked": "Uma verificação falhou. {approving}",
         "failed": "Uma verificação falhou, por isso o relatório está com o autor para ser corrigido. Ainda assim pode decidir. {approving}",

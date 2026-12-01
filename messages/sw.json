@@ -6478,7 +6478,8 @@
         "approve": "Imeidhinishwa. Sasa inaweza kuwashwa.",
         "reinstate": "Imerejeshwa. Imechapishwa tena.",
         "withdraw": "Imeondolewa",
-        "decline": "Imekataliwa"
+        "decline": "Imekataliwa",
+        "approveLive": "Imeidhinishwa. Inakuwa hewani sasa."
       },
       "changesApproved": "Mabadiliko yameidhinishwa. Yamechapishwa.",
       "changesDeclined": "Mabadiliko yamekataliwa. Ripoti inabaki kama ilivyokuwa.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Kuidhinisha kunamruhusu mwandishi wake kuiwasha, na inachapishwa mara tu anapoiwasha.",
       "approvingOrg": "Kuidhinisha humruhusu msimamizi wa {organization} kuiwasha, na huchapishwa anapofanya hivyo.",
+      "approvingFree": "Kuidhinisha kunaifanya iwe hewani mara moja, kwa kuwa hakuna cha kulipia.",
       "standing": {
         "failedAsked": "Ukaguzi ulishindwa. {approving}",
         "failed": "Ukaguzi ulishindwa, kwa hiyo ripoti iko kwa mwandishi ili airekebishe. Bado unaweza kuamua. {approving}",

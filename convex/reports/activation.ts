@@ -27,7 +27,7 @@ import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
 import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
-import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costOf, payment, stageOf, type PayWith } from "../../lib/reports/report";
+import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
@@ -839,13 +839,12 @@ export const freeActivation = internalQuery({
     const report = await ctx.db.get("reports", reportId);
     if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     const price = await priceFor(ctx, report);
-    const coded = report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
-    if (price > 0 && !coded) return null;
+    if (!nothingToPay(report, price)) return null;
     // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
     // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
     const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
     // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
-    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && price > 0 && { code: report.voucher }) } };
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(price > 0 && { code: report.voucher }) } };
   },
 });
 
