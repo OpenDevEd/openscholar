@@ -9,11 +9,15 @@ import type { FileRef } from "./validators";
 /** The Convex storage id a file has, when it is still there; null for one in R2. */
 export const inConvex = (ctx: QueryCtx, file: FileRef) => (ctx.db.normalizeId("storedFiles", file) ? null : (file as Id<"_storage">));
 
-/** A file's whole bytes as a Blob, for an action; null when it is gone. */
+/**
+ * A file's whole bytes as a Blob, for an action; null when it is gone. R2 failing to answer throws, with what it
+ * said, so the caller tries again rather than carry on without the file.
+ */
 export async function fileBlob(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef): Promise<Blob | null> {
   const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
   if (!kept) return await ctx.storage.get(file as Id<"_storage">);
-  const response = await read(kept.key).catch(() => null);
+  const response = await read(kept.key);
+  if (!response) console.error(JSON.stringify({ event: "upload-missing-in-r2", file, key: kept.key }));
   return response ? new Blob([await response.arrayBuffer()], { type: kept.contentType }) : null;
 }
 

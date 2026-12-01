@@ -73,11 +73,12 @@ export async function headOf(key: string): Promise<{ bytes: number; contentType:
   return { bytes: Number(response.headers.get("content-length") ?? 0), contentType: response.headers.get("content-type") ?? "application/octet-stream" };
 }
 
-/** A file as R2 answers it, its body a stream: read it once. Throws when it is gone. */
+/** A file as R2 answers it, its body a stream: read it once. Null when R2 holds nothing under `key`; throws when R2 can't be read. */
 export async function read(key: string) {
   const { client, url } = bucket();
   const response = await client.fetch(url(key));
-  if (!response.ok || !response.body) throw response.status === 404 ? new Error("The file is gone.") : await refusal("to read a file", response);
+  if (response.status === 404) return null;
+  if (!response.ok || !response.body) throw await refusal("to read a file", response);
   return response;
 }
 
