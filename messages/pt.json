@@ -6365,6 +6365,7 @@
         "failed": "Não há relatórios que tenham falhado as verificações",
         "declined": "Não há relatórios recusados"
       },
+      "showAll": "Mostrar todos os estados",
       "changes": {
         "review": "Alterações em revisão",
         "failed": "Alterações não publicadas",
@@ -6553,7 +6554,7 @@
       "pickModel": "Escolher um modelo",
       "publishing": "Publicação",
       "publishButton": "Botão Publicar",
-      "publishOn": "Publicar na barra lateral, para todos com sessão iniciada",
+      "publishOn": "Publicar na barra lateral, em cada espaço de trabalho que segue a série",
       "publishOff": "Desativado até os relatórios receberem um DOI, ou um DOCiD na assinatura",
       "humanReview": "Revisão humana",
       "humanReviewHint": "Um revisor aprova cada relatório que passa nas verificações antes de o DOI ser publicado",
@@ -6647,8 +6648,8 @@
         "title": "Novos relatórios",
         "when": "Quando estão abertos",
         "hint": {
-          "off": "Ninguém pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Qualquer pessoa com sessão iniciada pode começar relatórios, dentro dos limites abaixo.",
+          "off": "Ninguém de um espaço de trabalho que segue a série pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "on": "Qualquer pessoa de um espaço de trabalho que segue a série pode começar relatórios, dentro dos limites abaixo.",
           "dates": "Abertos entre estas datas, dentro dos limites abaixo."
         },
         "mode": {
@@ -6765,8 +6766,8 @@
       "requireByline": "Exigir a menção",
       "requireBylineOn": "Os autores colocam a menção no PDF ou pedem que seja acrescentada numa última página, e a verificação da menção procura-a",
       "requireBylineOff": "Os autores carregam o PDF tal como está, a verificação da menção é ignorada e o acordo omite a cláusula da menção",
-      "namespaceGoesOn": "{count, plural, one {Já existe # DOI} other {Já existem # DOI}} em {namespace} na Crossref, pelo que o próximo relatório recebe {next}.",
-      "namespaceStarts": "Ainda não existe nada em {namespace} na Crossref, pelo que o próximo relatório recebe {next}.",
+      "namespaceGoesOn": "O próximo relatório recebe {next}. {count, plural, one {Já existe # DOI} other {Já existem # DOI}} em {namespace} na Crossref.",
+      "namespaceStarts": "O próximo relatório recebe {next}. Ainda não existe nada em {namespace} na Crossref.",
       "publisher": "Editor",
       "publisherHint": "Indicado como editor na Crossref, no Zenodo e no DOCiD, nas citações e na página de menção acrescentada",
       "enterPublisher": "Indique quem publica a série.",
@@ -6843,7 +6844,7 @@
       "saveFailed": "Não foi possível guardar as suas alterações",
       "changesLive": "As suas alterações estão publicadas",
       "changesWithReviewer": "As suas alterações estão com um revisor",
-      "agreementTitle": "Acordo de publicação com {series}",
+      "agreementTitle": "Acordo de publicação para {series}",
       "version": "Versão {version}",
       "agreementIntro": "Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOI.",
       "signedBy": "Assinado por",

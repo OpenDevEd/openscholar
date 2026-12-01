@@ -12,6 +12,7 @@ import { Chip, Enter } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/workspace-link";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { stepBack } from "@/lib/url-state/step-back";
 
 /**
  * The Publishing page's settings for one workspace's reports. Each section follows the series until it is made the
@@ -26,7 +27,8 @@ export default function WorkspaceSettingsPage() {
   const failed = useFailed();
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2.5 text-muted-foreground">
-      <Link href="/settings/admin/workspace-publishing">
+      {/* Back to the list as it was left, its filter and search with it, where the list is the page behind this one. */}
+      <Link href="/settings/admin/workspace-publishing" onClick={(event) => stepBack((behind) => behind.pathname.endsWith("/settings/admin/workspace-publishing")) && event.preventDefault()}>
         <ChevronLeft /> {t("title")}
       </Link>
     </Button>

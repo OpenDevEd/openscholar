@@ -6364,6 +6364,7 @@
         "failed": "Aucun rapport n'a échoué à ses vérifications",
         "declined": "Aucun rapport refusé"
       },
+      "showAll": "Afficher tous les statuts",
       "changes": {
         "review": "Modifications en relecture",
         "failed": "Modifications non publiées",
@@ -6552,7 +6553,7 @@
       "pickModel": "Choisir un modèle",
       "publishing": "Publication",
       "publishButton": "Bouton Publier",
-      "publishOn": "Publier dans la barre latérale, pour toute personne connectée",
+      "publishOn": "Publier dans la barre latérale, dans chaque espace de travail qui suit la collection",
       "publishOff": "Désactivé tant que les rapports ne reçoivent ni DOI, ni DOCiD à la signature",
       "humanReview": "Relecture humaine",
       "humanReviewHint": "Un relecteur approuve chaque rapport qui réussit ses vérifications avant que son DOI soit mis en ligne",
@@ -6646,8 +6647,8 @@
         "title": "Nouveaux rapports",
         "when": "Quand ils sont ouverts",
         "hint": {
-          "off": "Personne ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Toute personne connectée peut commencer des rapports, dans les limites ci-dessous.",
+          "off": "Personne dans un espace de travail qui suit la collection ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
+          "on": "Toute personne d'un espace de travail qui suit la collection peut commencer des rapports, dans les limites ci-dessous.",
           "dates": "Ouverts entre ces dates, dans les limites ci-dessous."
         },
         "mode": {
@@ -6764,8 +6765,8 @@
       "requireByline": "Exiger la mention",
       "requireBylineOn": "Les auteurs placent la mention dans leur PDF ou la font ajouter sur une dernière page, et la vérification de la mention la recherche",
       "requireBylineOff": "Les auteurs téléversent leur PDF tel quel, la vérification de la mention est ignorée et l'accord omet la clause sur la mention",
-      "namespaceGoesOn": "{count, plural, one {# DOI existe} other {# DOI existent}} déjà sous {namespace} dans Crossref, le prochain rapport reçoit donc {next}.",
-      "namespaceStarts": "Rien n'existe encore sous {namespace} dans Crossref, le prochain rapport reçoit donc {next}.",
+      "namespaceGoesOn": "Le prochain rapport reçoit {next}. {count, plural, one {# DOI existe} other {# DOI existent}} déjà sous {namespace} dans Crossref.",
+      "namespaceStarts": "Le prochain rapport reçoit {next}. Rien n'existe encore sous {namespace} dans Crossref.",
       "publisher": "Éditeur",
       "publisherHint": "Nommé comme éditeur dans Crossref, Zenodo et DOCiD, dans les citations et sur la page de mention ajoutée",
       "enterPublisher": "Indiquez qui publie la collection.",
@@ -6842,7 +6843,7 @@
       "saveFailed": "Vos modifications n'ont pas pu être enregistrées",
       "changesLive": "Vos modifications sont en ligne",
       "changesWithReviewer": "Vos modifications sont chez un relecteur",
-      "agreementTitle": "Accord de publication avec {series}",
+      "agreementTitle": "Accord de publication pour {series}",
       "version": "Version {version}",
       "agreementIntro": "Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOI.",
       "signedBy": "Signé par",

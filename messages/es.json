@@ -6365,6 +6365,7 @@
         "failed": "No hay informes que no superaran sus comprobaciones",
         "declined": "No hay informes rechazados"
       },
+      "showAll": "Mostrar todos los estados",
       "changes": {
         "review": "Cambios en revisión",
         "failed": "Cambios no publicados",
@@ -6553,7 +6554,7 @@
       "pickModel": "Elegir un modelo",
       "publishing": "Publicación",
       "publishButton": "Botón Publicar",
-      "publishOn": "Publicar en la barra lateral, para cualquier persona con sesión iniciada",
+      "publishOn": "Publicar en la barra lateral, en cada espacio de trabajo que sigue la serie",
       "publishOff": "Desactivado hasta que los informes reciban un DOI, o un DOCiD al firmar",
       "humanReview": "Revisión humana",
       "humanReviewHint": "Un revisor aprueba cada informe que supera sus comprobaciones antes de que su DOI se publique",
@@ -6647,8 +6648,8 @@
         "title": "Informes nuevos",
         "when": "Cuándo están abiertos",
         "hint": {
-          "off": "Nadie puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
-          "on": "Cualquier persona con sesión iniciada puede empezar informes, dentro de los límites de abajo.",
+          "off": "Nadie de un espacio de trabajo que sigue la serie puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
+          "on": "Cualquier persona de un espacio de trabajo que sigue la serie puede empezar informes, dentro de los límites de abajo.",
           "dates": "Abiertos entre estas fechas, dentro de los límites de abajo."
         },
         "mode": {
@@ -6765,8 +6766,8 @@
       "requireByline": "Exigir la mención",
       "requireBylineOn": "Los autores ponen la mención en su PDF o piden que se añada en una última página, y la comprobación de la mención la busca",
       "requireBylineOff": "Los autores suben su PDF tal cual, la comprobación de la mención se omite y el acuerdo deja fuera la cláusula de la mención",
-      "namespaceGoesOn": "{count, plural, one {Ya hay # DOI} other {Ya hay # DOI}} bajo {namespace} en Crossref, así que el próximo informe recibe {next}.",
-      "namespaceStarts": "Aún no hay nada bajo {namespace} en Crossref, así que el próximo informe recibe {next}.",
+      "namespaceGoesOn": "El próximo informe recibe {next}. {count, plural, one {Ya hay # DOI} other {Ya hay # DOI}} bajo {namespace} en Crossref.",
+      "namespaceStarts": "El próximo informe recibe {next}. Aún no hay nada bajo {namespace} en Crossref.",
       "publisher": "Editorial",
       "publisherHint": "Se nombra como editorial en Crossref, Zenodo y DOCiD, en las citas y en la página de mención añadida",
       "enterPublisher": "Indica quién publica la serie.",
@@ -6843,7 +6844,7 @@
       "saveFailed": "No se pudieron guardar tus cambios",
       "changesLive": "Tus cambios ya están publicados",
       "changesWithReviewer": "Tus cambios están con un revisor",
-      "agreementTitle": "Acuerdo de publicación con {series}",
+      "agreementTitle": "Acuerdo de publicación para {series}",
       "version": "Versión {version}",
       "agreementIntro": "Conservas los derechos de autor y eliges la licencia, que no se puede cambiar después de firmar. Al firmar se reserva tu DOI.",
       "signedBy": "Firmado por",

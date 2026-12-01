@@ -6364,6 +6364,7 @@
         "failed": "Ayikho imibiko ehlulekile ukuhlolwa",
         "declined": "Ayikho imibiko enqatshiwe"
       },
+      "showAll": "Bonisa zonke izimo",
       "changes": {
         "review": "Izinguquko ziyabuyekezwa",
         "failed": "Izinguquko azishicilelwanga",
@@ -6552,7 +6553,7 @@
       "pickModel": "Khetha imodeli",
       "publishing": "Ukushicilela",
       "publishButton": "Inkinobho ethi Shicilela",
-      "publishOn": "Shicilela kubha eseceleni, kubo bonke abangene ngemvume",
+      "publishOn": "Shicilela kubha eseceleni, kuzo zonke izikhala zokusebenzela ezilandela uchungechunge",
       "publishOff": "Kuvaliwe kuze kube imibiko ithola i-DOI, noma i-DOCiD lapho isayinwa",
       "humanReview": "Ukubuyekezwa ngumuntu",
       "humanReviewHint": "Umbuyekezi uvuma wonke umbiko ophumelela ukuhlolwa ngaphambi kokuthi i-DOI yawo ishicilelwe",
@@ -6646,8 +6647,8 @@
         "title": "Imibiko emisha",
         "when": "Lapho ivuliwe",
         "hint": {
-          "off": "Akekho ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Noma ubani ongene ngemvume angaqala imibiko, ngaphakathi kwemikhawulo engezansi.",
+          "off": "Akekho osesikhaleni sokusebenzela esilandela uchungechunge ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
+          "on": "Noma ubani osesikhaleni sokusebenzela esilandela uchungechunge angaqala imibiko, ngaphakathi kwemikhawulo engezansi.",
           "dates": "Ivuliwe phakathi kwalezi zinsuku, ngaphakathi kwemikhawulo engezansi."
         },
         "mode": {
@@ -6764,8 +6765,8 @@
       "requireByline": "Dinga umugqa womnikazi",
       "requireBylineOn": "Ababhali bafaka umugqa womnikazi ku-PDF yabo noma bacele ukuthi wengezwe ekhasini lokugcina, futhi ukuhlolwa komugqa kuyawufuna",
       "requireBylineOff": "Ababhali balayisha i-PDF yabo njengoba injalo, ukuhlolwa komugqa womnikazi kuyeqiwa, futhi isivumelwano sishiya isigatshana somugqa",
-      "namespaceGoesOn": "{count, plural, one {I-DOI e-# isivele} other {Ama-DOI ayi-# asevele}} ngaphansi kwe-{namespace} ku-Crossref, ngakho umbiko olandelayo uthola u-{next}.",
-      "namespaceStarts": "Akukabi lutho ngaphansi kwe-{namespace} ku-Crossref, ngakho umbiko olandelayo uthola u-{next}.",
+      "namespaceGoesOn": "Umbiko olandelayo uthola u-{next}. {count, plural, one {I-DOI e-# isivele} other {Ama-DOI ayi-# asevele}} ngaphansi kwe-{namespace} ku-Crossref.",
+      "namespaceStarts": "Umbiko olandelayo uthola u-{next}. Akukabi lutho ngaphansi kwe-{namespace} ku-Crossref.",
       "publisher": "Umshicileli",
       "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
       "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
@@ -6842,7 +6843,7 @@
       "saveFailed": "Izinguquko zakho azikwazanga ukulondolozwa",
       "changesLive": "Izinguquko zakho zishicilelwe",
       "changesWithReviewer": "Izinguquko zakho zikumbuyekezi",
-      "agreementTitle": "Isivumelwano sokushicilela no-{series}",
+      "agreementTitle": "Isivumelwano sokushicilela se-{series}",
       "version": "Inguqulo {version}",
       "agreementIntro": "Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOI yakho.",
       "signedBy": "Kusayinwa ngu-",

@@ -90,7 +90,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
           {/* One height whatever it lists, so the menu keeps its size while its rows are read and after a search;
               more than fit scroll. Opened before both kinds have arrived, it shows neither: one arriving alone
               would push the other down. A kind with nothing found isn't headed. */}
-          <li className={cn("transition-opacity", loading && "opacity-60")}>
+          <li className={cn("transition-opacity", loading && "opacity-60")} inert={loading}>
             <ScrollArea shades className="h-[17.5rem]">
               {kinds.map(({ kind, listed }) => (
                 <div key={kind}>

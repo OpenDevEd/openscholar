@@ -6365,6 +6365,7 @@
         "failed": "Geen verslae met 'n gefaalde kontrole nie",
         "declined": "Geen afgekeurde verslae nie"
       },
+      "showAll": "Wys elke status",
       "changes": {
         "review": "Wysigings in hersiening",
         "failed": "Wysigings nie gepubliseer nie",
@@ -6553,7 +6554,7 @@
       "pickModel": "Kies 'n model",
       "publishing": "Publikasie",
       "publishButton": "Publiseer-knoppie",
-      "publishOn": "Publiseer in die kantbalk, vir almal wat aangeteken is",
+      "publishOn": "Publiseer in die kantbalk, in elke werkruimte wat die reeks volg",
       "publishOff": "Af totdat verslae 'n DOI kry, of 'n DOCiD by ondertekening",
       "humanReview": "Menslike hersiening",
       "humanReviewHint": "'n Hersiener keur elke verslag goed wat die kontroles slaag voordat sy DOI gepubliseer word",
@@ -6647,8 +6648,8 @@
         "title": "Nuwe verslae",
         "when": "Wanneer hulle oop is",
         "hint": {
-          "off": "Niemand kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
-          "on": "Enigiemand wat aangemeld is, kan verslae begin, binne die perke hieronder.",
+          "off": "Niemand in 'n werkruimte wat die reeks volg, kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "on": "Enigiemand in 'n werkruimte wat die reeks volg, kan verslae begin, binne die perke hieronder.",
           "dates": "Oop tussen hierdie datums, binne die perke hieronder."
         },
         "mode": {
@@ -6765,8 +6766,8 @@
       "requireByline": "Vereis die eienaarsreël",
       "requireBylineOn": "Outeurs sit die eienaarsreël in hul PDF of laat dit op 'n laaste bladsy byvoeg, en die eienaarsreël-kontrole soek daarna",
       "requireBylineOff": "Outeurs laai hul PDF op soos dit is, die eienaarsreël-kontrole word oorgeslaan, en die ooreenkoms laat die eienaarsreël-klousule uit",
-      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOI's is}} reeds onder {namespace} in Crossref, dus kry die volgende verslag {next}.",
-      "namespaceStarts": "Daar is nog niks onder {namespace} in Crossref nie, dus kry die volgende verslag {next}.",
+      "namespaceGoesOn": "Die volgende verslag kry {next}. Crossref het reeds {count, plural, one {# DOI} other {# DOI's}} onder {namespace}.",
+      "namespaceStarts": "Die volgende verslag kry {next}. Crossref het nog niks onder {namespace} nie.",
       "publisher": "Uitgewer",
       "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
       "enterPublisher": "Sê wie die reeks uitgee.",
@@ -6843,7 +6844,7 @@
       "saveFailed": "Jou wysigings kon nie gestoor word nie",
       "changesLive": "Jou wysigings is gepubliseer",
       "changesWithReviewer": "Jou wysigings is by 'n hersiener",
-      "agreementTitle": "Publikasie-ooreenkoms met {series}",
+      "agreementTitle": "Publikasie-ooreenkoms vir {series}",
       "version": "Weergawe {version}",
       "agreementIntro": "Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOI bespreek.",
       "signedBy": "Onderteken deur",

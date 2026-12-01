@@ -308,7 +308,7 @@ export const reportFields = {
   ownSeries: v.optional(v.literal(true)),
   /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
   bylineOff: v.optional(v.literal(true)),
-  /** What it was signed for cost nothing then: its agreement leaves out the fee section. What it costs when it goes live is still the settings' then. */
+  /** What it was signed for cost nothing then: its agreement leaves out the fee section, and it stays free whatever the settings charge later (lib/reports/report.ts `costOf`). */
   feeOff: v.optional(v.literal(true)),
   /** The registrar accounts it was signed under, which it registers with for good. A report signed before they were kept registers with the series' as they are. */
   accountsId: v.optional(v.id("reportAccounts")),

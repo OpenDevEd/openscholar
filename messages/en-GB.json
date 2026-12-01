@@ -6364,6 +6364,7 @@
         "failed": "No reports that failed their checks",
         "declined": "No declined reports"
       },
+      "showAll": "Show every status",
       "changes": {
         "review": "Changes in review",
         "failed": "Changes not published",
@@ -6552,7 +6553,7 @@
       "pickModel": "Pick a model",
       "publishing": "Publishing",
       "publishButton": "Publish button",
-      "publishOn": "Publish in the sidebar, for everyone signed in",
+      "publishOn": "Publish in the sidebar, in every workspace that follows the series",
       "publishOff": "Off until reports get a DOI, or a DOCiD at signing",
       "humanReview": "Human review",
       "humanReviewHint": "A reviewer approves each report that passes its checks before its DOI goes live",
@@ -6646,8 +6647,8 @@
         "title": "New reports",
         "when": "When they open",
         "hint": {
-          "off": "Nobody can start or activate a report. Reports already started wait in Your reports.",
-          "on": "Anyone signed in can start reports, within the limits below.",
+          "off": "Nobody in a workspace that follows the series can start or activate a report. Reports already started wait in Your reports.",
+          "on": "Anyone in a workspace that follows the series can start reports, within the limits below.",
           "dates": "Open between these dates, within the limits below."
         },
         "mode": {
@@ -6764,8 +6765,8 @@
       "requireByline": "Require the byline",
       "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
       "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
-      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace} in Crossref, so the next report gets {next}.",
-      "namespaceStarts": "Nothing is under {namespace} in Crossref yet, so the next report gets {next}.",
+      "namespaceGoesOn": "The next report gets {next}. Crossref already holds {count, plural, one {# DOI} other {# DOIs}} under {namespace}.",
+      "namespaceStarts": "The next report gets {next}. Crossref holds nothing under {namespace} yet.",
       "publisher": "Publisher",
       "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
       "enterPublisher": "Enter who publishes the series.",
@@ -6842,7 +6843,7 @@
       "saveFailed": "Your changes couldn't be saved",
       "changesLive": "Your changes are live",
       "changesWithReviewer": "Your changes are with a reviewer",
-      "agreementTitle": "Publishing agreement with {series}",
+      "agreementTitle": "Publishing agreement for {series}",
       "version": "Version {version}",
       "agreementIntro": "You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOI.",
       "signedBy": "Signed by",

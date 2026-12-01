@@ -1,7 +1,8 @@
 "use client";
 
-// Settings > Admin > Publishing (plans/publish-reports): the Publish button, human review, each workspace's daily
-// limit, the series and its DOIs, the model that reads PDFs, the checks, and the agreement.
+// Settings > Admin > Publishing (plans/publish-reports): the Publish button, human review, when new reports are open
+// and their limits, prices, the series and its DOIs, the registrars and identifiers, the model that reads PDFs, the
+// checks, and the agreement. On a workspace's page (settings-scope.tsx), each section is the series' or its own.
 
 import { useState, useTransition, type ComponentProps } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
@@ -30,7 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
+import { ArrowUpRight, FileText, FileX, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
 import { DEFAULT_LICENCE, costOf, type Metadata, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
@@ -284,13 +285,6 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             }}
             onSave={(asked) => savePublication({ ...at, ...asked })}
           />
-          {/* A workspace's DOI, which its Series section names, is under How reports appear. */}
-          {scope ? null : (
-            <p className="flex items-center gap-2 rounded-xl bg-inset px-3 py-2.5 font-mono text-xs text-muted-foreground">
-              <Hash className="size-3.5 shrink-0" />
-              <span className="min-w-0 truncate">{sampleDoi ?? t("noDoi")}</span>
-            </p>
-          )}
         </div>
       </Zone>
       </Scoped>

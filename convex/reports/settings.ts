@@ -5,6 +5,7 @@
 // The series has one row. A workspace can be given settings of its own, a section of that page at a time (Settings >
 // Admin > Workspace publishing): its reports then take those sections from its own row, and the rest from the series'.
 import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, withAccounts, type Identifiers } from "../../lib/reports/identifiers";
+import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
@@ -286,6 +287,12 @@ function text(value: string, what: string, max: number, { empty = false } = {}) 
   if (trimmed.length > max) throw createError("VALIDATION_ERROR", `Keep ${what} to ${max.toLocaleString("en")} characters.`);
   return trimmed;
 }
+
+/** What the server says of an agreement whose fee or byline can't be left out of it. */
+const AGREEMENT_PROBLEM = {
+  fee: "Keep [fee] in a numbered section of its own, such as \"## 7. Fee\": the section is left out of the agreement for a report that costs nothing.",
+  byline: "Keep [byline] in a numbered clause, such as \"2.2. The Work will carry the byline [byline]\": the clause is left out of the agreement where no byline is asked for.",
+};
 
 /** What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`): the page says its own, in its language, before it asks. */
 const SERIES_PROBLEM: Record<SeriesProblem, string> = {
@@ -712,6 +719,9 @@ export const setAgreement = mutation({
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const agreed = text(args.text, "the agreement", AGREEMENT_MAX);
+    // Where it speaks of the fee or the byline, it does so where a report without one leaves it out (`agreementProblem`).
+    const problem = agreementProblem(agreed);
+    if (problem) throw createError("VALIDATION_ERROR", AGREEMENT_PROBLEM[problem]);
     const kept = await editing(ctx, args.workspace, "agreement");
     if (agreed === kept.now.text) return null;
     const version = await nextVersion(ctx, "reportAgreementVersions", kept.now.version);

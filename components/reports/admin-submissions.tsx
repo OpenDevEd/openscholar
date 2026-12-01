@@ -149,7 +149,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </Select>
         </div>
         <Segmented label={t("which")} value={show} fill="labels" onChange={(next) => step({ show: next, page: null })} options={SHOWS.map((id) => ({ id, label: t(`show.${id}`), detail: <span className="tabular-nums opacity-70">{shown.counts[id]}</span> }))} />
-        <div className={cn("transition-opacity", !list && "opacity-60")} aria-busy={!list || undefined}>
+        {/* The last list stays up while the next is read, dimmed and out of reach: its rows' Approve isn't this search's. */}
+        <div className={cn("transition-opacity", !list && "opacity-60")} aria-busy={!list || undefined} inert={!list}>
           <Paged pager={pager} rowHeight={ROW} label={t("pagerItems")}>
             {rows.length ? (
               <ul className={LIST}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillAgreement } from "./agreement";
+import { agreementProblem, fillAgreement } from "./agreement";
 import type { ServiceId } from "./identifiers";
 import { DEFAULT_AGREEMENT } from "./agreement-text";
 
@@ -70,5 +70,18 @@ describe("the series and the byline an agreement names", () => {
     expect(filled).not.toContain("byline");
     expect(filled).toContain("2.2. Openscholar may correct its details.");
     expect(filled).toContain("3.1. The Author keeps the copyright.");
+  });
+});
+
+// An admin's own wording can't put the fee or the byline where a report without one would still be signed for it.
+describe("where an agreement may speak of the fee and the byline", () => {
+  it("accepts the agreement we ship, and one that names neither", () => {
+    expect(agreementProblem(DEFAULT_AGREEMENT)).toBeNull();
+    expect(agreementProblem("# Agreement\n\n1.1. Openscholar publishes the Work.")).toBeNull();
+  });
+
+  it("refuses a fee outside a numbered section and a byline outside a numbered clause", () => {
+    expect(agreementProblem("## Fee\n\nPublishing costs [fee].")).toBe("fee");
+    expect(agreementProblem("## 2. Publication\n\nPrint [byline] in the PDF.")).toBe("byline");
   });
 });

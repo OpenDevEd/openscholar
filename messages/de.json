@@ -6365,6 +6365,7 @@
         "failed": "Keine Berichte, die ihre Prüfungen nicht bestanden haben",
         "declined": "Keine abgelehnten Berichte"
       },
+      "showAll": "Alle Status anzeigen",
       "changes": {
         "review": "Änderungen in Prüfung",
         "failed": "Änderungen nicht veröffentlicht",
@@ -6553,7 +6554,7 @@
       "pickModel": "Ein Modell wählen",
       "publishing": "Veröffentlichung",
       "publishButton": "Schaltfläche Veröffentlichen",
-      "publishOn": "Veröffentlichen in der Seitenleiste, für alle Angemeldeten",
+      "publishOn": "Veröffentlichen in der Seitenleiste, in jedem Arbeitsbereich, der der Reihe folgt",
       "publishOff": "Aus, bis Berichte einen DOI erhalten oder eine DOCiD beim Unterzeichnen",
       "humanReview": "Menschliche Prüfung",
       "humanReviewHint": "Eine Prüferin oder ein Prüfer genehmigt jeden Bericht, der seine Prüfungen besteht, bevor sein DOI online geht",
@@ -6647,8 +6648,8 @@
         "title": "Neue Berichte",
         "when": "Wann sie offen sind",
         "hint": {
-          "off": "Niemand kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
-          "on": "Alle Angemeldeten können Berichte beginnen, innerhalb der Grenzen unten.",
+          "off": "Niemand in einem Arbeitsbereich, der der Reihe folgt, kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "on": "Alle in einem Arbeitsbereich, der der Reihe folgt, können Berichte beginnen, innerhalb der Grenzen unten.",
           "dates": "Offen zwischen diesen Daten, innerhalb der Grenzen unten."
         },
         "mode": {
@@ -6765,8 +6766,8 @@
       "requireByline": "Vermerk verlangen",
       "requireBylineOn": "Autorinnen und Autoren setzen den Vermerk in ihr PDF oder lassen ihn auf einer letzten Seite hinzufügen, und die Vermerkprüfung sucht danach",
       "requireBylineOff": "Autorinnen und Autoren laden ihr PDF unverändert hoch, die Vermerkprüfung entfällt, und die Vereinbarung lässt die Vermerkklausel weg",
-      "namespaceGoesOn": "{count, plural, one {# DOI liegt} other {# DOIs liegen}} in Crossref bereits unter {namespace}, daher erhält der nächste Bericht {next}.",
-      "namespaceStarts": "In Crossref liegt unter {namespace} noch nichts, daher erhält der nächste Bericht {next}.",
+      "namespaceGoesOn": "Der nächste Bericht erhält {next}. In Crossref {count, plural, one {liegt bereits # DOI} other {liegen bereits # DOIs}} unter {namespace}.",
+      "namespaceStarts": "Der nächste Bericht erhält {next}. In Crossref liegt unter {namespace} noch nichts.",
       "publisher": "Herausgeber",
       "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
       "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
@@ -6843,7 +6844,7 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "changesLive": "Ihre Änderungen sind online",
       "changesWithReviewer": "Ihre Änderungen liegen bei einer Prüferin oder einem Prüfer",
-      "agreementTitle": "Veröffentlichungsvereinbarung mit {series}",
+      "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.",
       "signedBy": "Unterzeichnet von",

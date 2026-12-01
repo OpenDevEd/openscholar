@@ -6365,6 +6365,7 @@
         "failed": "Hakuna ripoti iliyoshindwa ukaguzi",
         "declined": "Hakuna ripoti iliyokataliwa"
       },
+      "showAll": "Onyesha kila hali",
       "changes": {
         "review": "Mabadiliko yanakaguliwa",
         "failed": "Mabadiliko hayakuchapishwa",
@@ -6553,7 +6554,7 @@
       "pickModel": "Chagua modeli",
       "publishing": "Uchapishaji",
       "publishButton": "Kitufe cha Chapisha",
-      "publishOn": "Chapisha kwenye upau wa kando, kwa kila aliyeingia",
+      "publishOn": "Chapisha kwenye upau wa kando, katika kila nafasi kazi inayofuata mfululizo",
       "publishOff": "Imezimwa hadi ripoti zipate DOI, au DOCiD wakati wa kusaini",
       "humanReview": "Ukaguzi wa binadamu",
       "humanReviewHint": "Mkaguzi anaidhinisha kila ripoti inayopita ukaguzi kabla DOI yake haijachapishwa",
@@ -6647,8 +6648,8 @@
         "title": "Ripoti mpya",
         "when": "Zinapokuwa wazi",
         "hint": {
-          "off": "Hakuna anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
-          "on": "Yeyote aliyeingia anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini.",
+          "off": "Hakuna mtu katika nafasi kazi inayofuata mfululizo anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "on": "Yeyote katika nafasi kazi inayofuata mfululizo anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini.",
           "dates": "Wazi kati ya tarehe hizi, ndani ya mipaka iliyo hapa chini."
         },
         "mode": {
@@ -6765,8 +6766,8 @@
       "requireByline": "Hitaji mstari wa utambulisho",
       "requireBylineOn": "Waandishi huweka mstari wa utambulisho ndani ya PDF yao au huomba uongezwe kwenye ukurasa wa mwisho, na ukaguzi wa mstari huo huutafuta",
       "requireBylineOff": "Waandishi hupakia PDF yao jinsi ilivyo, ukaguzi wa mstari wa utambulisho unarukwa, na makubaliano yanaacha kifungu cha mstari huo",
-      "namespaceGoesOn": "{count, plural, one {DOI # tayari iko} other {DOI # tayari ziko}} chini ya {namespace} katika Crossref, kwa hiyo ripoti inayofuata inapata {next}.",
-      "namespaceStarts": "Bado hakuna kitu chini ya {namespace} katika Crossref, kwa hiyo ripoti inayofuata inapata {next}.",
+      "namespaceGoesOn": "Ripoti inayofuata inapata {next}. {count, plural, one {DOI # tayari iko} other {DOI # tayari ziko}} chini ya {namespace} katika Crossref.",
+      "namespaceStarts": "Ripoti inayofuata inapata {next}. Bado hakuna kitu chini ya {namespace} katika Crossref.",
       "publisher": "Mchapishaji",
       "publisherHint": "Anatajwa kama mchapishaji katika Crossref, Zenodo na DOCiD, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
       "enterPublisher": "Andika nani anachapisha mfululizo.",
@@ -6843,7 +6844,7 @@
       "saveFailed": "Mabadiliko yako hayakuweza kuhifadhiwa",
       "changesLive": "Mabadiliko yako yamechapishwa",
       "changesWithReviewer": "Mabadiliko yako yako kwa mkaguzi",
-      "agreementTitle": "Makubaliano ya uchapishaji na {series}",
+      "agreementTitle": "Makubaliano ya uchapishaji kwa {series}",
       "version": "Toleo {version}",
       "agreementIntro": "Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOI yako.",
       "signedBy": "Inasainiwa na",

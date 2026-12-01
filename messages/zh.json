@@ -6364,6 +6364,7 @@
         "failed": "没有未通过检查的报告",
         "declined": "没有被拒绝的报告"
       },
+      "showAll": "显示所有状态",
       "changes": {
         "review": "修改审核中",
         "failed": "修改未发布",
@@ -6552,7 +6553,7 @@
       "pickModel": "选择模型",
       "publishing": "出版",
       "publishButton": "发布按钮",
-      "publishOn": "在侧边栏显示“发布”，所有已登录用户可用",
+      "publishOn": "在所有沿用系列设置的工作区的侧边栏显示“发布”",
       "publishOff": "在报告获得 DOI 或签署时的 DOCiD 之前保持关闭",
       "humanReview": "人工审核",
       "humanReviewHint": "每份通过检查的报告在 DOI 上线前都由审核人批准",
@@ -6646,8 +6647,8 @@
         "title": "新报告",
         "when": "开放时间",
         "hint": {
-          "off": "任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
-          "on": "任何已登录的人都可以开始报告，但不超过下方的限额。",
+          "off": "沿用系列设置的工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "沿用系列设置的工作区中的任何人都可以开始报告，但不超过下方的限额。",
           "dates": "在这些日期之间开放，不超过下方的限额。"
         },
         "mode": {
@@ -6764,8 +6765,8 @@
       "requireByline": "要求署名",
       "requireBylineOn": "作者把署名放进 PDF，或请我们加在最后一页，署名检查会查找它",
       "requireBylineOff": "作者按原样上传 PDF，跳过署名检查，协议中不含署名条款",
-      "namespaceGoesOn": "Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}，因此下一份报告得到 {next}。",
-      "namespaceStarts": "Crossref 中 {namespace} 下尚无内容，因此下一份报告得到 {next}。",
+      "namespaceGoesOn": "下一份报告得到 {next}。Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}。",
+      "namespaceStarts": "下一份报告得到 {next}。Crossref 中 {namespace} 下尚无内容。",
       "publisher": "出版方",
       "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
@@ -6842,7 +6843,7 @@
       "saveFailed": "无法保存您的修改",
       "changesLive": "您的修改已上线",
       "changesWithReviewer": "您的修改正在由审核人处理",
-      "agreementTitle": "与{series}的出版协议",
+      "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
       "agreementIntro": "版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。",
       "signedBy": "签署人",
