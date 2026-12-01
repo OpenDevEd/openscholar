@@ -20,7 +20,7 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, doisUnder, isIssn, isNamespace, numberedDoi, seriesOf, type Check, type Section, type Series } from "../../lib/reports/settings";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, doisUnder, numberedDoi, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
@@ -284,30 +284,17 @@ function text(value: string, what: string, max: number, { empty = false } = {}) 
   return trimmed;
 }
 
-/**
- * The byline with `{doi}` and `{licence}` in it: the line each PDF must carry is how a reader of the PDF finds the
- * report and the licence it is under, and what the byline check looks for.
- */
-function byline(typed: string) {
-  const kept = text(typed, "the byline", SERIES_TEXT_MAX);
-  if (!kept.includes("{doi}")) throw createError("VALIDATION_ERROR", "The byline needs {doi} in it, which becomes each report's DOI.");
-  if (!kept.includes("{licence}")) throw createError("VALIDATION_ERROR", "The byline needs {licence} in it, which becomes each report's licence.");
-  return kept;
-}
-
-/** An ISSN as typed, upper case, or none: anything else would be printed on every report's byline. */
-function issn(value: string) {
-  const typed = value.trim().toUpperCase();
-  if (typed && !isIssn(typed)) throw createError("VALIDATION_ERROR", "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.");
-  return typed;
-}
-
-/** A DOI namespace as typed, in lower case: every DOI reserved from then on is under it. */
-function namespace(value: string) {
-  const typed = value.trim().toLowerCase();
-  if (!isNamespace(typed)) throw createError("VALIDATION_ERROR", "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.");
-  return typed;
-}
+/** What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`): the page says its own, in its language, before it asks. */
+const SERIES_PROBLEM: Record<SeriesProblem, string> = {
+  namespaceNeeded: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
+  namespaceInvalid: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
+  publisherNeeded: "Enter the publisher.",
+  bylineNamesSeries: "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.",
+  bylineNeeded: "Enter the byline.",
+  bylineNeedsDoi: "The byline needs {doi} in it, which becomes each report's DOI.",
+  bylineNeedsLicence: "The byline needs {licence} in it, which becomes each report's licence.",
+  notIssn: "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.",
+};
 
 /** A workspace as the admins' pages name it: an organization, or the person whose own it is. */
 const workspaceCardValidator = v.object({ kind: v.union(v.literal("person"), v.literal("organization")), name: v.string(), detail: v.optional(v.string()), imageUrl: v.optional(v.string()), colour: v.optional(v.string()) });
@@ -524,20 +511,24 @@ export const update = mutation({
     }
     if (series) {
       const kept = await editing(ctx, workspaceId, "series");
-      const named: Series = {
-        ...kept.now,
+      // As typed, tidied: an ISSN in upper case, a namespace in lower, every text trimmed and held to its box's
+      // length. Which of them may be empty is `seriesProblem`'s to say.
+      const kind = { empty: true };
+      const typed = {
         // None for reports that carry only their publisher.
-        ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX, { empty: true }) }),
+        ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX, kind) }),
         // None until the ISSN centre assigns one: the byline then reads "pending".
-        ...(series.issn !== undefined && { issn: issn(series.issn) }),
-        ...(series.byline !== undefined && { byline: byline(series.byline) }),
-        ...(series.publisher !== undefined && { publisher: text(series.publisher, "the publisher", SERIES_TEXT_MAX) }),
+        ...(series.issn !== undefined && { issn: series.issn.trim().toUpperCase() }),
+        ...(series.byline !== undefined && { byline: text(series.byline, "the byline", SERIES_TEXT_MAX, kind) }),
+        ...(series.publisher !== undefined && { publisher: text(series.publisher, "the publisher", SERIES_TEXT_MAX, kind) }),
         ...(series.bylineOff !== undefined && { bylineOff: series.bylineOff }),
-        ...(series.namespace !== undefined && { namespace: namespace(series.namespace) }),
+        // Every DOI reserved from then on is under it.
+        ...(series.namespace !== undefined && { namespace: series.namespace.trim().toLowerCase() }),
         ...(series.numbering !== undefined && { numbering: series.numbering }),
       };
-      // A byline that names its series needs one to name.
-      if (!named.bylineOff && !named.name && named.byline.includes("{series}")) throw createError("VALIDATION_ERROR", "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.");
+      const problem = seriesProblem(typed, kept.now);
+      if (problem) throw createError("VALIDATION_ERROR", SERIES_PROBLEM[problem]);
+      const named: Series = { ...kept.now, ...typed };
       await kept.save(named);
       // Every report's saved copies name its series and its ISSN (./saved.ts).
       if (named.name !== kept.now.name || named.issn !== kept.now.issn) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});

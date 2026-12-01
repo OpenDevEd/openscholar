@@ -23,6 +23,29 @@ export type Ico = ComponentType<{ className?: string }>;
  */
 export const ZoneScope = createContext<{ control: ReactNode; following: boolean; why: string } | null>(null);
 
+/** Inside a section that is locked whole: nothing in it draws a lock of its own. */
+const WithinLocked = createContext(false);
+
+/**
+ * What can't be changed here, drawn as the app draws anything locked: a lock, its contents faded and taking no
+ * input, and why on hover. With `locked` off it is only its contents, in the same place, so a lock that comes and
+ * goes never remounts them. Inside a section that is locked whole it adds nothing: the section says so once.
+ */
+export function Locked({ why, locked = true, className, inner, children }: { why: string; locked?: boolean; className?: string; /** The contents' own layout. */ inner?: string; children: ReactNode }) {
+  const shown = locked && !useContext(WithinLocked);
+  return (
+    <TooltipHint label={shown ? why : undefined}>
+      <span tabIndex={shown ? 0 : undefined} className={cn("flex items-center gap-2 rounded-sm", shown && "cursor-default", className)}>
+        {/* First, so it comes and goes at the row's far end and moves nothing. */}
+        {shown ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
+        <span inert={shown} className={cn("flex items-center transition-opacity duration-200", shown && "opacity-50", inner)}>
+          {children}
+        </span>
+      </span>
+    </TooltipHint>
+  );
+}
+
 /** A labelled group on the page, with an optional control on the right. No box around it. */
 export function Zone({
   label,
@@ -43,18 +66,10 @@ export function Zone({
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. The
-                lock comes first, so it comes and goes at the row's far end and moves nothing. */}
-            <TooltipHint label={scope.following ? scope.why : undefined}>
-              <span tabIndex={scope.following ? 0 : undefined} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-sm", scope.following && "cursor-default")}>
-                {scope.following ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
-                {aside ? (
-                  <span inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-opacity duration-200", scope.following && "opacity-50")}>
-                    {aside}
-                  </span>
-                ) : null}
-              </span>
-            </TooltipHint>
+            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. */}
+            <Locked why={scope.why} locked={scope.following} className="min-w-0 flex-wrap justify-end" inner="min-w-0 flex-wrap justify-end gap-2">
+              {aside}
+            </Locked>
             {scope.control}
           </div>
         ) : aside ? (
@@ -63,7 +78,7 @@ export function Zone({
       </div>
       {scope ? (
         <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-50")}>
-          {children}
+          <WithinLocked value={scope.following}>{children}</WithinLocked>
         </div>
       ) : (
         children

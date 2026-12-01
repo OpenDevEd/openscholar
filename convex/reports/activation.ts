@@ -14,11 +14,11 @@ import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
-import { refuseApps, requireActiveUser } from "../lib/auth";
+import { refuseApps } from "../lib/auth";
 import { requireAppUrl } from "../lib/env";
 import { createError } from "../lib/errors";
 import { workspaceQuery } from "../lib/userActions";
-import { actorFor, actorValidator, type Actor } from "../workspaces/actor";
+import { actorValidator, type Actor } from "../workspaces/actor";
 import { customerOf, fundsOf, readAccount, refreshAccount } from "../billing/accounts";
 import { AutumnError, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
 import { readCatalog } from "../billing/catalog";
@@ -30,7 +30,7 @@ import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/
 import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
-import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
+import { MOVED_ON, activatingOwner, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { accountsOf } from "./registration";
@@ -841,11 +841,9 @@ export const freeActivation = internalQuery({
     if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     const price = await priceFor(ctx, report);
     if (!nothingToPay(report, price)) return null;
-    // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
-    // they left). Only where they may activate it themselves: an organisation's member's report waits for one of its
-    // admins whatever it costs, since publishing a DOI can't be undone and that is the admins' to decide.
-    const actor = await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId);
-    if (actor.role !== "admin") return null;
+    // Its owner, as the one activating, where they may activate it themselves (flow.ts `activatingOwner`).
+    const actor = await activatingOwner(ctx, report);
+    if (!actor) return null;
     // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
     return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(price > 0 && { code: report.voucher }) } };
   },

@@ -234,3 +234,27 @@ export function isIssn(text: string) {
   const check = (11 - (sum % 11)) % 11;
   return (check === 10 ? "X" : String(check)) === digits[7];
 }
+
+/** What a change to a series can have wrong with it. */
+export type SeriesProblem = "namespaceNeeded" | "namespaceInvalid" | "publisherNeeded" | "bylineNamesSeries" | "bylineNeeded" | "bylineNeedsDoi" | "bylineNeedsLicence" | "notIssn";
+/**
+ * What is wrong with a change to a series, or null. The page says it at the box, in its own language, before
+ * anything is sent, and the server refuses the same thing, both from this one list. `part` is what is being saved
+ * and `now` the series it changes. How long each text may be is the box's own limit (`SERIES_TEXT_MAX`,
+ * `NAMESPACE_MAX`), which the server holds too.
+ */
+export function seriesProblem(part: Partial<Pick<Series, "name" | "issn" | "byline" | "publisher" | "namespace" | "bylineOff">>, now: Pick<Series, "name" | "byline" | "bylineOff">): SeriesProblem | null {
+  const { issn, byline, publisher, namespace } = part;
+  if (namespace !== undefined && !namespace) return "namespaceNeeded";
+  if (namespace !== undefined && !isNamespace(namespace)) return "namespaceInvalid";
+  if (publisher !== undefined && !publisher.trim()) return "publisherNeeded";
+  // A byline that names its series needs one to name: with none, its wording is written without {series}.
+  if (!(part.bylineOff ?? now.bylineOff) && !(part.name ?? now.name).trim() && (byline ?? now.byline).includes("{series}")) return "bylineNamesSeries";
+  if (byline !== undefined && !byline.trim()) return "bylineNeeded";
+  // The line each PDF carries is how its reader finds the report and the licence it is under, and what the byline check looks for.
+  if (byline !== undefined && !byline.includes("{doi}")) return "bylineNeedsDoi";
+  if (byline !== undefined && !byline.includes("{licence}")) return "bylineNeedsLicence";
+  // Anything else would be printed on every report's byline.
+  if (issn?.trim() && !isIssn(issn.trim().toUpperCase())) return "notIssn";
+  return null;
+}

@@ -7,7 +7,7 @@ import { internalMutation, type MutationCtx } from "../lib/functions";
 import { changesOf, printedOf } from "../../lib/reports/report";
 import { MAIL_EVENTS, senderOf, type MailEvent } from "../../lib/reports/emails";
 import { seriesFor } from "./settings";
-import { detailsOf } from "./flow";
+import { activatingOwner, detailsOf } from "./flow";
 import { checkResultsValidator, mailAudienceValidator } from "./validators";
 
 export const mailEventValidator = v.union(...MAIL_EVENTS.map((event) => v.literal(event)));
@@ -120,10 +120,7 @@ export async function becameReady(ctx: MutationCtx, reportId: Id<"reports">) {
   if (!report) return;
   await ctx.scheduler.runAfter(0, internal.billing.accounts.refresh, { workspaceId: report.workspaceId, card: true });
   const workspace = await ctx.db.get("workspaces", report.workspaceId);
-  if (workspace?.kind !== "organization") return;
-  const owner = await ctx.db.get("users", report.ownerId);
-  const membership = owner && (await ctx.db.query("organizationMemberships").withIndex("by_organizationId_and_clerkUserId_and_state", (q) => q.eq("organizationId", workspace.organizationId).eq("clerkUserId", owner.clerkId).eq("state", "active")).first());
-  if (membership?.role !== "org:admin") await notify(ctx, reportId, "waiting-for-admin");
+  if (workspace?.kind === "organization" && !(await activatingOwner(ctx, report))) await notify(ctx, reportId, "waiting-for-admin");
 }
 
 /** Keeps an email on its report's record: what it was, who it went to, and why it didn't go if it didn't. */

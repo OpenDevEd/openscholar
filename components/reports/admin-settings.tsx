@@ -29,14 +29,15 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
-import { DEFAULT_LICENCE, PRICE_MAX, costOf, isPrice, type Prices } from "@/lib/reports/report";
+import { DEFAULT_LICENCE, costOf, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, issnOf, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, SERIES_TEXT_MAX, bylineOf, canRegister, doisUnder, issnOf, keyedDoi, namedOf, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
+import { PriceInput, SavedInput } from "@/components/reports/saved-input";
 import { Scoped, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
@@ -84,6 +85,17 @@ function Row({ label, hint, children, wide = false }: { label: string; hint?: st
     </li>
   );
 }
+
+/** The page's words for each thing wrong with a series but a byline naming a missing one, which is said from the box being changed. */
+const SERIES_WORDS = {
+  namespaceNeeded: "namespaceNeeded",
+  namespaceInvalid: "namespaceInvalid",
+  publisherNeeded: "enterPublisher",
+  bylineNeeded: "enterByline",
+  bylineNeedsDoi: "bylineNeedsDoi",
+  bylineNeedsLicence: "bylineNeedsLicence",
+  notIssn: "notIssn",
+} as const satisfies Record<Exclude<SeriesProblem, "bylineNamesSeries">, string>;
 
 /** The series' settings, or on a workspace's page (`ScopeProvider`) the ones its reports get. */
 export function AdminPublishingSettings() {
@@ -133,22 +145,16 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
     );
   const put = (patch: Omit<Parameters<typeof update>[0], "workspace">) => update({ ...at, ...patch });
   const save = (patch: Parameters<typeof update>[0], saved: string) => said(put(patch), saved);
-  // What the server refuses in the series, said here in the page's language before anything is sent.
-  // A byline that names the series needs one: with none, its wording is written without {series}.
-  const named = (part: Partial<Settings["series"]>) => !(part.name ?? settings.series.name).trim() && (part.byline ?? settings.series.byline).includes("{series}");
-  const seriesRefusal = ({ name, byline, issn, namespace, publisher: typed }: Partial<Settings["series"]>) =>
-    namespace !== undefined && !namespace ? t("namespaceNeeded")
-    : namespace !== undefined && !isNamespace(namespace) ? t("namespaceInvalid")
-    : typed !== undefined && !typed.trim() ? t("enterPublisher")
-    : !bylineOff && named({ name, byline }) ? t(name !== undefined ? "bylineNamesSeries" : "bylineWithoutSeries", { series: "{series}" })
-    : byline !== undefined && !byline.trim() ? t("enterByline")
-    : byline !== undefined && !byline.includes("{doi}") ? t("bylineNeedsDoi", { doi: "{doi}" })
-    : byline !== undefined && !byline.includes("{licence}") ? t("bylineNeedsLicence", { licence: "{licence}" })
-    : issn?.trim() && !isIssn(issn.trim().toUpperCase()) ? t("notIssn")
-    : null;
-  const series = (part: Partial<Settings["series"]>, saved: string) => {
+  // What the server refuses in the series (lib/reports/settings.ts `seriesProblem`), said here in the page's
+  // language before anything is sent. A byline that names a missing series is said from the box being changed.
+  const seriesRefusal = (part: Partial<Settings["series"]>) => {
+    const problem = seriesProblem(part, settings.series);
+    return !problem ? null : problem === "bylineNamesSeries" ? t(part.name !== undefined ? "bylineNamesSeries" : "bylineWithoutSeries", { series: "{series}" }) : t(SERIES_WORDS[problem], { doi: "{doi}", licence: "{licence}" });
+  };
+  // `saved` is said for a typed value, since leaving the box is all that saves it; a switch shows its own change.
+  const series = (part: Partial<Settings["series"]>, saved: string | null) => {
     const refused = seriesRefusal(part);
-    return refused ? (toast.error(refused), Promise.resolve(false)) : save({ series: part }, saved);
+    return refused ? (toast.error(refused), Promise.resolve(false)) : saved === null ? put({ series: part }).then(() => true, (error) => (failed(error), false)) : save({ series: part }, saved);
   };
 
   const { zenodo, crossref, docid } = settings.publication;
@@ -203,13 +209,13 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Zone label={t("series")}>
         <ul className={LIST}>
           <Row label={t("series")} hint={t("seriesOptional")}>
-            <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-72 max-w-full" ariaLabel={t("seriesName")} />
+            <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-72 max-w-full" ariaLabel={t("seriesName")} maxLength={SERIES_TEXT_MAX} />
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-72 max-w-full font-mono" ariaLabel={t("issn")} />
           </Row>
           <Row label={t("namespaceRow")} hint={t("namespaceHintAny")}>
-            <SavedInput value={namespace} onSave={(typed) => series({ namespace: typed.toLowerCase() }, t("namespaceSaved"))} className="w-72 max-w-full font-mono" ariaLabel={t("namespaceRow")} />
+            <SavedInput value={namespace} onSave={(typed) => series({ namespace: typed.toLowerCase() }, t("namespaceSaved"))} className="w-72 max-w-full font-mono" ariaLabel={t("namespaceRow")} maxLength={NAMESPACE_MAX} />
           </Row>
           <Row label={t("numberingRow")} hint={t("numberingHint")}>
             <Segmented
@@ -223,7 +229,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             />
           </Row>
           <Row label={t("publisher")} hint={t("publisherHint")}>
-            <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} />
+            <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} maxLength={SERIES_TEXT_MAX} />
           </Row>
           <li>
             <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
@@ -231,7 +237,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("requireByline")}</span>
                 <span className="block text-xs text-muted-foreground">{t(bylineOff ? "requireBylineOff" : "requireBylineOn")}</span>
               </span>
-              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (on && named({}) ? void toast.error(t("bylineWithoutSeries", { series: "{series}" })) : void put({ series: { bylineOff: !on } }).catch(failed))} />
+              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => void series({ bylineOff: !on }, null)} />
             </label>
           </li>
           {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
@@ -243,7 +249,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                     <span className="block text-sm font-medium">{t("byline")}</span>
                     <span className="block text-xs text-muted-foreground">{t("bylineHint", { series: "{series}", issn: "{issn}", doi: "{doi}", licence: "{licence}" })}</span>
                   </span>
-                  <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} />
+                  <SavedInput value={settings.series.byline} onSave={(byline) => series({ byline }, t("bylineSaved"))} className="w-full" ariaLabel={t("byline")} maxLength={SERIES_TEXT_MAX} />
                   <p className="flex items-start gap-2 rounded-xl bg-inset px-3 py-2.5 text-xs text-muted-foreground">
                     <FileText className="mt-px size-3.5 shrink-0" />
                     <span className="min-w-0 break-words">{bylineOf(settings.series, `https://doi.org/${sampleDoi ?? "…"}`, DEFAULT_LICENCE)}</span>
@@ -374,20 +380,11 @@ const PRICE_ROWS = [
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
   const t = useTranslations("publishReports.settings");
-  const format = useFormatter();
   const failed = useFailed();
   const at = useScopeArgs();
   const send = useMutation(api.reports.settings.update);
   const update = (patch: { prices: Partial<Prices> }) => send({ ...at, ...patch });
-  // A price is whole dollars, 0 for none: anything else is refused with why, as the series' boxes above say theirs,
-  // and the box shows what is saved. A box left empty is not a 0.
-  const save = (which: keyof Prices) => (typed: string) => {
-    const text = typed.replace(/^\$/, "");
-    const dollars = text === "" ? NaN : Number(text);
-    if (!isPrice(dollars)) return (toast.error(t("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) })), Promise.resolve(false));
-    // Leaving the box is all that saves it, so it says it was saved, as the series' boxes do.
-    return update({ prices: { [which]: dollars } }).then(() => (toast.success(t("priceSaved")), true), (error: unknown) => (failed(error), false));
-  };
+  const save = (which: keyof Prices) => (dollars: number) => update({ prices: { [which]: dollars } }).then(() => true, (error: unknown) => (failed(error), false));
   return (
     <Zone label={t("prices")}>
       <ul className={LIST}>
@@ -395,7 +392,7 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
           <Row key={which} label={t(label)} hint={t(hint)}>
             <span className="flex shrink-0 items-center gap-1.5">
               <span className="text-sm text-muted-foreground">$</span>
-              <SavedInput value={String(now[which])} onSave={save(which)} ariaLabel={t(label)} className="w-20 text-end tabular-nums" />
+              <PriceInput value={now[which]} onSave={save(which)} ariaLabel={t(label)} className="w-20" />
             </span>
           </Row>
         ))}
@@ -410,32 +407,6 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
         </Row>
       </ul>
     </Zone>
-  );
-}
-
-/** An input that saves when it loses focus or Enter is pressed. */
-function SavedInput({ value, onSave, className, ariaLabel }: { value: string; /** Resolves false when the value was refused: the box then shows what is saved. */ onSave: (v: string) => Promise<boolean>; className?: string; ariaLabel?: string }) {
-  const [draft, setDraft] = useState(value);
-  const [was, setWas] = useState(value);
-  if (value !== was) {
-    setWas(value);
-    // Only a box still showing what was saved follows a new saved value: typing done since is never replaced.
-    if (draft === was) setDraft(value);
-  }
-  const commit = () => {
-    const next = draft.trim();
-    setDraft(next);
-    if (next !== value) void onSave(next).then((kept) => kept || setDraft(value));
-  };
-  return (
-    <Input
-      value={draft}
-      aria-label={ariaLabel}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-      className={cn("h-8", className)}
-    />
   );
 }
 

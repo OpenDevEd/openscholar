@@ -12,7 +12,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
 import { assistantQuery, defineUserQuery, userQuery, workspaceMutation, workspaceQuery } from "../lib/userActions";
-import type { Actor } from "../workspaces/actor";
+import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
@@ -43,6 +43,20 @@ export const MAX_WORKSPACE_REPORTS = 1_000;
 export const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 export const detailsOf = async (ctx: QueryCtx, reportId: Id<"reports">) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
 export const mayChange = (actor: Pick<Actor, "userId" | "role">, report: Pick<Doc<"reports">, "ownerId">) => actor.role === "admin" || report.ownerId === actor.userId;
+
+/**
+ * A report's owner, as the one who activates it: in their own workspace, or an admin of its organisation, with an
+ * account in use. Null for anyone else (an organisation's member, someone who left it, an account suspended or
+ * deleted, an organisation being deleted): the report then waits for the organisation's admins, whatever it costs,
+ * since publishing a DOI can't be undone and that is theirs to decide. The reviewers' list, an approval that puts a
+ * report live, and the email telling the admins one waits all ask here.
+ */
+export async function activatingOwner(ctx: Pick<QueryCtx, "db">, report: Pick<Doc<"reports">, "ownerId" | "workspaceId">): Promise<Actor | null> {
+  const owner = await ctx.db.get("users", report.ownerId);
+  if (owner?.state !== "active") return null;
+  const actor = await actorIn(ctx, owner, report.workspaceId);
+  return actor?.role === "admin" ? actor : null;
+}
 
 /** A report of the workspace the person acts in, by its key, that they may change. */
 export async function changing(ctx: QueryCtx, actor: Actor, key: string) {

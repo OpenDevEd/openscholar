@@ -1746,7 +1746,9 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
       {workspace ? (
         <section className="mb-6">
-          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={!costs.length} />
+          {/* Its "?" speaks of what pays unless nothing here can cost anything: an identifier an author may add counts,
+              though this screen prices only what every report gets. */}
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={nothingCosts({ prices, identifiers })} />
         </section>
       ) : null}
       {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}
