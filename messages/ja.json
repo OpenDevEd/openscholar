@@ -6563,7 +6563,7 @@
       "seriesSaved": "シリーズ名を保存しました",
       "seriesName": "シリーズ名",
       "issn": "ISSN",
-      "issnHint": "シリーズに ISSN が付くまで空のままにしてください。それまではクレジット行に ISSN は入りません。",
+      "issnHint": "シリーズに ISSN が付くまで空のままにしてください。それまではクレジット行に ISSN は入りません。公開済みのレポートには新しい ISSN は付きません。",
       "issnSaved": "ISSN を保存しました",
       "enterByline": "クレジット行を入力してください。",
       "bylineNeedsDoi": "クレジット行には {doi} が必要です。これが各レポートの DOI になります。",

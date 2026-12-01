@@ -203,7 +203,7 @@ describe("a report's page", () => {
     await expect(world.author.mutation(api.library.mutations.setPaperInCollection, { workspaceId: world.own, paper: { paper: `report:${waiting.key}`, title: "A guess" }, collectionId, inCollection: true })).rejects.toMatchObject({ data: expect.objectContaining({ code: "NOT_FOUND", message: "No report published on Openscholar has this key." }) });
   });
 
-  it("brings its saved copies in step with a reviewer's edit while withdrawn, and with the series' new ISSN", async () => {
+  it("brings its saved copies in step with a reviewer's edit while withdrawn, and leaves them the ISSN it went live with", async () => {
     vi.useFakeTimers();
     try {
       const world = await setup();
@@ -213,13 +213,12 @@ describe("a report's page", () => {
       const page = await world.t.query(api.reports.paper.get, { key });
       if (page?.state !== "live") throw new Error("The report isn't live");
       await decide(world, key, "withdraw");
+      // The series got its ISSN since the report went live.
+      await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
       await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect((await copy()).title).toBe("Withdrawn: Shade trees, retitled");
-
-      await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
-      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
-      expect(JSON.parse((await copy()).paperData!)).toMatchObject({ primary_location: { source: { issn_l: "2049-3630" } } });
+      expect(JSON.parse((await copy()).paperData!)).toMatchObject({ primary_location: { source: { issn_l: null } } });
     } finally {
       vi.useRealTimers();
     }

@@ -6564,7 +6564,7 @@
       "seriesSaved": "Name der Reihe gespeichert",
       "seriesName": "Name der Reihe",
       "issn": "ISSN",
-      "issnHint": "Leer lassen, bis die Reihe eine hat. Bis dahin nennen Quellenzeilen keine ISSN.",
+      "issnHint": "Leer lassen, bis die Reihe eine hat. Bis dahin nennen Quellenzeilen keine ISSN. Bereits veröffentlichte Berichte übernehmen keine neue.",
       "issnSaved": "ISSN gespeichert",
       "enterByline": "Gib die Quellenzeile ein.",
       "bylineNeedsDoi": "Die Quellenzeile braucht {doi}, woraus die DOI jedes Berichts wird.",

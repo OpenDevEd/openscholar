@@ -56,6 +56,8 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
   let dropped = !dropFirstQuote;
   /** How Stripe has the checkout session Autumn made. */
   let session: "open" | "paid" | "expired" = "open";
+  /** The reports the customer's invoices name at Stripe, by its default field. */
+  let named: string[] = [];
   const left = () => entries.reduce((sum, entry) => sum + entry.remaining, 0);
   const add = (amount: number) => entries.push({ id: `bought-${entries.length}`, plan_id: TOP_UP, remaining: amount, prepaid_grant: amount, reset: { interval: "one_off", resets_at: null } });
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -63,13 +65,16 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
       if (url.endsWith("/expire")) session = "expired";
       return Response.json(session === "paid" ? { status: "complete", payment_status: "paid", invoice: "in_checkout" } : { status: session, payment_status: "unpaid", invoice: null });
     }
-    if (stripeCurrency && url.includes("api.stripe.com/v1/customers/")) return Response.json({ id: "cus_test", currency: stripeCurrency, balance: -Math.round(credit * 100) });
+    if (stripeCurrency && url.includes("api.stripe.com/v1/customers/")) {
+      if (init?.method === "POST") named = [new URLSearchParams(String(init.body)).get("invoice_settings[custom_fields][0][value]")].filter((value) => value !== null);
+      return Response.json({ id: "cus_test", currency: stripeCurrency, balance: -Math.round(credit * 100), invoice_settings: { custom_fields: named.map((value) => ({ name: "Report", value })) } });
+    }
     if (url.startsWith("https://api.stripe.com")) return Response.json({ id: "in_late", status: "paid", total: stripeTotal, amount_due: Math.max(0, stripeTotal - credit * 100), currency: "usd", payments: { data: [] } });
     const path = url.split("/v1/")[1]!;
     // AFEW26 is an event's code: its reward's id starts event_.
     if (path === "rewards.list") return Response.json({ coupons: [{ id: "activation_free", promo_codes: [{ code: "FREEDOI" }] }, { id: "event_afew_2026", promo_codes: [{ code: "AFEW26" }] }], feature_grants: [] });
     const key = (init?.headers as Record<string, string> | undefined)?.["Idempotency-Key"];
-    const body = JSON.parse(String(init?.body ?? "{}")) as { customer_id?: string; email?: string; feature_id?: string; required_balance?: number; lock?: { lock_id: string }; lock_id?: string; action?: string; discounts?: Array<{ promotion_code: string }>; invoice_mode?: unknown; redirect_mode?: string; checkout_session_params?: { saved_payment_method_options?: unknown }; customize?: { items?: Array<{ price?: { amount: number; billing_units: number } }> }; feature_quantities?: Array<{ feature_id: string; quantity: number }>; balance_id?: string; add_to_balance?: number };
+    const body = JSON.parse(String(init?.body ?? "{}")) as { customer_id?: string; email?: string; feature_id?: string; required_balance?: number; lock?: { lock_id: string }; lock_id?: string; action?: string; discounts?: Array<{ promotion_code: string }>; invoice_mode?: unknown; redirect_mode?: string; checkout_session_params?: { saved_payment_method_options?: unknown; invoice_creation?: { invoice_data: { custom_fields: Array<{ name: string; value: string }> } } }; customize?: { items?: Array<{ price?: { amount: number; billing_units: number } }> }; feature_quantities?: Array<{ feature_id: string; quantity: number }>; balance_id?: string; add_to_balance?: number };
     const quantity = body.feature_quantities?.[0]?.quantity ?? 0;
     const due = quantity * (1 - (OFF[body.discounts?.[0]?.promotion_code ?? ""] ?? 0));
     if (path === "billing.preview_attach") {
@@ -103,7 +108,7 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
       return Response.json({ success: true });
     }
     if (path === "billing.attach") {
-      asked.push({ path, quantity, priced: body.customize?.items?.[0]?.price, discounts: body.discounts, invoice_mode: body.invoice_mode, redirect: body.redirect_mode, saved: body.checkout_session_params?.saved_payment_method_options });
+      asked.push({ path, quantity, priced: body.customize?.items?.[0]?.price, discounts: body.discounts, invoice_mode: body.invoice_mode, redirect: body.redirect_mode, saved: body.checkout_session_params?.saved_payment_method_options, pageNames: body.checkout_session_params?.invoice_creation?.invoice_data.custom_fields.map((field) => field.value), invoiceNames: named });
       // Something to pay and no card, or Stripe's page asked for by name: Stripe's page, and nothing given until it is paid.
       if ((!card || body.redirect_mode === "always") && !body.invoice_mode) return Response.json({ payment_url: CHECKOUT });
       if (!keys.has(key!)) add(quantity);
@@ -129,6 +134,8 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
     asked,
     /** Autumn gives dollars bought, as it does a moment after Stripe has the payment. */
     give: add,
+    /** The reports the customer's invoices name now. */
+    invoiceNames: () => named,
     /** What each of the customer's balances holds now, by its id. */
     holds: () => Object.fromEntries(entries.map((entry) => [entry.id, entry.remaining])),
     /** The person paid on Stripe's page: Autumn gives what was bought and has its invoice, paid. */
@@ -398,6 +405,17 @@ describe("activating a report", () => {
     expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 10, expect: 0.5, card: "4242" })).toEqual({ live: true });
     vi.unstubAllGlobals();
     expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ quantity: 1.2 }]);
+  });
+
+  it("names the report on its invoice: Stripe's page is told to, and an invoice made for a saved card takes the customer's field, which comes off after", async () => {
+    const world = await setup();
+    const { key } = await checked(world, [passed("byline")]);
+    const autumn = autumnStub({ card: true, stripeCurrency: "usd" });
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fake");
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "card", price: 10, expect: 10, card: "4242" })).toEqual({ live: true });
+    vi.unstubAllGlobals();
+    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ pageNames: [key], invoiceNames: [key] }]);
+    expect(autumn.invoiceNames()).toEqual([]);
   });
 
   it("says what a card bought past the price to reach Stripe's least charge went to the balance", async () => {

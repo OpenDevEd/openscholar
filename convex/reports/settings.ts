@@ -165,13 +165,14 @@ export async function humanReviewOf(ctx: QueryCtx, workspaceId: Id<"workspaces">
 }
 
 /**
- * Reads the series each of a list's reports was signed in, as it stands: the name and publisher it was signed under,
- * and the ISSN that series has now, its workspace's own or the series'. A workspace's settings are read once.
+ * Reads the series each of a list's reports was signed in: the name and publisher it was signed under, and the ISSN
+ * it went live with. One not yet live reads the ISSN that series has now, its workspace's own or the series'. A
+ * workspace's settings are read once.
  */
 export function seriesReader(ctx: QueryCtx, site: Pick<Series, "name" | "issn">) {
   const read = new Map<Id<"workspaces">, Promise<Pick<Series, "name" | "issn"> | undefined>>();
-  return async (report: Pick<Doc<"reports">, "workspaceId" | "seriesName" | "publisher" | "ownSeries">) => {
-    if (!report.ownSeries) return seriesOf(report, site);
+  return async (report: Pick<Doc<"reports">, "workspaceId" | "seriesName" | "publisher" | "ownSeries" | "issn">) => {
+    if (!report.ownSeries || report.issn !== undefined) return seriesOf(report, site);
     if (!read.has(report.workspaceId)) read.set(report.workspaceId, ownRow(ctx, report.workspaceId).then((kept) => kept?.series));
     return seriesOf(report, (await read.get(report.workspaceId)) ?? site);
   };
@@ -179,7 +180,7 @@ export function seriesReader(ctx: QueryCtx, site: Pick<Series, "name" | "issn">)
 /** The series one report was signed in (`seriesReader`). */
 export const seriesFor = async (ctx: QueryCtx, report: Parameters<ReturnType<typeof seriesReader>>[0]) => seriesReader(ctx, (await reportSettings(ctx)).series)(report);
 
-/** When any series' settings last changed, the series' own or a workspace's: a new ISSN changes every record of its reports. */
+/** When any series' settings last changed, the series' own or a workspace's: a new name changes the record of every report signed before reports kept theirs. */
 export async function settingsChangedAt(ctx: QueryCtx) {
   const row = await ctx.db.query("reportSettings").first();
   const latest = await ctx.db.query("workspaceReportSettings").withIndex("by_updatedAt").order("desc").first();
@@ -551,8 +552,9 @@ export const update = mutation({
       if (problem) throw createError("VALIDATION_ERROR", SERIES_PROBLEM[problem]);
       const named: Series = { ...kept.now, ...typed };
       await kept.save(named);
-      // Every report's saved copies name its series and its ISSN (./saved.ts).
-      if (named.name !== kept.now.name || named.issn !== kept.now.issn) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});
+      // A report's saved copies name its series (./saved.ts), and one signed before reports kept their series' name
+      // takes the new one. A new ISSN changes none: a live report keeps the one it went live with.
+      if (named.name !== kept.now.name) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});
     }
     if (identifiers) {
       const kept = await editing(ctx, workspaceId, "identifiers");
