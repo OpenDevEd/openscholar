@@ -44,7 +44,8 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
     setOpen(false);
     setQuery("");
   };
-  const loading = !organizations.fresh || !people.fresh;
+  // The rows are an earlier search's from the first key pressed, not only once the new one is asked for.
+  const loading = search !== query.trim() || !organizations.fresh || !people.fresh;
 
   const kinds = organizations.value && people.value ? (["organization", "person"] as const).map((kind) => ({ kind, listed: rows.filter((row) => row.kind === kind) })).filter(({ listed }) => listed.length) : [];
 
@@ -81,7 +82,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             // Enter picks the workspace a search has narrowed to, once that search is the one answered.
-            onKeyDown={(e) => e.key === "Enter" && !loading && search === query.trim() && rows.length === 1 && pick(rows[0]!)}
+            onKeyDown={(e) => e.key === "Enter" && !loading && rows.length === 1 && pick(rows[0]!)}
             placeholder={t("search")}
             aria-label={t("search")}
             className="h-8 ps-8"

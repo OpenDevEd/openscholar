@@ -1172,8 +1172,10 @@ function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces
  * switched off there, or its new reports are closed. Null while it can, and for the page's own workspace, whose page
  * says so itself. Prepare and the agreement both ask here, so neither lets someone read on and sign only to be refused.
  */
-function useShutThere(theirs: Basics | null, now: number) {
+function useShutThere(theirs: Basics | null) {
   const t = useTranslations("publishReports.flow");
+  // The ticking clock, as the page reads its own workspace: one that opens or closes while the page is up says so.
+  const now = useNow();
   const intakeShut = useIntakeShut(theirs ? intakeAt(theirs.intake, theirs.nths, now) : { open: true }, theirs?.intake.timezone);
   return !theirs ? null : theirs.open ? intakeShut : t("closedTitle");
 }
@@ -1192,7 +1194,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
   const settling = !!chosen && (theirs === undefined || there === undefined);
   const basics = chosen && !settling ? theirs! : ours;
   const starts = chosen && !settling ? there! : here;
-  const shutThere = useShutThere(chosen && !settling ? theirs! : null, now);
+  const shutThere = useShutThere(chosen && !settling ? theirs! : null);
   return (
     <Overview
       series={namedOf(basics.series)}
@@ -1352,7 +1354,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // signing, where the workspace is picked, so nobody signs for a report it can't make live.
   const foreign = starts?.currency && (sum?.bought ?? 0) > 0 ? starts.currency : null;
   // The workspace picked has publishing off or its new reports closed: said first, since nothing else matters then.
-  const shutThere = useShutThere(away && !settling ? (theirs as Basics) : null, now);
+  const shutThere = useShutThere(away && !settling ? (theirs as Basics) : null);
   const shut = shutThere ?? dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
   const blocked = shutThere ?? dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
   // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe

@@ -460,7 +460,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                     <span className="font-mono text-xs">{s.docid}</span>
                   </Fact>
                 ) : null}
-                <Fact icon={FileText} label={t("pdf")}>
+                <Fact icon={FileText} label={t("pdf")} wide>
                   {s.pdf?.url ? (
                     <a href={s.pdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
                       <span className="truncate">{s.pdf.pages === undefined ? t("openPdf") : t("openPdfPages", { pages: s.pdf.pages })}</span>

@@ -60,3 +60,10 @@ it("links a bare DOI in Vancouver without changing the style's visible label", a
   expect(link.getAttribute("href")).toBe("https://doi.org/10.1234/evidence");
   expect(link.textContent).toBe("10.1234/evidence");
 });
+
+it("keeps a sample's address as text when links are off, so nothing in it leads nowhere", async () => {
+  const { apa } = await formatCitations(record, "en-GB");
+  const { container } = render(createElement(CitationText, { citation: apa, links: false }));
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(container.textContent).toBe(apa.text);
+});

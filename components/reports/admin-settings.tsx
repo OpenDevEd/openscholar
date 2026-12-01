@@ -652,11 +652,11 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
           {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
-          {/* A sample: its links lead nowhere, so it takes no press. */}
+          {/* A sample: its addresses lead nowhere, so they are text, which a screen reader still reads. */}
           <AutoHeight>
             {cited ? (
-              <div inert className="text-sm animate-in fade-in duration-200">
-                <CitationText citation={cited.citations.apa} />
+              <div className="text-sm animate-in fade-in duration-200">
+                <CitationText citation={cited.citations.apa} links={false} />
               </div>
             ) : (
               <span aria-hidden className="block h-10" />
