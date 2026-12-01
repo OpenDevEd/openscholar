@@ -1,6 +1,7 @@
 // What ./reading.ts, the action that reads an uploaded PDF, reads before it starts and saves when it's done.
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../lib/functions";
+import type { MutationCtx } from "../_generated/server";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { byKey, changing, detailsOf, forget, keptDetails, touch } from "./flow";
@@ -15,8 +16,8 @@ import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings, seriesFor } from "./settings";
 import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
-import type { Doc } from "../_generated/dataModel";
-import { licenceOf, type Metadata } from "../../lib/reports/report";
+import type { Doc, Id } from "../_generated/dataModel";
+import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
 
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
@@ -157,10 +158,54 @@ export const restamped = internalMutation({
       await ctx.storage.delete(file);
       return null;
     }
-    await forget(ctx, report.pdf.file);
-    await ctx.db.insert("reportFiles", { file, reportId });
-    // Not a change its author made: the report's own moment stays as it was.
-    await ctx.db.patch("reports", reportId, { pdf: { ...report.pdf, file, bytes } });
+    await swapPage(ctx, reportId, report.pdf, file, bytes);
+    return null;
+  },
+});
+
+/** The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own moment stays as it was. */
+async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: Id<"_storage">, bytes: number) {
+  await forget(ctx, pdf.file);
+  await ctx.db.insert("reportFiles", { file, reportId });
+  await ctx.db.patch("reports", reportId, { pdf: { ...pdf, file, bytes } });
+}
+
+/** What a report's added page says of its details, to tell a page made from details that have changed since. */
+const pageSays = (details: Metadata, licence: Licence) => JSON.stringify([details.title, details.subtitle, details.date, licence, details.authors.map((author) => [author.name, author.kind ?? null])]);
+
+/**
+ * A report whose details changed after its checks (a reviewer's edit, or a live report's corrections), with the page
+ * Openscholar added to its PDF, to make that page again with them; null for a report without one.
+ */
+export const pageToRedo = internalQuery({
+  args: { reportId: v.id("reports") },
+  returns: v.union(v.null(), v.object({ page: v.object({ file: v.id("_storage"), original: v.optional(v.id("_storage")), at: v.number(), line: v.string(), series: v.string(), publisher: v.string() }), details: metadataValidator, says: v.string() })),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const details = report ? await detailsOf(ctx, reportId) : null;
+    if (!report?.pdf?.stamped || !details?.metadata) return null;
+    const series = await seriesFor(ctx, report);
+    const licence = licenceOf(report);
+    return {
+      page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher },
+      details: { ...details.metadata, licence },
+      says: pageSays(details.metadata, licence),
+    };
+  },
+});
+
+/** The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again, meanwhile. */
+export const pageRedone = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), says: v.string(), file: v.id("_storage"), bytes: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at, says, file, bytes }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const details = report ? await detailsOf(ctx, reportId) : null;
+    if (!report?.pdf?.stamped || report.pdf.at !== at || !details?.metadata || pageSays(details.metadata, licenceOf(report)) !== says) {
+      await ctx.storage.delete(file);
+      return null;
+    }
+    await swapPage(ctx, reportId, report.pdf, file, bytes);
     return null;
   },
 });

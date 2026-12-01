@@ -11,7 +11,7 @@ import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
 import { REVIEW_TEXT_MAX, STAGES, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
-import { applyChanges } from "./corrections";
+import { applyChanges, redoPage } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
@@ -281,7 +281,8 @@ export const decideChanges = mutation({
 
 /**
  * A reviewer edits a checked report's details themselves, to fix what isn't worth sending back to its author. The
- * edit is the report's at once: a live report registers again, so Crossref and Zenodo hold it too. Who edited, and
+ * edit is the report's at once: a live report registers again, so Crossref and Zenodo hold it too, and the page
+ * Openscholar added to its PDF is written again with it. Who edited, and
  * when, stays with the report. Not while the author's own changes are waiting: those are approved or declined
  * first, so neither set overwrites the other. Answers what changed, field by field.
  */
@@ -307,6 +308,7 @@ export const editDetails = mutation({
     else {
       await ctx.db.patch("reportDetails", details._id, { metadata: kept });
       await touch(ctx, report, { title: kept.title.trim() });
+      await redoPage(ctx, report);
       // A withdrawn report's saved copies still carry its details (./saved.ts).
       await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });
     }
