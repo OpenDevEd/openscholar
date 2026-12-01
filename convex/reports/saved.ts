@@ -11,9 +11,8 @@ import { MAX_AUTHORS } from "../lib/listCaps";
 import { trimPaperData } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
 import { readersGetFile } from "../../lib/reports/report";
-import { seriesOf } from "../../lib/reports/settings";
 import { detailsOf } from "./flow";
-import { reportSettings } from "./settings";
+import { seriesFor } from "./settings";
 
 /**
  * Saved copies one step brings in step. A copy of the largest report a details form allows is about half a megabyte
@@ -48,8 +47,7 @@ async function copyOf(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<type
   const { metadata } = await detailsOf(ctx, report._id);
   if (!metadata) return null;
   const live = report.status === "live";
-  const { series } = await reportSettings(ctx);
-  const paper = reportPaper({ key: report.key, doi: report.doi, pdfUrl: live && readersGetFile(report) ? "its own address" : null, updatedAt: report.updatedAt }, metadata, seriesOf(report, series));
+  const paper = reportPaper({ key: report.key, doi: report.doi, pdfUrl: live && readersGetFile(report) ? "its own address" : null, updatedAt: report.updatedAt }, metadata, await seriesFor(ctx, report));
   // ponytail: a withdrawn copy is told apart by its title alone; give library cards a mark of their own if more is wanted.
   const work = live ? paper : { ...paper, title: `Withdrawn: ${paper.title}`, display_name: `Withdrawn: ${paper.title}`, open_access: { is_oa: false, oa_status: "closed", oa_url: null } };
   return { ...trimPaperData(work), paper: `report:${report.key}`, paperData: JSON.stringify(work) };

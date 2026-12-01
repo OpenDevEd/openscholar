@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CONTACT_EMAIL } from "../billing/contact";
-import { MAIL_EVENTS, reportEmail, type MailFacts } from "./emails";
+import { MAIL_EVENTS, reportEmail, senderOf, type MailFacts } from "./emails";
 
-const report: MailFacts = { key: "R100007", doi: "10.53832/openscholar-r.r100007", title: "Shade trees & maize", activated: false, live: false, signer: "Ada Author", authorEmail: "ada@example.org", results: [], deposit: "none", archive: "none", prefix: "" };
+const report: MailFacts = { sender: "Openscholar Reports", key: "R100007", doi: "10.53832/openscholar-r.r100007", title: "Shade trees & maize", activated: false, live: false, signer: "Ada Author", authorEmail: "ada@example.org", results: [], deposit: "none", archive: "none", prefix: "" };
 const origin = "https://openscholar.ai/";
 const links = (text: string) => text.match(/https?:\/\/\S+/g) ?? [];
 
@@ -57,5 +57,11 @@ describe("a report's emails", () => {
     const email = reportEmail("declined", { ...report, title: "<script>x</script>", note: "See <b>this</b>" }, origin)!;
     expect(email.html).not.toContain("<script>");
     expect(email.html).not.toContain("<b>this</b>");
+  });
+
+  it("come from the report's series, or its publisher where the series has no name, saying whose service sends another publisher's", () => {
+    expect(senderOf({ name: "Openscholar Reports", publisher: "Openscholar" })).toBe("Openscholar Reports");
+    expect(senderOf({ name: "Working Papers", publisher: "EdTech Hub" })).toBe("Working Papers via Openscholar");
+    expect(senderOf({ name: "", publisher: "FCDO" })).toBe("FCDO via Openscholar");
   });
 });

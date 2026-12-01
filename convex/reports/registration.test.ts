@@ -25,7 +25,7 @@ const settle = async (world: World, reportId: ReportId, provider: "crossref" | "
 describe("a report's record for its registrars", () => {
   const report = { key: "R100001", doi: "10.53832/openscholar-r.r100001" };
   const m = { ...details("Shade trees"), subtitle: "Evidence from Malawi", authors: [{ name: "Chikondi  Banda", given: "Chikondi", family: "Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "LUANAR", country: "MW" }, { id: null, name: "A typed institute", country: "" }], corresponding: true, roles: ["Conceptualization", "Writing, review and editing"] }, { name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] };
-  const series = { name: "Openscholar Reports", issn: "" };
+  const series = { name: "Openscholar Reports", issn: "", publisher: "Openscholar" };
 
   it("is one Crossref takes as a report, with each person's family name, roles and affiliations by ROR", () => {
     const record = registrationRecord(report, m, series, "https://openscholar.ai/", { funders: {}, institutions: { I4210087849: "https://ror.org/0188qm081" } });
@@ -46,6 +46,13 @@ describe("a report's record for its registrars", () => {
     expect(body.creators).toEqual([{ type: "organizational", name: "Open Development and Education", creatorType: "author" }]);
     expect(mapCrossrefRecord(body, report.doi)).toMatchObject({ ok: true });
     expect(mapCrossrefRecord(record, report.doi)).toMatchObject({ ok: true, record: { kind: "report", metadata: { doi: report.doi, subtitle: "Evidence from Malawi" } } });
+  });
+
+  it("names its publisher as its institution too, with no series title or ISSN, where its series has no name", () => {
+    const record = registrationRecord(report, m, { name: "", issn: "2049-3630", publisher: "FCDO" }, "https://openscholar.ai/");
+    expect(record).toMatchObject({ publisher: "FCDO", institution: "FCDO", fields: { reportNumber: "R100001" } });
+    expect(record.fields).not.toHaveProperty("seriesTitle");
+    expect(record.fields).not.toHaveProperty("ISSN");
   });
 
   it("carries its subjects, places, study design, funders by Registry DOI and ROR, references, links, pages and full text, in its series", () => {

@@ -105,7 +105,7 @@ export const read = internalAction({
       try {
         // Details a reading couldn't find are a file name and today's date: the page waits for the author's own.
         const known = job.held ?? metadata ?? undefined;
-        const added = await (await stamping()).stampedPdf(bytes, { line: job.line, series: job.series, ...(known && { details: known }) }, { before: texts });
+        const added = await (await stamping()).stampedPdf(bytes, { line: job.line, series: job.series, publisher: job.publisher, ...(known && { details: known }) }, { before: texts });
         withByline = { file: await ctx.storage.store(added.file), bytes: added.bytes };
         text = `${text}\n${job.line}`;
         pages += 1;

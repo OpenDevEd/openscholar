@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_IDENTIFIERS, citedOf, clampChoose, pickProblem, settingsProblem, withAccounts, withNeeded, type Identifiers } from "./identifiers";
+import { DEFAULT_IDENTIFIERS, citedOf, clampChoose, keptAccounts, pickProblem, settingsProblem, withAccounts, withNeeded, type Identifiers, type SignedAccounts } from "./identifiers";
 import { printedOf, providersOf } from "./report";
 
 const settings = (patch: Partial<Record<"crossref" | "zenodo" | "docid", Identifiers["services"]["crossref"]["mode"]>>, rest: Partial<Identifiers> = {}): Identifiers => ({
@@ -68,5 +68,29 @@ describe("identifier services", () => {
     expect(printedOf({ doi: "", registration: route })).toBeNull();
     expect(printedOf({ doi: "", registration: route, registrations: { docid: { state: "none", handle: "20.500.14351/abc123" } } })?.url).toBe("https://hdl.handle.net/20.500.14351/abc123");
     expect(printedOf({ doi: "10.53832/x", registration: { ...route, crossref: true, cited: "crossref" } })?.url).toBe("https://doi.org/10.53832/x");
+  });
+});
+
+describe("the registrar accounts reports signed earlier keep, once others are saved", () => {
+  const accounts = (crossref: { mode: "off" | "sandbox" | "custom"; prefix: string }, zenodo: "off" | "sandbox" | "custom", secrets: SignedAccounts["credentials"]): SignedAccounts => ({
+    publication: { crossref: { ...crossref, suffixNamespace: "", depositorName: "d", email: "d@test.local", registrant: "r" }, zenodo: { mode: zenodo, license: "cc-by-4.0", defaultIdentifierPolicy: "reuse-crossref" } },
+    credentials: secrets,
+  });
+  const was = accounts({ mode: "custom", prefix: "10.53832" }, "custom", { crossrefLoginId: "ode", crossrefPassword: "old", zenodoToken: "old token" });
+
+  it("take a password or a token made again for the same accounts", () => {
+    const now = accounts({ mode: "custom", prefix: "10.53832" }, "custom", { crossrefLoginId: "ode", crossrefPassword: "new", zenodoToken: "new token" });
+    expect(keptAccounts(was, now)).toEqual(now);
+  });
+
+  it("stay with a registrar that was switched off, so a withdrawal still reaches it", () => {
+    const kept = keptAccounts(was, accounts({ mode: "off", prefix: "" }, "custom", { zenodoToken: "new token" }));
+    expect(kept?.publication.crossref).toMatchObject({ mode: "custom", prefix: "10.53832" });
+    expect(kept?.credentials).toEqual({ crossrefLoginId: "ode", crossrefPassword: "old", zenodoToken: "new token" });
+  });
+
+  it("are not another prefix's account, nor the other Crossref system's: a DOI stays with the account it was reserved with", () => {
+    expect(keptAccounts(was, accounts({ mode: "custom", prefix: "10.99999" }, "custom", {}))).toBeNull();
+    expect(keptAccounts(was, accounts({ mode: "sandbox", prefix: "10.53832" }, "custom", {}))).toBeNull();
   });
 });

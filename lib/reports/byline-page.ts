@@ -7,12 +7,13 @@ import { dateMoment, licenceName, licenceUrl, dateStyleOf, isAuthor, type Metada
 export type BylinePage = {
   /** The report's byline, word for word: the line the byline check looks for. It names the series' ISSN and the DOI. */
   line: string;
-  /** The series the report is published in. */
+  /** The series the report is published in, none for a report that carries only its publisher, and who publishes it. */
   series: string;
+  publisher?: string;
   details?: Pick<Metadata, "title" | "subtitle" | "date" | "licence"> & { authors: Array<Pick<Metadata["authors"][number], "name" | "kind">> };
 };
 
-const PUBLISHER = "Openscholar";
+import { PUBLISHER } from "./settings";
 
 /**
  * Why the page couldn't be added, which its author is told with what to do: the PDF is protected against changes
@@ -95,7 +96,7 @@ export async function withoutLastPage(pdf: Uint8Array): Promise<Uint8Array> {
  */
 // ponytail: appended, an ordinary PDF is parsed whole but not written again; a protected one is written whole, about
 // twice the file in memory (a 100 MB PDF fits Convex cloud's 512 MB, measured 2026-11-12).
-export async function withBylinePage(pdf: Uint8Array, { line, series, details }: BylinePage, { replaceLast = false, rewrite = false, standardFont = false } = {}): Promise<{ bytes: Uint8Array; appended: boolean; protectedPdf: boolean }> {
+export async function withBylinePage(pdf: Uint8Array, { line, series, publisher = PUBLISHER, details }: BylinePage, { replaceLast = false, rewrite = false, standardFont = false } = {}): Promise<{ bytes: Uint8Array; appended: boolean; protectedPdf: boolean }> {
   const { doc, appended, protectedPdf } = await opened(pdf, replaceLast || rewrite);
   if (replaceLast && doc.getPageCount() > 1) doc.removePage(doc.getPageCount() - 1);
   // The last page as it shows: the part of it a reader sees (its crop box), and one stored upright and turned a quarter
@@ -134,7 +135,7 @@ export async function withBylinePage(pdf: Uint8Array, { line, series, details }:
     ...row(names, plain, 11, 10),
     ...row(when, plain, 10, 4, MUTED),
     ...(details ? row(`${licenceName(details.licence)}, ${licenceUrl(details.licence)}`, plain, 10, 18, MUTED) : []),
-    ...row(`Published by ${PUBLISHER}`, plain, 10, 4, MUTED),
+    ...row(`Published by ${publisher}`, plain, 10, 4, MUTED),
     ...row(line, plain, 11, 22),
   ].map((r) => ({ ...r, lines: wrap(r.text, r.font, r.size, room) }));
   const tall = rows.reduce((sum, r) => sum + r.gap + r.lines.length * r.size * 1.45, 0);

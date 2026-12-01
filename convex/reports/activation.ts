@@ -33,7 +33,8 @@ import type { PublicationSettings } from "../evidenceLibraries/publicationValida
 import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
-import { reportSettings } from "./settings";
+import { accountsOf } from "./registration";
+import { humanReviewOf, limitsOf, reportSettings } from "./settings";
 import { refuseClosed } from "./intake";
 import { payWithValidator } from "./validators";
 
@@ -47,7 +48,7 @@ async function placeOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
 
 /** What putting the report live costs, in US dollars, by its licence. */
 const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => {
-  const settings = await reportSettings(ctx);
+  const settings = await reportSettings(ctx, report.workspaceId);
   return priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
 };
 
@@ -61,12 +62,11 @@ const pendingOf = (ctx: QueryCtx, reportId: Id<"reports">) =>
 
 /** Refuses a report that can't go live now, whoever asks: one not ready, or with nowhere to register its DOI. */
 async function readyToGoLive(ctx: QueryCtx, report: Doc<"reports">) {
-  const settings = await reportSettings(ctx);
-  const stage = stageOf(report, settings.humanReview);
+  const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
   if (stage === "live") throw createError("CONFLICT", "This report is already live.");
   if (stage === "review") throw createError("CONFLICT", "A reviewer has to approve this report before you can activate it.");
   if (stage !== "ready") throw createError("CONFLICT", MOVED_ON);
-  if (paused(report, settings.publication)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
+  if (await paused(ctx, report)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
 }
 
 const PAUSED = "Publishing is paused for now, so nothing can go live. Your report keeps its place.";
@@ -75,11 +75,14 @@ const PAUSED = "Publishing is paused for now, so nothing can go live. Your repor
  * Whether the report can't go live for now: its DOI needs the registrar it was reserved with (Crossref's, or Zenodo's
  * when Crossref had none), and the archive needs one switched on at all. Asked before anything is charged.
  */
-const paused = (report: Doc<"reports">, publication: PublicationSettings) => {
+const paused = async (ctx: QueryCtx, report: Doc<"reports">) => {
   // Each service the report registers with needs its account: a DOCiD with none connected would never be made.
   // A copy kept in the author's own Zenodo account (#1237) needs their connection, not Openscholar's Zenodo account.
-  const connected = connectedOf(publication);
-  return chosenOf(report.registration).some((id) => !connected[id] && !(id === "zenodo" && report.archiveOwnerId !== undefined));
+  // Its account is the one it was signed under (./registration.ts `accountsOf`); a registrar its workspace's settings
+  // have switched off since holds it too, as that switch is how publishing is paused.
+  const signed = connectedOf((await accountsOf(ctx, report)).publication);
+  const now = connectedOf((await reportSettings(ctx, report.workspaceId)).publication);
+  return chosenOf(report.registration).some((id) => !(signed[id] && now[id]) && !(id === "zenodo" && report.archiveOwnerId !== undefined));
 };
 
 /** A report the actor may activate now: theirs to change, in a workspace they are an admin of, and ready to go live. */
@@ -181,7 +184,7 @@ export const terms = workspaceQuery({
     // The last one that came to something: one still under way, or left behind by an action that died, says nothing yet.
     const last = await ctx.db.query("reportActivations").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).order("desc").filter((q) => q.neq(q.field("state"), "charging")).first();
     const account = await readAccount(ctx, actor.workspaceId);
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
       admin: actor.role === "admin",
       organization: (await placeOf(ctx, actor.workspaceId)).organization,
@@ -198,7 +201,7 @@ export const terms = workspaceQuery({
       refused: last?.state === "refused",
       kept: last?.state === "unused",
       paid: last?.state === "live" && mayChange(actor, report) ? paidWith(last) : null,
-      paused: paused(report, settings.publication),
+      paused: await paused(ctx, report),
     };
   },
 });
@@ -288,10 +291,12 @@ export const begin = internalMutation({
     if (await owed(ctx, actor.workspaceId)) throw createError("CONFLICT", "An earlier report's payment is still being finished. Try again in a few minutes.");
     if ((await priceFor(ctx, report)) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
     // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
-    await refuseClosed(ctx, (await reportSettings(ctx)).intake);
+    const settings = await reportSettings(ctx, report.workspaceId);
+    const limits = limitsOf(settings, report.workspaceId);
+    await refuseClosed(ctx, settings.intake, limits);
     // An event's code is taken with the record, in the write that found it unused: two activations at once, from two
     // workspaces, can't both find it unused. One that ends up buying nothing gives it back (`unreserve`).
-    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(code && once && { code: code.toUpperCase() }) });
+    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(limits && { limits }), ...(code && once && { code: code.toUpperCase() }) });
   },
 });
 
@@ -835,7 +840,7 @@ export const freeActivation = internalQuery({
   returns: v.union(v.null(), v.object({ actor: actorValidator, args: activateArgsValidator })),
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
+    if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     const price = await priceFor(ctx, report);
     const coded = report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
     if (price > 0 && !coded) return null;
@@ -874,7 +879,7 @@ export const approvedOnly = internalMutation({
   handler: async (ctx, { reportId }) => {
     // Activated meanwhile by its author, or changed again: the approval has nothing more to say.
     const report = await ctx.db.get("reports", reportId);
-    if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
+    if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     await notify(ctx, reportId, "approved");
     await becameReady(ctx, reportId);
     return null;

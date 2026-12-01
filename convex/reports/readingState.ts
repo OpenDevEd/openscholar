@@ -12,8 +12,8 @@ import { startLookup } from "./referenceLookup";
 import { onReport } from "../presence";
 import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
-import { reportSettings } from "./settings";
-import { seriesOf } from "../../lib/reports/settings";
+import { reportSettings, seriesFor } from "./settings";
+import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc } from "../_generated/dataModel";
 import { licenceOf, type Metadata } from "../../lib/reports/report";
@@ -21,15 +21,16 @@ import { licenceOf, type Metadata } from "../../lib/reports/report";
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
   args: { reportId: v.id("reports"), at: v.number() },
-  returns: v.union(v.null(), v.object({ file: v.id("_storage"), name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(v.id("_storage")), /** The series the report is published in, and the details it keeps, which that page prints. */ series: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() })),
+  returns: v.union(v.null(), v.object({ file: v.id("_storage"), name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(v.id("_storage")), /** The series the report is published in, who publishes it, and the details it keeps, which that page prints. */ series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() })),
   handler: async (ctx, { reportId, at }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") return null;
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     const pick = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, "extraction");
     const held = (await detailsOf(ctx, reportId)).metadata;
+    const series = await seriesFor(ctx, report);
     const kept = held !== undefined;
-    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: seriesOf(report, settings.series).name, ...(held && { held }), byline: settings.checks.some((check) => check.id === "byline" && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept };
+    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept };
   },
 });
 
@@ -43,7 +44,7 @@ export const abstractSource = internalQuery({
   handler: async (ctx, { actor, key }) => {
     const report = actor ? await changing(ctx, actor, key) : (await requireAdmin(ctx), await byKey(ctx, key));
     if (!report?.pdf?.text) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     const pick = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, "extraction");
     return { text: report.pdf.text, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }) };
   },

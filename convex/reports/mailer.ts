@@ -28,7 +28,7 @@ export const send = internalAction({
       // Shared dev sets REPORT_EMAILS=off: its test reports would fill the team's inbox. The email is still kept below.
       const off = optionalRuntimeEnvironment("REPORT_EMAILS") === "off";
       const mail = off ? undefined : optionalPlatformMailService((message) => new Error(message));
-      if (mail) for (const to of email.to) await sendInvitationEmail(mail, { senderName: "Openscholar Reports", to, replyTo: email.replyTo, subject: email.subject, text: email.text, html: email.html });
+      if (mail) for (const to of email.to) await sendInvitationEmail(mail, { senderName: report.sender, to, replyTo: email.replyTo, subject: email.subject, text: email.text, html: email.html });
       else error = off ? "Report emails are off on this deployment." : "Mail isn't set up on this deployment.";
     } catch (failure) {
       error = String(failure).slice(0, 300);

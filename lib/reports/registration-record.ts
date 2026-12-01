@@ -84,7 +84,7 @@ const withFileAccess = (fileAccess: ReturnType<typeof depositFileAccess>) => (fi
 export function registrationRecord(
   report: { key: string; doi: string; withdrawnAt?: number | undefined; pages?: number | undefined; hasPdf?: boolean; fileAccess?: FileAccess | undefined },
   m: Metadata,
-  series: Pick<Series, "name" | "issn">,
+  series: Pick<Series, "name" | "issn" | "publisher">,
   origin: string,
   ids: RegistryIds = NO_IDS,
 ) {
@@ -99,8 +99,9 @@ export function registrationRecord(
     publicationDate: m.date,
     ...(m.abstract.trim() && { abstract: m.abstract.trim() }),
     ...(m.language && { language: m.language }),
-    publisher: "Openscholar",
-    institution: series.name,
+    publisher: series.publisher,
+    // With no series, the publisher is the institution too.
+    institution: series.name || series.publisher,
     // The licence its author agreed to publish under, as Zenodo names it, or the author's own by name and address: the
     // same wherever the report is registered. Free to read under any licence that lets anyone share it.
     ...(typeof m.licence === "string" ? { license: LICENCES[m.licence].zenodo } : { customLicense: { title: m.licence.name, url: m.licence.url } }),
@@ -140,7 +141,7 @@ export function registrationRecord(
     ...(withdrawn && { withdrawnOn: new Date(report.withdrawnAt!).toISOString().slice(0, 10) }),
     doi: report.doi,
     landingUrl: `${home}/papers/${report.key}`,
-    fields: { reportNumber: report.key, seriesTitle: series.name, ...(series.issn && { ISSN: series.issn }) },
+    fields: { reportNumber: report.key, ...(series.name && { seriesTitle: series.name, ...(series.issn && { ISSN: series.issn }) }) },
   };
 }
 

@@ -38,7 +38,29 @@ export type Check = {
   builtIn?: "already-published";
 };
 
-export type Series = { name: string; issn: string; byline: string };
+/** How the DOIs under a namespace end: with the report's key (`.r100015`), or the namespace's next number (`.0148`). */
+export type Numbering = "key" | "numbered";
+/**
+ * A series: its name, none for reports that carry only their publisher; its ISSN; the line each PDF carries, and
+ * whether one is asked for; who publishes it; and the namespace its DOIs are under, with how they're numbered there.
+ */
+export type Series = { name: string; issn: string; byline: string; publisher: string; bylineOff: boolean; namespace: string; numbering: Numbering };
+
+/** The Publishing page's sections, each of which a workspace follows the series in or sets for itself. */
+export const SECTIONS = ["publishing", "intake", "prices", "series", "registration", "identifiers", "metadata", "checks", "agreement"] as const;
+export type Section = (typeof SECTIONS)[number];
+/** The most workspaces that hold publishing settings of their own: the reviewers' list reads them all. */
+export const MAX_OWN_WORKSPACES = 500;
+
+/** Who publishes the series' reports until an admin names someone else. */
+export const PUBLISHER = "Openscholar";
+/** The check that looks for the byline in a report's PDF, which never runs where no byline is asked for. */
+export const BYLINE_CHECK = "byline";
+/** The namespace reports' DOIs are under until an admin names another: 10.xxxx/openscholar-reports.r100045. */
+export const DEFAULT_NAMESPACE = "openscholar-reports";
+export const NAMESPACE_MAX = 64;
+/** What a DOI namespace may be: lower case, starting and ending with a letter or digit. */
+export const isNamespace = (text: string) => text.length <= NAMESPACE_MAX && /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/.test(text);
 
 /** The most checks the series holds, the longest of each of their texts, and the longest agreement. */
 export const MAX_CHECKS = 20;
@@ -120,7 +142,7 @@ export const NO_PUBLICATION: PublicationSettings = {
 export const REPORT_DEFAULTS = {
   enabled: false,
   humanReview: true,
-  series: { name: "Openscholar Reports", issn: "", byline: "Published in {series} (ISSN {issn}), {doi}, under {licence}" } satisfies Series,
+  series: { name: "Openscholar Reports", issn: "", byline: "Published in {series} (ISSN {issn}), {doi}, under {licence}", publisher: PUBLISHER, bylineOff: false, namespace: DEFAULT_NAMESPACE, numbering: "key" } satisfies Series as Series,
   publication: NO_PUBLICATION,
   prices: DEFAULT_PRICES,
   identifiers: DEFAULT_IDENTIFIERS,
@@ -146,8 +168,13 @@ export const startWords = (perDay: number, kind: WorkspaceKind) => {
  * identifier to print in its byline (lib/reports/identifiers.ts). A Crossref DOI, or a DOCiD minted at signing.
  */
 export const canRegister = (publication: PublicationSettings, identifiers: Identifiers = DEFAULT_IDENTIFIERS) => settingsProblem(withAccounts(identifiers, publication)) === null;
-/** The series a report is published in: the name it was signed under, which its byline prints, and the ISSN as the series has it now. */
-export const seriesOf = (report: { seriesName?: string }, series: Pick<Series, "name" | "issn">) => ({ name: report.seriesName ?? series.name, issn: series.issn });
+/**
+ * The series a report is published in: the name and publisher it was signed under, which its byline prints, and the
+ * ISSN as the series has it now. One signed before publishers were kept is Openscholar's.
+ */
+export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => ({ name: report.seriesName ?? series.name, issn: series.issn, publisher: report.publisher ?? PUBLISHER });
+/** What names a report's series to a reader: its name, or its publisher where the series has none. */
+export const namedOf = ({ name, publisher }: Pick<Series, "name" | "publisher">) => name || publisher;
 /**
  * The byline as the series words it, less its ISSN, for a series that has none: "ISSN {issn}" goes with the brackets
  * it filled and one of the separators around it, so no "()", "ISSN:" or ",," is left. The rest of the line stays.
@@ -161,10 +188,16 @@ const withoutIssn = (byline: string) =>
     .replace(/(^|[([])\s*\u0000\s*[,;:]\s*/, "$1")
     .replace(/\s*\u0000/, "");
 /** The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report prints, its DOI's or its DOCiD's. */
-export const bylineOf = (series: Series, printed: string, licence: Licence) =>
+export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, printed: string, licence: Licence) =>
   (series.issn ? series.byline.replace("{issn}", series.issn) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
-/** The DOI a report gets under the Crossref prefix and namespace; with Crossref off, none (canRegister). */
-export const crossrefDoiOf = ({ crossref }: PublicationSettings, key: string) => (crossref.mode === "off" ? null : `${crossref.prefix}/${crossref.suffixNamespace}.${key.toLowerCase()}`);
+/** What a series' DOIs are under, the Crossref prefix and its namespace; with Crossref off, nothing (canRegister). */
+export const doisUnder = ({ crossref }: PublicationSettings, { namespace }: Pick<Series, "namespace">) => (crossref.mode === "off" ? null : `${crossref.prefix}/${namespace}`);
+/** A DOI under `under` that ends with its report's key. */
+export const keyedDoi = (under: string, key: string) => `${under}.${key.toLowerCase()}`;
+/** A DOI under `under` that ends with a number, written as wide as the widest already there: `0148` after `0147`. */
+export const numberedDoi = (under: string, n: number, width: number) => `${under}.${String(n).padStart(width, "0")}`;
+/** The DOI in a byline whose report is still waiting for its number. */
+export const PENDING_DOI = "https://doi.org/…";
 
 /** Whether text is an ISSN: eight digits as 1234-5678, the last of them the check digit (X for ten), as ISO 3297 has it. */
 export function isIssn(text: string) {

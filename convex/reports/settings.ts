@@ -1,34 +1,181 @@
 // Openscholar Reports' settings (plans/publish-reports): whether publishing is on, whether a person reviews every
 // report, the series, the model that reads a PDF's details, the checks and the agreement. Admins change them at
 // Settings > Admin > Publishing. Registrar accounts are saved by ./publicationActions.ts.
+//
+// The series has one row. A workspace can be given settings of its own, a section of that page at a time (Settings >
+// Admin > Workspace publishing): its reports then take those sections from its own row, and the rest from the series'.
 import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, withAccounts, type Identifiers } from "../../lib/reports/identifiers";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
-import { refuseApps } from "../lib/auth";
+import { getCurrentUser, refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
+import { personName } from "../lib/people";
+import { workingIn } from "../workspaces/actor";
 import { modelSummary, slugPick } from "../ai/serverModel";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, REPORT_DEFAULTS, SERIES_TEXT_MAX, canRegister, isIssn, type Check } from "../../lib/reports/settings";
-import { DEFAULT_PRICES, PRICE_MAX, isPrice } from "../../lib/reports/report";
-import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, pricesValidator, seriesValidator } from "./validators";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, doisUnder, isIssn, isNamespace, numberedDoi, seriesOf, type Check, type Section, type Series } from "../../lib/reports/settings";
+import { PRICE_MAX, isPrice, type Prices } from "../../lib/reports/report";
+import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
-import { nthsOf } from "../../lib/reports/intake";
+import { nthsOf, type Intake } from "../../lib/reports/intake";
 
 /** What a check runs as: a decision model answers it, or an LLM that returns a structured answer. */
 const CHECK_TASK = "screening";
 /** What reading a PDF's details runs as. */
 const READING_TASK = "extraction";
 
-/** The settings as they are: the one row, over what the series starts with. */
-export async function reportSettings(ctx: QueryCtx) {
+type SiteRow = Doc<"reportSettings">;
+type OwnRow = Doc<"workspaceReportSettings">;
+
+/** The settings by section of the Publishing page (lib/reports/settings.ts `SECTIONS`). */
+export type Sections = {
+  publishing: { enabled: boolean; humanReview: boolean };
+  intake: Intake;
+  prices: Prices;
+  series: Series;
+  registration: NonNullable<OwnRow["registration"]>;
+  identifiers: Identifiers;
+  metadata: { modelId: string; effort?: Effort };
+  checks: { checks: Check[]; version: number };
+  agreement: { version: number; text: string; updatedAt?: number };
+};
+
+/** The series' settings by section: its row, over what the series starts with. */
+function sectionsOf(row: SiteRow | null): Sections {
+  const kept = { ...REPORT_DEFAULTS, ...row };
+  const effort = kept.metadataEffort as Effort | undefined;
+  return {
+    publishing: { enabled: kept.enabled, humanReview: kept.humanReview },
+    intake: kept.intake,
+    prices: { ...REPORT_DEFAULTS.prices, ...row?.prices },
+    // A row saved before the namespace was the series' own keeps it with its Crossref account.
+    series: { ...REPORT_DEFAULTS.series, ...(row?.publication.crossref.suffixNamespace && { namespace: row.publication.crossref.suffixNamespace }), ...row?.series },
+    registration: {
+      publication: kept.publication,
+      ...(row?.encryptedCredentials && { encryptedCredentials: row.encryptedCredentials }),
+      ...(row?.customAccounts && { customAccounts: row.customAccounts }),
+      ...(row?.encryptedCustomCredentials && { encryptedCustomCredentials: row.encryptedCustomCredentials }),
+      ...(row?.publicationSavedAt !== undefined && { savedAt: row.publicationSavedAt }),
+      ...(row?.accountsId && { accountsId: row.accountsId }),
+    },
+    identifiers: kept.identifiers,
+    metadata: { modelId: kept.metadataModelId, ...(effort && { effort }) },
+    checks: { checks: kept.checks, version: kept.checksVersion },
+    agreement: kept.agreement,
+  };
+}
+
+/** A section as the series' row keeps it, in fields of the row's own. */
+const ROW: { [S in Section]: (value: Sections[S]) => Partial<Omit<SiteRow, "_id" | "_creationTime">> } = {
+  publishing: (publishing) => publishing,
+  intake: (intake) => ({ intake }),
+  prices: (prices) => ({ prices }),
+  series: (series) => ({ series }),
+  registration: ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, savedAt, accountsId }) => ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, publicationSavedAt: savedAt, accountsId }),
+  identifiers: (identifiers) => ({ identifiers }),
+  metadata: ({ modelId, effort }) => ({ metadataModelId: modelId, metadataEffort: effort }),
+  checks: ({ checks, version }) => ({ checks, checksVersion: version }),
+  agreement: (agreement) => ({ agreement }),
+};
+
+export const ownRow = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.query("workspaceReportSettings").withIndex("by_workspaceId", (q) => q.eq("workspaceId", workspaceId)).unique();
+
+/** The sections of its own a workspace uses: those it has and doesn't follow the series in. */
+export const inUse = (kept: Pick<OwnRow, Section | "following"> | null): Section[] => (kept ? SECTIONS.filter((section) => kept[section] !== undefined && !kept.following.includes(section)) : []);
+
+/**
+ * A workspace's own sections as its reports read them. Its checks and its agreement are kept by version alone, so its
+ * row stays small enough for a list to read every workspace's: their words are the version's (`reportCheckVersions`,
+ * `reportAgreementVersions`).
+ */
+async function ownSections(ctx: QueryCtx, kept: OwnRow | null, sections: Section[]): Promise<Partial<Sections>> {
+  if (!kept) return {};
+  const own: Partial<Sections> = Object.fromEntries(sections.filter((section) => section !== "checks" && section !== "agreement").map((section) => [section, kept[section]]));
+  if (sections.includes("checks") && kept.checks) {
+    const { version } = kept.checks;
+    const row = await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique();
+    if (!row) throw createError("NOT_FOUND", `This workspace's checks (version ${version}) are missing.`);
+    own.checks = { checks: row.checks, version };
+  }
+  if (sections.includes("agreement") && kept.agreement) {
+    const { version } = kept.agreement;
+    const row = await ctx.db.query("reportAgreementVersions").withIndex("by_version", (q) => q.eq("version", version)).unique();
+    if (!row) throw createError("NOT_FOUND", `This workspace's agreement (version ${version}) is missing.`);
+    own.agreement = { ...kept.agreement, text: row.text };
+  }
+  return own;
+}
+
+const flat = ({ publishing, intake, prices, series, registration, identifiers, metadata, checks, agreement }: Sections) => ({
+  ...publishing,
+  intake,
+  prices,
+  series,
+  registration,
+  publication: registration.publication,
+  identifiers,
+  metadataModelId: metadata.modelId,
+  metadataEffort: metadata.effort,
+  checks: checks.checks,
+  checksVersion: checks.version,
+  agreement,
+});
+
+/**
+ * The settings a workspace's reports get: its own sections over the series'. With no workspace, the series' own.
+ * `own` names the sections that are the workspace's.
+ */
+export async function reportSettings(ctx: QueryCtx, workspaceId?: Id<"workspaces"> | null) {
   const row = await ctx.db.query("reportSettings").first();
-  return { ...REPORT_DEFAULTS, metadataEffort: REPORT_DEFAULTS.metadataEffort as Effort | undefined, ...row, prices: { ...REPORT_DEFAULTS.prices, ...row?.prices }, row };
+  const kept = workspaceId ? await ownRow(ctx, workspaceId) : null;
+  const own = inUse(kept);
+  return { ...flat({ ...sectionsOf(row), ...(await ownSections(ctx, kept, own)) }), own, updatedAt: Math.max(row?.updatedAt ?? 0, kept?.updatedAt ?? 0) };
+}
+export type ReportSettings = Awaited<ReturnType<typeof reportSettings>>;
+
+/**
+ * Whether a person reviews every report, for each workspace a list's reports are from: the series' switch, or the
+ * workspace's own where its Publishing section is. Every workspace's own settings are read once.
+ */
+export async function reviewedIn(ctx: QueryCtx) {
+  const site = (await reportSettings(ctx)).humanReview;
+  const own = new Map((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (kept.publishing && inUse(kept).includes("publishing") ? [[kept.workspaceId, kept.publishing.humanReview] as const] : [])));
+  return (workspaceId: Id<"workspaces">) => own.get(workspaceId) ?? site;
+}
+
+/** Whether a person reviews every report of one workspace's (`reviewedIn`), read without the rest of its settings. */
+export async function humanReviewOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
+  const kept = await ownRow(ctx, workspaceId);
+  return kept?.publishing && inUse(kept).includes("publishing") ? kept.publishing.humanReview : (await ctx.db.query("reportSettings").first())?.humanReview ?? REPORT_DEFAULTS.humanReview;
+}
+
+/**
+ * Reads the series each of a list's reports was signed in, as it stands: the name and publisher it was signed under,
+ * and the ISSN that series has now, its workspace's own or the series'. A workspace's settings are read once.
+ */
+export function seriesReader(ctx: QueryCtx, site: Pick<Series, "name" | "issn">) {
+  const read = new Map<Id<"workspaces">, Promise<Pick<Series, "name" | "issn"> | undefined>>();
+  return async (report: Pick<Doc<"reports">, "workspaceId" | "seriesName" | "publisher" | "ownSeries">) => {
+    if (!report.ownSeries) return seriesOf(report, site);
+    if (!read.has(report.workspaceId)) read.set(report.workspaceId, ownRow(ctx, report.workspaceId).then((kept) => kept?.series));
+    return seriesOf(report, (await read.get(report.workspaceId)) ?? site);
+  };
+}
+/** The series one report was signed in (`seriesReader`). */
+export const seriesFor = async (ctx: QueryCtx, report: Parameters<ReturnType<typeof seriesReader>>[0]) => seriesReader(ctx, (await reportSettings(ctx)).series)(report);
+
+/** When any series' settings last changed, the series' own or a workspace's: a new ISSN changes every record of its reports. */
+export async function settingsChangedAt(ctx: QueryCtx) {
+  const row = await ctx.db.query("reportSettings").first();
+  const latest = await ctx.db.query("workspaceReportSettings").withIndex("by_updatedAt").order("desc").first();
+  return Math.max(row?.updatedAt ?? 0, latest?.updatedAt ?? 0);
 }
 
 /**
@@ -45,8 +192,65 @@ export async function settingsRow(ctx: MutationCtx) {
   return (await ctx.db.get("reportSettings", id))!;
 }
 
-export const saveSettings = (ctx: MutationCtx, id: Awaited<ReturnType<typeof settingsRow>>["_id"], fields: Partial<Omit<Awaited<ReturnType<typeof settingsRow>>, "_id" | "_creationTime">>) =>
-  ctx.db.patch("reportSettings", id, { ...fields, updatedAt: Date.now() });
+/**
+ * The registrar accounts a report signed now keeps (`reportAccounts`): the row of the accounts in use, made for the
+ * first report signed under them.
+ */
+export async function accountsFor(ctx: MutationCtx, workspaceId: Id<"workspaces">, settings: ReportSettings) {
+  const { accountsId, publication, encryptedCredentials } = settings.registration;
+  if (accountsId) return accountsId;
+  const made = await ctx.db.insert("reportAccounts", { publication, ...(encryptedCredentials && { encryptedCredentials }) });
+  const kept = await editing(ctx, settings.own.includes("registration") ? workspaceId : undefined, "registration");
+  await kept.save({ ...kept.now, accountsId: made });
+  return made;
+}
+
+const FOLLOWS = "This workspace follows the series here. Switch the section to its own to change it.";
+
+/**
+ * A section as a change to it reads and saves it: the series', on its row, or a workspace's own. A workspace's is
+ * changed only while it is in use: one that follows the series there has nothing of its own to change.
+ */
+export async function editing<S extends Section>(ctx: MutationCtx, workspaceId: Id<"workspaces"> | undefined, section: S): Promise<{ now: Sections[S]; save: (next: Sections[S]) => Promise<void> }> {
+  const site = await settingsRow(ctx);
+  if (!workspaceId) return { now: sectionsOf(site)[section], save: (next) => ctx.db.patch("reportSettings", site._id, { ...ROW[section](next), updatedAt: Date.now() }) };
+  const kept = await ownRow(ctx, workspaceId);
+  if (!kept || !inUse(kept).includes(section)) throw createError("CONFLICT", FOLLOWS);
+  const now = (await ownSections(ctx, kept, [section]))[section] as Sections[S];
+  return { now, save: (next) => ctx.db.patch("workspaceReportSettings", kept._id, { [section]: keptOf(section, next), updatedAt: Date.now() }) };
+}
+
+/** A section as a workspace's row keeps it: its checks and its agreement by version (`ownSections`). */
+function keptOf<S extends Section>(section: S, value: Sections[S]) {
+  if (section === "checks") return { version: (value as Sections["checks"]).version };
+  if (section === "agreement") return (({ text: _text, ...kept }) => kept)(value as Sections["agreement"]);
+  return value;
+}
+
+/**
+ * The number a new version of the checks or of the agreement takes: one more than any there is, whoever's it is. A
+ * report records the version it was checked and signed under, so a number names one wording wherever it was signed.
+ */
+async function nextVersion(ctx: MutationCtx, table: "reportCheckVersions" | "reportAgreementVersions", now: number) {
+  const latest = await ctx.db.query(table).withIndex("by_version").order("desc").first();
+  return Math.max(latest?.version ?? 0, now) + 1;
+}
+
+/** The DOIs a scope numbers itself are under this prefix and namespace; null where they end with each report's key. */
+const numberedUnder = (settings: Pick<ReportSettings, "series" | "publication">) => (settings.series.numbering === "numbered" ? doisUnder(settings.publication, settings.series) : null);
+
+/** What follows a change to a scope's settings, told from what applied before it and what applies now. */
+export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | undefined, before: ReportSettings) {
+  const after = await reportSettings(ctx, workspaceId);
+  // Review switched off releases what waited only for it (./review.ts `release`).
+  if (before.humanReview && !after.humanReview) {
+    await ctx.scheduler.runAfter(0, internal.reports.review.release, { ...(workspaceId && { workspace: workspaceId }) });
+    await ctx.scheduler.runAfter(0, internal.reports.review.tellReleased, { ...(workspaceId && { workspace: workspaceId }) });
+  }
+  // Numbered DOIs go on from Crossref's highest, read now so the page says where the next one starts (./numbering.ts).
+  const under = numberedUnder(after);
+  if (under && under !== numberedUnder(before)) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
+}
 
 /**
  * Identifier settings as they may be kept: a service is used only with its account set under Registration, Zenodo
@@ -96,9 +300,66 @@ function issn(value: string) {
   return typed;
 }
 
-/** Everything the admin's Settings shows. A check's or the reader's `model` is null when its model has left the catalog. */
+/** A DOI namespace as typed, in lower case: every DOI reserved from then on is under it. */
+function namespace(value: string) {
+  const typed = value.trim().toLowerCase();
+  if (!isNamespace(typed)) throw createError("VALIDATION_ERROR", "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.");
+  return typed;
+}
+
+/** A workspace as the admins' pages name it: an organization, or the person whose own it is. */
+const workspaceCardValidator = v.object({ kind: v.union(v.literal("person"), v.literal("organization")), name: v.string(), detail: v.optional(v.string()), imageUrl: v.optional(v.string()) });
+export async function workspaceCard(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
+  const workspace = await ctx.db.get("workspaces", workspaceId);
+  if (workspace?.kind === "organization") {
+    const organization = await ctx.db.get("organizations", workspace.organizationId);
+    return organization ? { kind: "organization" as const, name: organization.name, ...(organization.imageUrl && { imageUrl: organization.imageUrl }) } : null;
+  }
+  const person = workspace ? await ctx.db.get("users", workspace.userId) : null;
+  if (!person) return null;
+  const name = personName(person);
+  return { kind: "person" as const, name: name || person.email, ...(name && { detail: person.email }), ...(person.avatarUrl && { imageUrl: person.avatarUrl }) };
+}
+
+/** A workspace by its ID, for the admins' pages that are about one; null for an ID that is no workspace's. */
+export const workspace = query({
+  args: { id: v.string() },
+  returns: v.union(v.null(), v.object({ ...workspaceCardValidator.fields, _id: v.id("workspaces") })),
+  handler: async (ctx, args) => {
+    await refuseApps(ctx);
+    await requireAdmin(ctx);
+    const id = ctx.db.normalizeId("workspaces", args.id);
+    const card = id && (await workspaceCard(ctx, id));
+    return card ? { ...card, _id: id! } : null;
+  },
+});
+
+/**
+ * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
+ * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
+ * where it numbers them, and whether it publishes without the byline.
+ */
+export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()) });
+export async function publishingSummaries(ctx: QueryCtx) {
+  const site = sectionsOf(await ctx.db.query("reportSettings").first());
+  return async (workspaceId: Id<"workspaces">) => {
+    const kept = await ownRow(ctx, workspaceId);
+    const own = inUse(kept);
+    const series = own.includes("series") ? kept!.series! : null;
+    const under = series?.numbering === "numbered" ? doisUnder(own.includes("registration") ? kept!.registration!.publication : site.registration.publication, series) : null;
+    const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
+    return {
+      own: own.length,
+      ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
+      ...(held?.inCrossref && { dois: held.inCrossref }),
+      ...(series?.bylineOff && { bylineOff: true }),
+    };
+  };
+}
+
+/** Everything the admin's Settings shows, the series' or a workspace's. A check's or the reader's `model` is null when its model has left the catalog. */
 export const admin = query({
-  args: {},
+  args: { workspace: scopeValidator },
   returns: v.object({
     enabled: v.boolean(),
     humanReview: v.boolean(),
@@ -114,12 +375,18 @@ export const admin = query({
     checks: checkSummariesValidator,
     checksVersion: v.number(),
     agreement: v.object({ version: v.number(), text: v.string(), updatedAt: v.union(v.number(), v.null()) }),
+    /** Where its numbered DOIs go on from, once Crossref has been read; null where they end with each report's key. */
+    numbers: v.union(numbersValidator, v.null()),
+    /** On a workspace's page: the sections that are its own. The rest show the series'. */
+    own: sectionsValidator,
   }),
-  handler: async (ctx) => {
+  handler: async (ctx, { workspace: workspaceId }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, workspaceId);
     const reader = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, READING_TASK);
+    const under = numberedUnder(settings);
+    const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       enabled: settings.enabled,
       humanReview: settings.humanReview,
@@ -127,8 +394,8 @@ export const admin = query({
       prices: settings.prices,
       identifiers: settings.identifiers,
       publication: settings.publication,
-      publicationSavedAt: settings.row?.publicationSavedAt ?? null,
-      publicationCustom: keptCustomOf(settings.publication, settings.row?.customAccounts),
+      publicationSavedAt: settings.registration.savedAt ?? null,
+      publicationCustom: keptCustomOf(settings.publication, settings.registration.customAccounts),
       metadataModel: await modelSummary(ctx, reader?.modelId ?? null),
       ...(reader?.effort && { metadataEffort: reader.effort }),
       checks: await Promise.all(
@@ -140,28 +407,36 @@ export const admin = query({
         }),
       ),
       checksVersion: settings.checksVersion,
-      agreement: { version: settings.agreement.version, text: settings.agreement.text, updatedAt: settings.row?.agreement.updatedAt ?? null },
+      agreement: { version: settings.agreement.version, text: settings.agreement.text, updatedAt: settings.agreement.updatedAt ?? null },
+      numbers: held && under ? { count: held.inCrossref ?? 0, next: numberedDoi(under, held.next, held.width).slice(under.length + 1) } : null,
+      own: settings.own,
     };
   },
 });
 
-/** Whether publishing is open: the sidebar's Publish item, on every page. */
+/** The settings of the workspace a page is opened in, or the series' for someone signed out or outside it. */
+async function settingsHere(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined) {
+  const working = await workingIn(ctx, await getCurrentUser(ctx), workspaceId);
+  return { settings: await reportSettings(ctx, working?.workspaceId), limits: working?.workspaceId };
+}
+
+/** Whether publishing is open in the workspace a page is opened in: the sidebar's Publish item, on every page. */
 export const open = query({
-  args: {},
+  args: { workspaceId: v.optional(v.id("workspaces")) },
   returns: v.boolean(),
-  handler: async (ctx) => {
-    const settings = await reportSettings(ctx);
+  handler: async (ctx, { workspaceId }) => {
+    const { settings } = await settingsHere(ctx, workspaceId);
     return settings.enabled && canRegister(settings.publication, settings.identifiers);
   },
 });
 
 /**
- * What the Publish page reads, signed in or not: whether publishing is open, the series, the
- * agreement to sign, and the checks a report runs, by name. Nothing here is an admin's alone: no account, no model,
- * no question, no limit of anyone's.
+ * What the Publish page reads, signed in or not: whether publishing is open in the workspace it is opened in, the
+ * series, the agreement to sign, and the checks a report runs, by name. Nothing here is an admin's alone: no account,
+ * no model, no question, no limit of anyone's.
  */
 export const forAuthors = query({
-  args: {},
+  args: { workspaceId: v.optional(v.id("workspaces")) },
   returns: v.object({
     open: v.boolean(),
     humanReview: v.boolean(),
@@ -176,8 +451,8 @@ export const forAuthors = query({
     intake: intakeValidator,
     nths: nthsValidator,
   }),
-  handler: async (ctx) => {
-    const settings = await reportSettings(ctx);
+  handler: async (ctx, { workspaceId }) => {
+    const { settings, limits } = await settingsHere(ctx, workspaceId);
     return {
       open: settings.enabled && canRegister(settings.publication, settings.identifiers),
       humanReview: settings.humanReview,
@@ -185,16 +460,22 @@ export const forAuthors = query({
       prices: settings.prices,
       identifiers: withAccounts(settings.identifiers, settings.publication),
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
-      checks: settings.checks.filter((check) => check.enabled).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
+      checks: checksRun(settings.checks, settings.series.bylineOff).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
       intake: settings.intake,
-      nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake)),
+      nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake, limitsOf(settings, limits))),
     };
   },
 });
 
-/** The switches and the series. Only what is given changes. */
+/** The checks a report runs: those switched on, less the one that looks for the byline where none is asked for. */
+export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !(bylineOff && check.id === BYLINE_CHECK));
+/** Whose limits on new reports a workspace's activations count against: its own where New reports is its own, else the series'. */
+export const limitsOf = (settings: Pick<ReportSettings, "own">, workspaceId: Id<"workspaces"> | undefined) => (settings.own.includes("intake") ? workspaceId : undefined);
+
+/** The switches and the series, of the series or of a workspace's own sections. Only what is given changes. */
 export const update = mutation({
   args: {
+    workspace: scopeValidator,
     enabled: v.optional(v.boolean()),
     humanReview: v.optional(v.boolean()),
     // Each part on its own, so two boxes saved one after the other never undo each other.
@@ -204,64 +485,134 @@ export const update = mutation({
     identifiers: v.optional(identifiersValidator),
   },
   returns: v.null(),
-  handler: async (ctx, { enabled, humanReview, series, prices, identifiers }) => {
+  handler: async (ctx, { workspace: workspaceId, enabled, humanReview, series, prices, identifiers }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const row = await settingsRow(ctx);
-    // Review switched off releases what waited only for it (./review.ts `release`).
-    if (humanReview === false && row.humanReview) {
-      await ctx.scheduler.runAfter(0, internal.reports.review.release, {});
-      await ctx.scheduler.runAfter(0, internal.reports.review.tellReleased, {});
+    await settingsRow(ctx);
+    const before = await reportSettings(ctx, workspaceId);
+    if (enabled !== undefined || humanReview !== undefined) {
+      const publishing = await editing(ctx, workspaceId, "publishing");
+      await publishing.save({ ...publishing.now, ...(enabled !== undefined && { enabled }), ...(humanReview !== undefined && { humanReview }) });
     }
-    // A price is whole dollars, as the balance that pays it is bought a dollar at a time.
-    for (const dollars of Object.values(prices ?? {})) if (!isPrice(dollars)) throw createError("VALIDATION_ERROR", `A price is a whole number of dollars, from 1 to ${PRICE_MAX}.`);
-    const named = series && {
-      ...row.series,
-      ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX) }),
-      // None until the ISSN centre assigns one: the byline then reads "pending".
-      ...(series.issn !== undefined && { issn: issn(series.issn) }),
-      ...(series.byline !== undefined && { byline: byline(series.byline) }),
-    };
-    // Every report's saved copies name the series and its ISSN (./saved.ts).
-    if (named && (named.name !== row.series.name || named.issn !== row.series.issn)) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});
-    const kept = identifiers && keptIdentifiers(identifiers, row.publication);
-    await saveSettings(ctx, row._id, {
-      ...(kept && { identifiers: kept }),
-      ...(prices && { prices: { ...(row.prices ?? DEFAULT_PRICES), ...prices } }),
-      ...(enabled !== undefined && { enabled }),
-      ...(humanReview !== undefined && { humanReview }),
-      ...(named && { series: named }),
-    });
+    if (prices) {
+      // A price is whole dollars, as the balance that pays it is bought a dollar at a time.
+      for (const dollars of Object.values(prices)) if (!isPrice(dollars)) throw createError("VALIDATION_ERROR", `A price is a whole number of dollars, from 1 to ${PRICE_MAX}.`);
+      const kept = await editing(ctx, workspaceId, "prices");
+      await kept.save({ ...kept.now, ...prices });
+    }
+    if (series) {
+      const kept = await editing(ctx, workspaceId, "series");
+      const named: Series = {
+        ...kept.now,
+        // None for reports that carry only their publisher.
+        ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX, { empty: true }) }),
+        // None until the ISSN centre assigns one: the byline then reads "pending".
+        ...(series.issn !== undefined && { issn: issn(series.issn) }),
+        ...(series.byline !== undefined && { byline: byline(series.byline) }),
+        ...(series.publisher !== undefined && { publisher: text(series.publisher, "the publisher", SERIES_TEXT_MAX) }),
+        ...(series.bylineOff !== undefined && { bylineOff: series.bylineOff }),
+        ...(series.namespace !== undefined && { namespace: namespace(series.namespace) }),
+        ...(series.numbering !== undefined && { numbering: series.numbering }),
+      };
+      // A byline that names its series needs one to name.
+      if (!named.bylineOff && !named.name && named.byline.includes("{series}")) throw createError("VALIDATION_ERROR", "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.");
+      await kept.save(named);
+      // Every report's saved copies name its series and its ISSN (./saved.ts).
+      if (named.name !== kept.now.name || named.issn !== kept.now.issn) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});
+    }
+    if (identifiers) {
+      const kept = await editing(ctx, workspaceId, "identifiers");
+      await kept.save(keptIdentifiers(identifiers, before.publication));
+    }
+    await settled(ctx, workspaceId, before);
+    return null;
+  },
+});
+
+/** What a workspace's section starts as when it is first made its own: the series' as it is now. */
+async function startOf(ctx: MutationCtx, section: Section, site: Sections, now: number): Promise<Partial<Omit<OwnRow, "_id" | "_creationTime">>> {
+  if (section === "checks") {
+    // The version the series is on is the workspace's too until it changes a check: kept, should it never have been.
+    const { version, checks } = site.checks;
+    if (!(await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique())) await ctx.db.insert("reportCheckVersions", { version, checks });
+    return { checks: { version } };
+  }
+  if (section === "agreement") {
+    const { text, ...agreement } = site.agreement;
+    if (!(await ctx.db.query("reportAgreementVersions").withIndex("by_version", (q) => q.eq("version", agreement.version)).unique())) await ctx.db.insert("reportAgreementVersions", { version: agreement.version, text });
+    return { agreement };
+  }
+  // Its limits count its own activations, from now.
+  if (section === "intake") return { intake: { ...site.intake, limits: site.intake.limits.map((limit) => ({ ...limit, since: now })), openedAt: site.intake.mode === "off" ? null : now } };
+  // The accounts are the same ones, kept for its own reports apart: changing them later leaves the series' reports alone.
+  if (section === "registration") return { registration: (({ accountsId: _shared, ...registration }) => registration)(site.registration) };
+  return { [section]: site[section] };
+}
+
+/**
+ * Switches sections of a workspace's between the series' settings and its own. The first switch to its own starts
+ * the section as a copy of the series'; following the series again keeps the workspace's own, and the next switch
+ * brings them back as they were.
+ */
+export const follow = mutation({
+  args: { workspace: v.id("workspaces"), sections: sectionsValidator, follows: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { workspace: workspaceId, sections, follows }) => {
+    await refuseApps(ctx);
+    await requireAdmin(ctx);
+    const workspace = await ctx.db.get("workspaces", workspaceId);
+    if (!workspace) throw createError("NOT_FOUND", "This workspace is gone.");
+    const site = sectionsOf(await settingsRow(ctx));
+    const before = await reportSettings(ctx, workspaceId);
+    const now = Date.now();
+    let kept = await ownRow(ctx, workspaceId);
+    if (!kept) {
+      if (follows) return null;
+      if ((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).length >= MAX_OWN_WORKSPACES) throw createError("VALIDATION_ERROR", `At most ${MAX_OWN_WORKSPACES} workspaces have publishing settings of their own.`);
+      kept = (await ctx.db.get("workspaceReportSettings", await ctx.db.insert("workspaceReportSettings", { workspaceId, kind: workspace.kind, owns: false, following: [], updatedAt: now })))!;
+    }
+    const following = new Set(kept.following);
+    let started: Partial<Omit<OwnRow, "_id" | "_creationTime">> = {};
+    for (const section of sections) {
+      if (follows) {
+        if (kept[section] !== undefined) following.add(section);
+        continue;
+      }
+      following.delete(section);
+      if (kept[section] === undefined) started = { ...started, ...(await startOf(ctx, section, site, now)) };
+    }
+    const next = { ...started, following: SECTIONS.filter((section) => following.has(section)) };
+    await ctx.db.patch("workspaceReportSettings", kept._id, { ...next, owns: inUse({ ...kept, ...next }).length > 0, updatedAt: now });
+    await settled(ctx, workspaceId, before);
     return null;
   },
 });
 
 /** The model that reads a PDF's details, and the effort it reads at. */
 export const setMetadataModel = mutation({
-  args: { modelId: v.id("models"), effort: v.optional(effortValidator) },
+  args: { workspace: scopeValidator, modelId: v.id("models"), effort: v.optional(effortValidator) },
   returns: v.null(),
-  handler: async (ctx, { modelId, effort }) => {
+  handler: async (ctx, { workspace: workspaceId, modelId, effort }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const model = await requireAvailableModel(ctx, modelId);
     requireEffort(model, effort);
     requireTaskModel(model, READING_TASK);
-    const row = await settingsRow(ctx);
-    await saveSettings(ctx, row._id, { metadataModelId: model.modelId, metadataEffort: effort });
+    await (await editing(ctx, workspaceId, "metadata")).save({ modelId: model.modelId, ...(effort && { effort }) });
     return null;
   },
 });
 
 /** A changed set of checks is a new version: a report keeps the version it ran. */
-async function saveChecks(ctx: MutationCtx, row: Awaited<ReturnType<typeof settingsRow>>, checks: Check[]) {
-  const checksVersion = row.checksVersion + 1;
-  await ctx.db.insert("reportCheckVersions", { version: checksVersion, checks });
-  await saveSettings(ctx, row._id, { checks, checksVersion });
+async function saveChecks(ctx: MutationCtx, kept: Awaited<ReturnType<typeof editing<"checks">>>, checks: Check[], version: number) {
+  await ctx.db.insert("reportCheckVersions", { version, checks });
+  await kept.save({ checks, version });
 }
 
 /** Adds a check, or changes the one with `id`. A new one goes last. */
 export const saveCheck = mutation({
   args: {
+    workspace: scopeValidator,
     id: v.optional(v.string()),
     name: v.string(),
     question: v.string(),
@@ -273,21 +624,23 @@ export const saveCheck = mutation({
     enabled: v.boolean(),
   },
   returns: v.null(),
-  handler: async (ctx, { id, modelId, effort, threshold, blocking, enabled, ...words }) => {
+  handler: async (ctx, { workspace: workspaceId, id, modelId, effort, threshold, blocking, enabled, ...words }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const model = await requireAvailableModel(ctx, modelId);
     requireEffort(model, effort);
     requireTaskModel(model, CHECK_TASK);
     if (!(threshold >= 0 && threshold <= 1)) throw createError("VALIDATION_ERROR", "A check's threshold is from 0 to 100%.");
-    const row = await settingsRow(ctx);
-    const at = id === undefined ? -1 : row.checks.findIndex((check) => check.id === id);
+    const kept = await editing(ctx, workspaceId, "checks");
+    const { checks } = kept.now;
+    const at = id === undefined ? -1 : checks.findIndex((check) => check.id === id);
     if (id !== undefined && at < 0) throw createError("NOT_FOUND", "That check is no longer there.");
-    if (at < 0 && row.checks.length >= MAX_CHECKS) throw createError("VALIDATION_ERROR", `The series holds at most ${MAX_CHECKS} checks.`);
+    if (at < 0 && checks.length >= MAX_CHECKS) throw createError("VALIDATION_ERROR", `The series holds at most ${MAX_CHECKS} checks.`);
     const fix = words.fix === undefined ? "" : text(words.fix, "the advice", CHECK_TEXT_MAX, { empty: true });
+    const version = await nextVersion(ctx, "reportCheckVersions", kept.now.version);
     const check: Check = {
       // A version only ever adds one check, so its number names it.
-      id: id ?? `check-${row.checksVersion + 1}`,
+      id: id ?? `check-${version}`,
       name: text(words.name, "the check's name", CHECK_NAME_MAX),
       question: text(words.question, "the question", CHECK_TEXT_MAX),
       ...(fix && { fix }),
@@ -297,57 +650,57 @@ export const saveCheck = mutation({
       blocking,
       enabled,
       // What a check searches for stays what it was: only its words, model and switches are an admin's to change.
-      ...(at >= 0 && row.checks[at]!.builtIn && { builtIn: row.checks[at]!.builtIn }),
+      ...(at >= 0 && checks[at]!.builtIn && { builtIn: checks[at]!.builtIn }),
     };
-    await saveChecks(ctx, row, at < 0 ? [...row.checks, check] : row.checks.map((kept, i) => (i === at ? check : kept)));
+    await saveChecks(ctx, kept, at < 0 ? [...checks, check] : checks.map((was, i) => (i === at ? check : was)), version);
     return null;
   },
 });
 
 /** Switches a check on or off, which is a new version like any other change to the checks. */
 export const switchCheck = mutation({
-  args: { id: v.string(), enabled: v.boolean() },
+  args: { workspace: scopeValidator, id: v.string(), enabled: v.boolean() },
   returns: v.null(),
-  handler: async (ctx, { id, enabled }) => {
+  handler: async (ctx, { workspace: workspaceId, id, enabled }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const row = await settingsRow(ctx);
-    const check = row.checks.find((kept) => kept.id === id);
+    const kept = await editing(ctx, workspaceId, "checks");
+    const check = kept.now.checks.find((was) => was.id === id);
     if (!check) throw createError("NOT_FOUND", "That check is no longer there.");
-    if (check.enabled !== enabled) await saveChecks(ctx, row, row.checks.map((kept) => (kept.id === id ? { ...kept, enabled } : kept)));
+    if (check.enabled !== enabled) await saveChecks(ctx, kept, kept.now.checks.map((was) => (was.id === id ? { ...was, enabled } : was)), await nextVersion(ctx, "reportCheckVersions", kept.now.version));
     return null;
   },
 });
 
 /** Takes a check out. The built-in one can only be switched off. */
 export const removeCheck = mutation({
-  args: { id: v.string() },
+  args: { workspace: scopeValidator, id: v.string() },
   returns: v.null(),
-  handler: async (ctx, { id }) => {
+  handler: async (ctx, { workspace: workspaceId, id }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const row = await settingsRow(ctx);
-    const check = row.checks.find((kept) => kept.id === id);
+    const kept = await editing(ctx, workspaceId, "checks");
+    const check = kept.now.checks.find((was) => was.id === id);
     if (!check) return null;
     if (check.builtIn) throw createError("VALIDATION_ERROR", `${check.name} is built in. Switch it off instead.`);
-    await saveChecks(ctx, row, row.checks.filter((kept) => kept.id !== id));
+    await saveChecks(ctx, kept, kept.now.checks.filter((was) => was.id !== id), await nextVersion(ctx, "reportCheckVersions", kept.now.version));
     return null;
   },
 });
 
 /** The agreement authors sign from now on. The text people already signed stays with its version. */
 export const setAgreement = mutation({
-  args: { text: v.string() },
+  args: { workspace: scopeValidator, text: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const agreed = text(args.text, "the agreement", AGREEMENT_MAX);
-    const row = await settingsRow(ctx);
-    if (agreed === row.agreement.text) return null;
-    const version = row.agreement.version + 1;
+    const kept = await editing(ctx, args.workspace, "agreement");
+    if (agreed === kept.now.text) return null;
+    const version = await nextVersion(ctx, "reportAgreementVersions", kept.now.version);
     await ctx.db.insert("reportAgreementVersions", { version, text: agreed });
-    await saveSettings(ctx, row._id, { agreement: { version, text: agreed, updatedAt: Date.now() } });
+    await kept.save({ version, text: agreed, updatedAt: Date.now() });
     return null;
   },
 });

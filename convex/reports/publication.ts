@@ -1,44 +1,58 @@
 // The Zenodo and Crossref accounts Openscholar Reports registers with, read and saved for ./publicationActions.ts,
 // which verifies them first.
-import { DEFAULT_IDENTIFIERS, withAccounts } from "../../lib/reports/identifiers";
+import { withAccounts } from "../../lib/reports/identifiers";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { createError } from "../lib/errors";
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
-import { reportSettings, settingsRow } from "./settings";
+import { editing, reportSettings, settled } from "./settings";
+import { scopeValidator } from "./validators";
 
 export const CHANGED = "Publishing settings changed. Reload and try again.";
 
-/** What the accounts are now, for an admin about to change them. */
+/** What the accounts are now, the series' or a workspace's own, for an admin about to change them. */
 export const prepare = internalQuery({
-  args: {},
-  returns: v.object({ settings: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()), customAccounts: v.union(keptCustomValidator, v.null()), encryptedCustomCredentials: v.union(v.string(), v.null()), savedAt: v.union(v.number(), v.null()) }),
-  handler: async (ctx) => {
+  args: { workspace: scopeValidator },
+  returns: v.object({ settings: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()), customAccounts: v.union(keptCustomValidator, v.null()), encryptedCustomCredentials: v.union(v.string(), v.null()), savedAt: v.union(v.number(), v.null()), /** These accounts as the reports signed under them keep them, once one has been. */ signedUnder: v.union(v.null(), v.object({ publication: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()) })) }),
+  handler: async (ctx, { workspace }) => {
     await requireAdmin(ctx);
-    const settings = await reportSettings(ctx);
+    const { registration } = await reportSettings(ctx, workspace);
     return {
-      settings: settings.publication,
-      encryptedCredentials: settings.row?.encryptedCredentials ?? null,
-      customAccounts: settings.row?.customAccounts ?? null,
-      encryptedCustomCredentials: settings.row?.encryptedCustomCredentials ?? null,
-      savedAt: settings.row?.publicationSavedAt ?? null,
+      settings: registration.publication,
+      encryptedCredentials: registration.encryptedCredentials ?? null,
+      customAccounts: registration.customAccounts ?? null,
+      encryptedCustomCredentials: registration.encryptedCustomCredentials ?? null,
+      savedAt: registration.savedAt ?? null,
+      signedUnder: await (async () => {
+        const kept = registration.accountsId && (await ctx.db.get("reportAccounts", registration.accountsId));
+        return kept ? { publication: kept.publication, encryptedCredentials: kept.encryptedCredentials ?? null } : null;
+      })(),
     };
   },
 });
 
 export const saveVerified = internalMutation({
-  args: { settings: publicationSettingsValidator, encryptedCredentials: v.string(), customAccounts: keptCustomValidator, encryptedCustomCredentials: v.string(), expectedUpdatedAt: v.union(v.null(), v.number()) },
+  args: { workspace: scopeValidator, settings: publicationSettingsValidator, encryptedCredentials: v.string(), customAccounts: keptCustomValidator, encryptedCustomCredentials: v.string(), expectedUpdatedAt: v.union(v.null(), v.number()), /** What the reports already signed under these accounts keep of them (lib/reports/identifiers.ts `keptAccounts`); none when these are other accounts. */ signedUnder: v.optional(v.object({ publication: publicationSettingsValidator, encryptedCredentials: v.string() })) },
   returns: v.null(),
-  handler: async (ctx, { settings, encryptedCredentials, customAccounts, encryptedCustomCredentials, expectedUpdatedAt }) => {
+  handler: async (ctx, { workspace: workspaceId, settings, encryptedCredentials, customAccounts, encryptedCustomCredentials, expectedUpdatedAt, signedUnder }) => {
     await requireAdmin(ctx);
-    const row = await settingsRow(ctx);
+    const before = await reportSettings(ctx, workspaceId);
+    const kept = await editing(ctx, workspaceId, "registration");
     // Another admin saved while this one's accounts were being verified.
-    if ((row.publicationSavedAt ?? null) !== expectedUpdatedAt) throw createError("CONFLICT", CHANGED);
-    const now = Date.now();
-    // A service whose account was switched off here stops being used for reports at once (lib/reports/identifiers.ts).
-    const identifiers = withAccounts(row.identifiers ?? DEFAULT_IDENTIFIERS, settings);
-    await ctx.db.patch("reportSettings", row._id, { publication: settings, identifiers, encryptedCredentials, customAccounts, encryptedCustomCredentials, publicationSavedAt: now, updatedAt: now });
+    if ((kept.now.savedAt ?? null) !== expectedUpdatedAt) throw createError("CONFLICT", CHANGED);
+    // The reports signed under these accounts keep them (`reportAccounts`). Other accounts are for the reports signed
+    // from now on, the first of which makes their row (settings.ts `accountsFor`).
+    const { accountsId } = kept.now;
+    if (signedUnder && accountsId) await ctx.db.patch("reportAccounts", accountsId, signedUnder);
+    await kept.save({ publication: settings, encryptedCredentials, customAccounts, encryptedCustomCredentials, savedAt: Date.now(), ...(signedUnder && accountsId && { accountsId }) });
+    // A service whose account was switched off here stops being used for reports at once (lib/reports/identifiers.ts):
+    // where the identifiers are this scope's own to change. A workspace that follows the series' reads them through its accounts.
+    if (!workspaceId || before.own.includes("identifiers")) {
+      const identifiers = await editing(ctx, workspaceId, "identifiers");
+      await identifiers.save(withAccounts(identifiers.now, settings));
+    }
+    await settled(ctx, workspaceId, before);
     return null;
   },
 });

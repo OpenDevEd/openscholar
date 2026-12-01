@@ -74,7 +74,7 @@ import { billingAccountFields, billingCatalogValidator, billingUsageFields } fro
 import { assistantLimitFields, assistantSpenderFields, assistantThreadFields, assistantStepFields, assistantStepResultFields, assistantJobEndFields, assistantJobFields, assistantStepUndoFields, assistantFileFields } from "./assistant/validators";
 import { PDF_BANDS } from "../lib/pricing/estimate";
 import { customPicksValidator, effortValidator, longPromptValidator, modelChoiceValidator, modelEffortsValidator, modelModalitiesValidator, modelParametersValidator } from "./aiModelConfig/validators";
-import { checksValidator, payWithValidator, reportDetailFields, reportFields, reportFileFields, reportLookupChunkFields, reportReviewFields, reportSettingsFields, reportEmailFields } from "./reports/validators";
+import { checksValidator, payWithValidator, reportAccountsFields, reportDetailFields, reportFields, reportFileFields, reportLookupChunkFields, reportNumbersFields, reportReviewFields, reportSettingsFields, reportEmailFields, workspaceSettingsFields } from "./reports/validators";
 import { fieldValidator, paperAnswersValidator, removalsValidator, shortcutValidator, storedSearchValidator, undoCommandValidator } from "../lib/research/records";
 
 
@@ -603,6 +603,15 @@ export default defineSchema({
   // Openscholar Reports (plans/publish-reports), the series Openscholar publishes itself. Its settings are one row,
   // once an admin changes something.
   reportSettings: defineTable(reportSettingsFields),
+  // A workspace's own settings, by section, where Openscholar's admins gave it some (reports/settings.ts).
+  workspaceReportSettings: defineTable(workspaceSettingsFields)
+    .index("by_workspaceId", ["workspaceId"])
+    // The admins' list of the workspaces with settings of their own in use, people and organizations apart.
+    .index("by_kind_and_owns", ["kind", "owns"])
+    // The latest change to any of them, which the search index's feed reads (reports/searchIndex.ts).
+    .index("by_updatedAt", ["updatedAt"]),
+  reportAccounts: defineTable(reportAccountsFields),
+  reportNumbers: defineTable(reportNumbersFields).index("by_under", ["under"]),
   // Each version of the checks and of the agreement, kept because a report records which it was checked and signed under.
   reportCheckVersions: defineTable({ version: v.number(), checks: checksValidator }).index("by_version", ["version"]),
   reportAgreementVersions: defineTable({ version: v.number(), text: v.string() }).index("by_version", ["version"]),
@@ -624,6 +633,8 @@ export default defineSchema({
     // `refused`: the bank didn't confirm the payment, or the card refused it, after it waited on the bank: nothing was
     // charged, and the report says so until it's activated again.
     state: v.union(v.literal("charging"), v.literal("pending"), v.literal("live"), v.literal("unused"), v.literal("refused")),
+    /** The workspace whose own limits on new reports it counts against; without, the series'. */
+    limits: v.optional(v.id("workspaces")),
     /** The promotion code it was asked with. */
     code: v.optional(v.string()),
     charge: v.optional(v.object({ invoice: v.string(), total: v.number(), currency: v.string(), /** What the account's credit at Stripe paid of `total`. */ credit: v.optional(v.number()) })),
@@ -649,8 +660,8 @@ export default defineSchema({
     .index("by_reportId", ["reportId"])
     // A person's by the code they used, which an event's code is checked against (reports/activation.ts `usedCode`). Kept in capitals.
     .index("by_by_and_code_and_state", ["by", "code", "state"])
-    // The latest that count against a limit on new reports (reports/intake.ts).
-    .index("by_state_and_at", ["state", "at"]),
+    // The latest that count against a limit on new reports (reports/intake.ts): the series', or one workspace's own.
+    .index("by_limits_and_state_and_at", ["limits", "state", "at"]),
 
   // The reports themselves. A row here is what a list reads; `reportDetails` holds what opening one reads.
   reports: defineTable(reportFields)
