@@ -3291,13 +3291,14 @@
       "noPeople": "Abekho abantu abanezilungiselelo zabo",
       "organization": "Inhlangano",
       "person": "Umuntu",
-      "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi. Imibiko esisayiniwe igcina izilungiselelo eyasayinwa ngaphansi kwazo.",
-      "submissions": "Vula okuthunyelwe kwaso",
+      "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi.",
+      "submissions": "Vula okuthunyelwe",
       "reset": "Sebenzisa izilungiselelo zochungechunge",
       "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
       "series": "Uchungechunge",
       "own": "Ezaso",
       "whose": "Izilungiselelo ezisetshenziswa yi-{section}",
+      "locked": "Lesi sigaba silandela uchungechunge. Khetha {own} ukuze usishintshele lesi sikhala sokusebenzela.",
       "sections": {
         "publishing": "Ukushicilela",
         "intake": "Imibiko emisha",
@@ -6563,7 +6564,7 @@
       "publishing": "Ukushicilela",
       "publishButton": "Inkinobho ethi Shicilela",
       "publishOn": "Shicilela kubha eseceleni, kubo bonke abangene ngemvume",
-      "publishOff": "Kuvaliwe kuze kuvulwe i-Crossref ekubhaliseni kwe-DOI",
+      "publishOff": "Kuvaliwe kuze kube imibiko ithola i-DOI, noma i-DOCiD lapho isayinwa",
       "humanReview": "Ukubuyekezwa ngumuntu",
       "humanReviewHint": "Umbuyekezi uvuma wonke umbiko ophumelela ukuhlolwa ngaphambi kokuthi i-DOI yawo ishicilelwe",
       "series": "Uchungechunge",
@@ -6585,7 +6586,7 @@
       "docidSandbox": "Indawo yokuhlola ye-DOCiD",
       "off": "Kuvaliwe",
       "zenodoHint": "Igcina i-PDF yombiko ngamunye.",
-      "crossrefHint": "Inika umbiko ngamunye i-DOI ngaphansi kwesiqalo sakho. Uma kuvaliwe, ukushicilela kuyama: i-Zenodo iyodwa ayikakwazi ukunika umbiko i-DOI yawo.",
+      "crossrefHint": "Inika umbiko ngamunye i-DOI ngaphansi kwesiqalo sakho. Uma kuvaliwe, ukushicilela kuyama, ngaphandle uma umbiko ngamunye uthola i-DOCiD lapho usayinwa. I-Zenodo iyodwa ayikakwazi ukunika umbiko i-DOI yawo.",
       "namespaceHint": "Iza ngaphambi kokhiye wombiko ngamunye ku-DOI.",
       "savedHint": "Imibiko emisha ibhaliswa ngale ndlela. Imibiko esevele inayo i-DOI iyayigcina.",
       "noDoi": "Ayikho i-DOI kuze kuvulwe i-Crossref",
@@ -6612,6 +6613,7 @@
       "editTitle": "Hlela ukuhlolwa",
       "builtInIntro": "Isesha umbiko ku-OpenAlex, kunkomba ye-Openscholar nasemiphakathini yethu, bese ibuza imodeli ukuthi okufanayo ngakunye kungumsebenzi ofanayo yini.",
       "checkIntro": "Umbuzo wo-yebo noma cha mayelana nombiko, ophendulwa yimodeli kusuka emininingwaneni yawo nase-PDF. Yebo kusho ukuthi uphumelele.",
+      "skippedIntro": "Lokhu kuhlola kufuna umugqa womnikazi, ongadingeki lapha, ngakho akusebenzi.",
       "name": "Igama",
       "namePlaceholder": "Akukho nkulumo yenzondo noma ukuhlukumeza",
       "question": "Umbuzo",
@@ -6661,7 +6663,7 @@
         "when": "Lapho ivuliwe",
         "hint": {
           "off": "Akekho ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Noma ubani ongene ngemvume angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi.",
+          "on": "Noma ubani ongene ngemvume angaqala imibiko, ngaphakathi kwemikhawulo engezansi.",
           "dates": "Ivuliwe phakathi kwalezi zinsuku, ngaphakathi kwemikhawulo engezansi."
         },
         "mode": {
@@ -6770,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Amalungu aso awakwazi ukuqala noma ukwenza kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Amalungu aso angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi."
+          "off": "Akekho kulesi sikhala sokusebenzela ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
+          "on": "Noma ubani kulesi sikhala sokusebenzela angaqala imibiko, ngaphakathi kwemikhawulo engezansi."
         }
       },
       "requireByline": "Dinga umugqa womnikazi",
@@ -6798,7 +6800,7 @@
         "emails": "Ama-imeyili aya kubabhali",
         "emailsHint": "Igama avela kulo",
         "docidFirst": "I-DOCiD lapho kusayinwa",
-        "docidFirstHint": "Isihloko sayo kuze kufundwe imininingwane yombiko",
+        "docidFirstHint": "Isihloko se-DOCiD kuze kufundwe imininingwane yombiko",
         "withdrawn": "Inothi lokuhoxiswa",
         "withdrawnHint": "Lithunyelwa kurejista ngayinye lapho umbiko uhoxiswa",
         "institution": "Isikhungo",
@@ -6812,7 +6814,7 @@
       "namespaceSaved": "Isikhala segama silondoloziwe",
       "bylineNamesSeries": "Umugqa womnikazi usho uchungechunge nge-{series}. Kususe emugqeni ngaphambi kokushiya uchungechunge lungenagama.",
       "bylineWithoutSeries": "Lolu chungechunge alunagama, ngakho umugqa womnikazi awukwazi ukusebenzisa i-{series}.",
-      "publishOnWorkspace": "Shicilela kubha eseceleni, kumalungu aso",
+      "publishOnWorkspace": "Shicilela kubha eseceleni, kulesi sikhala sokusebenzela",
       "namespaceHintAny": "Kuza ngaphambi kokhiye noma inombolo egcina i-DOI ngayinye",
       "numberingRow": "Ukunombola kwe-DOI",
       "numberingKey": "Ukhiye wombiko",
@@ -6886,7 +6888,7 @@
       "copyDoi": "Kopisha i-DOI",
       "doiCopied": "I-DOI ikopishiwe",
       "uploadPdf": "Layisha i-PDF",
-      "textless": "Le PDF ayinawo umbhalo, njengesithombe esiskeniwe. Ukuhlolwa akukwazi ukuthola umugqa womnikazi kuyo. Khipha umbiko njenge-PDF enombhalo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
+      "textless": "Le PDF ayinawo umbhalo, njengesithombe esiskeniwe. Khipha umbiko njenge-PDF enombhalo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
       "textlessAdded": "Le PDF ayinawo umbhalo, njengoba kunjalo ngesithombe esiskeniwe, ngakho ukuhlola akukwazi ukufunda umbiko wakho kuyo. Umugqa usekhasini esilengezile. Khipha umbiko njenge-PDF enombhalo wawo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
       "unreadPdf": "I-Openscholar ayikwazanga ukufunda imininingwane kule PDF. Yigcwalise ngesandla.",
       "uploadAnother": "Layisha enye i-PDF",
@@ -7373,7 +7375,7 @@
         }
       },
       "asItIs": "I-PDF yakho njengoba injalo",
-      "asItIsBody": "Lolu chungechunge aludingi umugqa womnikazi ku-PDF yakho. Yilayishe ngokulandelayo, njengoba injalo.",
+      "asItIsBody": "Awudingeki umugqa womnikazi ku-PDF yakho. Yilayishe ngokulandelayo, njengoba injalo.",
       "uploadIntroAsIs": "Layisha umbiko wakho njenge-PDF, njengoba unjalo. Akukho okudingeka kwengezwe."
     },
     "meta": {
@@ -7816,7 +7818,7 @@
         },
         "checks": {
           "title": "Ukuhlola",
-          "about": "Lokho i-Openscholar ekuhlolayo ngaphambi kokuba umbiko uye ku-inthanethi, njengomugqa wochungechunge ku-PDF nokuthi umsebenzi usushicilelwe yini.",
+          "about": "Lokho i-Openscholar ekuhlolayo ngaphambi kokuba umbiko uye ku-inthanethi, njengokuthi umsebenzi usushicilelwe yini.",
           "note": "Ukuhlola ngakunye kusho ukuthi bekufunani, nokuthi yini okufanele ilungiswe uma kwehluleka. Uma uqinisekile ukuthi ukuhlola akulungile, cela ukuthi umuntu akubuyekeze."
         },
         "issn": {

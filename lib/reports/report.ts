@@ -3,7 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
-import { routeAddOns, type Identifiers } from "./identifiers";
+import { SERVICE_IDS, routeAddOns, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -239,11 +239,15 @@ export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licen
 export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
 /** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
+/** Nothing published under these settings costs anything, whichever licence and identifiers are picked: no screen for them speaks of cost. */
+export const nothingCosts = ({ prices, identifiers }: { prices: Prices; identifiers: Identifiers }) => OFFERED_TIERS.every((tier) => prices[tier] === 0) && SERVICE_IDS.every((id) => identifiers.services[id].mode === "off" || identifiers.services[id].price === 0);
 /**
  * What putting a report live costs, in US dollars, as the settings price it now: its licence, and what its
- * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill.
+ * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill. One signed for
+ * nothing (`feeOff`) stays so whatever the settings ask later: its agreement has no fee section to charge it under.
  */
-export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1] }, settings: { prices: Prices; identifiers: Identifiers }) => priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
+export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1]; feeOff?: boolean | undefined }, settings: { prices: Prices; identifiers: Identifiers }) =>
+  report.feeOff ? 0 : priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
 /**
  * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
  * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.
@@ -467,6 +471,13 @@ export function stageOf(report: Standing, humanReview: boolean): Stage {
   if (report.status !== "passed") return report.status;
   return report.approved || !(humanReview || report.flagged) ? "ready" : "review";
 }
+
+/**
+ * The stage a workspace's list files a report under: its own, except that one which failed a check and whose author
+ * asked for a review waits for that reviewer, as its Checks step and the reviewers' list say. The row, the filter and
+ * the counts all go by this.
+ */
+export const listedStage = (stage: Stage, asked: boolean | undefined): Stage => (stage === "failed" && asked ? "review" : stage);
 
 /** Where a live report's waiting changes stand: a check they newly fail holds them for the author to fix or ask
  * about, anything else waits for a reviewer. */

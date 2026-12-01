@@ -3291,13 +3291,14 @@
       "noPeople": "Personne n'a ses propres paramètres",
       "organization": "Organisation",
       "person": "Personne",
-      "intro": "Chaque section suit la collection jusqu'à ce que vous la rendiez propre à cet espace de travail. La première fois, elle reprend une copie des paramètres de la collection, et les changements de la collection ne l'atteignent plus. Revenir à la collection conserve ses propres paramètres pour la prochaine bascule. Les rapports déjà signés gardent les paramètres sous lesquels ils ont été signés.",
-      "submissions": "Ouvrir ses soumissions",
+      "intro": "Chaque section suit la collection jusqu'à ce que vous la rendiez propre à cet espace de travail. La première fois, elle reprend une copie des paramètres de la collection, et les changements de la collection ne l'atteignent plus. Revenir à la collection conserve ses propres paramètres pour la prochaine bascule.",
+      "submissions": "Ouvrir les soumissions",
       "reset": "Utiliser les paramètres de la collection",
       "missing": "Cet espace de travail n'existe plus. Ouvrez-en un autre dans la liste.",
       "series": "Collection",
       "own": "Propres",
       "whose": "Paramètres utilisés par {section}",
+      "locked": "Cette section suit la collection. Choisissez {own} pour la modifier pour cet espace de travail.",
       "sections": {
         "publishing": "Publication",
         "intake": "Nouveaux rapports",
@@ -6563,7 +6564,7 @@
       "publishing": "Publication",
       "publishButton": "Bouton Publier",
       "publishOn": "Publier dans la barre latérale, pour toute personne connectée",
-      "publishOff": "Désactivé tant que Crossref n'est pas activé dans l'enregistrement des DOI",
+      "publishOff": "Désactivé tant que les rapports ne reçoivent ni DOI, ni DOCiD à la signature",
       "humanReview": "Relecture humaine",
       "humanReviewHint": "Un relecteur approuve chaque rapport qui réussit ses vérifications avant que son DOI soit mis en ligne",
       "series": "Collection",
@@ -6585,7 +6586,7 @@
       "docidSandbox": "Bac à sable DOCiD",
       "off": "Désactivé",
       "zenodoHint": "Archive le PDF de chaque rapport.",
-      "crossrefHint": "Chaque rapport reçoit un DOI sous votre préfixe. Désactivé, la publication s'arrête : Zenodo seul ne peut pas encore donner son DOI à un rapport.",
+      "crossrefHint": "Chaque rapport reçoit un DOI sous votre préfixe. Désactivé, la publication s'arrête, sauf si chaque rapport reçoit un DOCiD à la signature. Zenodo seul ne peut pas encore donner son DOI à un rapport.",
       "namespaceHint": "Vient avant la clé de chaque rapport dans son DOI.",
       "savedHint": "Les nouveaux rapports sont enregistrés ainsi. Les rapports qui ont un DOI gardent le leur.",
       "noDoi": "Pas de DOI tant que Crossref n'est pas activé",
@@ -6612,6 +6613,7 @@
       "editTitle": "Modifier la vérification",
       "builtInIntro": "Cherche le rapport dans OpenAlex, l'index d'Openscholar et nos communautés, puis demande au modèle si chaque correspondance est la même œuvre.",
       "checkIntro": "Une question fermée sur le rapport, à laquelle le modèle répond à partir de ses informations et de son PDF. Oui, c'est réussi.",
+      "skippedIntro": "Cette vérification cherche la mention, qui n'est pas demandée ici, donc elle ne s'exécute pas.",
       "name": "Nom",
       "namePlaceholder": "Pas de discours haineux ni de harcèlement",
       "question": "Question",
@@ -6661,7 +6663,7 @@
         "when": "Quand ils sont ouverts",
         "hint": {
           "off": "Personne ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Toute personne connectée peut commencer et activer des rapports, dans les limites ci-dessous.",
+          "on": "Toute personne connectée peut commencer des rapports, dans les limites ci-dessous.",
           "dates": "Ouverts entre ces dates, dans les limites ci-dessous."
         },
         "mode": {
@@ -6770,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Ses membres ne peuvent ni commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Ses membres peuvent commencer et activer des rapports, dans les limites ci-dessous."
+          "off": "Personne dans cet espace de travail ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
+          "on": "Toute personne de cet espace de travail peut commencer des rapports, dans les limites ci-dessous."
         }
       },
       "requireByline": "Exiger la mention",
@@ -6798,7 +6800,7 @@
         "emails": "E-mails aux auteurs",
         "emailsHint": "Le nom de l'expéditeur",
         "docidFirst": "DOCiD à la signature",
-        "docidFirstHint": "Son titre jusqu'à la lecture des détails du rapport",
+        "docidFirstHint": "Le titre d'un DOCiD jusqu'à la lecture des détails du rapport",
         "withdrawn": "Note de retrait",
         "withdrawnHint": "Envoyée à chaque registre quand un rapport est retiré",
         "institution": "Établissement",
@@ -6812,7 +6814,7 @@
       "namespaceSaved": "Espace de noms enregistré",
       "bylineNamesSeries": "La mention nomme la collection avec {series}. Retirez-le de la mention avant de laisser la collection sans nom.",
       "bylineWithoutSeries": "Cette collection n'a pas de nom, la mention ne peut donc pas utiliser {series}.",
-      "publishOnWorkspace": "Publier dans la barre latérale, pour ses membres",
+      "publishOnWorkspace": "Publier dans la barre latérale, dans cet espace de travail",
       "namespaceHintAny": "Précède la clé ou le numéro qui termine chaque DOI",
       "numberingRow": "Numérotation des DOI",
       "numberingKey": "Clé du rapport",
@@ -6886,7 +6888,7 @@
       "copyDoi": "Copier le DOI",
       "doiCopied": "DOI copié",
       "uploadPdf": "Téléverser le PDF",
-      "textless": "Ce PDF ne contient pas de texte, comme une numérisation. Les vérifications ne peuvent pas y trouver la mention. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
+      "textless": "Ce PDF ne contient pas de texte, comme une numérisation. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
       "textlessAdded": "Ce PDF ne contient pas de texte, comme un document scanné, donc les vérifications ne peuvent pas y lire votre rapport. La mention figure sur la page que nous avons ajoutée. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
       "unreadPdf": "Openscholar n'a pas pu lire les informations de ce PDF. Remplissez-les à la main.",
       "uploadAnother": "Téléverser un autre PDF",
@@ -7373,7 +7375,7 @@
         }
       },
       "asItIs": "Votre PDF tel quel",
-      "asItIsBody": "Cette collection ne demande pas de mention dans votre PDF. Téléversez-le ensuite, tel quel.",
+      "asItIsBody": "Aucune mention n’est demandée dans votre PDF. Téléversez-le ensuite, tel quel.",
       "uploadIntroAsIs": "Téléversez votre rapport en PDF, tel quel. Rien n'est à y ajouter."
     },
     "meta": {
@@ -7816,7 +7818,7 @@
         },
         "checks": {
           "title": "Vérifications",
-          "about": "Ce qu’Openscholar vérifie avant qu’un rapport puisse être mis en ligne, comme la mention de la collection dans le PDF ou le fait que le travail soit déjà publié.",
+          "about": "Ce qu’Openscholar vérifie avant qu’un rapport puisse être mis en ligne, comme le fait que le travail soit déjà publié.",
           "note": "Chaque vérification dit ce qu’elle a cherché, et quoi corriger quand elle échoue. Si vous êtes sûr qu’une vérification se trompe, demandez qu’une personne l’examine."
         },
         "issn": {

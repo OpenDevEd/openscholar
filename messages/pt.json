@@ -3292,13 +3292,14 @@
       "noPeople": "Nenhuma pessoa tem definições próprias",
       "organization": "Organização",
       "person": "Pessoa",
-      "intro": "Cada secção segue a série até a tornar própria deste espaço de trabalho. Da primeira vez, começa como uma cópia das definições da série, e as alterações à série deixam de lhe chegar. Voltar à série mantém as definições próprias para a próxima mudança. Os relatórios já assinados mantêm as definições com que foram assinados.",
-      "submissions": "Abrir as suas submissões",
+      "intro": "Cada secção segue a série até a tornar própria deste espaço de trabalho. Da primeira vez, começa como uma cópia das definições da série, e as alterações à série deixam de lhe chegar. Voltar à série mantém as definições próprias para a próxima mudança.",
+      "submissions": "Abrir submissões",
       "reset": "Usar as definições da série",
       "missing": "Este espaço de trabalho já não existe. Abra outro a partir da lista.",
       "series": "Série",
       "own": "Próprias",
       "whose": "De quem são as definições que {section} usa",
+      "locked": "Esta secção segue a série. Escolha {own} para a alterar neste espaço de trabalho.",
       "sections": {
         "publishing": "Publicação",
         "intake": "Novos relatórios",
@@ -6564,7 +6565,7 @@
       "publishing": "Publicação",
       "publishButton": "Botão Publicar",
       "publishOn": "Publicar na barra lateral, para todos com sessão iniciada",
-      "publishOff": "Desativado até a Crossref estar ativa no registo de DOI",
+      "publishOff": "Desativado até os relatórios receberem um DOI, ou um DOCiD na assinatura",
       "humanReview": "Revisão humana",
       "humanReviewHint": "Um revisor aprova cada relatório que passa nas verificações antes de o DOI ser publicado",
       "series": "Série",
@@ -6586,7 +6587,7 @@
       "docidSandbox": "Ambiente de testes da DOCiD",
       "off": "Desativado",
       "zenodoHint": "Arquiva o PDF de cada relatório.",
-      "crossrefHint": "Cada relatório recebe um DOI com o seu prefixo. Desativado, a publicação para: o Zenodo sozinho ainda não consegue dar um DOI a um relatório.",
+      "crossrefHint": "Cada relatório recebe um DOI com o seu prefixo. Desativado, a publicação para, a menos que cada relatório receba um DOCiD na assinatura. O Zenodo sozinho ainda não consegue dar um DOI a um relatório.",
       "namespaceHint": "Vem antes da chave de cada relatório no seu DOI.",
       "savedHint": "Os novos relatórios são registados assim. Os relatórios com DOI mantêm o seu.",
       "noDoi": "Sem DOI até a Crossref estar ativa",
@@ -6613,6 +6614,7 @@
       "editTitle": "Editar a verificação",
       "builtInIntro": "Procura o relatório no OpenAlex, no índice do Openscholar e nas nossas comunidades, e depois pergunta ao modelo se cada correspondência é a mesma obra.",
       "checkIntro": "Uma pergunta de sim ou não sobre o relatório, a que o modelo responde a partir dos dados e do PDF. Sim, passa.",
+      "skippedIntro": "Esta verificação procura a menção, que aqui não é pedida, por isso não é executada.",
       "name": "Nome",
       "namePlaceholder": "Sem discurso de ódio nem assédio",
       "question": "Pergunta",
@@ -6662,7 +6664,7 @@
         "when": "Quando estão abertos",
         "hint": {
           "off": "Ninguém pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Qualquer pessoa com sessão iniciada pode começar e ativar relatórios, dentro dos limites abaixo.",
+          "on": "Qualquer pessoa com sessão iniciada pode começar relatórios, dentro dos limites abaixo.",
           "dates": "Abertos entre estas datas, dentro dos limites abaixo."
         },
         "mode": {
@@ -6771,8 +6773,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Os seus membros não podem começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Os seus membros podem começar e ativar relatórios, dentro dos limites abaixo."
+          "off": "Ninguém deste espaço de trabalho pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "on": "Qualquer pessoa deste espaço de trabalho pode começar relatórios, dentro dos limites abaixo."
         }
       },
       "requireByline": "Exigir a menção",
@@ -6799,7 +6801,7 @@
         "emails": "E-mails para os autores",
         "emailsHint": "O nome de quem os envia",
         "docidFirst": "DOCiD na assinatura",
-        "docidFirstHint": "O seu título até os dados do relatório serem lidos",
+        "docidFirstHint": "O título de um DOCiD até os dados do relatório serem lidos",
         "withdrawn": "Nota de retirada",
         "withdrawnHint": "Enviada a cada registo quando um relatório é retirado",
         "institution": "Instituição",
@@ -6813,7 +6815,7 @@
       "namespaceSaved": "Espaço de nomes guardado",
       "bylineNamesSeries": "A menção nomeia a série com {series}. Retire-o da menção antes de deixar a série sem nome.",
       "bylineWithoutSeries": "Esta série não tem nome, pelo que a menção não pode usar {series}.",
-      "publishOnWorkspace": "Publicar na barra lateral, para os seus membros",
+      "publishOnWorkspace": "Publicar na barra lateral, neste espaço de trabalho",
       "namespaceHintAny": "Vem antes da chave ou do número que termina cada DOI",
       "numberingRow": "Numeração dos DOI",
       "numberingKey": "Chave do relatório",
@@ -6887,7 +6889,7 @@
       "copyDoi": "Copiar o DOI",
       "doiCopied": "DOI copiado",
       "uploadPdf": "Carregar o PDF",
-      "textless": "Este PDF não contém texto, como acontece com uma digitalização. As verificações não conseguem encontrar a menção. Exporte o relatório como PDF com texto e carregue-o, ou preencha os dados à mão.",
+      "textless": "Este PDF não contém texto, como acontece com uma digitalização. Exporte o relatório como PDF com texto e carregue-o, ou preencha os dados à mão.",
       "textlessAdded": "Este PDF não contém texto, como acontece com uma digitalização, por isso as verificações não conseguem ler nele o seu relatório. A menção está na página que acrescentámos. Exporte o relatório em PDF com o seu texto e carregue-o, ou preencha os dados à mão.",
       "unreadPdf": "O Openscholar não conseguiu ler os dados deste PDF. Preencha-os à mão.",
       "uploadAnother": "Carregar outro PDF",
@@ -7374,7 +7376,7 @@
         }
       },
       "asItIs": "O seu PDF tal como está",
-      "asItIsBody": "Esta série não pede uma menção no seu PDF. Carregue-o a seguir, tal como está.",
+      "asItIsBody": "Não é pedida nenhuma menção no seu PDF. Carregue-o a seguir, tal como está.",
       "uploadIntroAsIs": "Carregue o seu relatório em PDF, tal como está. Não é preciso acrescentar nada."
     },
     "meta": {
@@ -7817,7 +7819,7 @@
         },
         "checks": {
           "title": "Verificações",
-          "about": "O que a Openscholar verifica antes de um relatório poder ficar disponível, como a linha da série no PDF e se o trabalho já está publicado.",
+          "about": "O que a Openscholar verifica antes de um relatório poder ficar disponível, como se o trabalho já está publicado.",
           "note": "Cada verificação diz o que procurou e o que corrigir quando falha. Se tiver a certeza de que uma verificação está errada, peça que uma pessoa a reveja."
         },
         "issn": {

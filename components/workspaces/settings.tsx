@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { PublicationBalanceRow } from "@/components/billing/publication-balance-row";
+import { nothingCosts } from "@/lib/reports/report";
 import { SeatStepper } from "@/components/billing/seat-stepper";
 import { PaymentReceived, TopUpBundles, useTopUps } from "@/components/billing/top-up-bundles";
 import { UpgradeConfirmationDialog } from "@/components/billing/upgrade-confirmation-dialog";
@@ -688,8 +689,10 @@ export function WorkspaceBilling() {
   // Autumn's figure for the seats picked, read before the confirmation opens; the change is for the seats it was read for.
   const [review, setReview] = useState<(SeatPreview & { seats: number }) | null>(null);
   // Whether reports can be published, so the organisation's activations for them are worth a row, as on a person's page.
-  const publishing = useQuery(api.reports.settings.open, inWorkspace(workspaceId, {}));
-  if (!organization || !account || !catalog || !spending.ready || counts === undefined || publishing === undefined) return <Enter ready={false}>{null}</Enter>;
+  // Whether the workspace publishes, and what that costs it: a workspace that publishes for nothing and holds no
+  // balance is shown none.
+  const offered = useQuery(api.reports.settings.forAuthors, inWorkspace(workspaceId, {}));
+  if (!organization || !account || !catalog || !spending.ready || counts === undefined || offered === undefined) return <Enter ready={false}>{null}</Enter>;
 
   const planId = account.plan ?? organization.plan ?? "";
   const plan = findPlan(catalog, planId);
@@ -785,7 +788,7 @@ export function WorkspaceBilling() {
                 </div>
               </div>
             ) : null}
-            {publishing ? <PublicationBalanceRow parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={admin && !account.card ? () => void attempt("portal", async () => window.location.assign(await openPortal({}))) : undefined} /> : null}
+            {offered.open ? <PublicationBalanceRow costless={nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={admin && !account.card ? () => void attempt("portal", async () => window.location.assign(await openPortal({}))) : undefined} /> : null}
           </div>
           <div className="flex flex-col justify-between gap-4 border-t border-border-subtle bg-inset p-5 @min-[46rem]/configuration:border-s @min-[46rem]/configuration:border-t-0">
             <div className="space-y-1">

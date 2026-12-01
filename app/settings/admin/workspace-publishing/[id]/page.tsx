@@ -6,10 +6,10 @@ import { api } from "@/convex/_generated/api";
 import { Building2, ChevronLeft, FileText, RotateCcw, UserRound } from "@/components/icons";
 import { AdminPublishingSettings } from "@/components/reports/admin-settings";
 import { ScopeProvider, useFollow } from "@/components/reports/settings-scope";
+import { DirectoryTile } from "@/components/settings/workspace-directory";
 import { useFailed } from "@/components/reports/words";
 import { Enter } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
-import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import Link from "@/components/workspace-link";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 
@@ -54,7 +54,7 @@ export default function WorkspaceSettingsPage() {
           {back}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-              <IdentityAvatar name={workspace.name} imageUrl={workspace.imageUrl} kind={workspace.kind} className="size-11 self-start" />
+              <DirectoryTile row={{ ...workspace, workspaceId: workspace._id }} size="lg" className="size-11 self-start" />
               <span className="min-w-0 space-y-1">
                 <span className="block truncate text-lg font-semibold">{workspace.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">

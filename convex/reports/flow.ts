@@ -18,7 +18,7 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -726,6 +726,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanR
     key, step, status, registration, deposit, archive, updatedAt,
     ...(registrations && { registrations }),
     stage,
+    ...(stage === "failed" && report.asked && { asked: true }),
     ...(stage === "ready" && actor.role === "admin" && { activates: true }),
     ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
     series: await signedIn(report),
@@ -762,7 +763,7 @@ export const pageAction = defineUserQuery({
     const settings = await reportSettings(ctx, actor.workspaceId);
     const signedIn = seriesReader(ctx, (await reportSettings(ctx)).series);
     const reports = await newest(ctx, actor.workspaceId);
-    const listed = show ? reports.filter((report) => stageOf(report, settings.humanReview) === show) : reports;
+    const listed = show ? reports.filter((report) => listedStage(stageOf(report, settings.humanReview), report.asked) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
     return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings, signedIn))), page: at, pages, total: listed.length };
@@ -783,7 +784,7 @@ export const countsAction = defineUserQuery({
     const humanReview = await humanReviewOf(ctx, workspaceId);
     const reports = await newest(ctx, workspaceId);
     const tally = Object.fromEntries(STAGES.map((stage) => [stage, 0])) as Record<Stage, number>;
-    for (const report of reports) tally[stageOf(report, humanReview)] += 1;
+    for (const report of reports) tally[listedStage(stageOf(report, humanReview), report.asked)] += 1;
     // Only the workspace's admins activate: for them a ready report is one that waits on them.
     return { ...tally, all: reports.length, toActivate: role === "admin" ? tally.ready : 0 };
   },

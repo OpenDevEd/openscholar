@@ -9,16 +9,19 @@ import { cn } from "@/lib/utils";
 import { radioKeys, radioTabIndex } from "@/lib/radio-keys";
 import { cardEntrance, subtleSpring } from "@/lib/animation-config";
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
+import { Lock } from "@/components/icons";
 import { Spinner } from "@/components/ui/spinner";
+import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 
 export type Ico = ComponentType<{ className?: string }>;
 
 /**
  * What a page that sets a section for someone else puts on it: a control beside its label, and whether its contents
- * are only shown, as what applies, and take no input.
+ * are only shown, as what applies, and take no input. Then it is drawn as the app draws anything locked: a lock, faded,
+ * with `why` on hover.
  */
-export const ZoneScope = createContext<{ control: ReactNode; following: boolean } | null>(null);
+export const ZoneScope = createContext<{ control: ReactNode; following: boolean; why: string } | null>(null);
 
 /** A labelled group on the page, with an optional control on the right. No box around it. */
 export function Zone({
@@ -40,12 +43,18 @@ export function Zone({
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. */}
-            {aside ? (
-              <div inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-opacity duration-200", scope.following && "opacity-60")}>
-                {aside}
-              </div>
-            ) : null}
+            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. The
+                lock comes first, so it comes and goes at the row's far end and moves nothing. */}
+            <TooltipHint label={scope.following ? scope.why : undefined}>
+              <span tabIndex={scope.following ? 0 : undefined} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-sm", scope.following && "cursor-default")}>
+                {scope.following ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
+                {aside ? (
+                  <span inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-opacity duration-200", scope.following && "opacity-50")}>
+                    {aside}
+                  </span>
+                ) : null}
+              </span>
+            </TooltipHint>
             {scope.control}
           </div>
         ) : aside ? (
@@ -53,7 +62,7 @@ export function Zone({
         ) : null}
       </div>
       {scope ? (
-        <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-60")}>
+        <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-50")}>
           {children}
         </div>
       ) : (

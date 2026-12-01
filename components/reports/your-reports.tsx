@@ -14,13 +14,14 @@ import { GRID_CLASSES } from "@/lib/constants/view-modes";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
-import { REPORTS_PER_PAGE, STAGES, canDiscard, type Stage } from "@/lib/reports/report";
+import { REPORTS_PER_PAGE, STAGES, canDiscard, listedStage, type Stage } from "@/lib/reports/report";
 import { namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 
@@ -71,7 +72,7 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   );
 }
 
-export function YourReports({ list, shared, show, onPage, onOpen, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
+export function YourReports({ list, shared, show, onPage, onOpen, onActivate, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** The way in of a report the person may activate that its author stepped back from with nothing changed: it opens at its checks, where it is activated. */ onActivate: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
   // The report being discarded, asked about once before it goes.
   const [discarding, setDiscarding] = useState<ReportRow | null>(null);
   // The button that asked, so the keyboard is back on it when the question closes: the dialog has no trigger of its own.
@@ -88,7 +89,7 @@ export function YourReports({ list, shared, show, onPage, onOpen, onNew, onDisca
         // keeps the height of the loading frame it replaces (list-controls' LIST_STATE), so the card doesn't shrink under it.
         <div className={cn(GRID_CLASSES["list-detail"], "min-h-52")} style={pages > 1 ? { minHeight: REPORTS_PER_PAGE * ROW } : undefined}>
           {shown.map((r) => (
-            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => onOpen(r.key)} onDiscard={
+            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => (r.stage === "ready" && r.activates && r.step !== "done" ? onActivate : onOpen)(r.key)} onDiscard={
                 canDiscard(r) && r.mine
                   ? () => {
                       asker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -153,7 +154,8 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
   const format = useFormatter();
   const stepWords = useStepWords();
   const stageLabel = useStageLabel();
-  const status = STATUS[stage];
+  const shown = listedStage(stage, r.asked);
+  const status = STATUS[shown];
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";
   const title = r.title ?? t("untitled");
@@ -180,15 +182,18 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
       <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={namedOf(r.series)} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
       <div className="min-w-0 flex-1 space-y-1">
         {/* A live report's title opens its page, as a published paper's does everywhere else; the steps are behind its own button. */}
-        {r.status === "live" ? (
-          <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </Link>
-        ) : (
-          <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </button>
-        )}
+        {/* A title cut for room is read whole under the pointer. */}
+        <TooltipHint label={title} onlyWhenClipped>
+          {r.status === "live" ? (
+            <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </Link>
+          ) : (
+            <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </button>
+          )}
+        </TooltipHint>
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="shrink-0 font-mono">{r.key}</span>
           {shared && r.signer ? <span className="shrink-0">{r.signer}</span> : null}
@@ -214,7 +219,7 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
           press, each above the row's own hit area: none waits for a pointer. */}
       <div className="flex shrink-0 items-center gap-3 max-sm:basis-full max-sm:justify-between max-sm:ps-12">
         <StatusChip tone={status.tone} icon={status.icon} className="shrink-0">
-          {stageLabel(stage, r.withdrawn)}
+          {stageLabel(shown, r.withdrawn)}
         </StatusChip>
         {/* Room for the two buttons a row can have, so every row's status ends on the same line. */}
         <div className="relative z-10 flex min-w-[4.25rem] items-center justify-end gap-1">

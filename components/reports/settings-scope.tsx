@@ -55,5 +55,5 @@ export function Scoped({ section, children }: { section: Section; children: Reac
       ]}
     />
   );
-  return <ZoneScope.Provider value={{ control, following }}>{children}</ZoneScope.Provider>;
+  return <ZoneScope.Provider value={{ control, following, why: t("locked", { own: t("own") }) }}>{children}</ZoneScope.Provider>;
 }

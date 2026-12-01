@@ -3292,13 +3292,14 @@
       "noPeople": "Geen mense het hul eie instellings nie",
       "organization": "Organisasie",
       "person": "Persoon",
-      "intro": "Elke afdeling volg die reeks totdat jy dit hierdie werkruimte se eie maak. Die eerste keer begin dit as 'n kopie van die reeks se instellings, en veranderings aan die reeks bereik dit nie meer nie. Om terug te skakel na die reeks hou sy eie instellings vir wanneer jy weer oorskakel. Verslae wat reeds onderteken is, hou die instellings waaronder hulle onderteken is.",
-      "submissions": "Maak sy voorleggings oop",
+      "intro": "Elke afdeling volg die reeks totdat jy dit hierdie werkruimte se eie maak. Die eerste keer begin dit as 'n kopie van die reeks se instellings, en veranderings aan die reeks bereik dit nie meer nie. Om terug te skakel na die reeks hou sy eie instellings vir wanneer jy weer oorskakel.",
+      "submissions": "Maak voorleggings oop",
       "reset": "Gebruik die reeks se instellings",
       "missing": "Hierdie werkruimte bestaan nie meer nie. Maak 'n ander een uit die lys oop.",
       "series": "Reeks",
       "own": "Eie",
       "whose": "Wie se instellings {section} gebruik",
+      "locked": "Hierdie afdeling volg die reeks. Kies {own} om dit vir hierdie werkruimte te verander.",
       "sections": {
         "publishing": "Publikasie",
         "intake": "Nuwe verslae",
@@ -6564,7 +6565,7 @@
       "publishing": "Publikasie",
       "publishButton": "Publiseer-knoppie",
       "publishOn": "Publiseer in die kantbalk, vir almal wat aangeteken is",
-      "publishOff": "Af totdat Crossref in DOI-registrasie aan is",
+      "publishOff": "Af totdat verslae 'n DOI kry, of 'n DOCiD by ondertekening",
       "humanReview": "Menslike hersiening",
       "humanReviewHint": "'n Hersiener keur elke verslag goed wat die kontroles slaag voordat sy DOI gepubliseer word",
       "series": "Reeks",
@@ -6586,7 +6587,7 @@
       "docidSandbox": "DOCiD-toetsomgewing",
       "off": "Af",
       "zenodoHint": "Argiveer elke verslag se PDF.",
-      "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering: Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
+      "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering, tensy elke verslag 'n DOCiD kry wanneer dit onderteken word. Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
       "namespaceHint": "Kom voor elke verslag se sleutel in die DOI.",
       "savedHint": "Nuwe verslae word so geregistreer. Verslae wat reeds 'n DOI het, hou dit.",
       "noDoi": "Geen DOI totdat Crossref aan is nie",
@@ -6613,6 +6614,7 @@
       "editTitle": "Wysig kontrole",
       "builtInIntro": "Soek die verslag in OpenAlex, Openscholar se indeks en ons gemeenskappe, en vra dan 'n model of elke treffer dieselfde werk is.",
       "checkIntro": "'n Ja-of-nee-vraag oor die verslag, wat 'n model uit sy besonderhede en PDF beantwoord. Ja beteken dit slaag.",
+      "skippedIntro": "Hierdie kontrole soek die eienaarsreël, wat nie hier gevra word nie, dus loop dit nie.",
       "name": "Naam",
       "namePlaceholder": "Geen haatspraak of teistering nie",
       "question": "Vraag",
@@ -6662,7 +6664,7 @@
         "when": "Wanneer hulle oop is",
         "hint": {
           "off": "Niemand kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
-          "on": "Enigiemand wat aangemeld is, kan verslae begin en aktiveer, binne die perke hieronder.",
+          "on": "Enigiemand wat aangemeld is, kan verslae begin, binne die perke hieronder.",
           "dates": "Oop tussen hierdie datums, binne die perke hieronder."
         },
         "mode": {
@@ -6771,8 +6773,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Sy lede kan nie 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
-          "on": "Sy lede kan verslae begin en aktiveer, binne die perke hieronder."
+          "off": "Niemand in hierdie werkruimte kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "on": "Enigiemand in hierdie werkruimte kan verslae begin, binne die perke hieronder."
         }
       },
       "requireByline": "Vereis die eienaarsreël",
@@ -6799,7 +6801,7 @@
         "emails": "E-posse aan outeurs",
         "emailsHint": "Die naam waarvan hulle kom",
         "docidFirst": "DOCiD by ondertekening",
-        "docidFirstHint": "Sy titel totdat die verslag se besonderhede gelees is",
+        "docidFirstHint": "Die titel wat 'n DOCiD dra totdat die verslag se besonderhede gelees is",
         "withdrawn": "Onttrekkingsnota",
         "withdrawnHint": "Word aan elke register gestuur wanneer 'n verslag teruggetrek word",
         "institution": "Instelling",
@@ -6813,7 +6815,7 @@
       "namespaceSaved": "Naamruimte gestoor",
       "bylineNamesSeries": "Die eienaarsreël noem die reeks met {series}. Haal dit uit die eienaarsreël voordat jy die reeks sonder 'n naam laat.",
       "bylineWithoutSeries": "Hierdie reeks het geen naam nie, dus kan die eienaarsreël nie {series} gebruik nie.",
-      "publishOnWorkspace": "Publiseer in die kantbalk, vir sy lede",
+      "publishOnWorkspace": "Publiseer in die kantbalk, in hierdie werkruimte",
       "namespaceHintAny": "Kom voor die sleutel of nommer waarmee elke DOI eindig",
       "numberingRow": "DOI-nommering",
       "numberingKey": "Verslagsleutel",
@@ -6887,7 +6889,7 @@
       "copyDoi": "Kopieer DOI",
       "doiCopied": "DOI gekopieer",
       "uploadPdf": "Laai die PDF op",
-      "textless": "Hierdie PDF het geen teks nie, soos 'n skandering. Die kontroles kan nie die eienaarsreël daarin vind nie. Voer die verslag uit as 'n PDF met teks en laai dit op, of vul die besonderhede met die hand in.",
+      "textless": "Hierdie PDF het geen teks nie, soos 'n skandering. Voer die verslag uit as 'n PDF met teks en laai dit op, of vul die besonderhede met die hand in.",
       "textlessAdded": "Hierdie PDF bevat geen teks nie, soos ’n skandering, dus kan die kontroles nie jou verslag daarin lees nie. Die reël is op die bladsy wat ons bygevoeg het. Voer die verslag uit as ’n PDF met sy teks en laai dit op, of vul die besonderhede met die hand in.",
       "unreadPdf": "Openscholar kon nie die besonderhede uit hierdie PDF lees nie. Vul hulle met die hand in.",
       "uploadAnother": "Laai 'n ander PDF op",
@@ -7374,7 +7376,7 @@
         }
       },
       "asItIs": "Jou PDF soos dit is",
-      "asItIsBody": "Hierdie reeks vra nie 'n eienaarsreël in jou PDF nie. Laai dit volgende op, net soos dit is.",
+      "asItIsBody": "Geen eienaarsreël word in jou PDF gevra nie. Laai dit volgende op, net soos dit is.",
       "uploadIntroAsIs": "Laai jou verslag as 'n PDF op, net soos dit is. Niks hoef bygevoeg te word nie."
     },
     "meta": {
@@ -7817,7 +7819,7 @@
         },
         "checks": {
           "title": "Toetse",
-          "about": "Wat Openscholar nagaan voordat ’n verslag regstreeks kan gaan, soos die reeksreël in die PDF en of die werk reeds gepubliseer is.",
+          "about": "Wat Openscholar nagaan voordat ’n verslag regstreeks kan gaan, soos of die werk reeds gepubliseer is.",
           "note": "Elke toets sê waarna dit gesoek het, en wat om reg te stel as dit misluk. As jy seker is dat ’n toets verkeerd is, vra dat ’n persoon dit beoordeel."
         },
         "issn": {

@@ -62,9 +62,14 @@ describe("a workspace's own publishing settings", () => {
     const signed = async (report: string) => (await world.author.query(api.reports.flow.agreement, { workspaceId: world.lab, key: report }))!.feeOff;
     expect(await signed(key)).toBe(false);
     await world.reviewer.mutation(api.reports.settings.update, { workspace: world.lab, prices: { standard: 0 } });
-    expect(await signed(await sign(world.author, world.lab))).toBe(true);
+    const free = await sign(world.author, world.lab);
+    expect(await signed(free)).toBe(true);
     // The first keeps its own, whatever its workspace asks now.
     expect(await signed(key)).toBe(false);
+    // And one signed for nothing stays so when a price comes back: its agreement has no fee section to charge it under.
+    await world.reviewer.mutation(api.reports.settings.update, { workspace: world.lab, prices: { standard: 25 } });
+    const priceOf = async (report: string) => (await world.orgAdmin.query(api.reports.activation.terms, { workspaceId: world.lab, key: report }))!.price;
+    expect([await priceOf(free), await priceOf(key)]).toEqual([0, 25]);
   });
 
   it("give their checks and their agreement versions no other wording has, the series' included", async () => {
