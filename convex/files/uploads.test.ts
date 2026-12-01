@@ -24,6 +24,11 @@ beforeEach(() => {
       held.set(key, Number(url.searchParams.get("size") ?? 0) || held.get(`${key}#parts`) || 0);
       return new Response("<CompleteMultipartUploadResult/>");
     }
+    if (request.method === "PUT" && request.headers.get("x-amz-copy-source")) {
+      const from = decodeURIComponent(request.headers.get("x-amz-copy-source")!.replace("/uploads/", ""));
+      held.set(key, held.get(from)!);
+      return new Response("<CopyObjectResult/>");
+    }
     if (request.method === "DELETE") return held.delete(key), new Response(null, { status: 204 });
     return new Response("unexpected", { status: 400 });
   });
@@ -58,6 +63,11 @@ describe("uploads to R2", () => {
     held.set(await keyOf(world, fileId), 2048);
     await expect(world.stranger.action(api.files.uploads.finish, { fileId })).rejects.toThrow(/isn't one of yours/);
     await world.author.action(api.files.uploads.finish, { fileId });
+    // Kept under a key of its own, which no address was signed for; the copy it was sent as goes.
+    const sent = [...held.keys()].find((key) => !key.startsWith("kept/"));
+    expect(await keyOf(world, fileId)).toBe(`kept/${sent}`);
+    await world.t.finishAllScheduledFunctions(() => {});
+    expect([...held.keys()]).toEqual([`kept/${sent}`]);
     const [author, stranger] = await world.t.run(async (ctx) => {
       const user = (clerkId: string) => ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId)).unique();
       return [(await user("author"))!._id, (await user("stranger"))!._id];
@@ -67,7 +77,7 @@ describe("uploads to R2", () => {
     expect(await world.t.run((ctx) => freshUpload(ctx, fileId, author, "report-cover"))).toBeNull();
   });
 
-  it("sweeps away uploads never finished and files nothing took, and leaves held ones", async () => {
+  it("sweeps away uploads never finished and files nothing took, leaves held ones, and tries a failed delete again", async () => {
     vi.useFakeTimers();
     try {
       const world = await setup();
@@ -80,9 +90,21 @@ describe("uploads to R2", () => {
       }
       await world.t.run((ctx) => ctx.db.patch("storedFiles", kept.fileId, { heldBy: "report:r1" }));
       vi.advanceTimersByTime(3 * 24 * 60 * 60 * 1000);
+      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect(await world.t.mutation(internal.files.uploads.sweep, {})).toBe(2);
-      const left = await world.t.run(async (ctx) => (await Promise.all([sending, unheld, kept].map(({ fileId }) => ctx.db.get("storedFiles", fileId)))).map((file) => file?.name ?? null));
-      expect(left).toEqual([null, null, "c.pdf"]);
+      const state = () => world.t.run(async (ctx) => (await Promise.all([sending, unheld, kept].map(({ fileId }) => ctx.db.get("storedFiles", fileId)))).map((file) => file?.state ?? null));
+      // Their rows stay until R2 has let the bytes go.
+      expect(await state()).toEqual(["dropping", "dropping", "kept"]);
+      // R2 refuses the deletes at first: the rows wait, and the sweep tries again an hour on.
+      const answer = globalThis.fetch;
+      vi.stubGlobal("fetch", async (input: string | Request, init?: RequestInit) => ((typeof input === "string" ? init?.method : input.method) === "DELETE" ? new Response("busy", { status: 503 }) : answer(input, init)));
+      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(await state()).toEqual(["dropping", "dropping", "kept"]);
+      vi.stubGlobal("fetch", answer);
+      vi.advanceTimersByTime(2 * 60 * 60 * 1000);
+      expect(await world.t.mutation(internal.files.uploads.sweep, {})).toBe(2);
+      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(await state()).toEqual([null, null, "kept"]);
     } finally {
       vi.useRealTimers();
     }

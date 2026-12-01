@@ -14,7 +14,7 @@ const READ_SECONDS = 15 * 60;
 function bucket() {
   const { UPLOADS_ENDPOINT: endpoint, UPLOADS_BUCKET: name, UPLOADS_ACCESS_KEY_ID: accessKeyId, UPLOADS_SECRET_ACCESS_KEY: secretAccessKey } = process.env;
   if (!endpoint || !name || !accessKeyId || !secretAccessKey) throw new Error("UPLOADS_ENDPOINT, UPLOADS_BUCKET, UPLOADS_ACCESS_KEY_ID and UPLOADS_SECRET_ACCESS_KEY must be set for uploads.");
-  return { client: new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" }), url: (key: string) => `${endpoint.replace(/\/$/, "")}/${name}/${key.split("/").map(encodeURIComponent).join("/")}` };
+  return { name, client: new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" }), url: (key: string) => `${endpoint.replace(/\/$/, "")}/${name}/${key.split("/").map(encodeURIComponent).join("/")}` };
 }
 
 const signed = async (url: string, method: "GET" | "PUT" | "HEAD", seconds: number) => {
@@ -90,6 +90,18 @@ export async function write(key: string, body: Blob | Uint8Array | string, conte
   return bytes.length;
 }
 
+/**
+ * Copies a file to `to`, within the bucket, as R2 holds it now. A file sent with one signed PUT is copied to a key no
+ * address was ever signed for, so the address it came by, which works until it expires, can't change it once it was
+ * checked. Up to 5 GiB, which every file sent with one PUT is (`UPLOAD_PART_BYTES`).
+ */
+export async function copy(from: string, to: string) {
+  const { client, url, name } = bucket();
+  const response = await client.fetch(url(to), { method: "PUT", headers: { "x-amz-copy-source": `/${name}/${from.split("/").map(encodeURIComponent).join("/")}` } });
+  const text = response.ok ? await response.text() : "";
+  if (!response.ok || text.includes("<Error>")) throw response.ok ? new Error(`R2 refused to copy a file: ${text.slice(0, 300)}`) : await refusal("to copy a file", response);
+}
+
 /** Deletes a file; one already gone counts as deleted. */
 export async function remove(key: string) {
   const { client, url } = bucket();
@@ -97,8 +109,11 @@ export async function remove(key: string) {
   if (!response.ok && response.status !== 404) throw await refusal("to delete a file", response);
 }
 
-/** An address that reads the file for a few minutes, named `filename`, shown in the browser or saved. */
-export async function readAddress(key: string, { filename, inline }: { filename: string; inline: boolean }) {
+/**
+ * An address that reads the file for a few minutes, named `filename`, shown in the browser or saved, and said to be
+ * `contentType` whatever it was sent as: a file uploaded as a report's PDF is never served as a page.
+ */
+export async function readAddress(key: string, { filename, inline, contentType }: { filename: string; inline: boolean; contentType: string }) {
   const disposition = `${inline ? "inline" : "attachment"}; filename="${filename.replace(/["\\\r\n]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
-  return await signed(`${bucket().url(key)}?response-content-disposition=${encodeURIComponent(disposition)}`, "GET", READ_SECONDS);
+  return await signed(`${bucket().url(key)}?response-content-disposition=${encodeURIComponent(disposition)}&response-content-type=${encodeURIComponent(contentType)}`, "GET", READ_SECONDS);
 }

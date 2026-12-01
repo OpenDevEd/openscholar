@@ -371,6 +371,7 @@ import type * as migrations_publicationBalance from "../migrations/publicationBa
 import type * as migrations_recordApprovedQueries from "../migrations/recordApprovedQueries.js";
 import type * as migrations_reportAuthorNames from "../migrations/reportAuthorNames.js";
 import type * as migrations_reportFilesToR2 from "../migrations/reportFilesToR2.js";
+import type * as migrations_reportFilesToR2Rows from "../migrations/reportFilesToR2Rows.js";
 import type * as migrations_reportIntake from "../migrations/reportIntake.js";
 import type * as migrations_reportIssn from "../migrations/reportIssn.js";
 import type * as migrations_revokeDeletedOrganizationMemberships from "../migrations/revokeDeletedOrganizationMemberships.js";
@@ -939,6 +940,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/recordApprovedQueries": typeof migrations_recordApprovedQueries;
   "migrations/reportAuthorNames": typeof migrations_reportAuthorNames;
   "migrations/reportFilesToR2": typeof migrations_reportFilesToR2;
+  "migrations/reportFilesToR2Rows": typeof migrations_reportFilesToR2Rows;
   "migrations/reportIntake": typeof migrations_reportIntake;
   "migrations/reportIssn": typeof migrations_reportIssn;
   "migrations/revokeDeletedOrganizationMemberships": typeof migrations_revokeDeletedOrganizationMemberships;

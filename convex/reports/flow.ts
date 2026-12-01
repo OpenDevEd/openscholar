@@ -159,16 +159,20 @@ const claimOf = (ctx: QueryCtx, file: FileRef) => ctx.db.query("reportFiles").wi
 export async function forget(ctx: MutationCtx, ...files: Array<FileRef | undefined>) {
   for (const file of files) {
     if (!file) continue;
-    const kept = ctx.db.normalizeId("storedFiles", file);
-    if (kept) {
-      await dropFile(ctx, kept);
-      continue;
-    }
     const claim = await claimOf(ctx, file);
     if (claim) await ctx.db.delete("reportFiles", claim._id);
+    const kept = ctx.db.normalizeId("storedFiles", file);
+    if (kept) await dropFile(ctx, kept);
     const stored = inConvex(ctx, file);
     if (stored && (await ctx.db.system.get(stored))) await ctx.storage.delete(stored);
   }
+}
+
+/** Makes a file the report's, so it is kept: one in R2 is held by it; one in Convex storage, from before, is claimed. */
+export async function keepFor(ctx: MutationCtx, reportId: Id<"reports">, file: FileRef) {
+  const kept = ctx.db.normalizeId("storedFiles", file);
+  if (kept) await holdFile(ctx, kept, reportHolder(reportId));
+  else await ctx.db.insert("reportFiles", { file, reportId });
 }
 
 /** A removed report's reviewer decisions, and the emails about it, deleted a step. */

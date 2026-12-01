@@ -3,7 +3,6 @@
 // Reads a report's PDF once it's uploaded (./flow.ts `attachPdf`): its pages and text, which the checks read, and
 // its details, which the model set on the admin page reads for the author to correct.
 import { keepFile } from "../files/uploads";
-import { reportHolder } from "./validators";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -108,7 +107,7 @@ export const read = internalAction({
         // Details a reading couldn't find are a file name and today's date: the page waits for the author's own.
         const known = job.held ?? metadata ?? undefined;
         const added = await (await stamping()).stampedPdf(bytes, { line: job.line, series: job.series, publisher: job.publisher, ...(known && { details: known }) }, { before: texts });
-        withByline = { file: await keepFile(ctx, added.file, { name: job.name, contentType: "application/pdf", purpose: "report-pdf", heldBy: reportHolder(reportId) }), bytes: added.bytes };
+        withByline = { file: await keepFile(ctx, added.file, { name: job.name, contentType: "application/pdf", purpose: "report-pdf" }), bytes: added.bytes };
         text = `${text}\n${job.line}`;
         pages += 1;
       } catch (error) {
@@ -118,7 +117,7 @@ export const read = internalAction({
         console.error(JSON.stringify({ event: "report-byline-page-failed", reportId, name: job.name, bytes: size, trouble: bylineTrouble, error: String(error).slice(0, 300) }));
       }
     }
-    const textFile = await keepFile(ctx, text, { name: `${job.name}.txt`, contentType: "text/plain; charset=utf-8", purpose: "report-text", heldBy: reportHolder(reportId) });
+    const textFile = await keepFile(ctx, text, { name: `${job.name}.txt`, contentType: "text/plain; charset=utf-8", purpose: "report-text" });
     // The byline is text the PDF has or hasn't, so its author hears now, at the upload, not after the checks. A scan
     // has no text to look in, and says that instead.
     // An author who asked for the page and didn't get it is told so whether or not the byline check is on.

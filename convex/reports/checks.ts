@@ -6,7 +6,6 @@
 import { keepFile } from "../files/uploads";
 import { fileText } from "../files/read";
 import type { FileRef } from "../files/validators";
-import { reportHolder } from "./validators";
 import { generateText, Output } from "ai";
 import { v } from "convex/values";
 import { z } from "zod";
@@ -104,7 +103,7 @@ async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, p
   const said = { line: page.line, series: page.series, publisher: page.publisher, details };
   const { original, file: stamped } = page;
   const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
-  const file = await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf", heldBy: reportHolder(reportId) });
+  const file = await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf" });
   await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes });
 }
 

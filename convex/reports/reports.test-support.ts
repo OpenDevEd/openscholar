@@ -122,11 +122,13 @@ export const uploaded = (world: Pick<World, "t">, { by, bytes = 1000, purpose = 
     return await ctx.db.insert("storedFiles", { key: `test/${crypto.randomUUID()}`, name: "file", contentType: contentType ?? (purpose === "report-cover" ? "image/jpeg" : "application/pdf"), bytes, purpose, by: user._id, state: "kept", keptAt: Date.now() });
   });
 
-/** A report's file as its store holds it: its R2 row, or a file in Convex storage from before; null once it is deleted. */
+/** A report's file as its store holds it: its R2 row, or a file in Convex storage from before; null once it is deleted (an R2 row waiting for R2 to let its bytes go counts). */
 export const fileRow = (world: Pick<World, "t">, file: Id<"storedFiles"> | Id<"_storage">) =>
   world.t.run(async (ctx) => {
     const kept = ctx.db.normalizeId("storedFiles", file);
-    return kept ? await ctx.db.get("storedFiles", kept) : await ctx.db.system.get(file as Id<"_storage">);
+    if (!kept) return await ctx.db.system.get(file as Id<"_storage">);
+    const row = await ctx.db.get("storedFiles", kept);
+    return row?.state === "dropping" ? null : row;
   });
 
 /** R2's address in these tests (convex/files/r2.ts): a fetch stub answers it, and signing needs only these settings. */

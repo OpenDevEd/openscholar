@@ -692,7 +692,7 @@ export default defineSchema({
   reportEmails: defineTable(reportEmailFields).index("by_reportId", ["reportId"]),
   reportFiles: defineTable(reportFileFields).index("by_file", ["file"]),
   // Files kept in R2 (convex/files): uploads, and the files the server makes from them.
-  storedFiles: defineTable(storedFileFields).index("by_state", ["state"]).index("by_heldBy_and_state", ["heldBy", "state"]),
+  storedFiles: defineTable(storedFileFields).index("by_state", ["state"]).index("by_heldBy_and_state_and_keptAt", ["heldBy", "state", "keptAt"]).index("by_state_and_droppedAt", ["state", "droppedAt"]),
   // The number the next report's key is made from: one row.
   reportKeys: defineTable({ next: v.number() }),
 

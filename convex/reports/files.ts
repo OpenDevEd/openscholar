@@ -99,7 +99,7 @@ async function answerWith(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: Fi
   if (!file) return NOT_FOUND();
   const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
   if (kept) {
-    const location = await readAddress(kept.key, { filename: part === "pdf" ? `${key}.pdf` : `${key}-page-1.jpg`, inline: true });
+    const location = await readAddress(kept.key, { filename: part === "pdf" ? `${key}.pdf` : `${key}-page-1.jpg`, inline: true, contentType: part === "pdf" ? "application/pdf" : "image/jpeg" });
     return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
   }
   const blob = await ctx.storage.get(file as Id<"_storage">);

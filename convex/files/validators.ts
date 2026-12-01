@@ -10,7 +10,8 @@ export const filePurposeValidator = v.union(uploadPurposeValidator, v.literal("r
 /**
  * A file kept in R2 (./r2.ts). `sending` while the browser sends it, `kept` once R2 holds all of it. `heldBy` names
  * what it belongs to once something takes it (a report's PDF, say); a kept file nothing holds a day after it was sent
- * is deleted (`sweep`), as is one never finished.
+ * is deleted (`sweep`), as is one never finished. A file sent with one PUT is kept under a key of its own once it is
+ * checked (`finish`).
  */
 export const storedFileFields = {
   key: v.string(),
@@ -20,10 +21,12 @@ export const storedFileFields = {
   purpose: filePurposeValidator,
   /** Who sent it; none for a file the server made (a PDF with its byline page added, the text read from one). */
   by: v.optional(v.id("users")),
-  state: v.union(v.literal("sending"), v.literal("kept")),
+  /** `dropping` once it is deleted, until R2 has let its bytes go. */
+  state: v.union(v.literal("sending"), v.literal("kept"), v.literal("dropping")),
   /** Sent in parts: the upload R2 joins them under. */
   parts: v.optional(v.object({ uploadId: v.string(), count: v.number() })),
   keptAt: v.optional(v.number()),
+  droppedAt: v.optional(v.number()),
   heldBy: v.optional(v.string()),
 };
 

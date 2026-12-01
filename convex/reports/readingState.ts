@@ -4,7 +4,7 @@ import { fileRefValidator } from "../files/validators";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
-import { byKey, changing, detailsOf, forget, keptDetails, touch } from "./flow";
+import { byKey, changing, detailsOf, forget, keepFor, keptDetails, touch } from "./flow";
 import { requireAdmin } from "../admins/access";
 import { actorValidator } from "../workspaces/actor";
 import { createError } from "../lib/errors";
@@ -94,17 +94,19 @@ export const finish = internalMutation({
     const pdf = withByline ? { ...report.pdf, ...withByline, stamped: true, original } : report.pdf;
     if (withByline) {
       if (report.pdf.file !== original) await forget(ctx, report.pdf.file);
+      await keepFor(ctx, reportId, withByline.file);
     }
     const details = await detailsOf(ctx, reportId);
     // Details the report already has, from the PDF this one replaces, stay as their author left them.
     const held = details.metadata;
     // A PDF that couldn't be opened has no pages.
     if (pages === undefined || (!metadata && !held)) {
+      await forget(ctx, text);
       await touch(ctx, report, { pdf: { ...pdf, trouble: "unopened" } });
       await notify(ctx, reportId, "pdf-unopened");
       return null;
     }
-    if (text) await ctx.db.insert("reportFiles", { file: text, reportId });
+    if (text) await keepFor(ctx, reportId, text);
     const profile = (await ctx.db.get("users", report.ownerId))?.profile;
     const kept = held ?? keptDetails(signerFilledIn(metadata!, report.signedBy.name, profile), licenceOf(report));
     if (!held) {
@@ -157,6 +159,7 @@ export const restamped = internalMutation({
       return null;
     }
     await forget(ctx, report.pdf.file);
+    await keepFor(ctx, reportId, file);
     // Not a change its author made: the report's own moment stays as it was.
     await ctx.db.patch("reports", reportId, { pdf: { ...report.pdf, file, bytes } });
     return null;

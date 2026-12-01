@@ -9,7 +9,7 @@ import { refuseApps, requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { action, internalAction, internalMutation, internalQuery } from "../lib/functions";
 import { UPLOAD_MAX_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
-import { dropParts, finishParts, headOf, partAddresses, remove, sendAddress, startParts, write } from "./r2";
+import { copy, dropParts, finishParts, headOf, partAddresses, remove, sendAddress, startParts, write } from "./r2";
 import { filePurposeValidator, uploadPurposeValidator, uploadTargetValidator } from "./validators";
 
 type Purpose = Doc<"storedFiles">["purpose"];
@@ -86,15 +86,27 @@ export const sending = internalQuery({
 });
 
 export const arrived = internalMutation({
-  args: { fileId: v.id("storedFiles"), contentType: v.string() },
+  args: { fileId: v.id("storedFiles"), contentType: v.string(), key: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { fileId, contentType }) => {
-    await ctx.db.patch("storedFiles", fileId, { state: "kept", keptAt: Date.now(), contentType, parts: undefined });
+  handler: async (ctx, { fileId, contentType, key }) => {
+    const file = await ctx.db.get("storedFiles", fileId);
+    if (!file || file.state !== "sending") return null;
+    await ctx.db.patch("storedFiles", fileId, { state: "kept", keptAt: Date.now(), contentType, parts: undefined, ...(key && { key }) });
+    // The copy it was sent as, which the address it came by can still change, goes.
+    if (key && key !== file.key) await dropKey(ctx, file, file.key);
     return null;
   },
 });
 
-/** Says the browser has sent all of a file (each part's ETag, in order, for one sent in parts). Checks R2 holds all of it. */
+/** Where a file sent with one PUT is kept once it is checked: a key no address was ever signed for. */
+const keptKey = (key: string) => `kept/${key}`;
+
+/**
+ * Says the browser has sent all of a file (each part's ETag, in order, for one sent in parts). Checks R2 holds all of
+ * it. A file sent with one PUT is copied to a key no address was signed for, since that address works until it
+ * expires: the file a report holds can't be changed after it was checked. A file sent in parts needs no copy: once
+ * they are joined, their addresses write to nothing.
+ */
 export const finish = action({
   args: { fileId: v.id("storedFiles"), etags: v.optional(v.array(v.string())) },
   returns: v.null(),
@@ -105,12 +117,14 @@ export const finish = action({
       if (!etags || etags.length !== file.parts.count) throw createError("VALIDATION_ERROR", "Some parts of the file didn't arrive. Upload it again.");
       await finishParts(file.key, file.parts.uploadId, etags);
     }
-    const held = await headOf(file.key);
+    const key = file.parts ? file.key : keptKey(file.key);
+    if (!file.parts && (await headOf(file.key))?.bytes === file.bytes) await copy(file.key, key);
+    const held = await headOf(key);
     if (!held || held.bytes !== file.bytes) {
       console.error(JSON.stringify({ event: "upload-incomplete", fileId, expected: file.bytes, held: held?.bytes ?? null }));
       throw createError("VALIDATION_ERROR", "The file didn't arrive whole. Upload it again.");
     }
-    await ctx.runMutation(internal.files.uploads.arrived, { fileId, contentType: held.contentType });
+    await ctx.runMutation(internal.files.uploads.arrived, { fileId, contentType: held.contentType, ...(key !== file.key && { key }) });
     return null;
   },
 });
@@ -128,35 +142,78 @@ export async function freshUpload(ctx: MutationCtx, fileId: Id<"storedFiles">, u
 /** Marks a file as `holder`'s, so it is kept. */
 export const holdFile = (ctx: MutationCtx, fileId: Id<"storedFiles">, holder: string) => ctx.db.patch("storedFiles", fileId, { heldBy: holder });
 
-/** Deletes a file: its row now, its bytes in R2 a moment later. */
+/**
+ * Deletes a file. Its row stays, `dropping`, until R2 has let the bytes go (`erase`), so a delete that fails is tried
+ * again by the sweep and nothing is left in R2 that no row names.
+ */
 export async function dropFile(ctx: MutationCtx, fileId: Id<"storedFiles">) {
   const file = await ctx.db.get("storedFiles", fileId);
-  if (!file) return;
-  await ctx.db.delete("storedFiles", fileId);
-  await ctx.scheduler.runAfter(0, internal.files.uploads.erase, { key: file.key, ...(file.state === "sending" && file.parts && { uploadId: file.parts.uploadId }) });
+  if (!file || file.state === "dropping") return;
+  await ctx.db.patch("storedFiles", fileId, { state: "dropping", droppedAt: Date.now(), heldBy: undefined });
+  await ctx.scheduler.runAfter(0, internal.files.uploads.erase, { fileId });
 }
 
-export const erase = internalAction({
-  args: { key: v.string(), uploadId: v.optional(v.string()) },
+/** Deletes `key`, a copy `file` no longer is, the same way: a row of its own, `dropping`, until R2 lets it go. */
+async function dropKey(ctx: MutationCtx, file: Doc<"storedFiles">, key: string) {
+  const fileId = await ctx.db.insert("storedFiles", { key, name: file.name, contentType: file.contentType, bytes: file.bytes, purpose: file.purpose, state: "dropping", droppedAt: Date.now() });
+  await ctx.scheduler.runAfter(0, internal.files.uploads.erase, { fileId });
+}
+
+export const dropping = internalQuery({
+  args: { fileId: v.id("storedFiles") },
+  returns: v.union(v.null(), v.object({ key: v.string(), uploadId: v.optional(v.string()) })),
+  handler: async (ctx, { fileId }) => {
+    const file = await ctx.db.get("storedFiles", fileId);
+    return file?.state === "dropping" ? { key: file.key, ...(file.parts && { uploadId: file.parts.uploadId }) } : null;
+  },
+});
+
+export const erased = internalMutation({
+  args: { fileId: v.id("storedFiles") },
   returns: v.null(),
-  handler: async (_ctx, { key, uploadId }) => {
-    if (uploadId) await dropParts(key, uploadId);
-    await remove(key);
+  handler: async (ctx, { fileId }) => {
+    const file = await ctx.db.get("storedFiles", fileId);
+    if (file?.state === "dropping") await ctx.db.delete("storedFiles", fileId);
     return null;
   },
 });
 
-export const recorded = internalMutation({
-  args: { key: v.string(), name: v.string(), contentType: v.string(), bytes: v.number(), purpose: filePurposeValidator, heldBy: v.string() },
-  returns: v.id("storedFiles"),
-  handler: async (ctx, args) => await ctx.db.insert("storedFiles", { ...args, state: "kept", keptAt: Date.now() }),
+/** Lets a dropped file's bytes go in R2, then its row. A failure leaves the row for the sweep to try again. */
+export const erase = internalAction({
+  args: { fileId: v.id("storedFiles") },
+  returns: v.null(),
+  handler: async (ctx, { fileId }) => {
+    const file = await ctx.runQuery(internal.files.uploads.dropping, { fileId });
+    if (!file) return null;
+    try {
+      if (file.uploadId) await dropParts(file.key, file.uploadId);
+      await remove(file.key);
+    } catch (error) {
+      console.error(JSON.stringify({ event: "upload-not-erased", fileId, key: file.key, error: String(error).slice(0, 300) }));
+      return null;
+    }
+    await ctx.runMutation(internal.files.uploads.erased, { fileId });
+    return null;
+  },
 });
 
-/** Keeps a file the server made, already `heldBy` what it is for. */
-export async function keepFile(ctx: Pick<ActionCtx, "runMutation">, body: Blob | Uint8Array | string, { name, contentType, purpose, heldBy }: { name: string; contentType: string; purpose: Purpose; heldBy: string }) {
+export const made = internalMutation({
+  args: { key: v.string(), name: v.string(), contentType: v.string(), bytes: v.number(), purpose: filePurposeValidator },
+  returns: v.id("storedFiles"),
+  handler: async (ctx, args) => await ctx.db.insert("storedFiles", { ...args, state: "sending" }),
+});
+
+/**
+ * Keeps a file the server made. Its row comes first, so a write that fails leaves one for the sweep. Nothing holds it
+ * until the function it was made for takes it (`holdFile`), so one whose maker failed before that is swept too.
+ */
+export async function keepFile(ctx: Pick<ActionCtx, "runMutation">, body: Blob | Uint8Array | string, { name, contentType, purpose }: { name: string; contentType: string; purpose: Purpose }) {
   const key = keyFor(purpose, name);
-  const bytes = await write(key, body, contentType);
-  return await ctx.runMutation(internal.files.uploads.recorded, { key, name: tidyName(name), contentType, bytes, purpose, heldBy });
+  const size = body instanceof Blob ? body.size : typeof body === "string" ? new TextEncoder().encode(body).length : body.length;
+  const fileId: Id<"storedFiles"> = await ctx.runMutation(internal.files.uploads.made, { key, name: tidyName(name), contentType, bytes: size, purpose });
+  await write(key, body, contentType);
+  await ctx.runMutation(internal.files.uploads.arrived, { fileId, contentType });
+  return fileId;
 }
 
 /** Where a file is in R2, for an action that reads it; null when `id` names no kept file there (a file in Convex storage, say). */
@@ -170,15 +227,23 @@ export const keyOf = internalQuery({
   },
 });
 
-/** Deletes uploads never finished, and kept files nothing took, a run at a time. */
+/** How long a file waits to be deleted before its delete is tried again. */
+const ERASE_RETRY_MS = 60 * 60 * 1000;
+
+/** Deletes uploads never finished and kept files nothing took, and tries again deletes that failed, a run at a time. */
 export const sweep = internalMutation({
   args: {},
   returns: v.number(),
   handler: async (ctx) => {
     const now = Date.now();
     const stale = await ctx.db.query("storedFiles").withIndex("by_state", (q) => q.eq("state", "sending").lt("_creationTime", now - SENDING_MS)).take(SWEPT);
-    const unheld = await ctx.db.query("storedFiles").withIndex("by_heldBy_and_state", (q) => q.eq("heldBy", undefined).eq("state", "kept").lt("_creationTime", now - UNHELD_MS)).take(SWEPT);
+    const unheld = await ctx.db.query("storedFiles").withIndex("by_heldBy_and_state_and_keptAt", (q) => q.eq("heldBy", undefined).eq("state", "kept").lt("keptAt", now - UNHELD_MS)).take(SWEPT);
     for (const file of [...stale, ...unheld]) await dropFile(ctx, file._id);
-    return stale.length + unheld.length;
+    const failed = await ctx.db.query("storedFiles").withIndex("by_state_and_droppedAt", (q) => q.eq("state", "dropping").lt("droppedAt", now - ERASE_RETRY_MS)).take(SWEPT);
+    for (const file of failed) {
+      await ctx.db.patch("storedFiles", file._id, { droppedAt: now });
+      await ctx.scheduler.runAfter(0, internal.files.uploads.erase, { fileId: file._id });
+    }
+    return stale.length + unheld.length + failed.length;
   },
 });
