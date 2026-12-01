@@ -355,9 +355,10 @@ export const tellReleased = internalMutation({
     // The series' switch releases the workspaces that follow it: one with its own had nothing waiting on the series'.
     const own = new Set((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (inUse(kept).includes("publishing") ? [kept.workspaceId] : [])));
     const passed = await ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", "passed")).paginate({ cursor, numItems: RELEASED_PER_STEP });
-    // One a reviewer approved was already its author's to activate, and one a check flagged still waits for a person.
+    // One a reviewer approved was already its author's to activate. The rest are told only where they are ready now
+    // (`stageOf`): one a check flagged still waits for a person, and one its author is changing isn't checked yet.
     for (const report of passed.page) {
-      if (report.approved || report.flagged) continue;
+      if (report.approved || stageOf(report, false) !== "ready") continue;
       if (workspaceId ? report.workspaceId !== workspaceId : own.has(report.workspaceId)) continue;
       await notify(ctx, report._id, "released");
       await becameReady(ctx, report._id);

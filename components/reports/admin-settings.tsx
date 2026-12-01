@@ -27,6 +27,7 @@ import { chosenOf, connectedOf, routeOf, withAccounts, type ServiceId } from "@/
 import { MarkdownContent } from "@/components/markdown-content";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -286,7 +287,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       {/* While Crossref is being read for the namespace's numbers, their line keeps its place. */}
-      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : Number(settings.numbers.next) > 1 ? t("namespaceTaken", { next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : Number(settings.numbers.next) > 1 ? t("namespaceTaken", { next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off" && settings.identifiers.services.docid.mode !== "off" && settings.identifiers.docidAtSigning} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
@@ -463,7 +464,11 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
     });
   return (
     <Dialog open={check !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-xl">
+      {/* What it asks scrolls in the app's scroll area, a shade where more is below, with its buttons kept under it:
+          the whole dialog scrolled with the browser's bar, and on a short window Save was out of sight. */}
+      <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-xl">
+        <ScrollArea shades className="min-h-0 flex-1">
+        <div className="grid gap-4 p-6">
         <DialogHeader>
           <DialogTitle>{t(isNew ? "addTitle" : "editTitle")}</DialogTitle>
           <DialogDescription>
@@ -499,7 +504,9 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
           <SwitchRow boxed label={t("blocksPublishing")} hint={t(form.blocking ? "blocksOn" : "blocksOff")} checked={form.blocking} onChange={(blocking) => set("blocking", blocking)} />
           <Field label={t("answer")}>{(id) => <pre id={id} className="overflow-x-auto rounded-xl bg-inset px-3.5 py-3 font-mono text-xs/5">{JSON.stringify(sample, null, 2)}</pre>}</Field>
         </div>
-        <DialogFooter className="sm:justify-between">
+        </div>
+        </ScrollArea>
+        <DialogFooter className="border-t border-border-subtle px-6 py-4 sm:justify-between">
           {!isNew && !form.builtIn ? (
             <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => run(() => removeCheck({ ...at, id: form.id! }))}>
               <Trash2 /> {t("remove")}
@@ -569,10 +576,12 @@ function AgreementDialog({ open, agreement, series, services, feeOff, onClose }:
         />
         <div className="h-[55vh]">
           {preview ? (
-            <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
+            <ScrollArea shades className="h-full rounded-xl border border-border-subtle">
+              <div className="px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
               <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, PENDING_DOI, DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
-            </div>
+              </div>
+            </ScrollArea>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
           )}
@@ -664,7 +673,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
             )}
           </AutoHeight>
         </Row>
-        <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
+        <Row label={t("registries")} hint={t(series.name ? "registriesHint" : "registriesHintNoSeries")} wide>
           <span className="flex flex-wrap items-center gap-1.5">
             <Named>
               <span className="text-muted-foreground">{t("publisher")}</span> {publisher}

@@ -6461,7 +6461,6 @@
       },
       "which": "Ripoti zipi",
       "pagerItems": "ripoti",
-      "sentAgain": "Imetumwa tena",
       "noMatch": "Hakuna ripoti inayolingana",
       "noReports": "Bado hakuna ripoti",
       "missingTitle": "Ripoti hii haipo hapa",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "Ripoti inayofuata inapata {next}. {count, plural, one {DOI # tayari iko} other {DOI # tayari ziko}} chini ya {namespace} katika Crossref.",
       "namespaceStarts": "Ripoti inayofuata inapata {next}. Bado hakuna kitu chini ya {namespace} katika Crossref.",
       "publisher": "Mchapishaji",
-      "publisherHint": "Anatajwa kama mchapishaji katika Crossref, Zenodo na DOCiD, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
+      "publisherHint": "Anatajwa kama mchapishaji katika Crossref na Zenodo, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
       "enterPublisher": "Andika nani anachapisha mfululizo.",
       "publisherSaved": "Mchapishaji amehifadhiwa",
       "priceSaved": "Bei imehifadhiwa",
@@ -6782,9 +6781,8 @@
         "byline": "Mstari wa utambulisho ndani ya PDF",
         "noByline": "Hakuna unaohitajika",
         "citation": "Nukuu",
-        "registries": "Rekodi za Crossref, Zenodo na DOCiD",
-        "registriesHint": "Kila rejista inataja mchapishaji na mfululizo",
-        "registriesHintNoDocid": "Crossref na Zenodo zinataja mchapishaji na mfululizo",
+        "registries": "Rekodi za Crossref na Zenodo",
+        "registriesHint": "Crossref na Zenodo zinataja mchapishaji na mfululizo",
         "publisher": "Mchapishaji",
         "series": "Mfululizo",
         "emails": "Barua pepe kwa waandishi",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "Tarehe ya kuchapishwa",
           "about": "Ripoti ilichapishwa lini. Mwaka, mwezi au siku, kwa usahihi ambao PDF inaeleza, na si zaidi ya leo.",
-          "note": "Crossref huihifadhi kwa usahihi ilionao. Zenodo huchukua tarehe kamili, hivyo mwaka au mwezi hutumwa kama siku yake ya kwanza. PDF isiyo na tarehe hupewa ya leo."
+          "note": "Crossref huihifadhi kwa usahihi ilionao. Zenodo huchukua tarehe kamili, hivyo mwaka au mwezi hutumwa kama siku yake ya kwanza. PDF isiyo na tarehe inakuachia wewe kuiweka."
         },
         "licence": {
           "title": "Leseni",

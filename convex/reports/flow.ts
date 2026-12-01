@@ -26,7 +26,7 @@ import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
+import { accountsFor, checkNames, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
 import { ELSEWHERE_WORKSPACES, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
@@ -281,6 +281,9 @@ export const sign = workspaceMutation({
       const connection = await ctx.db.query("zenodoConnections").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
       if (!connection || connection.broken) throw createError("CONFLICT", "Connect your Zenodo account to archive the report there, or choose Openscholar's archive.");
     }
+    // How it registers, fixed by this signing, for a new report and for a draft signed again alike. A copy in their
+    // own Zenodo account is always made under the report's Crossref DOI.
+    const registration = { ...route, policy: ownArchive ? ("reuse-crossref" as const) : zenodo.defaultIdentifierPolicy };
     const mintNow = route.docid && identifiers.docidAtSigning;
     // What its DOI is under. Where they're numbered, its number is reserved once Crossref has been read (./numbering.ts).
     const under = route.crossref ? doisUnder(settings.publication, settings.series)! : null;
@@ -298,12 +301,18 @@ export const sign = workspaceMutation({
       // theirs. Only where those accounts can't do all it is now signed for (the series took other accounts since,
       // and a registrar the first never had) is it signed afresh, under the accounts in use and with a DOI of theirs:
       // kept on the first, it could never go live. With no DOI, it gets one as a new report does.
-      const reservedUnder = untouched.doi && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
+      // A DOCiD minted when it was first signed is reserved as its DOI is: its Handle is of the account that minted it.
+      const reserved = !!untouched.doi || !!untouched.registrations?.docid?.handle;
+      const reservedUnder = reserved && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
       const served = reservedUnder && connectedOf(reservedUnder.publication);
       const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
       const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
       const waits = under !== null && !doi;
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      // Signed afresh under other accounts, a DOCiD the first account minted is left with that account, as its DOI
+      // is: kept, it could never be registered by an account it isn't of. One is minted under these where it is asked for.
+      const handle = stays ? untouched.registrations?.docid?.handle : undefined;
+      const { docid: minted, ...registered } = untouched.registrations ?? {};
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, handle), ...(!stays && minted && { registrations: registered }), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
@@ -334,8 +343,7 @@ export const sign = workspaceMutation({
       ...keptAccess(fileAccess),
       ...(voucher && { voucher, voucherOff }),
       ...(payWith && { payWith }),
-      // A copy in their own Zenodo account is always made, under the report's Crossref DOI.
-      registration: { ...route, policy: ownArchive ? "reuse-crossref" : zenodo.defaultIdentifierPolicy },
+      registration,
       ...(ownArchive && { archiveOwnerId: userId }),
       step: "doi",
       status: "draft",
@@ -882,6 +890,8 @@ const reportValidator = v.object({
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
   run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run was given when it started, by name, so the page lists them and no others. */ checks: checkNamesValidator })),
+  /** The checks a run of it would run now, by name: its workspace's, or for changes to a live report those it was published under. */
+  checks: checkNamesValidator,
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
@@ -941,6 +951,9 @@ export const getAction = defineUserQuery({
         ...(report.payWith && { payWith: report.payWith }),
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
         ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: report.run.checks ?? [] } }),
+        // What a run of it would run now, by the rule the run goes by (`checksOf`): the page lists these from the
+        // moment Submit is pressed until the run names its own.
+        checks: checkNames((await checksOf(ctx, report, report.status === "live", settings))?.checks ?? []),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),

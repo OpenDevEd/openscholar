@@ -101,7 +101,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
               more than fit scroll. Opened before both kinds have arrived, it shows neither: one arriving alone
               would push the other down. A kind with nothing found isn't headed. */}
           <li className={cn("transition-opacity", loading && "opacity-60")} inert={loading}>
-            <ScrollArea shades className="h-[17.5rem]">
+            <ScrollArea shades className="h-[17.5rem] [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
               {kinds.map(({ kind, listed }) => (
                 <div key={kind}>
                   <p className="px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground">{t(kind === "organization" ? "organizations" : "people")}</p>

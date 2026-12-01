@@ -23,7 +23,7 @@ import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from 
 import type { Effort } from "../../lib/ai/core/call-options";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
-import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
+import { checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
 
@@ -462,7 +462,6 @@ export const forAuthors = query({
     /** Which identifier services a report gets, and what each adds to its price (lib/reports/identifiers.ts). */
     identifiers: identifiersValidator,
     agreement: v.object({ version: v.number(), text: v.string() }),
-    checks: checkNamesValidator,
     /** Whether new reports are open, and for each limit when the activation that fills it was made (lib/reports/intake.ts `nthsOf`): the page works out from these and its clock whether a new report or a draft waits. */
     intake: intakeValidator,
     nths: nthsValidator,
@@ -475,12 +474,14 @@ export const forAuthors = query({
       series: settings.series,
       ...offeredOf(settings),
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
-      checks: checksRun(settings.checks, settings.series.bylineOff).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
       intake: settings.intake,
       nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake, limitsOf(settings, limits))),
     };
   },
 });
+
+/** Checks as an author's page names them (`checkNamesValidator`): nothing of what each asks, how sure it must be or what runs it. */
+export const checkNames = (checks: Check[]) => checks.map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) }));
 
 /** The checks a report runs: those switched on, less the one that looks for the byline where none is asked for. */
 export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !checkSkipped(check, bylineOff));

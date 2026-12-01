@@ -8,17 +8,17 @@ import { useId, type ReactNode } from "react";
 import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CircleHelp, ExternalLink } from "@/components/icons";
+import { ExternalLink } from "@/components/icons";
 import { useMoney } from "@/lib/hooks/use-money";
 import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, MORE_REPORT_CHOICES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { LICENCE_SENT, SentTo } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
+import { HELP_POPOVER, HelpButton } from "@/components/ui/help";
 
 /** What the author has picked: a licence by name, their own as typed so far, or "Another licence" with none chosen yet. */
 export type LicencePick = LicenceName | typeof ANOTHER | { name: string; url: string; /** Whether it lets anyone share the report: unanswered until the author says. */ open?: boolean };
@@ -179,11 +179,9 @@ function LicenceHelp() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={t("about")} className="-my-1 size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:text-primary">
-          <CircleHelp className="size-3.5" />
-        </Button>
+        <HelpButton aria-label={t("about")} />
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={t("about")} className="w-80 p-0 font-normal text-foreground">
+      <PopoverContent align="start" aria-label={t("about")} className={HELP_POPOVER}>
         <div className="space-y-3 p-4">
           <p className="text-sm font-semibold">{t("title")}</p>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm/5">

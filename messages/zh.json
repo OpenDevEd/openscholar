@@ -6460,7 +6460,6 @@
       },
       "which": "哪些报告",
       "pagerItems": "份报告",
-      "sentAgain": "已重新发送",
       "noMatch": "没有匹配的报告",
       "noReports": "还没有报告",
       "missingTitle": "此报告不在这里",
@@ -6771,7 +6770,7 @@
       "namespaceGoesOn": "下一份报告得到 {next}。Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}。",
       "namespaceStarts": "下一份报告得到 {next}。Crossref 中 {namespace} 下尚无内容。",
       "publisher": "出版方",
-      "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
+      "publisherHint": "在 Crossref 和 Zenodo、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
       "publisherSaved": "出版方已保存",
       "priceSaved": "价格已保存",
@@ -6781,9 +6780,8 @@
         "byline": "PDF 中的署名",
         "noByline": "未要求",
         "citation": "引用",
-        "registries": "Crossref、Zenodo 和 DOCiD 的记录",
-        "registriesHint": "每个注册机构都列出出版方和系列",
-        "registriesHintNoDocid": "Crossref 和 Zenodo 列出出版方和系列",
+        "registries": "Crossref 和 Zenodo 的记录",
+        "registriesHint": "Crossref 和 Zenodo 列出出版方和系列",
         "publisher": "出版方",
         "series": "系列",
         "emails": "发给作者的邮件",
@@ -7681,7 +7679,7 @@
         "date": {
           "title": "发布日期",
           "about": "报告发布的时间：年份、月份或具体日期，与 PDF 写明的精确程度一致，最晚为今天。",
-          "note": "Crossref 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时使用今天。"
+          "note": "Crossref 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时，由你填写。"
         },
         "licence": {
           "title": "许可",

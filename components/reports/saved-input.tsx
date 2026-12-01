@@ -11,15 +11,23 @@ import { cn } from "@/lib/utils";
 export function SavedInput({ value, onSave, className, ariaLabel, maxLength, inputMode }: { value: string; /** Resolves false when the value was refused: the box then shows what is saved. */ onSave: (v: string) => Promise<boolean>; className?: string; ariaLabel?: string; maxLength?: number; inputMode?: "numeric" }) {
   const [draft, setDraft] = useState(value);
   const [was, setWas] = useState(value);
+  // What the box sent, once its save went through. It may be kept tidied ("ACME" as "acme", "03" as "3"), and the
+  // tidied value may be the one already saved, which no new value announces.
+  const [settled, setSettled] = useState<string | null>(null);
   if (value !== was) {
     setWas(value);
     // Only a box still showing what was saved follows a new saved value: typing done since is never replaced.
     if (draft === was) setDraft(value);
   }
+  if (settled !== null) {
+    setSettled(null);
+    // A box still showing what it sent shows what was kept of it.
+    if (draft === settled) setDraft(value);
+  }
   const commit = () => {
     const next = draft.trim();
     setDraft(next);
-    if (next !== value) void onSave(next).then((kept) => kept || setDraft(value));
+    if (next !== value) void onSave(next).then((kept) => (kept ? setSettled(next) : setDraft(value)));
   };
   return (
     <Input

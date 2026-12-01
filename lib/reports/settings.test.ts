@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bylineOf } from "./settings";
+import { PENDING_DOI, bylineOf, bylineWith } from "./settings";
 
 const DOI = "https://doi.org/10.53832/openscholar-reports.r100269";
 const line = (byline: string, issn = "") => bylineOf({ name: "Openscholar Reports", issn, byline }, DOI, "CC BY 4.0");
@@ -20,6 +20,11 @@ describe("a series' byline", () => {
     expect(line("{series}, (ISSN {issn}), {doi}")).toBe(`Openscholar Reports, ${DOI}`);
     expect(line("{series} [ISSN {issn}] {doi}")).toBe(`Openscholar Reports ${DOI}`);
     expect(line("{series} (ISSN {issn}, online) {doi}")).toBe(`Openscholar Reports (online) ${DOI}`);
+  });
+
+  it("puts an address that arrives after signing in every place the signed line kept for it", () => {
+    const signed = bylineOf({ name: "KET Research Notes", issn: "", byline: "{series}, {doi}, mirrored at {doi}, under {licence}" }, PENDING_DOI, "CC BY 4.0");
+    expect(bylineWith(signed, PENDING_DOI, "https://doi.org/10.53832/ket.2")).toBe("KET Research Notes, https://doi.org/10.53832/ket.2, mirrored at https://doi.org/10.53832/ket.2, under CC BY 4.0");
   });
 
   it("fills a blank every time the line uses it", () => {

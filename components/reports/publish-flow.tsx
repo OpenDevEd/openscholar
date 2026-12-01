@@ -148,6 +148,13 @@ function KeptBill({ report, terms, humanReview, beside }: { report: Report; term
   return createPortal(<Bill className="mt-5 border-t border-border-subtle pt-4" licence={licenceName(report.licence)} {...billOf(terms)} funds={terms} owner={terms.organization} payWith={payWithOf(terms)} code={terms.voucher} note={t("payment.later")} />, beside);
 }
 
+/**
+ * The row that holds the way to pay and the voucher's field, on the agreement and where a report is activated. As
+ * tall as the voucher's place from the start (46px, 2px more than the way to pay beside it): picking the card brings
+ * the voucher in, and what is under the row stays where it was.
+ */
+const PAY_ROW = "flex min-h-[2.875rem] flex-wrap items-center gap-x-3 gap-y-1";
+
 /** What pays for a report: as kept with it, else the balance while it holds something, else a card. */
 const payWithOf = (terms: Pick<Terms, "payWith" | "balance">): PayWith => (terms.balance === 0 ? "card" : (terms.payWith ?? "balance"));
 
@@ -305,6 +312,8 @@ const PLACE = {
   page: parseAsInteger.withDefault(1),
   /** Who adds the byline to the report shown, as chosen on the way to its upload. It is one report's choice: another report starts without one. */
   byline: parseAsStringLiteral(BYLINE_BY),
+  /** The workspace a new report is for, by its ID, when it isn't the page's: picked on Prepare or on the agreement, and still picked after a reload. */
+  for: parseAsString,
 };
 
 /**
@@ -333,7 +342,7 @@ export function PublishFlow() {
   const t = useTranslations("publishReports.flow");
   // In an organisation's workspace every member sees its reports, so each row says who signed.
   const shared = useWorkspaceSlug() !== undefined;
-  const [{ view, report: named, correct, step: at, show, page }, setPlace] = useQueryStates(PLACE);
+  const [{ view, report: named, correct, step: at, show, page, for: pickedFor }, setPlace] = useQueryStates(PLACE);
   // An address cut off after "report=" names none: it is the page with no report named.
   const asked = named || null;
   // Moving to another report, view or page of the list is a step forward in the browser's history, so Back returns
@@ -344,7 +353,7 @@ export function PublishFlow() {
   // `scroll` false for a move the page makes by itself, as when the PDF is read: the person stays where they were.
   const go = (next: Partial<{ [K in keyof typeof PLACE]: ReturnType<(typeof PLACE)[K]["parse"]> | null }>, scroll = true) => {
     trouble.say(null);
-    void setPlace("report" in next ? { byline: null, ...next } : next, { history: "push", scroll });
+    void setPlace("report" in next ? { byline: null, for: null, ...next } : next, { history: "push", scroll });
   };
   // Leaving a screen with its own button is the step back when that step is there (lib/url-state/step-back.ts), so
   // Back afterwards never reopens it; what a link or a reload opened closes in place.
@@ -357,10 +366,14 @@ export function PublishFlow() {
   const [now] = useState(thisMinute);
   // The settings of the workspace the page is in: its own where Openscholar's admins gave it some, the series' for the rest.
   const basics = useQuery(api.reports.settings.forAuthors, useWorkspaceScope());
-  // The workspace a new report is being signed for, when the agreement picks another than the page's: the cover
-  // names that one's series, as the agreement beside it does.
-  const [into, setInto] = useState<Id<"workspaces"> | null>(null);
-  const theirs = useQuery(api.reports.settings.forAuthors, into && into !== workspaceId ? { workspaceId: into } : "skip");
+  // The workspace a new report is being signed for, when Prepare or the agreement picks another than the page's: the
+  // cover names that one's series, as the agreement beside it does. Kept in the address, so a reload still has it: in
+  // the page's memory alone, a reload put the page's own series and prices back under the agreement being read. An
+  // address naming a workspace that isn't one of the person's picks none (`useOffered`).
+  const into = pickedFor as Id<"workspaces"> | null;
+  const setInto = (picked: Id<"workspaces">) => void setPlace({ for: picked === workspaceId ? null : picked }, { history: "replace", scroll: false });
+  const { chosen: intoChosen } = useOffered(into, workspaceId);
+  const theirs = useQuery(api.reports.settings.forAuthors, intoChosen ? { workspaceId: intoChosen.workspaceId } : "skip");
   const { data: counts } = useProtectedQuery(api.reports.flow.counts, inWorkspace(workspaceId, {}));
   // Reports ready in the person's other workspaces, read with the page so their notice is there when it opens.
   const { data: waiting } = useProtectedQuery(api.reports.flow.waitingElsewhere, inWorkspace(workspaceId, {}));
@@ -703,7 +716,7 @@ export function PublishFlow() {
               const behind = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1];
               if (behind?.url && withoutKeys(["step"])(new URL(behind.url))) keepStartedFrom(behind.key);
               if (into) void follow(into, key);
-              else void setPlace({ report: key, step: null, byline: null });
+              else void setPlace({ report: key, step: null, byline: null, for: null });
             }}
             onAnother={another}
             correcting={correct}
@@ -885,9 +898,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             <ReportSeen report={report} humanReview={basics.humanReview} />
           ) : busy ? (
             // The checks this run runs, as the server picked them for this report (convex/reports/settings.ts `checksOf`).
-            // Until the run is there, a moment after Submit, the list is the workspace's checks, which they nearly always
-            // are: changes to a live report skip Already published.
-            <Checks rows={(report.run?.checks ?? basics.checks.filter((check) => !(live && check.builtIn))).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
+            // Until the run is there, a moment after Submit, the list is what the same rule says a run of it would run.
+            <Checks rows={(report.run?.checks ?? report.checks).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
             <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
@@ -1467,7 +1479,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         <section className="pb-7" inert={busy || !!signed || leaving || settling || undefined}>
           {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field open. */}
           <h3 className={SECTION}>{t(starts.balance === 0 ? "payment.voucher" : "payment.title")}</h3>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className={PAY_ROW}>
             {starts.balance === 0 ? null : <PayWithSwitch funds={starts} payWith={payWith} onPayWith={(next) => { setPicked(next); setCodeWrong(null); }} />}
             {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code applied
                 is kept, and is back when a card pays again. */}
@@ -2376,7 +2388,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                   {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field
                       open, and with no code to take either, it has no heading at all. */}
                   {terms.balance !== 0 || vouchers ? <h3 className={SECTION}>{t(terms.balance === 0 ? "payment.voucher" : "payment.title")}</h3> : null}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {/* With neither a way to pay to pick nor a code to take, the row holds nothing and takes no room. */}
+                  <div className={terms.balance !== 0 || vouchers ? PAY_ROW : undefined}>
                     {terms.balance === 0 ? null : <PayWithSwitch funds={terms} payWith={payWith} onPayWith={choosePayWith} />}
                     {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code
                         applied is kept, and is back when a card pays again. */}
@@ -3213,7 +3226,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         {facts.length > 0 ? (
           <dl className="mt-4 space-y-1.5 border-t border-border-subtle pt-3 text-sm">
             {facts.map((fact) => (
-              <div key={fact.id} className="fade-enter flex items-center justify-between gap-3">
+              <div key={fact.id} className="fade-enter flex items-baseline justify-between gap-3">
                 {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">

@@ -9,7 +9,6 @@ import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
@@ -36,7 +35,7 @@ import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileT
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
-import { REVIEW_TEXT_MAX, changesOf, stageOf, type Metadata, type Stage } from "@/lib/reports/report";
+import { REVIEW_TEXT_MAX, changesOf, type Metadata, type Stage } from "@/lib/reports/report";
 import { cn, finePointer } from "@/lib/utils";
 import { WorkspaceFilter, type Chosen } from "@/components/reports/workspace-filter";
 
@@ -156,7 +155,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
                     stage={row.stage}
                     onOpen={() => onOpen(row.key)}
                     onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => undefined, failed)}
-                    onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
+                    // Sent again, its row says so: the registration goes back to waiting.
+                    onRetry={() => retry({ key: row.key }).then(() => undefined, failed)}
                   />
                 ))}
               </ul>
@@ -343,7 +343,9 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
             : short.length
               ? t("why.flagged")
               : t("why.humanReview");
-  const stage = s ? stageOf(s, s.humanReview) : undefined;
+  // Where it stands, as the server files it and as its row says: worked out here again, a report its author only
+  // looked at again read "In review" in its row and "With its author" in here.
+  const stage = s?.stage;
   // Why the report itself stands where it does, and what approving it does: a reviewer who arrives from an email reads
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
@@ -451,8 +453,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                         <dt className="text-xs font-medium text-muted-foreground">{changeLabel(c.label)}</dt>
                         <dd className="grid gap-1 text-sm sm:grid-cols-2 sm:gap-3">
                           {/* Struck through is what doesn't stand: the live words while changes wait to replace them, the changes once declined. */}
-                          <span className={cn("line-clamp-6 whitespace-pre-wrap break-words", changes.stage === "declined" || "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.from || t("empty")}</span>
-                          <span className={cn("line-clamp-6 whitespace-pre-wrap break-words", changes.stage === "declined" && "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.to || t("empty")}</span>
+                          <span className={cn("whitespace-pre-wrap break-words", changes.stage === "declined" || "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.from || t("empty")}</span>
+                          <span className={cn("whitespace-pre-wrap break-words", changes.stage === "declined" && "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.to || t("empty")}</span>
                         </dd>
                       </div>
                     ))}

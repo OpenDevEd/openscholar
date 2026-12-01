@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
-import { DIVIDED_ROW, LIST, LOCKED_LOOK, Locked, Segmented, Zone, useWithinLocked } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, useWithinLocked } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
@@ -134,8 +134,10 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
                   <Segmented label={t("when", { service: SERVICES[id].name })} value={s.mode} onChange={(mode) => void service(id, { mode })} options={modes} wraps />
                   {/* A service that is off adds nothing: its price takes no input, from a pointer or from the keyboard,
                       and is drawn as anything that can't be changed is. Off, beside it, is why. */}
-                  <span inert={s.mode === "off"} className={cn("transition-[opacity,filter] duration-200", s.mode === "off" && LOCKED_LOOK)}>
-                    <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} />
+                  <span className={cn("transition-[opacity,filter] duration-200", s.mode === "off" && LOCKED_LOOK)}>
+                    <Shut shut={s.mode === "off"}>
+                      <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} />
+                    </Shut>
                   </span>
                 </span>
               )}
@@ -164,14 +166,15 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
             </motion.li>
           ) : null}
         </AnimatePresence>
-        <li className="space-y-2.5 px-4 py-3.5">
+        {/* With no byline asked for the order prints nothing, and is drawn paler for it, but it stays in use: it
+            still picks a report's first identifier, and "Mint at signing" is what lets a DOCiD be that one. Not
+            paler twice over where the whole section is locked. */}
+        <li className={cn("space-y-2.5 px-4 py-3.5 transition-opacity", bylineOff && !withinLocked && "opacity-60")}>
           <span className="block min-w-0">
             <span className="block text-sm font-medium">{t("byline")}</span>
             <span className="block text-xs text-muted-foreground">{t(bylineOff ? "bylineHintOff" : "bylineHint")}</span>
           </span>
-          {/* With no byline asked for, the order prints nothing: it takes no input and is drawn as anything that
-              can't be changed is, under the line that says why. Not twice over where the whole section is locked. */}
-          <ol inert={bylineOff} className={cn("space-y-1.5 transition-[opacity,filter] duration-200", bylineOff && !withinLocked && LOCKED_LOOK)}>
+          <ol className="space-y-1.5">
             {order.map((id, at) => (
               <motion.li key={id} layout="position" transition={{ duration: 0.3, ease: EASE }} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-inset px-3 py-2">
                 <span className="w-4 text-center text-xs tabular-nums text-muted-foreground">{at + 1}</span>

@@ -788,7 +788,8 @@ export function WorkspaceBilling() {
                 </div>
               </div>
             ) : null}
-            {offered.open ? <PublicationBalanceRow costless={nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={admin && !account.card ? () => void attempt("portal", async () => window.location.assign(await openPortal({}))) : undefined} /> : null}
+            {/* With publishing off nothing is paid for here, so the row shows only what is still held. */}
+            {offered ? <PublicationBalanceRow costless={!offered.open || nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={admin && !account.card ? () => void attempt("portal", async () => window.location.assign(await openPortal({}))) : undefined} /> : null}
           </div>
           <div className="flex flex-col justify-between gap-4 border-t border-border-subtle bg-inset p-5 @min-[46rem]/configuration:border-s @min-[46rem]/configuration:border-t-0">
             <div className="space-y-1">

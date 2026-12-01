@@ -6460,7 +6460,6 @@
       },
       "which": "対象のレポート",
       "pagerItems": "件のレポート",
-      "sentAgain": "再送信しました",
       "noMatch": "一致するレポートはありません",
       "noReports": "まだレポートはありません",
       "missingTitle": "このレポートはここにありません",
@@ -6771,7 +6770,7 @@
       "namespaceGoesOn": "次のレポートは {next} になります。Crossref の {namespace} にはすでに {count, plural, other {DOI が # 件}}あります。",
       "namespaceStarts": "次のレポートは {next} になります。Crossref の {namespace} にはまだ何もありません。",
       "publisher": "発行者",
-      "publisherHint": "Crossref、Zenodo、DOCiD、引用、追加される表記ページで発行者として示されます",
+      "publisherHint": "Crossref、Zenodo、引用、追加される表記ページで発行者として示されます",
       "enterPublisher": "シリーズの発行者を入力してください。",
       "publisherSaved": "発行者を保存しました",
       "priceSaved": "価格を保存しました",
@@ -6781,9 +6780,8 @@
         "byline": "PDF 内の表記",
         "noByline": "求められていません",
         "citation": "引用",
-        "registries": "Crossref、Zenodo、DOCiD のレコード",
-        "registriesHint": "各レジストリに発行者とシリーズが記載されます",
-        "registriesHintNoDocid": "Crossref と Zenodo に発行者とシリーズが記載されます",
+        "registries": "Crossref と Zenodo のレコード",
+        "registriesHint": "Crossref と Zenodo に発行者とシリーズが記載されます",
         "publisher": "発行者",
         "series": "シリーズ",
         "emails": "著者へのメール",
@@ -7681,7 +7679,7 @@
         "date": {
           "title": "公開日",
           "about": "報告書が公開された日。PDF の記載に合わせて年、月、または日で、遅くとも今日まで。",
-          "note": "Crossref はその精度のまま保管します。Zenodo は完全な日付を使うため、年や月はその初日として送られます。日付の記載がない PDF には今日の日付が入ります。"
+          "note": "Crossref はその精度のまま保管します。Zenodo は完全な日付を使うため、年や月はその初日として送られます。日付の記載がない PDF では、日付をご自身で入力します。"
         },
         "licence": {
           "title": "ライセンス",
