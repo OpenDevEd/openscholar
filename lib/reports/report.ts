@@ -472,6 +472,13 @@ export function stageOf(report: Standing, humanReview: boolean): Stage {
   return report.approved || !(humanReview || report.flagged) ? "ready" : "review";
 }
 
+/**
+ * The stage a workspace's list files a report under: its own, except that one which failed a check and whose author
+ * asked for a review waits for that reviewer, as its Checks step and the reviewers' list say. The row, the filter and
+ * the counts all go by this.
+ */
+export const listedStage = (stage: Stage, asked: boolean | undefined): Stage => (stage === "failed" && asked ? "review" : stage);
+
 /** Where a live report's waiting changes stand: a check they newly fail holds them for the author to fix or ask
  * about, anything else waits for a reviewer. */
 export const CHANGE_STAGES = ["failed", "review", "declined"] as const;

@@ -21,7 +21,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, H
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
-import { REPORTS_PER_PAGE, STAGES, canDiscard, type Stage } from "@/lib/reports/report";
+import { REPORTS_PER_PAGE, STAGES, canDiscard, listedStage, type Stage } from "@/lib/reports/report";
 import { namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 
@@ -154,9 +154,7 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
   const format = useFormatter();
   const stepWords = useStepWords();
   const stageLabel = useStageLabel();
-  // One that failed a check and whose author asked for a review waits for a reviewer, and says so, as its Checks
-  // step and the reviewers' list do.
-  const shown = stage === "failed" && r.asked ? "review" : stage;
+  const shown = listedStage(stage, r.asked);
   const status = STATUS[shown];
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";

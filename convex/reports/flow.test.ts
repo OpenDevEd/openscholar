@@ -659,6 +659,15 @@ describe("a report's details", () => {
 });
 
 describe("a workspace's list of reports", () => {
+  it("files a failed report whose author asked for a review under In review, as its row says", async () => {
+    const world = await setup();
+    const failed = await checked(world, [passed("byline", false)], world.author, world.lab);
+    await world.author.mutation(api.reports.flow.requestReview, { workspaceId: world.lab, key: failed.key, comment: "The byline is on page 2." });
+    expect(await world.author.query(api.reports.flow.page, { workspaceId: world.lab, page: 1, show: "review" })).toMatchObject({ rows: [{ key: failed.key, asked: true }], total: 1 });
+    expect((await world.author.query(api.reports.flow.page, { workspaceId: world.lab, page: 1, show: "failed" })).total).toBe(0);
+    expect(await world.author.query(api.reports.flow.counts, { workspaceId: world.lab })).toMatchObject({ failed: 0, review: 1 });
+  });
+
   it("lists the newest first and keeps one stage when asked", async () => {
     const world = await setup();
     // A second apart, as people work: reports made in the same instant have no order to list them in.
