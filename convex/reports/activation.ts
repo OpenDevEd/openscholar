@@ -25,7 +25,7 @@ import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
-import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
+import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, invoicesName, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
 import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costLines, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
@@ -804,7 +804,18 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
           // it takes its admin's, who is the one activating.
           if (cardless && !customer.email && first.email) await autumn.customer(first.customerId, { email: first.email });
           // With no saved card and something to pay, Autumn answers Stripe's page for it, which comes back to the report.
-          const charged = await autumn.attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) }).catch(refusedCode<AutumnCharge>(code));
+          // An invoice Autumn makes now, for a saved card or the account's credit, names the report through the
+          // customer's default field, which comes off after; Stripe's page names it itself (`autumn.attach`). Asked
+          // again later too, so an action that dies here leaves no field for the customer's next invoice.
+          const invoiced = !elsewhere && (!cardless || free) ? customer.stripe_id : undefined;
+          if (invoiced) {
+            await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { customer: invoiced, report: key });
+            await invoicesName(invoiced, key, true);
+          }
+          const charged = await autumn
+            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) })
+            .catch(refusedCode<AutumnCharge>(code))
+            .finally(() => (invoiced ? invoicesName(invoiced, key, false) : undefined));
           // Declined, its invoice is voided so the decline changes nothing: the next try, with another card or a code,
           // isn't held up by an invoice left open.
           if (charged.required_action?.code === "payment_failed" && charged.invoice?.stripe_id) await voidDeclined(charged.invoice.stripe_id);
@@ -893,6 +904,18 @@ export const approvedOnly = internalMutation({
 
 /** How long an activation waits for another of its workspace's to finish: far longer than one takes, unless a bank is asked. */
 const LOCK_WAIT_MS = 20_000;
+/** How long after a charge its report's field is taken off the customer's invoices again, in case the action that set it died. */
+const FIELD_OFF_MS = 2 * 60_000;
+
+/** Stops a customer's invoices naming a report (billing/stripeRest.ts `invoicesName`). */
+export const unnameInvoices = internalAction({
+  args: { customer: v.string(), report: v.string() },
+  returns: v.null(),
+  handler: async (_ctx, { customer, report }) => {
+    await invoicesName(customer, report, false);
+    return null;
+  },
+});
 
 /** An error that means nothing was bought: our own refusals, a declined card, a code or a request Autumn refused. */
 const boughtNothing = (error: unknown) => error instanceof ConvexError || (error instanceof AutumnError && error.status >= 400 && error.status < 500);

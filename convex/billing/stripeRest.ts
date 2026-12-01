@@ -40,6 +40,32 @@ export async function voidDeclined(invoice: string) {
   }
 }
 
+/** The field at the head of an invoice that names the report it pays for. */
+export const reportField = (report: string) => ({ name: "Report", value: report });
+
+/**
+ * Has the invoices Stripe makes for a customer name a report (`on`), or stops them naming it. A paid invoice takes no
+ * text, and Autumn charges a saved card, or bills an account's credit, with an invoice it makes itself: the field is
+ * the customer's default for the moment of that charge, under the workspace's purchase lock, and comes off after.
+ * Taking it off leaves a field that names another report by now. A failure never stops a charge: the invoice goes
+ * without its field, or the field is taken off by the later asking (reports/activation.ts `unnameInvoices`).
+ */
+export async function invoicesName(customer: string, report: string, on: boolean) {
+  const path = `customers/${encodeURIComponent(customer)}`;
+  const { name, value } = reportField(report);
+  try {
+    if (on) {
+      // ponytail: replaces default fields set on the customer in Stripe's dashboard, which nothing sets today; read them first and put them back if that changes.
+      await stripe(path, { form: { "invoice_settings[custom_fields][0][name]": name, "invoice_settings[custom_fields][0][value]": value } });
+      return;
+    }
+    const fields = ((await stripe(path)).invoice_settings as { custom_fields?: Array<{ name: string; value: string }> | null } | undefined)?.custom_fields ?? [];
+    if (fields.some((field) => field.name === name && field.value === value)) await stripe(path, { form: { "invoice_settings[custom_fields]": "" } });
+  } catch (error) {
+    console.error(JSON.stringify({ event: on ? "invoice-field-not-set" : "invoice-field-not-cleared", customer, report, error: String(error).slice(0, 400) }));
+  }
+}
+
 /**
  * What a Stripe customer has toward a charge: the credit on its balance in US dollars, which Stripe takes an invoice
  * from before the card (a refund of a plan's unused days, say), 0 for none; and its currency when that isn't US
