@@ -1,4 +1,7 @@
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
+import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
+import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import { api, internal } from "../_generated/api";
 import { stageOf } from "../../lib/reports/report";
 import { SAME_PDF_ADVICE } from "./corrections";
@@ -369,6 +372,26 @@ describe("a reviewer's own edit", () => {
     await change(world, key, "The author's own change");
     await expect(edit((await row(world.t, key)).updatedAt, "Over the author's change")).rejects.toMatchObject(refused("CONFLICT"));
     expect((await reviewed(world, key)).reviews).toMatchObject([{ decision: "edit", note: "Title" }]);
+  });
+
+  it("has the page Openscholar added to the PDF written again with it, from the PDF as uploaded", async () => {
+    const world = await setup({ humanReview: true });
+    const { key } = await checked(world, [passed("byline")]);
+    const report = await row(world.t, key);
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
+    const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
+    await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" } }));
+    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
+    const scheduled = await world.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    expect(scheduled.map((job) => job.name)).toContain("reports/checks:redoPage");
+    await world.t.action(internal.reports.checks.redoPage, { reportId: report._id });
+    const pdf = (await row(world.t, key)).pdf!;
+    expect(pdf).toMatchObject({ original, stamped: true });
+    const bytes = await world.t.run(async (ctx) => (await ctx.storage.get(pdf.file))!.arrayBuffer());
+    const text = (await extractPdfJsTextPages(bytes)).pages.map((page) => buildPageTextFromItems(page.items).text).join("\n");
+    expect(text).toContain("The report's own page");
+    expect(text).toContain("Fixed by a reviewer");
   });
 
   it("reaches a report that isn't live without making it so", async () => {

@@ -326,6 +326,22 @@ describe("a report's PDF", () => {
     await world.t.mutation(internal.reports.readingState.restamped, { reportId, runId: "run-0", at: asked.at, file: late, bytes: 13 });
     expect((await row(world.t, key)).pdf!.file).toBe(again);
     expect(await world.t.run((ctx) => ctx.db.system.get(late))).toBeNull();
+    // Details changed after the checks (a reviewer's edit) have the page written again with them, from the original.
+    const redo = (await world.t.query(internal.reports.readingState.pageToRedo, { reportId }))!;
+    expect(redo).toMatchObject({ page: { file: again, original: file, at: asked.at }, details: { title: "Shade trees and maize yields" } });
+    const redone = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 the page with the edit"])));
+    await world.t.mutation(internal.reports.readingState.pageRedone, { reportId, at: asked.at, says: redo.says, file: redone, bytes: 31 });
+    expect((await row(world.t, key)).pdf!).toMatchObject({ file: redone, bytes: 31, original: file });
+    expect(await world.t.run((ctx) => ctx.db.system.get(again))).toBeNull();
+    // A page made from details that changed again before it was stored is given up.
+    const stale = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 stale"])));
+    await world.t.run(async (ctx) => {
+      const details = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+      await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata!, title: "Shade trees and maize yields, edited" } });
+    });
+    await world.t.mutation(internal.reports.readingState.pageRedone, { reportId, at: asked.at, says: redo.says, file: stale, bytes: 14 });
+    expect((await row(world.t, key)).pdf!.file).toBe(redone);
+    expect(await world.t.run((ctx) => ctx.db.system.get(stale))).toBeNull();
     // A new upload takes the place of both: the PDF with the page and its original.
     const replacing = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 another file"])));
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });

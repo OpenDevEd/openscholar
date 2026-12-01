@@ -8,7 +8,7 @@ import { v } from "convex/values";
 import { z } from "zod";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { action, type ActionCtx } from "../_generated/server";
+import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { resolveOpenRouterModel } from "../ai/provider";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -93,16 +93,44 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: Id<"_storage">; original?: Id<"_storage">; at: number; line: string; series: string }, details: Metadata) {
+type AddedPage = { file: Id<"_storage">; original?: Id<"_storage">; at: number; line: string; series: string };
+
+/** The PDF with its added page written again with `details`, stored: its file and size. */
+async function pageWith(ctx: ActionCtx, page: AddedPage, details: Metadata) {
   // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
   const { stampedPdf } = await import("./stamping");
   // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
   const said = { line: page.line, series: page.series, details };
   const { original, file: stamped } = page;
   const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
-  const file = await ctx.storage.store(next.file);
-  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes });
+  return { file: await ctx.storage.store(next.file), bytes: next.bytes };
 }
+
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: AddedPage, details: Metadata) {
+  const next = await pageWith(ctx, page, details);
+  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, ...next });
+}
+
+/**
+ * Writes a report's added page again once its details change after its checks: a reviewer's edit, or a live report's
+ * corrections. A page that can't be written keeps the one before, and says why in the logs.
+ */
+export const redoPage = internalAction({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const redo = await ctx.runQuery(internal.reports.readingState.pageToRedo, { reportId });
+    if (!redo) return null;
+    try {
+      const next = await pageWith(ctx, redo.page, redo.details);
+      await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next });
+      console.info(JSON.stringify({ event: "report-byline-page-redone", reportId }));
+    } catch (error) {
+      console.error(JSON.stringify({ event: "report-byline-page-redo-failed", reportId, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
+    }
+    return null;
+  },
+});
 
 export const run = action({
   // The page's language, which the checks say why in: the author's.

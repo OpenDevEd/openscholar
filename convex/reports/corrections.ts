@@ -4,6 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../lib/functions";
 import { changesOf, type CheckResult, type Metadata } from "../../lib/reports/report";
 import { register } from "./registering";
+import { internal } from "../_generated/api";
 
 type Kept = CheckResult & { model: string };
 
@@ -29,7 +30,14 @@ export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, det
   });
   // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its record.
   await register(ctx, report);
+  // The page Openscholar added to its PDF says the details too.
+  await redoPage(ctx, report);
   return changed;
+}
+
+/** Has the page Openscholar added to a report's PDF written again with its details as they now are (./checks.ts `redoPage`). */
+export async function redoPage(ctx: MutationCtx, report: Doc<"reports">) {
+  if (report.pdf?.stamped) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id });
 }
 
 /**
