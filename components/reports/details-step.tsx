@@ -250,14 +250,16 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
     onChange({ name, ...(person && family !== undefined && { family, given: givenOf(name, family) }) });
   };
   return (
-    <li className="space-y-3 p-4">
+    <li className="space-y-3 p-4 @max-[16rem]:px-2">
       {/* What the entry is comes first, since it decides the boxes under it: a person or an organisation, whose name is
           sent whole, with no family name or ORCID iD. The number and the row's buttons share its line; on a phone, where the
           three don't fit, the choice takes the line under them. */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-inset text-xs font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
-        <div className="order-last flex basis-full items-center gap-0.5 @md:order-none @md:basis-auto">
+        <div className="order-last flex basis-full flex-wrap items-center gap-0.5 @md:order-none @md:basis-auto">
           <Segmented
+            wraps
+            className="min-w-0 max-sm:shrink @max-[16rem]:[&_svg]:hidden"
             label={t("authorType")}
             value={person ? "person" : "organisation"}
             onChange={(type) => onChange(type === "organisation" ? { organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined } : { organisation: undefined, family: lastWord(author.name), given: givenOf(author.name, lastWord(author.name)) })}
