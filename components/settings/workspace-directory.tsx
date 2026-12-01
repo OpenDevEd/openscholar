@@ -101,15 +101,7 @@ export function WorkspaceDirectory({
                   <li key={row._id}>
                     <IdentityRow
                       className="p-3"
-                      avatar={
-                        row.imageUrl ? (
-                          <IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className="size-9" />
-                        ) : (
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                            {row.kind === "organization" ? <Building2 className="size-4" /> : <UserRound className="size-4" />}
-                          </span>
-                        )
-                      }
+                      avatar={<IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className="size-9" />}
                       name={row.name}
                       detail={row.detail}
                     >

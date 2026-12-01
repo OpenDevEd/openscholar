@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Building2, Check, ChevronDown, Layers, Search, UserRound, X } from "@/components/icons";
+import { Check, ChevronDown, Layers, Search, X } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -27,11 +27,7 @@ function useHeld<T>(data: T | undefined) {
 const SHOWN = 5;
 
 function Face({ row, className }: { row: Pick<WorkspaceRow, "name" | "imageUrl" | "kind">; className?: string }) {
-  return row.imageUrl ? (
-    <IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className={cn("size-5", className)} />
-  ) : (
-    <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground", className)}>{row.kind === "organization" ? <Building2 className="size-3" /> : <UserRound className="size-3" />}</span>
-  );
+  return <IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className={cn("size-5", className)} />;
 }
 
 /** A workspace chosen in the filter, as it names it. */
