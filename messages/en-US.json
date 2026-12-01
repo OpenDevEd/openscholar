@@ -6460,7 +6460,6 @@
       },
       "which": "Which reports",
       "pagerItems": "reports",
-      "sentAgain": "Sent again",
       "noMatch": "No reports match",
       "noReports": "No reports yet",
       "missingTitle": "This report isn't here",
@@ -6771,7 +6770,7 @@
       "namespaceGoesOn": "The next report gets {next}. Crossref already holds {count, plural, one {# DOI} other {# DOIs}} under {namespace}.",
       "namespaceStarts": "The next report gets {next}. Crossref holds nothing under {namespace} yet.",
       "publisher": "Publisher",
-      "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
+      "publisherHint": "Named as the publisher in Crossref and Zenodo, in citations and on the added byline page",
       "enterPublisher": "Enter who publishes the series.",
       "publisherSaved": "Publisher saved",
       "priceSaved": "Price saved",
@@ -6781,9 +6780,8 @@
         "byline": "Byline in the PDF",
         "noByline": "None asked for",
         "citation": "Citation",
-        "registries": "Crossref, Zenodo and DOCiD records",
-        "registriesHint": "Each registry names the publisher and the series",
-        "registriesHintNoDocid": "Crossref and Zenodo name the publisher and the series",
+        "registries": "Crossref and Zenodo records",
+        "registriesHint": "Crossref and Zenodo name the publisher and the series",
         "publisher": "Publisher",
         "series": "Series",
         "emails": "Emails to authors",
@@ -7681,7 +7679,7 @@
         "date": {
           "title": "Date published",
           "about": "When the report was published, as a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
-          "note": "Crossref keeps it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date gets today."
+          "note": "Crossref keeps it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date leaves it for you to give."
         },
         "licence": {
           "title": "License",

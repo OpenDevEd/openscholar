@@ -6461,7 +6461,6 @@
       },
       "which": "Qué informes",
       "pagerItems": "informes",
-      "sentAgain": "Enviado de nuevo",
       "noMatch": "Ningún informe coincide",
       "noReports": "Aún no hay informes",
       "missingTitle": "Este informe no está aquí",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "El próximo informe recibe {next}. {count, plural, one {Ya hay # DOI} other {Ya hay # DOI}} bajo {namespace} en Crossref.",
       "namespaceStarts": "El próximo informe recibe {next}. Aún no hay nada bajo {namespace} en Crossref.",
       "publisher": "Editorial",
-      "publisherHint": "Se nombra como editorial en Crossref, Zenodo y DOCiD, en las citas y en la página de mención añadida",
+      "publisherHint": "Se nombra como editorial en Crossref y Zenodo, en las citas y en la página de mención añadida",
       "enterPublisher": "Indica quién publica la serie.",
       "publisherSaved": "Editorial guardada",
       "priceSaved": "Precio guardado",
@@ -6782,9 +6781,8 @@
         "byline": "Mención en el PDF",
         "noByline": "No se pide ninguna",
         "citation": "Cita",
-        "registries": "Registros de Crossref, Zenodo y DOCiD",
-        "registriesHint": "Cada registro nombra la editorial y la serie",
-        "registriesHintNoDocid": "Crossref y Zenodo nombran la editorial y la serie",
+        "registries": "Registros de Crossref y Zenodo",
+        "registriesHint": "Crossref y Zenodo nombran la editorial y la serie",
         "publisher": "Editorial",
         "series": "Serie",
         "emails": "Correos a los autores",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "Fecha de publicación",
           "about": "Cuándo se publicó el informe. Un año, un mes o un día, con la precisión con que lo indica el PDF, y como mucho hoy.",
-          "note": "Crossref la guarda con la precisión que tiene. Zenodo toma una fecha completa, así que un año o un mes llega como su primer día. Un PDF sin fecha toma la de hoy."
+          "note": "Crossref la guarda con la precisión que tiene. Zenodo toma una fecha completa, así que un año o un mes llega como su primer día. En un PDF sin fecha, la indicas tú."
         },
         "licence": {
           "title": "Licencia",

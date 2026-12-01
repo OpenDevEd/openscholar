@@ -301,12 +301,14 @@ export const sign = workspaceMutation({
       // theirs. Only where those accounts can't do all it is now signed for (the series took other accounts since,
       // and a registrar the first never had) is it signed afresh, under the accounts in use and with a DOI of theirs:
       // kept on the first, it could never go live. With no DOI, it gets one as a new report does.
-      const reservedUnder = untouched.doi && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
+      // A DOCiD minted when it was first signed is reserved as its DOI is: its Handle is of the account that minted it.
+      const reserved = !!untouched.doi || !!untouched.registrations?.docid?.handle;
+      const reservedUnder = reserved && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
       const served = reservedUnder && connectedOf(reservedUnder.publication);
       const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
       const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
       const waits = under !== null && !doi;
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;

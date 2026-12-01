@@ -6460,7 +6460,6 @@
       },
       "which": "कौन सी रिपोर्टें",
       "pagerItems": "रिपोर्टें",
-      "sentAgain": "फिर से भेजा गया",
       "noMatch": "कोई रिपोर्ट मेल नहीं खाती",
       "noReports": "अभी कोई रिपोर्ट नहीं",
       "missingTitle": "यह रिपोर्ट यहाँ नहीं है",
@@ -6771,7 +6770,7 @@
       "namespaceGoesOn": "अगली रिपोर्ट को {next} मिलता है। Crossref में {namespace} के अंतर्गत पहले से {count, plural, one {# DOI है} other {# DOI हैं}}।",
       "namespaceStarts": "अगली रिपोर्ट को {next} मिलता है। Crossref में {namespace} के अंतर्गत अभी कुछ नहीं है।",
       "publisher": "प्रकाशक",
-      "publisherHint": "Crossref, Zenodo और DOCiD में, संदर्भों में और जोड़े गए उल्लेख पृष्ठ पर प्रकाशक के रूप में नामित",
+      "publisherHint": "Crossref और Zenodo में, संदर्भों में और जोड़े गए उल्लेख पृष्ठ पर प्रकाशक के रूप में नामित",
       "enterPublisher": "लिखें कि शृंखला कौन प्रकाशित करता है।",
       "publisherSaved": "प्रकाशक सहेजा गया",
       "priceSaved": "कीमत सहेजी गई",
@@ -6781,9 +6780,8 @@
         "byline": "PDF में उल्लेख",
         "noByline": "कोई नहीं माँगा गया",
         "citation": "संदर्भ",
-        "registries": "Crossref, Zenodo और DOCiD के रिकॉर्ड",
-        "registriesHint": "हर रजिस्ट्री प्रकाशक और शृंखला का नाम देती है",
-        "registriesHintNoDocid": "Crossref और Zenodo प्रकाशक और शृंखला का नाम देते हैं",
+        "registries": "Crossref और Zenodo के रिकॉर्ड",
+        "registriesHint": "Crossref और Zenodo प्रकाशक और शृंखला का नाम देते हैं",
         "publisher": "प्रकाशक",
         "series": "शृंखला",
         "emails": "लेखकों को ईमेल",
@@ -7681,7 +7679,7 @@
         "date": {
           "title": "प्रकाशन तिथि",
           "about": "रिपोर्ट कब प्रकाशित हुई। वर्ष, महीना या दिन, जितनी सटीकता से PDF बताती है, और ज़्यादा से ज़्यादा आज।",
-          "note": "Crossref इसे उतनी ही सटीकता से रखता है। Zenodo पूरी तिथि लेता है, इसलिए वर्ष या महीना उसके पहले दिन के रूप में जाता है। जिस PDF में तिथि न हो, उसे आज की तिथि मिलती है।"
+          "note": "Crossref इसे उतनी ही सटीकता से रखता है। Zenodo पूरी तिथि लेता है, इसलिए वर्ष या महीना उसके पहले दिन के रूप में जाता है। जिस PDF में तिथि न हो, उसकी तिथि आपको देनी होती है।"
         },
         "licence": {
           "title": "लाइसेंस",

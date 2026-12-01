@@ -286,7 +286,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       {/* While Crossref is being read for the namespace's numbers, their line keeps its place. */}
-      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : Number(settings.numbers.next) > 1 ? t("namespaceTaken", { next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : Number(settings.numbers.next) > 1 ? t("namespaceTaken", { next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off" && settings.identifiers.services.docid.mode !== "off" && settings.identifiers.docidAtSigning} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
@@ -664,7 +664,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
             )}
           </AutoHeight>
         </Row>
-        <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
+        <Row label={t("registries")} hint={t(series.name ? "registriesHint" : "registriesHintNoSeries")} wide>
           <span className="flex flex-wrap items-center gap-1.5">
             <Named>
               <span className="text-muted-foreground">{t("publisher")}</span> {publisher}

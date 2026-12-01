@@ -6461,7 +6461,6 @@
       },
       "which": "Que relatórios",
       "pagerItems": "relatórios",
-      "sentAgain": "Enviado de novo",
       "noMatch": "Nenhum relatório corresponde",
       "noReports": "Ainda não há relatórios",
       "missingTitle": "Este relatório não está aqui",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "O próximo relatório recebe {next}. {count, plural, one {Já existe # DOI} other {Já existem # DOI}} em {namespace} na Crossref.",
       "namespaceStarts": "O próximo relatório recebe {next}. Ainda não existe nada em {namespace} na Crossref.",
       "publisher": "Editor",
-      "publisherHint": "Indicado como editor na Crossref, no Zenodo e no DOCiD, nas citações e na página de menção acrescentada",
+      "publisherHint": "Indicado como editor na Crossref e no Zenodo, nas citações e na página de menção acrescentada",
       "enterPublisher": "Indique quem publica a série.",
       "publisherSaved": "Editor guardado",
       "priceSaved": "Preço guardado",
@@ -6782,9 +6781,8 @@
         "byline": "Menção no PDF",
         "noByline": "Nenhuma pedida",
         "citation": "Citação",
-        "registries": "Registos na Crossref, no Zenodo e no DOCiD",
-        "registriesHint": "Cada registo indica o editor e a série",
-        "registriesHintNoDocid": "A Crossref e o Zenodo indicam o editor e a série",
+        "registries": "Registos na Crossref e no Zenodo",
+        "registriesHint": "A Crossref e o Zenodo indicam o editor e a série",
         "publisher": "Editor",
         "series": "Série",
         "emails": "E-mails para os autores",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "Data de publicação",
           "about": "Quando o relatório foi publicado. Um ano, um mês ou um dia, com a precisão com que o PDF o indica, e o mais tardar hoje.",
-          "note": "A Crossref guarda-a com a precisão que tem. O Zenodo usa uma data completa, por isso um ano ou um mês vai como o seu primeiro dia. Um PDF sem data fica com a de hoje."
+          "note": "A Crossref guarda-a com a precisão que tem. O Zenodo usa uma data completa, por isso um ano ou um mês vai como o seu primeiro dia. Num PDF sem data, cabe a si indicá-la."
         },
         "licence": {
           "title": "Licença",

@@ -9,7 +9,6 @@ import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
@@ -156,7 +155,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
                     stage={row.stage}
                     onOpen={() => onOpen(row.key)}
                     onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => undefined, failed)}
-                    onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
+                    // Sent again, its row says so: the registration goes back to waiting.
+                    onRetry={() => retry({ key: row.key }).then(() => undefined, failed)}
                   />
                 ))}
               </ul>

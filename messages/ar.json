@@ -6461,7 +6461,6 @@
       },
       "which": "أي التقارير",
       "pagerItems": "التقارير",
-      "sentAgain": "أُرسل مرة أخرى",
       "noMatch": "لا توجد تقارير مطابقة",
       "noReports": "لا توجد تقارير بعد",
       "missingTitle": "هذا التقرير غير موجود هنا",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "يحصل التقرير التالي على {next}. {count, plural, one {يوجد معرّف DOI واحد} two {يوجد معرّفا DOI} few {توجد # معرّفات DOI} many {يوجد # معرّف DOI} other {يوجد # معرّف DOI}} تحت {namespace} في Crossref.",
       "namespaceStarts": "يحصل التقرير التالي على {next}. لا يوجد شيء تحت {namespace} في Crossref بعد.",
       "publisher": "الناشر",
-      "publisherHint": "يُذكر ناشرًا في Crossref وZenodo وDOCiD، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
+      "publisherHint": "يُذكر ناشرًا في Crossref وZenodo، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
       "enterPublisher": "أدخل اسم من ينشر السلسلة.",
       "publisherSaved": "تم حفظ الناشر",
       "priceSaved": "تم حفظ السعر",
@@ -6782,9 +6781,8 @@
         "byline": "سطر الإسناد في ملف PDF",
         "noByline": "غير مطلوب",
         "citation": "الاستشهاد",
-        "registries": "سجلات Crossref وZenodo وDOCiD",
-        "registriesHint": "كل سجل يذكر الناشر والسلسلة",
-        "registriesHintNoDocid": "يذكر Crossref وZenodo الناشر والسلسلة",
+        "registries": "سجلات Crossref وZenodo",
+        "registriesHint": "يذكر Crossref وZenodo الناشر والسلسلة",
         "publisher": "الناشر",
         "series": "السلسلة",
         "emails": "رسائل البريد إلى المؤلفين",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "تاريخ النشر",
           "about": "متى نُشر التقرير. سنة أو شهر أو يوم، بالدقة التي يذكرها ملف PDF، وفي موعد أقصاه اليوم.",
-          "note": "يحفظه Crossref بدقته كما هي. ويأخذ Zenodo تاريخًا كاملًا، فتُرسل السنة أو الشهر بوصفهما اليوم الأول منهما. وملف PDF الذي لا يذكر تاريخًا يأخذ تاريخ اليوم."
+          "note": "يحفظه Crossref بدقته كما هي. ويأخذ Zenodo تاريخًا كاملًا، فتُرسل السنة أو الشهر بوصفهما اليوم الأول منهما. وملف PDF الذي لا يذكر تاريخًا يتركه لك لتُدخله."
         },
         "licence": {
           "title": "الترخيص",

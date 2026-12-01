@@ -6461,7 +6461,6 @@
       },
       "which": "Watter verslae",
       "pagerItems": "verslae",
-      "sentAgain": "Weer gestuur",
       "noMatch": "Geen verslae pas nie",
       "noReports": "Nog geen verslae nie",
       "missingTitle": "Hierdie verslag is nie hier nie",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "Die volgende verslag kry {next}. Crossref het reeds {count, plural, one {# DOI} other {# DOI's}} onder {namespace}.",
       "namespaceStarts": "Die volgende verslag kry {next}. Crossref het nog niks onder {namespace} nie.",
       "publisher": "Uitgewer",
-      "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
+      "publisherHint": "Word as die uitgewer genoem in Crossref en Zenodo, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
       "enterPublisher": "Sê wie die reeks uitgee.",
       "publisherSaved": "Uitgewer gestoor",
       "priceSaved": "Prys gestoor",
@@ -6782,9 +6781,8 @@
         "byline": "Eienaarsreël in die PDF",
         "noByline": "Geen gevra nie",
         "citation": "Aanhaling",
-        "registries": "Rekords by Crossref, Zenodo en DOCiD",
-        "registriesHint": "Elke register noem die uitgewer en die reeks",
-        "registriesHintNoDocid": "Crossref en Zenodo noem die uitgewer en die reeks",
+        "registries": "Rekords by Crossref en Zenodo",
+        "registriesHint": "Crossref en Zenodo noem die uitgewer en die reeks",
         "publisher": "Uitgewer",
         "series": "Reeks",
         "emails": "E-posse aan outeurs",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "Publikasiedatum",
           "about": "Wanneer die verslag gepubliseer is. ’n jaar, ’n maand of ’n dag, so presies as wat die PDF dit sê, en hoogstens vandag.",
-          "note": "Crossref hou dit so presies as wat dit is. Zenodo neem ’n volle datum, dus gaan ’n jaar of ’n maand daarheen as sy eerste dag. ’n PDF sonder ’n datum kry vandag s’n."
+          "note": "Crossref hou dit so presies as wat dit is. Zenodo neem ’n volle datum, dus gaan ’n jaar of ’n maand daarheen as sy eerste dag. ’n PDF sonder ’n datum laat dit aan jou om dit te gee."
         },
         "licence": {
           "title": "Lisensie",

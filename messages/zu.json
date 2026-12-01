@@ -6460,7 +6460,6 @@
       },
       "which": "Yimiphi imibiko",
       "pagerItems": "imibiko",
-      "sentAgain": "Kuthunyelwe futhi",
       "noMatch": "Ayikho imibiko efanayo",
       "noReports": "Ayikho imibiko okwamanje",
       "missingTitle": "Lo mbiko awukho lapha",
@@ -6771,7 +6770,7 @@
       "namespaceGoesOn": "Umbiko olandelayo uthola u-{next}. {count, plural, one {I-DOI e-# isivele} other {Ama-DOI ayi-# asevele}} ngaphansi kwe-{namespace} ku-Crossref.",
       "namespaceStarts": "Umbiko olandelayo uthola u-{next}. Akukabi lutho ngaphansi kwe-{namespace} ku-Crossref.",
       "publisher": "Umshicileli",
-      "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
+      "publisherHint": "Ubizwa njengomshicileli ku-Crossref ne-Zenodo, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
       "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
       "publisherSaved": "Umshicileli ulondoloziwe",
       "priceSaved": "Intengo ilondoloziwe",
@@ -6781,9 +6780,8 @@
         "byline": "Umugqa womnikazi ku-PDF",
         "noByline": "Awukho odingekayo",
         "citation": "Ukucaphuna",
-        "registries": "Amarekhodi e-Crossref, Zenodo ne-DOCiD",
-        "registriesHint": "Irejista ngayinye isho umshicileli nochungechunge",
-        "registriesHintNoDocid": "I-Crossref ne-Zenodo zisho umshicileli nochungechunge",
+        "registries": "Amarekhodi e-Crossref ne-Zenodo",
+        "registriesHint": "I-Crossref ne-Zenodo zisho umshicileli nochungechunge",
         "publisher": "Umshicileli",
         "series": "Uchungechunge",
         "emails": "Ama-imeyili aya kubabhali",
@@ -7681,7 +7679,7 @@
         "date": {
           "title": "Usuku lokushicilelwa",
           "about": "Lapho umbiko ushicilelwe khona. Unyaka, inyanga noma usuku, ngokunemba i-PDF ekusho ngakho, futhi kungadluli namuhla.",
-          "note": "I-Crossref iyigcina inembile njengoba injalo. I-Zenodo ithatha usuku oluphelele, ngakho unyaka noma inyanga iya khona njengosuku lwayo lokuqala. I-PDF engashongo usuku ithola olwanamuhla."
+          "note": "I-Crossref iyigcina inembile njengoba injalo. I-Zenodo ithatha usuku oluphelele, ngakho unyaka noma inyanga iya khona njengosuku lwayo lokuqala. I-PDF engashongo usuku ikushiyela wena ukuthi ulunikeze."
         },
         "licence": {
           "title": "Ilayisensi",

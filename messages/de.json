@@ -6461,7 +6461,6 @@
       },
       "which": "Welche Berichte",
       "pagerItems": "Berichte",
-      "sentAgain": "Erneut gesendet",
       "noMatch": "Keine Berichte passen",
       "noReports": "Noch keine Berichte",
       "missingTitle": "Dieser Bericht ist nicht hier",
@@ -6772,7 +6771,7 @@
       "namespaceGoesOn": "Der nächste Bericht erhält {next}. In Crossref {count, plural, one {liegt bereits # DOI} other {liegen bereits # DOIs}} unter {namespace}.",
       "namespaceStarts": "Der nächste Bericht erhält {next}. In Crossref liegt unter {namespace} noch nichts.",
       "publisher": "Herausgeber",
-      "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
+      "publisherHint": "Wird in Crossref und Zenodo, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
       "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
       "publisherSaved": "Herausgeber gespeichert",
       "priceSaved": "Preis gespeichert",
@@ -6782,9 +6781,8 @@
         "byline": "Vermerk im PDF",
         "noByline": "Keiner verlangt",
         "citation": "Zitation",
-        "registries": "Einträge bei Crossref, Zenodo und DOCiD",
-        "registriesHint": "Jedes Register nennt den Herausgeber und die Reihe",
-        "registriesHintNoDocid": "Crossref und Zenodo nennen den Herausgeber und die Reihe",
+        "registries": "Einträge bei Crossref und Zenodo",
+        "registriesHint": "Crossref und Zenodo nennen den Herausgeber und die Reihe",
         "publisher": "Herausgeber",
         "series": "Reihe",
         "emails": "E-Mails an Autorinnen und Autoren",
@@ -7682,7 +7680,7 @@
         "date": {
           "title": "Veröffentlicht am",
           "about": "Wann der Bericht erschien. Ein Jahr, ein Monat oder ein Tag, so genau wie das PDF es angibt, und spätestens heute.",
-          "note": "Crossref behält es so genau, wie es ist. Zenodo nimmt ein ganzes Datum, daher geht ein Jahr oder Monat als dessen erster Tag dorthin. Ein PDF ohne Datum bekommt das heutige."
+          "note": "Crossref behält es so genau, wie es ist. Zenodo nimmt ein ganzes Datum, daher geht ein Jahr oder Monat als dessen erster Tag dorthin. Bei einem PDF ohne Datum geben Sie es selbst an."
         },
         "licence": {
           "title": "Lizenz",
