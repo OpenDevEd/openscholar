@@ -7138,10 +7138,13 @@
         },
         "activate": {
           "title": "Yenza kusebenze",
-          "bodyPrices": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "bodyPricesCc": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "bodyCard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "bodyCardCc": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
+          "standard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA",
+          "other": "{price} ngaphansi kwenye ilayisense",
+          "closed": "{price} ngaphansi kwelayisense yakho engavulekile",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "paidByCard": "{prices}, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "free": "I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
         }
       },
       "licence": {
@@ -7790,7 +7793,8 @@
         "workspace": {
           "title": "Isikhala sokusebenzela",
           "about": "Umbiko ungowendawo yokusebenza oyikhethayo. Awukwazi ukuthuthelwa kwenye uma ususayinile.",
-          "note": "Enhlanganweni, amalungu ayo angawubona umbiko, futhi wena nabaphathi bayo niyawusebenza. Ibhalansi yokushicilela yendawo yokusebenza iyawukhokhela."
+          "note": "Enhlanganweni, amalungu ayo angawubona umbiko, futhi wena nabaphathi bayo niyawusebenza. Ibhalansi yokushicilela yendawo yokusebenza iyawukhokhela.",
+          "noteFree": "Enhlanganweni, amalungu ayo angawubona umbiko, futhi wena nabaphathi bayo niyawusebenza."
         },
         "agreement": {
           "title": "Isivumelwano sokushicilela",

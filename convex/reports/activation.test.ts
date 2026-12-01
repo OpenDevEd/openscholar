@@ -183,6 +183,25 @@ describe("activating a report", () => {
     await expect(world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 1.5 } })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
   });
 
+  it("costs nothing where its licence's price is set to none: its row says so, and it goes live with nothing bought or taken", async () => {
+    const world = await setup();
+    const { key } = await checked(world, [passed("byline")]);
+    const listed = async () => (await world.author.query(api.reports.flow.page, { workspaceId: world.own, page: 1 })).rows[0]!;
+    // Ready at a price, its way in pays for it.
+    expect(await listed()).toMatchObject({ key, stage: "ready" });
+    expect((await listed()).free).toBeUndefined();
+    await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
+    expect(await listed()).toMatchObject({ key, stage: "ready", free: true });
+    expect(await world.author.query(api.reports.activation.terms, { workspaceId: world.own, key })).toMatchObject({ price: 0 });
+    const autumn = autumnStub({ kept: 10 });
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 0, expect: 0 })).toEqual({ live: true });
+    vi.unstubAllGlobals();
+    expect(autumn.asked.filter((call) => call.path.startsWith("billing."))).toEqual([]);
+    expect(autumn.holds()).toEqual({ given: 10 });
+    expect(await row(world.t, key)).toMatchObject({ status: "live" });
+    expect(await world.author.query(api.reports.activation.terms, { workspaceId: world.own, key })).toMatchObject({ paid: { price: 0, fromBalance: 0, byCredit: 0, byCard: 0 } });
+  });
+
   it("spends a balance that covers one report on one when two are activated at once, and charges nothing the page didn't show", async () => {
     vi.useRealTimers();
     const world = await setup();

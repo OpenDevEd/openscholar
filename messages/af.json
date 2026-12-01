@@ -7139,10 +7139,13 @@
         },
         "activate": {
           "title": "Aktiveer",
-          "bodyPrices": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "bodyPricesCc": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "bodyCard": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "bodyCardCc": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig."
+          "standard": "{price} onder CC BY of CC BY-SA",
+          "other": "{price} onder ’n ander lisensie",
+          "closed": "{price} onder jou eie lisensie wat nie oop is nie",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
+          "paidByCard": "{prices}, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig.",
+          "free": "Die DOI word geregistreer en die verslag gaan lewendig."
         }
       },
       "licence": {
@@ -7791,7 +7794,8 @@
         "workspace": {
           "title": "Werkruimte",
           "about": "Die verslag behoort aan die werkruimte wat jy kies. Dit kan nie na 'n ander geskuif word nadat jy geteken het nie.",
-          "note": "In 'n organisasie kan sy lede die verslag sien, en jy en sy administrateurs werk daaraan. Die werkruimte se publikasiebalans betaal daarvoor."
+          "note": "In 'n organisasie kan sy lede die verslag sien, en jy en sy administrateurs werk daaraan. Die werkruimte se publikasiebalans betaal daarvoor.",
+          "noteFree": "In 'n organisasie kan sy lede die verslag sien, en jy en sy administrateurs werk daaraan."
         },
         "agreement": {
           "title": "Die publikasie-ooreenkoms",

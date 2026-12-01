@@ -7138,10 +7138,13 @@
         },
         "activate": {
           "title": "激活",
-          "bodyPrices": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyPricesCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。",
-          "bodyCardCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
+          "standard": "CC BY 或 CC BY-SA 为 {price}",
+          "other": "其他许可为 {price}",
+          "closed": "不开放的自有许可为 {price}",
+          "list": "{count, plural, =1 {{a}} =2 {{a}，{b}} other {{a}，{b}，{c}}}",
+          "paid": "{prices}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
+          "paidByCard": "{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。",
+          "free": "DOI 完成登记，报告上线。"
         }
       },
       "licence": {
@@ -7790,7 +7793,8 @@
         "workspace": {
           "title": "工作区",
           "about": "报告属于你选择的工作区。签署后不能移到其他工作区。",
-          "note": "在组织中，成员都能看到报告，你和组织管理员负责处理。费用由该工作区的出版余额支付。"
+          "note": "在组织中，成员都能看到报告，你和组织管理员负责处理。费用由该工作区的出版余额支付。",
+          "noteFree": "在组织中，成员都能看到报告，你和组织管理员负责处理。"
         },
         "agreement": {
           "title": "出版协议",

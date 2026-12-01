@@ -18,7 +18,7 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -26,7 +26,7 @@ import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, settingsRow } from "./settings";
+import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, settingsRow, type ReportSettings } from "./settings";
 import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
@@ -719,12 +719,14 @@ export const discardChanges = workspaceMutation({
 
 const rowValidator = authorRowValidator;
 
-async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, humanReview: boolean): Promise<Infer<typeof rowValidator>> {
+async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">): Promise<Infer<typeof rowValidator>> {
   const { key, step, status, approved, flagged, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
+  const stage = stageOf(report, humanReview);
   return {
     key, step, status, registration, deposit, archive, updatedAt,
     ...(registrations && { registrations }),
-    stage: stageOf(report, humanReview),
+    stage,
+    ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
     ...(changes && { changes }),
@@ -750,17 +752,17 @@ const newest = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.query("r
 export const pageAction = defineUserQuery({
   path: "reports/flow:page",
   description:
-    "A page of the reports the workspace has on Openscholar Reports, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). " +
+    "A page of the reports the workspace has on Openscholar Reports, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). A ready one with nothing to pay for it says `free`. " +
     "`page` counts from 1; `show` keeps those at one stage. The answer says the page given, how many pages there are and the total. reports/flow:get reads one of them in full.",
   args: { page: v.number(), show: v.optional(stageValidator) },
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
   run: async (ctx, actor, { page, show }) => {
-    const humanReview = await humanReviewOf(ctx, actor.workspaceId);
+    const settings = await reportSettings(ctx, actor.workspaceId);
     const reports = await newest(ctx, actor.workspaceId);
-    const listed = show ? reports.filter((report) => stageOf(report, humanReview) === show) : reports;
+    const listed = show ? reports.filter((report) => stageOf(report, settings.humanReview) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, humanReview))), page: at, pages, total: listed.length };
+    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings))), page: at, pages, total: listed.length };
   },
 });
 export const page = userQuery(pageAction);
@@ -901,10 +903,10 @@ export const getAction = defineUserQuery({
     }
     const details = await detailsOf(ctx, report._id);
     const { correction } = details;
-    const humanReview = await humanReviewOf(ctx, report.workspaceId);
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
       report: {
-        ...(await row(ctx, actor, report, humanReview)),
+        ...(await row(ctx, actor, report, settings)),
         doi: report.doi,
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,

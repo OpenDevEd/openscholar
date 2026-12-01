@@ -7139,10 +7139,13 @@
         },
         "activate": {
           "title": "Activar",
-          "bodyPrices": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
-          "bodyPricesCc": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
-          "bodyCard": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica.",
-          "bodyCardCc": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica."
+          "standard": "{price} bajo CC BY o CC BY-SA",
+          "other": "{price} bajo otra licencia",
+          "closed": "{price} bajo tu propia licencia no abierta",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
+          "paidByCard": "{prices}, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica.",
+          "free": "El DOI se registra y el informe se publica."
         }
       },
       "licence": {
@@ -7791,7 +7794,8 @@
         "workspace": {
           "title": "Espacio de trabajo",
           "about": "El informe pertenece al espacio de trabajo que elijas. No se puede mover a otro después de firmar.",
-          "note": "En una organización, sus miembros pueden ver el informe, y tú y sus administradores trabajáis en él. El saldo de publicación del espacio de trabajo lo paga."
+          "note": "En una organización, sus miembros pueden ver el informe, y tú y sus administradores trabajáis en él. El saldo de publicación del espacio de trabajo lo paga.",
+          "noteFree": "En una organización, sus miembros pueden ver el informe, y tú y sus administradores trabajáis en él."
         },
         "agreement": {
           "title": "El acuerdo de publicación",

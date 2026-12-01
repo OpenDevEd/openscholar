@@ -44,8 +44,9 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
   const other = typeof value !== "string" || value === ANOTHER || !STANDARD.includes(value as LicenceName);
   // All rights reserved is an own licence filled in for the author: shown by its name and link, never as fields.
   const reserved = typeof value !== "string" && isAllRightsReserved(value);
-  // Each licence by its price, whatever pays it: what picking one leaves to pay is the bill's to say.
-  const dollars = useMoney();
+  // Each licence by its price, whatever pays it: what picking one leaves to pay is the bill's to say. One that
+  // costs nothing shows no price.
+  const priced = usePriced();
   const cards = [
     ...STANDARD.map((name) => ({ id: name, title: name, body: t(MEANING[name]), price: prices.standard })),
     // An own licence that isn't open has its own price, which its card shows once the author says so.
@@ -67,7 +68,7 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
         className="grid-cols-1 gap-3 sm:grid-cols-3"
       >
         {cards.map((card) => (
-          <PricedCard key={card.id} id={`${id}-${card.id}`} value={card.id} on={card.id === "other" ? other : value === card.id} disabled={disabled} title={card.title} price={dollars(card.price)} body={card.body} />
+          <PricedCard key={card.id} id={`${id}-${card.id}`} value={card.id} on={card.id === "other" ? other : value === card.id} disabled={disabled} title={card.title} price={priced(card.price)} body={card.body} />
         ))}
       </RadioGroup>
       {/* Opens under the cards as it is picked, rather than pushing the agreement down in one frame. Its top space is
@@ -127,15 +128,21 @@ export function LicenceChoice({ id, value, onChange, prices, errors = {}, disabl
   );
 }
 
+/** A price as a choice shows it: none for a choice that costs nothing. */
+function usePriced() {
+  const dollars = useMoney();
+  return (price: number) => (price > 0 ? dollars(price) : null);
+}
+
 /** One choice of the step's: its title with its price, and what it means beneath. */
-function PricedCard({ id, value, on, disabled, title, price, body, invalid = false }: { id: string; value: string; on: boolean; disabled: boolean; title: string; price: string; body: string; invalid?: boolean }) {
+function PricedCard({ id, value, on, disabled, title, price, body, invalid = false }: { id: string; value: string; on: boolean; disabled: boolean; title: string; /** Null for a choice that costs nothing: no price is shown. */ price: string | null; body: string; invalid?: boolean }) {
   return (
     <label htmlFor={id} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", disabled ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn(invalid ? "border-destructive" : "border-border", !disabled && "hover:border-foreground/25 hover:bg-muted/50"))}>
       <RadioGroupItem id={id} value={value} aria-invalid={invalid || undefined} className="mt-0.5" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
           <span className="min-w-0 break-words">{title}</span>
-          <span className="ms-auto shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{price}</span>
+          {price === null ? null : <span className="ms-auto shrink-0 text-xs font-normal tabular-nums text-muted-foreground">{price}</span>}
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{body}</span>
       </span>
@@ -149,15 +156,15 @@ function PricedCard({ id, value, on, disabled, title, price, body, invalid = fal
  */
 function OwnOpen({ id, value, onChange, prices, error, disabled }: { id: string; value: boolean | undefined; onChange: (open: boolean) => void; prices: Prices; error?: string; disabled: boolean }) {
   const t = useTranslations("publishReports.flow.licence");
-  const dollars = useMoney();
+  const priced = usePriced();
   return (
     <div className="space-y-2 sm:col-span-2">
       <p id={`${id}-label`} className="text-sm font-medium">
         {t("ownOpen")}
       </p>
       <RadioGroup aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined} value={value === undefined ? "" : value ? "yes" : "no"} disabled={disabled} onValueChange={(answer) => onChange(answer === "yes")} className="grid-cols-1 gap-3 sm:grid-cols-2">
-        <PricedCard id={`${id}-yes`} value="yes" on={value === true} disabled={disabled} invalid={!!error} title={t("ownOpenYes")} price={dollars(prices.other)} body={t("ownOpenYesBody")} />
-        <PricedCard id={`${id}-no`} value="no" on={value === false} disabled={disabled} invalid={!!error} title={t("ownOpenNo")} price={dollars(prices.closed)} body={t("ownOpenNoBody")} />
+        <PricedCard id={`${id}-yes`} value="yes" on={value === true} disabled={disabled} invalid={!!error} title={t("ownOpenYes")} price={priced(prices.other)} body={t("ownOpenYesBody")} />
+        <PricedCard id={`${id}-no`} value="no" on={value === false} disabled={disabled} invalid={!!error} title={t("ownOpenNo")} price={priced(prices.closed)} body={t("ownOpenNoBody")} />
       </RadioGroup>
       {error ? <FieldMessage id={`${id}-error`} className="pt-0">{error}</FieldMessage> : null}
     </div>
