@@ -111,7 +111,9 @@ export const DEFAULT_CHECKS: Check[] = [
     // A PDF that says "All rights reserved" published under CC BY tells its readers two things: they can't know which holds.
     name: "Rights match the licence",
     // A copyright notice is not a licence: "© 2026 Turkana Water Trust" stands beside CC BY, and a walker's report was held for one.
-    question: 'Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees.',
+    // A PDF with no rights statement at all, as one uploaded where no byline is asked for, says nothing against its licence:
+    // a walker's was held for review and told to change a statement it didn't have.
+    question: 'Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees. A text with no statement of rights and no licence named agrees too.',
     fix: "Take out or change the rights statement in the PDF so it says {licence}, then upload the PDF again.",
     modelId: JEV_MODEL,
     threshold: 0.7,
@@ -134,6 +136,11 @@ export const DEFAULT_CHECKS: Check[] = [
 ];
 
 const adviceOf = (id: string) => DEFAULT_CHECKS.find((check) => check.id === id)!.fix!;
+/** A question a shipped check asked before, by what it asks now: settings saved then still ask the old one until migrations/seriesWords rewords them. */
+export const OLD_QUESTIONS: Record<string, string> = {
+  // Said nothing of a PDF with no rights statement, which the check then called unclear.
+  ['Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees.']: DEFAULT_CHECKS.find((check) => check.id === "rights")!.question,
+};
 /** Advice a shipped check gave before, by what it gives now. Results saved then still carry the old words. */
 export const OLD_FIXES: Record<string, string> = {
   // "ask for a review" read wrong once the report was in review.

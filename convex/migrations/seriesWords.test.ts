@@ -2,16 +2,17 @@
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { OLD_FIXES } from "../../lib/reports/settings";
+import { OLD_FIXES, OLD_QUESTIONS } from "../../lib/reports/settings";
 import { setup } from "../reports/reports.test-support";
 
 describe("checks saved with advice a shipped check no longer gives", () => {
   it("give today's advice from a new version, the series' and a workspace's own, and a second run changes nothing", async () => {
     const world = await setup();
     const [old, now] = Object.entries(OLD_FIXES).at(-1)!;
+    const [asked, asksNow] = Object.entries(OLD_QUESTIONS).at(-1)!;
     await world.t.run(async (ctx) => {
       const row = (await ctx.db.query("reportSettings").first())!;
-      const checks = row.checks.map((check) => (check.fix === now ? { ...check, fix: old } : check));
+      const checks = row.checks.map((check) => (check.fix === now ? { ...check, fix: old } : check)).map((check) => (check.question === asksNow ? { ...check, question: asked } : check));
       await ctx.db.patch("reportSettings", row._id, { checks });
       await ctx.db.patch("reportCheckVersions", (await ctx.db.query("reportCheckVersions").first())!._id, { checks });
     });
@@ -30,6 +31,10 @@ describe("checks saved with advice a shipped check no longer gives", () => {
       expect(advice).toContain(now);
       expect(advice).not.toContain(old);
     }
+    // A question a shipped check no longer asks is today's too.
+    const questions = (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.checks.map((check) => check.question);
+    expect(questions).toContain(asksNow);
+    expect(questions).not.toContain(asked);
     // Each is a version of its own, numbered on from the last there was.
     expect([series.version, lab.version]).toEqual([before.version + 1, before.version + 2]);
 
