@@ -809,7 +809,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
           // again later too, so an action that dies here leaves no field for the customer's next invoice.
           const invoiced = !elsewhere && (!cardless || free) ? customer.stripe_id : undefined;
           if (invoiced) {
-            await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { customer: invoiced, report: key });
+            await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { workspaceId, customer: invoiced, report: key });
             await invoicesName(invoiced, key, true);
           }
           const charged = await autumn
@@ -907,12 +907,22 @@ const LOCK_WAIT_MS = 20_000;
 /** How long after a charge its report's field is taken off the customer's invoices again, in case the action that set it died. */
 const FIELD_OFF_MS = 2 * 60_000;
 
-/** Stops a customer's invoices naming a report (billing/stripeRest.ts `invoicesName`). */
+/** How many times that is asked again when Stripe can't be reached or another purchase holds the workspace. */
+const FIELD_OFF_TRIES = 5;
+
+/**
+ * Stops a customer's invoices naming a report (billing/stripeRest.ts `invoicesName`), under the workspace's purchase
+ * lock: between reading the field and taking it off, no later charge of the workspace sets its own. Asked again
+ * while it can't be done.
+ * ponytail: a purchase that isn't a report's, made in the minutes after Stripe refused both this and the charge's own
+ * clearing, still takes the field; clear it before every purchase if that ever shows on an invoice.
+ */
 export const unnameInvoices = internalAction({
-  args: { customer: v.string(), report: v.string() },
+  args: { workspaceId: v.id("workspaces"), customer: v.string(), report: v.string(), attempt: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (_ctx, { customer, report }) => {
-    await invoicesName(customer, report, false);
+  handler: async (ctx, { workspaceId, customer, report, attempt = 0 }) => {
+    const off = await holdingPurchaseLock(ctx, workspaceId, () => invoicesName(customer, report, false), LOCK_WAIT_MS).catch(() => false);
+    if (!off && attempt < FIELD_OFF_TRIES) await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { workspaceId, customer, report, attempt: attempt + 1 });
     return null;
   },
 });

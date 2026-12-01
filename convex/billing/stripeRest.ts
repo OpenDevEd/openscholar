@@ -3,6 +3,8 @@
 // page that comes back to the report, how its invoice stands, and how its Checkout session does.
 
 type Stripe = Record<string, unknown>;
+/** How long a request to Stripe is waited for. */
+const STRIPE_WAIT_MS = 20_000;
 
 async function stripe(path: string, init: { method?: "GET" | "POST"; form?: Record<string, string> } = {}) {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -11,6 +13,8 @@ async function stripe(path: string, init: { method?: "GET" | "POST"; form?: Reco
     method: init.method ?? (init.form ? "POST" : "GET"),
     headers: { Authorization: `Bearer ${key}` },
     ...(init.form && { body: new URLSearchParams(init.form) }),
+    // Stripe answers in a second or two: a request that hangs is given up, so nothing waits on it for minutes.
+    signal: AbortSignal.timeout(STRIPE_WAIT_MS),
   });
   if (!response.ok) throw new Error(`Stripe answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
   return (await response.json()) as Stripe;
@@ -48,21 +52,24 @@ export const reportField = (report: string) => ({ name: "Report", value: report 
  * text, and Autumn charges a saved card, or bills an account's credit, with an invoice it makes itself: the field is
  * the customer's default for the moment of that charge, under the workspace's purchase lock, and comes off after.
  * Taking it off leaves a field that names another report by now. A failure never stops a charge: the invoice goes
- * without its field, or the field is taken off by the later asking (reports/activation.ts `unnameInvoices`).
+ * without its field, or the field is taken off by the later asking (reports/activation.ts `unnameInvoices`). Whether
+ * it was done.
  */
-export async function invoicesName(customer: string, report: string, on: boolean) {
+export async function invoicesName(customer: string, report: string, on: boolean): Promise<boolean> {
   const path = `customers/${encodeURIComponent(customer)}`;
   const { name, value } = reportField(report);
   try {
     if (on) {
       // ponytail: replaces default fields set on the customer in Stripe's dashboard, which nothing sets today; read them first and put them back if that changes.
       await stripe(path, { form: { "invoice_settings[custom_fields][0][name]": name, "invoice_settings[custom_fields][0][value]": value } });
-      return;
+      return true;
     }
     const fields = ((await stripe(path)).invoice_settings as { custom_fields?: Array<{ name: string; value: string }> | null } | undefined)?.custom_fields ?? [];
     if (fields.some((field) => field.name === name && field.value === value)) await stripe(path, { form: { "invoice_settings[custom_fields]": "" } });
+    return true;
   } catch (error) {
     console.error(JSON.stringify({ event: on ? "invoice-field-not-set" : "invoice-field-not-cleared", customer, report, error: String(error).slice(0, 400) }));
+    return false;
   }
 }
 
