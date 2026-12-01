@@ -829,8 +829,9 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
 
 /**
  * What a report just approved needs to go live with nothing to pay: it costs nothing, or the code kept with it takes
- * all of it off what the card pays. One paid from its balance isn't free: its author decides when that is spent. Null
- * when it isn't one of these, or isn't ready to go live.
+ * all of it off what the card pays, and its owner may activate it (their own workspace's, or an organisation's they are
+ * an admin of). One paid from its balance isn't free: its author decides when that is spent. Null when it isn't one of
+ * these, or isn't ready to go live.
  */
 export const freeActivation = internalQuery({
   args: { reportId: v.id("reports") },
@@ -841,8 +842,10 @@ export const freeActivation = internalQuery({
     const price = await priceFor(ctx, report);
     if (!nothingToPay(report, price)) return null;
     // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
-    // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
-    const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
+    // they left). Only where they may activate it themselves: an organisation's member's report waits for one of its
+    // admins whatever it costs, since publishing a DOI can't be undone and that is the admins' to decide.
+    const actor = await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId);
+    if (actor.role !== "admin") return null;
     // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
     return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(price > 0 && { code: report.voucher }) } };
   },

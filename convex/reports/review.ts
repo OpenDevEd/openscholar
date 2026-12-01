@@ -16,6 +16,7 @@ import { MAX_WORKSPACE_REPORTS, changeFileAccess, checkedDetails, detailsOf, sig
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { humanReviewOf, inUse, reportSettings, reviewedIn, type ReportSettings } from "./settings";
+import { actorIn } from "../workspaces/actor";
 import { MAX_OWN_WORKSPACES, namedOf } from "../../lib/reports/settings";
 import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
 
@@ -31,6 +32,12 @@ const sortValidator = v.union(v.literal("newest"), v.literal("oldest"), v.litera
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
+/** Whether a report's owner may activate it themselves: in their own workspace, or as an admin of its organisation (activation.ts `freeActivation`). */
+async function ownerActivates(ctx: QueryCtx, report: Doc<"reports">) {
+  const owner = await ctx.db.get("users", report.ownerId);
+  return !!owner && (await actorIn(ctx, owner, report.workspaceId))?.role === "admin";
+}
+
 async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, settings: Pick<ReportSettings, "prices" | "identifiers">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
@@ -38,7 +45,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
     stage: stageOf(report, humanReview),
-    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && { free: true }),
+    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await ownerActivates(ctx, report)) && { free: true }),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
