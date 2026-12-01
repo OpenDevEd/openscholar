@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { UPLOAD_PART_BYTES } from "../../lib/files/limits";
+import { REPORT_PDF_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
 import { R2_TEST, setup, stubUploads } from "../reports/reports.test-support";
 import { freshUpload } from "./uploads";
 
@@ -49,7 +49,7 @@ describe("uploads to R2", () => {
     const large = await world.author.action(api.files.uploads.start, { purpose: "report-supplement", name: "data.zip", contentType: "application/zip", bytes: UPLOAD_PART_BYTES * 2 + 1 });
     expect(large.parts).toHaveLength(3);
     expect(large.partBytes).toBe(UPLOAD_PART_BYTES);
-    await expect(world.author.action(api.files.uploads.start, { purpose: "report-pdf", name: "huge.pdf", contentType: "application/pdf", bytes: 101 * 1024 * 1024 })).rejects.toThrow(/too large/);
+    await expect(world.author.action(api.files.uploads.start, { purpose: "report-pdf", name: "huge.pdf", contentType: "application/pdf", bytes: REPORT_PDF_BYTES + 1 })).rejects.toThrow(/too large/);
     await expect(world.author.action(api.files.uploads.start, { purpose: "report-pdf", name: "empty.pdf", contentType: "application/pdf", bytes: 0 })).rejects.toThrow(/empty/);
   });
 

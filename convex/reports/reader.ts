@@ -88,6 +88,12 @@ const TEXT_LIMIT = 400_000;
  * request of a third more bytes again, which providers refuse and a Convex action has no memory to build.
  */
 export const FILE_LIMIT = 20 * 1024 * 1024;
+/**
+ * The most a PDF the reader is given whole may be, when it has no text to read instead (a scan): what reports could
+ * be before they could be 500 MB. Past it, its bytes as base64 pass what a string can hold, and the author types the
+ * details in.
+ */
+export const SCAN_LIMIT = 100 * 1024 * 1024;
 /** How long one reading may take. Two of them, as a file and then as text, end before the page gives up on the PDF (STUCK_MS). */
 const READ_MS = 100_000;
 
@@ -185,8 +191,11 @@ export async function catalogue(pdf: Uint8Array | null, text: string, fileName: 
     if (!ended) console.warn(JSON.stringify({ event: "report-reference-list-cut", model: slug, parts: part, references: references.length }));
     return { ...first.output, references };
   };
+  // Nothing to read: no file (a scan too large to give whole) and no text. Asked about nothing, a model invents.
+  if (!pdf && !text.trim()) throw new Error("The PDF has no text, and it is too large to be given whole.");
   // No file is given when it is too large to send and its text is there to read.
   if (!pdf || (pdf.length > FILE_LIMIT && text.trim())) return ask("text");
+  if (pdf.length > SCAN_LIMIT) throw new Error(`The PDF is ${Math.round(pdf.length / 1048576)} MB and has no text, more than the reader is given whole.`);
   try {
     return await ask("file");
   } catch (error) {

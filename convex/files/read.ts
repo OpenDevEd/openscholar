@@ -21,6 +21,21 @@ export async function fileBlob(ctx: Pick<ActionCtx, "runQuery" | "storage">, fil
   return response ? new Blob([await response.arrayBuffer()], { type: kept.contentType }) : null;
 }
 
+/**
+ * A file's whole bytes, for an action that works on them; null when it is gone. From R2 they are the answer's own
+ * buffer, held once: a 500 MB PDF isn't copied into a Blob on the way.
+ */
+export async function fileBytes(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef): Promise<Uint8Array | null> {
+  const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
+  if (!kept) {
+    const blob = await ctx.storage.get(file as Id<"_storage">);
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  }
+  const response = await read(kept.key);
+  if (!response) console.error(JSON.stringify({ event: "upload-missing-in-r2", file, key: kept.key }));
+  return response ? new Uint8Array(await response.arrayBuffer()) : null;
+}
+
 /** A file's text, for an action; empty when it is gone. */
 export async function fileText(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef) {
   return (await (await fileBlob(ctx, file))?.text()) ?? "";
