@@ -1,8 +1,9 @@
 "use client";
 
-// Which workspace a new report will belong to (#1412), chosen where its licence and its payment are. The report is
-// that workspace's from signing on: its members see it and its publication balance pays for it. Two walkers out of two
-// with a lab published in their own workspace, because publishing never said which one it was in.
+// Which workspace a new report will belong to (#1412), chosen first on the agreement step: the workspace decides the
+// series, what each licence costs and the agreement under it. The report is that workspace's from signing on: its
+// members see it and its publication balance pays for it. Two walkers out of two with a lab published in their own
+// workspace, because publishing never said which one it was in.
 
 import NextLink from "next/link";
 import { useTranslations } from "next-intl";
