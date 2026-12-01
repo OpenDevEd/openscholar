@@ -13,7 +13,8 @@ describe("checks saved with advice a shipped check no longer gives", () => {
     await world.t.run(async (ctx) => {
       const row = (await ctx.db.query("reportSettings").first())!;
       const checks = row.checks.map((check) => (check.fix === now ? { ...check, fix: old } : check)).map((check) => (check.question === asksNow ? { ...check, question: asked } : check));
-      await ctx.db.patch("reportSettings", row._id, { checks });
+      // The agreement as it read before its fee had a blank.
+      await ctx.db.patch("reportSettings", row._id, { checks, agreement: { ...row.agreement, text: row.agreement.text.replace("costs [fee].", "costs the publication fee shown on openscholar.ai when the Work is made live.") } });
       await ctx.db.patch("reportCheckVersions", (await ctx.db.query("reportCheckVersions").first())!._id, { checks });
     });
     // The lab's own checks start as the series' were then.
@@ -31,6 +32,10 @@ describe("checks saved with advice a shipped check no longer gives", () => {
       expect(advice).toContain(now);
       expect(advice).not.toContain(old);
     }
+    // The agreement's fee is a blank again, in a new version.
+    const agreement = (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.agreement;
+    expect(agreement.text).toContain("costs [fee].");
+    expect(agreement.version).toBeGreaterThan(1);
     // A question a shipped check no longer asks is today's too.
     const questions = (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.checks.map((check) => check.question);
     expect(questions).toContain(asksNow);

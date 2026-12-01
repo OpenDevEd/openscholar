@@ -58,6 +58,13 @@ describe("a workspace's own publishing settings", () => {
     const begin = (price: number) => world.t.mutation(internal.reports.activation.begin, { actor, key, payWith: "balance", price });
     await expect(begin(10)).rejects.toMatchObject({ data: expect.objectContaining({ code: "CONFLICT", reason: "changed" }) });
     expect(await begin(25)).toBeTruthy();
+    // Its agreement has its fee section, as signed at a price. One signed once its workspace asks nothing leaves it out.
+    const signed = async (report: string) => (await world.author.query(api.reports.flow.agreement, { workspaceId: world.lab, key: report }))!.feeOff;
+    expect(await signed(key)).toBe(false);
+    await world.reviewer.mutation(api.reports.settings.update, { workspace: world.lab, prices: { standard: 0 } });
+    expect(await signed(await sign(world.author, world.lab))).toBe(true);
+    // The first keeps its own, whatever its workspace asks now.
+    expect(await signed(key)).toBe(false);
   });
 
   it("give their checks and their agreement versions no other wording has, the series' included", async () => {

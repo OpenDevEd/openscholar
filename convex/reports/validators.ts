@@ -308,6 +308,8 @@ export const reportFields = {
   ownSeries: v.optional(v.literal(true)),
   /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
   bylineOff: v.optional(v.literal(true)),
+  /** What it was signed for cost nothing then: its agreement leaves out the fee section. What it costs when it goes live is still the settings' then. */
+  feeOff: v.optional(v.literal(true)),
   /** The registrar accounts it was signed under, which it registers with for good. A report signed before they were kept registers with the series' as they are. */
   accountsId: v.optional(v.id("reportAccounts")),
   /** Its DOI is the next number under this prefix and namespace, and is still being reserved: Crossref is read first (reports/numbering.ts). */
@@ -513,7 +515,7 @@ export const adminReportValidator = v.object({
   emails: capped(v.array(v.object({ event: v.string(), audience: v.union(v.literal("team"), v.literal("author"), v.literal("admins")), at: v.number(), failed: v.optional(v.boolean()) })), 50),
   humanReview: v.boolean(),
 });
-export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), /** No byline was asked for: the agreement leaves its clause out. */ bylineOff: v.boolean(), /** The series it was signed in, none for a report that carries only its publisher, and who publishes it. */ series: v.string(), publisher: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
+export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), /** No byline was asked for: the agreement leaves its clause out. */ bylineOff: v.boolean(), /** It cost nothing when it was signed: the agreement leaves its fee section out. */ feeOff: v.boolean(), /** The series it was signed in, none for a report that carries only its publisher, and who publishes it. */ series: v.string(), publisher: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
 
 /** A live report as its paper page reads it, and one withdrawn after going live as its address says so. */
 export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), /** Its DOCiD's Handle, once DOCiD gave one (plans/identifier-services). */ docid: v.optional(v.string()), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }), pdfUrl: v.union(v.string(), v.null()), /** Who may get its file: its page says why it offers none. */ fileAccess: fileAccessValidator, /** Its record on Zenodo, once archived. */ zenodoUrl: v.optional(v.string()), coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });

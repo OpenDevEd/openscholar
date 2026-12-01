@@ -275,7 +275,7 @@ export const sign = workspaceMutation({
     const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
     // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
     // the registrar accounts it registers with.
-    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
+    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, feeOff: costOf({ licence, registration: route }, settings) === 0 || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
     // A DOI this person reserved here and did nothing with is the one they get again: signing twice, as after a
     // reload that lost the first answer, starts one report and uses one of the day's starts.
     const untouched = await untouchedOf(ctx, workspaceId, userId);
@@ -961,6 +961,7 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
     signedAt: report.signedAt,
     byline: report.byline,
     bylineOff: report.bylineOff === true,
+    feeOff: report.feeOff === true,
     series: series.name,
     publisher: series.publisher,
     licence: licenceOf(report),

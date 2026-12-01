@@ -25,7 +25,27 @@ export type AgreementFacts = {
   publisher?: string;
   /** Its workspace doesn't ask for the byline: the clause that holds it is left out, and those after it move up. */
   bylineOff?: boolean;
+  /** What is signed for costs nothing: the section that holds `[fee]` is left out, and those after it move up. */
+  feeOff?: boolean;
 };
+
+/** What `[fee]` reads as: no amount, since the price is the one the settings have when the work goes live. */
+const FEE = "the publication fee shown on openscholar.ai when the Work is made live";
+
+/**
+ * The text without the numbered section that holds `[fee]`, the sections after it and their clauses numbered one
+ * less. A section runs from its `## N.` heading to the next one, or to the signature line or the end of the text.
+ * ponytail: a sentence that names a later section by its number ("Section 8 continues to apply") keeps the old
+ * number; the text Openscholar ships names only sections before the fee's. Renumber those too if an admin's text does.
+ */
+function withoutFee(text: string) {
+  const section = [...text.matchAll(/^## (\d+)\.[^]*?(?=^## \d+\.|^Signed for |(?![^]))/gm)].find((found) => found[0].includes("[fee]"));
+  if (!section) return text;
+  const at = Number(section[1]);
+  const down = (n: string) => (Number(n) > at ? String(Number(n) - 1) : n);
+  const rest = text.slice(section.index + section[0].length).replace(/^## (\d+)\./gm, (_, n: string) => `## ${down(n)}.`).replace(/^(\d+)\.(\d+)\./gm, (_, n: string, clause: string) => `${down(n)}.${clause}.`);
+  return text.slice(0, section.index) + rest;
+}
 
 /** With no series, the work is published on behalf of its publisher, who names it where the series would. */
 const withoutSeries = (text: string, none: boolean) => (none ? text.replace(" ([series])", "").replace("in the series [series], published by [publisher],", "on behalf of [publisher],") : text);
@@ -62,17 +82,18 @@ function identifierWords(services: ServiceId[], ownArchive: boolean) {
   return does.length ? `Openscholar will ${does.slice(0, -1).join(", ")}${does.length > 1 ? " and " : ""}${does.at(-1)}.` : "";
 }
 
-export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages, bylineOff, series = "Openscholar Reports", publisher = "Openscholar" }: AgreementFacts) {
+export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages, bylineOff, feeOff, series = "Openscholar Reports", publisher = "Openscholar" }: AgreementFacts) {
   const signer = name.trim() || "the person signing below";
   const work = title ? `“${title}”${authors?.length ? `, by ${authors.join(", ")}` : ""}${pages ? `, ${pages} ${pages === 1 ? "page" : "pages"}` : ""}` : "the work the Author uploads for publication after signing";
   return (
-    withoutSeries(bylineOff ? withoutByline(text) : text, !series)
+    withoutSeries(feeOff ? withoutFee(bylineOff ? withoutByline(text) : text) : bylineOff ? withoutByline(text) : text, !series)
       // Versions signed before the final text open with a note to the people drafting it, which isn't part of what's signed.
       .replace(/^Draft for discussion.*\n+/m, "")
       .replaceAll("[date]", day(date))
       .replaceAll("[series]", series)
       .replaceAll("[publisher]", publisher)
       .replaceAll("[byline]", `“${byline}”`)
+      .replaceAll("[fee]", FEE)
       .replaceAll("[licence]", licenceWords(licence))
       .replaceAll("[identifiers]", identifierWords(services, ownArchive))
       .replaceAll("[Name of author(s) or organisation], of [address]", signer)
