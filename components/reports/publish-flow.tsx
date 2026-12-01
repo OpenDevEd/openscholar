@@ -600,13 +600,13 @@ export function PublishFlow() {
     >
       {listing ? (
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
-          <WaitingElsewhere waiting={waiting?.first ?? null} className="px-4 pt-4" />
+          <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{intake.open && meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
               closes with them. */}
-          <AutoHeight>{waiting?.first || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
+          <AutoHeight>{waiting?.workspaces.length || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
           <YourReports
             list={(list ?? lastList)!}
             shared={shared}
@@ -672,7 +672,7 @@ export function PublishFlow() {
         </ListEmpty>
       ) : (
         <div className="grid grid-cols-1 gap-8 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
-          {preparing ? <WaitingElsewhere waiting={waiting?.first ?? null} className="col-span-full" /> : null}
+          {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="col-span-full" /> : null}
           {/* Switched off, publishing takes no new report. One already started says why its sidebar item is gone. */}
           {report?.mine && !basics.open && report.status !== "live" ? (
             <p role="status" className="col-span-full flex items-start gap-2.5 rounded-2xl bg-inset px-4 py-3 text-sm">
@@ -731,27 +731,28 @@ export function PublishFlow() {
 }
 
 /**
- * Reports ready in another of the person's workspaces, said where they are looking: each workspace's Publish lists
- * only its own. One workspace at a time, the first that holds some; the next shows once these are activated.
+ * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
+ * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: { name: string; slug: string | null; ready: number } | null; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
-  if (!waiting) return null;
-  const { name, slug, ready } = waiting;
+  if (!waiting.length) return null;
   return (
-    <div className={className}>
-      <p role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
-        <span className="flex min-w-0 items-start gap-2.5">
-          <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-          {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
-        </span>
-        <Button size="sm" variant="outline" asChild>
-          {/* A plain address: the other workspace's own reports, the ready ones. */}
-          <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-            {t("waitingOpen", { count: ready })} <ArrowUpRight />
-          </a>
-        </Button>
-      </p>
+    <div className={cn("space-y-2", className)}>
+      {waiting.map(({ name, slug, ready }) => (
+        <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
+          <span className="flex min-w-0 items-start gap-2.5">
+            <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+            {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
+          </span>
+          <Button size="sm" variant="outline" asChild>
+            {/* A plain address: the other workspace's own reports, the ready ones. */}
+            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
+              {t("waitingOpen", { count: ready })} <ArrowUpRight />
+            </a>
+          </Button>
+        </p>
+      ))}
     </div>
   );
 }

@@ -27,7 +27,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { accountsFor, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
-import { authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
+import { ELSEWHERE_WORKSPACES, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
 const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
@@ -806,8 +806,7 @@ export const countsAction = defineUserQuery({
 export const counts = userQuery(countsAction);
 export const countsForAssistant = assistantQuery(countsAction);
 
-/** How many of the person's other workspaces are asked about, and how many unfinished reports are read in each. */
-const ELSEWHERE_WORKSPACES = 20;
+/** How many unfinished reports are read in each of the person's other workspaces that is asked about (validators.ts `ELSEWHERE_WORKSPACES`). */
 const ELSEWHERE_REPORTS = 200;
 
 /**
@@ -819,13 +818,13 @@ export const waitingElsewhereAction = defineUserQuery({
   path: "reports/flow:waitingElsewhere",
   description:
     "The person's other workspaces that hold reports ready for them to activate on Openscholar: their own workspace and each organization they are an admin of, " +
-    "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names the first workspace that holds some (`first`): its name, " +
-    "its address (`slug`, none for their own) and how many are ready there. `first` is null when nothing waits.",
+    "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names each workspace that holds some (`workspaces`): its name, " +
+    "its address (`slug`, none for their own) and how many are ready there. `workspaces` is empty when nothing waits.",
   args: {},
-  returns: v.object({ ready: v.number(), first: v.union(v.null(), v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })) }),
+  returns: v.object({ ready: v.number(), /** Every one of them, so what the page names adds up to `ready`: the person's own first. */ workspaces: waitingWorkspacesValidator }),
   run: async (ctx, { userId, workspaceId }) => {
     const user = await ctx.db.get("users", userId);
-    if (!user) return { ready: 0, first: null };
+    if (!user) return { ready: 0, workspaces: [] };
     const reviewed = await reviewedIn(ctx);
     // Only reports that never went live can be ready, and a workspace holds few of those: its newest are looked at,
     // since a ready report was worked on lately and old drafts weren't.
@@ -845,10 +844,10 @@ export const waitingElsewhereAction = defineUserQuery({
     );
     const mine = own && own._id !== workspaceId ? [{ name: "", slug: null, ready: await readyIn(own._id) }] : [];
     const waiting = [...mine, ...organizations.flat()].filter((workspace) => workspace.ready > 0);
-    return { ready: waiting.reduce((sum, workspace) => sum + workspace.ready, 0), first: waiting[0] ?? null };
+    return { ready: waiting.reduce((sum, workspace) => sum + workspace.ready, 0), workspaces: waiting };
   },
 });
-export const waitingElsewhere = userQuery(waitingElsewhereAction, { signedOut: { ready: 0, first: null } });
+export const waitingElsewhere = userQuery(waitingElsewhereAction, { signedOut: { ready: 0, workspaces: [] } });
 export const waitingElsewhereForAssistant = assistantQuery(waitingElsewhereAction);
 
 const reportValidator = v.object({

@@ -469,6 +469,10 @@ export const authorRowValidator = v.object({
   series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
 });
 export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_PER_PAGE);
+/** How many of the organizations a person is an admin of are asked about for reports that wait on them. */
+export const ELSEWHERE_WORKSPACES = 20;
+/** The person's other workspaces that hold reports ready for them to activate: their own, and those organizations. */
+export const waitingWorkspacesValidator = capped(v.array(v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })), ELSEWHERE_WORKSPACES + 1);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);
 
