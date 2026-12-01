@@ -1177,9 +1177,11 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
   const basics = chosen && !settling ? theirs! : ours;
   const starts = chosen && !settling ? there! : here;
   const { redirectToSignIn } = useClerk();
-  // Signed out, Start signs the visitor in and brings them back on the agreement.
+  // Signed out, Start signs the visitor in and brings them back on the new report's agreement: an address that names
+  // no report opens the list for someone who has reports already.
   const signIn = () => {
     const back = new URL(window.location.href);
+    back.searchParams.set("report", "new");
     back.searchParams.set("step", "agreement");
     void redirectToSignIn({ signInForceRedirectUrl: back.pathname + back.search });
   };
