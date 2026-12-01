@@ -8,10 +8,10 @@ import type { CheckResult } from "./report";
 import { PUBLISHER, namedOf, type Series } from "./settings";
 
 /**
- * The name an email about a report comes from: its series, or its publisher where the series has no name. Sent from
- * Openscholar's address, one for another publisher says whose service sends it.
+ * The name an email about a report comes from: its series, or its publisher where the series has no name, "via
+ * Openscholar", whose address sends it. A name that says Openscholar already, as Openscholar Reports does, stands alone.
  */
-export const senderOf = (series: Pick<Series, "name" | "publisher">) => (series.publisher === PUBLISHER ? namedOf(series) : `${namedOf(series)} via Openscholar`);
+export const senderOf = (series: Pick<Series, "name" | "publisher">) => (namedOf(series).includes(PUBLISHER) ? namedOf(series) : `${namedOf(series)} via ${PUBLISHER}`);
 
 /** What an email says of its report, as the report stood when the email was written. */
 export type MailFacts = {

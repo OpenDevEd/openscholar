@@ -63,5 +63,7 @@ describe("a report's emails", () => {
     expect(senderOf({ name: "Openscholar Reports", publisher: "Openscholar" })).toBe("Openscholar Reports");
     expect(senderOf({ name: "Working Papers", publisher: "EdTech Hub" })).toBe("Working Papers via Openscholar");
     expect(senderOf({ name: "", publisher: "FCDO" })).toBe("FCDO via Openscholar");
+    // A workspace's own series that Openscholar publishes still says whose service writes.
+    expect(senderOf({ name: "Acme Briefs", publisher: "Openscholar" })).toBe("Acme Briefs via Openscholar");
   });
 });
