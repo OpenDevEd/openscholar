@@ -21,6 +21,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, H
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
+import { identifierName } from "@/lib/reports/identifiers";
 import { REPORTS_PER_PAGE, STAGES, canDiscard, listedStage, type Stage } from "@/lib/reports/report";
 import { namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
@@ -187,7 +188,7 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
       : stage === "ready" && r.activates
         // One that costs nothing is activated, as its step's own button says: there is nothing to pay. A member who
         // can't activate it, which is its organization's admins' to do, opens it.
-        ? { label: r.free ? flow("activateFree") : t("action.activate"), icon: ArrowRight }
+        ? { label: r.free ? flow("activateFree", { id: identifierName(r.registration) }) : t("action.activate"), icon: ArrowRight }
         : stage === "draft"
           ? { label: t("action.carryOn"), icon: ArrowRight }
           : stage === "failed"
