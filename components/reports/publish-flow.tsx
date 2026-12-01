@@ -3218,7 +3218,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         {facts.length > 0 ? (
           <dl className="mt-4 space-y-1.5 border-t border-border-subtle pt-3 text-sm">
             {facts.map((fact) => (
-              <div key={fact.id} className="fade-enter flex items-center justify-between gap-3">
+              <div key={fact.id} className="fade-enter flex items-baseline justify-between gap-3">
                 {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">

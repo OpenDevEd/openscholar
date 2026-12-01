@@ -34,6 +34,21 @@ export const useWithinLocked = () => useContext(WithinLocked);
 export const LOCKED_LOOK = "opacity-50 grayscale";
 
 /**
+ * Controls that take no input while `shut`, switched off the way the browser switches off a form's (a disabled
+ * fieldset): a keyboard skips them, a pointer does nothing, and a screen reader still reads what they hold. `inert`
+ * did the first two and hid the lot, so nobody could hear the settings a locked section follows. Given no classes it
+ * draws no box of its own, and its children lie as if it weren't there. A control's own faded look for being switched
+ * off is left out: whatever holds it is already drawn as locked.
+ */
+export function Shut({ shut, className = "contents", children }: { shut: boolean; className?: string; children: ReactNode }) {
+  return (
+    <fieldset disabled={shut} className={cn("min-w-0", className, shut && "pointer-events-none [&_:disabled]:opacity-100!")}>
+      {children}
+    </fieldset>
+  );
+}
+
+/**
  * What can't be changed here, drawn as the app draws anything locked: a lock, its contents in the locked look and
  * taking no input, and why on hover. With `locked` off it is only its contents, in the same place, so a lock that
  * comes and goes never remounts them. With no contents it is the lock alone, for what is locked beside it. Inside a
@@ -46,8 +61,8 @@ export function Locked({ why, locked = true, className, lock, inner, reads = fal
       <span tabIndex={shown ? 0 : undefined} className={cn("flex items-center gap-2 rounded-sm", shown && "cursor-default", className)}>
         {shown ? <Lock className={cn("size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200", lock)} /> : null}
         {children ? (
-          <span inert={shown && !reads} className={cn("flex items-center transition-[opacity,filter] duration-200", shown && !reads && LOCKED_LOOK, inner)}>
-            {children}
+          <span className={cn("flex items-center transition-[opacity,filter] duration-200", shown && !reads && LOCKED_LOOK, inner)}>
+            <Shut shut={shown && !reads}>{children}</Shut>
           </span>
         ) : null}
       </span>
@@ -107,8 +122,8 @@ export function Zone({
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             {/* What the heading offers (Add a check, a state) is the section's too: locked with it while it follows. */}
             {aside ? (
-              <div inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
-                {aside}
+              <div className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+                <Shut shut={scope.following}>{aside}</Shut>
               </div>
             ) : null}
             {/* The lock, right before the control it explains, in a place kept for it: it comes and goes and nothing moves. */}
@@ -122,9 +137,9 @@ export function Zone({
       {scope ? (
         // Over what is locked the pointer says so, anywhere in it: what is inside takes no pointer of its own.
         <div className={cn(scope.following && "cursor-not-allowed")}>
-          <div inert={scope.following} className={cn("space-y-2.5 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+          <Shut shut={scope.following} className={cn("space-y-2.5 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
             <WithinLocked value={scope.following}>{children}</WithinLocked>
-          </div>
+          </Shut>
         </div>
       ) : (
         children

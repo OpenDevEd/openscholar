@@ -194,7 +194,8 @@ export default function BillingPage() {
                   </div>
                 </div>
               ) : null}
-              {offered?.open ? <PublicationBalanceRow costless={nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={account.card ? undefined : () => void updatePayment()} /> : null}
+              {/* With publishing off nothing is paid for here, so the row shows only what is still held: hidden outright, it took a balance someone had paid for out of sight. */}
+              {offered ? <PublicationBalanceRow costless={!offered.open || nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={account.card ? undefined : () => void updatePayment()} /> : null}
             </div>
             {topUps.bundles.length > 0 ? <TopUpBundles topUps={topUps} className="border-t border-border-subtle bg-inset @min-[46rem]/configuration:border-s @min-[46rem]/configuration:border-t-0" /> : null}
           </section>
