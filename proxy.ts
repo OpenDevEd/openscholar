@@ -9,8 +9,8 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
-import { ADDRESS_HEADER } from "@/lib/workspaces/paths";
+import { LOOK_COOKIE, readCache, slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { ADDRESS_HEADER, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
 import { LINKED_CODE_COOKIE, LINKED_CODE_MAX_AGE, linkedCode } from "@/lib/reports/linked-code";
@@ -23,6 +23,9 @@ const authMiddleware = clerkMiddleware(
     if (shouldProtectPath(request.nextUrl.pathname)) {
       await auth.protect();
     }
+    // Someone who arrives at the home page, a search or a new report starts in the organization they used last.
+    const start = await lastWorkspaceStart(auth, request);
+    if (start) return NextResponse.redirect(new URL(start, request.url));
     // The workspace the address is in, for the root layout, which gets no route params: it draws
     // the rail as that workspace looked last time (lib/workspaces/look-cache.ts).
     const headers = new Headers(request.headers);
@@ -67,6 +70,41 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
   } catch (error) {
     console.error(JSON.stringify({ event: "profile-setup-due-failed", error: String(error).slice(0, 300) }));
     return { due: false };
+  }
+}
+
+/**
+ * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
+ * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
+ */
+function fromSignIn(request: NextRequest) {
+  const referer = request.headers.get("referer");
+  return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
+}
+
+/**
+ * Where a page request goes instead, for someone who arrives from outside the site at an address that starts
+ * something new and names no workspace (lib/workspaces/paths.ts `startIn`): the same address in the organization this
+ * browser's rail drew last for them. Null for any other request. Only when the browser loads the page itself
+ * (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in the workspace its
+ * page is in, so a tab in a person's own workspace is never moved by what another tab did. An organization they are
+ * no longer in, or an answer that can't be had, lets the page through as it is: its layout would send them straight
+ * back here.
+ */
+async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
+  if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
+  const raw = request.cookies.get(LOOK_COOKIE)?.value;
+  if (!raw) return null;
+  const { userId, getToken } = await auth();
+  const last = readCache(raw, userId).last;
+  const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
+  if (!last || !target) return null;
+  try {
+    const token = await getToken({ template: "convex" });
+    return token && (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
+  } catch (error) {
+    console.error(JSON.stringify({ event: "last-workspace-start-failed", error: String(error).slice(0, 300) }));
+    return null;
   }
 }
 

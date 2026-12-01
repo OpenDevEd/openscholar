@@ -1,7 +1,7 @@
 // The rail's cookie (#651): it's the person's to change, sent with every request, and shared by
 // whoever signs in on the browser.
 import { describe, expect, it } from "vitest";
-import { lookCookieIn, readCache, writeCache, type CachedLook } from "./look-cache";
+import { lookCookieIn, readCache, usedLast, writeCache, type CachedLook } from "./look-cache";
 
 const lab = (n: number): CachedLook => ({ kind: "organization", workspaceId: `w${n}`, name: `Lab ${n}`, colour: "#16a34a", extract: true });
 const own: CachedLook = { kind: "personal", workspaceId: "w0", name: "Ada" };
@@ -14,6 +14,18 @@ describe("the rail's cookie", () => {
     expect(readCache(cookie, "user_bob")).toEqual({ looks: {} });
     expect(readCache(cookie, null)).toEqual({ looks: {} });
     expect(readCache(lookCookieIn(`theme=dark; workspace-looks=${cookie}; other=1`), "user_ada").looks).toEqual({ "lab-1": lab(1) });
+  });
+
+  it("says which organization a tab was in last, and none once one was in the person's own workspace", () => {
+    const inLab = writeCache(usedLast({ looks: {} }, "lab-1"), "user_ada", "lab-1", undefined, undefined)!;
+    expect(readCache(inLab, "user_ada").last).toBe("lab-1");
+    // Someone else signing in on the same browser starts in their own workspace.
+    expect(readCache(inLab, "user_bob").last).toBeUndefined();
+    // The rail redrawing a workspace, in a tab left open behind, doesn't make it the one used last.
+    const redrawn = writeCache(readCache(inLab, "user_ada"), "user_ada", "~", own, ada)!;
+    expect(readCache(redrawn, "user_ada").last).toBe("lab-1");
+    const atHome = writeCache(usedLast(readCache(redrawn, "user_ada"), "~"), "user_ada", "~", undefined, undefined)!;
+    expect(readCache(atHome, "user_ada")).toEqual({ me: ada, looks: { "~": own } });
   });
 
   it("drops a colour, photo or section that isn't one, and anything that isn't a look", () => {

@@ -31,9 +31,9 @@ import { PostHogIdentify } from "@/components/posthog-identify";
 import { ResearchStateProvider } from "@/lib/research/provider";
 import { SETUP_HEADER } from "@/lib/profile/setup";
 import { LOOK_COOKIE, lookKey, readCache, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
-import { ADDRESS_HEADER } from "@/lib/workspaces/paths";
+import { ADDRESS_HEADER, addressWorkspace } from "@/lib/workspaces/paths";
 import { AssistantPanel } from "@/components/assistant/panel";
-import { ItemHome, WorkspaceGone } from "@/components/workspaces/item-home";
+import { ItemHome, LastWorkspace, TabWorkspace, WorkspaceGone } from "@/components/workspaces/item-home";
 import { WorkspacesProvider } from "@/components/workspaces/parts";
 import { QueryHighlightProvider } from "@/components/query-highlight";
 import { QUERY_HIGHLIGHT_COOKIE } from "@/lib/search/boolean-query";
@@ -81,8 +81,10 @@ export default async function RootLayout({
     cookies(),
   ]);
   // The rail as this browser last saw it, drawn from the first frame: the person and the address's workspace. None signed out.
-  const slug = requestHeaders.get(WORKSPACE_HEADER) || null;
-  const { me, looks } = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId);
+  const { me, looks, last } = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId);
+  // A page in no workspace, such as a paper's, is drawn in the organization the rail drew last (`TabWorkspace`).
+  const kept = addressWorkspace(requestHeaders.get(ADDRESS_HEADER)?.split("?")[0] ?? "/") === undefined ? (last ?? null) : null;
+  const slug = requestHeaders.get(WORKSPACE_HEADER) || kept;
   const look = looks[lookKey(slug)];
   // Whether this page is a new account's profile setup instead, as the proxy decided before anything was rendered.
   const setupFirst = !!userId && requestHeaders.get(SETUP_HEADER) === "due";
@@ -113,6 +115,7 @@ export default async function RootLayout({
                       app's own providers, analytics or research state. */}
                   {signingOut ? children : (
                   <ProfileSetupGate due={setupFirst} person={setupPerson}>
+                  <TabWorkspace first={kept}>
                   <PostHogIdentify />
                   <ResearchStateProvider>
                   <QuerySyncProvider>
@@ -137,6 +140,7 @@ export default async function RootLayout({
                           <Suspense fallback={null}>
                             <ItemHome />
                             <WorkspaceGone />
+                            <LastWorkspace />
                           </Suspense>
                           <AssistantPanel />
                           <CookieConsentBanner />
@@ -145,6 +149,7 @@ export default async function RootLayout({
                       </WorkspacesProvider>
                   </QuerySyncProvider>
                   </ResearchStateProvider>
+                  </TabWorkspace>
                   </ProfileSetupGate>
                   )}
                   </TooltipProvider>

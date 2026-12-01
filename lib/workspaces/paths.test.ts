@@ -4,7 +4,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { bareWorkspacePath, outsiderTarget, SECTIONS, switchTarget } from "./paths";
+import { addressWorkspace, bareWorkspacePath, outsiderTarget, SECTIONS, startIn, switchTarget } from "./paths";
 
 const APP = path.resolve(__dirname, "../../app");
 const ORGANIZATION = path.join(APP, "o/[slug]");
@@ -76,6 +76,36 @@ it("keeps the page where the workspace picked has it, opens the section where th
   expect(switchTarget(undefined, "/o/lab/settings/admin/models", "")).toBe("/settings/admin/models");
   // An organization's own settings are no person's.
   expect(switchTarget(undefined, "/o/lab/settings/workspace/members", "")).toBe("/settings");
+});
+
+it("starts the home page, a search and a new report in the organization used last, and leaves every other address where it is", () => {
+  const start = (address: string) => {
+    const url = new URL(address, "http://address");
+    return startIn("lab", url.pathname, url.searchParams);
+  };
+  expect(start("/")).toBe("/o/lab");
+  expect(start("/results?q=tvet")).toBe("/o/lab/results");
+  expect(start("/publish?code=EVENT")).toBe("/o/lab/publish");
+  expect(start("/publish?report=new&step=agreement")).toBe("/o/lab/publish");
+  // A report under way is an item, opened where it is.
+  expect(start("/publish?report=R100001")).toBeNull();
+  expect(start("/results/abc")).toBeNull();
+  // A person's own pages go by their bare address in the site's emails and payment pages.
+  expect(start("/library")).toBeNull();
+  expect(start("/settings/billing?checkout=done")).toBeNull();
+  expect(start("/papers/W1")).toBeNull();
+  expect(start("/o/club")).toBeNull();
+});
+
+it("names the workspace of every address, and none for a page that is the same in each", () => {
+  expect(addressWorkspace("/o/lab/library")).toBe("lab");
+  expect(addressWorkspace("/library")).toBeNull();
+  expect(addressWorkspace("/shared")).toBeNull();
+  expect(addressWorkspace("/papers/W1/a-title")).toBeUndefined();
+  expect(addressWorkspace("/privacy")).toBeUndefined();
+  // Such a page stays in the organization its tab was in: from it, a switch to the person's own workspace goes to their home page.
+  expect(switchTarget(undefined, "/papers/W1", "")).toBe("/");
+  expect(switchTarget("lab", "/papers/W1", "")).toBe("/o/lab");
 });
 
 it("sends someone outside an organization to the same page and item in their own workspace, and its own settings to theirs (#653)", () => {

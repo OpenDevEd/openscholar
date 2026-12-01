@@ -1,10 +1,13 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
 import { redirect, usePathname, useSearchParams } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
-import { bareWorkspacePath, outsiderTarget, pageItem } from "@/lib/workspaces/paths";
+import { KeptWorkspace, useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
+import { lookCookieIn, lookCookieOut, lookKey, readCache, usedLast, writeCache } from "@/lib/workspaces/look-cache";
+import { addressWorkspace, bareWorkspacePath, outsiderTarget, pageItem } from "@/lib/workspaces/paths";
 import { useWorkspace } from "@/lib/workspaces/url";
 
 type Item = NonNullable<ReturnType<typeof pageItem>>;
@@ -37,6 +40,41 @@ export function ItemHome() {
 }
 
 /**
+ * Keeps a tab in its workspace on a page that is in none, such as a paper's: the organization its address last
+ * named, or for a tab that opened on such a page, the one this browser's rail drew last (`first`, read from the
+ * rail's cookie as the page was drawn). An organization the person is no longer in gives way to their own workspace.
+ */
+export function TabWorkspace({ first, children }: { first: string | null; children: ReactNode }) {
+  const named = addressWorkspace(usePathname());
+  const [last, setLast] = useState(named === undefined ? first : named);
+  if (named !== undefined && named !== last) setLast(named);
+  const kept = named === undefined ? last : null;
+  const member = useProtectedQuery(api.workspaces.queries.memberAt, kept ? { slug: kept } : "skip").data;
+  return <KeptWorkspace value={kept && member !== false ? kept : undefined}>{children}</KeptWorkspace>;
+}
+
+/**
+ * Says in the rail's cookie which workspace this tab is in, on every page it opens, an item opened by the address's
+ * query included: an address that names no workspace opens in the one used last (proxy.ts `lastWorkspaceStart`,
+ * `TabWorkspace`). Apart from the rail, which a phone mounts only while its sheet is open, and which redraws in a tab
+ * left open behind.
+ */
+export function LastWorkspace() {
+  const key = lookKey(useWorkspaceSlug());
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const { userId } = useAuth();
+  // The browser's cookies are the outside system: the proxy and the server read them on the next page load.
+  useEffect(() => {
+    if (!userId) return;
+    const raw = lookCookieIn(document.cookie);
+    const next = writeCache(usedLast(readCache(raw, userId), key), userId, key, undefined, undefined);
+    if (next && next !== raw) document.cookie = lookCookieOut(next);
+  }, [userId, key, pathname, query]);
+  return null;
+}
+
+/**
  * Leaves an organization's page once the person can't act in it any more: they were removed,
  * they left in another tab, or it was deleted. They go to the same page in their own workspace, item and all,
  * as the organization's layout sends someone who was never its member (app/o/[slug]/layout.tsx): the page there
@@ -48,6 +86,7 @@ export function WorkspaceGone() {
   const params = useSearchParams();
   // False once the server says they aren't in it; undefined while it's still being read. One being deleted is still theirs: the deletion may fail.
   const member = useProtectedQuery(api.workspaces.queries.memberAt, slug ? { slug } : "skip").data;
-  if (slug && member === false) redirect(outsiderTarget(pathname, params.size ? `?${params.toString()}` : ""));
+  // Only from an address that names the organization: a page in no workspace stays, in their own (`TabWorkspace`).
+  if (slug && member === false && addressWorkspace(pathname) === slug) redirect(outsiderTarget(pathname, params.size ? `?${params.toString()}` : ""));
   return null;
 }
