@@ -6545,7 +6545,8 @@
         "people": "People",
         "none": "None found",
         "clear": "Show every workspace",
-        "noneFrom": "No reports from {name}"
+        "noneFrom": "No reports from {name}",
+        "more": "Search to find more"
       }
     },
     "common": {
@@ -6808,7 +6809,8 @@
       "numberingKey": "Report key",
       "numberingNumbered": "Numbered",
       "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref.",
-      "wholeNumber": "Enter a whole number from {min} to {max}."
+      "wholeNumber": "Enter a whole number from {min} to {max}.",
+      "namespaceTaken": "The next report gets {next}. Reports here have the numbers before it, and Crossref holds none of them yet."
     },
     "flow": {
       "steps": {
@@ -6953,8 +6955,8 @@
       "ready": "Ready to activate",
       "approved": "Approved",
       "passed": "Passed",
-      "readyApproved": "A reviewer approved your report. Activate it to make its DOI live and open its page.",
-      "readyPassed": "Your report passed its checks. Activate it to make its DOI live and open its page.",
+      "readyApproved": "A reviewer approved this report. Activate it to make its DOI live and open its page.",
+      "readyPassed": "This report passed its checks. Activate it to make its DOI live and open its page.",
       "waiting": "Waiting for review",
       "inReview": "In review",
       "waitingFlagged": "A check flagged your report, so a reviewer looks at it before it can go live. You'll hear by email, and it waits for you under Publish.",

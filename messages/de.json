@@ -6546,7 +6546,8 @@
         "people": "Personen",
         "none": "Nichts gefunden",
         "clear": "Alle Arbeitsbereiche anzeigen",
-        "noneFrom": "Keine Berichte von {name}"
+        "noneFrom": "Keine Berichte von {name}",
+        "more": "Suchen, um mehr zu finden"
       }
     },
     "common": {
@@ -6809,7 +6810,8 @@
       "numberingKey": "Berichtsschlüssel",
       "numberingNumbered": "Nummeriert",
       "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort.",
-      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein."
+      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+      "namespaceTaken": "Der nächste Bericht erhält {next}. Die Nummern davor gehören zu Berichten hier, und in Crossref liegt noch keine davon."
     },
     "flow": {
       "steps": {
@@ -6954,8 +6956,8 @@
       "ready": "Bereit zur Aktivierung",
       "approved": "Genehmigt",
       "passed": "Bestanden",
-      "readyApproved": "Eine Prüferin oder ein Prüfer hat Ihren Bericht genehmigt. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
-      "readyPassed": "Ihr Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
+      "readyApproved": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
+      "readyPassed": "Dieser Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
       "waiting": "Wartet auf Prüfung",
       "inReview": "In Prüfung",
       "waitingFlagged": "Eine Prüfung hat Ihren Bericht markiert, daher sieht ihn sich ein Gutachter an, bevor er online gehen kann. Sie erhalten eine E-Mail, und er wartet unter Publizieren auf Sie.",

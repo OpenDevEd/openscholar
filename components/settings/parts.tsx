@@ -27,6 +27,9 @@ export const ZoneScope = createContext<{ control: ReactNode; following: boolean;
 /** Inside a section that is locked whole: nothing in it draws a lock of its own. */
 const WithinLocked = createContext(false);
 
+/** Whether this is inside a section that is locked whole, for a part with a fade of its own to leave it off: one fade, not two. */
+export const useWithinLocked = () => useContext(WithinLocked);
+
 /** How anything locked is drawn: faded, and without the colour that marks what is on or chosen. */
 export const LOCKED_LOOK = "opacity-50 grayscale";
 

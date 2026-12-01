@@ -19,6 +19,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useWithPage } from "../preloads";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Locked } from "@/components/settings/parts";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -260,14 +261,17 @@ export function PublicationForm({
           }
           hint={crossref ? t("zenodoRequired") : (words?.zenodoHint ?? t("zenodoHint"))}
           action={
-            <Switch
-              aria-label={t("enableZenodo")}
-              checked={zenodo}
-              disabled={crossref}
-              onCheckedChange={(enabled) =>
-                updateZenodo({ mode: enabled ? "sandbox" : "off" })
-              }
-            />
+            // Required while Crossref is on: locked as anything locked is drawn, with why on hover.
+            <Locked why={t("zenodoRequired")} locked={crossref}>
+              <Switch
+                aria-label={t("enableZenodo")}
+                checked={zenodo}
+                disabled={crossref}
+                onCheckedChange={(enabled) =>
+                  updateZenodo({ mode: enabled ? "sandbox" : "off" })
+                }
+              />
+            </Locked>
           }
         >
           {zenodo && (

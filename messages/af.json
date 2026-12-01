@@ -6546,7 +6546,8 @@
         "people": "Mense",
         "none": "Niks gevind nie",
         "clear": "Wys elke werkruimte",
-        "noneFrom": "Geen verslae van {name} nie"
+        "noneFrom": "Geen verslae van {name} nie",
+        "more": "Soek om meer te vind"
       }
     },
     "common": {
@@ -6809,7 +6810,8 @@
       "numberingKey": "Verslagsleutel",
       "numberingNumbered": "Genommer",
       "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref.",
-      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}."
+      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}.",
+      "namespaceTaken": "Die volgende verslag kry {next}. Verslae hier het die nommers daarvoor, en Crossref het nog nie een van hulle nie."
     },
     "flow": {
       "steps": {
@@ -6954,8 +6956,8 @@
       "ready": "Gereed om te aktiveer",
       "approved": "Goedgekeur",
       "passed": "Geslaag",
-      "readyApproved": "'n Hersiener het jou verslag goedgekeur. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
-      "readyPassed": "Jou verslag het sy kontroles geslaag. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
+      "readyApproved": "'n Hersiener het hierdie verslag goedgekeur. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
+      "readyPassed": "Hierdie verslag het sy kontroles geslaag. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
       "waiting": "Wag vir hersiening",
       "inReview": "In hersiening",
       "waitingFlagged": "'n Kontrole het jou verslag gemerk, dus kyk 'n hersiener daarna voordat dit kan verskyn. Jy kry 'n e-pos, en dit wag vir jou onder Publiseer.",

@@ -6546,7 +6546,8 @@
         "people": "Watu",
         "none": "Hakuna iliyopatikana",
         "clear": "Onyesha kila nafasi kazi",
-        "noneFrom": "Hakuna ripoti kutoka {name}"
+        "noneFrom": "Hakuna ripoti kutoka {name}",
+        "more": "Tafuta ili kupata zaidi"
       }
     },
     "common": {
@@ -6809,7 +6810,8 @@
       "numberingKey": "Ufunguo wa ripoti",
       "numberingNumbered": "Kwa nambari",
       "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref.",
-      "wholeNumber": "Andika namba kamili kutoka {min} hadi {max}."
+      "wholeNumber": "Andika namba kamili kutoka {min} hadi {max}.",
+      "namespaceTaken": "Ripoti inayofuata inapata {next}. Namba zilizotangulia ni za ripoti za hapa, na bado hakuna hata moja katika Crossref."
     },
     "flow": {
       "steps": {
@@ -6954,8 +6956,8 @@
       "ready": "Tayari kuwashwa",
       "approved": "Imeidhinishwa",
       "passed": "Imepita",
-      "readyApproved": "Mkaguzi aliidhinisha ripoti yako. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.",
-      "readyPassed": "Ripoti yako ilipita ukaguzi wake. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.",
+      "readyApproved": "Mkaguzi aliidhinisha ripoti hii. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.",
+      "readyPassed": "Ripoti hii ilipita ukaguzi wake. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.",
       "waiting": "Inasubiri ukaguzi",
       "inReview": "Inakaguliwa",
       "waitingFlagged": "Ukaguzi mmoja uliiwekea alama ripoti yako, kwa hiyo mkaguzi huiangalia kabla haijachapishwa. Utapokea barua pepe, na inakusubiri chini ya Chapisha.",

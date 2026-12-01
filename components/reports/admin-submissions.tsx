@@ -20,13 +20,14 @@ import { CheckRow } from "@/components/reports/publish-flow";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
 import { STATUS, useStageLabel } from "@/components/reports/your-reports";
-import { Enter, LIST, Paged, Segmented, Working, Zone, pagerOf } from "@/components/settings/parts";
+import { Enter, LIST, Paged, Segmented, Working, pagerOf } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { usePlaceName } from "@/components/reports/report-extras";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -56,9 +57,9 @@ const ROW = 73;
 const CHANGES = { review: { tone: "running" }, failed: { tone: "danger" }, declined: { tone: "neutral" } } as const;
 /** What a reviewer is asked before saying no, each with room for a note to the author. */
 const ASKS = ["decline", "withdraw", "decline-changes"] as const;
-/** The dialog's buttons, kept in view at its foot however long the report above them is. */
+/** The dialog's buttons, at its foot under what scrolls, however long the report above them is. */
 // Its buttons wrap when there are more than fit: a live report with changes waiting has four.
-const FOOT = "sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border-subtle bg-background px-6 py-4 sm:flex-wrap";
+const FOOT = "border-t border-border-subtle px-6 py-4 sm:flex-wrap";
 
 const DAY = { day: "numeric", month: "short" } as const;
 /** A decision's day and time: several are often made on a report in one day. */
@@ -103,7 +104,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    <Zone label={admin("submissions")}>
+    // Named for a screen reader only: the tab above it already reads "Submissions".
+    <section aria-label={admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
@@ -179,7 +181,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </DialogHeader>
         </DialogContent>
       </Dialog>
-    </Zone>
+    </section>
   );
 }
 
@@ -391,10 +393,14 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     );
   return (
     <Dialog open={!!report} onOpenChange={(open) => !open && onClose()}>
-      {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
-      <DialogContent className="max-h-[85vh] grid-cols-1 overflow-y-auto sm:max-w-2xl">
+      {/* What it says of the report scrolls, in the app's scroll area: a shade where more is below and a bar over the
+          content. Its buttons stay under it. */}
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
         {s ? (
           <>
+            <ScrollArea shades className="min-h-0 flex-1">
+            {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
+            <div className="grid grid-cols-1 gap-4 p-6">
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{s.key}</span>
@@ -545,15 +551,17 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                       <Mail className="size-3.5" /> {audience === "team" ? t("emailedTeam", { email: CONTACT_EMAIL }) : t(audience === "author" ? "emailedAuthor" : "emailedAdmins")}
                     </span>
                     {told.map((email) => (
-                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive line-through")}>
+                      // One that didn't go says so in words: struck through alone, it read as cancelled.
+                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive")}>
                         {email.event}
-                        {email.failed ? <span className="sr-only">{t("notSent")}</span> : null}
+                        {email.failed ? t("notSent") : null}
                       </span>
                     ))}
                   </div>
                 ) : null;
               })}
-              {s.metadata?.abstract ? <p className="line-clamp-5 text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
+              {/* All of it: a reviewer decides on this text, and five lines of it with no way to the rest hid most of it. */}
+              {s.metadata?.abstract ? <p className="text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
               {s.metadata ? <Subjects m={s.metadata} /> : null}
               {s.status === "declined" && s.note ? (
                 // Labelled as the note on declined changes is: unlabelled, it read as an instruction to the reviewer.
@@ -563,6 +571,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 </div>
               ) : null}
             </div>
+            </div>
+            </ScrollArea>
             {/* A reviewer acts on any report, whatever its checks said: approve one not yet cleared, decline it, withdraw a live one, or reinstate a withdrawn one. */}
             {stage === "declined" && s.withdrawn ? (
               <DialogFooter className={FOOT}>

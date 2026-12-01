@@ -104,7 +104,7 @@ export function useAnswerInvitation() {
  * address for your own workspace, which is you, or an organization's plan and what you are in it. Wherever one of your
  * workspaces is picked it is drawn this way, so your account never reads as one more organization.
  */
-export function WorkspaceLine({ workspace }: { workspace: WorkspaceRow }) {
+export function WorkspaceLine({ workspace, plan = true }: { workspace: WorkspaceRow; /** Off where a plan's name would be read as something else: "Free" beside what publishing costs. */ plan?: boolean }) {
   const email = useUser().user?.primaryEmailAddress?.emailAddress;
   return (
     <>
@@ -121,9 +121,11 @@ export function WorkspaceLine({ workspace }: { workspace: WorkspaceRow }) {
           <span className="mt-0.5 block h-4 truncate text-[11px] text-muted-foreground">{email}</span>
         ) : (
           <span className="mt-0.5 flex h-4 items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="font-medium">
-              <PlanName workspace={workspace} />
-            </span>
+            {plan ? (
+              <span className="font-medium">
+                <PlanName workspace={workspace} />
+              </span>
+            ) : null}
             <RoleOf workspace={workspace} />
           </span>
         )}

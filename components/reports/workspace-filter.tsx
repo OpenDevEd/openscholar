@@ -119,6 +119,8 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
                 </div>
               ))}
               {organizations.value && people.value && !kinds.length && !loading ? <p className="px-2 py-3 text-xs text-muted-foreground">{t("none")}</p> : null}
+              {/* It lists the first few of each kind: where there are more, it says a search finds them. */}
+              {kinds.length && (!organizations.value?.isDone || !people.value?.isDone) ? <p className="px-2 pt-2 pb-1 text-xs text-muted-foreground">{t("more")}</p> : null}
             </ScrollArea>
           </li>
         </ul>

@@ -6546,7 +6546,8 @@
         "people": "Pessoas",
         "none": "Nenhum encontrado",
         "clear": "Mostrar todos os espaços de trabalho",
-        "noneFrom": "Sem relatórios de {name}"
+        "noneFrom": "Sem relatórios de {name}",
+        "more": "Pesquise para encontrar mais"
       }
     },
     "common": {
@@ -6809,7 +6810,8 @@
       "numberingKey": "Chave do relatório",
       "numberingNumbered": "Numerado",
       "numberingHint": "Com a chave do relatório, cada DOI termina com ela (.r100015). Numerado continua a partir do número mais alto na Crossref.",
-      "wholeNumber": "Digite um número inteiro de {min} a {max}."
+      "wholeNumber": "Digite um número inteiro de {min} a {max}.",
+      "namespaceTaken": "O próximo relatório recebe {next}. Os números anteriores são de relatórios daqui, e ainda não existe nenhum na Crossref."
     },
     "flow": {
       "steps": {
@@ -6954,8 +6956,8 @@
       "ready": "Pronto a ativar",
       "approved": "Aprovado",
       "passed": "Passou",
-      "readyApproved": "Um revisor aprovou o seu relatório. Ative-o para publicar o DOI e abrir a página.",
-      "readyPassed": "O seu relatório passou nas verificações. Ative-o para publicar o DOI e abrir a página.",
+      "readyApproved": "Um revisor aprovou este relatório. Ative-o para publicar o DOI e abrir a página.",
+      "readyPassed": "Este relatório passou nas verificações. Ative-o para publicar o DOI e abrir a página.",
       "waiting": "À espera de revisão",
       "inReview": "Em revisão",
       "waitingFlagged": "Uma verificação assinalou o seu relatório, por isso um revisor analisa-o antes de poder ficar publicado. Será avisado por e-mail, e ele espera por si em Publicar.",

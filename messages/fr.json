@@ -6545,7 +6545,8 @@
         "people": "Personnes",
         "none": "Aucun résultat",
         "clear": "Afficher tous les espaces de travail",
-        "noneFrom": "Aucun rapport de {name}"
+        "noneFrom": "Aucun rapport de {name}",
+        "more": "Recherchez pour en trouver d'autres"
       }
     },
     "common": {
@@ -6808,7 +6809,8 @@
       "numberingKey": "Clé du rapport",
       "numberingNumbered": "Numéroté",
       "numberingHint": "Avec la clé du rapport, chaque DOI se termine par elle (.r100015). Numéroté continue à partir du numéro le plus élevé dans Crossref.",
-      "wholeNumber": "Saisissez un nombre entier de {min} à {max}."
+      "wholeNumber": "Saisissez un nombre entier de {min} à {max}.",
+      "namespaceTaken": "Le prochain rapport reçoit {next}. Les numéros précédents sont ceux de rapports d'ici, et aucun n'existe encore dans Crossref."
     },
     "flow": {
       "steps": {
@@ -6953,8 +6955,8 @@
       "ready": "Prêt à activer",
       "approved": "Approuvé",
       "passed": "Réussi",
-      "readyApproved": "Un relecteur a approuvé votre rapport. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
-      "readyPassed": "Votre rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
+      "readyApproved": "Un relecteur a approuvé ce rapport. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
+      "readyPassed": "Ce rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
       "waiting": "En attente de relecture",
       "inReview": "En relecture",
       "waitingFlagged": "Une vérification a signalé votre rapport. Un relecteur l'examine avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",

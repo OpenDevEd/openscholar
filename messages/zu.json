@@ -6545,7 +6545,8 @@
         "people": "Abantu",
         "none": "Akutholakalanga lutho",
         "clear": "Bonisa zonke izikhala zokusebenzela",
-        "noneFrom": "Ayikho imibiko evela ku-{name}"
+        "noneFrom": "Ayikho imibiko evela ku-{name}",
+        "more": "Sesha ukuze uthole okuningi"
       }
     },
     "common": {
@@ -6808,7 +6809,8 @@
       "numberingKey": "Ukhiye wombiko",
       "numberingNumbered": "Ngezinombolo",
       "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref.",
-      "wholeNumber": "Faka inombolo ephelele kusuka ku-{min} kuya ku-{max}."
+      "wholeNumber": "Faka inombolo ephelele kusuka ku-{min} kuya ku-{max}.",
+      "namespaceTaken": "Umbiko olandelayo uthola u-{next}. Izinombolo ezingaphambi kwawo ngezemibiko yalapha, futhi ayikho neyodwa yazo ku-Crossref okwamanje."
     },
     "flow": {
       "steps": {
@@ -6953,8 +6955,8 @@
       "ready": "Kulungele ukwenziwa kusebenze",
       "approved": "Kuvunyiwe",
       "passed": "Kuphumelele",
-      "readyApproved": "Umbuyekezi uvume umbiko wakho. Wenze usebenze ukuze ushicilele i-DOI yawo futhi uvule ikhasi lawo.",
-      "readyPassed": "Umbiko wakho uphumelele ekuhlolweni kwawo. Wenze usebenze ukuze ushicilele i-DOI yawo futhi uvule ikhasi lawo.",
+      "readyApproved": "Umbuyekezi uvume lo mbiko. Wenze usebenze ukuze ushicilele i-DOI yawo futhi uvule ikhasi lawo.",
+      "readyPassed": "Lo mbiko uphumelele ekuhlolweni kwawo. Wenze usebenze ukuze ushicilele i-DOI yawo futhi uvule ikhasi lawo.",
       "waiting": "Kulindwe ukubuyekezwa",
       "inReview": "Kuyabuyekezwa",
       "waitingFlagged": "Ukuhlolwa okukodwa kuphawule umbiko wakho, ngakho umbuyekezi uyawubheka ngaphambi kokuthi ushicilelwe. Uzothola i-imeyili, futhi ukulindile ngaphansi kokuthi Shicilela.",

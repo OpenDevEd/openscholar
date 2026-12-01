@@ -6545,7 +6545,8 @@
         "people": "用户",
         "none": "未找到",
         "clear": "显示所有工作区",
-        "noneFrom": "没有来自 {name} 的报告"
+        "noneFrom": "没有来自 {name} 的报告",
+        "more": "搜索以查找更多"
       }
     },
     "common": {
@@ -6808,7 +6809,8 @@
       "numberingKey": "报告键",
       "numberingNumbered": "顺序编号",
       "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。",
-      "wholeNumber": "请输入 {min} 到 {max} 之间的整数。"
+      "wholeNumber": "请输入 {min} 到 {max} 之间的整数。",
+      "namespaceTaken": "下一份报告得到 {next}。之前的编号属于这里的报告，Crossref 中尚无其中任何一个。"
     },
     "flow": {
       "steps": {
@@ -6953,8 +6955,8 @@
       "ready": "可以激活",
       "approved": "已批准",
       "passed": "已通过",
-      "readyApproved": "审核人已批准您的报告。激活它即可让 DOI 上线并打开其页面。",
-      "readyPassed": "您的报告已通过检查。激活它即可让 DOI 上线并打开其页面。",
+      "readyApproved": "审核人已批准此报告。激活它即可让 DOI 上线并打开其页面。",
+      "readyPassed": "此报告已通过检查。激活它即可让 DOI 上线并打开其页面。",
       "waiting": "等待审核",
       "inReview": "审核中",
       "waitingFlagged": "有一项检查标记了您的报告，因此审核人会先查看，之后才能上线。我们会通过邮件通知您，报告在“发布”中等您。",

@@ -592,6 +592,8 @@ export function PublishFlow() {
             <AutoHeight>{basics.open && waits ? <div className="px-4 pb-4 sm:px-6"><IntakeNotice /></div> : null}</AutoHeight>
             {/* The admin's call, while new reports are open: help at hand on every step. Opens by height as the hours start. */}
             <AutoHeight>{intake.open && meeting && report?.status !== "live" ? <div className="px-4 pb-4 sm:px-6"><MeetingBar /></div> : null}</AutoHeight>
+            {/* Under the session's bar, as on the list: reports that wait elsewhere, before a new one is begun. */}
+            {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pb-4 sm:px-6" /> : null}
           </>
         ) : undefined
       }
@@ -600,7 +602,7 @@ export function PublishFlow() {
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{intake.open && meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
-          {/* Under the session's bar, as on a new report's first screen. */}
+          {/* Under the session's bar, as on a new report's first screen (`intro`). */}
           <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
@@ -672,7 +674,6 @@ export function PublishFlow() {
         </ListEmpty>
       ) : (
         <div className="grid grid-cols-1 gap-8 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
-          {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="col-span-full" /> : null}
           {/* Switched off, publishing takes no new report. One already started says why its sidebar item is gone. */}
           {report?.mine && !basics.open && report.status !== "live" ? (
             <p role="status" className="col-span-full flex items-start gap-2.5 rounded-2xl bg-inset px-4 py-3 text-sm">

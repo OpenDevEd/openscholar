@@ -67,14 +67,15 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   const t = useTranslations("publishReports.list");
   return (
     <Select value={show} onValueChange={(value) => onShow(value as Show)}>
-      <SelectTrigger size="sm" aria-label={t("status")} className={cn("w-44", LIST_FILTER)}>
+      {/* Wide enough for its longest status. The menu is as wide as it, with each count at the end as the field shows it. */}
+      <SelectTrigger size="sm" aria-label={t("status")} className={cn("w-60 max-w-full", LIST_FILTER)}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent position="popper" align="end" className="w-(--radix-select-trigger-width)">
         {SHOWS.map((id) => (
-          <SelectItem key={id} value={id}>
-            <span className="flex w-full items-center justify-between gap-3">
-              {t(`show.${id}`)}
+          <SelectItem key={id} value={id} className="*:[span]:last:min-w-0 *:[span]:last:flex-1">
+            <span className="flex w-full min-w-0 items-center justify-between gap-3">
+              <span className="truncate">{t(`show.${id}`)}</span>
               <span className="tabular-nums text-muted-foreground">{counts[id]}</span>
             </span>
           </SelectItem>

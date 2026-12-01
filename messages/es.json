@@ -6546,7 +6546,8 @@
         "people": "Personas",
         "none": "No se encontró ninguno",
         "clear": "Mostrar todos los espacios de trabajo",
-        "noneFrom": "No hay informes de {name}"
+        "noneFrom": "No hay informes de {name}",
+        "more": "Busca para encontrar más"
       }
     },
     "common": {
@@ -6809,7 +6810,8 @@
       "numberingKey": "Clave del informe",
       "numberingNumbered": "Numerado",
       "numberingHint": "Con la clave del informe, cada DOI termina con ella (.r100015). Numerado continúa desde el número más alto en Crossref.",
-      "wholeNumber": "Escribe un número entero del {min} al {max}."
+      "wholeNumber": "Escribe un número entero del {min} al {max}.",
+      "namespaceTaken": "El próximo informe recibe {next}. Los números anteriores son de informes de aquí, y aún no hay ninguno en Crossref."
     },
     "flow": {
       "steps": {
@@ -6954,8 +6956,8 @@
       "ready": "Listo para activar",
       "approved": "Aprobado",
       "passed": "Superado",
-      "readyApproved": "Un revisor aprobó tu informe. Actívalo para publicar su DOI y abrir su página.",
-      "readyPassed": "Tu informe superó sus comprobaciones. Actívalo para publicar su DOI y abrir su página.",
+      "readyApproved": "Un revisor aprobó este informe. Actívalo para publicar su DOI y abrir su página.",
+      "readyPassed": "Este informe superó sus comprobaciones. Actívalo para publicar su DOI y abrir su página.",
       "waiting": "Esperando revisión",
       "inReview": "En revisión",
       "waitingFlagged": "Una comprobación marcó tu informe, así que un revisor lo examina antes de que pueda publicarse. Te avisaremos por correo, y te espera en Publicar.",
