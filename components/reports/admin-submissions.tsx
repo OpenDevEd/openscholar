@@ -183,16 +183,32 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   );
 }
 
+/** What a submission wants of a reviewer: changes to a live report to look at, or a review its author asked for after a check failed. */
+const wantsOf = (report: Pick<Row, "changes" | "asked">, stage: Stage) => (report.changes === "review" ? ("changes.review" as const) : stage === "failed" && report.asked ? ("reviewAsked" as const) : null);
+
+/**
+ * A submission's status, as its row and its dialog both draw it: where the report stands, or, for one that wants a
+ * reviewer, what for, in the place of that. A row that read "Review asked" opened a dialog that read "Failed checks".
+ */
+function SubmissionStatus({ report, stage }: { report: Pick<Row, "changes" | "asked" | "withdrawn">; stage: Exclude<Stage, "draft"> }) {
+  const t = useTranslations("publishReports.review");
+  const stageLabel = useStageLabel();
+  const wants = wantsOf(report, stage);
+  return (
+    <StatusChip tone={wants ? "running" : STATUS[stage].tone} icon={wants ? ReviewQueueIcon : STATUS[stage].icon} className="shrink-0">
+      {wants ? t(wants) : stageLabel(stage, report.withdrawn)}
+    </StatusChip>
+  );
+}
+
 function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; stage: Stage; onOpen: () => void; onApprove: () => Promise<void>; onRetry: () => Promise<void> }) {
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
   const format = useFormatter();
   const stepWords = useStepWords();
-  const stageLabel = useStageLabel();
-  const status = stage === "draft" ? undefined : STATUS[stage];
   // A live report's registrations: the one refused, else the one under way, else the last one done.
   const standing = row.status === "live" || row.withdrawn ? standingOf(row) : null;
-  const wants = row.changes === "review" ? t("changes.review") : stage === "failed" && row.asked ? t("reviewAsked") : null;
+  const wants = wantsOf(row, stage);
   const title = row.title ?? t("untitled");
   return (
     // An entry of the app's lists: the whole row opens the report, and on a phone its status and actions take a
@@ -230,12 +246,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
               )
             ) : null}
             {row.changes && !wants ? <StatusIcon className="relative z-10" tone={CHANGES[row.changes].tone} label={t(`changes.${row.changes}`)} icon={PenLine} /> : null}
-            {status && stage !== "draft" ? (
-              // A row that wants a reviewer says what for, in place of where the report stands.
-              <StatusChip tone={wants ? "running" : status.tone} icon={wants ? ReviewQueueIcon : status.icon} className="shrink-0">
-                {wants ?? stageLabel(stage, row.withdrawn)}
-              </StatusChip>
-            ) : null}
+            {stage !== "draft" ? <SubmissionStatus report={row} stage={stage} /> : null}
           </span>
           {/* Room for the two quick actions a row can have, so every row's status ends on the same line. */}
           <span className="relative z-10 flex min-w-[4.25rem] shrink-0 justify-end gap-1">
@@ -280,7 +291,6 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const settings = useTranslations("publishReports.settings");
   const format = useFormatter();
   const failed = useFailed();
-  const stageLabel = useStageLabel();
   const changeLabel = useChangeLabel();
   const s = report ?? last;
   /** Sends a reviewer's word. A refusal, when the report moved on since it was opened, is said and the dialog stays. */
@@ -332,7 +342,6 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               ? t("why.flagged")
               : t("why.humanReview");
   const stage = s ? stageOf(s, s.humanReview) : undefined;
-  const status = stage && stage !== "draft" ? STATUS[stage] : undefined;
   // Why the report itself stands where it does, and what approving it does: a reviewer who arrives from an email reads
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
@@ -389,7 +398,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{s.key}</span>
-                {status && stage && stage !== "draft" ? <StatusChip tone={status.tone} icon={status.icon}>{stageLabel(stage, s.withdrawn)}</StatusChip> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
+                {stage && stage !== "draft" ? <SubmissionStatus report={s} stage={stage} /> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
                 {s.status === "live" ? (
                   <Link href={`/papers/${s.key}`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                     {t("openPage")} <ArrowUpRight className="size-3" />

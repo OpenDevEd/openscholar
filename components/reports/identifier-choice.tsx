@@ -7,9 +7,8 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Checkbox } from "@/components/ui/checkbox";
-import { TooltipHint } from "@/components/ui/tooltip";
-import { Lock } from "@/components/icons";
 import { ServiceMark } from "@/components/reports/identifier-settings";
+import { Locked } from "@/components/settings/parts";
 import { SERVICE_IDS, chosenOf, citedOf, pickProblem, routeOf, withNeeded, type Identifiers, type ServiceId } from "@/lib/reports/identifiers";
 import { useMoney } from "@/lib/hooks/use-money";
 import { cn } from "@/lib/utils";
@@ -19,11 +18,6 @@ export const showsIdentifiers = (ids: Identifiers) => SERVICE_IDS.some((id) => i
 
 /** The author's first pick: as few optional services as the rule asks for. */
 export const firstPick = (ids: Identifiers): ServiceId[] => (ids.choose.min > 0 ? SERVICE_IDS.filter((id) => ids.services[id].mode === "optional").slice(0, ids.choose.min) : []);
-
-/** What each service of the report's route adds to the price, for the bill: as signing fixes it and activation charges it. */
-export function addOnLines(ids: Identifiers, picked: ServiceId[], ownArchive: boolean) {
-  return chosenOf(routeOf(ids, picked, ownArchive)).flatMap((id) => (ids.services[id].price > 0 ? [{ id, price: ids.services[id].price }] : []));
-}
 
 export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid = false, disabled = false, bylineOff = false, costless = false }: { /** Nothing the series offers costs anything, so no service says it adds nothing. */ costless?: boolean; /** No byline is asked for, so no identifier is printed in one. */ bylineOff?: boolean; ids: Identifiers; picked: ServiceId[]; onChange: (picked: ServiceId[]) => void; /** The first box, for the step's Next to take the person to. */ id?: string; /** Sign was pressed with a pick that can't be signed. */ invalid?: boolean; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.identifiers");
@@ -51,50 +45,47 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
           const s = ids.services[service];
           const locked = isLocked(service);
           const on = all.includes(service);
-          const card = (
-            <label key={service} tabIndex={locked ? 0 : undefined} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", locked ? "cursor-default border-border opacity-50" : disabled ? "cursor-default" : "cursor-pointer", !locked && (on ? "border-primary bg-primary/[0.06]" : cn("border-border", !disabled && "hover:border-foreground/25 hover:bg-muted/50")), invalid && !locked && "border-destructive")}>
-              {locked ? (
-                <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              ) : (
-                <Checkbox
-                  id={service === firstBox ? fieldId : undefined}
-                  checked={on}
-                  disabled={disabled}
-                  aria-invalid={invalid || undefined}
-                  aria-describedby={invalid && fieldId ? `${fieldId}-error` : undefined}
-                  onCheckedChange={(checked) => onChange(checked ? (one ? [service] : [...picked, service]) : picked.filter((p) => p !== service))}
-                  className="mt-0.5"
-                />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="flex h-5 items-center gap-2">
-                  <ServiceMark id={service} />
-                  {cited === service ? <span className="ms-auto shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t("inByline")}</span> : null}
-                </span>
-                <span className="mt-0.5 block text-sm text-muted-foreground">{gives(service)}</span>
-                {/* What a service costs, or that it is included or adds nothing, where something there costs: where nothing
-                    does, no card speaks of cost at all. */}
-                {!costless ? (
-                  <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    {locked ? <span>{t("included")}</span> : null}
-                    {s.price > 0 ? (
-                      <bdi dir="ltr" className="tabular-nums">
-                        {locked ? money(s.price) : `+${money(s.price)}`}
-                      </bdi>
-                    ) : locked ? null : (
-                      <span>{t("noExtra")}</span>
-                    )}
-                  </span>
-                ) : null}
+          const body = (
+            <span className="min-w-0 flex-1">
+              <span className="flex h-5 items-center gap-2">
+                <ServiceMark id={service} />
+                {cited === service ? <span className="ms-auto shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t("inByline")}</span> : null}
               </span>
-            </label>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{gives(service)}</span>
+              {/* What a service costs, or that it is included or adds nothing, where something there costs: where nothing
+                  does, no card speaks of cost at all. */}
+              {!costless ? (
+                <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {locked ? <span>{t("included")}</span> : null}
+                  {s.price > 0 ? (
+                    <bdi dir="ltr" className="tabular-nums">
+                      {locked ? money(s.price) : `+${money(s.price)}`}
+                    </bdi>
+                  ) : locked ? null : (
+                    <span>{t("noExtra")}</span>
+                  )}
+                </span>
+              ) : null}
+            </span>
           );
           return locked ? (
-            <TooltipHint key={service} label={lockedWhy(service)}>
-              {card}
-            </TooltipHint>
+            // Always part of the report: locked as the app draws anything locked, the lock where its box would be.
+            <Locked key={service} why={lockedWhy(service)} className="items-start gap-3 rounded-xl border border-border px-3.5 py-3" lock="mt-0.5 size-4" inner="min-w-0 flex-1">
+              {body}
+            </Locked>
           ) : (
-            card
+            <label key={service} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", disabled ? "cursor-default" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !disabled && "hover:border-foreground/25 hover:bg-muted/50"), invalid && "border-destructive")}>
+              <Checkbox
+                id={service === firstBox ? fieldId : undefined}
+                checked={on}
+                disabled={disabled}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid && fieldId ? `${fieldId}-error` : undefined}
+                onCheckedChange={(checked) => onChange(checked ? (one ? [service] : [...picked, service]) : picked.filter((p) => p !== service))}
+                className="mt-0.5"
+              />
+              {body}
+            </label>
           );
         })}
       </div>

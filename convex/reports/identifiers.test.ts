@@ -3,6 +3,7 @@ import { api, internal } from "../_generated/api";
 import { DEFAULT_IDENTIFIERS, type Identifiers } from "../../lib/reports/identifiers";
 import { PENDING_DOCID, REPORT_DEFAULTS } from "../../lib/reports/settings";
 import { refused, row, setup, type World } from "./reports.test-support";
+import { ownRow, publishingSummaries } from "./settings";
 
 /** The series with DOCiD's account connected and these identifier settings. */
 async function withDocid(world: World, identifiers: Identifiers) {
@@ -67,5 +68,21 @@ describe("identifier services on reports", () => {
     const again = await row(world.t, key);
     expect(again.registrations?.docid).toMatchObject({ state: "queued", handle: "20.500.14351/abc123" });
     expect(again.deposit).toBe("deposited");
+  });
+
+  it("counts a workspace as free in the admins' list once its own accounts leave off the one service that costs", async () => {
+    const world = await setup();
+    await withDocid(world, { ...DEFAULT_IDENTIFIERS, services: { ...DEFAULT_IDENTIFIERS.services, docid: { mode: "optional", price: 5 } } });
+    await world.reviewer.mutation(api.reports.settings.follow, { workspace: world.lab, sections: ["prices", "registration"], follows: false });
+    await world.reviewer.mutation(api.reports.settings.update, { workspace: world.lab, prices: { standard: 0, other: 0, closed: 0 } });
+    const free = () => world.t.run(async (ctx) => (await (await publishingSummaries(ctx))(world.lab)).free ?? false);
+    // The series' DOCiD, which its authors may add for $5, is still offered there.
+    expect(await free()).toBe(false);
+    await world.t.run(async (ctx) => {
+      const kept = (await ownRow(ctx, world.lab))!;
+      const { docid: _docid, ...publication } = kept.registration!.publication;
+      await ctx.db.patch("workspaceReportSettings", kept._id, { registration: { ...kept.registration!, publication } });
+    });
+    expect(await free()).toBe(true);
   });
 });

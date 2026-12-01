@@ -36,12 +36,12 @@ const LOCKED_LOOK = "opacity-50 grayscale";
  * comes and goes never remounts them. With no contents it is the lock alone, for what is locked beside it. Inside a
  * section that is locked whole it adds nothing: the section says so once.
  */
-export function Locked({ why, locked = true, className, inner, children }: { why: string; locked?: boolean; className?: string; /** The contents' own layout. */ inner?: string; children?: ReactNode }) {
+export function Locked({ why, locked = true, className, lock, inner, children }: { why: string; locked?: boolean; className?: string; /** The lock's own size and place, where it stands in for a control of another size. */ lock?: string; /** The contents' own layout. */ inner?: string; children?: ReactNode }) {
   const shown = locked && !useContext(WithinLocked);
   return (
     <TooltipHint label={shown ? why : undefined}>
       <span tabIndex={shown ? 0 : undefined} className={cn("flex items-center gap-2 rounded-sm", shown && "cursor-default", className)}>
-        {shown ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
+        {shown ? <Lock className={cn("size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200", lock)} /> : null}
         {children ? (
           <span inert={shown} className={cn("flex items-center transition-[opacity,filter] duration-200", shown && LOCKED_LOOK, inner)}>
             {children}

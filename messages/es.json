@@ -7370,7 +7370,6 @@
       "agreement": "Acuerdo de publicación"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref y Openscholar",
       "openscholar": "Openscholar",
       "remove": "Quitar {name}",
       "affiliations": "Afiliaciones",
@@ -7453,11 +7452,7 @@
       "editReferenceLabel": "Editar la referencia {number}",
       "referenceLabel": "Referencia {number}",
       "removeReference": "Quitar la referencia",
-      "addReference": "Añadir una referencia por DOI",
-      "doiPlaceholder": "Añadir un DOI que cita",
       "add": "Añadir",
-      "notDoi": "Eso no es un DOI. Tiene este aspecto 10.1234/abcd.5678.",
-      "doiListed": "Ese DOI ya está en la lista.",
       "tooManyRefs": "Un informe incluye como máximo {max} referencias.",
       "links": "Datos, código y otras versiones",
       "wrongLink": "Un enlace es una dirección web (https://…) o un DOI. Corrige el marcado o quítalo.",

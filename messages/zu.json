@@ -7369,7 +7369,6 @@
       "agreement": "Isivumelwano sokushicilela"
     },
     "details": {
-      "crossrefAndOpenscholar": "I-Crossref ne-Openscholar",
       "openscholar": "Openscholar",
       "remove": "Susa i-{name}",
       "affiliations": "Izikhungo ahlobene nazo",
@@ -7452,11 +7451,7 @@
       "editReferenceLabel": "Hlela inkomba {number}",
       "referenceLabel": "Inkomba {number}",
       "removeReference": "Susa inkomba",
-      "addReference": "Engeza inkomba nge-DOI",
-      "doiPlaceholder": "Engeza i-DOI ewucaphunayo",
       "add": "Engeza",
-      "notDoi": "Lokhu akuyona i-DOI. Ibukeka njenge-10.1234/abcd.5678.",
-      "doiListed": "Leyo DOI isivele isohlwini.",
       "tooManyRefs": "Umbiko unezinkomba ezingeqi ku-{max}.",
       "links": "Idatha, ikhodi nezinye izinguqulo",
       "wrongLink": "Isixhumanisi siyikheli lewebhu (https://…) noma i-DOI. Lungisa isixhumanisi esiphawuliwe, noma usisuse.",

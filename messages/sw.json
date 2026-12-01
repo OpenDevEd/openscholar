@@ -7370,7 +7370,6 @@
       "agreement": "Makubaliano ya uchapishaji"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref na Openscholar",
       "openscholar": "Openscholar",
       "remove": "Ondoa {name}",
       "affiliations": "Taasisi",
@@ -7453,11 +7452,7 @@
       "editReferenceLabel": "Hariri rejeo {number}",
       "referenceLabel": "Rejeo {number}",
       "removeReference": "Ondoa rejeo",
-      "addReference": "Ongeza rejeo kwa DOI",
-      "doiPlaceholder": "Ongeza DOI inayonukuliwa",
       "add": "Ongeza",
-      "notDoi": "Hii si DOI. Inaonekana kama 10.1234/abcd.5678.",
-      "doiListed": "DOI hiyo tayari imeorodheshwa.",
       "tooManyRefs": "Ripoti ina marejeo yasiyozidi {max}.",
       "links": "Data, msimbo na matoleo mengine",
       "wrongLink": "Kiungo ni anwani ya wavuti (https://…) au DOI. Rekebisha kiungo kilichowekewa alama, au kiondoe.",

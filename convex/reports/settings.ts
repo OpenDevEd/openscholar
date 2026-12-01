@@ -95,6 +95,13 @@ export const inUse = (kept: Pick<OwnRow, Section | "following"> | null): Section
 /** A section of its own that a workspace uses, as its row keeps it; undefined where it follows the series in it. */
 const ownSection = <S extends Section>(kept: OwnRow | null, section: S) => (kept && inUse(kept).includes(section) ? kept[section] : undefined);
 
+/**
+ * What a workspace's authors are offered and at what price: its prices, and its identifier services less any whose
+ * account is off under Registration. The Publish page and the admins' list of workspaces both read it, so "free"
+ * means one thing in both.
+ */
+const offeredOf = ({ prices, identifiers, publication }: Pick<ReportSettings, "prices" | "identifiers" | "publication">) => ({ prices, identifiers: withAccounts(identifiers, publication) });
+
 /** Whether publishing is open under these settings: switched on, with a way to register a report. */
 const openOf = (settings: Pick<ReportSettings, "enabled" | "publication" | "identifiers">) => settings.enabled && canRegister(settings.publication, settings.identifiers);
 
@@ -336,8 +343,8 @@ export const workspace = query({
 /**
  * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
  * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
- * where it numbers them, and whether it publishes without the byline. And whether its own prices or identifiers
- * leave nothing to pay for any report (lib/reports/report.ts `nothingCosts`).
+ * where it numbers them, and whether it publishes without the byline. And whether its own prices, identifiers or
+ * accounts leave nothing to pay for any report it offers (lib/reports/report.ts `nothingCosts`).
  */
 export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()), free: v.optional(v.boolean()) });
 export async function publishingSummaries(ctx: QueryCtx) {
@@ -348,14 +355,17 @@ export async function publishingSummaries(ctx: QueryCtx) {
     const series = ownSection(kept, "series") ?? null;
     const prices = ownSection(kept, "prices");
     const identifiers = ownSection(kept, "identifiers");
-    const under = series ? numberedUnder(ownSection(kept, "registration")?.publication ?? site.registration.publication, series) : null;
+    const registration = ownSection(kept, "registration");
+    const publication = (registration ?? site.registration).publication;
+    const under = series ? numberedUnder(publication, series) : null;
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       own: own.length,
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
-      ...((prices || identifiers) && nothingCosts({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers }) && { free: true }),
+      // Its own accounts count too: a service the series charges for that this workspace's Registration leaves off is never offered here.
+      ...((prices || identifiers || registration) && nothingCosts(offeredOf({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers, publication })) && { free: true }),
     };
   };
 }
@@ -466,8 +476,7 @@ export const forAuthors = query({
       open: openOf(settings),
       humanReview: settings.humanReview,
       series: settings.series,
-      prices: settings.prices,
-      identifiers: withAccounts(settings.identifiers, settings.publication),
+      ...offeredOf(settings),
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
       checks: checksRun(settings.checks, settings.series.bylineOff).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
       intake: settings.intake,

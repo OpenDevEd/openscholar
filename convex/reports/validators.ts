@@ -50,6 +50,10 @@ export const numbersValidator = v.object({ count: v.number(), next: v.string() }
 /** A closed own licence's price, missing from settings saved before it existed, is its default until set. */
 /** Identifier services (plans/identifier-services, lib/reports/identifiers.ts). */
 export const serviceIdValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+/** What each identifier service added to a report's price when it was activated, kept with the activation: one that was paid before these were kept has none. */
+export const activationAddOnsValidator = capped(v.optional(v.array(v.object({ id: serviceIdValidator, price: v.number() }))), 3);
+/** Those as a bill's lines, each under its service's name. */
+export const billLinesValidator = capped(v.array(v.object({ label: v.string(), price: v.number() })), 3);
 const serviceValidator = v.object({ mode: v.union(v.literal("required"), v.literal("optional"), v.literal("off")), price: v.number() });
 export const identifiersValidator = v.object({
   services: v.object({ crossref: serviceValidator, zenodo: serviceValidator, docid: serviceValidator }),

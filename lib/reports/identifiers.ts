@@ -47,8 +47,11 @@ export function withNeeded(ids: Identifiers, chosen: ServiceId[]): ServiceId[] {
 /** The services a report registers with, as its route has them. */
 export const chosenOf = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }): ServiceId[] => SERVICE_IDS.filter((id) => r[id] === true);
 
-/** What a report's services add to its price, in dollars, as the settings price them now. */
-export const routeAddOns = (ids: Identifiers, r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }) => chosenOf(r).reduce((sum, id) => sum + ids.services[id].price, 0);
+/** What each service of a report adds to its price, in dollars, as the settings price them now: a line of its bill each, for those that add something. */
+export const addOnsOf = (ids: Identifiers, r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }) => chosenOf(r).flatMap((id) => (ids.services[id].price > 0 ? [{ id, price: ids.services[id].price }] : []));
+
+/** What a report's services add to its price in all. */
+export const routeAddOns = (ids: Identifiers, r: Parameters<typeof addOnsOf>[1]) => addOnsOf(ids, r).reduce((sum, line) => sum + line.price, 0);
 
 /**
  * A report's route as signing fixes it, and as its price is reckoned before and after: the series' services and the

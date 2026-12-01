@@ -27,7 +27,7 @@ import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
 import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
-import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
+import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costLines, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { MOVED_ON, activatingOwner, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
@@ -36,7 +36,7 @@ import { register } from "./registering";
 import { accountsOf } from "./registration";
 import { humanReviewOf, limitsOf, reportSettings } from "./settings";
 import { refuseClosed } from "./intake";
-import { payWithValidator } from "./validators";
+import { billLinesValidator, payWithValidator } from "./validators";
 
 
 /** Where a workspace's report is on Publish: an organisation's pages are under its slug. */
@@ -95,6 +95,9 @@ async function activatable(ctx: QueryCtx, actor: Actor, key: string) {
 
 const cardValidator = v.object({ brand: v.string(), last4: v.string() });
 
+/** A report's identifier add-ons as its bill's lines, each under its service's name. */
+const billLines = (addOns: ReturnType<typeof costLines>["addOns"]) => addOns.map(({ id, price }) => ({ label: SERVICES[id].name, price }));
+
 /**
  * What a live record's report was paid with: the dollars its balance paid, what was paid for the rest after any
  * code, by the account's credit at Stripe and by a card, that code, and whether Stripe has a receipt for it. Null for
@@ -109,6 +112,7 @@ function paidWith(record: Doc<"reportActivations">) {
   const fromBalance = record.payWith === "card" ? 0 : cents(Math.max(0, record.price - bought));
   return {
     price: record.price,
+    addOns: billLines(record.addOns ?? []),
     fromBalance,
     kept: cents(Math.max(0, bought + fromBalance - record.price)),
     byCredit,
@@ -142,7 +146,7 @@ export const terms = workspaceQuery({
       /** What the report costs, in US dollars, by its licence. */
       price: v.number(),
       /** What its identifier services add to the price, each on its own line of the bill; included in `price`. */
-      addOns: v.array(v.object({ label: v.string(), price: v.number() })),
+      addOns: billLinesValidator,
       /** What the workspace's publication balance holds, in US dollars, as last read from Autumn; null for no limit. */
       balance: v.union(v.number(), v.null()),
       /** That balance by part: what refills, by when, and what stays until used. */
@@ -167,7 +171,7 @@ export const terms = workspaceQuery({
        * that lowered what was bought, and what the balance holds since. Null until it is live, for anyone else, and for
        * a report made live before this was kept.
        */
-      paid: v.union(v.object({ price: v.number(), fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() }), v.null()),
+      paid: v.union(v.object({ price: v.number(), addOns: billLinesValidator, fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() }), v.null()),
       /** Publishing is switched off where this report's DOI is registered: it can't go live for now. */
       paused: v.boolean(),
     }),
@@ -187,7 +191,7 @@ export const terms = workspaceQuery({
       organization: (await placeOf(ctx, actor.workspaceId)).organization,
       card: account?.card ?? null,
       price: costOf(report, settings),
-      addOns: chosenOf(report.registration).flatMap((id) => (settings.identifiers.services[id].price > 0 ? [{ label: SERVICES[id].name, price: settings.identifiers.services[id].price }] : [])),
+      addOns: billLines(costLines(report, settings).addOns),
       ...fundsOf(account),
       payWith: report.payWith ?? null,
       voucher: report.voucher ? { code: report.voucher, off: report.voucherOff ?? 0 } : null,
@@ -286,14 +290,16 @@ export const begin = internalMutation({
     // Dollars a card bought for an earlier report, still to be taken from the balance because Autumn couldn't be
     // reached, are that report's: nothing else is spent from the balance until they are taken.
     if (await owed(ctx, actor.workspaceId)) throw createError("CONFLICT", "An earlier report's payment is still being finished. Try again in a few minutes.");
-    if ((await priceFor(ctx, report)) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
-    // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
     const settings = await reportSettings(ctx, report.workspaceId);
+    if (costOf(report, settings) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
+    // What its identifiers add of that price, kept with it: its bill reads after it is paid as it read before.
+    const { addOns } = costLines(report, settings);
+    // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
     const limits = limitsOf(settings, report.workspaceId);
     await refuseClosed(ctx, settings.intake, limits);
     // An event's code is taken with the record, in the write that found it unused: two activations at once, from two
     // workspaces, can't both find it unused. One that ends up buying nothing gives it back (`unreserve`).
-    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(limits && { limits }), ...(code && once && { code: code.toUpperCase() }) });
+    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(addOns.length && { addOns }), ...(limits && { limits }), ...(code && once && { code: code.toUpperCase() }) });
   },
 });
 

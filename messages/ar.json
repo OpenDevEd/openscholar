@@ -7370,7 +7370,6 @@
       "agreement": "اتفاقية النشر"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref وOpenscholar",
       "openscholar": "Openscholar",
       "remove": "إزالة {name}",
       "affiliations": "الانتماءات",
@@ -7453,11 +7452,7 @@
       "editReferenceLabel": "تعديل المرجع {number}",
       "referenceLabel": "المرجع {number}",
       "removeReference": "إزالة المرجع",
-      "addReference": "إضافة مرجع بمعرّف DOI",
-      "doiPlaceholder": "أضف DOI يستشهد به",
       "add": "إضافة",
-      "notDoi": "هذا ليس DOI. يبدو مثل 10.1234/abcd.5678.",
-      "doiListed": "معرّف DOI هذا مدرج بالفعل.",
       "tooManyRefs": "يحتوي التقرير على {max} مرجع كحد أقصى.",
       "links": "البيانات والشيفرة والإصدارات الأخرى",
       "wrongLink": "الرابط عنوان ويب (https://…) أو DOI. أصلح الرابط المحدد، أو أزله.",

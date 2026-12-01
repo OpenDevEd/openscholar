@@ -7370,7 +7370,6 @@
       "agreement": "Publikasie-ooreenkoms"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref en Openscholar",
       "openscholar": "Openscholar",
       "remove": "Verwyder {name}",
       "affiliations": "Affiliasies",
@@ -7453,11 +7452,7 @@
       "editReferenceLabel": "Wysig verwysing {number}",
       "referenceLabel": "Verwysing {number}",
       "removeReference": "Verwyder verwysing",
-      "addReference": "Voeg verwysing per DOI by",
-      "doiPlaceholder": "Voeg 'n DOI by wat dit aanhaal",
       "add": "Voeg by",
-      "notDoi": "Dit is nie 'n DOI nie. Dit lyk soos 10.1234/abcd.5678.",
-      "doiListed": "Daardie DOI is reeds gelys.",
       "tooManyRefs": "'n Verslag het hoogstens {max} verwysings.",
       "links": "Data, kode en ander weergawes",
       "wrongLink": "'n Skakel is 'n webadres (https://…) of 'n DOI. Stel die gemerkte skakel reg, of verwyder dit.",

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { actorFor } from "../workspaces/actor";
+import { DEFAULT_IDENTIFIERS, SERVICES } from "../../lib/reports/identifiers";
 import { activate, checked, passed, refused, row, setup, type World } from "./reports.test-support";
 
 // Activating a report (#1261): only its workspace's admins, its price paid from the workspace's publication balance
@@ -175,6 +176,26 @@ describe("activating a report", () => {
     expect(activation).toMatchObject({ state: "live", hold: autumn.asked[0]!.lock_id, payWith: "balance", price: 10 });
     expect(activation!.charge).toBeUndefined();
     expect(await world.author.query(api.reports.activation.terms, { workspaceId: world.own, key })).toMatchObject({ paid: { fromBalance: 10, byCredit: 0, byCard: 0, code: null } });
+  });
+
+  it("keeps what each identifier added to the price, so the paid bill lists it as the bill before did", async () => {
+    const world = await setup();
+    const crossrefAdds = (price: number) =>
+      world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { identifiers: { ...DEFAULT_IDENTIFIERS, services: { ...DEFAULT_IDENTIFIERS.services, crossref: { mode: "required", price } } } });
+      });
+    await crossrefAdds(5);
+    const { key } = await checked(world, [passed("byline")]);
+    const terms = () => world.author.query(api.reports.activation.terms, { workspaceId: world.own, key });
+    const line = [{ label: SERVICES.crossref.name, price: 5 }];
+    expect(await terms()).toMatchObject({ price: 15, addOns: line });
+    autumnStub({ kept: 20 });
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 15 })).toEqual({ live: true });
+    vi.unstubAllGlobals();
+    // Crossref adds nothing from now on: the bill kept is the one that was paid.
+    await crossrefAdds(0);
+    expect(await terms()).toMatchObject({ addOns: [], paid: { price: 15, addOns: line, fromBalance: 15 } });
   });
 
   it("costs what its licence does: an NC licence takes the other price from the balance", async () => {

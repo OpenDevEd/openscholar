@@ -7369,7 +7369,6 @@
       "agreement": "प्रकाशन समझौता"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref और Openscholar",
       "openscholar": "Openscholar",
       "remove": "{name} हटाएँ",
       "affiliations": "संबद्धताएँ",
@@ -7452,11 +7451,7 @@
       "editReferenceLabel": "संदर्भ {number} संपादित करें",
       "referenceLabel": "संदर्भ {number}",
       "removeReference": "संदर्भ हटाएँ",
-      "addReference": "DOI से संदर्भ जोड़ें",
-      "doiPlaceholder": "इसके द्वारा उद्धृत DOI जोड़ें",
       "add": "जोड़ें",
-      "notDoi": "यह DOI नहीं है। यह 10.1234/abcd.5678 जैसा दिखता है।",
-      "doiListed": "वह DOI पहले से सूची में है।",
       "tooManyRefs": "एक रिपोर्ट में अधिकतम {max} संदर्भ होते हैं।",
       "links": "डेटा, कोड और अन्य संस्करण",
       "wrongLink": "लिंक एक वेब पता (https://…) या DOI होता है। चिह्नित लिंक ठीक करें, या उसे हटाएँ।",

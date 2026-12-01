@@ -3,7 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
-import { SERVICE_IDS, routeAddOns, type Identifiers } from "./identifiers";
+import { SERVICE_IDS, addOnsOf, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -242,12 +242,18 @@ export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "
 /** Nothing published under these settings costs anything, whichever licence and identifiers are picked: no screen for them speaks of cost. */
 export const nothingCosts = ({ prices, identifiers }: { prices: Prices; identifiers: Identifiers }) => OFFERED_TIERS.every((tier) => prices[tier] === 0) && SERVICE_IDS.every((id) => identifiers.services[id].mode === "off" || identifiers.services[id].price === 0);
 /**
- * What putting a report live costs, in US dollars, as the settings price it now: its licence, and what its
- * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill. One signed for
- * nothing (`feeOff`) stays so whatever the settings ask later: its agreement has no fee section to charge it under.
+ * What putting a report live costs, in US dollars, as the settings price it now, by part: its licence's price, and
+ * what each identifier service it is signed for adds. One signed for nothing (`feeOff`) stays so whatever the settings
+ * ask later: its agreement has no fee section to charge it under. A bill before it is paid, the confirmation and the
+ * bill kept after all list these parts, so none puts an identifier's price under the licence's name.
  */
-export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1]; feeOff?: boolean | undefined }, settings: { prices: Prices; identifiers: Identifiers }) =>
-  report.feeOff ? 0 : priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
+export const costLines = (report: { licence?: Licence | undefined; registration: Parameters<typeof addOnsOf>[1]; feeOff?: boolean | undefined }, settings: { prices: Prices; identifiers: Identifiers }): { licence: number; addOns: ReturnType<typeof addOnsOf> } =>
+  report.feeOff ? { licence: 0, addOns: [] } : { licence: priceOf(licenceOf(report), settings.prices), addOns: addOnsOf(settings.identifiers, report.registration) };
+/** That cost in all. A report that costs nothing is shown no price, no way of paying and no bill. */
+export const costOf = (...priced: Parameters<typeof costLines>) => {
+  const { licence, addOns } = costLines(...priced);
+  return licence + addOns.reduce((sum, line) => sum + line.price, 0);
+};
 /**
  * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
  * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.

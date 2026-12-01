@@ -7369,7 +7369,6 @@
       "agreement": "Publishing agreement"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref and Openscholar",
       "openscholar": "Openscholar",
       "remove": "Remove {name}",
       "affiliations": "Affiliations",
@@ -7452,11 +7451,7 @@
       "editReferenceLabel": "Edit reference {number}",
       "referenceLabel": "Reference {number}",
       "removeReference": "Remove reference",
-      "addReference": "Add a reference by DOI",
-      "doiPlaceholder": "Add a DOI it cites",
       "add": "Add",
-      "notDoi": "That isn't a DOI. One looks like 10.1234/abcd.5678.",
-      "doiListed": "That DOI is already in the list.",
       "tooManyRefs": "A report lists at most {max} references.",
       "links": "Data, code and other versions",
       "wrongLink": "A link is a web address (https://…) or a DOI. Put the marked one right, or remove it.",
