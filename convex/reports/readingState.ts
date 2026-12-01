@@ -15,7 +15,6 @@ import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings } from "./settings";
 import { seriesOf } from "../../lib/reports/settings";
-import { seriesOf } from "../../lib/reports/settings";
 import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc, Id } from "../_generated/dataModel";
 import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
