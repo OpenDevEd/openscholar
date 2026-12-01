@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Building2, Search, UserRound } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -55,7 +55,8 @@ export function WorkspaceDirectory({
   const t = useTranslations("settingsAdmin.directory");
   // Which list, and which of its rows, are in the address with its page: a reload or Back lands on the same list.
   const [kind, setKind] = useQueryState("kind", parseAsStringLiteral(["organizations", "people"] as const).withDefault("organizations").withOptions({ history: "push" }));
-  const [query, setQuery] = useState("");
+  // What is searched for is in the address too, changed in place as it is typed, as the Submissions list keeps its own.
+  const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const search = useDebouncedValue(query.trim(), 300);
   const args = inWorkspace(workspaceId, { show, ...(search ? { search } : {}) });
   // One place in the address for the two lists: only the one shown reads it, and a place of the other's is none of its.
@@ -82,7 +83,7 @@ export function WorkspaceDirectory({
           <Segmented
             label={t("kind")}
             value={kind}
-            onChange={(next) => { void setKind(next); setQuery(""); }}
+            onChange={(next) => { void setKind(next); void setQuery(null); }}
             fill
             options={[
               { id: "organizations" as const, label: t("organizationsTab"), icon: Building2 },
@@ -91,7 +92,7 @@ export function WorkspaceDirectory({
           />
           <div className="relative">
             <Search className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === "organizations" ? t("search") : t("searchPeople")} aria-label={kind === "organizations" ? t("search") : t("searchPeople")} className="h-11 rounded-2xl border border-border-subtle bg-inset ps-11" />
+            <Input value={query} onChange={(e) => void setQuery(e.target.value || null)} placeholder={kind === "organizations" ? t("search") : t("searchPeople")} aria-label={kind === "organizations" ? t("search") : t("searchPeople")} className="h-11 rounded-2xl border border-border-subtle bg-inset ps-11" />
           </div>
           <Paged pager={pager} rowHeight={ROW_HEIGHT} label={kind === "organizations" ? t("organizations") : t("people")}>
             {/* A filter that leaves few doesn't pull up what's below. */}

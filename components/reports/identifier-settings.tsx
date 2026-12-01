@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
@@ -22,7 +22,7 @@ import { EASE } from "@/components/ui/opening";
 import { useFailed } from "@/components/reports/words";
 import { useScopeArgs } from "@/components/reports/settings-scope";
 import { SERVICES, SERVICE_IDS, clampChoose, optionalOf, printable, settingsProblem, type Identifiers, type ServiceId, type ServiceMode } from "@/lib/reports/identifiers";
-import { PRICE_MAX } from "@/lib/reports/report";
+import { PRICE_MAX, isPrice } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,9 +50,14 @@ export function ServiceMark({ id, className }: { id: ServiceId; className?: stri
   return <img src={SERVICES[id].logo} alt={SERVICES[id].name} className={cn("h-5 w-auto shrink-0", id === "crossref" && "rounded bg-white p-px", className)} />;
 }
 
-/** What a service adds to a report's price: saved when the box is left, whole dollars from 0. */
+/**
+ * What a service adds to a report's price: saved when the box is left, whole dollars from 0. As the Prices boxes
+ * above it: a box left empty is not a 0, anything else that isn't a price is refused with why, and a saved one says so.
+ */
 function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (dollars: number) => Promise<boolean> }) {
   const t = useTranslations("publishReports.identifiers");
+  const settings = useTranslations("publishReports.settings");
+  const format = useFormatter();
   const [draft, setDraft] = useState(String(price));
   const [was, setWas] = useState(price);
   if (price !== was) {
@@ -60,9 +65,14 @@ function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (d
     setDraft(String(price));
   }
   const commit = async () => {
-    const dollars = Number(draft.replace(/^\+?\$?/, "").trim() || 0);
+    const text = draft.replace(/^\+?\$?/, "").trim();
+    const dollars = text === "" ? NaN : Number(text);
     if (dollars === price) return;
-    if (!Number.isInteger(dollars) || dollars < 0 || dollars > PRICE_MAX || !(await onSave(dollars))) setDraft(String(price));
+    if (!isPrice(dollars)) {
+      toast.error(settings("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) }));
+      setDraft(String(price));
+    } else if (await onSave(dollars)) toast.success(settings("priceSaved"));
+    else setDraft(String(price));
   };
   return (
     <span className="flex items-center gap-1">
@@ -113,7 +123,9 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
     void set({ ...ids, citeFirst: next });
   };
   const on = SERVICE_IDS.filter((id) => connected[id] && ids.services[id].mode !== "off");
-  const hint = (id: ServiceId) => t(`hint_${id}`);
+  // Where no byline is asked for, a Crossref DOI is printed nowhere: its row says only what it is, as its card does to authors.
+  const flow = useTranslations("publishReports.flow.identifiers");
+  const hint = (id: ServiceId) => (id === "crossref" && bylineOff ? flow("gives_crossrefPlain") : t(`hint_${id}`));
 
   return (
     <Zone
