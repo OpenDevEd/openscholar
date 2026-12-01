@@ -54,23 +54,24 @@ export function TabWorkspace({ first, children }: { first: string | null; childr
 }
 
 /**
- * Says in the rail's cookie which workspace this tab is in, on every page it opens, an item opened by the address's
- * query included: an address that names no workspace opens in the one used last (proxy.ts `lastWorkspaceStart`,
- * `TabWorkspace`). Apart from the rail, which a phone mounts only while its sheet is open, and which redraws in a tab
- * left open behind.
+ * Says in the rail's cookie which workspace this tab is in, on every page of one that it opens, an item opened by the
+ * address's query included: an address that names no workspace opens in the one used last (proxy.ts
+ * `lastWorkspaceStart`, `TabWorkspace`). A page that is in no workspace says nothing, so signing in leaves it as it
+ * was. Apart from the rail, which a phone mounts only while its sheet is open, and which redraws in a tab left open
+ * behind.
  */
 export function LastWorkspace() {
-  const key = lookKey(useWorkspaceSlug());
   const pathname = usePathname();
+  const named = addressWorkspace(pathname);
   const query = useSearchParams().toString();
   const { userId } = useAuth();
   // The browser's cookies are the outside system: the proxy and the server read them on the next page load.
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || named === undefined) return;
     const raw = lookCookieIn(document.cookie);
-    const next = writeCache(usedLast(readCache(raw, userId), key), userId, key, undefined, undefined);
+    const next = writeCache(usedLast(readCache(raw, userId), lookKey(named)), userId, lookKey(named), undefined, undefined);
     if (next && next !== raw) document.cookie = lookCookieOut(next);
-  }, [userId, key, pathname, query]);
+  }, [userId, named, pathname, query]);
   return null;
 }
 
