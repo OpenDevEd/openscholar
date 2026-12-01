@@ -377,9 +377,11 @@ function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string
   const at = useScopeArgs();
   const send = useMutation(api.reports.settings.update);
   const update = (patch: { prices: Partial<Prices> }) => send({ ...at, ...patch });
-  // A price is whole dollars: anything else is refused, and the box shows what is saved.
+  // A price is whole dollars, 0 for none: anything else is refused, and the box shows what is saved. A box left
+  // empty is not a 0.
   const save = (which: keyof Prices) => (typed: string) => {
-    const dollars = Number(typed.replace(/^\$/, ""));
+    const text = typed.replace(/^\$/, "");
+    const dollars = text === "" ? NaN : Number(text);
     return isPrice(dollars) ? update({ prices: { [which]: dollars } }).then(() => true, () => false) : Promise.resolve(false);
   };
   return (

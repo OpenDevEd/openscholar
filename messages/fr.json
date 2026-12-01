@@ -7138,10 +7138,13 @@
         },
         "activate": {
           "title": "Activer",
-          "bodyPrices": "{price} sous CC BY ou CC BY-SA, {priceOfThree} sous une autre licence, {priceClosed} sous votre propre licence non ouverte. Payé avec votre solde de publication ou par carte. Le DOI est enregistré et le rapport est mis en ligne.",
-          "bodyPricesCc": "{price} sous CC BY ou CC BY-SA, {priceOfThree} sous une autre licence. Payé avec votre solde de publication ou par carte. Le DOI est enregistré et le rapport est mis en ligne.",
-          "bodyCard": "{price} sous CC BY ou CC BY-SA, {priceOfThree} sous une autre licence, {priceClosed} sous votre propre licence non ouverte, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOI est enregistré et le rapport est mis en ligne.",
-          "bodyCardCc": "{price} sous CC BY ou CC BY-SA, {priceOfThree} sous une autre licence, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOI est enregistré et le rapport est mis en ligne."
+          "standard": "{price} sous CC BY ou CC BY-SA",
+          "other": "{price} sous une autre licence",
+          "closed": "{price} sous votre propre licence non ouverte",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Payé avec votre solde de publication ou par carte. Le DOI est enregistré et le rapport est mis en ligne.",
+          "paidByCard": "{prices}, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOI est enregistré et le rapport est mis en ligne.",
+          "free": "Le DOI est enregistré et le rapport est mis en ligne."
         }
       },
       "licence": {
@@ -7790,7 +7793,8 @@
         "workspace": {
           "title": "Espace de travail",
           "about": "Le rapport appartient à l’espace de travail que vous choisissez. Il ne peut plus être déplacé vers un autre une fois signé.",
-          "note": "Dans une organisation, ses membres peuvent voir le rapport, et vous et ses administrateurs y travaillez. Le solde de publication de l’espace de travail le paie."
+          "note": "Dans une organisation, ses membres peuvent voir le rapport, et vous et ses administrateurs y travaillez. Le solde de publication de l’espace de travail le paie.",
+          "noteFree": "Dans une organisation, ses membres peuvent voir le rapport, et vous et ses administrateurs y travaillez."
         },
         "agreement": {
           "title": "L’accord de publication",

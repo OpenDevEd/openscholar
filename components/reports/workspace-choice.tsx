@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
  * organizations. Beside the selector, on one line that never wraps: who will see the report there, or why that
  * workspace starts no report now, with where its plans are.
  */
-export function WorkspaceChoice({ workspaces, value, onChange, heading, blocked }: { workspaces: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** How the step names its sections. */ heading: string; /** Why the workspace picked can't have a report now, in a few words, said where it was picked: the button it shuts is a screen further down. With the way on: its plans, or an email to us. */ blocked?: { why: string; way: WayOn } | null }) {
+export function WorkspaceChoice({ workspaces, value, onChange, heading, blocked, free = false }: { /** What is picked costs nothing: its "?" says nothing of what pays. */ free?: boolean; workspaces: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** How the step names its sections. */ heading: string; /** Why the workspace picked can't have a report now, in a few words, said where it was picked: the button it shuts is a screen further down. With the way on: its plans, or an email to us. */ blocked?: { why: string; way: WayOn } | null }) {
   const t = useTranslations("workspaces");
   const option = (workspace: WorkspaceRow) => (
     <SelectItem key={workspace.workspaceId} value={workspace.workspaceId} className="py-1.5 *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:gap-2.5">
@@ -34,7 +34,7 @@ export function WorkspaceChoice({ workspaces, value, onChange, heading, blocked 
     <>
       <h3 className={heading}>
         {t("workspace")}
-        <FieldHelp field="workspace" />
+        <FieldHelp field="workspace" free={free} />
       </h3>
       {/* The step shows after the page has loaded, so its photos and logos fade in. */}
       <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", AVATARS_FADE_IN)}>

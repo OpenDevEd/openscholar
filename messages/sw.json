@@ -7139,10 +7139,13 @@
         },
         "activate": {
           "title": "Washa",
-          "bodyPrices": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, {priceClosed} chini ya leseni yako isiyo wazi. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
-          "bodyPricesCc": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
-          "bodyCard": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, {priceClosed} chini ya leseni yako isiyo wazi, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani.",
-          "bodyCardCc": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani."
+          "standard": "{price} chini ya CC BY au CC BY-SA",
+          "other": "{price} chini ya leseni nyingine",
+          "closed": "{price} chini ya leseni yako isiyo wazi",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
+          "paidByCard": "{prices}, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani.",
+          "free": "DOI husajiliwa na ripoti huwa hewani."
         }
       },
       "licence": {
@@ -7791,7 +7794,8 @@
         "workspace": {
           "title": "Nafasi kazi",
           "about": "Ripoti ni ya eneo la kazi unalochagua. Haiwezi kuhamishwa kwenda jingine baada ya kutia saini.",
-          "note": "Katika shirika, wanachama wake wanaweza kuiona ripoti, na wewe na wasimamizi wake mnaifanyia kazi. Salio la uchapishaji la eneo la kazi ndilo linaloilipia."
+          "note": "Katika shirika, wanachama wake wanaweza kuiona ripoti, na wewe na wasimamizi wake mnaifanyia kazi. Salio la uchapishaji la eneo la kazi ndilo linaloilipia.",
+          "noteFree": "Katika shirika, wanachama wake wanaweza kuiona ripoti, na wewe na wasimamizi wake mnaifanyia kazi."
         },
         "agreement": {
           "title": "Makubaliano ya uchapishaji",

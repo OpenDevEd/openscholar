@@ -7138,10 +7138,13 @@
         },
         "activate": {
           "title": "Activate",
-          "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyPricesCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
-          "bodyCardCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another license, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
+          "standard": "{price} under CC BY or CC BY-SA",
+          "other": "{price} under another license",
+          "closed": "{price} under your own that isn't open",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
+          "paidByCard": "{prices}, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
+          "free": "The DOI is registered and the report goes live."
         }
       },
       "licence": {
@@ -7790,7 +7793,8 @@
         "workspace": {
           "title": "Workspace",
           "about": "The report belongs to the workspace you pick. It can't be moved to another once you sign.",
-          "note": "In an organization, its members can see the report, and you and its admins work on it. The workspace's publication balance pays for it."
+          "note": "In an organization, its members can see the report, and you and its admins work on it. The workspace's publication balance pays for it.",
+          "noteFree": "In an organization, its members can see the report, and you and its admins work on it."
         },
         "agreement": {
           "title": "The publishing agreement",

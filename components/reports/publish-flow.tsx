@@ -78,7 +78,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { bylineOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -132,18 +132,19 @@ const promoReason = (error: unknown) => PROMO_REASONS.find((reason) => reason ==
 /**
  * The report's bill under its cover, from the moment it is signed: what its licence costs, and what that comes to with
  * the way of paying and the code kept with it, and once it is live, what it was paid with. Where the report is activated, the checks' own bar
- * draws it with what is chosen there.
+ * draws it with what is chosen there. A report that costs nothing has no bill, before it is live or after: one whose
+ * price a code or the balance covered still has its own.
  */
 function KeptBill({ report, terms, humanReview, beside }: { report: Report; terms: Terms; humanReview: boolean; beside: HTMLDivElement }) {
   const t = useTranslations("publishReports.flow");
   const stage = stageOf(report, humanReview);
   const openReceipt = useReceipt(report.key);
   // Live, the bill is what was paid, with Stripe's receipt under it, for whoever may see it (its owner and the workspace's admins).
-  if (stage === "live") return terms.paid ? createPortal(<PaidBill className="mt-5 border-t border-border-subtle pt-4" licence={licenceName(report.licence)} paid={terms.paid} onReceipt={openReceipt} />, beside) : null;
+  if (stage === "live") return terms.paid && terms.paid.price > 0 ? createPortal(<PaidBill className="mt-5 border-t border-border-subtle pt-4" licence={licenceName(report.licence)} paid={terms.paid} onReceipt={openReceipt} />, beside) : null;
   // The checks' bar has it, where the report is activated.
   const atBar = report.step === "done" && stage === "ready" && terms.admin && !terms.pending;
   // Declined, nothing is due; a member who can't pay for it isn't shown what it comes to.
-  if (stage === "declined" || atBar || !(report.mine || terms.admin)) return null;
+  if (terms.price === 0 || stage === "declined" || atBar || !(report.mine || terms.admin)) return null;
   return createPortal(<Bill className="mt-5 border-t border-border-subtle pt-4" licence={licenceName(report.licence)} {...billOf(terms)} funds={terms} owner={terms.organization} payWith={payWithOf(terms)} code={terms.voucher} note={t("payment.later")} />, beside);
 }
 
@@ -1264,6 +1265,8 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const extras = addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
+  // Nothing here costs anything, whichever licence and identifiers are picked: the step never speaks of cost.
+  const costless = OFFERED_TIERS.every((tier) => basics.prices[tier] === 0) && SERVICE_IDS.every((id) => ids.services[id].mode === "off" || ids.services[id].price === 0);
   // What is wrong with the code, under the whole payment row, while its field is there.
   const [codeWrong, setCodeWrong] = useState<string | null>(null);
   const codeMessageId = useId();
@@ -1363,18 +1366,22 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       {/* Which identifiers it gets, where the series offers a choice, charges for one, or registers a DOCiD. */}
       {showsIdentifiers(ids) ? (
         <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
-          <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} bylineOff={bylineOff} />
+          <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} bylineOff={bylineOff} costless={costless} />
         </section>
       ) : null}
       {/* Whose the report will be, for someone in more than one workspace: said before what pays, which is that workspace's balance. */}
       {here && workspaceId && list && list.length > 1 ? (
         <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
-          <WorkspaceChoice heading={SECTION} workspaces={list} value={workspaceId} onChange={setInto} blocked={shut ? { why: shut, way } : null} />
+          <WorkspaceChoice heading={SECTION} workspaces={list} value={workspaceId} onChange={setInto} blocked={shut ? { why: shut, way } : null} free={priceNow === 0} />
         </section>
       ) : null}
-      {/* For the workspace that would pay: signed out, the licences show their prices and no more. */}
-      {starts && workspaceId ? (
-        <section className="mb-7" inert={busy || !!signed || leaving || settling || undefined}>
+      {/* For the workspace that would pay: signed out, the licences show their prices and no more. A pick that costs
+          nothing has no way of paying, no code and no bill. One with a price keeps them all, even where a code or the
+          balance covers that price. The section opens and closes as the pick starts or stops costing, with the space
+          under it inside it. */}
+      <AutoHeight>
+      {starts && workspaceId && priceNow > 0 ? (
+        <section className="pb-7" inert={busy || !!signed || leaving || settling || undefined}>
           {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field open. */}
           <h3 className={SECTION}>{t(starts.balance === 0 ? "payment.voucher" : "payment.title")}</h3>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1395,9 +1402,10 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           <CodeMessage id={codeMessageId} message={codeMessage} />
           {/* The bill: under the cover on a wide page, here on a narrow one, where the cover is under the steps. */}
           <Bill boxed className="mt-4 @3xl:hidden" licence={billed} price={licencePrice} extras={extras} funds={starts} owner={payer} payWith={payWith} code={voucher} note={t("payment.later")} onSaveCard={saveCard} />
-          {beside ? createPortal(<Bill className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={billed} price={licencePrice} extras={extras} funds={starts} owner={payer} payWith={payWith} code={voucher} note={t("payment.later")} onSaveCard={saveCard} />, beside) : null}
         </section>
       ) : null}
+      </AutoHeight>
+      {starts && workspaceId && beside ? createPortal(<AutoHeight>{priceNow > 0 ? <Bill className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={billed} price={licencePrice} extras={extras} funds={starts} owner={payer} payWith={payWith} code={voucher} note={t("payment.later")} onSaveCard={saveCard} /> : null}</AutoHeight>, beside) : null}
       <h3 className={SECTION}>{t("payment.sign")}</h3>
       {/* In the page, not a box of its own: scrolling down to sign caught in it, and people looked for the signature inside. */}
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
@@ -1671,15 +1679,18 @@ function Overview({ series, bylineOff, reviewed, prices, balance, onStart }: { s
   const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
+  // Each kind of licence that costs something, with its price. One that costs nothing isn't priced, and with none
+  // that does the step says nothing of paying.
+  const costs = OFFERED_TIERS.filter((tier) => prices[tier] > 0).map((tier) => t(`activate.${tier}`, { price: money(prices[tier]) }));
   const items = [
     { id: "agreement", icon: PenLine },
     { id: "doi", icon: Hash },
     { id: "pdf", icon: FileText },
     { id: "details", icon: ListChecks },
     { id: "checks", icon: ShieldCheck },
-    { id: "activate", icon: spendable ? BadgeCheck : CreditCard },
+    { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
   ] as const;
-  const activating = t(`activate.${spendable ? "bodyPrices" : "bodyCard"}${MORE_REPORT_CHOICES ? "" : "Cc"}`, { price: money(prices.standard), priceOfThree: money(prices.other), priceClosed: money(prices.closed) });
+  const activating = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
@@ -2152,8 +2163,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const [codeWrong, setCodeWrong] = useState<string | null>(null);
   const codeMessageId = useId();
   // The charge's dialog closes when the person stops being an admin while it's open: they can't pay for it any more.
-  // It never stays open over a code still to be applied either.
-  if (paying && (!admin || unapplied)) setPaying(false);
+  // It never stays open over a code still to be applied either, nor over a report whose price was set to nothing meanwhile.
+  if (paying && (!admin || unapplied || price === 0)) setPaying(false);
   // What went wrong with activating or paying, said above the payment bar.
   const { problem, say, failed } = useProblem();
   const fromCredit = Math.round(sum.fromCredit * 100);
@@ -2248,10 +2259,11 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           {report ? (
             <motion.div key="actions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="mt-6">
               <Problem className="pb-3 ps-1">{problem}</Problem>
-              {stage === "ready" && admin && terms && !pending ? (
+              {stage === "ready" && admin && terms && !pending && price > 0 ? (
                 // How the report is paid, laid out as where its licence was chosen: what pays and a code under a
                 // heading, with the bill under the cover. Activate is with the step's other buttons, where Next is on
-                // every step before it. Only the licence, which set the price, is fixed.
+                // every step before it. Only the licence, which set the price, is fixed. A report that costs nothing
+                // has none of it, and only Activate.
                 <section className="mb-7" inert={activating || undefined}>
                   {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field
                       open, and with no code to take either, it has no heading at all. */}
@@ -2352,7 +2364,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 </Button>
               ) : stage === "ready" && admin && terms && !pending ? (
                 // What pressing it does, in a "?" beside it: people asked what Activate would do before they pressed.
-                <FieldHelp field="activation" side="top" around="flex min-w-0 max-w-full items-center justify-end gap-1.5">
+                <FieldHelp field="activation" free={price === 0} side="top" around="flex min-w-0 max-w-full items-center justify-end gap-1.5">
                   {shut ? (
                     // Shut, with why, for what the person can't change here: paused, nothing on sale to pay with, or
                     // its Stripe account's currency. A code typed and not applied is a field's: Activate goes there.

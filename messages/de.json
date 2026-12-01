@@ -7139,10 +7139,13 @@
         },
         "activate": {
           "title": "Aktivieren",
-          "bodyPrices": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, {priceClosed} unter Ihrer eigenen, nicht offenen Lizenz. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
-          "bodyPricesCc": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
-          "bodyCard": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, {priceClosed} unter Ihrer eigenen, nicht offenen Lizenz, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.",
-          "bodyCardCc": "{price} unter CC BY oder CC BY-SA, {priceOfThree} unter einer anderen Lizenz, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live."
+          "standard": "{price} unter CC BY oder CC BY-SA",
+          "other": "{price} unter einer anderen Lizenz",
+          "closed": "{price} unter Ihrer eigenen, nicht offenen Lizenz",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{prices}. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
+          "paidByCard": "{prices}, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.",
+          "free": "Der DOI wird registriert und der Bericht geht live."
         }
       },
       "licence": {
@@ -7791,7 +7794,8 @@
         "workspace": {
           "title": "Arbeitsbereich",
           "about": "Der Bericht gehört zu dem Arbeitsbereich, den Sie wählen. Nach der Unterschrift lässt er sich nicht in einen anderen verschieben.",
-          "note": "In einer Organisation können ihre Mitglieder den Bericht sehen, und Sie und ihre Admins arbeiten daran. Das Publikationsguthaben des Arbeitsbereichs bezahlt ihn."
+          "note": "In einer Organisation können ihre Mitglieder den Bericht sehen, und Sie und ihre Admins arbeiten daran. Das Publikationsguthaben des Arbeitsbereichs bezahlt ihn.",
+          "noteFree": "In einer Organisation können ihre Mitglieder den Bericht sehen, und Sie und ihre Admins arbeiten daran."
         },
         "agreement": {
           "title": "Die Veröffentlichungsvereinbarung",

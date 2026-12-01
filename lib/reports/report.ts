@@ -3,6 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
+import { routeAddOns, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -224,10 +225,17 @@ export const tierOf = (licence: Licence): LicenceTier => (typeof licence === "st
 /** What publishing a report costs, in whole US dollars, by its licence's tier: set on Admin > Publications. */
 export type Prices = Record<LicenceTier, number>;
 export const DEFAULT_PRICES: Prices = { standard: 10, other: 30, closed: 100 };
-/** The most a price can be set to, and the least: a whole number of dollars. */
+/** The most a price can be set to: a whole number of dollars. The least is nothing, for a licence published at no cost. */
 export const PRICE_MAX = 10_000;
-export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 1 && dollars <= PRICE_MAX;
+export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 0 && dollars <= PRICE_MAX;
 export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licence)];
+/** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
+export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
+/**
+ * What putting a report live costs, in US dollars, as the settings price it now: its licence, and what its
+ * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill.
+ */
+export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1] }, settings: { prices: Prices; identifiers: Identifiers }) => priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
 /**
  * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
  * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.

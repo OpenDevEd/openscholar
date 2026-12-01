@@ -57,6 +57,8 @@ type SourceKey = keyof typeof SOURCES;
 type Help = {
   /** Whether messages/ hold a note for it: one more fact worth knowing, such as what happens when the PDF has none. */
   note?: true;
+  /** Its note is about paying: a report that costs nothing gets `noteFree` in its place, or with "none" no note. */
+  free?: "note" | "none";
   filled?: keyof typeof FILLED;
   entry?: keyof typeof ENTRY;
   sources?: readonly SourceKey[];
@@ -95,12 +97,12 @@ const HELP = {
   references: { note: true, filled: "pdf", entry: "pasted", sources: ["doi", "crossrefReferences"], sent: BOTH },
   links: { note: true, filled: "pdf", entry: "either", sources: ["crossrefRelations"], sent: BOTH },
   agreement: { note: true, sources: ["ccLicences"] },
-  workspace: { note: true },
+  workspace: { note: true, free: "note" },
   doi: { note: true, filled: "reserved", sources: ["doi"] },
   byline: { note: true, entry: "chosen" },
   checks: { note: true },
   issn: { sources: ["issn"] },
-  activation: { note: true },
+  activation: { note: true, free: "none" },
 } as const satisfies Record<string, Help>;
 export type HelpKey = keyof typeof HELP;
 
@@ -151,8 +153,11 @@ export function FieldHelp({
   side,
   children,
   around,
+  free = false,
 }: {
   field: HelpKey;
+  /** The report costs nothing: a note about paying is left out, or says the rest (`Help.free`). */
+  free?: boolean;
   className?: string;
   /** Where it opens, for a "?" whose usual side would cover what it explains. */
   side?: "top";
@@ -201,7 +206,7 @@ export function FieldHelp({
               {help.entry ? <HelpFact icon={ENTRY[help.entry]}>{t(`entry.${help.entry}`)}</HelpFact> : null}
             </div>
           ) : null}
-          {help.note ? <p className="text-xs/5 text-pretty text-muted-foreground">{t(`parts.${field}.note` as Parameters<typeof t>[0])}</p> : null}
+          {help.note && !(free && help.free === "none") ? <p className="text-xs/5 text-pretty text-muted-foreground">{t(`parts.${field}.${free && help.free === "note" ? "noteFree" : "note"}` as Parameters<typeof t>[0])}</p> : null}
         </div>
         {help.sources?.length ? (
           <ul className="border-t border-border-subtle p-1.5">

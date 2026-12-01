@@ -8,7 +8,7 @@
 // on Stripe's own page, which comes back to the report. A payment still to be made, there or at the bank, waits as
 // `pending`, and the report goes live once Stripe has it paid (`settle`). What a card bought for a report that can't
 // go live any more stays in the balance for the next one.
-import { SERVICES, chosenOf, connectedOf, routeAddOns } from "../../lib/reports/identifiers";
+import { SERVICES, chosenOf, connectedOf } from "../../lib/reports/identifiers";
 import { ConvexError, v, type Infer } from "convex/values";
 import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
@@ -27,7 +27,7 @@ import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
 import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
-import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, licenceOf, payment, priceOf, stageOf, type PayWith } from "../../lib/reports/report";
+import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costOf, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
@@ -47,10 +47,7 @@ async function placeOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
 }
 
 /** What putting the report live costs, in US dollars, by its licence. */
-const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => {
-  const settings = await reportSettings(ctx, report.workspaceId);
-  return priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
-};
+const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => costOf(report, await reportSettings(ctx, report.workspaceId));
 
 /** The report's activation that waits on the bank. */
 const pendingOf = (ctx: QueryCtx, reportId: Id<"reports">) =>
@@ -189,7 +186,7 @@ export const terms = workspaceQuery({
       admin: actor.role === "admin",
       organization: (await placeOf(ctx, actor.workspaceId)).organization,
       card: account?.card ?? null,
-      price: priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration),
+      price: costOf(report, settings),
       addOns: chosenOf(report.registration).flatMap((id) => (settings.identifiers.services[id].price > 0 ? [{ label: SERVICES[id].name, price: settings.identifiers.services[id].price }] : [])),
       ...fundsOf(account),
       payWith: report.payWith ?? null,
@@ -847,7 +844,8 @@ export const freeActivation = internalQuery({
     // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
     // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
     const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
-    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && { code: report.voucher }) } };
+    // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && price > 0 && { code: report.voucher }) } };
   },
 });
 

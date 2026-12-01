@@ -503,7 +503,7 @@ export const update = mutation({
     }
     if (prices) {
       // A price is whole dollars, as the balance that pays it is bought a dollar at a time.
-      for (const dollars of Object.values(prices)) if (!isPrice(dollars)) throw createError("VALIDATION_ERROR", `A price is a whole number of dollars, from 1 to ${PRICE_MAX}.`);
+      for (const dollars of Object.values(prices)) if (!isPrice(dollars)) throw createError("VALIDATION_ERROR", `A price is a whole number of dollars, from 0 to ${PRICE_MAX}.`);
       const kept = await editing(ctx, workspaceId, "prices");
       await kept.save({ ...kept.now, ...prices });
     }

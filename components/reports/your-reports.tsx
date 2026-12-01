@@ -148,6 +148,7 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
  */
 function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }: { report: ReportRow; series: string; shared: boolean; stage: Stage; onOpen: () => void; onDiscard?: () => void; onCorrect?: () => void }) {
   const t = useTranslations("publishReports.list");
+  const flow = useTranslations("publishReports.flow");
   const format = useFormatter();
   const stepWords = useStepWords();
   const stageLabel = useStageLabel();
@@ -164,7 +165,8 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
       : watching
         ? { label: t("action.open"), icon: FileText }
       : stage === "ready"
-        ? { label: t("action.activate"), icon: ArrowRight }
+        // One that costs nothing is activated, as its step's own button says: there is nothing to pay.
+        ? { label: r.free ? flow("activateFree") : t("action.activate"), icon: ArrowRight }
         : stage === "draft"
           ? { label: t("action.carryOn"), icon: ArrowRight }
           : stage === "failed"

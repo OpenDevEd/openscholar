@@ -25,7 +25,7 @@ export function addOnLines(ids: Identifiers, picked: ServiceId[], ownArchive: bo
   return chosenOf(routeOf(ids, picked, ownArchive)).flatMap((id) => (ids.services[id].price > 0 ? [{ id, price: ids.services[id].price }] : []));
 }
 
-export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid = false, disabled = false, bylineOff = false }: { /** No byline is asked for, so no identifier is printed in one. */ bylineOff?: boolean; ids: Identifiers; picked: ServiceId[]; onChange: (picked: ServiceId[]) => void; /** The first box, for the step's Next to take the person to. */ id?: string; /** Sign was pressed with a pick that can't be signed. */ invalid?: boolean; disabled?: boolean }) {
+export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid = false, disabled = false, bylineOff = false, costless = false }: { /** Nothing the series offers costs anything, so no service says it adds nothing. */ costless?: boolean; /** No byline is asked for, so no identifier is printed in one. */ bylineOff?: boolean; ids: Identifiers; picked: ServiceId[]; onChange: (picked: ServiceId[]) => void; /** The first box, for the step's Next to take the person to. */ id?: string; /** Sign was pressed with a pick that can't be signed. */ invalid?: boolean; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.identifiers");
   const money = useMoney();
   const label = useId();
@@ -71,16 +71,19 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
                   {cited === service ? <span className="ms-auto shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t("inByline")}</span> : null}
                 </span>
                 <span className="mt-0.5 block text-sm text-muted-foreground">{gives(service)}</span>
-                <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {locked ? <span>{t("included")}</span> : null}
-                  {s.price > 0 ? (
-                    <bdi dir="ltr" className="tabular-nums">
-                      {locked ? money(s.price) : `+${money(s.price)}`}
-                    </bdi>
-                  ) : locked ? null : (
-                    <span>{t("noExtra")}</span>
-                  )}
-                </span>
+                {/* A service to pick that adds nothing says so, where something there costs: where nothing does, the line isn't there. */}
+                {locked || !costless ? (
+                  <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {locked ? <span>{t("included")}</span> : null}
+                    {s.price > 0 ? (
+                      <bdi dir="ltr" className="tabular-nums">
+                        {locked ? money(s.price) : `+${money(s.price)}`}
+                      </bdi>
+                    ) : locked ? null : (
+                      <span>{t("noExtra")}</span>
+                    )}
+                  </span>
+                ) : null}
               </span>
             </label>
           );
