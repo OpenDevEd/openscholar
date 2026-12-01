@@ -3292,7 +3292,7 @@
       "noPeople": "Ninguna persona tiene ajustes propios",
       "organization": "Organización",
       "person": "Persona",
-      "intro": "Cada sección sigue la serie hasta que la haces propia de este espacio de trabajo. La primera vez empieza como una copia de los ajustes de la serie, y los cambios en la serie ya no le llegan. Volver a la serie conserva sus ajustes propios para la próxima vez que cambies. Los informes ya firmados conservan los ajustes con los que se firmaron.",
+      "intro": "Cada sección sigue la serie hasta que la haces propia de este espacio de trabajo. La primera vez empieza como una copia de los ajustes de la serie, y los cambios en la serie ya no le llegan. Volver a la serie conserva sus ajustes propios para la próxima vez que cambies.",
       "submissions": "Abrir sus envíos",
       "reset": "Usar los ajustes de la serie",
       "missing": "Este espacio de trabajo ya no existe. Abre otro desde la lista.",
@@ -6662,7 +6662,7 @@
         "when": "Cuándo están abiertos",
         "hint": {
           "off": "Nadie puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
-          "on": "Cualquier persona con sesión iniciada puede empezar y activar informes, dentro de los límites de abajo.",
+          "on": "Cualquier persona con sesión iniciada puede empezar informes, dentro de los límites de abajo.",
           "dates": "Abiertos entre estas fechas, dentro de los límites de abajo."
         },
         "mode": {
@@ -6772,7 +6772,7 @@
         },
         "hintWorkspace": {
           "off": "Sus miembros no pueden empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
-          "on": "Sus miembros pueden empezar y activar informes, dentro de los límites de abajo."
+          "on": "Sus miembros pueden empezar informes, dentro de los límites de abajo."
         }
       },
       "requireByline": "Exigir la mención",
@@ -6887,7 +6887,7 @@
       "copyDoi": "Copiar el DOI",
       "doiCopied": "DOI copiado",
       "uploadPdf": "Subir el PDF",
-      "textless": "Este PDF no contiene texto, como pasa con un escaneo. Las comprobaciones no pueden encontrar la mención en él. Exporta el informe como PDF con su texto y súbelo, o rellena los datos a mano.",
+      "textless": "Este PDF no contiene texto, como pasa con un escaneo. Exporta el informe como PDF con su texto y súbelo, o rellena los datos a mano.",
       "textlessAdded": "Este PDF no contiene texto, como ocurre con un escaneo, así que las comprobaciones no pueden leer tu informe en él. La mención está en la página que añadimos. Exporta el informe como PDF con su texto y súbelo, o rellena los datos a mano.",
       "unreadPdf": "Openscholar no pudo leer los datos de este PDF. Rellénalos a mano.",
       "uploadAnother": "Subir otro PDF",
@@ -7374,7 +7374,7 @@
         }
       },
       "asItIs": "Tu PDF tal cual",
-      "asItIsBody": "Esta serie no pide una mención en tu PDF. Súbelo a continuación, tal cual.",
+      "asItIsBody": "No se pide ninguna mención en tu PDF. Súbelo a continuación, tal cual.",
       "uploadIntroAsIs": "Sube tu informe en PDF, tal cual. No hay que añadirle nada."
     },
     "meta": {
@@ -7817,7 +7817,7 @@
         },
         "checks": {
           "title": "Comprobaciones",
-          "about": "Lo que comprueba Openscholar antes de que un informe pueda publicarse, como la línea de la serie en el PDF o si el trabajo ya está publicado.",
+          "about": "Lo que comprueba Openscholar antes de que un informe pueda publicarse, como si el trabajo ya está publicado.",
           "note": "Cada comprobación dice qué buscó y qué corregir si falla. Si estás seguro de que una comprobación se equivoca, pide que una persona la revise."
         },
         "issn": {

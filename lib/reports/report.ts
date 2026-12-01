@@ -241,9 +241,11 @@ export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: 
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
 /**
  * What putting a report live costs, in US dollars, as the settings price it now: its licence, and what its
- * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill.
+ * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill. One signed for
+ * nothing (`feeOff`) stays so whatever the settings ask later: its agreement has no fee section to charge it under.
  */
-export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1] }, settings: { prices: Prices; identifiers: Identifiers }) => priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
+export const costOf = (report: { licence?: Licence | undefined; registration: Parameters<typeof routeAddOns>[1]; feeOff?: boolean | undefined }, settings: { prices: Prices; identifiers: Identifiers }) =>
+  report.feeOff ? 0 : priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
 /**
  * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
  * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.

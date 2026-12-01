@@ -459,6 +459,8 @@ export const reportRowValidator = v.object({
 export const authorRowValidator = v.object({
   ...reportRowValidator.fields,
   stage: stageValidator,
+  /** It failed a check and its author asked for a review, which it waits for: the list says so, where it says "Failed checks" of another. */
+  asked: v.optional(v.boolean()),
   /** Ready, and the person asking may activate it: an organisation's admin, or the person in their own workspace. A member's way in only opens it. */
   activates: v.optional(v.boolean()),
   /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */

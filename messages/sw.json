@@ -3292,7 +3292,7 @@
       "noPeople": "Hakuna mtu mwenye mipangilio yake mwenyewe",
       "organization": "Shirika",
       "person": "Mtu",
-      "intro": "Kila sehemu inafuata mfululizo hadi uifanye iwe ya nafasi kazi hii yenyewe. Mara ya kwanza, inaanza kama nakala ya mipangilio ya mfululizo, na mabadiliko ya mfululizo hayaifikii tena. Kurudi kwenye mfululizo kunahifadhi mipangilio yake yenyewe kwa utakapobadili tena. Ripoti zilizokwisha sainiwa zinabaki na mipangilio zilizosainiwa chini yake.",
+      "intro": "Kila sehemu inafuata mfululizo hadi uifanye iwe ya nafasi kazi hii yenyewe. Mara ya kwanza, inaanza kama nakala ya mipangilio ya mfululizo, na mabadiliko ya mfululizo hayaifikii tena. Kurudi kwenye mfululizo kunahifadhi mipangilio yake yenyewe kwa utakapobadili tena.",
       "submissions": "Fungua mawasilisho yake",
       "reset": "Tumia mipangilio ya mfululizo",
       "missing": "Nafasi kazi hii haipo tena. Fungua nyingine kutoka kwenye orodha.",
@@ -6662,7 +6662,7 @@
         "when": "Zinapokuwa wazi",
         "hint": {
           "off": "Hakuna anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
-          "on": "Yeyote aliyeingia anaweza kuanzisha na kuwasha ripoti, ndani ya mipaka iliyo hapa chini.",
+          "on": "Yeyote aliyeingia anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini.",
           "dates": "Wazi kati ya tarehe hizi, ndani ya mipaka iliyo hapa chini."
         },
         "mode": {
@@ -6772,7 +6772,7 @@
         },
         "hintWorkspace": {
           "off": "Wanachama wake hawawezi kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
-          "on": "Wanachama wake wanaweza kuanzisha na kuwasha ripoti, ndani ya mipaka iliyo hapa chini."
+          "on": "Wanachama wake wanaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
         }
       },
       "requireByline": "Hitaji mstari wa utambulisho",
@@ -6887,7 +6887,7 @@
       "copyDoi": "Nakili DOI",
       "doiCopied": "DOI imenakiliwa",
       "uploadPdf": "Pakia PDF",
-      "textless": "PDF hii haina maandishi, kama ilivyo kwa skani. Ukaguzi hauwezi kupata mstari wa utambulisho ndani yake. Hamisha ripoti kama PDF yenye maandishi na uipakie, au jaza maelezo kwa mkono.",
+      "textless": "PDF hii haina maandishi, kama ilivyo kwa skani. Hamisha ripoti kama PDF yenye maandishi na uipakie, au jaza maelezo kwa mkono.",
       "textlessAdded": "PDF hii haina maandishi, kama ilivyo skani, kwa hiyo ukaguzi hauwezi kusoma ripoti yako ndani yake. Mstari uko kwenye ukurasa tulioongeza. Hamisha ripoti kama PDF yenye maandishi yake na uipakie, au jaza maelezo kwa mkono.",
       "unreadPdf": "Openscholar haikuweza kusoma maelezo kutoka PDF hii. Yajaze kwa mkono.",
       "uploadAnother": "Pakia PDF nyingine",
@@ -7374,7 +7374,7 @@
         }
       },
       "asItIs": "PDF yako jinsi ilivyo",
-      "asItIsBody": "Mfululizo huu hauhitaji mstari wa utambulisho ndani ya PDF yako. Ipakie ifuatayo, jinsi ilivyo.",
+      "asItIsBody": "Hakuna mstari wa utambulisho unaohitajika ndani ya PDF yako. Ipakie ifuatayo, jinsi ilivyo.",
       "uploadIntroAsIs": "Pakia ripoti yako kama PDF, jinsi ilivyo. Hakuna kinachohitaji kuongezwa."
     },
     "meta": {
@@ -7817,7 +7817,7 @@
         },
         "checks": {
           "title": "Ukaguzi",
-          "about": "Kile Openscholar hukagua kabla ripoti haijawa hewani, kama mstari wa mfululizo kwenye PDF na ikiwa kazi tayari imechapishwa.",
+          "about": "Kile Openscholar hukagua kabla ripoti haijawa hewani, kama ikiwa kazi tayari imechapishwa.",
           "note": "Kila ukaguzi husema ulitafuta nini, na nini cha kurekebisha ukishindwa. Ukiwa na uhakika kwamba ukaguzi umekosea, omba mtu aukague."
         },
         "issn": {

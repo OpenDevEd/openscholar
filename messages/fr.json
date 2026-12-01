@@ -3291,7 +3291,7 @@
       "noPeople": "Personne n'a ses propres paramètres",
       "organization": "Organisation",
       "person": "Personne",
-      "intro": "Chaque section suit la collection jusqu'à ce que vous la rendiez propre à cet espace de travail. La première fois, elle reprend une copie des paramètres de la collection, et les changements de la collection ne l'atteignent plus. Revenir à la collection conserve ses propres paramètres pour la prochaine bascule. Les rapports déjà signés gardent les paramètres sous lesquels ils ont été signés.",
+      "intro": "Chaque section suit la collection jusqu'à ce que vous la rendiez propre à cet espace de travail. La première fois, elle reprend une copie des paramètres de la collection, et les changements de la collection ne l'atteignent plus. Revenir à la collection conserve ses propres paramètres pour la prochaine bascule.",
       "submissions": "Ouvrir ses soumissions",
       "reset": "Utiliser les paramètres de la collection",
       "missing": "Cet espace de travail n'existe plus. Ouvrez-en un autre dans la liste.",
@@ -6661,7 +6661,7 @@
         "when": "Quand ils sont ouverts",
         "hint": {
           "off": "Personne ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Toute personne connectée peut commencer et activer des rapports, dans les limites ci-dessous.",
+          "on": "Toute personne connectée peut commencer des rapports, dans les limites ci-dessous.",
           "dates": "Ouverts entre ces dates, dans les limites ci-dessous."
         },
         "mode": {
@@ -6771,7 +6771,7 @@
         },
         "hintWorkspace": {
           "off": "Ses membres ne peuvent ni commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Ses membres peuvent commencer et activer des rapports, dans les limites ci-dessous."
+          "on": "Ses membres peuvent commencer des rapports, dans les limites ci-dessous."
         }
       },
       "requireByline": "Exiger la mention",
@@ -6886,7 +6886,7 @@
       "copyDoi": "Copier le DOI",
       "doiCopied": "DOI copié",
       "uploadPdf": "Téléverser le PDF",
-      "textless": "Ce PDF ne contient pas de texte, comme une numérisation. Les vérifications ne peuvent pas y trouver la mention. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
+      "textless": "Ce PDF ne contient pas de texte, comme une numérisation. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
       "textlessAdded": "Ce PDF ne contient pas de texte, comme un document scanné, donc les vérifications ne peuvent pas y lire votre rapport. La mention figure sur la page que nous avons ajoutée. Exportez le rapport en PDF avec son texte et téléversez-le, ou remplissez les informations à la main.",
       "unreadPdf": "Openscholar n'a pas pu lire les informations de ce PDF. Remplissez-les à la main.",
       "uploadAnother": "Téléverser un autre PDF",
@@ -7373,7 +7373,7 @@
         }
       },
       "asItIs": "Votre PDF tel quel",
-      "asItIsBody": "Cette collection ne demande pas de mention dans votre PDF. Téléversez-le ensuite, tel quel.",
+      "asItIsBody": "Aucune mention n’est demandée dans votre PDF. Téléversez-le ensuite, tel quel.",
       "uploadIntroAsIs": "Téléversez votre rapport en PDF, tel quel. Rien n'est à y ajouter."
     },
     "meta": {
@@ -7816,7 +7816,7 @@
         },
         "checks": {
           "title": "Vérifications",
-          "about": "Ce qu’Openscholar vérifie avant qu’un rapport puisse être mis en ligne, comme la mention de la collection dans le PDF ou le fait que le travail soit déjà publié.",
+          "about": "Ce qu’Openscholar vérifie avant qu’un rapport puisse être mis en ligne, comme le fait que le travail soit déjà publié.",
           "note": "Chaque vérification dit ce qu’elle a cherché, et quoi corriger quand elle échoue. Si vous êtes sûr qu’une vérification se trompe, demandez qu’une personne l’examine."
         },
         "issn": {

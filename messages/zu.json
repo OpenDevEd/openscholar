@@ -3291,7 +3291,7 @@
       "noPeople": "Abekho abantu abanezilungiselelo zabo",
       "organization": "Inhlangano",
       "person": "Umuntu",
-      "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi. Imibiko esisayiniwe igcina izilungiselelo eyasayinwa ngaphansi kwazo.",
+      "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi.",
       "submissions": "Vula okuthunyelwe kwaso",
       "reset": "Sebenzisa izilungiselelo zochungechunge",
       "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
@@ -6661,7 +6661,7 @@
         "when": "Lapho ivuliwe",
         "hint": {
           "off": "Akekho ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Noma ubani ongene ngemvume angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi.",
+          "on": "Noma ubani ongene ngemvume angaqala imibiko, ngaphakathi kwemikhawulo engezansi.",
           "dates": "Ivuliwe phakathi kwalezi zinsuku, ngaphakathi kwemikhawulo engezansi."
         },
         "mode": {
@@ -6771,7 +6771,7 @@
         },
         "hintWorkspace": {
           "off": "Amalungu aso awakwazi ukuqala noma ukwenza kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Amalungu aso angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi."
+          "on": "Amalungu aso angaqala imibiko, ngaphakathi kwemikhawulo engezansi."
         }
       },
       "requireByline": "Dinga umugqa womnikazi",
@@ -6886,7 +6886,7 @@
       "copyDoi": "Kopisha i-DOI",
       "doiCopied": "I-DOI ikopishiwe",
       "uploadPdf": "Layisha i-PDF",
-      "textless": "Le PDF ayinawo umbhalo, njengesithombe esiskeniwe. Ukuhlolwa akukwazi ukuthola umugqa womnikazi kuyo. Khipha umbiko njenge-PDF enombhalo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
+      "textless": "Le PDF ayinawo umbhalo, njengesithombe esiskeniwe. Khipha umbiko njenge-PDF enombhalo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
       "textlessAdded": "Le PDF ayinawo umbhalo, njengoba kunjalo ngesithombe esiskeniwe, ngakho ukuhlola akukwazi ukufunda umbiko wakho kuyo. Umugqa usekhasini esilengezile. Khipha umbiko njenge-PDF enombhalo wawo bese uyilayisha, noma ugcwalise imininingwane ngesandla.",
       "unreadPdf": "I-Openscholar ayikwazanga ukufunda imininingwane kule PDF. Yigcwalise ngesandla.",
       "uploadAnother": "Layisha enye i-PDF",
@@ -7373,7 +7373,7 @@
         }
       },
       "asItIs": "I-PDF yakho njengoba injalo",
-      "asItIsBody": "Lolu chungechunge aludingi umugqa womnikazi ku-PDF yakho. Yilayishe ngokulandelayo, njengoba injalo.",
+      "asItIsBody": "Awudingeki umugqa womnikazi ku-PDF yakho. Yilayishe ngokulandelayo, njengoba injalo.",
       "uploadIntroAsIs": "Layisha umbiko wakho njenge-PDF, njengoba unjalo. Akukho okudingeka kwengezwe."
     },
     "meta": {
@@ -7816,7 +7816,7 @@
         },
         "checks": {
           "title": "Ukuhlola",
-          "about": "Lokho i-Openscholar ekuhlolayo ngaphambi kokuba umbiko uye ku-inthanethi, njengomugqa wochungechunge ku-PDF nokuthi umsebenzi usushicilelwe yini.",
+          "about": "Lokho i-Openscholar ekuhlolayo ngaphambi kokuba umbiko uye ku-inthanethi, njengokuthi umsebenzi usushicilelwe yini.",
           "note": "Ukuhlola ngakunye kusho ukuthi bekufunani, nokuthi yini okufanele ilungiswe uma kwehluleka. Uma uqinisekile ukuthi ukuhlola akulungile, cela ukuthi umuntu akubuyekeze."
         },
         "issn": {

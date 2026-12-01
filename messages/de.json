@@ -3292,7 +3292,7 @@
       "noPeople": "Keine Person hat eigene Einstellungen",
       "organization": "Organisation",
       "person": "Person",
-      "intro": "Jeder Abschnitt folgt der Reihe, bis Sie ihn zum eigenen dieses Arbeitsbereichs machen. Beim ersten Mal beginnt er als Kopie der Einstellungen der Reihe, und Änderungen an der Reihe erreichen ihn nicht mehr. Der Wechsel zurück zur Reihe behält seine eigenen Einstellungen für den nächsten Wechsel. Bereits unterzeichnete Berichte behalten die Einstellungen, unter denen sie unterzeichnet wurden.",
+      "intro": "Jeder Abschnitt folgt der Reihe, bis Sie ihn zum eigenen dieses Arbeitsbereichs machen. Beim ersten Mal beginnt er als Kopie der Einstellungen der Reihe, und Änderungen an der Reihe erreichen ihn nicht mehr. Der Wechsel zurück zur Reihe behält seine eigenen Einstellungen für den nächsten Wechsel.",
       "submissions": "Seine Einreichungen öffnen",
       "reset": "Einstellungen der Reihe verwenden",
       "missing": "Diesen Arbeitsbereich gibt es nicht mehr. Öffnen Sie einen anderen aus der Liste.",
@@ -6662,7 +6662,7 @@
         "when": "Wann sie offen sind",
         "hint": {
           "off": "Niemand kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
-          "on": "Alle Angemeldeten können Berichte beginnen und aktivieren, innerhalb der Grenzen unten.",
+          "on": "Alle Angemeldeten können Berichte beginnen, innerhalb der Grenzen unten.",
           "dates": "Offen zwischen diesen Daten, innerhalb der Grenzen unten."
         },
         "mode": {
@@ -6772,7 +6772,7 @@
         },
         "hintWorkspace": {
           "off": "Seine Mitglieder können keinen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
-          "on": "Seine Mitglieder können Berichte beginnen und aktivieren, innerhalb der Grenzen unten."
+          "on": "Seine Mitglieder können Berichte beginnen, innerhalb der Grenzen unten."
         }
       },
       "requireByline": "Vermerk verlangen",
@@ -6887,7 +6887,7 @@
       "copyDoi": "DOI kopieren",
       "doiCopied": "DOI kopiert",
       "uploadPdf": "PDF hochladen",
-      "textless": "Dieses PDF enthält keinen Text, wie bei einem Scan. Die Prüfungen können den Vermerk darin nicht finden. Exportieren Sie den Bericht als PDF mit Text und laden Sie dieses hoch, oder füllen Sie die Angaben von Hand aus.",
+      "textless": "Dieses PDF enthält keinen Text, wie bei einem Scan. Exportieren Sie den Bericht als PDF mit Text und laden Sie dieses hoch, oder füllen Sie die Angaben von Hand aus.",
       "textlessAdded": "Dieses PDF enthält keinen Text, wie ein Scan, daher können die Prüfungen Ihren Bericht darin nicht lesen. Der Vermerk steht auf der Seite, die wir hinzugefügt haben. Exportieren Sie den Bericht als PDF mit Text und laden Sie es hoch, oder tragen Sie die Angaben von Hand ein.",
       "unreadPdf": "Openscholar konnte die Angaben aus diesem PDF nicht lesen. Füllen Sie sie von Hand aus.",
       "uploadAnother": "Ein anderes PDF hochladen",
@@ -7374,7 +7374,7 @@
         }
       },
       "asItIs": "Ihr PDF, so wie es ist",
-      "asItIsBody": "Diese Reihe verlangt keinen Vermerk in Ihrem PDF. Laden Sie es als Nächstes hoch, so wie es ist.",
+      "asItIsBody": "In Ihrem PDF wird kein Vermerk verlangt. Laden Sie es als Nächstes hoch, so wie es ist.",
       "uploadIntroAsIs": "Laden Sie Ihren Bericht als PDF hoch, so wie er ist. Nichts muss hinzugefügt werden."
     },
     "meta": {
@@ -7817,7 +7817,7 @@
         },
         "checks": {
           "title": "Prüfungen",
-          "about": "Was Openscholar prüft, bevor ein Bericht online gehen kann, etwa die Reihenzeile im PDF und ob das Werk schon veröffentlicht ist.",
+          "about": "Was Openscholar prüft, bevor ein Bericht online gehen kann, etwa ob das Werk schon veröffentlicht ist.",
           "note": "Jede Prüfung sagt, wonach sie gesucht hat und was zu beheben ist, wenn sie scheitert. Sind Sie sicher, dass eine Prüfung irrt, bitten Sie um eine Begutachtung durch einen Menschen."
         },
         "issn": {

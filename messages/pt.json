@@ -3292,7 +3292,7 @@
       "noPeople": "Nenhuma pessoa tem definições próprias",
       "organization": "Organização",
       "person": "Pessoa",
-      "intro": "Cada secção segue a série até a tornar própria deste espaço de trabalho. Da primeira vez, começa como uma cópia das definições da série, e as alterações à série deixam de lhe chegar. Voltar à série mantém as definições próprias para a próxima mudança. Os relatórios já assinados mantêm as definições com que foram assinados.",
+      "intro": "Cada secção segue a série até a tornar própria deste espaço de trabalho. Da primeira vez, começa como uma cópia das definições da série, e as alterações à série deixam de lhe chegar. Voltar à série mantém as definições próprias para a próxima mudança.",
       "submissions": "Abrir as suas submissões",
       "reset": "Usar as definições da série",
       "missing": "Este espaço de trabalho já não existe. Abra outro a partir da lista.",
@@ -6662,7 +6662,7 @@
         "when": "Quando estão abertos",
         "hint": {
           "off": "Ninguém pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Qualquer pessoa com sessão iniciada pode começar e ativar relatórios, dentro dos limites abaixo.",
+          "on": "Qualquer pessoa com sessão iniciada pode começar relatórios, dentro dos limites abaixo.",
           "dates": "Abertos entre estas datas, dentro dos limites abaixo."
         },
         "mode": {
@@ -6772,7 +6772,7 @@
         },
         "hintWorkspace": {
           "off": "Os seus membros não podem começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Os seus membros podem começar e ativar relatórios, dentro dos limites abaixo."
+          "on": "Os seus membros podem começar relatórios, dentro dos limites abaixo."
         }
       },
       "requireByline": "Exigir a menção",
@@ -6887,7 +6887,7 @@
       "copyDoi": "Copiar o DOI",
       "doiCopied": "DOI copiado",
       "uploadPdf": "Carregar o PDF",
-      "textless": "Este PDF não contém texto, como acontece com uma digitalização. As verificações não conseguem encontrar a menção. Exporte o relatório como PDF com texto e carregue-o, ou preencha os dados à mão.",
+      "textless": "Este PDF não contém texto, como acontece com uma digitalização. Exporte o relatório como PDF com texto e carregue-o, ou preencha os dados à mão.",
       "textlessAdded": "Este PDF não contém texto, como acontece com uma digitalização, por isso as verificações não conseguem ler nele o seu relatório. A menção está na página que acrescentámos. Exporte o relatório em PDF com o seu texto e carregue-o, ou preencha os dados à mão.",
       "unreadPdf": "O Openscholar não conseguiu ler os dados deste PDF. Preencha-os à mão.",
       "uploadAnother": "Carregar outro PDF",
@@ -7374,7 +7374,7 @@
         }
       },
       "asItIs": "O seu PDF tal como está",
-      "asItIsBody": "Esta série não pede uma menção no seu PDF. Carregue-o a seguir, tal como está.",
+      "asItIsBody": "Não é pedida nenhuma menção no seu PDF. Carregue-o a seguir, tal como está.",
       "uploadIntroAsIs": "Carregue o seu relatório em PDF, tal como está. Não é preciso acrescentar nada."
     },
     "meta": {
@@ -7817,7 +7817,7 @@
         },
         "checks": {
           "title": "Verificações",
-          "about": "O que a Openscholar verifica antes de um relatório poder ficar disponível, como a linha da série no PDF e se o trabalho já está publicado.",
+          "about": "O que a Openscholar verifica antes de um relatório poder ficar disponível, como se o trabalho já está publicado.",
           "note": "Cada verificação diz o que procurou e o que corrigir quando falha. Se tiver a certeza de que uma verificação está errada, peça que uma pessoa a reveja."
         },
         "issn": {

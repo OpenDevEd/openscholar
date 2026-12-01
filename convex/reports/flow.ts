@@ -726,6 +726,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanR
     key, step, status, registration, deposit, archive, updatedAt,
     ...(registrations && { registrations }),
     stage,
+    ...(stage === "failed" && report.asked && { asked: true }),
     ...(stage === "ready" && actor.role === "admin" && { activates: true }),
     ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
     series: await signedIn(report),
