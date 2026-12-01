@@ -6846,7 +6846,7 @@
       "version": "Inguqulo {version}",
       "agreementIntro": "{id, select, docid {Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOCiD yakho.} other {Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOI yakho.}}",
       "signedBy": "Kusayinwa ngu-",
-      "agree": "Ngiyavumelana nalesi sivumelwano, egameni lami nelabo bonke ababhali engibhala nabo, bonke abavumile",
+      "agree": "Ngiyavumelana nalesi sivumelwano egameni lababhali bombiko, bonke abavumile. Ngingomunye wabo, noma bangicele ukuthi ngisayine",
       "untouched": "{id, select, docid {Usuvele uyigodlile i-DOCiD ye-<mono>{key}</mono> futhi awukayilayishi i-PDF yayo.} other {Usuvele uyigodlile i-DOI ye-<mono>{key}</mono> futhi awukayilayishi i-PDF yayo.}}",
       "continueWith": "Qhubeka nayo",
       "agreementChanged": "Isivumelwano sishintshile ngesikhathi leli khasi livuliwe. Siphinde usifunde, bese uchofoza ibhokisi.",
@@ -7212,7 +7212,7 @@
       "fileAccess": {
         "label": "Ubani othola ifayela",
         "open": "Esidlangalaleni",
-        "openBody": "Ku-Openscholar, ku-Zenodo nasemiphakathini.",
+        "openBody": "{zenodo, select, yes {Ku-Openscholar, ku-Zenodo nasemiphakathini.} other {Ku-Openscholar nasemiphakathini.}}",
         "private": "Okuyimfihlo",
         "privateBody": "Abantu abangashintsha umbiko kuphela.",
         "embargo": "Kusukela ngosuku",
@@ -7224,7 +7224,7 @@
           "open": "Noma ubani angafunda futhi alande i-PDF, nemiphakathi engeza umbiko iyayithola nayo.",
           "private": "Ikhasi lombiko ne-DOI yawo kuhlala kusobala, kodwa abantu abangawushintsha kuphela abangavula i-PDF. I-Zenodo iyigcina iyimfihlo, nemiphakathi ithola umbiko ngaphandle kwayo.",
           "privateClosed": "Ikhasi lombiko ne-DOI yawo kuhlala kusobala, kodwa abantu abangawushintsha kuphela abangavula i-PDF. I-Zenodo iyigcina iyimfihlo, ngoba ilayisensi yawo ayivumeli muntu ukwabelana ngawo.",
-          "embargo": "Akekho ongalanda i-PDF ngaphambi kuka-{date}. Bese ivuleka ngokwayo ku-Openscholar naku-Zenodo, nemiphakathi iyayithola nayo.",
+          "embargo": "{zenodo, select, yes {Akekho ongalanda i-PDF ngaphambi kuka-{date}. Bese ivuleka ngokwayo ku-Openscholar naku-Zenodo, nemiphakathi iyayithola nayo.} other {Akekho ongalanda i-PDF ngaphambi kuka-{date}. Bese ivuleka ngokwayo ku-Openscholar, nemiphakathi iyayithola nayo.}}",
           "readers": "Noma ubani angafunda i-PDF ku-Openscholar. I-Zenodo iyigcina iyimfihlo, ngoba ilayisensi yawo ayivumeli muntu ukwabelana ngawo, futhi umphakathi uyithola kuphela uma umuntu ongashintsha umbiko evuma lapho wengezwa."
         },
         "oneWay": "Uma abafundi sebengathola ifayela, lingavuleka kakhulu kuphela.",
@@ -7232,7 +7232,7 @@
         "cancel": "Khansela",
         "confirm": "Kushintshe",
         "confirmTitle": "Shintsha ukuthi ubani othola ifayela?",
-        "confirmLive": "Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.",
+        "confirmLive": "{sent, select, both {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.} zenodo {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo nayo iyabuyekezwa.} crossref {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela. I-Crossref nayo iyabuyekezwa.} other {Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa. Kusukela manje ifayela lingavuleka kakhulu kuphela.}}",
         "confirmBefore": "Akukho okusobala okwamanje. Lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
         "until": "Kuvinjelwe kuze kube ngu-{date}",
         "readersMost": "Ilayisense yayo ayivumeli noma ubani ukwabelana ngayo, ngakho abafundi be-Openscholar yibo abaningi abangathola ifayela.",
@@ -7778,7 +7778,7 @@
         "agreement": {
           "title": "Isivumelwano sokushicilela",
           "about": "Lokho wena ne-Openscholar enivumelana ngakho ngaphambi kokuba umbiko wakho ushicilelwe.",
-          "note": "Ugcina amalungelo obunikazi. Ukumaka ibhokisi kuwukuvuma egameni lakho nelalowo nalowo mbhali ohlanganyele nawe, ngakho qala uqinisekise ukuthi bavumile. Isivumelwano esisayiniwe asikwazi ukushintshwa."
+          "note": "Ugcina amalungelo obunikazi. Ukumaka ibhokisi kuwukuvuma egameni lalowo nalowo mbhali wombiko, ngakho qala uqinisekise ukuthi bavumile. Isivumelwano esisayiniwe asikwazi ukushintshwa."
         },
         "doi": {
           "title": "DOI",

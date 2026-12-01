@@ -13,8 +13,12 @@ describe("checks saved with advice a shipped check no longer gives", () => {
     await world.t.run(async (ctx) => {
       const row = (await ctx.db.query("reportSettings").first())!;
       const checks = row.checks.map((check) => (check.fix === now ? { ...check, fix: old } : check)).map((check) => (check.question === asksNow ? { ...check, question: asked } : check));
-      // The agreement as it read before its fee had a blank.
-      await ctx.db.patch("reportSettings", row._id, { checks, agreement: { ...row.agreement, text: row.agreement.text.replace("costs [fee].", "costs the publication fee shown on openscholar.ai when the Work is made live.") } });
+      // The agreement as it read before its fee had a blank, and while only an author could sign it.
+      const text = row.agreement.text
+        .replace("costs [fee].", "costs the publication fee shown on openscholar.ai when the Work is made live.")
+        .replace(/^1\. The author or authors.*$/m, "1. [Name of author(s) or organisation] (the “Author”). Where there are several authors, one of them signs on behalf of all and confirms that they have the others’ agreement; and")
+        .replace("a [DOI or DOCiD] is permanent", "a DOI is permanent");
+      await ctx.db.patch("reportSettings", row._id, { checks, agreement: { ...row.agreement, text } });
       await ctx.db.patch("reportCheckVersions", (await ctx.db.query("reportCheckVersions").first())!._id, { checks });
     });
     // The lab's own checks start as the series' were then.
@@ -35,6 +39,10 @@ describe("checks saved with advice a shipped check no longer gives", () => {
     // The agreement's fee is a blank again, in a new version.
     const agreement = (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.agreement;
     expect(agreement.text).toContain("costs [fee].");
+    // Its signer signs for the authors, and its clauses name the identifier the report gets.
+    expect(agreement.text).toContain("for whom [name of the person signing] signs.");
+    expect(agreement.text).not.toContain("[Name of author(s) or organisation]");
+    expect(agreement.text).toContain("a [DOI or DOCiD] is permanent");
     expect(agreement.version).toBeGreaterThan(1);
     // A question a shipped check no longer asks is today's too.
     const questions = (await world.t.run((ctx) => ctx.db.query("reportSettings").first()))!.checks.map((check) => check.question);

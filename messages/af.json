@@ -6847,7 +6847,7 @@
       "version": "Weergawe {version}",
       "agreementIntro": "{id, select, docid {Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOCiD bespreek.} other {Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOI bespreek.}}",
       "signedBy": "Onderteken deur",
-      "agree": "Ek stem in tot hierdie ooreenkoms, vir myself en enige medeskrywers, wat ingestem het",
+      "agree": "Ek stem in tot hierdie ooreenkoms namens die verslag se skrywers, wat almal ingestem het. Ek is een van hulle, of hulle het my gevra om te teken",
       "untouched": "{id, select, docid {Jy het reeds 'n DOCiD vir <mono>{key}</mono> gereserveer en nog nie sy PDF opgelaai nie.} other {Jy het reeds 'n DOI vir <mono>{key}</mono> gereserveer en nog nie sy PDF opgelaai nie.}}",
       "continueWith": "Gaan daarmee voort",
       "agreementChanged": "Die ooreenkoms het verander terwyl hierdie bladsy oop was. Lees dit weer en merk dan die blokkie.",
@@ -7213,7 +7213,7 @@
       "fileAccess": {
         "label": "Wie kry die lêer",
         "open": "Publiek",
-        "openBody": "Op Openscholar, Zenodo en in gemeenskappe.",
+        "openBody": "{zenodo, select, yes {Op Openscholar, Zenodo en in gemeenskappe.} other {Op Openscholar en in gemeenskappe.}}",
         "private": "Privaat",
         "privateBody": "Net mense wat die verslag kan verander.",
         "embargo": "Vanaf 'n datum",
@@ -7225,7 +7225,7 @@
           "open": "Enigiemand kan die PDF lees en aflaai, en gemeenskappe wat die verslag byvoeg, kry dit ook.",
           "private": "Die verslag se bladsy en DOI bly publiek, maar net mense wat dit kan verander, kan die PDF oopmaak. Zenodo hou dit privaat, en gemeenskappe kry die verslag daarsonder.",
           "privateClosed": "Die verslag se bladsy en DOI bly publiek, maar net mense wat dit kan verander, kan die PDF oopmaak. Zenodo hou dit privaat, want sy lisensie laat niemand toe om dit te deel nie.",
-          "embargo": "Niemand kan die PDF voor {date} aflaai nie. Dan maak dit vanself op Openscholar en Zenodo oop, en gemeenskappe kry dit ook.",
+          "embargo": "{zenodo, select, yes {Niemand kan die PDF voor {date} aflaai nie. Dan maak dit vanself op Openscholar en Zenodo oop, en gemeenskappe kry dit ook.} other {Niemand kan die PDF voor {date} aflaai nie. Dan maak dit vanself op Openscholar oop, en gemeenskappe kry dit ook.}}",
           "readers": "Enigiemand kan die PDF op Openscholar lees. Zenodo hou dit privaat, want sy lisensie laat niemand toe om dit te deel nie, en 'n gemeenskap kry dit net as iemand wat die verslag kan verander, instem wanneer dit bygevoeg word."
         },
         "oneWay": "Sodra lesers die lêer kan kry, kan dit net verder oopmaak.",
@@ -7233,7 +7233,7 @@
         "cancel": "Kanselleer",
         "confirm": "Verander dit",
         "confirmTitle": "Verander wie die lêer kry?",
-        "confirmLive": "Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.",
+        "confirmLive": "{sent, select, both {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.} zenodo {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Zenodo word ook bygewerk.} crossref {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak. Crossref word ook bygewerk.} other {Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie. Van nou af kan die lêer net verder oopmaak.}}",
         "confirmBefore": "Niks is nog publiek nie. Dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
         "until": "Onder embargo tot {date}",
         "readersMost": "Sy lisensie laat nie toe dat enigiemand dit deel nie, dus is Openscholar se lesers die meeste wat die lêer kan kry.",
@@ -7779,7 +7779,7 @@
         "agreement": {
           "title": "Die publikasie-ooreenkoms",
           "about": "Waartoe jy en Openscholar instem voordat jou verslag gepubliseer word.",
-          "note": "Jy behou die kopiereg. Om die blokkie te merk stem in namens jou en elke medeskrywer, so maak eers seker dat hulle ingestem het. ’n Getekende ooreenkoms kan nie verander word nie."
+          "note": "Jy behou die kopiereg. Om die blokkie te merk stem in namens elke skrywer van die verslag, so maak eers seker dat hulle ingestem het. ’n Getekende ooreenkoms kan nie verander word nie."
         },
         "doi": {
           "title": "DOI",

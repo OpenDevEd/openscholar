@@ -6846,7 +6846,7 @@
       "version": "Version {version}",
       "agreementIntro": "{id, select, docid {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOCiD.} other {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOI.}}",
       "signedBy": "Signed by",
-      "agree": "I agree to this agreement, for myself and any co-authors, who have agreed",
+      "agree": "I agree to this agreement for the report's authors, who have all agreed. I am one of them, or they asked me to sign",
       "untouched": "{id, select, docid {You already reserved a DOCiD for <mono>{key}</mono> and haven't uploaded its PDF.} other {You already reserved a DOI for <mono>{key}</mono> and haven't uploaded its PDF.}}",
       "continueWith": "Continue with it",
       "agreementChanged": "The agreement changed while this page was open. Read it again, then tick the box.",
@@ -7212,7 +7212,7 @@
       "fileAccess": {
         "label": "Who gets the file",
         "open": "Public",
-        "openBody": "On Openscholar, Zenodo and communities.",
+        "openBody": "{zenodo, select, yes {On Openscholar, Zenodo and communities.} other {On Openscholar and communities.}}",
         "private": "Private",
         "privateBody": "Only people who can change the report.",
         "embargo": "From a date",
@@ -7224,7 +7224,7 @@
           "open": "Anyone can read and download the PDF, and communities that add the report get it too.",
           "private": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, and communities get the report without it.",
           "privateClosed": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, as its licence doesn't let anyone share it.",
-          "embargo": "Nobody can download the PDF until {date}. Then it opens on Openscholar and Zenodo by itself, and communities get it too.",
+          "embargo": "{zenodo, select, yes {Nobody can download the PDF until {date}. Then it opens on Openscholar and Zenodo by itself, and communities get it too.} other {Nobody can download the PDF until {date}. Then it opens on Openscholar by itself, and communities get it too.}}",
           "readers": "Anyone can read the PDF on Openscholar. Zenodo keeps it private, as its licence doesn't let anyone share it, and a community gets it only if someone who can change the report agrees when adding it."
         },
         "oneWay": "Once readers can have the file, it can only open further.",
@@ -7232,7 +7232,7 @@
         "cancel": "Cancel",
         "confirm": "Change it",
         "confirmTitle": "Change who gets the file?",
-        "confirmLive": "Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.",
+        "confirmLive": "{sent, select, both {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.} zenodo {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo is updated too.} crossref {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Crossref is updated too.} other {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further.}}",
         "confirmBefore": "Nothing is public yet. This applies once the report goes live, and can change until then.",
         "until": "Embargoed until {date}",
         "readersMost": "Its licence doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
@@ -7778,7 +7778,7 @@
         "agreement": {
           "title": "The publishing agreement",
           "about": "What you and Openscholar agree to before your report is published.",
-          "note": "You keep the copyright. Ticking the box agrees for you and every co-author, so check they have agreed first. A signed agreement can't be changed."
+          "note": "You keep the copyright. Ticking the box agrees for every author of the report, so check they have agreed first. A signed agreement can't be changed."
         },
         "doi": {
           "title": "DOI",

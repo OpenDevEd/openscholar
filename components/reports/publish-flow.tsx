@@ -1458,7 +1458,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         </section>
       ) : null}
       <section className="mb-7">
-        <FileAccessChoice licence={named} value={access} onChange={setAccess} disabled={busy || !!signed} dateId={fields.until} />
+        <FileAccessChoice licence={named} registers={route} value={access} onChange={setAccess} disabled={busy || !!signed} dateId={fields.until} />
       </section>
       {/* Where the permanent copy goes, said before the agreement that promises one: a copy kept under its Crossref DOI,
           so only while it gets one. */}
@@ -2993,6 +2993,7 @@ function LiveFileAccess({ report }: { report: Report }) {
   return (
     <FileAccessChange
       licence={report.licence}
+      registers={report.registration}
       saved={report.fileAccess}
       live
       disabled={!workspaceId}

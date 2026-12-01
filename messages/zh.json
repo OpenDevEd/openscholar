@@ -6846,7 +6846,7 @@
       "version": "第 {version} 版",
       "agreementIntro": "{id, select, docid {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOCiD。} other {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。}}",
       "signedBy": "签署人",
-      "agree": "我代表本人及全体合著者同意此协议，全体合著者均已同意",
+      "agree": "我代表报告的全体作者同意此协议，全体作者均已同意。我是作者之一，或受作者委托签署",
       "untouched": "{id, select, docid {您已为 <mono>{key}</mono> 预留了 DOCiD，但尚未上传其 PDF。} other {您已为 <mono>{key}</mono> 预留了 DOI，但尚未上传其 PDF。}}",
       "continueWith": "继续处理它",
       "agreementChanged": "此页面打开期间协议已更改。请重新阅读，然后勾选方框。",
@@ -7212,7 +7212,7 @@
       "fileAccess": {
         "label": "谁能获得文件",
         "open": "公开",
-        "openBody": "在 Openscholar、Zenodo 和社区中。",
+        "openBody": "{zenodo, select, yes {在 Openscholar、Zenodo 和社区中。} other {在 Openscholar 和社区中。}}",
         "private": "私密",
         "privateBody": "只有能修改报告的人。",
         "embargo": "从某日起",
@@ -7224,7 +7224,7 @@
           "open": "任何人都可以阅读和下载 PDF,添加该报告的社区也会获得它。",
           "private": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。Zenodo 会将其保持私密,社区获得的报告不含 PDF。",
           "privateClosed": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密。",
-          "embargo": "{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 和 Zenodo 上自动开放,社区也会获得它。",
+          "embargo": "{zenodo, select, yes {{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 和 Zenodo 上自动开放,社区也会获得它。} other {{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 上自动开放,社区也会获得它。}}",
           "readers": "任何人都可以在 Openscholar 上阅读 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密,社区只有在添加时经能修改报告的人同意才能获得它。"
         },
         "oneWay": "一旦读者可以获得文件，它就只能进一步开放。",
@@ -7232,7 +7232,7 @@
         "cancel": "取消",
         "confirm": "更改",
         "confirmTitle": "更改谁能获得文件？",
-        "confirmLive": "读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。",
+        "confirmLive": "{sent, select, both {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。} zenodo {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 也会更新。} crossref {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Crossref 也会更新。} other {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。}}",
         "confirmBefore": "目前尚未公开任何内容：此设置在报告上线时生效，在此之前可以更改。",
         "until": "{date} 前处于禁发期",
         "readersMost": "其许可不允许任何人分享，因此最多只有 Openscholar 的读者能获得该文件。",
@@ -7778,7 +7778,7 @@
         "agreement": {
           "title": "出版协议",
           "about": "在报告发布前，你和 Openscholar 达成一致的内容。",
-          "note": "你保留版权。勾选此框即代表你和每位合著者同意，请先确认他们已经同意。签署后的协议不能更改。"
+          "note": "你保留版权。勾选此框即代表报告的每位作者同意，请先确认他们已经同意。签署后的协议不能更改。"
         },
         "doi": {
           "title": "DOI",

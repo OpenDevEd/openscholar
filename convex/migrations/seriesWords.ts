@@ -18,7 +18,16 @@ const blanked = (text: string) =>
     // The fee's section is found by its blank, and left out of an agreement signed for nothing.
     .replace("costs the publication fee shown on openscholar.ai when the Work is made live.", "costs [fee].")
     // The line may sit on a last page Openscholar adds, which the upload step offers: the clause said only the cover.
-    .replace("[byline] on its cover or first page. Openscholar may add a cover sheet with this information.", "[byline], on its cover or first page or on a last page that Openscholar adds.");
+    .replace("[byline] on its cover or first page. Openscholar may add a cover sheet with this information.", "[byline], on its cover or first page or on a last page that Openscholar adds.")
+    // Someone the authors asked may sign for them: the first party is the authors, and the signer is named beside them.
+    .replace(
+      "1. [Name of author(s) or organisation] (the “Author”). Where there are several authors, one of them signs on behalf of all and confirms that they have the others’ agreement; and",
+      "1. The author or authors of the Work (the “Author”), for whom [name of the person signing] signs. The person signing is an author, or has the authors’ authority to sign, and confirms that every author agrees; and",
+    )
+    // A report that gets only a DOCiD is promised no DOI: these three clauses name the identifier it gets.
+    .replace("this agreement ends and no DOI is registered.", "this agreement ends and no [DOI or DOCiD] is registered.")
+    .replace("The Author understands that a DOI is permanent and cannot be deleted.", "The Author understands that a [DOI or DOCiD] is permanent and cannot be deleted.")
+    .replace("the DOI will continue to resolve to a page explaining that the Work has been withdrawn.", "the [DOI or DOCiD] will continue to resolve to a page explaining that the Work has been withdrawn.");
 
 /**
  * What a deployment saved while Openscholar Reports was the one series and every report had a price, said so a
@@ -27,6 +36,9 @@ const blanked = (text: string) =>
  *   npx convex run migrations/seriesWords:run
  * - The agreement names its series and publisher through `[series]` and `[publisher]`, its fee through `[fee]`, and
  *   says the byline may sit on a last page Openscholar adds, where the saved text says otherwise in fixed words.
+ * - Its first party is the work's authors, with the person who signs for them named through
+ *   `[name of the person signing]`, and its clauses on declining, permanence and withdrawal name the identifier the
+ *   report gets through `[DOI or DOCiD]`.
  * - A check's advice that names Openscholar Reports becomes the advice the check ships with now
  *   (lib/reports/settings.ts `OLD_FIXES`).
  * - A check's question a shipped check no longer asks becomes the one it asks now (`OLD_QUESTIONS`): the rights check

@@ -7,7 +7,7 @@ export const DEFAULT_AGREEMENT = `# Publishing agreement: single work ([series])
 
 This agreement is made on [date] between:
 
-1. [Name of author(s) or organisation] (the “Author”). Where there are several authors, one of them signs on behalf of all and confirms that they have the others’ agreement; and
+1. The author or authors of the Work (the “Author”), for whom [name of the person signing] signs. The person signing is an author, or has the authors’ authority to sign, and confirms that every author agrees; and
 2. Openscholar, a service run by eKitabu, LLC, which incubates it in Kenya, of Rainbow Tower, 5th floor, Nairobi, Kenya (“Openscholar”).
 
 ## 1. The Work
@@ -20,7 +20,7 @@ The Work is: [title], by [authors], [number of pages], [date of completion] (the
 
 2.2. The Work will carry the byline [byline], on its cover or first page or on a last page that Openscholar adds.
 
-2.3. Openscholar may decline to publish the Work, for example if it is outside Openscholar’s scope, not original, or raises legal or ethical concerns. If it declines, this agreement ends and no DOI is registered.
+2.3. Openscholar may decline to publish the Work, for example if it is outside Openscholar’s scope, not original, or raises legal or ethical concerns. If it declines, this agreement ends and no [DOI or DOCiD] is registered.
 
 ## 3. Copyright and licence
 
@@ -47,11 +47,11 @@ The Author will provide the title, authors (with ORCID iDs where available) and 
 
 ## 6. Permanence and withdrawal
 
-6.1. The Author understands that a DOI is permanent and cannot be deleted.
+6.1. The Author understands that a [DOI or DOCiD] is permanent and cannot be deleted.
 
 6.2. Openscholar will keep the landing page online.
 
-6.3. If the Work has to be withdrawn (for example for legal reasons), the DOI will continue to resolve to a page explaining that the Work has been withdrawn. Corrections are published as a new version or a correction notice.
+6.3. If the Work has to be withdrawn (for example for legal reasons), the [DOI or DOCiD] will continue to resolve to a page explaining that the Work has been withdrawn. Corrections are published as a new version or a correction notice.
 
 ## 7. Fee
 
