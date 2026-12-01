@@ -1,6 +1,6 @@
 // A workspace's own publishing settings (Settings > Admin > Workspace publishing): which sections its reports take
 // from it and which from the series, what a report keeps of them when it is signed, and how its DOIs are numbered.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { Section } from "../../lib/reports/settings";
@@ -8,6 +8,10 @@ import { actorFor } from "../workspaces/actor";
 import { purgeWorkspace } from "../workspaces/purge";
 import { atDetails, checked, details, live, passed, read, refused, row, setup, sign, type World } from "./reports.test-support";
 
+// On fake timers throughout: these tests attach PDFs, activate reports and sign where DOIs are numbered, which book
+// readings, emails and reservations. On real timers that work fires after the file has ended, in a worker the next
+// files share, and fails them.
+beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -154,7 +158,6 @@ describe("DOIs a workspace numbers itself", () => {
   }
   const under = "10.53832/evidence-fund";
   async function numbered() {
-    vi.useFakeTimers();
     const world = await setup();
     await switchTo(world, ["series"]);
     registries([`${under}.0146`, `${under}.0147`, "10.53832/edtechhub.1251"]);
