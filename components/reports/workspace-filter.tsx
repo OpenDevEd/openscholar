@@ -88,12 +88,13 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
                 {value ? null : <Check className="size-4 shrink-0 text-primary" />}
               </button>
             </li>
-            {/* Room for both kinds' rows from the first frame, so the menu keeps its size while they are read. */}
+            {/* Room for both kinds' rows from the first frame, so the menu keeps its size while they are read. Opened
+                before both have arrived, it shows neither: one list arriving alone would push the other down. */}
             <li className={cn("min-h-[17.5rem] transition-opacity", loading && "opacity-60")}>
-              {(["organization", "person"] as const).map((kind) => {
+              {(organizations.value && people.value ? (["organization", "person"] as const) : []).map((kind) => {
                 const listed = rows.filter((row) => row.kind === kind);
                 return (
-                  <div key={kind}>
+                  <div key={kind} className="animate-in fade-in duration-200">
                     <p className="px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground">{t(kind === "organization" ? "organizations" : "people")}</p>
                     {listed.length ? (
                       listed.map((row) => (

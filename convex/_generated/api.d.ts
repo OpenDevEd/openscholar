@@ -353,6 +353,7 @@ import type * as migrations_extractionEvidence from "../migrations/extractionEvi
 import type * as migrations_extractionFacets from "../migrations/extractionFacets.js";
 import type * as migrations_extractionSearch from "../migrations/extractionSearch.js";
 import type * as migrations_forgetPersonCounts from "../migrations/forgetPersonCounts.js";
+import type * as migrations_limitSince from "../migrations/limitSince.js";
 import type * as migrations_makerCounts from "../migrations/makerCounts.js";
 import type * as migrations_memberSpending from "../migrations/memberSpending.js";
 import type * as migrations_moveSearchHistory from "../migrations/moveSearchHistory.js";
@@ -433,6 +434,7 @@ import type * as reports_review from "../reports/review.js";
 import type * as reports_saved from "../reports/saved.js";
 import type * as reports_searchIndex from "../reports/searchIndex.js";
 import type * as reports_settings from "../reports/settings.js";
+import type * as reports_stamping from "../reports/stamping.js";
 import type * as reports_validators from "../reports/validators.js";
 import type * as research_answers from "../research/answers.js";
 import type * as research_authors from "../research/authors.js";
@@ -913,6 +915,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/extractionFacets": typeof migrations_extractionFacets;
   "migrations/extractionSearch": typeof migrations_extractionSearch;
   "migrations/forgetPersonCounts": typeof migrations_forgetPersonCounts;
+  "migrations/limitSince": typeof migrations_limitSince;
   "migrations/makerCounts": typeof migrations_makerCounts;
   "migrations/memberSpending": typeof migrations_memberSpending;
   "migrations/moveSearchHistory": typeof migrations_moveSearchHistory;
@@ -993,6 +996,7 @@ declare const fullApi: ApiFromModules<{
   "reports/saved": typeof reports_saved;
   "reports/searchIndex": typeof reports_searchIndex;
   "reports/settings": typeof reports_settings;
+  "reports/stamping": typeof reports_stamping;
   "reports/validators": typeof reports_validators;
   "research/answers": typeof research_answers;
   "research/authors": typeof research_authors;
