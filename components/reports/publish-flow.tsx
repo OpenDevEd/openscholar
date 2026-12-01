@@ -1814,7 +1814,9 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
         ))}
       </ol>
       </AutoHeight>
-      <StepNav next={<NextButton onClick={onStart}>{t("start")}</NextButton>} />
+      {/* It waits for the picked workspace's settings, as the steps above do: pressed while they were being read, it
+          opened the agreement on the page's own terms. */}
+      <StepNav next={<NextButton disabled={settling} onClick={onStart}>{t("start")}</NextButton>} />
     </div>
   );
 }
@@ -2537,8 +2539,9 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
             currentPlan: t("activation.reserved"),
             targetPlan: t("activation.live"),
             targetPlanCreditsPerMonth: 0,
+            // Listed where there is more to say than the total: identifiers that add to it, or something that pays part.
             lineItems:
-              sum.fromBalance > 0 || sum.discount > 0 || fromCredit > 0
+              bill.extras.length > 0 || sum.fromBalance > 0 || sum.discount > 0 || fromCredit > 0
                 ? [
                     // What is paid for, a line each, as the bill beside it lists them.
                     ...(bill.price > 0 ? [{ description: licenceName(report.licence), amountCents: Math.round(bill.price * 100), currency: "USD" }] : []),
