@@ -144,7 +144,7 @@ export const getAction = defineUserAction({
     if (report) {
       const found: Infer<typeof paperRecordValidator> | null = await ctx.runQuery(internal.reports.paper.record, { key: report });
       // One still on its way has no public page yet: its workspace reads where it stands.
-      if (!found) throw createError("NOT_FOUND", "Openscholar Reports has no live report by that key. A report not live yet (a draft, at its checks, waiting for review or ready to activate) is read with reports/flow:get in the workspace it belongs to.");
+      if (!found) throw createError("NOT_FOUND", "Openscholar has no live report by that key. A report not live yet (a draft, at its checks, waiting for review or ready to activate) is read with reports/flow:get in the workspace it belongs to.");
       return found;
     }
     const path = workPath(id);
@@ -258,8 +258,8 @@ export const readPdfAction = defineUserAction({
 /** A live report's PDF, from the address its page offers it at: one whose file its readers don't get has none to read. */
 async function reportPdf(ctx: ActionCtx, { userId, workspaceId }: { userId: Id<"users">; workspaceId: Id<"workspaces"> }, key: string, asked: string | undefined, call: ChangeCall | undefined): Promise<Infer<typeof paperPdfValidator>> {
   const found: Infer<typeof paperRecordValidator> | null = await ctx.runQuery(internal.reports.paper.record, { key });
-  if (!found) throw createError("NOT_FOUND", "Openscholar Reports has no live report by that key.");
-  if (asked && !sameTitle(asked, found.title)) throw createError("VALIDATION_ERROR", `${key} is "${found.title}" in Openscholar Reports, not "${asked}". Check the report's key, and read it again.`);
+  if (!found) throw createError("NOT_FOUND", "Openscholar has no live report by that key.");
+  if (asked && !sameTitle(asked, found.title)) throw createError("VALIDATION_ERROR", `${key} is "${found.title}" on Openscholar, not "${asked}". Check the report's key, and read it again.`);
   // Asked before it is fetched, so a file held back is never looked for elsewhere, nor remembered as missing once it opens.
   if (!(await ctx.runQuery(internal.reports.paper.offersPdf, { key }))) throw createError("VALIDATION_ERROR", "This report's page offers no PDF: its file is kept for the people who can change the report, or held until a date. Ask the person to attach its PDF to the chat.");
   const url = `${requireAppUrl()}/papers/${key}/report.pdf`;

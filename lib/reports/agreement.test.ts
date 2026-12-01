@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fillAgreement } from "./agreement";
+import { agreementProblem, fillAgreement } from "./agreement";
 import type { ServiceId } from "./identifiers";
 import { DEFAULT_AGREEMENT } from "./agreement-text";
 
 // The signed agreement is a legal contract: it has to name exactly the identifiers and archive the report gets.
-const filled = (services: ServiceId[], ownArchive = false) => fillAgreement("2.1. Openscholar will publish the Work. [identifiers]", { name: "A Name", date: new Date("2026-11-26"), byline: "", licence: "CC BY 4.0", services, ownArchive });
+const filled = (services: ServiceId[], ownArchive = false) => fillAgreement("2.1. Openscholar will publish the Work. [identifiers]", { name: "A Name", date: new Date("2026-11-26"), byline: "", licence: "CC BY 4.0", services, ownArchive, series: "Openscholar Reports", publisher: "Openscholar" });
 
 describe("the services an agreement names", () => {
   it("names a Crossref DOI and Openscholar's Zenodo copy, and nothing it doesn't get", () => {
@@ -27,7 +27,7 @@ describe("the services an agreement names", () => {
 // What is signed names who publishes the work, and binds its author only to clauses that apply to it.
 describe("the series and the byline an agreement names", () => {
   const text = "# Agreement ([series])\n\n2.1. Openscholar will publish the Work in the series [series], published by [publisher], and keep a page for it.\n\n2.2. The Work will carry the byline [byline] on its cover.\n\n2.3. Openscholar may correct its details.\n\n3.1. The Author keeps the copyright.";
-  const facts = { name: "A Name", date: new Date("2026-11-26"), byline: "Published in X", licence: "CC BY 4.0" as const, services: [] as ServiceId[], ownArchive: false };
+  const facts = { name: "A Name", date: new Date("2026-11-26"), byline: "Published in X", licence: "CC BY 4.0" as const, services: [] as ServiceId[], ownArchive: false, series: "Openscholar Reports", publisher: "Openscholar" };
 
   it("names the report's own series and publisher", () => {
     const filled = fillAgreement(text, { ...facts, series: "Working Papers", publisher: "EdTech Hub" });
@@ -70,5 +70,18 @@ describe("the series and the byline an agreement names", () => {
     expect(filled).not.toContain("byline");
     expect(filled).toContain("2.2. Openscholar may correct its details.");
     expect(filled).toContain("3.1. The Author keeps the copyright.");
+  });
+});
+
+// An admin's own wording can't put the fee or the byline where a report without one would still be signed for it.
+describe("where an agreement may speak of the fee and the byline", () => {
+  it("accepts the agreement we ship, and one that names neither", () => {
+    expect(agreementProblem(DEFAULT_AGREEMENT)).toBeNull();
+    expect(agreementProblem("# Agreement\n\n1.1. Openscholar publishes the Work.")).toBeNull();
+  });
+
+  it("refuses a fee outside a numbered section and a byline outside a numbered clause", () => {
+    expect(agreementProblem("## Fee\n\nPublishing costs [fee].")).toBe("fee");
+    expect(agreementProblem("## 2. Publication\n\nPrint [byline] in the PDF.")).toBe("byline");
   });
 });

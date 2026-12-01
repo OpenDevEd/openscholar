@@ -55,7 +55,8 @@ export function SignedAgreement({ reportKey }: { reportKey: string }) {
           <div>
             <dt className="text-xs text-muted-foreground">{t("report")}</dt>
             <dd className="truncate font-mono text-xs">
-              {reportKey}, doi.org/{signed.doi}
+              {/* One registered with DOCiD alone has no DOI to name. */}
+              {signed.doi ? `${reportKey}, doi.org/${signed.doi}` : reportKey}
             </dd>
           </div>
         </dl>

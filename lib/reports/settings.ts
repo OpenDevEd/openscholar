@@ -56,6 +56,8 @@ export const MAX_OWN_WORKSPACES = 500;
 export const PUBLISHER = "Openscholar";
 /** The check that looks for the byline in a report's PDF, which never runs where no byline is asked for. */
 export const BYLINE_CHECK = "byline";
+/** The check that looks for the byline never runs where none is asked for: a run leaves it out, and the settings say it is skipped. */
+export const checkSkipped = (check: { id?: string | undefined }, bylineOff: boolean) => bylineOff && check.id === BYLINE_CHECK;
 /** The namespace reports' DOIs are under until an admin names another: 10.xxxx/openscholar-reports.r100045. */
 export const DEFAULT_NAMESPACE = "openscholar-reports";
 export const NAMESPACE_MAX = 64;
@@ -217,14 +219,23 @@ export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, print
   (issnOf(series) ? series.byline.replace("{issn}", issnOf(series)) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
 /** What a registry is told of a report that is withdrawn. */
 export const withdrawalNote = (series: Pick<Series, "name" | "publisher">) => `Withdrawn from ${namedOf(series)}.`;
+/** What DOCiD holds of a report minted at signing until its details are read: its series, or its publisher where the series has no name, and its key. */
+export const docidPlaceholder = (series: Pick<Series, "name" | "publisher">, key: string) => ({
+  title: `${namedOf(series)} ${key}`,
+  description: series.name ? `A report in ${series.name}, ${key}.` : `A report published by ${series.publisher}, ${key}.`,
+});
 /** What a series' DOIs are under, the Crossref prefix and its namespace; with Crossref off, nothing (canRegister). */
 export const doisUnder = ({ crossref }: PublicationSettings, { namespace }: Pick<Series, "namespace">) => (crossref.mode === "off" ? null : `${crossref.prefix}/${namespace}`);
+/** What the DOIs a scope numbers itself are under; null where they end with each report's key, or where it registers none. Signing, the count of its DOIs and the page's sample all ask here. */
+export const numberedUnder = (publication: PublicationSettings, series: Pick<Series, "namespace" | "numbering">) => (series.numbering === "numbered" ? doisUnder(publication, series) : null);
 /** A DOI under `under` that ends with its report's key. */
 export const keyedDoi = (under: string, key: string) => `${under}.${key.toLowerCase()}`;
 /** A DOI under `under` that ends with a number, written as wide as the widest already there: `0148` after `0147`. */
 export const numberedDoi = (under: string, n: number, width: number) => `${under}.${String(n).padStart(width, "0")}`;
 /** The DOI in a byline whose report is still waiting for its number. */
 export const PENDING_DOI = "https://doi.org/…";
+/** The DOCiD in a byline whose report is still waiting for DOCiD to mint it. */
+export const PENDING_DOCID = "https://hdl.handle.net/…";
 
 /** Whether text is an ISSN: eight digits as 1234-5678, the last of them the check digit (X for ten), as ISO 3297 has it. */
 export function isIssn(text: string) {
@@ -233,4 +244,28 @@ export function isIssn(text: string) {
   const sum = [...digits.slice(0, 7)].reduce((total, digit, i) => total + Number(digit) * (8 - i), 0);
   const check = (11 - (sum % 11)) % 11;
   return (check === 10 ? "X" : String(check)) === digits[7];
+}
+
+/** What a change to a series can have wrong with it. */
+export type SeriesProblem = "namespaceNeeded" | "namespaceInvalid" | "publisherNeeded" | "bylineNamesSeries" | "bylineNeeded" | "bylineNeedsDoi" | "bylineNeedsLicence" | "notIssn";
+/**
+ * What is wrong with a change to a series, or null. The page says it at the box, in its own language, before
+ * anything is sent, and the server refuses the same thing, both from this one list. `part` is what is being saved
+ * and `now` the series it changes. How long each text may be is the box's own limit (`SERIES_TEXT_MAX`,
+ * `NAMESPACE_MAX`), which the server holds too.
+ */
+export function seriesProblem(part: Partial<Pick<Series, "name" | "issn" | "byline" | "publisher" | "namespace" | "bylineOff">>, now: Pick<Series, "name" | "byline" | "bylineOff">): SeriesProblem | null {
+  const { issn, byline, publisher, namespace } = part;
+  if (namespace !== undefined && !namespace) return "namespaceNeeded";
+  if (namespace !== undefined && !isNamespace(namespace)) return "namespaceInvalid";
+  if (publisher !== undefined && !publisher.trim()) return "publisherNeeded";
+  // A byline that names its series needs one to name: with none, its wording is written without {series}.
+  if (!(part.bylineOff ?? now.bylineOff) && !(part.name ?? now.name).trim() && (byline ?? now.byline).includes("{series}")) return "bylineNamesSeries";
+  if (byline !== undefined && !byline.trim()) return "bylineNeeded";
+  // The line each PDF carries is how its reader finds the report and the licence it is under, and what the byline check looks for.
+  if (byline !== undefined && !byline.includes("{doi}")) return "bylineNeedsDoi";
+  if (byline !== undefined && !byline.includes("{licence}")) return "bylineNeedsLicence";
+  // Anything else would be printed on every report's byline.
+  if (issn?.trim() && !isIssn(issn.trim().toUpperCase())) return "notIssn";
+  return null;
 }

@@ -167,7 +167,10 @@ export function PublicationForm({
   fileAccess = false,
   docid = false,
   namespace = true,
+  licence = true,
 }: {
+  /** Off where every record names its own licence when it is made, as a report does at signing: a default would be read by nothing. */
+  licence?: boolean;
   /** Off where the namespace is set beside the series' name, as Openscholar Reports does. */
   namespace?: boolean;
   /** Openscholar Reports' form: its DOCiD account too. Communities show the DOCiDs their records come with and never register one. */
@@ -183,7 +186,7 @@ export function PublicationForm({
     expectedUpdatedAt: number | null;
   }) => Promise<unknown>;
   /** What differs from a community's wording, where the form isn't a community's. */
-  words?: { zenodoHint?: string; crossrefHint?: string; namespaceHint?: string; namespacePlaceholder?: string; savedHint?: string };
+  words?: { zenodoHint?: string; crossrefHint?: string; savedHint?: string };
 }) {
   const t = useTranslations("publicationSettings");
   const format = useFormatter();
@@ -307,7 +310,7 @@ export function PublicationForm({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {/* Zenodo refuses any licence outside its own list, so the list is all that can be picked. A licence
                     saved before this was a picker, and isn't on it, still shows, marked, until another is picked. */}
-                <Field label={t("license")} hint={isZenodoLicence(settings.zenodo.license) ? t("licenseHint") : t("licenseUnknown")}>
+                {licence ? <Field label={t("license")} hint={isZenodoLicence(settings.zenodo.license) ? t("licenseHint") : t("licenseUnknown")}>
                   {(id) => (
                     <OptionSelect
                       id={id}
@@ -320,7 +323,7 @@ export function PublicationForm({
                       onChange={(license) => updateZenodo({ license })}
                     />
                   )}
-                </Field>
+                </Field> : null}
                 {/* Who gets the files of records made here, as the licence allows: an open one lets them go to anyone or
                     the editors only, one that isn't keeps them private on Zenodo and lets readers here have them or not.
                     Its hint says what the choice means for readers first: "Editors only" beside an open licence read as a
@@ -509,12 +512,12 @@ export function PublicationForm({
                 </div>
               </CredentialMode>
               {namespace ? (
-                <Field label={t("namespace")} hint={words?.namespaceHint ?? t("namespaceHint")}>
+                <Field label={t("namespace")} hint={t("namespaceHint")}>
                   {(id) => (
                     <Input
                       id={id}
                       value={settings.crossref.suffixNamespace}
-                      placeholder={words?.namespacePlaceholder ?? t("libraryName")}
+                      placeholder={t("libraryName")}
                       onChange={(e) =>
                         updateCrossref({ suffixNamespace: e.target.value })
                       }

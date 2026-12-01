@@ -70,9 +70,6 @@ export function clampChoose(next: Identifiers, before: Identifiers): Identifiers
   return { ...next, choose: { min: Math.min(next.choose.min, max), max } };
 }
 
-/** What the services chosen add to a report's price, in dollars. */
-export const addOnsOf = (ids: Identifiers, chosen: ServiceId[]) => withNeeded(ids, chosen).reduce((sum, id) => sum + ids.services[id].price, 0);
-
 /** The identifier a report with these services prints in its byline, or null when none of them can be. */
 export const citedOf = (ids: Identifiers, chosen: ServiceId[]) => {
   const all = withNeeded(ids, chosen);

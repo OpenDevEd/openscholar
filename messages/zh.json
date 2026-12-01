@@ -304,8 +304,8 @@
     "southernFeature1": "包含 Free 的全部内容",
     "southernFeature2": "联系我们后添加到你的账户",
     "onRequest": "按需申请",
-    "reportsPerDay": "每天可在 Openscholar Reports 新建 {count, number} 份报告",
-    "reportsNone": "不含 Openscholar Reports"
+    "reportsPerDay": "每天可发布 {count, number} 份新报告",
+    "reportsNone": "不含报告发布"
   },
   "publicationSettings": {
     "credentials": "{provider} 凭据",
@@ -372,9 +372,9 @@
     "accountBroken": "Zenodo 不再接受你的连接。请重新连接。",
     "accountSandbox": "需要你自己的 Crossref 账户",
     "accountSandboxHint": "存档到你账户中的记录会沿用本社区的 Crossref DOI，因此请用你自己的凭据开启 Crossref。沙盒中的测试 DOI 不能用于真实的 Zenodo 记录。",
-    "archiveDoiHint": "Zenodo DOI：存档副本获得自己的 DOI。Crossref DOI：副本与记录共用 Crossref DOI。",
+    "archiveDoiHint": "选择 Zenodo DOI 时，存档副本获得自己的 DOI。选择 Crossref DOI 时，副本与记录共用 Crossref DOI。",
     "accountCrossrefJoin": "如何加入 Crossref",
-    "accountConnectedAs": "已连接：{name}",
+    "accountConnectedAs": "已连接为 {name}",
     "docidHint": "Africa PID Alliance 的标识符，即 20.500.14351 下的 Handle。",
     "enableDocid": "使用 DOCiD",
     "docidPermanent": "每个 DOCiD 都是真实的 Handle，无法删除，只能撤回。",
@@ -3287,6 +3287,7 @@
       "allSeries": "沿用系列",
       "dois": "{count, plural, other {# 个 DOI}}",
       "noByline": "无署名",
+      "free": "免费",
       "noOrganizations": "没有组织拥有自有设置",
       "noPeople": "没有成员拥有自有设置",
       "organization": "组织",
@@ -6296,8 +6297,6 @@
       "editIntroLive": "{key} 已上线。保存后，您的修改会立即上线，不经检查，报告会重新注册。",
       "editIntroNotLive": "{key} 尚未上线。保存后，您的修改会立即生效，不经检查。",
       "saveDetails": "保存信息",
-      "savedLive": "信息已保存，已上线。",
-      "saved": "信息已保存。",
       "saveFailed": "无法保存信息",
       "publications": "出版物",
       "submissions": "投稿",
@@ -6366,6 +6365,7 @@
         "failed": "没有未通过检查的报告",
         "declined": "没有被拒绝的报告"
       },
+      "showAll": "显示所有状态",
       "changes": {
         "review": "修改审核中",
         "failed": "修改未发布",
@@ -6474,15 +6474,6 @@
       "approveLabel": "批准 {key}",
       "openPage": "打开其页面",
       "openPageLabel": "打开 {key} 的页面",
-      "done": {
-        "approve": "已批准。现在可以激活了。",
-        "reinstate": "已恢复，重新上线。",
-        "withdraw": "已撤回",
-        "decline": "已拒绝",
-        "approveLive": "已批准。现在上线。"
-      },
-      "changesApproved": "修改已批准，已上线。",
-      "changesDeclined": "修改已拒绝。报告保持原样。",
       "why": {
         "declined": "审核人拒绝了这些修改。作者可以修改后重新提交，或放弃它们。",
         "failed": "这些修改新出现了未通过的检查，因此退回给作者，作者可以修正或请求审核。您仍然可以作出决定。",
@@ -6563,7 +6554,7 @@
       "pickModel": "选择模型",
       "publishing": "出版",
       "publishButton": "发布按钮",
-      "publishOn": "在侧边栏显示“发布”，所有已登录用户可用",
+      "publishOn": "在所有沿用系列设置的工作区的侧边栏显示“发布”",
       "publishOff": "在报告获得 DOI 或签署时的 DOCiD 之前保持关闭",
       "humanReview": "人工审核",
       "humanReviewHint": "每份通过检查的报告在 DOI 上线前都由审核人批准",
@@ -6578,7 +6569,7 @@
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
       "notIssn": "这不是 ISSN。ISSN 形如 2049-3630，最后一位用于校验其余数字。",
       "byline": "署名",
-      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符：其 DOI 或其 DOCiD",
+      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符，即其 DOI 或其 DOCiD",
       "bylineSaved": "署名已保存",
       "registration": "DOI 注册",
       "zenodoSandbox": "Zenodo 测试环境",
@@ -6587,7 +6578,6 @@
       "off": "关闭",
       "zenodoHint": "存档每份报告的 PDF。",
       "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止，除非每份报告在签署时获得 DOCiD。仅凭 Zenodo 目前还无法为报告提供 DOI。",
-      "namespaceHint": "在 DOI 中位于每份报告编号之前。",
       "savedHint": "新报告将这样注册。已有 DOI 的报告保留原 DOI。",
       "noDoi": "在开启 Crossref 之前没有 DOI",
       "metadata": "元数据",
@@ -6633,11 +6623,8 @@
       "blocksOff": "未通过的报告转入审核",
       "answer": "回答",
       "sampleReasoning": "报告说明了方法和结论，没有推销任何东西。",
-      "checkRemoved": "检查已移除",
       "remove": "移除",
       "cancel": "取消",
-      "checkAdded": "检查已添加",
-      "checkSaved": "检查已保存",
       "addCheckButton": "添加检查",
       "save": "保存",
       "agreementTitle": "出版协议",
@@ -6646,7 +6633,6 @@
       "markdown": "Markdown",
       "asAuthors": "作者看到的样子",
       "agreementLabel": "协议（Markdown）",
-      "agreementSaved": "协议第 {version} 版",
       "saveVersion": "另存为第 {version} 版",
       "priceOne": "CC BY 和 CC BY-SA",
       "priceHint": "以 CC BY 或 CC BY-SA 发布一份报告的费用，以美元计。",
@@ -6662,8 +6648,8 @@
         "title": "新报告",
         "when": "开放时间",
         "hint": {
-          "off": "任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
-          "on": "任何已登录的人都可以开始报告，但不超过下方的限额。",
+          "off": "沿用系列设置的工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "沿用系列设置的工作区中的任何人都可以开始报告，但不超过下方的限额。",
           "dates": "在这些日期之间开放，不超过下方的限额。"
         },
         "mode": {
@@ -6685,7 +6671,8 @@
         "limits": "限额",
         "addLimit": "添加限额",
         "noLimits": "没有限额。每份准备好的报告都可以激活。",
-        "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHint": "每个限额统计所有沿用系列设置的工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHintOwn": "每个限额统计此工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
         "countLabel": "允许的激活次数",
         "activations": "{count, plural, other {次激活}}",
         "periodLabel": "周期",
@@ -6779,8 +6766,8 @@
       "requireByline": "要求署名",
       "requireBylineOn": "作者把署名放进 PDF，或请我们加在最后一页，署名检查会查找它",
       "requireBylineOff": "作者按原样上传 PDF，跳过署名检查，协议中不含署名条款",
-      "namespaceGoesOn": "Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}，因此下一份报告得到 {next}。",
-      "namespaceStarts": "{namespace} 下的第一份报告得到编号 1。",
+      "namespaceGoesOn": "下一份报告得到 {next}。Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}。",
+      "namespaceStarts": "下一份报告得到 {next}。Crossref 中 {namespace} 下尚无内容。",
       "publisher": "出版方",
       "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
@@ -6857,7 +6844,7 @@
       "saveFailed": "无法保存您的修改",
       "changesLive": "您的修改已上线",
       "changesWithReviewer": "您的修改正在由审核人处理",
-      "agreementTitle": "与{series}的出版协议",
+      "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
       "agreementIntro": "版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。",
       "signedBy": "签署人",
@@ -6925,7 +6912,7 @@
         "flagged": "已标记",
         "unclear": "不确定",
         "sure": "{percent}",
-        "foundIn": "在{where}中找到：",
+        "foundIn": "在{where}中找到",
         "foundAs": "找到为",
         "said": {
           "notPublished": "不在 Openscholar 的报告、OpenAlex、Openscholar 索引或我们的社区中。",
@@ -6936,7 +6923,7 @@
           "sameStudy": "根据标题和摘要，与此记录是同一项研究（把握度 {percent}）。"
         },
         "foundAt": {
-          "ourIndex": "在 Openscholar 索引中找到："
+          "ourIndex": "在 Openscholar 索引中找到"
         },
         "defaults": {
           "byline": {
@@ -7039,9 +7026,8 @@
       "seePlans": "查看方案",
       "activation": {
         "waitingAdmin": "等待管理员",
-        "waitingAdminPassed": "你的报告已通过检查。由 {organization} 的管理员激活。",
-        "waitingAdminApproved": "审核员已批准你的报告。由 {organization} 的管理员激活。",
-        "onlyAdmin": "只有管理员可以激活",
+        "waitingAdminPassed": "你的报告已通过检查。{organization} 的管理员会收到邮件，由其中一人激活。",
+        "waitingAdminApproved": "审核员已批准你的报告。{organization} 的管理员会收到邮件，由其中一人激活。",
         "notForSale": "目前无法付费激活",
         "payTitle": "支付 {price} 激活 {key}",
         "orgCardCharged": "将从 {organization} 的卡中扣款。",
@@ -7263,7 +7249,7 @@
       },
       "archive": {
         "label": "存档",
-        "openscholar": "Openscholar 的存档",
+        "openscholar": "Openscholar 的 Zenodo 账户",
         "openscholarBody": "以 Openscholar 的账户保存在 Zenodo",
         "own": "你的 Zenodo 账户",
         "ownBody": "以你的名义保存在 Zenodo",
@@ -7379,7 +7365,7 @@
       "uploadIntroAsIs": "按原样上传 PDF 格式的报告。无需添加任何内容。"
     },
     "meta": {
-      "publish": "发布 | Openscholar",
+      "publish": "发布",
       "agreement": "出版协议"
     },
     "details": {

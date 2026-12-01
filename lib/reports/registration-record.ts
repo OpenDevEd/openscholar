@@ -6,12 +6,6 @@ import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
 import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate } from "./report";
 import { issnOf, namedOf, type Series } from "./settings";
 
-/**
- * ponytail: a report's authors are names with no word on whether each is a person or a body, so a body is told by
- * the words such names carry. One it misses is filed as a person ("Organization, World Health"), and a person it
- * catches keeps their name whole, which reads right either way. Ask on the details form when either matters.
- */
-
 
 /** How Crossref names each kind of link a report's details hold, with the words its record shows beside the link. */
 const RELATION: Record<RelationKind, { type: "isSupplementedBy" | "hasVersion"; description: string }> = {

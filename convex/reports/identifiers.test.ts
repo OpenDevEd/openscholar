@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import { DEFAULT_IDENTIFIERS, type Identifiers } from "../../lib/reports/identifiers";
+import { PENDING_DOCID, REPORT_DEFAULTS } from "../../lib/reports/settings";
 import { refused, row, setup, type World } from "./reports.test-support";
 
 /** The series with DOCiD's account connected and these identifier settings. */
@@ -37,9 +38,15 @@ describe("identifier services on reports", () => {
     const report = await row(world.t, key);
     expect(report.doi).toBe("");
     expect(report.registration).toMatchObject({ crossref: false, docid: true, cited: "docid" });
-    // DOCiD mints it in the background; once it has, the line the PDF carries names it.
+    // DOCiD mints it in the background; once it has, the line the PDF carries names it. The line is the one signed:
+    // the series wording its byline another way meanwhile changes nothing in it but the DOCiD's place.
+    await world.t.run(async (ctx) => {
+      const settings = (await ctx.db.query("reportSettings").first())!;
+      await ctx.db.patch("reportSettings", settings._id, { series: { ...REPORT_DEFAULTS.series, ...settings.series, byline: "Another wording, {doi}, {licence}" } });
+    });
     await world.t.mutation(internal.reports.registration.mintedAtSigning, { reportId: report._id, handle: "20.500.14351/abc123", sandbox: false });
-    expect((await row(world.t, key)).byline).toContain("https://hdl.handle.net/20.500.14351/abc123");
+    expect((await row(world.t, key)).byline).toBe(report.byline.replace(PENDING_DOCID, "https://hdl.handle.net/20.500.14351/abc123"));
+    expect(report.byline).toContain(PENDING_DOCID);
   });
 
   it("refuses an own Zenodo archive for a report with no Crossref DOI to keep it under", async () => {

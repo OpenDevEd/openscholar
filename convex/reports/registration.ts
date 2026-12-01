@@ -13,7 +13,7 @@ import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
 import { reportSettings, seriesFor } from "./settings";
-import { bylineOf, namedOf } from "../../lib/reports/settings";
+import { PENDING_DOCID, docidPlaceholder } from "../../lib/reports/settings";
 import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
@@ -234,7 +234,7 @@ export const toMint = internalQuery({
     const report = await ctx.db.get("reports", reportId);
     if (!report?.registration.docid || report.registrations?.docid?.handle) return null;
     const series = await seriesFor(ctx, report);
-    return { key: report.key, title: `${namedOf(series)} ${report.key}`, description: series.name ? `A report in ${series.name}, ${report.key}.` : `A report published by ${series.publisher}, ${report.key}.`, ...(await accountsOf(ctx, report)) };
+    return { key: report.key, ...docidPlaceholder(series, report.key), ...(await accountsOf(ctx, report)) };
   },
 });
 
@@ -245,13 +245,12 @@ export const mintedAtSigning = internalMutation({
   handler: async (ctx, { reportId, handle, sandbox }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report || report.registrations?.docid?.handle) return null;
-    // The line as its workspace's series words it now, with the name it was signed under.
-    const settings = await reportSettings(ctx, report.workspaceId);
-    const cites = report.registration.cited === "docid" || (!report.doi && !report.doiUnder);
+    // The line stays as it was signed: only the place kept for the DOCiD is filled, as a numbered DOI fills its own
+    // (./numbering.ts), whatever the series' wording has become since.
     await touch(ctx, report, {
       registrations: { ...report.registrations, docid: { state: report.registrations?.docid?.state ?? "none", handle, sandbox } },
       registrationError: undefined,
-      ...(cites && report.licence && { byline: bylineOf({ ...settings.series, ...(await seriesFor(ctx, report)) }, `https://hdl.handle.net/${handle}`, report.licence) }),
+      byline: report.byline.replace(PENDING_DOCID, `https://hdl.handle.net/${handle}`),
     });
     return null;
   },

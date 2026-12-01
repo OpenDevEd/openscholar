@@ -4,25 +4,22 @@
 // (always, the author's pick, off), what it adds to the price, what authors pick, and which identifier the byline
 // prints. Communities never register DOCiDs; they show the ones their records come with.
 
-import { useState } from "react";
 import { useMutation } from "convex/react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
-import { DIVIDED_ROW, LIST, Segmented, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, Locked, Segmented, Zone } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { TooltipHint } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, FileText, Lock } from "@/components/icons";
+import { ArrowDown, ArrowUp, FileText } from "@/components/icons";
 import { EASE } from "@/components/ui/opening";
+import { PriceInput } from "@/components/reports/saved-input";
 import { useFailed } from "@/components/reports/words";
 import { useScopeArgs } from "@/components/reports/settings-scope";
 import { SERVICES, SERVICE_IDS, clampChoose, optionalOf, printable, settingsProblem, type Identifiers, type ServiceId, type ServiceMode } from "@/lib/reports/identifiers";
-import { PRICE_MAX, isPrice } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,53 +28,18 @@ import { cn } from "@/lib/utils";
  */
 const CONTROLS = "flex shrink-0 items-center gap-3 max-sm:min-w-0 max-sm:shrink max-sm:flex-wrap";
 
-/** What can't be changed here, drawn as the app draws a locked control: a lock, faded, with why on hover. */
-function Locked({ why, children }: { why: string; children: React.ReactNode }) {
-  return (
-    <TooltipHint label={why}>
-      <span tabIndex={0} className="flex cursor-default items-center gap-2 opacity-50 max-sm:min-w-0">
-        <Lock className="size-3.5 shrink-0 text-muted-foreground" />
-        <span inert className="flex items-center gap-3 max-sm:min-w-0 max-sm:flex-wrap">
-          {children}
-        </span>
-      </span>
-    </TooltipHint>
-  );
-}
-
 /** A service's mark, at the height its row's text needs. */
 export function ServiceMark({ id, className }: { id: ServiceId; className?: string }) {
   return <img src={SERVICES[id].logo} alt={SERVICES[id].name} className={cn("h-5 w-auto shrink-0", id === "crossref" && "rounded bg-white p-px", className)} />;
 }
 
-/**
- * What a service adds to a report's price: saved when the box is left, whole dollars from 0. As the Prices boxes
- * above it: a box left empty is not a 0, anything else that isn't a price is refused with why, and a saved one says so.
- */
+/** What a service adds to a report's price, in a box that works as the Prices boxes above it do. */
 function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (dollars: number) => Promise<boolean> }) {
   const t = useTranslations("publishReports.identifiers");
-  const settings = useTranslations("publishReports.settings");
-  const format = useFormatter();
-  const [draft, setDraft] = useState(String(price));
-  const [was, setWas] = useState(price);
-  if (price !== was) {
-    setWas(price);
-    setDraft(String(price));
-  }
-  const commit = async () => {
-    const text = draft.replace(/^\+?\$?/, "").trim();
-    const dollars = text === "" ? NaN : Number(text);
-    if (dollars === price) return;
-    if (!isPrice(dollars)) {
-      toast.error(settings("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) }));
-      setDraft(String(price));
-    } else if (await onSave(dollars)) toast.success(settings("priceSaved"));
-    else setDraft(String(price));
-  };
   return (
     <span className="flex items-center gap-1">
       <span className="text-sm text-muted-foreground">+$</span>
-      <Input aria-label={t("addOn", { service: SERVICES[id].name })} inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => void commit()} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="h-8 w-16 text-end tabular-nums" />
+      <PriceInput value={price} onSave={onSave} ariaLabel={t("addOn", { service: SERVICES[id].name })} className="w-16" />
     </span>
   );
 }
@@ -159,7 +121,7 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
               </span>
               {why ? (
                 <span className={CONTROLS}>
-                  <Locked why={why}>
+                  <Locked why={why} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
                     <Segmented label={t("when", { service: SERVICES[id].name })} value={tied ? "required" : "off"} onChange={() => undefined} options={modes} wraps />
                   </Locked>
                   {/* Only its mode is locked: Zenodo with Crossref still adds what its price says. */}
@@ -217,7 +179,7 @@ export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: {
                   </label>
                 ) : null}
                 {printable(ids, id) ? null : (
-                  <Locked why={t("notPrintableWhy")}>
+                  <Locked why={t("notPrintableWhy")} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
                     <span className="text-xs text-muted-foreground">{t("notPrintable")}</span>
                   </Locked>
                 )}

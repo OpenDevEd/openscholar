@@ -28,7 +28,10 @@ export const checksValidator = capped(v.array(checkValidator), MAX_CHECKS);
 export const checkSummariesValidator = capped(v.array(v.object({ ...checkValidator.fields, model: v.union(modelSummaryValidator, v.null()) })), MAX_CHECKS);
 
 /** The checks as an author's page names them: nothing of what each asks, how sure it must be or what runs it. */
-export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) })), MAX_CHECKS);
+const checkName = v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) });
+export const checkNamesValidator = capped(v.array(checkName), MAX_CHECKS);
+/** The same where a record may hold none: the cap goes on the outermost validator, since `v.optional` copies the one it is given. */
+const optionalCheckNames = capped(v.optional(v.array(checkName)), MAX_CHECKS);
 
 export const numberingValidator = v.union(v.literal("key"), v.literal("numbered"));
 const seriesFirstFields = { name: v.string(), issn: v.string(), byline: v.string() };
@@ -308,7 +311,7 @@ export const reportFields = {
   ownSeries: v.optional(v.literal(true)),
   /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
   bylineOff: v.optional(v.literal(true)),
-  /** What it was signed for cost nothing then: its agreement leaves out the fee section. What it costs when it goes live is still the settings' then. */
+  /** What it was signed for cost nothing then: its agreement leaves out the fee section, and it stays free whatever the settings charge later (lib/reports/report.ts `costOf`). */
   feeOff: v.optional(v.literal(true)),
   /** The registrar accounts it was signed under, which it registers with for good. A report signed before they were kept registers with the series' as they are. */
   accountsId: v.optional(v.id("reportAccounts")),
@@ -356,7 +359,7 @@ export const reportFields = {
   agreementVersion: v.number(),
   checksVersion: v.optional(v.number()),
   /** The run of the checks under way and when it began, so only that run's answers are saved: a new PDF clears it. */
-  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()) })),
+  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: optionalCheckNames })),
   pdf: v.optional(pdfValidator),
   /** A picture of the PDF's first page, and when it was made. */
   cover: v.optional(v.object({ file: v.id("_storage"), at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
@@ -469,6 +472,10 @@ export const authorRowValidator = v.object({
   series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
 });
 export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_PER_PAGE);
+/** How many of the organizations a person is an admin of are asked about for reports that wait on them. */
+export const ELSEWHERE_WORKSPACES = 20;
+/** The person's other workspaces that hold reports ready for them to activate: their own, and those organizations. */
+export const waitingWorkspacesValidator = capped(v.array(v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })), ELSEWHERE_WORKSPACES + 1);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);
 
@@ -493,6 +500,8 @@ export const adminReportValidator = v.object({
   owner: v.object({ name: v.string(), email: v.string() }),
   /** The organisation whose workspace it is; null for its owner's own. */
   workspace: v.union(v.string(), v.null()),
+  /** The series it was signed in, empty where it has none, and who publishes it: what it goes out under, whatever its workspace has now. */
+  series: v.object({ name: v.string(), publisher: v.string() }),
   signedAt: v.number(),
   /** The licence it was signed under, and who may get its PDF under it, which a reviewer may change. */
   licence: licenceValidator,

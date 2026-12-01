@@ -20,9 +20,9 @@ export type AgreementFacts = {
   title?: string;
   authors?: string[];
   pages?: number;
-  /** The series it's published in and who publishes it, which `[series]` and `[publisher]` name. */
-  series?: string;
-  publisher?: string;
+  /** The series it's published in, empty where it has none, and who publishes it, which `[series]` and `[publisher]` name. */
+  series: string;
+  publisher: string;
   /** Its workspace doesn't ask for the byline: the clause that holds it is left out, and those after it move up. */
   bylineOff?: boolean;
   /** What is signed for costs nothing: the section that holds `[fee]` is left out, and those after it move up. */
@@ -82,7 +82,14 @@ function identifierWords(services: ServiceId[], ownArchive: boolean) {
   return does.length ? `Openscholar will ${does.slice(0, -1).join(", ")}${does.length > 1 ? " and " : ""}${does.at(-1)}.` : "";
 }
 
-export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages, bylineOff, feeOff, series = "Openscholar Reports", publisher = "Openscholar" }: AgreementFacts) {
+/**
+ * What an agreement's text has wrong for the rules that leave parts of it out, or null. `[fee]` has to sit in a
+ * numbered section (`## 7. Fee`) and `[byline]` in a numbered clause (`2.2. …`): written anywhere else, a report that
+ * costs nothing, or carries no byline, would still be signed for them.
+ */
+export const agreementProblem = (text: string): "fee" | "byline" | null => (withoutFee(text).includes("[fee]") ? "fee" : withoutByline(text).includes("[byline]") ? "byline" : null);
+
+export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages, bylineOff, feeOff, series, publisher }: AgreementFacts) {
   const signer = name.trim() || "the person signing below";
   const work = title ? `“${title}”${authors?.length ? `, by ${authors.join(", ")}` : ""}${pages ? `, ${pages} ${pages === 1 ? "page" : "pages"}` : ""}` : "the work the Author uploads for publication after signing";
   return (

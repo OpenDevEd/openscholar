@@ -72,7 +72,7 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   );
 }
 
-export function YourReports({ list, shared, show, onPage, onOpen, onActivate, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** The way in of a report the person may activate that its author stepped back from with nothing changed: it opens at its checks, where it is activated. */ onActivate: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
+export function YourReports({ list, shared, show, onPage, onOpen, onActivate, onShowAll, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** The way in of a report the person may activate that its author stepped back from with nothing changed: it opens at its checks, where it is activated. */ onActivate: (key: string) => void; /** Out of a status that holds no reports, to every status. */ onShowAll: () => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
   // The report being discarded, asked about once before it goes.
   const [discarding, setDiscarding] = useState<ReportRow | null>(null);
   // The button that asked, so the keyboard is back on it when the question closes: the dialog has no trigger of its own.
@@ -104,7 +104,12 @@ export function YourReports({ list, shared, show, onPage, onOpen, onActivate, on
           icon={FileText}
           description={show === "all" ? t("emptyHint") : undefined}
           action={
-            show === "all" && onNew ? (
+            show !== "all" ? (
+              // One status with nothing in it read as no reports at all: the others are a press away.
+              <Button size="sm" variant="outline" onClick={onShowAll}>
+                {t("showAll")}
+              </Button>
+            ) : onNew ? (
               <Button size="sm" onClick={onNew}>
                 <Plus /> {t("publishReport")}
               </Button>
@@ -219,7 +224,8 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
           press, each above the row's own hit area: none waits for a pointer. */}
       <div className="flex shrink-0 items-center gap-3 max-sm:basis-full max-sm:justify-between max-sm:ps-12">
         <StatusChip tone={status.tone} icon={status.icon} className="shrink-0">
-          {stageLabel(shown, r.withdrawn)}
+          {/* A member's ready report waits for an admin of its organization, as its Checks step says. */}
+          {stage === "ready" && !r.activates ? flow("activation.waitingAdmin") : stageLabel(shown, r.withdrawn)}
         </StatusChip>
         {/* Room for the two buttons a row can have, so every row's status ends on the same line. */}
         <div className="relative z-10 flex min-w-[4.25rem] items-center justify-end gap-1">

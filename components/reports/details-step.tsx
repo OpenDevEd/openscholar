@@ -1097,11 +1097,6 @@ export function DetailsStep({
             <p id={`${id}-unchanged`} tabIndex={-1} className={cn("min-w-0 text-xs text-destructive outline-none", !(tried && unchanged) && "sr-only")}>
               {tried && unchanged ? t("unchanged") : null}
             </p>
-            {onReturn && !touched ? (
-              <Button variant="outline" onClick={onReturn}>
-                {t("backToChecks")}
-              </Button>
-            ) : null}
             {onCancel ? (
               <Button
                 variant="outline"
@@ -1124,6 +1119,13 @@ export function DetailsStep({
             // A long label ("Vérifier les modifications et les envoyer en relecture") wraps on a phone rather than leaving the screen.
             <Button disabled={working} onClick={tryRun} className="max-sm:h-auto max-sm:min-h-9 max-sm:shrink max-sm:py-1 max-sm:whitespace-normal">
               <ShieldCheck /> {words ? words.action : t(waits ? "sendForReview" : "checkAndPublish")}
+            </Button>
+          ) : onReturn && !touched ? (
+            // Stepped back to with nothing changed, the report still waits as it did: the way on is back to its checks
+            // as they were. Submit, which runs them again, takes its place once something here is changed. Both at
+            // once left people unsure whether they had to submit again.
+            <Button onClick={onReturn}>
+              <ShieldCheck /> {t("backToChecks")}
             </Button>
           ) : (
             <NextButton busy={working} onClick={tryRun}>{t("runChecks")}</NextButton>

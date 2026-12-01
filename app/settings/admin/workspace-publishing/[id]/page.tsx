@@ -3,17 +3,16 @@
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
-import { Building2, ChevronLeft, FileText, RotateCcw, UserRound } from "@/components/icons";
+import { ChevronLeft, FileText, RotateCcw } from "@/components/icons";
 import { AdminPublishingSettings } from "@/components/reports/admin-settings";
 import { ScopeProvider, useFollow } from "@/components/reports/settings-scope";
-import { DirectoryTile } from "@/components/settings/workspace-directory";
+import { DirectoryTile, KIND_ICON } from "@/components/settings/workspace-directory";
 import { useFailed } from "@/components/reports/words";
-import { Enter } from "@/components/settings/parts";
+import { Chip, Enter } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/workspace-link";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-
-const CHIP = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs text-muted-foreground";
+import { stepBack } from "@/lib/url-state/step-back";
 
 /**
  * The Publishing page's settings for one workspace's reports. Each section follows the series until it is made the
@@ -28,7 +27,8 @@ export default function WorkspaceSettingsPage() {
   const failed = useFailed();
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2.5 text-muted-foreground">
-      <Link href="/settings/admin/workspace-publishing">
+      {/* Back to the list as it was left, its filter and search with it, where the list is the page behind this one. */}
+      <Link href="/settings/admin/workspace-publishing" onClick={(event) => stepBack((behind) => behind.pathname.endsWith("/settings/admin/workspace-publishing")) && event.preventDefault()}>
         <ChevronLeft /> {t("title")}
       </Link>
     </Button>
@@ -58,11 +58,8 @@ export default function WorkspaceSettingsPage() {
               <span className="min-w-0 space-y-1">
                 <span className="block truncate text-lg font-semibold">{workspace.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className={CHIP}>
-                    {workspace.kind === "organization" ? <Building2 className="size-3.5" /> : <UserRound className="size-3.5" />}
-                    {t(workspace.kind === "organization" ? "organization" : "person")}
-                  </span>
-                  <span className={own.length ? `${CHIP} bg-primary/10 tabular-nums text-primary` : CHIP}>{own.length ? t("ownCount", { count: own.length }) : t("allSeries")}</span>
+                  <Chip icon={KIND_ICON[workspace.kind]}>{t(workspace.kind === "organization" ? "organization" : "person")}</Chip>
+                  <Chip strong={own.length > 0}>{own.length ? t("ownCount", { count: own.length }) : t("allSeries")}</Chip>
                 </span>
               </span>
             </span>

@@ -5,6 +5,7 @@
 // The series has one row. A workspace can be given settings of its own, a section of that page at a time (Settings >
 // Admin > Workspace publishing): its reports then take those sections from its own row, and the rest from the series'.
 import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, withAccounts, type Identifiers } from "../../lib/reports/identifiers";
+import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
@@ -20,8 +21,8 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, doisUnder, isIssn, isNamespace, numberedDoi, seriesOf, type Check, type Section, type Series } from "../../lib/reports/settings";
-import { PRICE_MAX, isPrice, type Prices } from "../../lib/reports/report";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
+import { PRICE_MAX, isPrice, nothingCosts, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
@@ -91,6 +92,12 @@ export const ownRow = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.q
 /** The sections of its own a workspace uses: those it has and doesn't follow the series in. */
 export const inUse = (kept: Pick<OwnRow, Section | "following"> | null): Section[] => (kept ? SECTIONS.filter((section) => kept[section] !== undefined && !kept.following.includes(section)) : []);
 
+/** A section of its own that a workspace uses, as its row keeps it; undefined where it follows the series in it. */
+const ownSection = <S extends Section>(kept: OwnRow | null, section: S) => (kept && inUse(kept).includes(section) ? kept[section] : undefined);
+
+/** Whether publishing is open under these settings: switched on, with a way to register a report. */
+const openOf = (settings: Pick<ReportSettings, "enabled" | "publication" | "identifiers">) => settings.enabled && canRegister(settings.publication, settings.identifiers);
+
 /**
  * A workspace's own sections as its reports read them. Its checks and its agreement are kept by version alone, so its
  * row stays small enough for a list to read every workspace's: their words are the version's (`reportCheckVersions`,
@@ -147,14 +154,14 @@ export type ReportSettings = Awaited<ReturnType<typeof reportSettings>>;
  */
 export async function reviewedIn(ctx: QueryCtx) {
   const site = (await reportSettings(ctx)).humanReview;
-  const own = new Map((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (kept.publishing && inUse(kept).includes("publishing") ? [[kept.workspaceId, kept.publishing.humanReview] as const] : [])));
+  const own = new Map((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (ownSection(kept, "publishing") ? [[kept.workspaceId, ownSection(kept, "publishing")!.humanReview] as const] : [])));
   return (workspaceId: Id<"workspaces">) => own.get(workspaceId) ?? site;
 }
 
 /** Whether a person reviews every report of one workspace's (`reviewedIn`), read without the rest of its settings. */
 export async function humanReviewOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
   const kept = await ownRow(ctx, workspaceId);
-  return kept?.publishing && inUse(kept).includes("publishing") ? kept.publishing.humanReview : (await ctx.db.query("reportSettings").first())?.humanReview ?? REPORT_DEFAULTS.humanReview;
+  return ownSection(kept, "publishing")?.humanReview ?? (await ctx.db.query("reportSettings").first())?.humanReview ?? REPORT_DEFAULTS.humanReview;
 }
 
 /**
@@ -237,9 +244,6 @@ async function nextVersion(ctx: QueryCtx, table: "reportCheckVersions" | "report
   return Math.max(latest?.version ?? 0, now) + 1;
 }
 
-/** The DOIs a scope numbers itself are under this prefix and namespace; null where they end with each report's key. */
-const numberedUnder = (settings: Pick<ReportSettings, "series" | "publication">) => (settings.series.numbering === "numbered" ? doisUnder(settings.publication, settings.series) : null);
-
 /** What follows a change to a scope's settings, told from what applied before it and what applies now. */
 export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | undefined, before: ReportSettings) {
   const after = await reportSettings(ctx, workspaceId);
@@ -250,8 +254,8 @@ export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | 
   }
   // Numbered DOIs go on from Crossref's highest, read now so the page says where the next one starts (./numbering.ts).
   // A read Crossref never answered left nothing: any later save of these settings asks again.
-  const under = numberedUnder(after);
-  if (under && (under !== numberedUnder(before) || !(await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).first()))) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
+  const under = numberedUnder(after.publication, after.series);
+  if (under && (under !== numberedUnder(before.publication, before.series) || !(await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).first()))) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
 }
 
 /**
@@ -284,30 +288,23 @@ function text(value: string, what: string, max: number, { empty = false } = {}) 
   return trimmed;
 }
 
-/**
- * The byline with `{doi}` and `{licence}` in it: the line each PDF must carry is how a reader of the PDF finds the
- * report and the licence it is under, and what the byline check looks for.
- */
-function byline(typed: string) {
-  const kept = text(typed, "the byline", SERIES_TEXT_MAX);
-  if (!kept.includes("{doi}")) throw createError("VALIDATION_ERROR", "The byline needs {doi} in it, which becomes each report's DOI.");
-  if (!kept.includes("{licence}")) throw createError("VALIDATION_ERROR", "The byline needs {licence} in it, which becomes each report's licence.");
-  return kept;
-}
+/** What the server says of an agreement whose fee or byline can't be left out of it. */
+const AGREEMENT_PROBLEM = {
+  fee: "Keep [fee] in a numbered section of its own, such as \"## 7. Fee\": the section is left out of the agreement for a report that costs nothing.",
+  byline: "Keep [byline] in a numbered clause, such as \"2.2. The Work will carry the byline [byline]\": the clause is left out of the agreement where no byline is asked for.",
+};
 
-/** An ISSN as typed, upper case, or none: anything else would be printed on every report's byline. */
-function issn(value: string) {
-  const typed = value.trim().toUpperCase();
-  if (typed && !isIssn(typed)) throw createError("VALIDATION_ERROR", "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.");
-  return typed;
-}
-
-/** A DOI namespace as typed, in lower case: every DOI reserved from then on is under it. */
-function namespace(value: string) {
-  const typed = value.trim().toLowerCase();
-  if (!isNamespace(typed)) throw createError("VALIDATION_ERROR", "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.");
-  return typed;
-}
+/** What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`): the page says its own, in its language, before it asks. */
+const SERIES_PROBLEM: Record<SeriesProblem, string> = {
+  namespaceNeeded: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
+  namespaceInvalid: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
+  publisherNeeded: "Enter the publisher.",
+  bylineNamesSeries: "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.",
+  bylineNeeded: "Enter the byline.",
+  bylineNeedsDoi: "The byline needs {doi} in it, which becomes each report's DOI.",
+  bylineNeedsLicence: "The byline needs {licence} in it, which becomes each report's licence.",
+  notIssn: "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.",
+};
 
 /** A workspace as the admins' pages name it: an organization, or the person whose own it is. */
 const workspaceCardValidator = v.object({ kind: v.union(v.literal("person"), v.literal("organization")), name: v.string(), detail: v.optional(v.string()), imageUrl: v.optional(v.string()), colour: v.optional(v.string()) });
@@ -339,22 +336,26 @@ export const workspace = query({
 /**
  * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
  * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
- * where it numbers them, and whether it publishes without the byline.
+ * where it numbers them, and whether it publishes without the byline. And whether its own prices or identifiers
+ * leave nothing to pay for any report (lib/reports/report.ts `nothingCosts`).
  */
-export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()) });
+export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()), free: v.optional(v.boolean()) });
 export async function publishingSummaries(ctx: QueryCtx) {
   const site = sectionsOf(await ctx.db.query("reportSettings").first());
   return async (workspaceId: Id<"workspaces">) => {
     const kept = await ownRow(ctx, workspaceId);
     const own = inUse(kept);
-    const series = own.includes("series") ? kept!.series! : null;
-    const under = series?.numbering === "numbered" ? doisUnder(own.includes("registration") ? kept!.registration!.publication : site.registration.publication, series) : null;
+    const series = ownSection(kept, "series") ?? null;
+    const prices = ownSection(kept, "prices");
+    const identifiers = ownSection(kept, "identifiers");
+    const under = series ? numberedUnder(ownSection(kept, "registration")?.publication ?? site.registration.publication, series) : null;
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       own: own.length,
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
+      ...((prices || identifiers) && nothingCosts({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers }) && { free: true }),
     };
   };
 }
@@ -388,7 +389,7 @@ export const admin = query({
     await requireAdmin(ctx);
     const settings = await reportSettings(ctx, workspaceId);
     const reader = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, READING_TASK);
-    const under = numberedUnder(settings);
+    const under = numberedUnder(settings.publication, settings.series);
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       enabled: settings.enabled,
@@ -434,7 +435,7 @@ export const open = query({
   returns: v.boolean(),
   handler: async (ctx, { workspaceId }) => {
     const { settings } = await settingsHere(ctx, workspaceId);
-    return settings.enabled && canRegister(settings.publication, settings.identifiers);
+    return openOf(settings);
   },
 });
 
@@ -462,7 +463,7 @@ export const forAuthors = query({
   handler: async (ctx, { workspaceId }) => {
     const { settings, limits } = await settingsHere(ctx, workspaceId);
     return {
-      open: settings.enabled && canRegister(settings.publication, settings.identifiers),
+      open: openOf(settings),
       humanReview: settings.humanReview,
       series: settings.series,
       prices: settings.prices,
@@ -476,7 +477,7 @@ export const forAuthors = query({
 });
 
 /** The checks a report runs: those switched on, less the one that looks for the byline where none is asked for. */
-export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !(bylineOff && check.id === BYLINE_CHECK));
+export const checksRun = (checks: Check[], bylineOff: boolean) => checks.filter((check) => check.enabled && !checkSkipped(check, bylineOff));
 /**
  * The checks a run of a report's runs, and their version. A new report is checked by the checks its workspace has
  * now. Changes to a live report are checked as it was published: by the checks of that version, so new checks never
@@ -524,20 +525,24 @@ export const update = mutation({
     }
     if (series) {
       const kept = await editing(ctx, workspaceId, "series");
-      const named: Series = {
-        ...kept.now,
+      // As typed, tidied: an ISSN in upper case, a namespace in lower, every text trimmed and held to its box's
+      // length. Which of them may be empty is `seriesProblem`'s to say.
+      const kind = { empty: true };
+      const typed = {
         // None for reports that carry only their publisher.
-        ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX, { empty: true }) }),
+        ...(series.name !== undefined && { name: text(series.name, "the series' name", SERIES_TEXT_MAX, kind) }),
         // None until the ISSN centre assigns one: the byline then reads "pending".
-        ...(series.issn !== undefined && { issn: issn(series.issn) }),
-        ...(series.byline !== undefined && { byline: byline(series.byline) }),
-        ...(series.publisher !== undefined && { publisher: text(series.publisher, "the publisher", SERIES_TEXT_MAX) }),
+        ...(series.issn !== undefined && { issn: series.issn.trim().toUpperCase() }),
+        ...(series.byline !== undefined && { byline: text(series.byline, "the byline", SERIES_TEXT_MAX, kind) }),
+        ...(series.publisher !== undefined && { publisher: text(series.publisher, "the publisher", SERIES_TEXT_MAX, kind) }),
         ...(series.bylineOff !== undefined && { bylineOff: series.bylineOff }),
-        ...(series.namespace !== undefined && { namespace: namespace(series.namespace) }),
+        // Every DOI reserved from then on is under it.
+        ...(series.namespace !== undefined && { namespace: series.namespace.trim().toLowerCase() }),
         ...(series.numbering !== undefined && { numbering: series.numbering }),
       };
-      // A byline that names its series needs one to name.
-      if (!named.bylineOff && !named.name && named.byline.includes("{series}")) throw createError("VALIDATION_ERROR", "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.");
+      const problem = seriesProblem(typed, kept.now);
+      if (problem) throw createError("VALIDATION_ERROR", SERIES_PROBLEM[problem]);
+      const named: Series = { ...kept.now, ...typed };
       await kept.save(named);
       // Every report's saved copies name its series and its ISSN (./saved.ts).
       if (named.name !== kept.now.name || named.issn !== kept.now.issn) await ctx.scheduler.runAfter(0, internal.reports.saved.followAll, {});
@@ -718,6 +723,9 @@ export const setAgreement = mutation({
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const agreed = text(args.text, "the agreement", AGREEMENT_MAX);
+    // Where it speaks of the fee or the byline, it does so where a report without one leaves it out (`agreementProblem`).
+    const problem = agreementProblem(agreed);
+    if (problem) throw createError("VALIDATION_ERROR", AGREEMENT_PROBLEM[problem]);
     const kept = await editing(ctx, args.workspace, "agreement");
     if (agreed === kept.now.text) return null;
     const version = await nextVersion(ctx, "reportAgreementVersions", kept.now.version);

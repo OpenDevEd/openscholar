@@ -53,6 +53,15 @@ export const start = internalMutation({
     const settings = await reportSettings(ctx, workspaceId);
     const details = await detailsOf(ctx, report._id);
     const changes = "changesSince" in from;
+    // Changes to a live report are checked as it was published: by the checks of that version and against the line
+    // its PDF carries, so new checks or a new byline never fail a report published before them.
+    const run = await checksOf(ctx, report, changes, settings);
+    if (!run) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
+    const { version, checks: on } = run;
+    if (!on) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
+    // The run keeps the names of the checks it was given, so the page lists those until it ends, whatever the
+    // workspace's checks become meanwhile.
+    const named = on.map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) }));
     if (changes) {
       // A live report stays as it is while the checks read the corrected details: only the run is marked on it.
       if (report.status !== "live" || report.step !== "done") throw createError("CONFLICT", "This report isn't live any more, so its details can't be changed.");
@@ -69,21 +78,15 @@ export const start = internalMutation({
       if (JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
       // The changes are kept while they are checked, so a run that never ends loses none of them.
       await ctx.db.patch("reportDetails", details._id, { running: [], trying: checkedDetails(metadata, licenceOf(report)) });
-      await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true } });
+      await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true, checks: named } });
     } else {
       if (report.step !== "details") throw createError("CONFLICT", "This report isn't waiting for its checks any more.");
       // Details typed over another PDF's, as a tab left open across a new upload would send, are never checked.
       if (report.pdf?.at !== from.pdfAt) throw createError("CONFLICT", "A new PDF replaced the one these details were read from. Check the details it was read into.");
       await ctx.db.patch("reportDetails", details._id, { metadata: checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)), running: [] });
       // Its details are as they are sent now: the checks they left are no longer theirs to go back to.
-      await touch(ctx, report, { run: { id: runId, at: Date.now() }, title: metadata.title.trim(), reopened: undefined });
+      await touch(ctx, report, { run: { id: runId, at: Date.now(), checks: named }, title: metadata.title.trim(), reopened: undefined });
     }
-    // Changes to a live report are checked as it was published: by the checks of that version and against the line
-    // its PDF carries, so new checks or a new byline never fail a report published before them.
-    const run = await checksOf(ctx, report, changes, settings);
-    if (!run) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
-    const { version, checks: on } = run;
-    if (!on) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
     const series = await seriesFor(ctx, report);
     return {
       reportId: report._id,

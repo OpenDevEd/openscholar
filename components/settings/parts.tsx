@@ -11,6 +11,7 @@ import { cardEntrance, subtleSpring } from "@/lib/animation-config";
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { Lock } from "@/components/icons";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 
@@ -22,6 +23,64 @@ export type Ico = ComponentType<{ className?: string }>;
  * with `why` on hover.
  */
 export const ZoneScope = createContext<{ control: ReactNode; following: boolean; why: string } | null>(null);
+
+/** Inside a section that is locked whole: nothing in it draws a lock of its own. */
+const WithinLocked = createContext(false);
+
+/** How anything locked is drawn: faded, and without the colour that marks what is on or chosen. */
+const LOCKED_LOOK = "opacity-50 grayscale";
+
+/**
+ * What can't be changed here, drawn as the app draws anything locked: a lock, its contents in the locked look and
+ * taking no input, and why on hover. With `locked` off it is only its contents, in the same place, so a lock that
+ * comes and goes never remounts them. With no contents it is the lock alone, for what is locked beside it. Inside a
+ * section that is locked whole it adds nothing: the section says so once.
+ */
+export function Locked({ why, locked = true, className, inner, children }: { why: string; locked?: boolean; className?: string; /** The contents' own layout. */ inner?: string; children?: ReactNode }) {
+  const shown = locked && !useContext(WithinLocked);
+  return (
+    <TooltipHint label={shown ? why : undefined}>
+      <span tabIndex={shown ? 0 : undefined} className={cn("flex items-center gap-2 rounded-sm", shown && "cursor-default", className)}>
+        {shown ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
+        {children ? (
+          <span inert={shown} className={cn("flex items-center transition-[opacity,filter] duration-200", shown && LOCKED_LOOK, inner)}>
+            {children}
+          </span>
+        ) : null}
+      </span>
+    </TooltipHint>
+  );
+}
+
+/**
+ * A small fact about a row or about the page's subject, on a pill: an icon and a few words. `strong` marks one that
+ * sets its subject apart (settings of its own). A list's rows keep one chip on a phone: the others take `max-sm:hidden`.
+ */
+export function Chip({ icon: Icon, strong = false, className, children }: { icon?: Ico; strong?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs", strong ? "bg-primary/10 tabular-nums text-primary" : "bg-muted text-muted-foreground", className)}>
+      {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A switch as a row: its label over a line saying what it does as it stands, and the whole row presses it. The
+ * switch sits at the label's line, so a line that changes length with its state never moves it. In a list it is the
+ * list's row; `boxed`, it stands alone.
+ */
+export function SwitchRow({ label, hint, checked, onChange, disabled = false, boxed = false }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; boxed?: boolean }) {
+  return (
+    <label className={cn("flex items-center justify-between gap-6 px-4 transition-colors", boxed ? "rounded-2xl border border-border-subtle py-3" : "py-3.5", !disabled && "cursor-pointer", !disabled && !boxed && "hover:bg-muted")}>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
+      <Switch className="mt-px self-start" checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </label>
+  );
+}
 
 /** A labelled group on the page, with an optional control on the right. No box around it. */
 export function Zone({
@@ -43,18 +102,14 @@ export function Zone({
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. The
-                lock comes first, so it comes and goes at the row's far end and moves nothing. */}
-            <TooltipHint label={scope.following ? scope.why : undefined}>
-              <span tabIndex={scope.following ? 0 : undefined} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 rounded-sm", scope.following && "cursor-default")}>
-                {scope.following ? <Lock className="size-3.5 shrink-0 text-muted-foreground animate-in fade-in duration-200" /> : null}
-                {aside ? (
-                  <span inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-opacity duration-200", scope.following && "opacity-50")}>
-                    {aside}
-                  </span>
-                ) : null}
-              </span>
-            </TooltipHint>
+            {/* What the heading offers (Add a check, a state) is the section's too: locked with it while it follows. */}
+            {aside ? (
+              <div inert={scope.following} className={cn("flex min-w-0 flex-wrap items-center justify-end gap-2 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+                {aside}
+              </div>
+            ) : null}
+            {/* The lock, right before the control it explains, in a place kept for it: it comes and goes and nothing moves. */}
+            <Locked why={scope.why} locked={scope.following} className="w-3.5 shrink-0" />
             {scope.control}
           </div>
         ) : aside ? (
@@ -62,8 +117,11 @@ export function Zone({
         ) : null}
       </div>
       {scope ? (
-        <div inert={scope.following} className={cn("space-y-2.5 transition-opacity duration-200", scope.following && "opacity-50")}>
-          {children}
+        // Over what is locked the pointer says so, anywhere in it: what is inside takes no pointer of its own.
+        <div className={cn(scope.following && "cursor-not-allowed")}>
+          <div inert={scope.following} className={cn("space-y-2.5 transition-[opacity,filter] duration-200", scope.following && LOCKED_LOOK)}>
+            <WithinLocked value={scope.following}>{children}</WithinLocked>
+          </div>
         </div>
       ) : (
         children

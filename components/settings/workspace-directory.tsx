@@ -27,6 +27,9 @@ export function DirectoryTile({ row, size, className }: { row: Pick<WorkspaceRow
   return <WorkspaceTile workspace={{ kind: row.kind === "person" ? "personal" : "organization", name, ...(imageUrl && { imageUrl }), ...(colour && { colour }), ...(workspaceId && { workspaceId }) }} size={size} className={className} />;
 }
 
+/** The icon for each kind of workspace on the admins' pages: an organization's, or a person's own. */
+export const KIND_ICON = { organization: Building2, person: UserRound } as const;
+
 /** A workspace in the lists: an organization's or a person's own, with what the admin pages set for it. */
 export type WorkspaceRow = {
   _id: string;
@@ -40,7 +43,7 @@ export type WorkspaceRow = {
   libraries: number;
   kind: "person" | "organization";
   /** Its publishing settings of its own (convex/reports/settings.ts `publishingSummaries`). */
-  publishing?: { own: number; namespace?: string | undefined; dois?: number | undefined; bylineOff?: boolean | undefined } | undefined;
+  publishing?: { own: number; namespace?: string | undefined; dois?: number | undefined; bylineOff?: boolean | undefined; free?: boolean | undefined } | undefined;
 };
 
 /**
@@ -97,8 +100,8 @@ export function WorkspaceDirectory({
             onChange={(next) => { void setKind(next); void setQuery(null); }}
             fill
             options={[
-              { id: "organizations" as const, label: t("organizationsTab"), icon: Building2 },
-              { id: "people" as const, label: t("peopleTab"), icon: UserRound },
+              { id: "organizations" as const, label: t("organizationsTab"), icon: KIND_ICON.organization },
+              { id: "people" as const, label: t("peopleTab"), icon: KIND_ICON.person },
             ]}
           />
           <div className="relative">

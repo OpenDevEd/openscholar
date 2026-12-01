@@ -304,8 +304,8 @@
     "southernFeature1": "Alles aus Free",
     "southernFeature2": "Wird Ihrem Konto hinzugefügt, nachdem Sie uns kontaktiert haben",
     "onRequest": "Auf Anfrage",
-    "reportsPerDay": "{count, plural, one {# neuer Bericht} other {# neue Berichte}} pro Tag in Openscholar Reports",
-    "reportsNone": "Keine Openscholar Reports"
+    "reportsPerDay": "{count, plural, one {# neuen Bericht} other {# neue Berichte}} pro Tag veröffentlichen",
+    "reportsNone": "Keine Veröffentlichung von Berichten"
   },
   "publicationSettings": {
     "credentials": "{provider}-Zugangsdaten",
@@ -372,9 +372,9 @@
     "accountBroken": "Zenodo akzeptiert Ihre Verbindung nicht mehr. Verbinden Sie es erneut.",
     "accountSandbox": "Braucht Ihr eigenes Crossref-Konto",
     "accountSandboxHint": "Im eigenen Konto archivierte Einträge behalten die Crossref-DOI dieser Community. Schalten Sie Crossref daher mit Ihren eigenen Zugangsdaten ein. Test-DOIs aus der Sandbox können nicht auf echte Zenodo-Einträge.",
-    "archiveDoiHint": "Zenodo-DOI: Die archivierte Kopie erhält eine eigene DOI. Crossref-DOI: Die Kopie teilt die Crossref-DOI des Eintrags.",
+    "archiveDoiHint": "Mit einer Zenodo-DOI erhält die archivierte Kopie eine eigene DOI. Mit der Crossref-DOI teilt die Kopie die Crossref-DOI des Eintrags.",
     "accountCrossrefJoin": "So treten Sie Crossref bei",
-    "accountConnectedAs": "Verbunden: {name}",
+    "accountConnectedAs": "Verbunden als {name}",
     "docidHint": "Die Kennung der Africa PID Alliance, ein Handle unter 20.500.14351.",
     "enableDocid": "DOCiD verwenden",
     "docidPermanent": "Jede DOCiD ist ein echter Handle, der nicht gelöscht, nur stillgelegt werden kann.",
@@ -3288,6 +3288,7 @@
       "allSeries": "Folgt der Reihe",
       "dois": "{count, plural, one {# DOI} other {# DOIs}}",
       "noByline": "Kein Vermerk",
+      "free": "Kostenlos",
       "noOrganizations": "Keine Organisation hat eigene Einstellungen",
       "noPeople": "Keine Person hat eigene Einstellungen",
       "organization": "Organisation",
@@ -6297,8 +6298,6 @@
       "editIntroLive": "{key} ist veröffentlicht. Beim Speichern geht Ihre Änderung sofort online, ohne die Prüfungen, und der Bericht wird erneut registriert.",
       "editIntroNotLive": "{key} ist noch nicht veröffentlicht. Beim Speichern wird Ihre Änderung sofort übernommen, ohne die Prüfungen.",
       "saveDetails": "Angaben speichern",
-      "savedLive": "Angaben gespeichert. Sie sind online.",
-      "saved": "Angaben gespeichert.",
       "saveFailed": "Die Angaben konnten nicht gespeichert werden",
       "publications": "Veröffentlichungen",
       "submissions": "Einreichungen",
@@ -6367,6 +6366,7 @@
         "failed": "Keine Berichte, die ihre Prüfungen nicht bestanden haben",
         "declined": "Keine abgelehnten Berichte"
       },
+      "showAll": "Alle Status anzeigen",
       "changes": {
         "review": "Änderungen in Prüfung",
         "failed": "Änderungen nicht veröffentlicht",
@@ -6475,15 +6475,6 @@
       "approveLabel": "{key} genehmigen",
       "openPage": "Seite öffnen",
       "openPageLabel": "Seite von {key} öffnen",
-      "done": {
-        "approve": "Genehmigt. Er kann jetzt aktiviert werden.",
-        "reinstate": "Wiederhergestellt. Er ist wieder online.",
-        "withdraw": "Zurückgezogen",
-        "decline": "Abgelehnt",
-        "approveLive": "Freigegeben. Er geht jetzt live."
-      },
-      "changesApproved": "Änderungen genehmigt. Sie sind online.",
-      "changesDeclined": "Änderungen abgelehnt. Der Bericht bleibt, wie er war.",
       "why": {
         "declined": "Eine Prüferin oder ein Prüfer hat sie abgelehnt. Die Autorin oder der Autor kann sie ändern und erneut senden oder verwerfen.",
         "failed": "Eine Prüfung, die diese Änderungen neu nicht bestehen, hat sie bei der Autorin oder dem Autor gelassen, die sie korrigieren oder eine Prüfung anfragen können. Sie können trotzdem entscheiden.",
@@ -6564,7 +6555,7 @@
       "pickModel": "Ein Modell wählen",
       "publishing": "Veröffentlichung",
       "publishButton": "Schaltfläche Veröffentlichen",
-      "publishOn": "Veröffentlichen in der Seitenleiste, für alle Angemeldeten",
+      "publishOn": "Veröffentlichen in der Seitenleiste, in jedem Arbeitsbereich, der der Reihe folgt",
       "publishOff": "Aus, bis Berichte einen DOI erhalten oder eine DOCiD beim Unterzeichnen",
       "humanReview": "Menschliche Prüfung",
       "humanReviewHint": "Eine Prüferin oder ein Prüfer genehmigt jeden Bericht, der seine Prüfungen besteht, bevor sein DOI online geht",
@@ -6579,7 +6570,7 @@
       "bylineNeedsLicence": "Die Zeile braucht {licence}, das zur Lizenz jedes Berichts wird.",
       "notIssn": "Das ist keine ISSN. Eine sieht aus wie 2049-3630, und ihre letzte Ziffer prüft die übrigen.",
       "byline": "Vermerk",
-      "bylineHint": "{series}, {issn}, {doi} und {licence} werden für jeden Bericht ausgefüllt. {doi} ist die Kennung, die er druckt: seine DOI oder seine DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} und {licence} werden für jeden Bericht ausgefüllt. {doi} ist die Kennung, die er druckt, seine DOI oder seine DOCiD",
       "bylineSaved": "Vermerk gespeichert",
       "registration": "DOI-Registrierung",
       "zenodoSandbox": "Zenodo-Testumgebung",
@@ -6588,7 +6579,6 @@
       "off": "Aus",
       "zenodoHint": "Archiviert das PDF jedes Berichts.",
       "crossrefHint": "Jeder Bericht erhält einen DOI unter Ihrem Präfix. Ist es aus, stoppt das Veröffentlichen, außer jeder Bericht erhält beim Unterzeichnen eine DOCiD. Zenodo allein kann einem Bericht noch keinen DOI geben.",
-      "namespaceHint": "Steht im DOI vor dem Schlüssel jedes Berichts.",
       "savedHint": "Neue Berichte werden so registriert. Berichte mit einem DOI behalten ihren.",
       "noDoi": "Kein DOI, bis Crossref aktiviert ist",
       "metadata": "Metadaten",
@@ -6634,11 +6624,8 @@
       "blocksOff": "Ein Bericht, der sie nicht besteht, geht in die Prüfung",
       "answer": "Antwort",
       "sampleReasoning": "Der Bericht legt seine Methode und seine Ergebnisse dar und verkauft nichts.",
-      "checkRemoved": "Prüfung entfernt",
       "remove": "Entfernen",
       "cancel": "Abbrechen",
-      "checkAdded": "Prüfung hinzugefügt",
-      "checkSaved": "Prüfung gespeichert",
       "addCheckButton": "Prüfung hinzufügen",
       "save": "Speichern",
       "agreementTitle": "Veröffentlichungsvereinbarung",
@@ -6647,7 +6634,6 @@
       "markdown": "Markdown",
       "asAuthors": "Wie Autorinnen und Autoren sie sehen",
       "agreementLabel": "Die Vereinbarung als Markdown",
-      "agreementSaved": "Vereinbarung, Version {version}",
       "saveVersion": "Als Version {version} speichern",
       "priceOne": "CC BY und CC BY-SA",
       "priceHint": "Was die Veröffentlichung eines Berichts unter CC BY oder CC BY-SA kostet, in US-Dollar.",
@@ -6663,8 +6649,8 @@
         "title": "Neue Berichte",
         "when": "Wann sie offen sind",
         "hint": {
-          "off": "Niemand kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
-          "on": "Alle Angemeldeten können Berichte beginnen, innerhalb der Grenzen unten.",
+          "off": "Niemand in einem Arbeitsbereich, der der Reihe folgt, kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "on": "Alle in einem Arbeitsbereich, der der Reihe folgt, können Berichte beginnen, innerhalb der Grenzen unten.",
           "dates": "Offen zwischen diesen Daten, innerhalb der Grenzen unten."
         },
         "mode": {
@@ -6686,7 +6672,8 @@
         "limits": "Grenzen",
         "addLimit": "Grenze hinzufügen",
         "noLimits": "Keine Grenze. Jeder fertige Bericht kann aktiviert werden.",
-        "limitsHint": "Jede Grenze zählt Aktivierungen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
+        "limitsHint": "Jede Grenze zählt Aktivierungen in allen Arbeitsbereichen, die der Reihe folgen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
+        "limitsHintOwn": "Jede Grenze zählt die Aktivierungen dieses Arbeitsbereichs. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
         "countLabel": "Erlaubte Aktivierungen",
         "activations": "{count, plural, one {Aktivierung} other {Aktivierungen}}",
         "periodLabel": "Zeitraum",
@@ -6780,8 +6767,8 @@
       "requireByline": "Vermerk verlangen",
       "requireBylineOn": "Autorinnen und Autoren setzen den Vermerk in ihr PDF oder lassen ihn auf einer letzten Seite hinzufügen, und die Vermerkprüfung sucht danach",
       "requireBylineOff": "Autorinnen und Autoren laden ihr PDF unverändert hoch, die Vermerkprüfung entfällt, und die Vereinbarung lässt die Vermerkklausel weg",
-      "namespaceGoesOn": "{count, plural, one {# DOI liegt} other {# DOIs liegen}} in Crossref bereits unter {namespace}, daher erhält der nächste Bericht {next}.",
-      "namespaceStarts": "Der erste Bericht unter {namespace} erhält die Nummer 1.",
+      "namespaceGoesOn": "Der nächste Bericht erhält {next}. In Crossref {count, plural, one {liegt bereits # DOI} other {liegen bereits # DOIs}} unter {namespace}.",
+      "namespaceStarts": "Der nächste Bericht erhält {next}. In Crossref liegt unter {namespace} noch nichts.",
       "publisher": "Herausgeber",
       "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
       "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
@@ -6807,7 +6794,7 @@
         "institution": "Einrichtung",
         "registriesHintNoSeries": "Ohne Reihe nennen sie den Herausgeber auch als Einrichtung"
       },
-      "seriesOptional": "Leer tragen Berichte nur ihren Herausgeber",
+      "seriesOptional": "Bleibt es leer, tragen Berichte nur ihren Herausgeber",
       "skippedNoByline": "Übersprungen, kein Vermerk verlangt",
       "namespaceRow": "DOI-Namensraum",
       "namespaceInvalid": "Verwenden Sie Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, mit einem Buchstaben oder einer Ziffer am Anfang und am Ende.",
@@ -6858,7 +6845,7 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "changesLive": "Ihre Änderungen sind online",
       "changesWithReviewer": "Ihre Änderungen liegen bei einer Prüferin oder einem Prüfer",
-      "agreementTitle": "Veröffentlichungsvereinbarung mit {series}",
+      "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.",
       "signedBy": "Unterzeichnet von",
@@ -6926,7 +6913,7 @@
         "flagged": "Markiert",
         "unclear": "Unklar",
         "sure": "{percent}",
-        "foundIn": "Gefunden in {where}:",
+        "foundIn": "Gefunden in {where}",
         "foundAs": "Gefunden als",
         "said": {
           "notPublished": "Nicht in den Berichten von Openscholar, in OpenAlex, im Index von Openscholar oder in unseren Communities.",
@@ -6937,12 +6924,12 @@
           "sameStudy": "Dieselbe Studie wie dieser Datensatz, nach Titel und Abstract ({percent} sicher)."
         },
         "foundAt": {
-          "ourIndex": "Gefunden im Index von Openscholar:"
+          "ourIndex": "Gefunden im Index von Openscholar"
         },
         "defaults": {
           "byline": {
             "name": "Publikationszeile und DOI im PDF",
-            "fix": "Setzen Sie diese Zeile als Text, nicht als Bild, auf das Titelblatt oder die Umschlaginnenseite und laden Sie das PDF erneut hoch: {byline}"
+            "fix": "Setzen Sie diese Zeile als Text, nicht als Bild, auf das Titelblatt oder die Umschlaginnenseite und laden Sie das PDF erneut hoch. {byline}"
           },
           "published": {
             "name": "Noch nicht veröffentlicht",
@@ -6965,7 +6952,7 @@
       "activateFailed": "Er konnte nicht aktiviert werden.",
       "running": "Prüfungen laufen",
       "ofTotal": "{done} von {total}",
-      "runningHint": "Die Suche nach früheren Fassungen dauert ein paar Sekunden. Sie können diese Seite verlassen: Die Prüfungen laufen weiter.",
+      "runningHint": "Die Suche nach früheren Fassungen dauert ein paar Sekunden. Sie können diese Seite verlassen. Die Prüfungen laufen weiter.",
       "ready": "Bereit zur Aktivierung",
       "approved": "Genehmigt",
       "passed": "Bestanden",
@@ -6986,7 +6973,7 @@
       "notYet": "Noch nicht veröffentlicht",
       "aCheckFailed": "Eine Prüfung ist fehlgeschlagen",
       "failedAsked": "Sie haben eine menschliche Prüfung angefragt. Sie können auch die Angaben ändern oder ein neues PDF hochladen und die Prüfungen erneut laufen lassen.",
-      "failedFix": "Beheben Sie, was die Prüfung gefunden hat: Ändern Sie die Angaben oder laden Sie ein neues PDF hoch. Ihr DOI bleibt reserviert.",
+      "failedFix": "Beheben Sie, was die Prüfung gefunden hat. Ändern Sie die Angaben oder laden Sie ein neues PDF hoch. Ihr DOI bleibt reserviert.",
       "yourRequest": "Ihre Anfrage",
       "noComment": "Ohne Kommentar gesendet",
       "reviewerNote": "Die Notiz der Prüfung",
@@ -7040,9 +7027,8 @@
       "seePlans": "Pläne ansehen",
       "activation": {
         "waitingAdmin": "Wartet auf einen Admin",
-        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Ein Admin von {organization} aktiviert ihn.",
-        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Ein Admin von {organization} aktiviert ihn.",
-        "onlyAdmin": "Nur ein Admin kann ihn aktivieren",
+        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
+        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
         "notForSale": "Die Aktivierung kann gerade nicht bezahlt werden",
         "payTitle": "{price} zahlen, um {key} zu aktivieren",
         "orgCardCharged": "Die Karte von {organization} wird belastet.",
@@ -7133,7 +7119,7 @@
         },
         "details": {
           "title": "Die Angaben prüfen",
-          "body": "Für Sie aus dem PDF gelesen: Titel, Autoren, ORCID iDs, Institutionen und Förderer."
+          "body": "Für Sie aus dem PDF gelesen. Titel, Autoren, ORCID iDs, Institutionen und Förderer."
         },
         "checks": {
           "title": "Automatische Prüfungen",
@@ -7189,11 +7175,11 @@
         "ownOpenYes": "Ja, jeder darf ihn teilen",
         "ownOpenNo": "Nein, er schränkt das Teilen ein",
         "ownOpenYesBody": "Jeder darf das PDF lesen und herunterladen, wie bei Creative Commons.",
-        "ownOpenNoBody": "Höchstens die Leser auf Openscholar erhalten das PDF: nie Zenodo, und eine Community nur mit Ihrer Zustimmung.",
+        "ownOpenNoBody": "Höchstens die Leser auf Openscholar erhalten das PDF. Nie Zenodo, und eine Community nur mit Ihrer Zustimmung.",
         "ownName_missing": "Geben Sie den Namen Ihrer Lizenz ein.",
         "ownName_long": "Kürzen Sie den Namen auf {max} Zeichen.",
-        "ownName_latin": "Schreiben Sie den Namen in lateinischen Buchstaben: Er wird in Ihr PDF gedruckt.",
-        "ownName_known": "Das ist eine Creative-Commons-Lizenz: Wählen Sie sie stattdessen oben aus.",
+        "ownName_latin": "Schreiben Sie den Namen in lateinischen Buchstaben. Er wird in Ihr PDF gedruckt.",
+        "ownName_known": "Das ist eine Creative-Commons-Lizenz. Wählen Sie sie stattdessen oben aus.",
         "ownUrl_missing": "Geben Sie die Webadresse ihres Textes ein.",
         "ownUrl_invalid": "Geben Sie eine vollständige Webadresse ein, die mit https:// beginnt.",
         "ownOpenMissing": "Geben Sie an, ob jeder den Bericht teilen darf.",
@@ -7254,17 +7240,17 @@
         "cancel": "Abbrechen",
         "confirm": "Ändern",
         "confirmTitle": "Ändern, wer die Datei bekommt?",
-        "confirmLive": "Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen: Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo und Crossref werden ebenfalls aktualisiert.",
-        "confirmBefore": "Noch ist nichts öffentlich: Das gilt, sobald der Bericht live geht, und kann sich bis dahin ändern.",
+        "confirmLive": "Leser dürfen eine Datei behalten, die sie einmal hatten, daher lässt sich das nicht rückgängig machen. Die Datei kann sich ab jetzt nur noch weiter öffnen. Zenodo und Crossref werden ebenfalls aktualisiert.",
+        "confirmBefore": "Noch ist nichts öffentlich. Das gilt, sobald der Bericht live geht, und kann sich bis dahin ändern.",
         "until": "Unter Embargo bis {date}",
         "readersMost": "Seine Lizenz erlaubt nicht, dass jeder ihn teilt, daher können höchstens die Leser auf Openscholar die Datei erhalten.",
         "short": "Zugriff",
         "untilPast": "Wählen Sie einen Tag nach heute.",
-        "untilNotSooner": "Wählen Sie einen Tag vor dem {date}: Eine Sperrfrist kann nur früher enden."
+        "untilNotSooner": "Wählen Sie einen Tag vor dem {date}. Eine Sperrfrist kann nur früher enden."
       },
       "archive": {
         "label": "Archiv",
-        "openscholar": "Openscholars Archiv",
+        "openscholar": "Openscholars Zenodo-Konto",
         "openscholarBody": "Auf Zenodo im Konto von Openscholar aufbewahrt",
         "own": "Ihr Zenodo-Konto",
         "ownBody": "Auf Zenodo unter Ihrem Namen aufbewahrt",
@@ -7290,7 +7276,7 @@
       "noteQuestion": "Ihre Notiz",
       "sendNote": "Notiz senden",
       "yourNote": "Ihre Notiz für die Prüfung",
-      "uploadIntroAdded": "Laden Sie Ihr PDF so hoch, wie es ist: Wir fügen diese Zeile beim Hochladen auf einer letzten Seite hinzu.",
+      "uploadIntroAdded": "Laden Sie Ihr PDF so hoch, wie es ist. Wir fügen diese Zeile beim Hochladen auf einer letzten Seite hinzu.",
       "identifiers": {
         "title": "Kennungen",
         "inByline": "In der Zeile",
@@ -7314,7 +7300,7 @@
       "docidReserved": "Ihre DOCiD ist reserviert",
       "docidReservedBody": "Sie gehört ab jetzt Ihrem Bericht und geht mit ihm online. Setzen Sie sie so auf Ihr PDF, wie die Zeile unten zeigt.",
       "docidMinting": "DOCiD vergibt die DOCiD Ihres Berichts",
-      "docidRefused": "DOCiD konnte die DOCiD Ihres Berichts nicht vergeben. Antwort: {said}",
+      "docidRefused": "DOCiD konnte die DOCiD Ihres Berichts nicht vergeben. {said}",
       "docidAgain": "DOCiD erneut fragen",
       "doiReserving": "Ihr DOI wird reserviert",
       "doiReservingBody": "Er erhält die nächste Nummer Ihrer Reihe, nach der letzten, die Crossref führt.",
@@ -7380,7 +7366,7 @@
       "uploadIntroAsIs": "Laden Sie Ihren Bericht als PDF hoch, so wie er ist. Nichts muss hinzugefügt werden."
     },
     "meta": {
-      "publish": "Veröffentlichen | Openscholar",
+      "publish": "Veröffentlichen",
       "agreement": "Veröffentlichungsvereinbarung"
     },
     "details": {
@@ -7396,15 +7382,15 @@
       "moveUpLabel": "{name} nach oben",
       "moveDownLabel": "{name} nach unten",
       "author": "Autorin oder Autor",
-      "noContribution": "Keinen solchen Beitrag gefunden. Den Bericht herauszugeben oder zu übersetzen ist eine Rolle: Wählen Sie sie unter Rolle.",
+      "noContribution": "Keinen solchen Beitrag gefunden. Den Bericht herauszugeben oder zu übersetzen ist eine Rolle. Wählen Sie sie unter Rolle.",
       "corresponding": "Korrespondierende Autorin oder korrespondierender Autor",
       "orcidFound": "Auf ORCID über den Namen und {institution} gefunden",
       "correctTitle": "Angaben korrigieren",
       "checkTitle": "Angaben prüfen",
       "correctWaits": "Ihre Änderungen werden geprüft und dann genehmigt, bevor sie online gehen. Ihr Bericht bleibt bis dahin so online, wie er ist. Das PDF bleibt dasselbe.",
       "correctLive": "Ihr Bericht bleibt so online, wie er ist, während Ihre Änderungen geprüft werden. Sie gehen online, wenn alle Prüfungen bestanden sind. Das PDF bleibt dasselbe.",
-      "introUnread": "Füllen Sie die Angaben aus: Die Seite des Berichts zeigt alles, und Crossref erhält seinen Teil.",
-      "introRead": "Aus Ihrem PDF ausgefüllt. Korrigieren Sie, was falsch ist, und ergänzen Sie, was fehlt: Die Seite des Berichts zeigt alles, und Crossref erhält seinen Teil.",
+      "introUnread": "Füllen Sie die Angaben aus. Die Seite des Berichts zeigt alles, und Crossref erhält seinen Teil.",
+      "introRead": "Aus Ihrem PDF ausgefüllt. Korrigieren Sie, was falsch ist, und ergänzen Sie, was fehlt. Die Seite des Berichts zeigt alles, und Crossref erhält seinen Teil.",
       "work": "Das Werk",
       "title": "Titel",
       "subtitle": "Untertitel",
@@ -7470,7 +7456,7 @@
       "addReference": "Eine Literaturangabe per DOI hinzufügen",
       "doiPlaceholder": "Einen zitierten DOI hinzufügen",
       "add": "Hinzufügen",
-      "notDoi": "Das ist kein DOI. Einer sieht so aus: 10.1234/abcd.5678.",
+      "notDoi": "Das ist kein DOI. Einer sieht so aus 10.1234/abcd.5678.",
       "doiListed": "Dieser DOI steht schon in der Liste.",
       "tooManyRefs": "Ein Bericht führt höchstens {max} Literaturangaben.",
       "links": "Daten, Code und andere Versionen",
@@ -7521,7 +7507,7 @@
       "openReferenceDoi": "DOI der Literaturangabe {number} öffnen",
       "titleMissing": "Geben Sie den Titel des Berichts ein.",
       "authorsMissing": "Nennen Sie mindestens eine Autorin oder einen Autor.",
-      "unchanged": "Ändern Sie zuerst eine Angabe: Noch hat sich nichts geändert.",
+      "unchanged": "Ändern Sie zuerst eine Angabe. Noch hat sich nichts geändert.",
       "family": "Nachname",
       "authorType": "Person oder Organisation",
       "person": "Person",
@@ -7556,7 +7542,7 @@
       "writingReviewEditing": "Prüfte und überarbeitete den Text"
     },
     "help": {
-      "aboutLabel": "Über: {title}",
+      "aboutLabel": "Über {title}",
       "sentTo": "Geht an",
       "does": {
         "crossref": "Registriert den DOI",
@@ -7564,8 +7550,8 @@
         "openscholar": "Zeigt den Bericht",
         "docid": "Vergibt einen Handle"
       },
-      "sent": "{name}, bekommt das: {does}",
-      "notSent": "{name}, bekommt das nicht: {does}",
+      "sent": "{name}, bekommt das. {does}",
+      "notSent": "{name}, bekommt das nicht. {does}",
       "filled": {
         "pdf": "Aus Ihrem PDF gelesen",
         "judged": "Aus Ihrem PDF erschlossen",
@@ -7705,7 +7691,7 @@
         },
         "date": {
           "title": "Veröffentlicht am",
-          "about": "Wann der Bericht erschien: ein Jahr, ein Monat oder ein Tag, so genau wie das PDF es angibt, und spätestens heute.",
+          "about": "Wann der Bericht erschien. Ein Jahr, ein Monat oder ein Tag, so genau wie das PDF es angibt, und spätestens heute.",
           "note": "Crossref behält es so genau, wie es ist. Zenodo nimmt ein ganzes Datum, daher geht ein Jahr oder Monat als dessen erster Tag dorthin. Ein PDF ohne Datum bekommt das heutige."
         },
         "licence": {
@@ -7730,7 +7716,7 @@
         "orcid": {
           "title": "ORCID iD",
           "about": "Eine kostenlose Nummer, die Forschende mit gleichem Namen unterscheidet.",
-          "note": "Steht im PDF keine, werden ORCID und OpenAlex nach dieser Person durchsucht. Eine iD wird nur eingetragen, wenn der Eintrag eindeutig passt: nach Arbeitsort, Koautoren oder Veröffentlichungen."
+          "note": "Steht im PDF keine, werden ORCID und OpenAlex nach dieser Person durchsucht. Eine iD wird nur eingetragen, wenn der Eintrag eindeutig passt. Nach Arbeitsort, Koautoren oder Veröffentlichungen."
         },
         "affiliations": {
           "title": "Zugehörigkeiten",
@@ -7783,7 +7769,7 @@
         },
         "funderType": {
           "title": "Art des Geldgebers",
-          "about": "Welche Art von Stelle die Arbeit finanziert hat: eine, die Fördermittel vergibt, eine, die investiert, oder ein Unternehmen.",
+          "about": "Welche Art von Stelle die Arbeit finanziert hat. Eine, die Fördermittel vergibt, eine, die investiert, oder ein Unternehmen.",
           "note": "Nur DOCiD erfasst sie. Ein Geldgeber ohne Angabe gilt als Fördergeber."
         },
         "references": {
@@ -7828,12 +7814,12 @@
         },
         "activation": {
           "title": "Aktivieren",
-          "about": "Aktivieren macht Ihren Bericht öffentlich: Seine Seite öffnet sich, sein DOI funktioniert, und er wird registriert.",
-          "note": "Der fällige Betrag wird zuerst bezahlt: aus dem Publikationsguthaben Ihres Arbeitsbereichs, mit Karte oder beidem. Ein Gutscheincode senkt, was die Karte zahlt. Eine Kartenzahlung wird Ihnen zuerst zur Bestätigung angezeigt; dort können Sie auch mit einer anderen Karte zahlen."
+          "about": "Aktivieren macht Ihren Bericht öffentlich. Seine Seite öffnet sich, sein DOI funktioniert, und er wird registriert.",
+          "note": "Der fällige Betrag wird zuerst bezahlt. Aus dem Publikationsguthaben Ihres Arbeitsbereichs, mit Karte oder beidem. Ein Gutscheincode senkt, was die Karte zahlt. Eine Kartenzahlung wird Ihnen zuerst zur Bestätigung angezeigt; dort können Sie auch mit einer anderen Karte zahlen."
         },
         "family": {
           "title": "Nachname",
-          "about": "Der Name, unter dem diese Person zitiert wird, wie es ihre Sprache vorsieht: im Spanischen beide Nachnamen (Medina Vera), im Portugiesischen der letzte (Barros).",
+          "about": "Der Name, unter dem diese Person zitiert wird, wie es ihre Sprache vorsieht. Im Spanischen beide Nachnamen (Medina Vera), im Portugiesischen der letzte (Barros).",
           "note": "Crossref, Zenodo, DOCiD und Zitationen übernehmen ihn als Nachnamen und den Rest als Vornamen. Er wird aus dem PDF oder aus dem ORCID-Eintrag der Person übernommen."
         },
         "authorType": {
@@ -7848,7 +7834,7 @@
       "always": "Immer",
       "authorPicks": "Autor wählt",
       "off": "Aus",
-      "when": "{service}: wann",
+      "when": "Wann {service} verwendet wird",
       "addOn": "Was {service} zum Preis hinzufügt",
       "hint_crossref": "Die auf den Bericht gedruckte DOI.",
       "hint_zenodo": "Bewahrt die Kopie auf, zu der eine Crossref-DOI führt, und gehört daher zu jeder Crossref-DOI.",

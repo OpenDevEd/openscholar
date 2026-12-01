@@ -10,14 +10,13 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
-import { MAX_WORKSPACE_REPORTS, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
+import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
-import { humanReviewOf, inUse, reportSettings, reviewedIn, type ReportSettings } from "./settings";
-import { actorIn } from "../workspaces/actor";
-import { MAX_OWN_WORKSPACES, namedOf } from "../../lib/reports/settings";
+import { humanReviewOf, inUse, reportSettings, reviewedIn, seriesFor, type ReportSettings } from "./settings";
+import { MAX_OWN_WORKSPACES } from "../../lib/reports/settings";
 import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
 
 /** Reports one page of the reviewers' list holds, and the newest of each status the list reads. */
@@ -32,12 +31,6 @@ const sortValidator = v.union(v.literal("newest"), v.literal("oldest"), v.litera
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
-/** Whether a report's owner may activate it themselves: in their own workspace, or as an admin of its organisation (activation.ts `freeActivation`). */
-async function ownerActivates(ctx: QueryCtx, report: Doc<"reports">) {
-  const owner = await ctx.db.get("users", report.ownerId);
-  return !!owner && (await actorIn(ctx, owner, report.workspaceId))?.role === "admin";
-}
-
 async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, settings: Pick<ReportSettings, "prices" | "identifiers">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
@@ -45,7 +38,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
     stage: stageOf(report, humanReview),
-    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await ownerActivates(ctx, report)) && { free: true }),
+    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await activatingOwner(ctx, report)) && { free: true }),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
@@ -80,7 +73,7 @@ async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined)
  */
 export const page = query({
   args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
-  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), /** What names the series of the workspace whose reports are listed: the list's heading. Null where every workspace's are, which are no one series'. */ series: v.union(v.string(), v.null()) }),
+  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields) }),
   handler: async (ctx, { page, show = "all", sort = "newest", q, workspace }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
@@ -91,7 +84,10 @@ export const page = query({
     // A report asked for by its key is found however far back it is, past what the list reads of its status.
     const named = q && isReportKey(q.trim().toUpperCase()) ? await byKey(ctx, q.trim().toUpperCase()) : null;
     const reports = named && named.step === "done" && (workspace === undefined || named.workspaceId === workspaceId) && !read.some((report) => report._id === named._id) ? [...read, named] : read;
-    const shows = (report: Doc<"reports">, kept: Show) => kept === "all" || (kept === "review" ? wantsReviewer(report, reviewed(report.workspaceId)) : stageOf(report, reviewed(report.workspaceId)) === (kept as Stage));
+    // Each report is filed as its author's list files it (`listedStage`): one that failed with a review asked waits
+    // for a reviewer, and is no longer among the failed. A live report whose changes wait is both live and a
+    // reviewer's to look at, so it is under both.
+    const shows = (report: Doc<"reports">, kept: Show) => kept === "all" || (kept === "review" ? wantsReviewer(report, reviewed(report.workspaceId)) : listedStage(stageOf(report, reviewed(report.workspaceId)), report.asked) === (kept as Stage));
     // A DOI pasted as its address (https://doi.org/…) is looked for as the DOI it is.
     const words = (doiIn(q ?? "") ?? q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     const text = (report: Doc<"reports">) => `${report.title ?? ""} ${report.key} ${report.doi} ${report.signedBy.name}`.toLowerCase();
@@ -111,7 +107,6 @@ export const page = query({
       pages,
       total: listed.length,
       counts: Object.fromEntries(SHOWS.map((kept) => [kept, found.filter((report) => shows(report, kept)).length])) as Record<Show, number>,
-      series: workspaceId ? namedOf((await reportSettings(ctx, workspaceId)).series) : null,
     };
   },
 });
@@ -143,6 +138,7 @@ export const get = query({
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,
+      series: await seriesFor(ctx, report).then(({ name, publisher }) => ({ name, publisher })),
       signedAt: report.signedAt,
       licence: licenceOf(report),
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),

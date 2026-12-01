@@ -59,7 +59,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { UpgradeConfirmationDialog } from "@/components/billing/upgrade-confirmation-dialog";
-import { AiIcon, ArrowLeft, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
+import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
@@ -78,8 +78,8 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, waitsOnSomeone, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { PENDING_DOI, bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
@@ -400,8 +400,7 @@ export function PublishFlow() {
       if (!value || !("report" in value) || value.report.key !== key) continue;
       // Ready to activate, waiting for a reviewer, or failed with its author asking for one, it can go back to its checks
       // as they were (convex/reports/flow.ts `goTo`).
-      const stage = value.report.step === "done" ? stageOf(value.report, basics?.humanReview ?? false) : null;
-      const waiting = stage === "ready" || stage === "review" || (stage === "failed" && value.report.asked === true);
+      const waiting = value.report.step === "done" && waitsOnSomeone(stageOf(value.report, basics?.humanReview ?? false), value.report.asked);
       store.setQuery(api.reports.flow.get, args, { ...value, report: { ...value.report, step, reopened: value.report.reopened || waiting } });
     }
   });
@@ -601,19 +600,21 @@ export function PublishFlow() {
     >
       {listing ? (
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
-          <WaitingElsewhere waiting={waiting?.first ?? null} className="px-4 pt-4" />
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{intake.open && meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
+          {/* Under the session's bar, as on a new report's first screen. */}
+          <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
               closes with them. */}
-          <AutoHeight>{waiting?.first || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
+          <AutoHeight>{waiting?.workspaces.length || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
           <YourReports
             list={(list ?? lastList)!}
             shared={shared}
             show={show}
             onPage={(next) => go({ view: "reports", page: next })}
             onOpen={(key) => go({ view: null, report: key, correct: null })}
+            onShowAll={() => go({ view: "reports", show: null, page: null })}
             onActivate={(key) => {
               void backToChecks({ workspaceId: workspaceId!, key }).catch(trouble.failed(t("stepFailed")));
               go({ view: null, report: key, correct: null });
@@ -673,7 +674,7 @@ export function PublishFlow() {
         </ListEmpty>
       ) : (
         <div className="grid grid-cols-1 gap-8 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
-          {preparing ? <WaitingElsewhere waiting={waiting?.first ?? null} className="col-span-full" /> : null}
+          {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="col-span-full" /> : null}
           {/* Switched off, publishing takes no new report. One already started says why its sidebar item is gone. */}
           {report?.mine && !basics.open && report.status !== "live" ? (
             <p role="status" className="col-span-full flex items-start gap-2.5 rounded-2xl bg-inset px-4 py-3 text-sm">
@@ -732,27 +733,28 @@ export function PublishFlow() {
 }
 
 /**
- * Reports ready in another of the person's workspaces, said where they are looking: each workspace's Publish lists
- * only its own. One workspace at a time, the first that holds some; the next shows once these are activated.
+ * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
+ * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: { name: string; slug: string | null; ready: number } | null; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
-  if (!waiting) return null;
-  const { name, slug, ready } = waiting;
+  if (!waiting.length) return null;
   return (
-    <div className={className}>
-      <p role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
-        <span className="flex min-w-0 items-start gap-2.5">
-          <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-          {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
-        </span>
-        <Button size="sm" variant="outline" asChild>
-          {/* A plain address: the other workspace's own reports, the ready ones. */}
-          <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-            {t("waitingOpen", { count: ready })} <ArrowUpRight />
-          </a>
-        </Button>
-      </p>
+    <div className={cn("space-y-2", className)}>
+      {waiting.map(({ name, slug, ready }) => (
+        <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
+          <span className="flex min-w-0 items-start gap-2.5">
+            <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+            {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
+          </span>
+          <Button size="sm" variant="outline" asChild>
+            {/* A plain address: the other workspace's own reports, the ready ones. */}
+            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
+              {t("waitingOpen", { count: ready })} <ArrowRight />
+            </a>
+          </Button>
+        </p>
+      ))}
     </div>
   );
 }
@@ -1166,6 +1168,19 @@ function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces
 }
 
 /**
+ * Why the workspace picked for a report can't start one now, in a few words for beside the picker: publishing is
+ * switched off there, or its new reports are closed. Null while it can, and for the page's own workspace, whose page
+ * says so itself. Prepare and the agreement both ask here, so neither lets someone read on and sign only to be refused.
+ */
+function useShutThere(theirs: Basics | null) {
+  const t = useTranslations("publishReports.flow");
+  // The ticking clock, as the page reads its own workspace: one that opens or closes while the page is up says so.
+  const now = useNow();
+  const intakeShut = useIntakeShut(theirs ? intakeAt(theirs.intake, theirs.nths, now) : { open: true }, theirs?.intake.timezone);
+  return !theirs ? null : theirs.open ? intakeShut : t("closedTitle");
+}
+
+/**
  * Prepare, for the workspace the report would belong to. Someone in more than one picks it here first: the series, what
  * each licence costs and whether a line goes in the PDF are that workspace's, and two walkers out of three read their
  * own workspace's prices before publishing for their organization. The agreement opens on the same pick.
@@ -1179,6 +1194,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
   const settling = !!chosen && (theirs === undefined || there === undefined);
   const basics = chosen && !settling ? theirs! : ours;
   const starts = chosen && !settling ? there! : here;
+  const shutThere = useShutThere(chosen && !settling ? theirs! : null);
   return (
     <Overview
       series={namedOf(basics.series)}
@@ -1189,7 +1205,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
       balance={starts ? starts.balance : 0}
       settling={settling}
       onStart={onStart}
-      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto } : null}
+      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto, blocked: shutThere ? { why: shutThere } : null } : null}
     />
   );
 }
@@ -1337,10 +1353,13 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // A workspace whose Stripe account is in another currency can't pay a card's part in dollars: it is said before
   // signing, where the workspace is picked, so nobody signs for a report it can't make live.
   const foreign = starts?.currency && (sum?.bought ?? 0) > 0 ? starts.currency : null;
-  const shut = dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
-  const blocked = dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
-  // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe account.
-  const way: WayOn = dayShut ? { label: t("seePlans"), href: workspaceHref(away ? chosen?.slug : slug, "/pricing") } : { label: t("emailUs"), href: SUPPORT_MAIL };
+  // The workspace picked has publishing off or its new reports closed: said first, since nothing else matters then.
+  const shutThere = useShutThere(away && !settling ? (theirs as Basics) : null);
+  const shut = shutThere ?? dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
+  const blocked = shutThere ?? dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
+  // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe
+  // account. A workspace that is closed has none here: its admins, or Openscholar's, open it.
+  const way: WayOn | undefined = shutThere ? undefined : dayShut ? { label: t("seePlans"), href: workspaceHref(away ? chosen?.slug : slug, "/pricing") } : { label: t("emailUs"), href: SUPPORT_MAIL };
   // A form: what is missing or wrong is said at its field once Sign was pressed, and Sign takes the person to the
   // first of them (components/reports/form.tsx). Each is worked out from the form as it stands, so a field put right
   // says nothing more.
@@ -1454,7 +1473,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
         {/* The agreement leaves out its fee section where nothing is paid, and names the services picked: it takes its new height as a slide. */}
         <AutoHeight>
-          <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, feeOff: priceNow === 0, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+          <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, feeOff: priceNow === 0, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, PENDING_DOI, named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
         </AutoHeight>
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
@@ -1496,7 +1515,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       {blocked ? (
         <div id={fields.blocked} tabIndex={-1} role="status" className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-inset px-4 py-3 text-sm outline-none", shown.blocked ? "border-destructive" : "border-transparent")}>
           <p className="min-w-0 flex-1 basis-56">{blocked}</p>
-          <WayOnButton way={way} />
+          {way ? <WayOnButton way={way} /> : null}
         </div>
       ) : null}
       <StepNav
@@ -1718,7 +1737,7 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now. */ blocked: { why: string } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
@@ -1746,7 +1765,9 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
       {workspace ? (
         <section className="mb-6">
-          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={!costs.length} />
+          {/* Its "?" speaks of what pays unless nothing here can cost anything: an identifier an author may add counts,
+              though this screen prices only what every report gets. */}
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} blocked={workspace.blocked} free={nothingCosts({ prices, identifiers })} />
         </section>
       ) : null}
       {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}
@@ -2414,9 +2435,10 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked)) ? (
-                // Where nothing more is the author's to do with this report: declined for good, or waiting for a
-                // reviewer. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
+              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (
+                // Where nothing more is the author's to do with this report: declined for good, waiting for a
+                // reviewer, or waiting for an admin of its organization to activate it, which the step's heading
+                // says. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
                 // with this report.
                 <Button onClick={onAnother}>
                   <Plus /> {t("publishAnother")}
@@ -2438,14 +2460,6 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
                   )}
                 </FieldHelp>
-              ) : stage === "ready" && !admin ? (
-                <TooltipHint label={t("activation.onlyAdmin")}>
-                  <span tabIndex={0}>
-                    <Button disabled>
-                      <BadgeCheck /> {t("activateFree")}
-                    </Button>
-                  </span>
-                </TooltipHint>
               ) : stage === "review" ? (
                 <TooltipHint label={t("needsApproval")}>
                   <span tabIndex={0}>
@@ -2929,7 +2943,8 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
   const printed = printedOf(report);
   const url = printed?.url ?? `https://doi.org/${report.doi}`;
   const passed = report.results?.filter((r) => r.pass).length ?? 0;
-  const registering = stepsOf(report).some((step) => step.state === "working" || step.state === "waiting");
+  // The DOI works once Crossref has it: an archive copy still on its way doesn't hold it back.
+  const registering = stepsOf(report).some((step) => step.provider === "crossref" && (step.state === "working" || step.state === "waiting"));
   // Shown while the page is open, its place stays once the registrations are done and the words fade: closing it moved
   // "Open its page" up under the pointer of someone about to press it. A page opened afterwards never has it.
   const [noted] = useState(registering);
