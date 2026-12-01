@@ -6954,7 +6954,7 @@
           },
           "research": {
             "name": "De la recherche, pas de la publicité",
-            "fix": "Openscholar Reports publie de la recherche. Si votre document en est, demandez une relecture et indiquez ce que la vérification a manqué."
+            "fix": "Seule la recherche est publiée ici. Si votre document en est, demandez une relecture et indiquez ce que la vérification a manqué."
           }
         }
       },

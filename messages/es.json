@@ -6955,7 +6955,7 @@
           },
           "research": {
             "name": "Investigación, no publicidad",
-            "fix": "Openscholar Reports publica investigación. Si lo tuyo lo es, pide una revisión y explica qué pasó por alto la comprobación."
+            "fix": "Aquí solo se publica investigación. Si lo tuyo lo es, pide una revisión y explica qué pasó por alto la comprobación."
           }
         }
       },

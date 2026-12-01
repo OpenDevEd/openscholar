@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import type { CREDIT_ROLES, PersonKind, RelationKind } from "@/lib/reports/report";
-import { DEFAULT_CHECKS } from "@/lib/reports/settings";
+import { DEFAULT_CHECKS, OLD_FIXES } from "@/lib/reports/settings";
 
 const ROLE_KEY = {
   Conceptualization: "conceptualization", "Data curation": "dataCuration", "Formal analysis": "formalAnalysis", "Funding acquisition": "fundingAcquisition",
@@ -53,9 +53,6 @@ export function useFailed() {
   const t = useTranslations("publishReports.common");
   return (error: unknown) => void toast.error(getErrorMessage(error, t("failed")));
 }
-
-/** Advice a shipped check gave before, as it is now: "ask for a review" read wrong once the report was in review. */
-const OLD_FIXES: Record<string, string> = { "If this is your own earlier publication, say so when you ask for a review.": DEFAULT_CHECKS.find((check) => check.id === "published")!.fix! };
 
 type DefaultCheckId = "byline" | "published" | "harm" | "rights" | "research";
 

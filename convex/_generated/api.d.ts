@@ -338,7 +338,6 @@ import type * as library_queries from "../library/queries.js";
 import type * as library_sortName from "../library/sortName.js";
 import type * as library_validators from "../library/validators.js";
 import type * as maintenance_mutations from "../maintenance/mutations.js";
-import type * as migrations_agreementBlanks from "../migrations/agreementBlanks.js";
 import type * as migrations_assistantJobs from "../migrations/assistantJobs.js";
 import type * as migrations_authorMakers from "../migrations/authorMakers.js";
 import type * as migrations_authorRecordLinks from "../migrations/authorRecordLinks.js";
@@ -378,6 +377,7 @@ import type * as migrations_screeningSearch from "../migrations/screeningSearch.
 import type * as migrations_screeningTitleKeys from "../migrations/screeningTitleKeys.js";
 import type * as migrations_searchSuggestions from "../migrations/searchSuggestions.js";
 import type * as migrations_searchText from "../migrations/searchText.js";
+import type * as migrations_seriesWords from "../migrations/seriesWords.js";
 import type * as migrations_teamLists from "../migrations/teamLists.js";
 import type * as migrations_upgradeLiveData from "../migrations/upgradeLiveData.js";
 import type * as migrations_versionChangedSections from "../migrations/versionChangedSections.js";
@@ -900,7 +900,6 @@ declare const fullApi: ApiFromModules<{
   "library/sortName": typeof library_sortName;
   "library/validators": typeof library_validators;
   "maintenance/mutations": typeof maintenance_mutations;
-  "migrations/agreementBlanks": typeof migrations_agreementBlanks;
   "migrations/assistantJobs": typeof migrations_assistantJobs;
   "migrations/authorMakers": typeof migrations_authorMakers;
   "migrations/authorRecordLinks": typeof migrations_authorRecordLinks;
@@ -940,6 +939,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/screeningTitleKeys": typeof migrations_screeningTitleKeys;
   "migrations/searchSuggestions": typeof migrations_searchSuggestions;
   "migrations/searchText": typeof migrations_searchText;
+  "migrations/seriesWords": typeof migrations_seriesWords;
   "migrations/teamLists": typeof migrations_teamLists;
   "migrations/upgradeLiveData": typeof migrations_upgradeLiveData;
   "migrations/versionChangedSections": typeof migrations_versionChangedSections;

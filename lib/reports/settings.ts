@@ -123,7 +123,8 @@ export const DEFAULT_CHECKS: Check[] = [
     id: "research",
     name: "Research, not advertising",
     question: "Is this a research output, rather than an advertisement, a sales brochure or a page that mostly links to unrelated sites? Judge its title and abstract as well as its text: a title or abstract that advertises or sells something is not a research output's.",
-    fix: "Openscholar Reports publishes research. If yours is, ask for a review and say what the check missed.",
+    // Names no series: a workspace with a series of its own runs this check too.
+    fix: "Only research is published here. If yours is, ask for a review and say what the check missed.",
     modelId: DEFAULT_TEXT_MODEL,
     effort: DEFAULT_TEXT_EFFORT,
     threshold: 0.7,
@@ -131,6 +132,15 @@ export const DEFAULT_CHECKS: Check[] = [
     enabled: true,
   },
 ];
+
+const adviceOf = (id: string) => DEFAULT_CHECKS.find((check) => check.id === id)!.fix!;
+/** Advice a shipped check gave before, by what it gives now. Results saved then still carry the old words. */
+export const OLD_FIXES: Record<string, string> = {
+  // "ask for a review" read wrong once the report was in review.
+  "If this is your own earlier publication, say so when you ask for a review.": adviceOf("published"),
+  // Named the one series there was then.
+  "Openscholar Reports publishes research. If yours is, ask for a review and say what the check missed.": adviceOf("research"),
+};
 
 /** Registration off on both sides, which keeps Publish closed until an admin connects one. */
 export const NO_PUBLICATION: PublicationSettings = {

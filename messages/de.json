@@ -6955,7 +6955,7 @@
           },
           "research": {
             "name": "Forschung, keine Werbung",
-            "fix": "Openscholar Reports veröffentlicht Forschung. Wenn Ihr Bericht Forschung ist, bitten Sie um eine Prüfung und sagen Sie, was die Prüfung übersehen hat."
+            "fix": "Hier wird nur Forschung veröffentlicht. Wenn Ihr Bericht Forschung ist, bitten Sie um eine Prüfung und sagen Sie, was die Prüfung übersehen hat."
           }
         }
       },
