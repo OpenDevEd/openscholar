@@ -16,7 +16,8 @@ import type { Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
+import { MAX_CHECKS, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
+import { capped } from "../lib/listCaps";
 import { choosesLicence } from "../../lib/reports/agreement";
 import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
@@ -867,7 +868,7 @@ const reportValidator = v.object({
   payWith: v.optional(payWithValidator),
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
-  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run runs, by name, so the page lists them and no others (settings.ts `checksOf`). */ checks: v.array(v.object({ id: v.string(), name: v.string() })) })),
+  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run runs, by name, so the page lists them and no others (settings.ts `checksOf`). */ checks: capped(v.array(v.object({ id: v.string(), name: v.string() })), MAX_CHECKS) })),
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
