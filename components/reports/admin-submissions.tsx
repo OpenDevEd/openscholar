@@ -20,13 +20,14 @@ import { CheckRow } from "@/components/reports/publish-flow";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
 import { STATUS, useStageLabel } from "@/components/reports/your-reports";
-import { Enter, LIST, Paged, Segmented, Working, Zone, pagerOf } from "@/components/settings/parts";
+import { Enter, LIST, Paged, Segmented, Working, pagerOf } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { usePlaceName } from "@/components/reports/report-extras";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -56,9 +57,9 @@ const ROW = 73;
 const CHANGES = { review: { tone: "running" }, failed: { tone: "danger" }, declined: { tone: "neutral" } } as const;
 /** What a reviewer is asked before saying no, each with room for a note to the author. */
 const ASKS = ["decline", "withdraw", "decline-changes"] as const;
-/** The dialog's buttons, kept in view at its foot however long the report above them is. */
+/** The dialog's buttons, at its foot under what scrolls, however long the report above them is. */
 // Its buttons wrap when there are more than fit: a live report with changes waiting has four.
-const FOOT = "sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border-subtle bg-background px-6 py-4 sm:flex-wrap";
+const FOOT = "border-t border-border-subtle px-6 py-4 sm:flex-wrap";
 
 const DAY = { day: "numeric", month: "short" } as const;
 /** A decision's day and time: several are often made on a report in one day. */
@@ -103,7 +104,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    <Zone label={admin("submissions")}>
+    // Named for a screen reader only: the tab above it already reads "Submissions".
+    <section aria-label={admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
@@ -179,7 +181,25 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </DialogHeader>
         </DialogContent>
       </Dialog>
-    </Zone>
+    </section>
+  );
+}
+
+/** What a submission wants of a reviewer: changes to a live report to look at, or a review its author asked for after a check failed. */
+const wantsOf = (report: Pick<Row, "changes" | "asked">, stage: Stage) => (report.changes === "review" ? ("changes.review" as const) : stage === "failed" && report.asked ? ("reviewAsked" as const) : null);
+
+/**
+ * A submission's status, as its row and its dialog both draw it: where the report stands, or, for one that wants a
+ * reviewer, what for, in the place of that. A row that read "Review asked" opened a dialog that read "Failed checks".
+ */
+function SubmissionStatus({ report, stage }: { report: Pick<Row, "changes" | "asked" | "withdrawn">; stage: Exclude<Stage, "draft"> }) {
+  const t = useTranslations("publishReports.review");
+  const stageLabel = useStageLabel();
+  const wants = wantsOf(report, stage);
+  return (
+    <StatusChip tone={wants ? "running" : STATUS[stage].tone} icon={wants ? ReviewQueueIcon : STATUS[stage].icon} className="shrink-0">
+      {wants ? t(wants) : stageLabel(stage, report.withdrawn)}
+    </StatusChip>
   );
 }
 
@@ -188,11 +208,9 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
   const t = useTranslations("publishReports.review");
   const format = useFormatter();
   const stepWords = useStepWords();
-  const stageLabel = useStageLabel();
-  const status = stage === "draft" ? undefined : STATUS[stage];
   // A live report's registrations: the one refused, else the one under way, else the last one done.
   const standing = row.status === "live" || row.withdrawn ? standingOf(row) : null;
-  const wants = row.changes === "review" ? t("changes.review") : stage === "failed" && row.asked ? t("reviewAsked") : null;
+  const wants = wantsOf(row, stage);
   const title = row.title ?? t("untitled");
   return (
     // An entry of the app's lists: the whole row opens the report, and on a phone its status and actions take a
@@ -230,12 +248,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
               )
             ) : null}
             {row.changes && !wants ? <StatusIcon className="relative z-10" tone={CHANGES[row.changes].tone} label={t(`changes.${row.changes}`)} icon={PenLine} /> : null}
-            {status && stage !== "draft" ? (
-              // A row that wants a reviewer says what for, in place of where the report stands.
-              <StatusChip tone={wants ? "running" : status.tone} icon={wants ? ReviewQueueIcon : status.icon} className="shrink-0">
-                {wants ?? stageLabel(stage, row.withdrawn)}
-              </StatusChip>
-            ) : null}
+            {stage !== "draft" ? <SubmissionStatus report={row} stage={stage} /> : null}
           </span>
           {/* Room for the two quick actions a row can have, so every row's status ends on the same line. */}
           <span className="relative z-10 flex min-w-[4.25rem] shrink-0 justify-end gap-1">
@@ -280,7 +293,6 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const settings = useTranslations("publishReports.settings");
   const format = useFormatter();
   const failed = useFailed();
-  const stageLabel = useStageLabel();
   const changeLabel = useChangeLabel();
   const s = report ?? last;
   /** Sends a reviewer's word. A refusal, when the report moved on since it was opened, is said and the dialog stays. */
@@ -332,7 +344,6 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               ? t("why.flagged")
               : t("why.humanReview");
   const stage = s ? stageOf(s, s.humanReview) : undefined;
-  const status = stage && stage !== "draft" ? STATUS[stage] : undefined;
   // Why the report itself stands where it does, and what approving it does: a reviewer who arrives from an email reads
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
@@ -382,14 +393,18 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     );
   return (
     <Dialog open={!!report} onOpenChange={(open) => !open && onClose()}>
-      {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
-      <DialogContent className="max-h-[85vh] grid-cols-1 overflow-y-auto sm:max-w-2xl">
+      {/* What it says of the report scrolls, in the app's scroll area: a shade where more is below and a bar over the
+          content. Its buttons stay under it. */}
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
         {s ? (
           <>
+            <ScrollArea shades className="min-h-0 flex-1">
+            {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
+            <div className="grid grid-cols-1 gap-4 p-6">
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{s.key}</span>
-                {status && stage && stage !== "draft" ? <StatusChip tone={status.tone} icon={status.icon}>{stageLabel(stage, s.withdrawn)}</StatusChip> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
+                {stage && stage !== "draft" ? <SubmissionStatus report={s} stage={stage} /> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
                 {s.status === "live" ? (
                   <Link href={`/papers/${s.key}`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                     {t("openPage")} <ArrowUpRight className="size-3" />
@@ -536,15 +551,17 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                       <Mail className="size-3.5" /> {audience === "team" ? t("emailedTeam", { email: CONTACT_EMAIL }) : t(audience === "author" ? "emailedAuthor" : "emailedAdmins")}
                     </span>
                     {told.map((email) => (
-                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive line-through")}>
+                      // One that didn't go says so in words: struck through alone, it read as cancelled.
+                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive")}>
                         {email.event}
-                        {email.failed ? <span className="sr-only">{t("notSent")}</span> : null}
+                        {email.failed ? t("notSent") : null}
                       </span>
                     ))}
                   </div>
                 ) : null;
               })}
-              {s.metadata?.abstract ? <p className="line-clamp-5 text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
+              {/* All of it: a reviewer decides on this text, and five lines of it with no way to the rest hid most of it. */}
+              {s.metadata?.abstract ? <p className="text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
               {s.metadata ? <Subjects m={s.metadata} /> : null}
               {s.status === "declined" && s.note ? (
                 // Labelled as the note on declined changes is: unlabelled, it read as an instruction to the reviewer.
@@ -554,6 +571,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 </div>
               ) : null}
             </div>
+            </div>
+            </ScrollArea>
             {/* A reviewer acts on any report, whatever its checks said: approve one not yet cleared, decline it, withdraw a live one, or reinstate a withdrawn one. */}
             {stage === "declined" && s.withdrawn ? (
               <DialogFooter className={FOOT}>

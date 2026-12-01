@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import Link from "@/components/workspace-link";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { stepBack } from "@/lib/url-state/step-back";
+import { nothingCosts, offeredOf } from "@/lib/reports/report";
 
 /**
  * The Publishing page's settings for one workspace's reports. Each section follows the series until it is made the
@@ -59,6 +60,8 @@ export default function WorkspaceSettingsPage() {
                 <span className="block truncate text-lg font-semibold">{workspace.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">
                   <Chip icon={KIND_ICON[workspace.kind]}>{t(workspace.kind === "organization" ? "organization" : "person")}</Chip>
+                  {/* As its row in the list says: nothing it offers its authors costs anything. */}
+                  {nothingCosts(offeredOf(settings)) ? <Chip>{t("free")}</Chip> : null}
                   <Chip strong={own.length > 0}>{own.length ? t("ownCount", { count: own.length }) : t("allSeries")}</Chip>
                 </span>
               </span>

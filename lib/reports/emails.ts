@@ -142,7 +142,8 @@ const EVENTS = {
     heading: "A report is waiting for you to activate",
     rows: (r, origin) => [
       ["Started by", `${r.signer}${r.authorEmail ? ` <${r.authorEmail}>` : ""}`],
-      ["What happens next", `It passed its checks. An admin of ${r.admins?.organization ?? "the organisation"} activates it to make its DOI live.`],
+      // One a reviewer approved over a check that didn't pass is said as that: its checks still read as they did.
+      ["What happens next", `${r.results.every((result) => result.pass) ? "It passed its checks." : "A reviewer approved it."} An admin of ${r.admins?.organization ?? "the organisation"} activates it to make its DOI live.`],
       publishLink("Activate it", r, origin),
     ],
   },

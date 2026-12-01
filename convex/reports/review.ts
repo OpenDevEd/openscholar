@@ -10,7 +10,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
@@ -62,8 +62,8 @@ async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined)
   const read = workspaceId
     ? (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(MAX_WORKSPACE_REPORTS)).filter((report) => report.status !== "draft")
     : (await Promise.all((["failed", "passed", "live", "declined"] as const).map((status) => ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", status)).order("desc").take(STATUS_READ)))).flat();
-  // A report sent back for a new PDF is its author's again until its checks have run.
-  return read.filter((report) => report.step === "done");
+  // A report sent back for a new PDF is its author's again until its checks have run. One only looked at again stays.
+  return read.filter((report) => !beingWorkedOn(report));
 }
 
 /**
@@ -83,7 +83,7 @@ export const page = query({
     const read = workspaceId === null ? [] : await checked(ctx, workspaceId);
     // A report asked for by its key is found however far back it is, past what the list reads of its status.
     const named = q && isReportKey(q.trim().toUpperCase()) ? await byKey(ctx, q.trim().toUpperCase()) : null;
-    const reports = named && named.step === "done" && (workspace === undefined || named.workspaceId === workspaceId) && !read.some((report) => report._id === named._id) ? [...read, named] : read;
+    const reports = named && !beingWorkedOn(named) && (workspace === undefined || named.workspaceId === workspaceId) && !read.some((report) => report._id === named._id) ? [...read, named] : read;
     // Each report is filed as its author's list files it (`listedStage`): one that failed with a review asked waits
     // for a reviewer, and is no longer among the failed. A live report whose changes wait is both live and a
     // reviewer's to look at, so it is under both.
@@ -196,7 +196,7 @@ export const decide = mutation({
     // since then is shown to them first: two reviewers never overrule each other without knowing.
     if (report && seenAt !== undefined && report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it: another reviewer decided on it, or its author changed it. It shows that now.");
     // One its author went back to look at, with nothing changed, still waits for this word, which puts it back on its checks.
-    if (!report || (report.step !== "done" && !report.reopened)) throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
+    if (!report || beingWorkedOn(report)) throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
     const back = report.reopened ? { step: "done" as const, reopened: undefined } : {};
     if (report.pdf?.at !== seenPdfAt) throw createError("CONFLICT", "The author uploaded a new PDF since you opened this. It is the one shown now.");
     const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));

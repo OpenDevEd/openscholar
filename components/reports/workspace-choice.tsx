@@ -27,7 +27,8 @@ export function WorkspaceChoice({ workspaces, value, onChange, heading, blocked,
   const t = useTranslations("workspaces");
   const option = (workspace: WorkspaceRow) => (
     <SelectItem key={workspace.workspaceId} value={workspace.workspaceId} className="py-1.5 *:[span]:last:min-w-0 *:[span]:last:flex-1 *:[span]:last:gap-2.5">
-      <WorkspaceLine workspace={workspace} />
+      {/* Without its plan's name: "Free" under an organization read as what publishing costs there. */}
+      <WorkspaceLine workspace={workspace} plan={false} />
     </SelectItem>
   );
   const chosen = workspaces.find((workspace) => workspace.workspaceId === value);

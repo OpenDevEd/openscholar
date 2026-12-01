@@ -6391,7 +6391,8 @@
         "manage": "In Publizieren öffnen"
       },
       "seeChanges": "Ihre Änderungen ansehen",
-      "correct": "Angaben korrigieren"
+      "correct": "Angaben korrigieren",
+      "startedBy": "Begonnen von {name}"
     },
     "fields": {
       "title": "Titel",
@@ -6545,7 +6546,8 @@
         "people": "Personen",
         "none": "Nichts gefunden",
         "clear": "Alle Arbeitsbereiche anzeigen",
-        "noneFrom": "Keine Berichte von {name}"
+        "noneFrom": "Keine Berichte von {name}",
+        "more": "Suchen, um mehr zu finden"
       }
     },
     "common": {
@@ -6808,7 +6810,8 @@
       "numberingKey": "Berichtsschlüssel",
       "numberingNumbered": "Nummeriert",
       "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort.",
-      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein."
+      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein.",
+      "namespaceTaken": "Der nächste Bericht erhält {next}. Die Nummern davor gehören zu Berichten hier, und in Crossref liegt noch keine davon."
     },
     "flow": {
       "steps": {
@@ -6829,7 +6832,6 @@
       "publish": "Veröffentlichen",
       "newReport": "Neuer Bericht",
       "yourReports": "Ihre Berichte",
-      "discarded": "Bericht verworfen",
       "discardFailed": "Der Bericht konnte nicht verworfen werden.",
       "closedTitle": "Die Veröffentlichung ist vorerst geschlossen",
       "closedWithReports": "Derzeit kann kein neuer Bericht begonnen werden. Ihre vorhandenen Berichte bleiben, wie sie sind.",
@@ -6843,8 +6845,6 @@
       "stepFailed": "Dieser Schritt konnte nicht geöffnet werden.",
       "checksFailed": "Die Prüfungen konnten nicht laufen.",
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
-      "changesLive": "Ihre Änderungen sind online",
-      "changesWithReviewer": "Ihre Änderungen liegen bei einer Prüferin oder einem Prüfer",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.",
@@ -6956,8 +6956,8 @@
       "ready": "Bereit zur Aktivierung",
       "approved": "Genehmigt",
       "passed": "Bestanden",
-      "readyApproved": "Eine Prüferin oder ein Prüfer hat Ihren Bericht genehmigt. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
-      "readyPassed": "Ihr Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
+      "readyApproved": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
+      "readyPassed": "Dieser Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.",
       "waiting": "Wartet auf Prüfung",
       "inReview": "In Prüfung",
       "waitingFlagged": "Eine Prüfung hat Ihren Bericht markiert, daher sieht ihn sich ein Gutachter an, bevor er online gehen kann. Sie erhalten eine E-Mail, und er wartet unter Publizieren auf Sie.",
@@ -6991,7 +6991,6 @@
       "waitingOwn": "{count, plural, one {# Bericht in Ihrem eigenen Arbeitsbereich wartet darauf, von Ihnen aktiviert zu werden.} other {# Berichte in Ihrem eigenen Arbeitsbereich warten darauf, von Ihnen aktiviert zu werden.}}",
       "waitingOpen": "{count, plural, one {Öffnen} other {Öffnen}}",
       "registering": "Die Seite ist jetzt offen und kann geteilt werden. Der DOI funktioniert, sobald er registriert ist, meist innerhalb weniger Minuten.",
-      "sentToReviewer": "An eine Prüfung gesendet",
       "requestFailed": "Die Anfrage konnte nicht gesendet werden.",
       "reviewIntro": "Jemand liest Ihren Bericht und was die Prüfungen gesagt haben. Fragen Sie an, wenn Sie meinen, dass eine Prüfung sich geirrt hat.",
       "reviewQuestion": "Was haben die Prüfungen falsch gemacht?",
@@ -7016,7 +7015,6 @@
       "discardTitle": "Ihre Änderungen verwerfen?",
       "discardBody": "Ihr Bericht bleibt so online, wie er jetzt ist. Ihre Änderungen werden aufgegeben.",
       "keepThem": "Behalten",
-      "changesDiscarded": "Änderungen verworfen",
       "changesDiscardFailed": "Die Änderungen konnten nicht verworfen werden.",
       "discard": "Verwerfen",
       "pages": "{count, plural, one {# Seite} other {# Seiten}}",
@@ -7135,7 +7133,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.",
           "paidByCard": "{prices}, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.",
-          "free": "Der DOI wird registriert und der Bericht geht live."
+          "free": "Der DOI wird registriert und der Bericht geht live.",
+          "byAdmin": "Diesen Schritt übernimmt ein Admin von {organization}."
         }
       },
       "licence": {
@@ -7165,11 +7164,7 @@
           "nc": "Niemand darf ihn kommerziell nutzen, ohne Sie zu fragen.",
           "nd": "Andere dürfen keine veränderten Fassungen teilen.",
           "mining": "Alle erlauben jedem, den Bericht unverändert zu lesen, herunterzuladen und zu teilen und seinen Text nach Daten auszuwerten, unter NC jedoch nicht kommerziell. Die Vereinbarung erlaubt Openscholar, ihn unter jeder davon zu veröffentlichen und zu archivieren.",
-          "compare": "Was jede Lizenz erlaubt",
-          "sentTo": "Gesendet an",
-          "crossref": "Registriert den DOI",
-          "zenodo": "Archiviert eine Kopie",
-          "openscholar": "Zeigt den Bericht"
+          "compare": "Was jede Lizenz erlaubt"
         },
         "ownOpen": "Erlaubt sie allen, den Bericht zu teilen?",
         "ownOpenYes": "Ja, jeder darf ihn teilen",
@@ -7370,7 +7365,6 @@
       "agreement": "Veröffentlichungsvereinbarung"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref und Openscholar",
       "openscholar": "Openscholar",
       "remove": "{name} entfernen",
       "affiliations": "Zugehörigkeiten",
@@ -7453,11 +7447,7 @@
       "editReferenceLabel": "Literaturangabe {number} bearbeiten",
       "referenceLabel": "Literaturangabe {number}",
       "removeReference": "Literaturangabe entfernen",
-      "addReference": "Eine Literaturangabe per DOI hinzufügen",
-      "doiPlaceholder": "Einen zitierten DOI hinzufügen",
       "add": "Hinzufügen",
-      "notDoi": "Das ist kein DOI. Einer sieht so aus 10.1234/abcd.5678.",
-      "doiListed": "Dieser DOI steht schon in der Liste.",
       "tooManyRefs": "Ein Bericht führt höchstens {max} Literaturangaben.",
       "links": "Daten, Code und andere Versionen",
       "wrongLink": "Ein Link ist eine Webadresse (https://…) oder ein DOI. Korrigieren Sie den markierten oder entfernen Sie ihn.",

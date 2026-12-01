@@ -4,7 +4,7 @@
 //
 // The series has one row. A workspace can be given settings of its own, a section of that page at a time (Settings >
 // Admin > Workspace publishing): its reports then take those sections from its own row, and the rest from the series'.
-import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, withAccounts, type Identifiers } from "../../lib/reports/identifiers";
+import { SERVICES, SERVICE_IDS, SETTINGS_PROBLEM, connectedOf, settingsProblem, type Identifiers } from "../../lib/reports/identifiers";
 import { agreementProblem } from "../../lib/reports/agreement";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
 import { v } from "convex/values";
@@ -22,7 +22,7 @@ import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validat
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
 import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
-import { PRICE_MAX, isPrice, nothingCosts, type Prices } from "../../lib/reports/report";
+import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
 import { checkNamesValidator, checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
@@ -294,11 +294,14 @@ const AGREEMENT_PROBLEM = {
   byline: "Keep [byline] in a numbered clause, such as \"2.2. The Work will carry the byline [byline]\": the clause is left out of the agreement where no byline is asked for.",
 };
 
-/** What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`): the page says its own, in its language, before it asks. */
+/**
+ * What the server says of each thing wrong with a series (lib/reports/settings.ts `seriesProblem`), in the page's own
+ * English words (`publishReports.settings` in messages/en-GB.json): the page says them in its language before it asks.
+ */
 const SERIES_PROBLEM: Record<SeriesProblem, string> = {
-  namespaceNeeded: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
-  namespaceInvalid: "A DOI namespace is lower-case letters, digits, dots, dashes and underscores, starting and ending with a letter or a digit.",
-  publisherNeeded: "Enter the publisher.",
+  namespaceNeeded: "Enter the namespace its DOIs go under.",
+  namespaceInvalid: "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+  publisherNeeded: "Enter who publishes the series.",
   bylineNamesSeries: "The byline names the series with {series}, and the series has no name. Name the series, or take {series} out of the byline.",
   bylineNeeded: "Enter the byline.",
   bylineNeedsDoi: "The byline needs {doi} in it, which becomes each report's DOI.",
@@ -336,8 +339,8 @@ export const workspace = query({
 /**
  * What the admins' list of workspaces says of each one's own publishing settings: how many sections are its own; and
  * from its own Series section, its DOI namespace when that isn't the series', how many DOIs Crossref holds under it
- * where it numbers them, and whether it publishes without the byline. And whether its own prices or identifiers
- * leave nothing to pay for any report (lib/reports/report.ts `nothingCosts`).
+ * where it numbers them, and whether it publishes without the byline. And whether nothing it offers its authors
+ * costs anything (lib/reports/report.ts `nothingCosts` of `offeredOf`).
  */
 export const publishingSummaryValidator = v.object({ own: v.number(), namespace: v.optional(v.string()), dois: v.optional(v.number()), bylineOff: v.optional(v.boolean()), free: v.optional(v.boolean()) });
 export async function publishingSummaries(ctx: QueryCtx) {
@@ -348,14 +351,18 @@ export async function publishingSummaries(ctx: QueryCtx) {
     const series = ownSection(kept, "series") ?? null;
     const prices = ownSection(kept, "prices");
     const identifiers = ownSection(kept, "identifiers");
-    const under = series ? numberedUnder(ownSection(kept, "registration")?.publication ?? site.registration.publication, series) : null;
+    const registration = ownSection(kept, "registration");
+    const publication = (registration ?? site.registration).publication;
+    const under = series ? numberedUnder(publication, series) : null;
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
       own: own.length,
       ...(series && series.namespace !== site.series.namespace && { namespace: series.namespace }),
       ...(held?.inCrossref && { dois: held.inCrossref }),
       ...(series?.bylineOff && { bylineOff: true }),
-      ...((prices || identifiers) && nothingCosts({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers }) && { free: true }),
+      // By what it offers its authors, its own accounts counted: a service the series charges for that this
+      // workspace's Registration leaves off is never offered here. Its own page says the same of it.
+      ...(nothingCosts(offeredOf({ prices: { ...site.prices, ...prices }, identifiers: identifiers ?? site.identifiers, publication })) && { free: true }),
     };
   };
 }
@@ -466,8 +473,7 @@ export const forAuthors = query({
       open: openOf(settings),
       humanReview: settings.humanReview,
       series: settings.series,
-      prices: settings.prices,
-      identifiers: withAccounts(settings.identifiers, settings.publication),
+      ...offeredOf(settings),
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
       checks: checksRun(settings.checks, settings.series.bylineOff).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })),
       intake: settings.intake,

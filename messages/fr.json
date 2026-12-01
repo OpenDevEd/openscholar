@@ -6390,7 +6390,8 @@
         "manage": "Ouvrir dans Publier"
       },
       "seeChanges": "Voir vos modifications",
-      "correct": "Corriger les informations"
+      "correct": "Corriger les informations",
+      "startedBy": "Commencé par {name}"
     },
     "fields": {
       "title": "Titre",
@@ -6544,7 +6545,8 @@
         "people": "Personnes",
         "none": "Aucun résultat",
         "clear": "Afficher tous les espaces de travail",
-        "noneFrom": "Aucun rapport de {name}"
+        "noneFrom": "Aucun rapport de {name}",
+        "more": "Recherchez pour en trouver d'autres"
       }
     },
     "common": {
@@ -6807,7 +6809,8 @@
       "numberingKey": "Clé du rapport",
       "numberingNumbered": "Numéroté",
       "numberingHint": "Avec la clé du rapport, chaque DOI se termine par elle (.r100015). Numéroté continue à partir du numéro le plus élevé dans Crossref.",
-      "wholeNumber": "Saisissez un nombre entier de {min} à {max}."
+      "wholeNumber": "Saisissez un nombre entier de {min} à {max}.",
+      "namespaceTaken": "Le prochain rapport reçoit {next}. Les numéros précédents sont ceux de rapports d'ici, et aucun n'existe encore dans Crossref."
     },
     "flow": {
       "steps": {
@@ -6828,7 +6831,6 @@
       "publish": "Publier",
       "newReport": "Nouveau rapport",
       "yourReports": "Vos rapports",
-      "discarded": "Rapport abandonné",
       "discardFailed": "Le rapport n'a pas pu être abandonné.",
       "closedTitle": "La publication est fermée pour l'instant",
       "closedWithReports": "Aucun nouveau rapport ne peut être commencé pour l'instant. Les rapports que vous avez déjà restent tels quels.",
@@ -6842,8 +6844,6 @@
       "stepFailed": "Cette étape n'a pas pu être ouverte.",
       "checksFailed": "Les vérifications n'ont pas pu être lancées.",
       "saveFailed": "Vos modifications n'ont pas pu être enregistrées",
-      "changesLive": "Vos modifications sont en ligne",
-      "changesWithReviewer": "Vos modifications sont chez un relecteur",
       "agreementTitle": "Accord de publication pour {series}",
       "version": "Version {version}",
       "agreementIntro": "Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOI.",
@@ -6955,8 +6955,8 @@
       "ready": "Prêt à activer",
       "approved": "Approuvé",
       "passed": "Réussi",
-      "readyApproved": "Un relecteur a approuvé votre rapport. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
-      "readyPassed": "Votre rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
+      "readyApproved": "Un relecteur a approuvé ce rapport. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
+      "readyPassed": "Ce rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.",
       "waiting": "En attente de relecture",
       "inReview": "En relecture",
       "waitingFlagged": "Une vérification a signalé votre rapport. Un relecteur l'examine avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",
@@ -6990,7 +6990,6 @@
       "waitingOwn": "{count, plural, one {# rapport de votre espace personnel est prêt à être activé par vous.} other {# rapports de votre espace personnel sont prêts à être activés par vous.}}",
       "waitingOpen": "{count, plural, one {L’ouvrir} other {Les ouvrir}}",
       "registering": "La page est ouverte dès maintenant et peut être partagée. Le DOI fonctionne une fois enregistré, en général en quelques minutes.",
-      "sentToReviewer": "Envoyé à un relecteur",
       "requestFailed": "La demande n'a pas pu être envoyée.",
       "reviewIntro": "Un relecteur lit votre rapport et ce qu'ont dit les vérifications. Demandez-le si vous pensez qu'une vérification s'est trompée.",
       "reviewQuestion": "En quoi les vérifications se sont-elles trompées ?",
@@ -7015,7 +7014,6 @@
       "discardTitle": "Abandonner vos modifications ?",
       "discardBody": "Votre rapport reste en ligne tel qu'il est maintenant. Les modifications que vous avez faites sont abandonnées.",
       "keepThem": "Les garder",
-      "changesDiscarded": "Modifications abandonnées",
       "changesDiscardFailed": "Les modifications n'ont pas pu être abandonnées.",
       "discard": "Abandonner",
       "pages": "{count, plural, one {# page} other {# pages}}",
@@ -7134,7 +7132,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Payé avec votre solde de publication ou par carte. Le DOI est enregistré et le rapport est mis en ligne.",
           "paidByCard": "{prices}, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOI est enregistré et le rapport est mis en ligne.",
-          "free": "Le DOI est enregistré et le rapport est mis en ligne."
+          "free": "Le DOI est enregistré et le rapport est mis en ligne.",
+          "byAdmin": "Un administrateur de {organization} effectue cette étape."
         }
       },
       "licence": {
@@ -7164,11 +7163,7 @@
           "nc": "Personne ne peut en faire un usage commercial sans vous le demander.",
           "nd": "Les autres ne peuvent pas en partager de versions modifiées.",
           "mining": "Toutes permettent à chacun de lire, télécharger et partager le rapport tel quel, et d’en fouiller le texte pour en extraire des données, mais pas à des fins commerciales sous NC. L’accord permet à Openscholar de le publier et de l’archiver sous chacune d’elles.",
-          "compare": "Ce que chaque licence permet",
-          "sentTo": "Envoyée à",
-          "crossref": "Enregistre le DOI",
-          "zenodo": "Archive une copie",
-          "openscholar": "Affiche le rapport"
+          "compare": "Ce que chaque licence permet"
         },
         "ownOpen": "Permet-elle à tout le monde de partager le rapport ?",
         "ownOpenYes": "Oui, tout le monde peut le partager",
@@ -7369,7 +7364,6 @@
       "agreement": "Accord de publication"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref et Openscholar",
       "openscholar": "Openscholar",
       "remove": "Retirer {name}",
       "affiliations": "Affiliations",
@@ -7452,11 +7446,7 @@
       "editReferenceLabel": "Modifier la référence {number}",
       "referenceLabel": "Référence {number}",
       "removeReference": "Retirer la référence",
-      "addReference": "Ajouter une référence par DOI",
-      "doiPlaceholder": "Ajouter un DOI qu'il cite",
       "add": "Ajouter",
-      "notDoi": "Ce n'est pas un DOI. Il ressemble à 10.1234/abcd.5678.",
-      "doiListed": "Ce DOI est déjà dans la liste.",
       "tooManyRefs": "Un rapport compte au plus {max} références.",
       "links": "Données, code et autres versions",
       "wrongLink": "Un lien est une adresse web (https://…) ou un DOI. Corrigez celui qui est signalé, ou retirez-le.",

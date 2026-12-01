@@ -34,9 +34,9 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
-import { FieldHelp, type HelpKey } from "@/components/reports/field-help";
+import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { RegistrationChips } from "@/components/reports/registration";
-import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageLabel } from "@/components/reports/your-reports";
+import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
 import { useChangeLabel, useCheckWords } from "@/components/reports/words";
 import { Working } from "@/components/settings/parts";
@@ -65,20 +65,20 @@ import { REPORT_COVER } from "@/lib/papers/cover";
 import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
-import { IdentifierChoice, addOnLines, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
+import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
 import { SERVICES, SERVICE_IDS, chosenOf, pickProblem, routeAddOns, routeOf, type Identifiers } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
 import { refusalOr } from "@/components/evidence-libraries/added-papers/add-papers-dialog";
 import { StripeIcon } from "@/components/icons/stripe-icon";
-import { Bill, PaidBill, PayWithSwitch } from "@/components/reports/payment-choice";
+import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
 import { WayOnButton, WorkspaceChoice, type WayOn } from "@/components/reports/workspace-choice";
 import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/components/workspaces/parts";
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, waitsOnSomeone, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { PENDING_DOI, bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -149,8 +149,6 @@ function KeptBill({ report, terms, humanReview, beside }: { report: Report; term
 }
 
 /** What pays for a report: as kept with it, else the balance while it holds something, else a card. */
-/** The bill's lines: the licence's price, and what each identifier service adds (plans/identifier-services). */
-const billOf = ({ price, addOns }: Pick<Terms, "price" | "addOns">) => ({ price: price - addOns.reduce((sum, line) => sum + line.price, 0), extras: addOns });
 const payWithOf = (terms: Pick<Terms, "payWith" | "balance">): PayWith => (terms.balance === 0 ? "card" : (terms.payWith ?? "balance"));
 
 /** A section's name inside a step: the step's own heading is above them all. */
@@ -594,6 +592,8 @@ export function PublishFlow() {
             <AutoHeight>{basics.open && waits ? <div className="px-4 pb-4 sm:px-6"><IntakeNotice /></div> : null}</AutoHeight>
             {/* The admin's call, while new reports are open: help at hand on every step. Opens by height as the hours start. */}
             <AutoHeight>{intake.open && meeting && report?.status !== "live" ? <div className="px-4 pb-4 sm:px-6"><MeetingBar /></div> : null}</AutoHeight>
+            {/* Under the session's bar, as on the list: reports that wait elsewhere, before a new one is begun. */}
+            {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pb-4 sm:px-6" /> : null}
           </>
         ) : undefined
       }
@@ -602,7 +602,7 @@ export function PublishFlow() {
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>
           <AutoHeight>{intake.open && meeting ? <div className="px-4 pt-4"><MeetingBar /></div> : null}</AutoHeight>
-          {/* Under the session's bar, as on a new report's first screen. */}
+          {/* Under the session's bar, as on a new report's first screen (`intro`). */}
           <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="px-4 pt-4" />
           <Problem className="px-4 pt-4">{trouble.problem}</Problem>
           {/* Under the boxes above, the same room as over them, so a row's hover never touches one. It opens and
@@ -621,7 +621,7 @@ export function PublishFlow() {
             }}
             // Changes already waiting open where they stand; otherwise the details open to be corrected.
             onCorrect={(key) => go({ view: null, report: key, correct: (list ?? lastList)?.rows.find((row) => row.key === key)?.changes ? null : true })}
-            onDiscard={(key) => (trouble.say(null), discard({ workspaceId: workspaceId!, key }).then(() => void toast.success(t("discarded")), trouble.failed(t("discardFailed"))))}
+            onDiscard={(key) => (trouble.say(null), discard({ workspaceId: workspaceId!, key }).then(() => undefined, trouble.failed(t("discardFailed"))))}
             onNew={basics?.open && intake.open ? another : undefined}
           />
         </div>
@@ -674,7 +674,6 @@ export function PublishFlow() {
         </ListEmpty>
       ) : (
         <div className="grid grid-cols-1 gap-8 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_13rem] @3xl:gap-10">
-          {preparing ? <WaitingElsewhere waiting={waiting?.workspaces ?? []} className="col-span-full" /> : null}
           {/* Switched off, publishing takes no new report. One already started says why its sidebar item is gone. */}
           {report?.mine && !basics.open && report.status !== "live" ? (
             <p role="status" className="col-span-full flex items-start gap-2.5 rounded-2xl bg-inset px-4 py-3 text-sm">
@@ -763,6 +762,7 @@ function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: strin
 function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInto, basics, report, starts, terms, workspaceId, fresh, setFresh, signed, onSigned, onAnother, correcting, onStep, onMoved, onCorrect, onCorrected, trouble }: { /** Where the details form lets the page save an edit it still holds. */ form: RefObject<{ flush: () => void } | null>; /** The place under the cover, on a wide page. */ beside: HTMLDivElement | null; /** What went wrong on the screen shown, said at its top. */ trouble: ReturnType<typeof useProblem>; /** The page before the agreement is open. */ preparing: boolean; onPrepared: () => void; /** Back to Prepare from the agreement. */ onUnprepare: () => void; /** The workspace picked on the agreement for the report to belong to; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; report: Report | null; starts: Starts | null; /** What activating the report takes; null before it has one. */ terms: Terms | null; workspaceId: Id<"workspaces"> | undefined; fresh: { key: string; step: "doi" | "live" } | null; setFresh: (fresh: { key: string; step: "doi" | "live" } | null) => void; /** The report just signed here, while it is on its way. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void; onAnother: () => void; /** A live report's details are open to be corrected. */ correcting: boolean; /** To a step already done, on to the details already read, or back to the checks it left. */ onStep: (step: BackStep | "checks") => void; /** The report is on its way to its next step: from the DOI to the upload, to its details with its PDF sent, to its checks once they have run. */ onMoved: (step: "upload" | "details" | "checks") => void; onCorrect: () => void; /** The form of changes is left: sent, or given up. */ onCorrected: () => void }) {
   const t = useTranslations("publishReports.flow");
   const locale = useLocale() as Locale;
+  const picked = usePicked(into, workspaceId);
   // A report open here keeps its person in its room, so a reading that finishes after they left emails whoever uploaded
   // its PDF. The page beats again as soon as it sees the reading finish, which tells the server they saw the details.
   const heartbeat = useMutation(api.presence.heartbeat);
@@ -862,10 +862,11 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
         >
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
-            <Prepare basics={basics} starts={starts} workspaceId={workspaceId} into={into} onInto={onInto} onStart={onPrepared} />
+            <Prepare picked={picked} basics={basics} starts={starts} workspaceId={workspaceId} into={into} onInto={onInto} onStart={() => (toTop(), onPrepared())} />
           ) : !report ? (
             <AgreementStep
-              onBack={onUnprepare}
+              picked={picked}
+              onBack={() => (toTop(), onUnprepare())}
               beside={beside}
               into={into}
               onInto={onInto}
@@ -947,12 +948,11 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 trouble.say(null);
                 setStarting(true);
                 try {
-                  const stands = await runChecks({ ...here, key: report.key, metadata, from: { changesSince: since! }, locale });
-                  // Live or kept for a reviewer, the changes are with the report now: the form closes on where they stand.
+                  await runChecks({ ...here, key: report.key, metadata, from: { changesSince: since! }, locale });
+                  // Live or kept for a reviewer, the changes are with the report now: the form closes on where they
+                  // stand, which the page then says.
                   setAttempt(null);
                   onCorrected();
-                  if (stands === "live") toast.success(t("changesLive"));
-                  else if (stands === "review") toast.success(t("changesWithReviewer"));
                 } catch (error) {
                   trouble.failed(t("checksFailed"))(error);
                 } finally {
@@ -1043,7 +1043,9 @@ function StepTrail({ report, preparing, onPrepare, humanReview, paying, onStep }
   const t = useTranslations("publishReports.flow");
   const running = report?.step === "details" && !!report.run;
   const place = running ? CHECKS_AT : placeOf(report, preparing);
-  const stage = report?.step === "done" ? stageOf(report, humanReview) : null;
+  // As the list files it: one that failed a check and whose author asked for a review waits on that reviewer, here as
+  // in its row and in the Checks step's own heading.
+  const stage = report?.step === "done" ? listedStage(stageOf(report, humanReview), report.asked) : null;
   const failed = stage === "failed" || stage === "declined";
   const waiting = stage === "review";
   // Why the steps already done stay shut, said on each of them.
@@ -1168,16 +1170,42 @@ function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces
 }
 
 /**
- * Why the workspace picked for a report can't start one now, in a few words for beside the picker: publishing is
- * switched off there, or its new reports are closed. Null while it can, and for the page's own workspace, whose page
- * says so itself. Prepare and the agreement both ask here, so neither lets someone read on and sign only to be refused.
+ * The settings and the day of the workspace picked for a new report, read once for Prepare and the agreement both, by
+ * the screen that holds them: the agreement opens on what Prepare showed. Read by each, the agreement began its own
+ * read as it opened and showed the page's own terms meanwhile, another series' agreement and prices under the name
+ * of the workspace picked. `now` is the minute both ask a workspace's day at, kept while the page is open.
  */
-function useShutThere(theirs: Basics | null) {
+function usePicked(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
+  const { chosen } = useOffered(into, pageWorkspace);
+  const [now] = useState(thisMinute);
+  const theirs = useQuery(api.reports.settings.forAuthors, chosen ? { workspaceId: chosen.workspaceId } : "skip");
+  const there = useQuery(api.reports.flow.starts, chosen ? { workspaceId: chosen.workspaceId, now } : "skip");
+  return { now, theirs, there };
+}
+type Picked = ReturnType<typeof usePicked>;
+
+/**
+ * Why the workspace a new report would belong to can't start one now, for beside the picker. Prepare and the agreement
+ * both ask here, so neither lets someone read on and sign only to be refused, and both say the same of the same
+ * workspace. Either publishing is switched off there or its new reports are closed (`theirs`, given for a workspace
+ * picked: the page says so itself of its own), or its plan has used up its new reports for the day or has none
+ * (`day`). A DOI the person reserved and did nothing with is theirs again by signing, whatever the day has left.
+ * `shut` is a few words that never wrap, `blocked` the same as a sentence, `way` where to go about it: the plans, and
+ * nowhere for a workspace that is closed, which its admins or Openscholar's open. Null while a report can start.
+ */
+function useStartShut({ theirs, day, plans }: { theirs: Basics | null; day: Starts | null; /** The picked workspace's plans page. */ plans: string }): { shut: string; blocked: string; way?: WayOn } | null {
   const t = useTranslations("publishReports.flow");
   // The ticking clock, as the page reads its own workspace: one that opens or closes while the page is up says so.
   const now = useNow();
   const intakeShut = useIntakeShut(theirs ? intakeAt(theirs.intake, theirs.nths, now) : { open: true }, theirs?.intake.timezone);
-  return !theirs ? null : theirs.open ? intakeShut : t("closedTitle");
+  const there = !theirs ? null : theirs.open ? intakeShut : t("closedTitle");
+  if (there) return { shut: there, blocked: there };
+  if (!day || day.untouched || day.perDay === null || day.left !== 0) return null;
+  return {
+    shut: t(`shut.${day.perDay > 0 ? "used" : day.kind === "personal" ? "ownClosed" : "closed"}`),
+    blocked: t(`limit.${day.kind === "personal" ? "personal" : "workspace"}${day.perDay === 0 ? "Closed" : ""}`, { count: day.perDay }),
+    way: { label: t("seePlans"), href: plans },
+  };
 }
 
 /**
@@ -1185,16 +1213,14 @@ function useShutThere(theirs: Basics | null) {
  * each licence costs and whether a line goes in the PDF are that workspace's, and two walkers out of three read their
  * own workspace's prices before publishing for their organization. The agreement opens on the same pick.
  */
-function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto, onStart }: { basics: Basics; starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; onStart: () => void }) {
+function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto, onStart, picked: { theirs, there } }: { /** What the workspace picked publishes under and what its day holds (`usePicked`). */ picked: Picked; basics: Basics; starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; onStart: () => void }) {
   const { list, chosen, workspaceId } = useOffered(into, pageWorkspace);
-  const [now] = useState(thisMinute);
-  const theirs = useQuery(api.reports.settings.forAuthors, chosen ? { workspaceId: chosen.workspaceId } : "skip");
-  const there = useQuery(api.reports.flow.starts, chosen ? { workspaceId: chosen.workspaceId, now } : "skip");
   // Until the picked workspace's settings and balance are read, the page's stay up, dimmed.
   const settling = !!chosen && (theirs === undefined || there === undefined);
   const basics = chosen && !settling ? theirs! : ours;
   const starts = chosen && !settling ? there! : here;
-  const shutThere = useShutThere(chosen && !settling ? theirs! : null);
+  const slug = useWorkspaceSlug();
+  const startShut = useStartShut({ theirs: chosen && !settling ? theirs! : null, day: settling ? null : starts, plans: workspaceHref(chosen ? chosen.slug : slug, "/pricing") });
   return (
     <Overview
       series={namedOf(basics.series)}
@@ -1205,12 +1231,12 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
       balance={starts ? starts.balance : 0}
       settling={settling}
       onStart={onStart}
-      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto, blocked: shutThere ? { why: shutThere } : null } : null}
+      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto, blocked: startShut ? { why: startShut.shut, way: startShut.way } : null } : null}
     />
   );
 }
 
-function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
+function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside, picked: read }: { /** What the workspace picked publishes under and what its day holds, as Prepare read them (`usePicked`). */ picked: Picked; /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
   const { openSignIn } = useClerk();
   const { user } = useUser();
   const t = useTranslations("publishReports.flow");
@@ -1237,15 +1263,16 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           void openPortal({ ...(paying.kind === "organization" && { workspaceId: paying.workspaceId }), back }).then((url) => window.location.assign(url), appToast.billing.portalFailed);
         }
       : undefined;
-  const [now] = useState(thisMinute);
+  const { now } = read;
   const others = here && pageWorkspace ? (list ?? []).filter((workspace) => workspace.workspaceId !== pageWorkspace).map((workspace) => workspace.workspaceId) : [];
   const asked = others.join(" ");
   const elsewhere = useQueries(useMemo(() => Object.fromEntries(asked.split(" ").filter(Boolean).map((id) => [id, { query: api.reports.flow.starts, args: { workspaceId: id as Id<"workspaces">, now } }])), [asked, now]));
   // Each workspace publishes under its own settings where Openscholar's admins gave it some: its agreement, prices,
   // identifiers and byline rule are read with its day, so the one picked signs what it reads.
   const theirSettings = useQueries(useMemo(() => Object.fromEntries(asked.split(" ").filter(Boolean).map((id) => [id, { query: api.reports.settings.forAuthors, args: { workspaceId: id as Id<"workspaces"> } }])), [asked]));
-  const there = chosen ? (elsewhere[chosen.workspaceId] as Starts | Error | undefined) : undefined;
-  const theirs = chosen ? (theirSettings[chosen.workspaceId] as Basics | Error | undefined) : undefined;
+  // The one picked is already read (`read`): its own read here, begun as the step opens, isn't waited for.
+  const there = chosen ? ((elsewhere[chosen.workspaceId] as Starts | Error | undefined) ?? read.there) : undefined;
+  const theirs = chosen ? ((theirSettings[chosen.workspaceId] as Basics | Error | undefined) ?? read.theirs) : undefined;
   // Until the picked workspace's day and settings are read, the page's stay up, and nothing in it can be pressed.
   const settling = away && (there === undefined || there instanceof Error || theirs === undefined || theirs instanceof Error);
   const starts = away && !settling ? (there as Starts) : here;
@@ -1315,12 +1342,12 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const named: Licence = choosing ? pickedLicence(pick === ANOTHER ? { name: "", url: "" } : pick) : DEFAULT_LICENCE;
   // The bill names an own licence not yet named as such, never "…".
   const billed = pick === ANOTHER && choosing ? t("licence.other") : typeof pick !== "string" && choosing && !pick.name.trim() ? t("licence.own") : licenceName(named);
-  // What the licence picked costs, in dollars, and how many of them a card would buy, before any code.
-  const addOns = addOnLines(ids, picks, archive === "own");
-  const licencePrice = priceOf(named, basics.prices);
-  // As the server prices it once it is signed (`costOf`): the licence, and what the identifiers picked add.
-  const priceNow = costOf({ licence: named, registration: routeOf(ids, picks, archive === "own") }, { prices: basics.prices, identifiers: ids });
-  const extras = addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
+  // What is picked costs, in dollars and by part, as the server prices it once it is signed (`costLines`): the
+  // licence, and what each identifier picked adds, a line of the bill each.
+  const lines = costLines({ licence: named, registration: routeOf(ids, picks, archive === "own") }, { prices: basics.prices, identifiers: ids });
+  const licencePrice = lines.licence;
+  const extras = lines.addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
+  const priceNow = licencePrice + extras.reduce((sum, line) => sum + line.price, 0);
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
   const costless = nothingCosts({ prices: basics.prices, identifiers: ids });
@@ -1342,24 +1369,15 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
     setTicks(next);
     keepTicks(next);
   };
-  // The workspace has used up its day, or has none: no new report can start, and the page says which. A DOI the
-  // person reserved and did nothing with is theirs again by signing, whatever the day has left.
-  // The workspace's plan has used up its new reports for the day, or has none: no new report can start, and the page
-  // says which and where the plans are. A DOI the person reserved and did nothing with is theirs again by signing,
-  // whatever the day has left.
-  // The same in a few words, for beside the workspace picked: one line that never wraps.
-  const dayShut = day && !day.untouched && day.perDay !== null && day.left === 0 ? t(`shut.${day.perDay > 0 ? "used" : day.kind === "personal" ? "ownClosed" : "closed"}`) : null;
-  const dayBlocked = day && !day.untouched && day.perDay !== null && day.left === 0 ? t(`limit.${day.kind === "personal" ? "personal" : "workspace"}${day.perDay === 0 ? "Closed" : ""}`, { count: day.perDay }) : null;
+  // The workspace can't start a report now: closed, or its plan's day used up, as Prepare says of it too.
+  const startShut = useStartShut({ theirs: away && !settling ? (theirs as Basics) : null, day, plans: workspaceHref(away ? chosen?.slug : slug, "/pricing") });
   // A workspace whose Stripe account is in another currency can't pay a card's part in dollars: it is said before
-  // signing, where the workspace is picked, so nobody signs for a report it can't make live.
+  // signing, where the workspace is picked, so nobody signs for a report it can't make live. The way on there is an
+  // email to us about its Stripe account.
   const foreign = starts?.currency && (sum?.bought ?? 0) > 0 ? starts.currency : null;
-  // The workspace picked has publishing off or its new reports closed: said first, since nothing else matters then.
-  const shutThere = useShutThere(away && !settling ? (theirs as Basics) : null);
-  const shut = shutThere ?? dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
-  const blocked = shutThere ?? dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
-  // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe
-  // account. A workspace that is closed has none here: its admins, or Openscholar's, open it.
-  const way: WayOn | undefined = shutThere ? undefined : dayShut ? { label: t("seePlans"), href: workspaceHref(away ? chosen?.slug : slug, "/pricing") } : { label: t("emailUs"), href: SUPPORT_MAIL };
+  const shut = startShut?.shut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
+  const blocked = startShut?.blocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
+  const way: WayOn | undefined = startShut ? startShut.way : { label: t("emailUs"), href: SUPPORT_MAIL };
   // A form: what is missing or wrong is said at its field once Sign was pressed, and Sign takes the person to the
   // first of them (components/reports/form.tsx). Each is worked out from the form as it stands, so a field put right
   // says nothing more.
@@ -1402,7 +1420,10 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           What the first two come to is a bill beside them, under the cover, so the steps themselves stay short. */}
       {choosing ? (
         <section className="mb-7">
-          <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          {/* Its "?" names who is sent the licence, by the route picked below. */}
+          <RegistrarsProvider value={routeOf(ids, picks, archive === "own")}>
+            <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          </RegistrarsProvider>
         </section>
       ) : null}
       <section className="mb-7">
@@ -1737,7 +1758,7 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now. */ blocked: { why: string } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
@@ -1759,7 +1780,11 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
   ] as const;
-  const activating = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
+  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
+  // A member of the organization picked doesn't do the last step: its admins activate, since a published DOI can't be
+  // undone. Said here, before anything is signed: a member learned it only once their checks had passed.
+  const picked = workspace?.list.find((listed) => listed.workspaceId === workspace.value);
+  const activating = picked?.kind === "organization" && picked.role !== "admin" ? `${t("activate.byAdmin", { organization: picked.name })} ${activation}` : activation;
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
@@ -1789,7 +1814,9 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
         ))}
       </ol>
       </AutoHeight>
-      <StepNav next={<NextButton onClick={onStart}>{t("start")}</NextButton>} />
+      {/* It waits for the picked workspace's settings, as the steps above do: pressed while they were being read, it
+          opened the agreement on the page's own terms. */}
+      <StepNav next={<NextButton disabled={settling} onClick={onStart}>{t("start")}</NextButton>} />
     </div>
   );
 }
@@ -2195,6 +2222,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const charging = !!terms?.paying && !chargeOver;
   /** In US dollars. */
   const price = terms?.price ?? 0;
+  const bill = billOf({ price, addOns: terms?.addOns ?? [] });
   const [paying, setPaying] = useState(false);
   // Stripe's portal, where the workspace's cards are added, removed and made the default: the person's own, or the organisation's.
   const openPortal = useAction(api.billing.actions.openPortal);
@@ -2298,7 +2326,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
       {t(rows.some((r) => r.result && !r.result.pass) ? "waitingFlagged" : "waitingPassed")} {t("reviewTakes")}
     </StepHead>
   ) : stage === "declined" ? (
-    <StepHead key="declined" title={t(report.withdrawn ? "withdrawn" : "notPublished")} aside={<StatusChip tone="danger" icon={CircleX}>{t(report.withdrawn ? "withdrawn" : "declined")}</StatusChip>}>
+    <StepHead key="declined" title={t(report.withdrawn ? "withdrawn" : "notPublished")} aside={<StatusChip tone={STATUS.declined.tone} icon={STATUS.declined.icon}>{t(report.withdrawn ? "withdrawn" : "declined")}</StatusChip>}>
       {t(report.withdrawn ? "withdrawnBody" : "declinedBody")}
       {reopens ? ` ${t("declinedFix")}` : null}
     </StepHead>
@@ -2362,8 +2390,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                   </div>
                   <CodeMessage id={codeMessageId} message={codeMessage} />
                   {/* The bill: under the cover on a wide page, where it has been since the report was signed, and here on a narrow one. */}
-                  <Bill now boxed className="mt-4 @3xl:hidden" licence={licenceName(report.licence)} {...billOf({ price, addOns: terms?.addOns ?? [] })} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />
-                  {beside ? createPortal(<Bill now className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={licenceName(report.licence)} {...billOf({ price, addOns: terms?.addOns ?? [] })} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />, beside) : null}
+                  <Bill now boxed className="mt-4 @3xl:hidden" licence={licenceName(report.licence)} {...bill} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />
+                  {beside ? createPortal(<Bill now className="mt-5 hidden border-t border-border-subtle pt-4 @3xl:block" licence={licenceName(report.licence)} {...bill} funds={terms} owner={organization} payWith={payWith} code={code} onSaveCard={admin ? manageBilling : undefined} />, beside) : null}
                   {terms.refused ? <p className="mt-2 ps-1 text-xs text-muted-foreground">{t("activation.card.refused")}</p> : null}
                 </section>
               ) : admin && pending && stage !== "live" ? (
@@ -2511,10 +2539,13 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
             currentPlan: t("activation.reserved"),
             targetPlan: t("activation.live"),
             targetPlanCreditsPerMonth: 0,
+            // Listed where there is more to say than the total: identifiers that add to it, or something that pays part.
             lineItems:
-              sum.fromBalance > 0 || sum.discount > 0 || fromCredit > 0
+              bill.extras.length > 0 || sum.fromBalance > 0 || sum.discount > 0 || fromCredit > 0
                 ? [
-                    { description: licenceName(report.licence), amountCents: Math.round(price * 100), currency: "USD" },
+                    // What is paid for, a line each, as the bill beside it lists them.
+                    ...(bill.price > 0 ? [{ description: licenceName(report.licence), amountCents: Math.round(bill.price * 100), currency: "USD" }] : []),
+                    ...bill.extras.map((extra) => ({ description: extra.label, amountCents: Math.round(extra.price * 100), currency: "USD" })),
                     ...(sum.fromBalance > 0 ? [{ description: t("activation.balanceLine"), amountCents: -Math.round(sum.fromBalance * 100), currency: "USD" }] : []),
                     ...(code && sum.discount > 0 ? [{ description: t("activation.codeLine", { code: code.code }), amountCents: -Math.round(sum.discount * 100), currency: "USD" }] : []),
                     ...(fromCredit > 0 ? [{ description: t("payment.credit"), amountCents: -fromCredit, currency: "USD" }] : []),
@@ -2749,13 +2780,18 @@ function PendingPayment({ pending, goesLive, cancelling, onCancel }: { pending: 
  */
 function ReportSeen({ report, humanReview }: { report: Report; humanReview: boolean }) {
   const t = useTranslations("publishReports.flow");
-  const stageLabel = useStageLabel();
+  const stageChip = useStageChip();
   const stage = stageOf(report, humanReview);
-  const status = STATUS[stage];
+  // As the list files and names it for someone who can't activate it, which nobody who only sees a report can: ready,
+  // it waits for an admin, and says who that is as its owner's own page does.
+  const status = stageChip(listedStage(stage, report.asked), { withdrawn: report.withdrawn, activates: false });
+  const here = useCurrentWorkspace();
+  const organization = here?.kind === "organization" ? here.name : undefined;
   return (
     <div>
-      <StepHead title={report.title ?? t("untitled")} aside={<StatusChip tone={status.tone} icon={status.icon}>{stageLabel(stage, report.withdrawn)}</StatusChip>}>
+      <StepHead title={report.title ?? t("untitled")} aside={<StatusChip tone={status.tone} icon={status.icon}>{status.label}</StatusChip>}>
         {report.signer ? t("startedBy", { name: report.signer }) : t("startedBySomeone")}
+        {stage === "ready" && organization ? ` ${t(report.approved ? "activation.waitingAdminApproved" : "activation.waitingAdminPassed", { organization })}` : null}
       </StepHead>
       {report.results?.length ? (
         <ul className="divide-y divide-border-subtle overflow-hidden rounded-2xl border border-border-subtle">
@@ -2822,7 +2858,6 @@ function ReviewRequestDialog({ open, onClose, onSend, note = false }: { open: bo
       say(null);
       try {
         await onSend(comment);
-        toast.success(t("sentToReviewer"));
         onClose();
       } catch (error) {
         failed(t("requestFailed"))(error);
@@ -3095,7 +3130,7 @@ function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("keepThem")}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => (say(null), void onDiscard().then(() => toast.success(t("changesDiscarded")), failed(t("changesDiscardFailed"))))}>{t("discard")}</AlertDialogAction>
+            <AlertDialogAction onClick={() => (say(null), void onDiscard().then(() => undefined, failed(t("changesDiscardFailed"))))}>{t("discard")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

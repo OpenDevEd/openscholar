@@ -9,16 +9,15 @@ import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
-import { FadeImage } from "@/components/ui/fade-image";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CircleHelp, ExternalLink } from "@/components/icons";
-import { LogoMark } from "@/components/logo";
 import { useMoney } from "@/lib/hooks/use-money";
 import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, MORE_REPORT_CHOICES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
+import { LICENCE_SENT, SentTo } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
 
 /** What the author has picked: a licence by name, their own as typed so far, or "Another licence" with none chosen yet. */
@@ -201,49 +200,13 @@ function LicenceHelp() {
           <span className="min-w-0 flex-1 text-sm/5 font-medium">{t("compare")}</span>
           <ExternalLink className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
         </a>
-        <div className="rounded-b-[inherit] border-t border-border-subtle bg-inset/60 p-1.5 text-xs font-medium">
-          <p className="px-2.5 pt-1.5 pb-1 text-muted-foreground">{t("sentTo")}</p>
-          <ul>
-            <Taker name="Crossref" does={t("crossref")} href="https://www.crossref.org/">
-              <FadeImage src="/brands/crossref.svg" className="h-4 w-[47px]" />
-            </Taker>
-            <Taker name="Zenodo" does={t("zenodo")} href="https://zenodo.org/">
-              <FadeImage src="/brands/zenodo.svg" className="h-4 w-11" />
-            </Taker>
-            <Taker name="Openscholar" does={t("openscholar")}>
-              <LogoMark className="size-4" />
-              Openscholar
-            </Taker>
-          </ul>
-        </div>
+        {/* Who is sent the licence, by the route the report would take: no registrar the workspace doesn't use. */}
+        <SentTo sent={LICENCE_SENT} />
       </PopoverContent>
     </Popover>
   );
 }
 
-/** One of those the licence is sent to, with what it does with the report. */
-function Taker({ name, does, href, children }: { name: string; does: string; href?: string; children: ReactNode }) {
-  const body = (
-    <>
-      <span className="flex h-5 w-24 shrink-0 items-center gap-1.5" aria-label={href ? undefined : name}>
-        {children}
-      </span>
-      <span className="min-w-0 flex-1 font-normal text-muted-foreground">{does}</span>
-      {href ? <ExternalLink className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" /> : null}
-    </>
-  );
-  return (
-    <li>
-      {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`${name}: ${does}`} className="group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 hover:bg-accent">
-          {body}
-        </a>
-      ) : (
-        <span className="flex items-center gap-2.5 px-2.5 py-1.5">{body}</span>
-      )}
-    </li>
-  );
-}
 
 /** A licence in the list: its name, and under it what it lets others do. */
 function Meaning({ name, children }: { name: string; children: ReactNode }) {

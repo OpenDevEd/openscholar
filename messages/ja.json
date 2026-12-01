@@ -6390,7 +6390,8 @@
         "manage": "「公開」で開く"
       },
       "seeChanges": "変更を見る",
-      "correct": "詳細を修正"
+      "correct": "詳細を修正",
+      "startedBy": "{name}が開始"
     },
     "fields": {
       "title": "タイトル",
@@ -6544,7 +6545,8 @@
         "people": "ユーザー",
         "none": "見つかりません",
         "clear": "すべてのワークスペースを表示",
-        "noneFrom": "{name} のレポートはありません"
+        "noneFrom": "{name} のレポートはありません",
+        "more": "検索するとさらに見つかります"
       }
     },
     "common": {
@@ -6807,7 +6809,8 @@
       "numberingKey": "レポートキー",
       "numberingNumbered": "連番",
       "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。",
-      "wholeNumber": "{min} から {max} までの整数を入力してください。"
+      "wholeNumber": "{min} から {max} までの整数を入力してください。",
+      "namespaceTaken": "次のレポートは {next} になります。それより前の番号はここのレポートのもので、Crossref にはまだどれもありません。"
     },
     "flow": {
       "steps": {
@@ -6828,7 +6831,6 @@
       "publish": "公開",
       "newReport": "新しいレポート",
       "yourReports": "あなたのレポート",
-      "discarded": "レポートを破棄しました",
       "discardFailed": "レポートを破棄できませんでした。",
       "closedTitle": "公開は現在停止中です",
       "closedWithReports": "現在、新しいレポートは開始できません。既存のレポートはそのままです。",
@@ -6842,8 +6844,6 @@
       "stepFailed": "そのステップを開けませんでした。",
       "checksFailed": "チェックを実行できませんでした。",
       "saveFailed": "変更を保存できませんでした",
-      "changesLive": "変更が公開されました",
-      "changesWithReviewer": "変更は審査者が確認中です",
       "agreementTitle": "{series}の出版契約",
       "version": "バージョン {version}",
       "agreementIntro": "著作権はあなたに残り、ライセンスはあなたが選びます。ライセンスは署名後に変更できません。署名すると DOI が予約されます。",
@@ -6955,8 +6955,8 @@
       "ready": "有効化できます",
       "approved": "承認済み",
       "passed": "合格",
-      "readyApproved": "審査者があなたのレポートを承認しました。有効化すると DOI が公開され、ページが開きます。",
-      "readyPassed": "あなたのレポートはチェックに合格しました。有効化すると DOI が公開され、ページが開きます。",
+      "readyApproved": "審査者がこのレポートを承認しました。有効化すると DOI が公開され、ページが開きます。",
+      "readyPassed": "このレポートはチェックに合格しました。有効化すると DOI が公開され、ページが開きます。",
       "waiting": "審査待ち",
       "inReview": "審査中",
       "waitingFlagged": "チェックでレポートに指摘があったため、公開前に審査者が確認します。メールでお知らせします。レポートは「公開」でお待ちしています。",
@@ -6990,7 +6990,6 @@
       "waitingOwn": "ご自身のワークスペースに、有効化を待っているレポートが {count} 件あります。",
       "waitingOpen": "開く",
       "registering": "ページはすでに公開されており、共有できます。DOI は登録が済むと使えるようになります。通常は数分以内です。",
-      "sentToReviewer": "審査者に送信しました",
       "requestFailed": "依頼を送信できませんでした。",
       "reviewIntro": "審査者があなたのレポートとチェックの結果を読みます。チェックが誤っていると思うときに依頼してください。",
       "reviewQuestion": "チェックはどこを誤りましたか？",
@@ -7015,7 +7014,6 @@
       "discardTitle": "変更を破棄しますか？",
       "discardBody": "レポートは現在のまま公開されます。行った変更は失われます。",
       "keepThem": "残す",
-      "changesDiscarded": "変更を破棄しました",
       "changesDiscardFailed": "変更を破棄できませんでした。",
       "discard": "破棄",
       "pages": "{count, plural, other {# ページ}}",
@@ -7134,7 +7132,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}、{b}} other {{a}、{b}、{c}}}",
           "paid": "{prices}。出版残高またはカードで支払います。DOI が登録され、レポートが公開されます。",
           "paidByCard": "{prices}。カードで支払います。バウチャーコードで減額または全額をまかなえます。DOI が登録され、レポートが公開されます。",
-          "free": "DOI が登録され、レポートが公開されます。"
+          "free": "DOI が登録され、レポートが公開されます。",
+          "byAdmin": "この手順は{organization}の管理者が行います。"
         }
       },
       "licence": {
@@ -7164,11 +7163,7 @@
           "nc": "あなたに確認せずに営利目的で使うことはできません。",
           "nd": "改変した版を他の人が共有することはできません。",
           "mining": "どのライセンスでも、誰でもレポートをそのまま読み、ダウンロードし、共有でき、本文からデータを抽出できます。ただし NC では営利目的の抽出はできません。契約により、Openscholar はどのライセンスでも公開と保存ができます。",
-          "compare": "各ライセンスで許可されること",
-          "sentTo": "送信先",
-          "crossref": "DOI を登録",
-          "zenodo": "コピーを保存",
-          "openscholar": "レポートを表示"
+          "compare": "各ライセンスで許可されること"
         },
         "ownOpen": "誰でもレポートを共有できるライセンスですか?",
         "ownOpenYes": "はい、誰でも共有できます",
@@ -7369,7 +7364,6 @@
       "agreement": "出版契約"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref と Openscholar",
       "openscholar": "Openscholar",
       "remove": "{name}を削除",
       "affiliations": "所属",
@@ -7452,11 +7446,7 @@
       "editReferenceLabel": "参考文献 {number} を編集",
       "referenceLabel": "参考文献 {number}",
       "removeReference": "参考文献を削除",
-      "addReference": "DOI で参考文献を追加",
-      "doiPlaceholder": "引用している DOI を追加",
       "add": "追加",
-      "notDoi": "DOI ではありません。10.1234/abcd.5678 のような形式です。",
-      "doiListed": "その DOI はすでにリストにあります。",
       "tooManyRefs": "レポートに載せられる参考文献は {max} 件までです。",
       "links": "データ、コード、その他のバージョン",
       "wrongLink": "リンクはウェブアドレス（https://…）か DOI です。印の付いたものを直すか、削除してください。",

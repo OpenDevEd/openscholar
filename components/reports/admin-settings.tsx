@@ -286,7 +286,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       {/* While Crossref is being read for the namespace's numbers, their line keeps its place. */}
-      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : Number(settings.numbers.next) > 1 ? t("namespaceTaken", { next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
@@ -339,7 +339,8 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               </span>
               <span className="block truncate text-xs text-muted-foreground">{settings.agreement.updatedAt ? t("changed", { date: format.dateTime(settings.agreement.updatedAt, { day: "numeric", month: "short", year: "numeric" }) }) : t("asWritten")}</span>
             </span>
-            <Button variant="outline" size="sm" onClick={() => go({ agreement: true })}>
+            {/* As each check's Edit is drawn, a few rows up: the same job, the same control. */}
+            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => go({ agreement: true })}>
               <Pencil /> {t("edit")}
             </Button>
           </li>

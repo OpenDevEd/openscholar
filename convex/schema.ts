@@ -74,7 +74,7 @@ import { billingAccountFields, billingCatalogValidator, billingUsageFields } fro
 import { assistantLimitFields, assistantSpenderFields, assistantThreadFields, assistantStepFields, assistantStepResultFields, assistantJobEndFields, assistantJobFields, assistantStepUndoFields, assistantFileFields } from "./assistant/validators";
 import { PDF_BANDS } from "../lib/pricing/estimate";
 import { customPicksValidator, effortValidator, longPromptValidator, modelChoiceValidator, modelEffortsValidator, modelModalitiesValidator, modelParametersValidator } from "./aiModelConfig/validators";
-import { checksValidator, payWithValidator, reportAccountsFields, reportDetailFields, reportFields, reportFileFields, reportLookupChunkFields, reportNumbersFields, reportReviewFields, reportSettingsFields, reportEmailFields, workspaceSettingsFields } from "./reports/validators";
+import { activationAddOnsValidator, checksValidator, payWithValidator, reportAccountsFields, reportDetailFields, reportFields, reportFileFields, reportLookupChunkFields, reportNumbersFields, reportReviewFields, reportSettingsFields, reportEmailFields, workspaceSettingsFields } from "./reports/validators";
 import { fieldValidator, paperAnswersValidator, removalsValidator, shortcutValidator, storedSearchValidator, undoCommandValidator } from "../lib/research/records";
 
 
@@ -643,6 +643,8 @@ export default defineSchema({
     /** What the report costs, in US dollars, and how many of them a card buys for it. */
     price: v.optional(v.number()),
     bought: v.optional(v.number()),
+    /** What its identifier services added of `price`, so its bill reads after it is paid as it read before. */
+    addOns: activationAddOnsValidator,
     /** Stripe's page for a pending payment: its checkout, or the bank's confirmation. */
     payUrl: v.optional(v.string()),
     /** The hold at Autumn the report went live by: that hold alone takes its price from the balance. */

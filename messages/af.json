@@ -6391,7 +6391,8 @@
         "manage": "Maak oop in Publiseer"
       },
       "seeChanges": "Sien jou wysigings",
-      "correct": "Korrigeer besonderhede"
+      "correct": "Korrigeer besonderhede",
+      "startedBy": "Begin deur {name}"
     },
     "fields": {
       "title": "Titel",
@@ -6545,7 +6546,8 @@
         "people": "Mense",
         "none": "Niks gevind nie",
         "clear": "Wys elke werkruimte",
-        "noneFrom": "Geen verslae van {name} nie"
+        "noneFrom": "Geen verslae van {name} nie",
+        "more": "Soek om meer te vind"
       }
     },
     "common": {
@@ -6808,7 +6810,8 @@
       "numberingKey": "Verslagsleutel",
       "numberingNumbered": "Genommer",
       "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref.",
-      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}."
+      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}.",
+      "namespaceTaken": "Die volgende verslag kry {next}. Verslae hier het die nommers daarvoor, en Crossref het nog nie een van hulle nie."
     },
     "flow": {
       "steps": {
@@ -6829,7 +6832,6 @@
       "publish": "Publiseer",
       "newReport": "Nuwe verslag",
       "yourReports": "Jou verslae",
-      "discarded": "Verslag weggegooi",
       "discardFailed": "Die verslag kon nie weggegooi word nie.",
       "closedTitle": "Publikasie is nou gesluit",
       "closedWithReports": "Nuwe verslae kan nou nie begin word nie. Jou bestaande verslae bly soos hulle is.",
@@ -6843,8 +6845,6 @@
       "stepFailed": "Daardie stap kon nie oopgemaak word nie.",
       "checksFailed": "Die kontroles kon nie loop nie.",
       "saveFailed": "Jou wysigings kon nie gestoor word nie",
-      "changesLive": "Jou wysigings is gepubliseer",
-      "changesWithReviewer": "Jou wysigings is by 'n hersiener",
       "agreementTitle": "Publikasie-ooreenkoms vir {series}",
       "version": "Weergawe {version}",
       "agreementIntro": "Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOI bespreek.",
@@ -6956,8 +6956,8 @@
       "ready": "Gereed om te aktiveer",
       "approved": "Goedgekeur",
       "passed": "Geslaag",
-      "readyApproved": "'n Hersiener het jou verslag goedgekeur. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
-      "readyPassed": "Jou verslag het sy kontroles geslaag. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
+      "readyApproved": "'n Hersiener het hierdie verslag goedgekeur. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
+      "readyPassed": "Hierdie verslag het sy kontroles geslaag. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.",
       "waiting": "Wag vir hersiening",
       "inReview": "In hersiening",
       "waitingFlagged": "'n Kontrole het jou verslag gemerk, dus kyk 'n hersiener daarna voordat dit kan verskyn. Jy kry 'n e-pos, en dit wag vir jou onder Publiseer.",
@@ -6991,7 +6991,6 @@
       "waitingOwn": "{count, plural, one {# verslag in jou eie werkruimte is gereed vir jou om te aktiveer.} other {# verslae in jou eie werkruimte is gereed vir jou om te aktiveer.}}",
       "waitingOpen": "{count, plural, one {Maak dit oop} other {Maak hulle oop}}",
       "registering": "Die bladsy is nou oop en kan gedeel word. Die DOI begin werk sodra dit geregistreer is, gewoonlik binne ’n paar minute.",
-      "sentToReviewer": "Na 'n hersiener gestuur",
       "requestFailed": "Die versoek kon nie gestuur word nie.",
       "reviewIntro": "'n Hersiener lees jou verslag en die kontroles se resultate. Vra as jy dink 'n kontrole het 'n fout gemaak.",
       "reviewQuestion": "Wat het die kontroles verkeerd gehad?",
@@ -7016,7 +7015,6 @@
       "discardTitle": "Gooi jou wysigings weg?",
       "discardBody": "Jou verslag bly gepubliseer soos dit nou is. Die wysigings wat jy gemaak het, word weggegooi.",
       "keepThem": "Hou hulle",
-      "changesDiscarded": "Wysigings weggegooi",
       "changesDiscardFailed": "Die wysigings kon nie weggegooi word nie.",
       "discard": "Gooi weg",
       "pages": "{count, plural, one {# bladsy} other {# bladsye}}",
@@ -7135,7 +7133,8 @@
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
           "paid": "{prices}. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
           "paidByCard": "{prices}, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "free": "Die DOI word geregistreer en die verslag gaan lewendig."
+          "free": "Die DOI word geregistreer en die verslag gaan lewendig.",
+          "byAdmin": "'n Admin van {organization} doen hierdie stap."
         }
       },
       "licence": {
@@ -7165,11 +7164,7 @@
           "nc": "Niemand mag dit kommersieel gebruik sonder om jou te vra nie.",
           "nd": "Ander mag nie veranderde weergawes deel nie.",
           "mining": "Almal laat enigiemand toe om die verslag soos dit is te lees, af te laai en te deel, en om data uit die teks te ontgin, maar nie kommersieel onder NC nie. Die ooreenkoms laat Openscholar toe om dit onder enige van hulle te publiseer en te argiveer.",
-          "compare": "Wat elke lisensie toelaat",
-          "sentTo": "Gestuur aan",
-          "crossref": "Registreer die DOI",
-          "zenodo": "Argiveer ’n kopie",
-          "openscholar": "Wys die verslag"
+          "compare": "Wat elke lisensie toelaat"
         },
         "ownOpen": "Laat dit enigiemand toe om die verslag te deel?",
         "ownOpenYes": "Ja, enigiemand mag dit deel",
@@ -7370,7 +7365,6 @@
       "agreement": "Publikasie-ooreenkoms"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref en Openscholar",
       "openscholar": "Openscholar",
       "remove": "Verwyder {name}",
       "affiliations": "Affiliasies",
@@ -7453,11 +7447,7 @@
       "editReferenceLabel": "Wysig verwysing {number}",
       "referenceLabel": "Verwysing {number}",
       "removeReference": "Verwyder verwysing",
-      "addReference": "Voeg verwysing per DOI by",
-      "doiPlaceholder": "Voeg 'n DOI by wat dit aanhaal",
       "add": "Voeg by",
-      "notDoi": "Dit is nie 'n DOI nie. Dit lyk soos 10.1234/abcd.5678.",
-      "doiListed": "Daardie DOI is reeds gelys.",
       "tooManyRefs": "'n Verslag het hoogstens {max} verwysings.",
       "links": "Data, kode en ander weergawes",
       "wrongLink": "'n Skakel is 'n webadres (https://…) of 'n DOI. Stel die gemerkte skakel reg, of verwyder dit.",
