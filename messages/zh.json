@@ -8324,8 +8324,8 @@
         "screening": "查找筛选"
       },
       "where": {
-        "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} other {在 Zotero 中打开}}",
-        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} other {在新标签页中打开 Zotero}}"
+        "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} community {在文献社区中打开} other {在 Zotero 中打开}}",
+        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} community {在新标签页中打开文献社区} other {在新标签页中打开 Zotero}}"
       },
       "edit": {
         "renamed": "将筛选重命名为 {name}",

@@ -8324,8 +8324,8 @@
         "screening": "Thola ukuskrini"
       },
       "where": {
-        "open": "{where, select, search {Vula ekuseshweni} library {Vula emtapweni wakho wolwazi} collection {Vula eqoqweni} screening {Vula ekuskrinini} other {Vula ku-Zotero}}",
-        "openNewTab": "{where, select, search {Vula ekuseshweni, kuthebhu entsha} library {Vula emtapweni wakho wolwazi, kuthebhu entsha} collection {Vula eqoqweni, kuthebhu entsha} screening {Vula ekuskrinini, kuthebhu entsha} other {Vula ku-Zotero, kuthebhu entsha}}"
+        "open": "{where, select, search {Vula ekuseshweni} library {Vula emtapweni wakho wolwazi} collection {Vula eqoqweni} screening {Vula ekuskrinini} community {Vula emphakathini} other {Vula ku-Zotero}}",
+        "openNewTab": "{where, select, search {Vula ekuseshweni, kuthebhu entsha} library {Vula emtapweni wakho wolwazi, kuthebhu entsha} collection {Vula eqoqweni, kuthebhu entsha} screening {Vula ekuskrinini, kuthebhu entsha} community {Vula emphakathini, kuthebhu entsha} other {Vula ku-Zotero, kuthebhu entsha}}"
       },
       "edit": {
         "renamed": "Waqamba kabusha ukuskrina ngokuthi {name}",

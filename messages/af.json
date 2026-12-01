@@ -8325,8 +8325,8 @@
         "screening": "Soek ’n siftering"
       },
       "where": {
-        "open": "{where, select, search {Maak in die soektog oop} library {Maak in jou biblioteek oop} collection {Maak in die versameling oop} screening {Maak in die siftering oop} other {Maak in Zotero oop}}",
-        "openNewTab": "{where, select, search {Maak in die soektog oop, in ’n nuwe oortjie} library {Maak in jou biblioteek oop, in ’n nuwe oortjie} collection {Maak in die versameling oop, in ’n nuwe oortjie} screening {Maak in die siftering oop, in ’n nuwe oortjie} other {Maak in Zotero oop, in ’n nuwe oortjie}}"
+        "open": "{where, select, search {Maak in die soektog oop} library {Maak in jou biblioteek oop} collection {Maak in die versameling oop} screening {Maak in die siftering oop} community {Maak in die gemeenskap oop} other {Maak in Zotero oop}}",
+        "openNewTab": "{where, select, search {Maak in die soektog oop, in ’n nuwe oortjie} library {Maak in jou biblioteek oop, in ’n nuwe oortjie} collection {Maak in die versameling oop, in ’n nuwe oortjie} screening {Maak in die siftering oop, in ’n nuwe oortjie} community {Maak in die gemeenskap oop, in ’n nuwe oortjie} other {Maak in Zotero oop, in ’n nuwe oortjie}}"
       },
       "edit": {
         "renamed": "Het die siftering na {name} hernoem",
