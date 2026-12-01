@@ -9,7 +9,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
-import { Segmented } from "@/components/settings/parts";
+import { Chip, Segmented } from "@/components/settings/parts";
 import { WorkspaceDirectory, type WorkspaceRow } from "@/components/settings/workspace-directory";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
@@ -56,9 +56,9 @@ export default function EvidenceLibraryAccessPage() {
       trailing={(row) => (
         <>
           {row.libraries > 0 ? (
-            <span className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-xs tabular-nums text-muted-foreground">
-              <Library className="size-3.5" /> {t("libraries", { count: row.libraries })}
-            </span>
+            <Chip icon={Library} className="tabular-nums">
+              {t("libraries", { count: row.libraries })}
+            </Chip>
           ) : null}
           <Switch checked={row.on} disabled={busy === row._id} aria-label={t("switchLabel", { name: row.name })} onCheckedChange={(on) => void toggle(row, on)} />
         </>

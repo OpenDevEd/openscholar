@@ -8,9 +8,10 @@ import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { Building2, Layers, UserRound } from "@/components/icons";
+import { Layers } from "@/components/icons";
 import { useFailed } from "@/components/reports/words";
 import { Segmented, ZoneScope } from "@/components/settings/parts";
+import { KIND_ICON } from "@/components/settings/workspace-directory";
 import type { Section } from "@/lib/reports/settings";
 
 /** The workspace whose settings a page sets, and the sections that are its own. */
@@ -57,7 +58,7 @@ export function Scoped({ section, children }: { section: Section; children: Reac
       onChange={(next) => void follow({ workspace: scope.workspace, sections: [section], follows: next === "series" }).catch(failed)}
       options={[
         { id: "series" as const, label: t("series"), icon: Layers },
-        { id: "own" as const, label: t("own"), icon: scope.kind === "organization" ? Building2 : UserRound },
+        { id: "own" as const, label: t("own"), icon: KIND_ICON[scope.kind] },
       ]}
     />
   );

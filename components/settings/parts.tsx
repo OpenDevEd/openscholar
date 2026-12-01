@@ -11,6 +11,7 @@ import { cardEntrance, subtleSpring } from "@/lib/animation-config";
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { Lock } from "@/components/icons";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 
@@ -43,6 +44,36 @@ export function Locked({ why, locked = true, className, inner, children }: { why
         </span>
       </span>
     </TooltipHint>
+  );
+}
+
+/**
+ * A small fact about a row or about the page's subject, on a pill: an icon and a few words. `strong` marks one that
+ * sets its subject apart (settings of its own). A list's rows keep one chip on a phone: the others take `max-sm:hidden`.
+ */
+export function Chip({ icon: Icon, strong = false, className, children }: { icon?: Ico; strong?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs", strong ? "bg-primary/10 tabular-nums text-primary" : "bg-muted text-muted-foreground", className)}>
+      {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A switch as a row: its label over a line saying what it does as it stands, and the whole row presses it. The
+ * switch sits at the label's line, so a line that changes length with its state never moves it. In a list it is the
+ * list's row; `boxed`, it stands alone.
+ */
+export function SwitchRow({ label, hint, checked, onChange, disabled = false, boxed = false }: { label: string; hint: string; checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; boxed?: boolean }) {
+  return (
+    <label className={cn("flex items-center justify-between gap-6 px-4 transition-colors", boxed ? "rounded-2xl border border-border-subtle py-3" : "py-3.5", !disabled && "cursor-pointer", !disabled && !boxed && "hover:bg-muted")}>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
+      <Switch className="mt-px self-start" checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </label>
   );
 }
 

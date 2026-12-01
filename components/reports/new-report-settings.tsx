@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useHeld } from "@/lib/hooks/use-held";
 import { useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { LIMITS_MAX, LIMIT_COUNT_MAX, MEETING_NAME_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
@@ -58,11 +59,8 @@ export function useIntakeAdmin() {
   const now = useNow();
   // Counted to the minute: each minute asks again, and the last answer stays up until the next is in.
   const minute = Math.floor(now / 60_000) * 60_000;
-  const { data } = useProtectedQuery(api.reports.intake.admin, { ...useScopeArgs(), now: minute });
-  const [held, setHeld] = useState<Admin | undefined>(undefined);
-  if (data && data !== held) setHeld(data);
-  const shown = data ?? held;
-  return { data: shown, minute, now };
+  const { value: data } = useHeld(useProtectedQuery(api.reports.intake.admin, { ...useScopeArgs(), now: minute }).data);
+  return { data, minute, now };
 }
 
 export function NewReportSettings({ data: { intake, uses }, minute, now }: { data: Admin; /** The minute the counts are for, which the query was asked with. */ minute: number; now: number }) {

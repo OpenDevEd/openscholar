@@ -11,7 +11,7 @@ import { parseAsBoolean, parseAsString, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
-import { DIVIDED_ROW, Enter, LIST, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, Enter, LIST, Segmented, Tile, Working, Zone, SwitchRow, Chip } from "@/components/settings/parts";
 import { NodeCard, toMapModel, tintOf, type MapModel, type PickedModel } from "@/components/settings/model-map";
 import { getModelIcon } from "@/components/icons/provider-icons";
 import { ModelPicker } from "@/components/models/model-picker";
@@ -177,22 +177,10 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Zone label={t("publishing")}>
         <ul className={LIST}>
           <li>
-            <label className={cn("flex items-center justify-between gap-6 px-4 py-3.5 transition-colors", registers && "cursor-pointer hover:bg-muted")}>
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{t("publishButton")}</span>
-                <span className="block text-xs text-muted-foreground">{t(!registers ? "publishOff" : scope ? "publishOnWorkspace" : "publishOn")}</span>
-              </span>
-              <Switch className="mt-px self-start" checked={settings.enabled && registers} disabled={!registers} onCheckedChange={(enabled) => void put({ enabled }).catch(failed)} />
-            </label>
+            <SwitchRow label={t("publishButton")} hint={t(!registers ? "publishOff" : scope ? "publishOnWorkspace" : "publishOn")} checked={settings.enabled && registers} disabled={!registers} onChange={(enabled) => void put({ enabled }).catch(failed)} />
           </li>
           <li>
-            <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{t("humanReview")}</span>
-                <span className="block text-xs text-muted-foreground">{t("humanReviewHint")}</span>
-              </span>
-              <Switch className="mt-px self-start" checked={settings.humanReview} onCheckedChange={(humanReview) => void put({ humanReview }).catch(failed)} />
-            </label>
+            <SwitchRow label={t("humanReview")} hint={t("humanReviewHint")} checked={settings.humanReview} onChange={(humanReview) => void put({ humanReview }).catch(failed)} />
           </li>
         </ul>
       </Zone>
@@ -233,13 +221,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} maxLength={SERIES_TEXT_MAX} />
           </Row>
           <li>
-            <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{t("requireByline")}</span>
-                <span className="block text-xs text-muted-foreground">{t(bylineOff ? "requireBylineOff" : "requireBylineOn")}</span>
-              </span>
-              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => void series({ bylineOff: !on }, null)} />
-            </label>
+            <SwitchRow label={t("requireByline")} hint={t(bylineOff ? "requireBylineOff" : "requireBylineOn")} checked={!bylineOff} onChange={(on) => void series({ bylineOff: !on }, null)} />
           </li>
           {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
           <AnimatePresence initial={false}>
@@ -509,13 +491,7 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
               )}
             </Field>
           )}
-          <label className="flex cursor-pointer items-center justify-between gap-6 rounded-2xl border border-border-subtle px-4 py-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{t("blocksPublishing")}</span>
-              <span className="block text-xs text-muted-foreground">{t(form.blocking ? "blocksOn" : "blocksOff")}</span>
-            </span>
-            <Switch className="mt-px self-start" checked={form.blocking} onCheckedChange={(blocking) => set("blocking", blocking)} />
-          </label>
+          <SwitchRow boxed label={t("blocksPublishing")} hint={t(form.blocking ? "blocksOn" : "blocksOff")} checked={form.blocking} onChange={(blocking) => set("blocking", blocking)} />
           <Field label={t("answer")}>{(id) => <pre id={id} className="overflow-x-auto rounded-xl bg-inset px-3.5 py-3 font-mono text-xs/5">{JSON.stringify(sample, null, 2)}</pre>}</Field>
         </div>
         <DialogFooter className="sm:justify-between">
@@ -642,7 +618,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
   // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
   const named = namedOf(series);
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
-  const Named = ({ children }: { children: React.ReactNode }) => <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs">{children}</span>;
+  const Named = ({ children }: { children: React.ReactNode }) => <Chip className="text-foreground">{children}</Chip>;
   return (
     <Zone label={t("title")}>
       <ul className={LIST}>
@@ -660,18 +636,18 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
         <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
           <span className="flex flex-wrap items-center gap-1.5">
             <Named>
-              <span className="me-1.5 text-muted-foreground">{t("publisher")}</span> {publisher}
+              <span className="text-muted-foreground">{t("publisher")}</span> {publisher}
             </Named>
             {series.name ? (
               <Named>
-                <span className="me-1.5 text-muted-foreground">{t("series")}</span> {series.name}
+                <span className="text-muted-foreground">{t("series")}</span> {series.name}
               </Named>
             ) : (
               <Named>
-                <span className="me-1.5 text-muted-foreground">{t("institution")}</span> {publisher}
+                <span className="text-muted-foreground">{t("institution")}</span> {publisher}
               </Named>
             )}
-            {issnOf(series) ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {issnOf(series)}</Named> : null}
+            {issnOf(series) ? <Named><span className="text-muted-foreground">ISSN</span> {issnOf(series)}</Named> : null}
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")} wide>

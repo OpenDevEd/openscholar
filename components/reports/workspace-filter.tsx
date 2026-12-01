@@ -14,15 +14,9 @@ import { TooltipHint } from "@/components/ui/tooltip";
 import { DirectoryTile, type WorkspaceRow } from "@/components/settings/workspace-directory";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useHeld } from "@/lib/hooks/use-held";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 import { cn } from "@/lib/utils";
-
-/** The last answer, kept while the next search is read, so the rows stay up dimmed. */
-function useHeld<T>(data: T | undefined) {
-  const [held, setHeld] = useState(data);
-  if (data !== undefined && data !== held) setHeld(data);
-  return { value: held, fresh: data !== undefined };
-}
 
 /** Most of each kind the menu lists: a search finds the rest. */
 const SHOWN = 5;
