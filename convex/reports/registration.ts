@@ -131,18 +131,18 @@ export const end = internalMutation({
  * Crossref took the deposit (it is then looked for, not sent again), or Zenodo made a draft (it is carried on from).
  */
 export const noted = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()) },
+  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()), docidFileHandle: v.optional(v.string()) },
   returns: v.null(),
-  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried }) => {
+  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried, docidFileHandle }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return null;
     // A draft is the report's whichever asking made it; a deposit is of the record as that asking had it.
     await ctx.db.patch("reports", reportId, { ...(zenodoDraftId && { zenodoDraftId }), ...(depositSent && report.registrationRev === rev && { depositSent: true }) });
     // A DOCiD and its record are the report's whichever asking made them: kept at once, never made twice. A Handle
     // is part of what the report's page and the search index show, so it counts as a change.
-    if (docidHandle !== undefined || docidPublicationId !== undefined || docidRetired !== undefined || docidDepositTried !== undefined) {
+    if (docidHandle !== undefined || docidPublicationId !== undefined || docidRetired !== undefined || docidDepositTried !== undefined || docidFileHandle !== undefined) {
       const docid = report.registrations?.docid ?? { state: "queued" as const };
-      const kept = { registrations: { ...report.registrations, docid: { ...docid, ...(docidHandle && { handle: docidHandle, sandbox: docidSandbox }), ...(docidPublicationId !== undefined && { publicationId: docidPublicationId }), ...(docidRetired !== undefined && { retired: docidRetired }), ...(docidDepositTried !== undefined && { depositTried: docidDepositTried }) } } };
+      const kept = { registrations: { ...report.registrations, docid: { ...docid, ...(docidHandle && { handle: docidHandle, sandbox: docidSandbox }), ...(docidPublicationId !== undefined && { publicationId: docidPublicationId }), ...(docidRetired !== undefined && { retired: docidRetired }), ...(docidDepositTried !== undefined && { depositTried: docidDepositTried }), ...(docidFileHandle && { fileHandle: docidFileHandle }) } } };
       if (docidHandle && docidHandle !== docid.handle) await touch(ctx, report, kept);
       else await ctx.db.patch("reports", reportId, kept);
     }
@@ -153,7 +153,8 @@ export const noted = internalMutation({
 /**
  * Keeps what one registrar answered. `done` moves on to the next; `refused` stops there and tells the team's inbox;
  * `unreached` tries again in a few minutes, a few times, then counts as refused. Answers whether the action goes on
- * to the next registrar: not after anything but `done`, and not for an asking that a newer one replaced.
+ * to the next registrar: not after anything but `done`, and not for an asking that a newer one replaced. A `done` may
+ * carry a note, kept as the registration's error: a part the registrar couldn't take, which doesn't stop the rest.
  */
 export const settle = internalMutation({
   args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()) },
@@ -172,7 +173,7 @@ export const settle = internalMutation({
     if (report.registrationRev !== rev || stateOf(report, provider) !== "queued") return false;
     const mark = (state: "done" | "failed") => (provider === "docid" ? { registrations: { ...report.registrations, docid: { ...report.registrations?.docid, state: state === "done" ? ("registered" as const) : ("failed" as const) } } } : { [provider === "crossref" ? "deposit" : "archive"]: state === "failed" ? "failed" : provider === "crossref" ? "deposited" : "archived" });
     if (outcome === "done") {
-      await ctx.db.patch("reports", reportId, { ...mark("done"), registrationError: undefined, registrationTries: undefined, ...(provider === "crossref" && { depositSent: undefined }) });
+      await ctx.db.patch("reports", reportId, { ...mark("done"), registrationError: error?.slice(0, ERROR_MAX), registrationTries: undefined, ...(provider === "crossref" && { depositSent: undefined }) });
       return true;
     }
     const tries = (report.registrationTries ?? 0) + 1;
