@@ -20,6 +20,7 @@ import { StatusChip } from "@/components/evidence-libraries/configuration/status
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
 import { PublicationForm } from "@/components/evidence-libraries/configuration/sections/publication-section";
 import { IdentifierSettings } from "@/components/reports/identifier-settings";
+import { firstPick } from "@/components/reports/identifier-choice";
 import { NewReportSettings, useIntakeAdmin } from "@/components/reports/new-report-settings";
 import { chosenOf, connectedOf, routeOf, withAccounts, type ServiceId } from "@/lib/reports/identifiers";
 import { MarkdownContent } from "@/components/markdown-content";
@@ -173,6 +174,10 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, SAMPLE.key);
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
+  // What a report is signed for before its author picks anything: the series' services and the first picks its
+  // rule asks for, as the agreement step starts with (identifier-choice.tsx `firstPick`).
+  const offered = withAccounts(settings.identifiers, settings.publication);
+  const firstRoute = routeOf(offered, firstPick(offered), false);
   const checksOpen = useOwns("checks");
   const agreementOpen = useOwns("agreement");
   const editing: CheckRow | "new" | null = !checksOpen ? null : nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
@@ -351,8 +356,8 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} bylineOff={!!bylineOff} onClose={() => up("check")} />
-      {/* The preview is the agreement a report signs under the first licence with no identifier of the author's own picked: its fee section is there or not as that selection costs (lib/reports/report.ts `costOf`). */}
-      <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      {/* The preview is the agreement a report signs under the first licence and the first picks: its fee section is there or not as that selection costs (lib/reports/report.ts `costOf`). */}
+      <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: firstRoute }, settings) === 0} services={chosenOf(firstRoute)} onClose={() => up("agreement")} />
     </div>
   );
 }

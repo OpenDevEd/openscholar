@@ -177,7 +177,8 @@ const EVENTS = {
     to: "author",
     label: "Live",
     heading: "Your report is live",
-    rows: (r, origin) => [pageLink(r, origin), ["Its DOI", `https://doi.org/${r.doi}\nIt starts working once it's registered, which can take a few minutes.`]],
+    // A report registered with DOCiD alone has no DOI: the Report row every email carries already gives its DOCiD.
+    rows: (r, origin) => [pageLink(r, origin), ...(r.doi ? ([["Its DOI", `https://doi.org/${r.doi}\nIt starts working once it's registered, which can take a few minutes.`]] as Row[]) : [])],
   },
   "changes-live": { to: "author", label: "Changes live", heading: "Your changes are live", rows: (r, origin) => [...(r.edited ? ([["What changed", r.edited]] as Row[]) : []), pageLink(r, origin)] },
   "details-edited": {

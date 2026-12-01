@@ -1166,6 +1166,17 @@ function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces
 }
 
 /**
+ * Why the workspace picked for a report can't start one now, in a few words for beside the picker: publishing is
+ * switched off there, or its new reports are closed. Null while it can, and for the page's own workspace, whose page
+ * says so itself. Prepare and the agreement both ask here, so neither lets someone read on and sign only to be refused.
+ */
+function useShutThere(theirs: Basics | null, now: number) {
+  const t = useTranslations("publishReports.flow");
+  const intakeShut = useIntakeShut(theirs ? intakeAt(theirs.intake, theirs.nths, now) : { open: true }, theirs?.intake.timezone);
+  return !theirs ? null : theirs.open ? intakeShut : t("closedTitle");
+}
+
+/**
  * Prepare, for the workspace the report would belong to. Someone in more than one picks it here first: the series, what
  * each licence costs and whether a line goes in the PDF are that workspace's, and two walkers out of three read their
  * own workspace's prices before publishing for their organization. The agreement opens on the same pick.
@@ -1179,6 +1190,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
   const settling = !!chosen && (theirs === undefined || there === undefined);
   const basics = chosen && !settling ? theirs! : ours;
   const starts = chosen && !settling ? there! : here;
+  const shutThere = useShutThere(chosen && !settling ? theirs! : null, now);
   return (
     <Overview
       series={namedOf(basics.series)}
@@ -1189,7 +1201,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
       balance={starts ? starts.balance : 0}
       settling={settling}
       onStart={onStart}
-      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto } : null}
+      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto, blocked: shutThere ? { why: shutThere } : null } : null}
     />
   );
 }
@@ -1337,10 +1349,13 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // A workspace whose Stripe account is in another currency can't pay a card's part in dollars: it is said before
   // signing, where the workspace is picked, so nobody signs for a report it can't make live.
   const foreign = starts?.currency && (sum?.bought ?? 0) > 0 ? starts.currency : null;
-  const shut = dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
-  const blocked = dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
-  // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe account.
-  const way: WayOn = dayShut ? { label: t("seePlans"), href: workspaceHref(away ? chosen?.slug : slug, "/pricing") } : { label: t("emailUs"), href: SUPPORT_MAIL };
+  // The workspace picked has publishing off or its new reports closed: said first, since nothing else matters then.
+  const shutThere = useShutThere(away && !settling ? (theirs as Basics) : null, now);
+  const shut = shutThere ?? dayShut ?? (foreign ? t("shut.currency", { currency: foreign }) : null);
+  const blocked = shutThere ?? dayBlocked ?? (foreign ? t("payment.currency", { currency: foreign }) : null);
+  // The way on: the plans of the workspace picked, which isn't always the page's, or an email to us about its Stripe
+  // account. A workspace that is closed has none here: its admins, or Openscholar's, open it.
+  const way: WayOn | undefined = shutThere ? undefined : dayShut ? { label: t("seePlans"), href: workspaceHref(away ? chosen?.slug : slug, "/pricing") } : { label: t("emailUs"), href: SUPPORT_MAIL };
   // A form: what is missing or wrong is said at its field once Sign was pressed, and Sign takes the person to the
   // first of them (components/reports/form.tsx). Each is worked out from the form as it stands, so a field put right
   // says nothing more.
@@ -1496,7 +1511,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       {blocked ? (
         <div id={fields.blocked} tabIndex={-1} role="status" className={cn("mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-inset px-4 py-3 text-sm outline-none", shown.blocked ? "border-destructive" : "border-transparent")}>
           <p className="min-w-0 flex-1 basis-56">{blocked}</p>
-          <WayOnButton way={way} />
+          {way ? <WayOnButton way={way} /> : null}
         </div>
       ) : null}
       <StepNav
@@ -1718,7 +1733,7 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now. */ blocked: { why: string } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
@@ -1748,7 +1763,7 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
         <section className="mb-6">
           {/* Its "?" speaks of what pays unless nothing here can cost anything: an identifier an author may add counts,
               though this screen prices only what every report gets. */}
-          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={nothingCosts({ prices, identifiers })} />
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} blocked={workspace.blocked} free={nothingCosts({ prices, identifiers })} />
         </section>
       ) : null}
       {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}

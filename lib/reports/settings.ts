@@ -234,6 +234,8 @@ export const keyedDoi = (under: string, key: string) => `${under}.${key.toLowerC
 export const numberedDoi = (under: string, n: number, width: number) => `${under}.${String(n).padStart(width, "0")}`;
 /** The DOI in a byline whose report is still waiting for its number. */
 export const PENDING_DOI = "https://doi.org/…";
+/** The DOCiD in a byline whose report is still waiting for DOCiD to mint it. */
+export const PENDING_DOCID = "https://hdl.handle.net/…";
 
 /** Whether text is an ISSN: eight digits as 1234-5678, the last of them the check digit (X for ten), as ISO 3297 has it. */
 export function isIssn(text: string) {
