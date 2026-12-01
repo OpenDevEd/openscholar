@@ -249,8 +249,9 @@ export async function settled(ctx: MutationCtx, workspaceId: Id<"workspaces"> | 
     await ctx.scheduler.runAfter(0, internal.reports.review.tellReleased, { ...(workspaceId && { workspace: workspaceId }) });
   }
   // Numbered DOIs go on from Crossref's highest, read now so the page says where the next one starts (./numbering.ts).
+  // A read Crossref never answered left nothing: any later save of these settings asks again.
   const under = numberedUnder(after);
-  if (under && under !== numberedUnder(before)) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
+  if (under && (under !== numberedUnder(before) || !(await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).first()))) await ctx.scheduler.runAfter(0, internal.reports.numbering.read, { under });
 }
 
 /**
