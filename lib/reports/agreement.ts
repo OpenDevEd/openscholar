@@ -2,7 +2,7 @@
 // brackets; what's known is written into them: who signs, the date, the identifiers and archive the report gets, and
 // the work once it has a DOI and a title. A blank nothing fills reads "to be confirmed".
 
-import type { ServiceId } from "./identifiers";
+import { identifierName, type ServiceId } from "./identifiers";
 import { LICENCES, type Licence } from "./report";
 
 export type AgreementFacts = {
@@ -82,6 +82,9 @@ function identifierWords(services: ServiceId[], ownArchive: boolean) {
   return does.length ? `Openscholar will ${does.slice(0, -1).join(", ")}${does.length > 1 ? " and " : ""}${does.at(-1)}.` : "";
 }
 
+/** What `[DOI or DOCiD]` reads as: the identifier the work is known by, a DOCiD only where it gets no DOI (`identifierName`). */
+const identifierWord = (services: ServiceId[]) => (identifierName({ crossref: services.includes("crossref"), zenodo: services.includes("zenodo"), docid: services.includes("docid") }) === "docid" ? "DOCiD" : "DOI");
+
 /**
  * What an agreement's text has wrong for the rules that leave parts of it out, or null. `[fee]` has to sit in a
  * numbered section (`## 7. Fee`) and `[byline]` in a numbered clause (`2.2. …`): written anywhere else, a report that
@@ -103,6 +106,9 @@ export function fillAgreement(text: string, { name, date, byline, licence, servi
       .replaceAll("[fee]", FEE)
       .replaceAll("[licence]", licenceWords(licence))
       .replaceAll("[identifiers]", identifierWords(services, ownArchive))
+      .replaceAll("[DOI or DOCiD]", identifierWord(services))
+      // Who signs, for the authors. Versions before that line named the signer as the Author.
+      .replaceAll("[name of the person signing]", signer)
       .replaceAll("[Name of author(s) or organisation], of [address]", signer)
       .replaceAll("[Name of author(s) or organisation]", signer)
       .replaceAll("[title], by [authors], [number of pages], [date of completion]", work)

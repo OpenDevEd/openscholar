@@ -24,6 +24,31 @@ describe("the services an agreement names", () => {
   });
 });
 
+// Someone the authors asked may sign for them, and a report is promised only the identifier it gets.
+describe("who signs the agreement we ship, and the identifier it promises", () => {
+  const facts = { name: "A Name", date: new Date("2026-11-26"), byline: "", licence: "CC BY 4.0" as const, ownArchive: false, series: "Openscholar Reports", publisher: "Openscholar" };
+
+  it("names the signer as signing for the work's authors, and leaves no blank open", () => {
+    const text = fillAgreement(DEFAULT_AGREEMENT, { ...facts, services: ["crossref", "zenodo"] });
+    expect(text).toContain("The author or authors of the Work (the “Author”), for whom A Name signs.");
+    expect(text).toContain("no DOI is registered");
+    expect(text).not.toContain("to be confirmed");
+    expect(text).not.toContain("DOCiD");
+  });
+
+  it("speaks of a DOCiD where the report gets no DOI", () => {
+    const text = fillAgreement(DEFAULT_AGREEMENT, { ...facts, services: ["docid"] });
+    expect(text).toContain("no DOCiD is registered");
+    expect(text).toContain("a DOCiD is permanent and cannot be deleted");
+    expect(text).toContain("the DOCiD will continue to resolve");
+    expect(fillAgreement(DEFAULT_AGREEMENT, { ...facts, services: ["crossref", "zenodo", "docid"] })).toContain("a DOI is permanent");
+  });
+
+  it("still names the signer of a version signed before, as its Author", () => {
+    expect(fillAgreement("1. [Name of author(s) or organisation] (the “Author”).", { ...facts, services: [] })).toBe("1. A Name (the “Author”).");
+  });
+});
+
 // What is signed names who publishes the work, and binds its author only to clauses that apply to it.
 describe("the series and the byline an agreement names", () => {
   const text = "# Agreement ([series])\n\n2.1. Openscholar will publish the Work in the series [series], published by [publisher], and keep a page for it.\n\n2.2. The Work will carry the byline [byline] on its cover.\n\n2.3. Openscholar may correct its details.\n\n3.1. The Author keeps the copyright.";
