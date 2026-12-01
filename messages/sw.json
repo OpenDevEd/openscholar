@@ -3293,12 +3293,13 @@
       "organization": "Shirika",
       "person": "Mtu",
       "intro": "Kila sehemu inafuata mfululizo hadi uifanye iwe ya nafasi kazi hii yenyewe. Mara ya kwanza, inaanza kama nakala ya mipangilio ya mfululizo, na mabadiliko ya mfululizo hayaifikii tena. Kurudi kwenye mfululizo kunahifadhi mipangilio yake yenyewe kwa utakapobadili tena.",
-      "submissions": "Fungua mawasilisho yake",
+      "submissions": "Fungua mawasilisho",
       "reset": "Tumia mipangilio ya mfululizo",
       "missing": "Nafasi kazi hii haipo tena. Fungua nyingine kutoka kwenye orodha.",
       "series": "Mfululizo",
       "own": "Yake yenyewe",
       "whose": "{section} inatumia mipangilio ya nani",
+      "locked": "Sehemu hii inafuata mfululizo. Chagua {own} ili kuibadilisha kwa nafasi kazi hii.",
       "sections": {
         "publishing": "Uchapishaji",
         "intake": "Ripoti mpya",
@@ -6772,8 +6773,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Hakuna mtu katika eneo hili la kazi anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
-          "on": "Yeyote katika eneo hili la kazi anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
+          "off": "Hakuna mtu katika nafasi kazi hii anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "on": "Yeyote katika nafasi kazi hii anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
         }
       },
       "requireByline": "Hitaji mstari wa utambulisho",
@@ -6800,7 +6801,7 @@
         "emails": "Barua pepe kwa waandishi",
         "emailsHint": "Jina zinakotoka",
         "docidFirst": "DOCiD wakati wa kusaini",
-        "docidFirstHint": "Kichwa chake hadi maelezo ya ripoti yasomwe",
+        "docidFirstHint": "Kichwa cha DOCiD hadi maelezo ya ripoti yasomwe",
         "withdrawn": "Taarifa ya kuondolewa",
         "withdrawnHint": "Hutumwa kwa kila rejista ripoti inapoondolewa",
         "institution": "Taasisi",
@@ -6814,7 +6815,7 @@
       "namespaceSaved": "Nafasi ya majina imehifadhiwa",
       "bylineNamesSeries": "Mstari wa utambulisho unataja mfululizo kwa {series}. Iondoe kwenye mstari huo kabla ya kuuacha mfululizo bila jina.",
       "bylineWithoutSeries": "Mfululizo huu hauna jina, kwa hiyo mstari wa utambulisho hauwezi kutumia {series}.",
-      "publishOnWorkspace": "Chapisha kwenye upau wa kando, katika eneo hili la kazi",
+      "publishOnWorkspace": "Chapisha kwenye upau wa kando, katika nafasi kazi hii",
       "namespaceHintAny": "Huja kabla ya ufunguo au nambari inayomalizia kila DOI",
       "numberingRow": "Upangaji wa nambari za DOI",
       "numberingKey": "Ufunguo wa ripoti",

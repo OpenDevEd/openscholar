@@ -3292,12 +3292,13 @@
       "organization": "Inhlangano",
       "person": "Umuntu",
       "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi.",
-      "submissions": "Vula okuthunyelwe kwaso",
+      "submissions": "Vula okuthunyelwe",
       "reset": "Sebenzisa izilungiselelo zochungechunge",
       "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
       "series": "Uchungechunge",
       "own": "Ezaso",
       "whose": "Izilungiselelo ezisetshenziswa yi-{section}",
+      "locked": "Lesi sigaba silandela uchungechunge. Khetha {own} ukuze usishintshele lesi sikhala sokusebenzela.",
       "sections": {
         "publishing": "Ukushicilela",
         "intake": "Imibiko emisha",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Akekho kule ndawo yokusebenza ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
-          "on": "Noma ubani kule ndawo yokusebenza angaqala imibiko, ngaphakathi kwemikhawulo engezansi."
+          "off": "Akekho kulesi sikhala sokusebenzela ongaqala noma enze kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
+          "on": "Noma ubani kulesi sikhala sokusebenzela angaqala imibiko, ngaphakathi kwemikhawulo engezansi."
         }
       },
       "requireByline": "Dinga umugqa womnikazi",
@@ -6799,7 +6800,7 @@
         "emails": "Ama-imeyili aya kubabhali",
         "emailsHint": "Igama avela kulo",
         "docidFirst": "I-DOCiD lapho kusayinwa",
-        "docidFirstHint": "Isihloko sayo kuze kufundwe imininingwane yombiko",
+        "docidFirstHint": "Isihloko se-DOCiD kuze kufundwe imininingwane yombiko",
         "withdrawn": "Inothi lokuhoxiswa",
         "withdrawnHint": "Lithunyelwa kurejista ngayinye lapho umbiko uhoxiswa",
         "institution": "Isikhungo",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Isikhala segama silondoloziwe",
       "bylineNamesSeries": "Umugqa womnikazi usho uchungechunge nge-{series}. Kususe emugqeni ngaphambi kokushiya uchungechunge lungenagama.",
       "bylineWithoutSeries": "Lolu chungechunge alunagama, ngakho umugqa womnikazi awukwazi ukusebenzisa i-{series}.",
-      "publishOnWorkspace": "Shicilela kubha eseceleni, kule ndawo yokusebenza",
+      "publishOnWorkspace": "Shicilela kubha eseceleni, kulesi sikhala sokusebenzela",
       "namespaceHintAny": "Kuza ngaphambi kokhiye noma inombolo egcina i-DOI ngayinye",
       "numberingRow": "Ukunombola kwe-DOI",
       "numberingKey": "Ukhiye wombiko",

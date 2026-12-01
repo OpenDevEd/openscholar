@@ -207,9 +207,12 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
     <li>
       <Entry viewMode="list-detail" className="items-center">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </button>
+          {/* A title cut for room is read whole under the pointer. */}
+          <TooltipHint label={title} onlyWhenClipped>
+            <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </button>
+          </TooltipHint>
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {row.first?.country ? <CountryFlag countryCode={row.first.country} /> : null}
             <span className="truncate">{row.first?.name ?? row.signer}</span>
@@ -475,7 +478,9 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   )}
                 </Fact>
                 <Fact icon={Building2} label={t("owner")} wide>
-                  <span className="truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                  <TooltipHint label={[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")} onlyWhenClipped>
+                    <span className="truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                  </TooltipHint>
                 </Fact>
                 <Fact icon={PenLine} label={t("signed")}>
                   <Link href={`/publish/agreements/${s.key}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 underline decoration-border underline-offset-4 hover:decoration-foreground">

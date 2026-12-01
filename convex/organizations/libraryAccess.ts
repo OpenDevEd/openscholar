@@ -41,6 +41,8 @@ const rowValidator = v.object({
   workspaceId: v.optional(v.id("workspaces")),
   name: v.string(),
   imageUrl: v.optional(v.string()),
+  /** The colour its admins picked, which tints the logo made for one that uploaded none. */
+  colour: v.optional(v.string()),
   on: v.boolean(),
   libraries: v.number(),
   publishing: v.optional(publishingSummaryValidator),
@@ -49,7 +51,7 @@ const rowValidator = v.object({
 async function organizationRow(ctx: QueryCtx, organization: Doc<"organizations">, summary: Summaries) {
   const workspace = await ctx.db.query("workspaces").withIndex("by_organizationId", (q) => q.eq("organizationId", organization._id)).unique();
   const libraries = workspace ? await ctx.db.query("evidenceLibraries").withIndex("by_workspace", (q) => q.eq("workspaceId", workspace._id)).take(MAX_LIBRARIES_PER_WORKSPACE) : [];
-  return { _id: organization._id, ...(workspace && { workspaceId: workspace._id, publishing: await summary(workspace._id) }), name: organization.name, ...(organization.imageUrl ? { imageUrl: organization.imageUrl } : {}), on: organization.evidenceLibraries === true, libraries: libraries.length };
+  return { _id: organization._id, ...(workspace && { workspaceId: workspace._id, publishing: await summary(workspace._id) }), name: organization.name, ...(organization.imageUrl ? { imageUrl: organization.imageUrl } : {}), ...(organization.colour ? { colour: organization.colour } : {}), on: organization.evidenceLibraries === true, libraries: libraries.length };
 }
 
 export const listAction = defineUserQuery({

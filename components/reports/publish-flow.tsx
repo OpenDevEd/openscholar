@@ -78,7 +78,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -1307,8 +1307,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const extras = addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
-  // Nothing here costs anything, whichever licence and identifiers are picked: the step never speaks of cost.
-  const costless = OFFERED_TIERS.every((tier) => basics.prices[tier] === 0) && SERVICE_IDS.every((id) => ids.services[id].mode === "off" || ids.services[id].price === 0);
+  const costless = nothingCosts({ prices: basics.prices, identifiers: ids });
   // What is wrong with the code, under the whole payment row, while its field is there.
   const [codeWrong, setCodeWrong] = useState<string | null>(null);
   const codeMessageId = useId();
@@ -1599,7 +1598,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
       <motion.p className="mt-1.5 max-w-md text-sm text-muted-foreground" {...rise(0.4)}>
         {t(numbering ? "doiReservingBody" : printed?.kind === "DOI" ? "doiReservedBody" : "docidReservedBody")}
       </motion.p>
-      <motion.div className="relative mt-7 w-full max-w-xl overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.06] px-5 py-6" {...rise(0.45)}>
+      <motion.div className="relative mt-7 w-full max-w-2xl overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.06] px-5 py-6" {...rise(0.45)}>
         {/* A DOCiD minted at signing arrives a moment later: until then, and if DOCiD refused, the box says so in its place. */}
         {printed ? null : (
           <div id={minting} tabIndex={-1} className="flex flex-col items-center gap-3 outline-none">
@@ -1736,8 +1735,8 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
   const items = [
     { id: "agreement", icon: PenLine },
     { id: "doi", icon: Hash },
-    { id: "pdf", icon: FileText },
-    { id: "details", icon: ListChecks },
+    { id: "pdf", icon: FileUp },
+    { id: "details", icon: FileText },
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
   ] as const;

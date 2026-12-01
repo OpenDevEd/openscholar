@@ -3298,6 +3298,7 @@
       "series": "シリーズ",
       "own": "独自",
       "whose": "{section} が使う設定",
+      "locked": "このセクションはシリーズに従っています。このワークスペース用に変更するには「{own}」を選びます。",
       "sections": {
         "publishing": "出版",
         "intake": "新しいレポート",
@@ -6799,7 +6800,7 @@
         "emails": "著者へのメール",
         "emailsHint": "差出人として表示される名前",
         "docidFirst": "署名時の DOCiD",
-        "docidFirstHint": "レポートの詳細が読み取られるまでのタイトル",
+        "docidFirstHint": "レポートの詳細が読み取られるまで DOCiD に付くタイトル",
         "withdrawn": "撤回の注記",
         "withdrawnHint": "レポートの撤回時に各レジストリへ送られます",
         "institution": "機関",

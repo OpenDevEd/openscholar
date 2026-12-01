@@ -3,7 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
-import { routeAddOns, type Identifiers } from "./identifiers";
+import { SERVICE_IDS, routeAddOns, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -239,6 +239,8 @@ export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licen
 export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
 /** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
+/** Nothing published under these settings costs anything, whichever licence and identifiers are picked: no screen for them speaks of cost. */
+export const nothingCosts = ({ prices, identifiers }: { prices: Prices; identifiers: Identifiers }) => OFFERED_TIERS.every((tier) => prices[tier] === 0) && SERVICE_IDS.every((id) => identifiers.services[id].mode === "off" || identifiers.services[id].price === 0);
 /**
  * What putting a report live costs, in US dollars, as the settings price it now: its licence, and what its
  * identifiers add. A report that costs nothing is shown no price, no way of paying and no bill. One signed for

@@ -16,13 +16,14 @@ import type { BalancePart } from "@/convex/billing/validators";
  * stays until used, and alone it needs no second line. It pays for reports on Openscholar Reports; a card pays what
  * it can't, after any credit at Stripe, which is said here too: the bill of a report names both.
  */
-export function PublicationBalanceRow({ parts, unlimited = false, credit = 0, onSaveCard, currency }: { parts: BalancePart[]; /** A balance with no limit: every report is paid from it. */ unlimited?: boolean; /** Credit on the workspace's Stripe customer, in dollars, which a card's part of a report is taken from first. */ credit?: number; /** No card is saved: the credit pays only on a saved card, so the row says so and offers this, which opens Stripe's page for cards. */ onSaveCard?: () => void; /** The Stripe customer's currency when it isn't dollars: a card can't pay for a report then. */ currency?: string }) {
+export function PublicationBalanceRow({ parts, unlimited = false, credit = 0, costless = false, onSaveCard, currency }: { /** Nothing the workspace publishes costs anything (lib/reports/report.ts `nothingCosts`): with nothing held either, there is no balance to speak of. */ costless?: boolean; parts: BalancePart[]; /** A balance with no limit: every report is paid from it. */ unlimited?: boolean; /** Credit on the workspace's Stripe customer, in dollars, which a card's part of a report is taken from first. */ credit?: number; /** No card is saved: the credit pays only on a saved card, so the row says so and offers this, which opens Stripe's page for cards. */ onSaveCard?: () => void; /** The Stripe customer's currency when it isn't dollars: a card can't pay for a report then. */ currency?: string }) {
   const t = useTranslations("billingPage.publication");
   const format = useFormatter();
   const money = useMoney();
   const balance = parts.reduce((sum, part) => sum + part.left, 0);
   const refilling = parts.filter((part) => part.interval !== "once");
   const kept = parts.find((part) => part.interval === "once");
+  if (costless && !unlimited && balance === 0 && credit === 0) return null;
   return (
     <div className="@container/publication space-y-1.5 border-t border-border-subtle pt-4">
       {/* Too narrow for the title and a long amount (a phone at large text), the amount goes under the title. */}

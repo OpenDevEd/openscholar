@@ -203,13 +203,13 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Zone label={t("series")}>
         <ul className={LIST}>
           <Row label={t("series")} hint={t("seriesOptional")}>
-            <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-64" ariaLabel={t("seriesName")} />
+            <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-72 max-w-full" ariaLabel={t("seriesName")} />
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
-            <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
+            <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-72 max-w-full font-mono" ariaLabel={t("issn")} />
           </Row>
           <Row label={t("namespaceRow")} hint={t("namespaceHintAny")}>
-            <SavedInput value={namespace} onSave={(typed) => series({ namespace: typed.toLowerCase() }, t("namespaceSaved"))} className="w-48 font-mono" ariaLabel={t("namespaceRow")} />
+            <SavedInput value={namespace} onSave={(typed) => series({ namespace: typed.toLowerCase() }, t("namespaceSaved"))} className="w-72 max-w-full font-mono" ariaLabel={t("namespaceRow")} />
           </Row>
           <Row label={t("numberingRow")} hint={t("numberingHint")}>
             <Segmented
@@ -223,7 +223,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             />
           </Row>
           <Row label={t("publisher")} hint={t("publisherHint")}>
-            <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-64" ariaLabel={t("publisher")} />
+            <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} />
           </Row>
           <li>
             <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
@@ -702,16 +702,16 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
             {issnOf(series) ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {issnOf(series)}</Named> : null}
           </span>
         </Row>
-        <Row label={t("emails")} hint={t("emailsHint")}>
+        <Row label={t("emails")} hint={t("emailsHint")} wide>
           {/* Mail from Openscholar's address under another's name says whose service sends it. */}
           <Value>{senderOf(series)}</Value>
         </Row>
         {docid ? (
-          <Row label={t("docidFirst")} hint={t("docidFirstHint")}>
+          <Row label={t("docidFirst")} hint={t("docidFirstHint")} wide>
             <Value>{`${named} ${SAMPLE.key}`}</Value>
           </Row>
         ) : null}
-        <Row label={t("withdrawn")} hint={t("withdrawnHint")}>
+        <Row label={t("withdrawn")} hint={t("withdrawnHint")} wide>
           <Value>{withdrawalNote(series)}</Value>
         </Row>
       </ul>

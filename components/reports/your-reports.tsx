@@ -14,6 +14,7 @@ import { GRID_CLASSES } from "@/lib/constants/view-modes";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
@@ -183,15 +184,18 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
       <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={namedOf(r.series)} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
       <div className="min-w-0 flex-1 space-y-1">
         {/* A live report's title opens its page, as a published paper's does everywhere else; the steps are behind its own button. */}
-        {r.status === "live" ? (
-          <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </Link>
-        ) : (
-          <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </button>
-        )}
+        {/* A title cut for room is read whole under the pointer. */}
+        <TooltipHint label={title} onlyWhenClipped>
+          {r.status === "live" ? (
+            <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </Link>
+          ) : (
+            <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </button>
+          )}
+        </TooltipHint>
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="shrink-0 font-mono">{r.key}</span>
           {shared && r.signer ? <span className="shrink-0">{r.signer}</span> : null}

@@ -7,16 +7,25 @@ import { Building2, Search, UserRound } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Input } from "@/components/ui/input";
-import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { IdentityRow } from "@/components/ui/identity";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Enter, LIST, Paged, Segmented, Zone } from "@/components/settings/parts";
+import { WorkspaceTile } from "@/components/workspaces/parts";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 
 const PER_PAGE = 8;
 const ROW_HEIGHT = 61;
+
+/**
+ * A workspace's picture on the admins' pages, drawn as the switcher draws it: a person's photo, an organization's
+ * logo, and for one that uploaded none the logo made for it, in its colour.
+ */
+export function DirectoryTile({ row, size, className }: { row: Pick<WorkspaceRow, "name" | "imageUrl" | "colour" | "kind"> & { workspaceId?: string | undefined }; size: "xxs" | "xs" | "row" | "lg"; className?: string }) {
+  const { name, imageUrl, colour, workspaceId } = row;
+  return <WorkspaceTile workspace={{ kind: row.kind === "person" ? "personal" : "organization", name, ...(imageUrl && { imageUrl }), ...(colour && { colour }), ...(workspaceId && { workspaceId }) }} size={size} className={className} />;
+}
 
 /** A workspace in the lists: an organization's or a person's own, with what the admin pages set for it. */
 export type WorkspaceRow = {
@@ -25,6 +34,8 @@ export type WorkspaceRow = {
   name: string;
   detail?: string;
   imageUrl?: string | undefined;
+  /** The colour an organization's admins picked. */
+  colour?: string | undefined;
   on: boolean;
   libraries: number;
   kind: "person" | "organization";
@@ -102,7 +113,7 @@ export function WorkspaceDirectory({
                   <li key={row._id}>
                     <IdentityRow
                       className="p-3"
-                      avatar={<IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className="size-9" />}
+                      avatar={<DirectoryTile row={row} size="row" />}
                       name={row.name}
                       detail={row.detail}
                     >

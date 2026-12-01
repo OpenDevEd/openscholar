@@ -310,12 +310,12 @@ function namespace(value: string) {
 }
 
 /** A workspace as the admins' pages name it: an organization, or the person whose own it is. */
-const workspaceCardValidator = v.object({ kind: v.union(v.literal("person"), v.literal("organization")), name: v.string(), detail: v.optional(v.string()), imageUrl: v.optional(v.string()) });
+const workspaceCardValidator = v.object({ kind: v.union(v.literal("person"), v.literal("organization")), name: v.string(), detail: v.optional(v.string()), imageUrl: v.optional(v.string()), colour: v.optional(v.string()) });
 export async function workspaceCard(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
   const workspace = await ctx.db.get("workspaces", workspaceId);
   if (workspace?.kind === "organization") {
     const organization = await ctx.db.get("organizations", workspace.organizationId);
-    return organization ? { kind: "organization" as const, name: organization.name, ...(organization.imageUrl && { imageUrl: organization.imageUrl }) } : null;
+    return organization ? { kind: "organization" as const, name: organization.name, ...(organization.imageUrl && { imageUrl: organization.imageUrl }), ...(organization.colour && { colour: organization.colour }) } : null;
   }
   const person = workspace ? await ctx.db.get("users", workspace.userId) : null;
   if (!person) return null;
