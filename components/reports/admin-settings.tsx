@@ -597,7 +597,7 @@ function AgreementDialog({ open, agreement, series, services, onClose }: { open:
         <DialogHeader>
           <DialogTitle>{t("agreementTitle")}</DialogTitle>
           <DialogDescription>
-            {t("agreementIntro", { version: agreement.version + 1 })}
+            {t("agreementIntro", { version: agreement.next })}
           </DialogDescription>
         </DialogHeader>
         <Segmented
@@ -633,7 +633,7 @@ function AgreementDialog({ open, agreement, series, services, onClose }: { open:
               start(async () => {
                 try {
                   await setAgreement({ ...at, text });
-                  toast.success(t("agreementSaved", { version: agreement.version + 1 }));
+                  toast.success(t("agreementSaved", { version: agreement.next }));
                   onClose();
                 } catch (error) {
                   failed(error);
@@ -641,7 +641,7 @@ function AgreementDialog({ open, agreement, series, services, onClose }: { open:
               })
             }
           >
-            <Working busy={busy}>{t("saveVersion", { version: agreement.version + 1 })}</Working>
+            <Working busy={busy}>{t("saveVersion", { version: agreement.next })}</Working>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -9,6 +9,8 @@ import { libraryCountRow } from "../library/counter";
 import { internalMutation } from "../lib/functions";
 import { countRow } from "../research/recordCounts";
 import { removeReport } from "../reports/flow";
+import { ownRow } from "../reports/settings";
+import { SECTIONS } from "../../lib/reports/settings";
 
 /** How many rows one step deletes at most. */
 const STEP = 100;
@@ -83,6 +85,13 @@ export async function purgeWorkspace(ctx: MutationCtx, workspaceId: Id<"workspac
   }))) return false;
   if (!(await drain(ctx, step, (n) => ctx.db.query("reportStarts").withIndex("by_workspaceId_and_at", (q) => q.eq("workspaceId", workspaceId)).take(n), "reportStarts"))) return false;
   if (!(await drain(ctx, step, (n) => ctx.db.query("reportLimits").withIndex("by_workspaceId", (q) => q.eq("workspaceId", workspaceId)).take(n), "reportLimits"))) return false;
+  // Its publishing settings go, its registrar accounts with them. Only a series of its own is kept: the reports it
+  // published in that series stay, and still take its ISSN from it (reports/settings.ts `seriesReader`).
+  const settings = await ownRow(ctx, workspaceId);
+  if (settings && !settings.series) await ctx.db.delete("workspaceReportSettings", settings._id);
+  else if (settings && SECTIONS.some((section) => section !== "series" && settings[section] !== undefined)) {
+    await ctx.db.replace("workspaceReportSettings", settings._id, { workspaceId, kind: settings.kind, owns: false, following: ["series"], series: settings.series!, updatedAt: Date.now() });
+  }
 
   return await each(step, (n) => ctx.db.query("authorProfiles").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).take(n), async (profile) => {
     if (step.left === 0) return false;

@@ -5,7 +5,8 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { Section } from "../../lib/reports/settings";
 import { actorFor } from "../workspaces/actor";
-import { atDetails, checked, details, passed, read, refused, row, setup, sign, type World } from "./reports.test-support";
+import { purgeWorkspace } from "../workspaces/purge";
+import { atDetails, checked, details, live, passed, read, refused, row, setup, sign, type World } from "./reports.test-support";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -122,6 +123,23 @@ describe("a report signed in a workspace with its own series", () => {
     expect(mine.checks).toContain("byline");
     // The Publish page lists the checks that will run.
     expect((await world.author.query(api.reports.settings.forAuthors, { workspaceId: world.lab })).checks.map((check) => check.id)).not.toContain("byline");
+  });
+});
+
+describe("a deleted workspace's publishing settings", () => {
+  it("go with it, its registrar accounts too, but for the series its published reports are in", async () => {
+    const world = await setup();
+    await switchTo(world, ["series", "registration", "prices"]);
+    await labSeries(world, { name: "Lab Papers" });
+    await world.reviewer.mutation(api.reports.settings.update, { workspace: world.lab, series: { issn: "2049-3630" } });
+    const { key } = await live(world, world.author, world.lab);
+    expect(await world.t.run((ctx) => purgeWorkspace(ctx, world.lab))).toBe(true);
+    const kept = await world.t.run((ctx) => ctx.db.query("workspaceReportSettings").withIndex("by_workspaceId", (q) => q.eq("workspaceId", world.lab)).unique());
+    expect(kept).toMatchObject({ owns: false, series: { name: "Lab Papers", issn: "2049-3630" } });
+    expect(kept?.registration).toBeUndefined();
+    expect(kept?.prices).toBeUndefined();
+    // Its published report still reads as that series'.
+    expect(await world.t.query(api.reports.paper.get, { key })).toMatchObject({ state: "live", series: { name: "Lab Papers", issn: "2049-3630" } });
   });
 });
 

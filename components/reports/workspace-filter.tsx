@@ -94,7 +94,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
               {(organizations.value && people.value ? (["organization", "person"] as const) : []).map((kind) => {
                 const listed = rows.filter((row) => row.kind === kind);
                 return (
-                  <div key={kind} className="animate-in fade-in duration-200">
+                  <div key={kind}>
                     <p className="px-2 pt-2 pb-1 text-2xs font-medium text-muted-foreground">{t(kind === "organization" ? "organizations" : "people")}</p>
                     {listed.length ? (
                       listed.map((row) => (

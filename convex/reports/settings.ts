@@ -231,7 +231,7 @@ function keptOf<S extends Section>(section: S, value: Sections[S]) {
  * The number a new version of the checks or of the agreement takes: one more than any there is, whoever's it is. A
  * report records the version it was checked and signed under, so a number names one wording wherever it was signed.
  */
-async function nextVersion(ctx: MutationCtx, table: "reportCheckVersions" | "reportAgreementVersions", now: number) {
+async function nextVersion(ctx: QueryCtx, table: "reportCheckVersions" | "reportAgreementVersions", now: number) {
   const latest = await ctx.db.query(table).withIndex("by_version").order("desc").first();
   return Math.max(latest?.version ?? 0, now) + 1;
 }
@@ -374,7 +374,8 @@ export const admin = query({
     metadataEffort: v.optional(effortValidator),
     checks: checkSummariesValidator,
     checksVersion: v.number(),
-    agreement: v.object({ version: v.number(), text: v.string(), updatedAt: v.union(v.number(), v.null()) }),
+    /** `next` is the version a change to it would be saved as (`nextVersion`). */
+    agreement: v.object({ version: v.number(), text: v.string(), updatedAt: v.union(v.number(), v.null()), next: v.number() }),
     /** Where its numbered DOIs go on from, once Crossref has been read; null where they end with each report's key. */
     numbers: v.union(numbersValidator, v.null()),
     /** On a workspace's page: the sections that are its own. The rest show the series'. */
@@ -407,7 +408,7 @@ export const admin = query({
         }),
       ),
       checksVersion: settings.checksVersion,
-      agreement: { version: settings.agreement.version, text: settings.agreement.text, updatedAt: settings.agreement.updatedAt ?? null },
+      agreement: { version: settings.agreement.version, text: settings.agreement.text, updatedAt: settings.agreement.updatedAt ?? null, next: await nextVersion(ctx, "reportAgreementVersions", settings.agreement.version) },
       numbers: held && under ? { count: held.inCrossref ?? 0, next: numberedDoi(under, held.next, held.width).slice(under.length + 1) } : null,
       own: settings.own,
     };
