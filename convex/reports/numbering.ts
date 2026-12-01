@@ -93,7 +93,7 @@ export const take = internalMutation({
     if (row.next > n) return row.next;
     const doi = numberedDoi(under, n, row.width);
     await ctx.db.patch("reportNumbers", row._id, { next: n + 1 });
-    await touch(ctx, report, { doi, doiUnder: undefined, byline: report.byline.replace(PENDING_DOI, `https://doi.org/${doi}`), registrationError: undefined });
+    await touch(ctx, report, { doi, doiUnder: undefined, doiError: undefined, byline: report.byline.replace(PENDING_DOI, `https://doi.org/${doi}`) });
     return null;
   },
 });
@@ -104,7 +104,7 @@ export const refused = internalMutation({
   returns: v.null(),
   handler: async (ctx, { reportId, error }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (report?.doiUnder) await ctx.db.patch("reports", reportId, { registrationError: error });
+    if (report?.doiUnder) await ctx.db.patch("reports", reportId, { doiError: error });
     return null;
   },
 });

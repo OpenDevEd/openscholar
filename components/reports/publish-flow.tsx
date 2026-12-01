@@ -358,6 +358,10 @@ export function PublishFlow() {
   const [now] = useState(thisMinute);
   // The settings of the workspace the page is in: its own where Openscholar's admins gave it some, the series' for the rest.
   const basics = useQuery(api.reports.settings.forAuthors, useWorkspaceScope());
+  // The workspace a new report is being signed for, when the agreement picks another than the page's: the cover
+  // names that one's series, as the agreement beside it does.
+  const [into, setInto] = useState<Id<"workspaces"> | null>(null);
+  const theirs = useQuery(api.reports.settings.forAuthors, into && into !== workspaceId ? { workspaceId: into } : "skip");
   const { data: counts } = useProtectedQuery(api.reports.flow.counts, inWorkspace(workspaceId, {}));
   // Reports ready in the person's other workspaces, read with the page so their notice is there when it opens.
   const { data: waiting } = useProtectedQuery(api.reports.flow.waitingElsewhere, inWorkspace(workspaceId, {}));
@@ -682,6 +686,8 @@ export function PublishFlow() {
             onPrepared={() => go({ step: "agreement" })}
             onUnprepare={() => up("step")}
             signed={arriving ? fresh.key : null}
+            into={into}
+            onInto={setInto}
             basics={basics}
             report={report}
             starts={starts ?? null}
@@ -710,7 +716,7 @@ export function PublishFlow() {
             onCorrected={() => up("correct")}
           />
           </IntakeShut.Provider>
-          <ReportCover basics={basics} report={report} slot={setBeside} />
+          <ReportCover basics={report ? basics : (theirs ?? basics)} report={report} slot={setBeside} />
           {/* The report's bill stays under its cover from signing until it is live. */}
           {report && terms && beside ? <KeptBill report={report} terms={terms} humanReview={basics.humanReview} beside={beside} /> : null}
         </div>
@@ -749,7 +755,7 @@ function WaitingElsewhere({ waiting, className }: { waiting: { name: string; slu
 }
 
 /** The one report's screen, chosen from where the report stands. */
-function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, report, starts, terms, workspaceId, fresh, setFresh, signed, onSigned, onAnother, correcting, onStep, onMoved, onCorrect, onCorrected, trouble }: { /** Where the details form lets the page save an edit it still holds. */ form: RefObject<{ flush: () => void } | null>; /** The place under the cover, on a wide page. */ beside: HTMLDivElement | null; /** What went wrong on the screen shown, said at its top. */ trouble: ReturnType<typeof useProblem>; /** The page before the agreement is open. */ preparing: boolean; onPrepared: () => void; /** Back to Prepare from the agreement. */ onUnprepare: () => void; basics: Basics; report: Report | null; starts: Starts | null; /** What activating the report takes; null before it has one. */ terms: Terms | null; workspaceId: Id<"workspaces"> | undefined; fresh: { key: string; step: "doi" | "live" } | null; setFresh: (fresh: { key: string; step: "doi" | "live" } | null) => void; /** The report just signed here, while it is on its way. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void; onAnother: () => void; /** A live report's details are open to be corrected. */ correcting: boolean; /** To a step already done, on to the details already read, or back to the checks it left. */ onStep: (step: BackStep | "checks") => void; /** The report is on its way to its next step: from the DOI to the upload, to its details with its PDF sent, to its checks once they have run. */ onMoved: (step: "upload" | "details" | "checks") => void; onCorrect: () => void; /** The form of changes is left: sent, or given up. */ onCorrected: () => void }) {
+function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInto, basics, report, starts, terms, workspaceId, fresh, setFresh, signed, onSigned, onAnother, correcting, onStep, onMoved, onCorrect, onCorrected, trouble }: { /** Where the details form lets the page save an edit it still holds. */ form: RefObject<{ flush: () => void } | null>; /** The place under the cover, on a wide page. */ beside: HTMLDivElement | null; /** What went wrong on the screen shown, said at its top. */ trouble: ReturnType<typeof useProblem>; /** The page before the agreement is open. */ preparing: boolean; onPrepared: () => void; /** Back to Prepare from the agreement. */ onUnprepare: () => void; /** The workspace picked on the agreement for the report to belong to; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; report: Report | null; starts: Starts | null; /** What activating the report takes; null before it has one. */ terms: Terms | null; workspaceId: Id<"workspaces"> | undefined; fresh: { key: string; step: "doi" | "live" } | null; setFresh: (fresh: { key: string; step: "doi" | "live" } | null) => void; /** The report just signed here, while it is on its way. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void; onAnother: () => void; /** A live report's details are open to be corrected. */ correcting: boolean; /** To a step already done, on to the details already read, or back to the checks it left. */ onStep: (step: BackStep | "checks") => void; /** The report is on its way to its next step: from the DOI to the upload, to its details with its PDF sent, to its checks once they have run. */ onMoved: (step: "upload" | "details" | "checks") => void; onCorrect: () => void; /** The form of changes is left: sent, or given up. */ onCorrected: () => void }) {
   const t = useTranslations("publishReports.flow");
   const locale = useLocale() as Locale;
   // A report open here keeps its person in its room, so a reading that finishes after they left emails whoever uploaded
@@ -856,6 +862,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
             <AgreementStep
               onBack={onUnprepare}
               beside={beside}
+              into={into}
+              onInto={onInto}
               basics={basics}
               starts={starts}
               workspaceId={workspaceId}
@@ -1139,7 +1147,7 @@ function keepTicks(ticks: Ticks | null) {
   }
 }
 
-function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
+function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
   const { openSignIn } = useClerk();
   const { user } = useUser();
   const t = useTranslations("publishReports.flow");
@@ -1153,7 +1161,6 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const current = useCurrentWorkspace();
   const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
   const slug = useWorkspaceSlug();
-  const [into, setInto] = useState<Id<"workspaces"> | null>(null);
   // One picked and then left, as when a membership is taken away meanwhile, is picked no longer: the page's own is back.
   const chosen = into !== null && into !== pageWorkspace ? list?.find((workspace) => workspace.workspaceId === into) : undefined;
   const away = chosen !== undefined;
@@ -1176,10 +1183,15 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const others = here && pageWorkspace ? (list ?? []).filter((workspace) => workspace.workspaceId !== pageWorkspace).map((workspace) => workspace.workspaceId) : [];
   const asked = others.join(" ");
   const elsewhere = useQueries(useMemo(() => Object.fromEntries(asked.split(" ").filter(Boolean).map((id) => [id, { query: api.reports.flow.starts, args: { workspaceId: id as Id<"workspaces">, now } }])), [asked, now]));
+  // Each workspace publishes under its own settings where Openscholar's admins gave it some: its agreement, prices,
+  // identifiers and byline rule are read with its day, so the one picked signs what it reads.
+  const theirSettings = useQueries(useMemo(() => Object.fromEntries(asked.split(" ").filter(Boolean).map((id) => [id, { query: api.reports.settings.forAuthors, args: { workspaceId: id as Id<"workspaces"> } }])), [asked]));
   const there = chosen ? (elsewhere[chosen.workspaceId] as Starts | Error | undefined) : undefined;
-  // Until the picked workspace's day is read, the page's stays up, and nothing in it can be pressed.
-  const settling = away && (there === undefined || there instanceof Error);
+  const theirs = chosen ? (theirSettings[chosen.workspaceId] as Basics | Error | undefined) : undefined;
+  // Until the picked workspace's day and settings are read, the page's stay up, and nothing in it can be pressed.
+  const settling = away && (there === undefined || there instanceof Error || theirs === undefined || theirs instanceof Error);
   const starts = away && !settling ? (there as Starts) : here;
+  const basics = away && !settling ? (theirs as Basics) : ours;
   // What is said of the workspace's day (a DOI reserved there, a day used up) waits for that read: until then the
   // day on screen is the page's own, and its reserved DOI is not the picked workspace's to continue.
   const day = settling ? null : starts;

@@ -280,10 +280,11 @@ export const sign = workspaceMutation({
     // reload that lost the first answer, starts one report and uses one of the day's starts.
     const untouched = await untouchedOf(ctx, workspaceId, userId);
     if (untouched) {
-      // The DOI it reserved is its own for good; with none, it gets one as a new report does.
+      // The DOI it reserved is its own for good, with the registrar accounts it was reserved under: its prefix is
+      // theirs. With none, it gets one as a new report does.
       const doi = !under ? "" : untouched.doi || (numbered ? "" : keyedDoi(under, untouched.key));
       const waits = under !== null && !doi;
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
@@ -352,7 +353,7 @@ export const mintAgain = workspaceMutation({
     const report = await changing(ctx, actor, key);
     const docid = report.registration.docid && !report.registrations?.docid?.handle;
     if (!report.doiUnder && !docid) return null;
-    await ctx.db.patch("reports", report._id, { registrationError: undefined });
+    await ctx.db.patch("reports", report._id, { ...(docid && { registrationError: undefined }), doiError: undefined });
     if (report.doiUnder) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: report._id });
     if (docid) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: report._id });
     return null;
@@ -879,7 +880,7 @@ const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ mode
 export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
-    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI, its details as they are now, " +
+    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved), its details as they are now, " +
     "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
@@ -900,7 +901,7 @@ export const getAction = defineUserQuery({
       report: {
         ...(await row(ctx, actor, report, humanReview)),
         doi: report.doi,
-        ...(report.doiUnder && { doiWaits: { ...(report.registrationError && { refused: report.registrationError }) } }),
+        ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
         bylineOff: report.bylineOff === true,
         asked: report.asked === true,
@@ -927,7 +928,7 @@ export const getAction = defineUserQuery({
         ...(details.trying && mayChange(actor, report) && { trying: details.trying }),
         ...(report.activatedAt !== undefined && { activatedAt: report.activatedAt }),
         ...(report.correctedAt !== undefined && { correctedAt: report.correctedAt }),
-        ...(report.registration.docid && !report.registrations?.docid?.handle && !report.doiUnder && report.activatedAt === undefined && report.registrationError && { mintRefused: report.registrationError }),
+        ...(report.registration.docid && !report.registrations?.docid?.handle && report.activatedAt === undefined && report.registrationError && { mintRefused: report.registrationError }),
       },
     };
   },

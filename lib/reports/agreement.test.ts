@@ -41,6 +41,12 @@ describe("the series and the byline an agreement names", () => {
     expect(filled).not.toContain("series");
   });
 
+  it("leaves the whole byline clause out when it runs over several lines, or is the text's last", () => {
+    const wrapped = fillAgreement("2.1. Openscholar publishes the Work.\n\n2.2. The Work carries this line\non its cover: [byline]\n\n2.3. Openscholar may correct its details.", { ...facts, bylineOff: true });
+    expect(wrapped).toBe("2.1. Openscholar publishes the Work.\n\n2.2. Openscholar may correct its details.");
+    expect(fillAgreement("2.1. Openscholar publishes the Work.\n\n2.2. The Work carries [byline]", { ...facts, bylineOff: true })).toBe("2.1. Openscholar publishes the Work.\n\n");
+  });
+
   it("leaves out the clause that holds the byline where none is asked for, and numbers the clauses after it one less", () => {
     const filled = fillAgreement(text, { ...facts, bylineOff: true });
     expect(filled).not.toContain("byline");

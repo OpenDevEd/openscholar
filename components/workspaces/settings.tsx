@@ -688,7 +688,7 @@ export function WorkspaceBilling() {
   // Autumn's figure for the seats picked, read before the confirmation opens; the change is for the seats it was read for.
   const [review, setReview] = useState<(SeatPreview & { seats: number }) | null>(null);
   // Whether reports can be published, so the organisation's activations for them are worth a row, as on a person's page.
-  const publishing = useQuery(api.reports.settings.open, {});
+  const publishing = useQuery(api.reports.settings.open, inWorkspace(workspaceId, {}));
   if (!organization || !account || !catalog || !spending.ready || counts === undefined || publishing === undefined) return <Enter ready={false}>{null}</Enter>;
 
   const planId = account.plan ?? organization.plan ?? "";

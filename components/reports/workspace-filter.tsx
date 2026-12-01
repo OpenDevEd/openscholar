@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { WorkspaceRow } from "@/components/settings/workspace-directory";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -88,9 +89,11 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
                 {value ? null : <Check className="size-4 shrink-0 text-primary" />}
               </button>
             </li>
-            {/* Room for both kinds' rows from the first frame, so the menu keeps its size while they are read. Opened
-                before both have arrived, it shows neither: one list arriving alone would push the other down. */}
-            <li className={cn("min-h-[17.5rem] transition-opacity", loading && "opacity-60")}>
+            {/* One height whatever it lists, so the menu keeps its size while its rows are read and after a search;
+                more than fit scroll. Opened before both kinds have arrived, it shows neither: one arriving alone
+                would push the other down. */}
+            <li className={cn("transition-opacity", loading && "opacity-60")}>
+              <ScrollArea shades className="h-[17.5rem]">
               {(organizations.value && people.value ? (["organization", "person"] as const) : []).map((kind) => {
                 const listed = rows.filter((row) => row.kind === kind);
                 return (
@@ -113,6 +116,7 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen;
                   </div>
                 );
               })}
+              </ScrollArea>
             </li>
           </ul>
         </PopoverContent>

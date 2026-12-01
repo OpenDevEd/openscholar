@@ -32,12 +32,14 @@ export const save = action({
       asked.crossref.suffixNamespace = asked.crossref.suffixNamespace.trim().toLowerCase();
       const previous: PublicationSecrets = kept.encryptedCredentials ? JSON.parse(decrypt(kept.encryptedCredentials, encryptionKey)) : {};
       const keptCustom = kept.encryptedCustomCredentials ? { ...(kept.customAccounts?.crossref && { crossref: kept.customAccounts.crossref }), ...(kept.customAccounts?.docidEmail && { docidEmail: kept.customAccounts.docidEmail }), credentials: JSON.parse(decrypt(kept.encryptedCustomCredentials, encryptionKey)) as PublicationSecrets } : undefined;
-      const { settings, credentials, custom } = await verifiedPublication({ settings: asked, credentials: args.credentials }, { settings: kept.settings, credentials: previous, ...(keptCustom && { custom: keptCustom }) }, { namespace: DEFAULT_NAMESPACE });
+      const { settings, credentials, custom, zenodoOwner } = await verifiedPublication({ settings: asked, credentials: args.credentials }, { settings: kept.settings, credentials: previous, ...(keptCustom && { custom: keptCustom }) }, { namespace: DEFAULT_NAMESPACE });
       // What the reports already signed under the accounts saved before keep of them.
-      const signedUnder = kept.signedUnder && keptAccounts({ publication: kept.signedUnder.publication, credentials: kept.signedUnder.encryptedCredentials ? JSON.parse(decrypt(kept.signedUnder.encryptedCredentials, encryptionKey)) : {} }, { publication: settings, credentials });
+      const signedUnder = kept.signedUnder && keptAccounts({ publication: kept.signedUnder.publication, credentials: kept.signedUnder.encryptedCredentials ? JSON.parse(decrypt(kept.signedUnder.encryptedCredentials, encryptionKey)) : {}, zenodoOwner: kept.signedUnder.zenodoOwner }, { publication: settings, credentials, zenodoOwner });
       await ctx.runMutation(internal.reports.publication.saveVerified, {
         ...scope,
-        ...(signedUnder && { signedUnder: { publication: signedUnder.publication, encryptedCredentials: encrypt(JSON.stringify(signedUnder.credentials), encryptionKey) } }),
+        ...(zenodoOwner && { zenodoOwner }),
+        expectedAccountsId: kept.signedUnder?.id ?? null,
+        ...(signedUnder && { signedUnder: { publication: signedUnder.publication, encryptedCredentials: encrypt(JSON.stringify(signedUnder.credentials), encryptionKey), ...(signedUnder.zenodoOwner && { zenodoOwner: signedUnder.zenodoOwner }) } }),
         settings,
         encryptedCredentials: encrypt(JSON.stringify(credentials), encryptionKey),
         customAccounts: { crossref: custom.crossref ?? null, zenodoToken: !!custom.credentials.zenodoToken, crossrefLogin: !!custom.credentials.crossrefLoginId, ...(custom.docidEmail && { docidEmail: custom.docidEmail }), ...(custom.credentials.docidPassword && { docidPassword: true }) },

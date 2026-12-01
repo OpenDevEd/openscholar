@@ -108,13 +108,14 @@ type Accounts = { crossref: { mode: string }; zenodo: { mode: string }; docid?: 
 export const docidReady = (publication: Accounts) => !!publication.docid && publication.docid.mode !== "off" && docidResourceType("Report", publication.docid.options?.resourceTypes ?? []) !== undefined;
 
 /** Registrar accounts with their secrets, as a report keeps the ones it was signed under. */
-export type SignedAccounts = { publication: PublicationSettings; credentials: PublicationSecrets };
+export type SignedAccounts = { publication: PublicationSettings; credentials: PublicationSecrets; /** The Zenodo account the token is of, where Zenodo said when it was verified. */ zenodoOwner?: string | undefined };
 
 /**
  * The accounts that reports signed earlier keep, once others are saved for their series. A registrar still used with
  * the same account takes what was saved, so a token made again reaches them. One switched off stays as they had it,
  * so a withdrawal still reaches it. Another account for a registrar they use is not theirs: null, and the reports
- * signed from then on keep the new accounts.
+ * signed from then on keep the new accounts. The same account is Crossref's prefix on the same system, DOCiD's
+ * login, and the Zenodo account its token is of; accounts saved before Zenodo's was kept count as the same.
  */
 export function keptAccounts(was: SignedAccounts, now: SignedAccounts): SignedAccounts | null {
   const [wc, wz, wd] = [was.publication.crossref, was.publication.zenodo, was.publication.docid];
@@ -122,7 +123,7 @@ export function keptAccounts(was: SignedAccounts, now: SignedAccounts): SignedAc
   const used = (mode: string | undefined) => mode !== undefined && mode !== "off";
   const another =
     (used(wc.mode) && used(nc.mode) && (wc.mode !== nc.mode || wc.prefix !== nc.prefix)) ||
-    (used(wz.mode) && used(nz.mode) && wz.mode !== nz.mode) ||
+    (used(wz.mode) && used(nz.mode) && (wz.mode !== nz.mode || (was.zenodoOwner !== undefined && now.zenodoOwner !== undefined && was.zenodoOwner !== now.zenodoOwner))) ||
     (used(wd?.mode) && used(nd?.mode) && (wd?.mode !== nd?.mode || wd?.email !== nd?.email));
   if (another) return null;
   const [crossref, zenodo, docid] = [used(nc.mode) ? now : was, used(nz.mode) ? now : was, used(nd?.mode) ? now : was];
@@ -130,6 +131,7 @@ export function keptAccounts(was: SignedAccounts, now: SignedAccounts): SignedAc
   return {
     publication: { crossref: crossref.publication.crossref, zenodo: zenodo.publication.zenodo, ...(docid.publication.docid && { docid: docid.publication.docid }) },
     credentials: { ...(crossrefLoginId && { crossrefLoginId }), ...(crossrefPassword && { crossrefPassword }), ...(zenodo.credentials.zenodoToken && { zenodoToken: zenodo.credentials.zenodoToken }), ...(docid.credentials.docidPassword && { docidPassword: docid.credentials.docidPassword }) },
+    ...(zenodo.zenodoOwner && { zenodoOwner: zenodo.zenodoOwner }),
   };
 }
 

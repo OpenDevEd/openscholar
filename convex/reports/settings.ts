@@ -14,7 +14,7 @@ import { requireAdmin } from "../admins/access";
 import { getCurrentUser, refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
-import { workingIn } from "../workspaces/actor";
+import { actorIn } from "../workspaces/actor";
 import { modelSummary, slugPick } from "../ai/serverModel";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
@@ -64,6 +64,7 @@ function sectionsOf(row: SiteRow | null): Sections {
       ...(row?.encryptedCustomCredentials && { encryptedCustomCredentials: row.encryptedCustomCredentials }),
       ...(row?.publicationSavedAt !== undefined && { savedAt: row.publicationSavedAt }),
       ...(row?.accountsId && { accountsId: row.accountsId }),
+      ...(row?.zenodoOwner && { zenodoOwner: row.zenodoOwner }),
     },
     identifiers: kept.identifiers,
     metadata: { modelId: kept.metadataModelId, ...(effort && { effort }) },
@@ -78,7 +79,7 @@ const ROW: { [S in Section]: (value: Sections[S]) => Partial<Omit<SiteRow, "_id"
   intake: (intake) => ({ intake }),
   prices: (prices) => ({ prices }),
   series: (series) => ({ series }),
-  registration: ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, savedAt, accountsId }) => ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, publicationSavedAt: savedAt, accountsId }),
+  registration: ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, savedAt, accountsId, zenodoOwner }) => ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, publicationSavedAt: savedAt, accountsId, zenodoOwner }),
   identifiers: (identifiers) => ({ identifiers }),
   metadata: ({ modelId, effort }) => ({ metadataModelId: modelId, metadataEffort: effort }),
   checks: ({ checks, version }) => ({ checks, checksVersion: version }),
@@ -197,9 +198,9 @@ export async function settingsRow(ctx: MutationCtx) {
  * first report signed under them.
  */
 export async function accountsFor(ctx: MutationCtx, workspaceId: Id<"workspaces">, settings: ReportSettings) {
-  const { accountsId, publication, encryptedCredentials } = settings.registration;
+  const { accountsId, publication, encryptedCredentials, zenodoOwner } = settings.registration;
   if (accountsId) return accountsId;
-  const made = await ctx.db.insert("reportAccounts", { publication, ...(encryptedCredentials && { encryptedCredentials }) });
+  const made = await ctx.db.insert("reportAccounts", { publication, ...(encryptedCredentials && { encryptedCredentials }), ...(zenodoOwner && { zenodoOwner }) });
   const kept = await editing(ctx, settings.own.includes("registration") ? workspaceId : undefined, "registration");
   await kept.save({ ...kept.now, accountsId: made });
   return made;
@@ -415,10 +416,15 @@ export const admin = query({
   },
 });
 
-/** The settings of the workspace a page is opened in, or the series' for someone signed out or outside it. */
+/**
+ * The settings of the workspace a page is opened in: the one it names, while the person is in it, or their own when
+ * it names none. The series' for someone signed out, outside it, or whose own workspace isn't made yet: the sidebar
+ * asks on every page, and must always get an answer.
+ */
 async function settingsHere(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined) {
-  const working = await workingIn(ctx, await getCurrentUser(ctx), workspaceId);
-  return { settings: await reportSettings(ctx, working?.workspaceId), limits: working?.workspaceId };
+  const user = await getCurrentUser(ctx);
+  const here = !user ? null : workspaceId ? ((await actorIn(ctx, user, workspaceId)) ? workspaceId : null) : ((await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", user._id)).unique())?._id ?? null);
+  return { settings: await reportSettings(ctx, here), limits: here ?? undefined };
 }
 
 /** Whether publishing is open in the workspace a page is opened in: the sidebar's Publish item, on every page. */

@@ -89,6 +89,14 @@ describe("the registrar accounts reports signed earlier keep, once others are sa
     expect(kept?.credentials).toEqual({ crossrefLoginId: "ode", crossrefPassword: "old", zenodoToken: "new token" });
   });
 
+  it("are not another Zenodo account's, told by the account each token is of", () => {
+    const token = (zenodoToken: string, zenodoOwner?: string) => ({ ...accounts({ mode: "custom", prefix: "10.53832" }, "custom", { zenodoToken }), zenodoOwner });
+    expect(keptAccounts(token("old", "57512"), token("another person's", "90210"))).toBeNull();
+    expect(keptAccounts(token("old", "57512"), token("made again", "57512"))?.credentials.zenodoToken).toBe("made again");
+    // Accounts saved before Zenodo's was kept count as the same.
+    expect(keptAccounts(token("old"), token("new", "57512"))).toMatchObject({ zenodoOwner: "57512", credentials: { zenodoToken: "new" } });
+  });
+
   it("are not another prefix's account, nor the other Crossref system's: a DOI stays with the account it was reserved with", () => {
     expect(keptAccounts(was, accounts({ mode: "custom", prefix: "10.99999" }, "custom", {}))).toBeNull();
     expect(keptAccounts(was, accounts({ mode: "sandbox", prefix: "10.53832" }, "custom", {}))).toBeNull();

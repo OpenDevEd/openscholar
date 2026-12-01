@@ -91,6 +91,8 @@ export const reportSettingsFields = {
   publicationSavedAt: v.optional(v.number()),
   /** These accounts as the reports signed under them keep them (`reportAccounts`), made when the first one is signed. */
   accountsId: v.optional(v.id("reportAccounts")),
+  /** The Zenodo account the token is of, as Zenodo named it when the token was verified. */
+  zenodoOwner: v.optional(v.string()),
   /** What publishing a report costs, in whole US dollars, by its licence's tier. None saved yet is the defaults (`DEFAULT_PRICES`). */
   prices: v.optional(pricesValidator),
   /** Which identifier services each report gets; none saved is DEFAULT_IDENTIFIERS (lib/reports/identifiers.ts). */
@@ -123,6 +125,8 @@ const registrationSectionValidator = v.object({
   encryptedCustomCredentials: v.optional(v.string()),
   savedAt: v.optional(v.number()),
   accountsId: v.optional(v.id("reportAccounts")),
+  /** The Zenodo account its token is of, as Zenodo named it when the token was verified: what tells a token made again from another account's. */
+  zenodoOwner: v.optional(v.string()),
 });
 /**
  * A workspace's own publishing settings, by section of the Publishing page (lib/reports/settings.ts `SECTIONS`). A
@@ -153,7 +157,7 @@ export const workspaceSettingsFields = {
  * under for good, since its DOI's prefix is that account's. Saving other accounts makes a new row; saving only new
  * secrets for the same accounts changes the row, so reports already signed get them.
  */
-export const reportAccountsFields = { publication: publicationSettingsValidator, encryptedCredentials: v.optional(v.string()) };
+export const reportAccountsFields = { publication: publicationSettingsValidator, encryptedCredentials: v.optional(v.string()), /** The Zenodo account the token is of, where it was known when they were saved. */ zenodoOwner: v.optional(v.string()) };
 /** The next number under one prefix and namespace (`under`: 10.53832/evidence-fund), and what Crossref held there when last read. */
 export const reportNumbersFields = { under: v.string(), next: v.number(), width: v.number(), /** DOIs Crossref held under it, and when it was read. */ inCrossref: v.optional(v.number()), readAt: v.optional(v.number()) };
 
@@ -308,6 +312,8 @@ export const reportFields = {
   accountsId: v.optional(v.id("reportAccounts")),
   /** Its DOI is the next number under this prefix and namespace, and is still being reserved: Crossref is read first (reports/numbering.ts). */
   doiUnder: v.optional(v.string()),
+  /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
+  doiError: v.optional(v.string()),
   /** The licence its author chose when signing, which the agreement and byline name: it never changes after. A report
    * signed before authors chose has none, and is CC BY 4.0 (`licenceOf`). */
   licence: v.optional(licenceValidator),

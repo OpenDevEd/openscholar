@@ -30,9 +30,13 @@ export type AgreementFacts = {
 /** With no series, the work is published on behalf of its publisher, who names it where the series would. */
 const withoutSeries = (text: string, none: boolean) => (none ? text.replace(" ([series])", "").replace("in the series [series], published by [publisher],", "on behalf of [publisher],") : text);
 
-/** The text without the numbered clause that holds `[byline]`, its section's later clauses numbered one less. */
+/**
+ * The text without the numbered clause that holds `[byline]`, its section's later clauses numbered one less. A clause
+ * runs from its number to the next clause, the next heading or the end of the text, however many lines it takes.
+ */
 function withoutByline(text: string) {
-  const clause = /^(\d+)\.(\d+)\.[^\n]*\[byline\][^\n]*\n+/m.exec(text);
+  const clauses = [...text.matchAll(/^(\d+)\.(\d+)\.[^]*?(?=^\d+\.\d+\.|^#|(?![^]))/gm)];
+  const clause = clauses.find((found) => found[0].includes("[byline]"));
   if (!clause) return text;
   const [whole, section, at] = clause;
   const rest = text.slice(clause.index + whole.length).replace(new RegExp(`^${section}\\.(\\d+)\\.`, "gm"), (line, n: string) => (Number(n) > Number(at) ? `${section}.${Number(n) - 1}.` : line));

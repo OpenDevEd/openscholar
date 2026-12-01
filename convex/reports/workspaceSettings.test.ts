@@ -191,6 +191,16 @@ describe("DOIs a workspace numbers itself", () => {
     expect((await row(world.t, key)).doi).toBe(`${under}.0150`);
   });
 
+  it("keep saying why a number couldn't be reserved when DOCiD mints its DOCiD meanwhile", async () => {
+    const world = await numbered();
+    vi.stubGlobal("fetch", async () => new Response("busy", { status: 503 }));
+    const key = await sign(world.author, world.lab);
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    const { _id: reportId } = await row(world.t, key);
+    await world.t.mutation(internal.reports.registration.mintedAtSigning, { reportId, handle: "20.500.14351/abc", sandbox: true });
+    expect((await read(world.author, world.lab, key)).doiWaits).toEqual({ refused: expect.stringContaining("503") });
+  });
+
   it("say why on the report when Crossref can't be read, and reserve once it is asked again", async () => {
     const world = await numbered();
     vi.stubGlobal("fetch", async () => new Response("busy", { status: 503 }));
@@ -207,15 +217,20 @@ describe("DOIs a workspace numbers itself", () => {
 describe("the registrar accounts a report keeps", () => {
   const crossref = (prefix: string) => ({ mode: "sandbox" as const, prefix, suffixNamespace: "", depositorName: "d", email: "d@test.local", registrant: "r" });
   const zenodo = { mode: "off" as const, license: "cc-by-4.0", defaultIdentifierPolicy: "mint-zenodo" as const };
-  const save = (world: World, prefix: string, signedUnder?: { prefix: string; secrets: string }) =>
-    world.reviewer.mutation(internal.reports.publication.saveVerified, {
+  /** Saves accounts as the action does once they are verified: prepared, then saved with what it was prepared on. */
+  const save = async (world: World, prefix: string, { rotated, meanwhile }: { /** New secrets for the same accounts, which the reports already signed keep. */ rotated?: string; /** What happens between preparing and saving. */ meanwhile?: () => Promise<unknown> } = {}) => {
+    const prepared = await world.reviewer.query(internal.reports.publication.prepare, {});
+    await meanwhile?.();
+    return world.reviewer.mutation(internal.reports.publication.saveVerified, {
       settings: { zenodo, crossref: crossref(prefix) },
-      encryptedCredentials: `secrets for ${prefix}`,
+      encryptedCredentials: rotated ?? `secrets for ${prefix}`,
       customAccounts: { crossref: null, zenodoToken: false, crossrefLogin: false },
       encryptedCustomCredentials: "",
-      expectedUpdatedAt: null,
-      ...(signedUnder && { signedUnder: { publication: { zenodo, crossref: crossref(signedUnder.prefix) }, encryptedCredentials: signedUnder.secrets } }),
+      expectedUpdatedAt: prepared.savedAt,
+      expectedAccountsId: prepared.signedUnder?.id ?? null,
+      ...(rotated && { signedUnder: { publication: { zenodo, crossref: crossref(prefix) }, encryptedCredentials: rotated } }),
     });
+  };
   const accountsOf = async (world: World, key: string) => {
     const { accountsId } = await row(world.t, key);
     return world.t.run(async (ctx) => (await ctx.db.get("reportAccounts", accountsId!))!);
@@ -235,11 +250,26 @@ describe("the registrar accounts a report keeps", () => {
   it("take new secrets saved for the same accounts", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    await world.t.run(async (ctx) => ctx.db.patch("reportSettings", (await ctx.db.query("reportSettings").first())!._id, { publicationSavedAt: undefined }));
-    await save(world, "10.53832", { prefix: "10.53832", secrets: "a token made again" });
+    await save(world, "10.53832", { rotated: "a token made again" });
     expect(await accountsOf(world, key)).toMatchObject({ encryptedCredentials: "a token made again" });
     // The next report is signed under the same accounts.
     expect((await row(world.t, await sign(world.orgAdmin, world.lab))).accountsId).toBe((await row(world.t, key)).accountsId);
+  });
+
+  it("stay with a reserved DOI when its author signs again after the series took other accounts", async () => {
+    const world = await setup();
+    const key = await sign(world.author, world.own);
+    const first = await row(world.t, key);
+    await save(world, "10.99999");
+    // Signing again before doing anything with it gives the same report, its DOI and the accounts that DOI's prefix is under.
+    expect(await sign(world.author, world.own)).toBe(key);
+    expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId });
+  });
+
+  it("are saved again when the first report was signed under them while new secrets were being verified", async () => {
+    const world = await setup();
+    // Prepared before any report had kept the accounts, the save knows of none to give the new secrets to.
+    await expect(save(world, "10.53832", { meanwhile: () => sign(world.author, world.own) })).rejects.toMatchObject(refused("CONFLICT"));
   });
 });
 
