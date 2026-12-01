@@ -8327,8 +8327,8 @@
         "screening": "स्क्रीनिंग ढूँढें"
       },
       "where": {
-        "open": "{where, select, search {खोज में खोलें} library {अपनी लाइब्रेरी में खोलें} collection {संग्रह में खोलें} screening {स्क्रीनिंग में खोलें} other {Zotero में खोलें}}",
-        "openNewTab": "{where, select, search {खोज में, नए टैब में खोलें} library {अपनी लाइब्रेरी में, नए टैब में खोलें} collection {संग्रह में, नए टैब में खोलें} screening {स्क्रीनिंग में, नए टैब में खोलें} other {Zotero में, नए टैब में खोलें}}"
+        "open": "{where, select, search {खोज में खोलें} library {अपनी लाइब्रेरी में खोलें} collection {संग्रह में खोलें} screening {स्क्रीनिंग में खोलें} community {कम्युनिटी में खोलें} other {Zotero में खोलें}}",
+        "openNewTab": "{where, select, search {खोज में, नए टैब में खोलें} library {अपनी लाइब्रेरी में, नए टैब में खोलें} collection {संग्रह में, नए टैब में खोलें} screening {स्क्रीनिंग में, नए टैब में खोलें} community {कम्युनिटी में, नए टैब में खोलें} other {Zotero में, नए टैब में खोलें}}"
       },
       "edit": {
         "renamed": "स्क्रीनिंग का नाम बदलकर {name} किया",

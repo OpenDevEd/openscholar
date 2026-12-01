@@ -8328,8 +8328,8 @@
         "screening": "Tafuta uchujaji"
       },
       "where": {
-        "open": "{where, select, search {Fungua kwenye utafutaji} library {Fungua kwenye maktaba yako} collection {Fungua kwenye mkusanyiko} screening {Fungua kwenye uchujaji} other {Fungua kwenye Zotero}}",
-        "openNewTab": "{where, select, search {Fungua kwenye utafutaji, kwenye kichupo kipya} library {Fungua kwenye maktaba yako, kwenye kichupo kipya} collection {Fungua kwenye mkusanyiko, kwenye kichupo kipya} screening {Fungua kwenye uchujaji, kwenye kichupo kipya} other {Fungua kwenye Zotero, kwenye kichupo kipya}}"
+        "open": "{where, select, search {Fungua kwenye utafutaji} library {Fungua kwenye maktaba yako} collection {Fungua kwenye mkusanyiko} screening {Fungua kwenye uchujaji} community {Fungua kwenye jumuiya} other {Fungua kwenye Zotero}}",
+        "openNewTab": "{where, select, search {Fungua kwenye utafutaji, kwenye kichupo kipya} library {Fungua kwenye maktaba yako, kwenye kichupo kipya} collection {Fungua kwenye mkusanyiko, kwenye kichupo kipya} screening {Fungua kwenye uchujaji, kwenye kichupo kipya} community {Fungua kwenye jumuiya, kwenye kichupo kipya} other {Fungua kwenye Zotero, kwenye kichupo kipya}}"
       },
       "edit": {
         "renamed": "Alibadilisha jina la uchujaji kuwa {name}",

@@ -8327,8 +8327,8 @@
         "screening": "Find a screening"
       },
       "where": {
-        "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} other {Open in Zotero}}",
-        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} other {Open in Zotero, in a new tab}}"
+        "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} community {Open in the community} other {Open in Zotero}}",
+        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} community {Open in the community, in a new tab} other {Open in Zotero, in a new tab}}"
       },
       "edit": {
         "renamed": "Renamed the screening to {name}",

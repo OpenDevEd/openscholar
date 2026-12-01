@@ -8328,8 +8328,8 @@
         "screening": "Encontrar uma triagem"
       },
       "where": {
-        "open": "{where, select, search {Abrir na pesquisa} library {Abrir na sua biblioteca} collection {Abrir na coleção} screening {Abrir na triagem} other {Abrir no Zotero}}",
-        "openNewTab": "{where, select, search {Abrir na pesquisa, num novo separador} library {Abrir na sua biblioteca, num novo separador} collection {Abrir na coleção, num novo separador} screening {Abrir na triagem, num novo separador} other {Abrir no Zotero, num novo separador}}"
+        "open": "{where, select, search {Abrir na pesquisa} library {Abrir na sua biblioteca} collection {Abrir na coleção} screening {Abrir na triagem} community {Abrir na comunidade} other {Abrir no Zotero}}",
+        "openNewTab": "{where, select, search {Abrir na pesquisa, num novo separador} library {Abrir na sua biblioteca, num novo separador} collection {Abrir na coleção, num novo separador} screening {Abrir na triagem, num novo separador} community {Abrir na comunidade, num novo separador} other {Abrir no Zotero, num novo separador}}"
       },
       "edit": {
         "renamed": "Mudou o nome da triagem para {name}",

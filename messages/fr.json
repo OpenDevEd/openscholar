@@ -8327,8 +8327,8 @@
         "screening": "Trouver un criblage"
       },
       "where": {
-        "open": "{where, select, search {Ouvrir dans la recherche} library {Ouvrir dans votre bibliothèque} collection {Ouvrir dans la collection} screening {Ouvrir dans le criblage} other {Ouvrir dans Zotero}}",
-        "openNewTab": "{where, select, search {Ouvrir dans la recherche, dans un nouvel onglet} library {Ouvrir dans votre bibliothèque, dans un nouvel onglet} collection {Ouvrir dans la collection, dans un nouvel onglet} screening {Ouvrir dans le criblage, dans un nouvel onglet} other {Ouvrir dans Zotero, dans un nouvel onglet}}"
+        "open": "{where, select, search {Ouvrir dans la recherche} library {Ouvrir dans votre bibliothèque} collection {Ouvrir dans la collection} screening {Ouvrir dans le criblage} community {Ouvrir dans la communauté} other {Ouvrir dans Zotero}}",
+        "openNewTab": "{where, select, search {Ouvrir dans la recherche, dans un nouvel onglet} library {Ouvrir dans votre bibliothèque, dans un nouvel onglet} collection {Ouvrir dans la collection, dans un nouvel onglet} screening {Ouvrir dans le criblage, dans un nouvel onglet} community {Ouvrir dans la communauté, dans un nouvel onglet} other {Ouvrir dans Zotero, dans un nouvel onglet}}"
       },
       "edit": {
         "renamed": "A renommé le criblage en {name}",

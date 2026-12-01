@@ -8328,8 +8328,8 @@
         "screening": "ابحث عن فرز"
       },
       "where": {
-        "open": "{where, select, search {افتح في البحث} library {افتح في مكتبتك} collection {افتح في المجموعة} screening {افتح في الفرز} other {افتح في Zotero}}",
-        "openNewTab": "{where, select, search {افتح في البحث، في علامة تبويب جديدة} library {افتح في مكتبتك، في علامة تبويب جديدة} collection {افتح في المجموعة، في علامة تبويب جديدة} screening {افتح في الفرز، في علامة تبويب جديدة} other {افتح في Zotero، في علامة تبويب جديدة}}"
+        "open": "{where, select, search {افتح في البحث} library {افتح في مكتبتك} collection {افتح في المجموعة} screening {افتح في الفرز} community {افتح في المجتمع} other {افتح في Zotero}}",
+        "openNewTab": "{where, select, search {افتح في البحث، في علامة تبويب جديدة} library {افتح في مكتبتك، في علامة تبويب جديدة} collection {افتح في المجموعة، في علامة تبويب جديدة} screening {افتح في الفرز، في علامة تبويب جديدة} community {افتح في المجتمع، في علامة تبويب جديدة} other {افتح في Zotero، في علامة تبويب جديدة}}"
       },
       "edit": {
         "renamed": "أعاد تسمية عملية الفرز إلى {name}",

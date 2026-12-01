@@ -8328,8 +8328,8 @@
         "screening": "Screening finden"
       },
       "where": {
-        "open": "{where, select, search {In der Suche öffnen} library {In Ihrer Bibliothek öffnen} collection {In der Sammlung öffnen} screening {Im Screening öffnen} other {In Zotero öffnen}}",
-        "openNewTab": "{where, select, search {In der Suche öffnen, in neuem Tab} library {In Ihrer Bibliothek öffnen, in neuem Tab} collection {In der Sammlung öffnen, in neuem Tab} screening {Im Screening öffnen, in neuem Tab} other {In Zotero öffnen, in neuem Tab}}"
+        "open": "{where, select, search {In der Suche öffnen} library {In Ihrer Bibliothek öffnen} collection {In der Sammlung öffnen} screening {Im Screening öffnen} community {In der Community öffnen} other {In Zotero öffnen}}",
+        "openNewTab": "{where, select, search {In der Suche öffnen, in neuem Tab} library {In Ihrer Bibliothek öffnen, in neuem Tab} collection {In der Sammlung öffnen, in neuem Tab} screening {Im Screening öffnen, in neuem Tab} community {In der Community öffnen, in neuem Tab} other {In Zotero öffnen, in neuem Tab}}"
       },
       "edit": {
         "renamed": "Hat das Screening in {name} umbenannt",

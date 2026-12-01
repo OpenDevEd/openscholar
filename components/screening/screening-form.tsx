@@ -7,7 +7,8 @@
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { useConvex } from "convex/react";
+import { useConvex, useQueries } from "convex/react";
+import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { useFormatter, useTranslations } from "next-intl";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -374,8 +375,6 @@ export function ScreeningForm({ id }: { id?: string }) {
   const router = useWorkspaceRouter();
   // A source's own page, in the workspace this screening is in: a bare path would open the person's own workspace.
   const hrefHere = useWorkspaceHref();
-  // Where a source lives, as a link from here: the app's own pages in this workspace.
-  const linkHere = (source: { set?: Source["set"] }) => { const found = sourceLink(source); return found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href }; };
   const convex = useConvex();
   const workspaceId = usePageWorkspace();
   const here = useCurrentWorkspace();
@@ -458,6 +457,18 @@ export function ScreeningForm({ id }: { id?: string }) {
   const readSources = useWorkspaceMutation(api.screening.screenings.sync);
   // The form's own sources: none until what it starts from has loaded.
   const drafted = draft?.sources ?? [];
+  // Where each community the sources come from is, so a source of one opens there like any other source where it lives: one lookup a community.
+  const { canRunProtectedQueries } = useAuthReadiness();
+  // useQueries subscribes again whenever it is handed a new object, so the lookups change only with the communities.
+  const communityIds = [...new Set(drafted.flatMap((source) => (source.set?.kind === "evidenceLibrary" ? [source.set.libraryId] : [])))].join(" ");
+  const communityLookups = useMemo(() => (canRunProtectedQueries && workspaceId ? Object.fromEntries(communityIds.split(" ").filter(Boolean).map((libraryId) => [libraryId, { query: api.evidenceLibraries.readers.address, args: { libraryId, workspaceId } }])) : {}), [canRunProtectedQueries, workspaceId, communityIds]);
+  const communityAddresses = useQueries(communityLookups);
+  // Where a source lives, as a link from here: the app's own pages in this workspace, a community's once its address is known.
+  const linkHere = (source: { set?: Source["set"] }) => {
+    const community = source.set?.kind === "evidenceLibrary" ? communityAddresses[source.set.libraryId] : undefined;
+    const found = sourceLink(source, typeof community === "string" ? community : undefined);
+    return found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href };
+  };
   const held = id ? "[]" : JSON.stringify(drafted.map(sourceOf));
   const settled = useDebouncedValue(held, SOURCES_SETTLE_MS);
   const readAhead = useSWR(
