@@ -20,7 +20,28 @@ export type AgreementFacts = {
   title?: string;
   authors?: string[];
   pages?: number;
+  /** The series it's published in and who publishes it, which `[series]` and `[publisher]` name. */
+  series?: string;
+  publisher?: string;
+  /** Its workspace doesn't ask for the byline: the clause that holds it is left out, and those after it move up. */
+  bylineOff?: boolean;
 };
+
+/** With no series, the work is published on behalf of its publisher, who names it where the series would. */
+const withoutSeries = (text: string, none: boolean) => (none ? text.replace(" ([series])", "").replace("in the series [series], published by [publisher],", "on behalf of [publisher],") : text);
+
+/**
+ * The text without the numbered clause that holds `[byline]`, its section's later clauses numbered one less. A clause
+ * runs from its number to the next clause, the next heading or the end of the text, however many lines it takes.
+ */
+function withoutByline(text: string) {
+  const clauses = [...text.matchAll(/^(\d+)\.(\d+)\.[^]*?(?=^\d+\.\d+\.|^#|(?![^]))/gm)];
+  const clause = clauses.find((found) => found[0].includes("[byline]"));
+  if (!clause) return text;
+  const [whole, section, at] = clause;
+  const rest = text.slice(clause.index + whole.length).replace(new RegExp(`^${section}\\.(\\d+)\\.`, "gm"), (line, n: string) => (Number(n) > Number(at) ? `${section}.${Number(n) - 1}.` : line));
+  return text.slice(0, clause.index) + rest;
+}
 
 const day = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -41,14 +62,16 @@ function identifierWords(services: ServiceId[], ownArchive: boolean) {
   return does.length ? `Openscholar will ${does.slice(0, -1).join(", ")}${does.length > 1 ? " and " : ""}${does.at(-1)}.` : "";
 }
 
-export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages }: AgreementFacts) {
+export function fillAgreement(text: string, { name, date, byline, licence, services, ownArchive, doi, title, authors, pages, bylineOff, series = "Openscholar Reports", publisher = "Openscholar" }: AgreementFacts) {
   const signer = name.trim() || "the person signing below";
   const work = title ? `“${title}”${authors?.length ? `, by ${authors.join(", ")}` : ""}${pages ? `, ${pages} ${pages === 1 ? "page" : "pages"}` : ""}` : "the work the Author uploads for publication after signing";
   return (
-    text
+    withoutSeries(bylineOff ? withoutByline(text) : text, !series)
       // Versions signed before the final text open with a note to the people drafting it, which isn't part of what's signed.
       .replace(/^Draft for discussion.*\n+/m, "")
       .replaceAll("[date]", day(date))
+      .replaceAll("[series]", series)
+      .replaceAll("[publisher]", publisher)
       .replaceAll("[byline]", `“${byline}”`)
       .replaceAll("[licence]", licenceWords(licence))
       .replaceAll("[identifiers]", identifierWords(services, ownArchive))

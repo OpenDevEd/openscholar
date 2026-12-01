@@ -3079,7 +3079,8 @@
       "aiModels": "AI models",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Community releases",
-      "publishing": "Publications"
+      "publishing": "Publications",
+      "workspacePublishing": "Workspace publishing"
     },
     "sharedDev": "Shared dev",
     "production": "Production",
@@ -3205,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community access",
-      "organizations": "organisations",
-      "search": "Search organisations",
       "show": "Show",
       "all": "All",
       "on": "On",
       "off": "Off",
       "libraries": "{count, plural, one {# community} other {# communities}}",
-      "switchLabel": "Evidence Communities for {name}",
-      "noMatches": "No organisations match",
-      "kind": "Workspaces",
-      "organizationsTab": "Organisations",
-      "peopleTab": "People",
-      "searchPeople": "Search people by email",
-      "people": "people",
-      "noPeopleMatch": "No people match"
+      "switchLabel": "Evidence Communities for {name}"
     },
     "communityReleases": {
       "releases": "Releases",
@@ -3272,6 +3264,51 @@
       "confirmTitle": "Update {count, plural, one {# community} other {# communities}} to {commit}?",
       "confirmBody": "One at a time, smallest first. It stops at the first failure, and visitors stay on the old release if one fails.",
       "confirmDatabase": "Some of these updates change the database."
+    },
+    "directory": {
+      "kind": "Workspaces",
+      "organizationsTab": "Organisations",
+      "peopleTab": "People",
+      "search": "Search organisations",
+      "searchPeople": "Search people by email",
+      "organizations": "organisations",
+      "people": "people",
+      "noMatches": "No organisations match",
+      "noPeopleMatch": "No people match"
+    },
+    "workspacePublishing": {
+      "title": "Workspace publishing",
+      "show": "Show",
+      "all": "All",
+      "ownSettings": "Own settings",
+      "open": "Open",
+      "openLabel": "Open the publishing settings of {name}",
+      "ownCount": "{count, plural, one {# own section} other {# own sections}}",
+      "allSeries": "Follows the series",
+      "dois": "{count, plural, one {# DOI} other {# DOIs}}",
+      "noByline": "No byline",
+      "noOrganizations": "No organisations have their own settings",
+      "noPeople": "No people have their own settings",
+      "organization": "Organisation",
+      "person": "Person",
+      "intro": "Each section follows the series until you make it this workspace's own. The first time, it starts as a copy of the series' settings, and changes to the series no longer reach it. Switching back to the series keeps its own settings for when you switch again. Reports already signed keep the settings they were signed under.",
+      "submissions": "Open its submissions",
+      "reset": "Use the series' settings",
+      "missing": "This workspace no longer exists. Open another from the list.",
+      "series": "Series",
+      "own": "Own",
+      "whose": "Whose settings {section} uses",
+      "sections": {
+        "publishing": "Publishing",
+        "intake": "New reports",
+        "prices": "Prices",
+        "series": "Series",
+        "registration": "DOI registration",
+        "identifiers": "Identifiers",
+        "metadata": "Metadata",
+        "checks": "Checks",
+        "agreement": "Agreement"
+      }
     }
   },
   "settingsAi": {
@@ -6504,7 +6541,17 @@
       },
       "emailedAdmins": "Emailed to the organisation's admins",
       "docidStays": "Its DOCiD can't be deleted. It will show a retired page instead of the report.",
-      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD."
+      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD.",
+      "workspaceFilter": {
+        "label": "Workspace",
+        "all": "All workspaces",
+        "search": "Find a workspace",
+        "organizations": "Organisations",
+        "people": "People",
+        "none": "None found",
+        "clear": "Show every workspace",
+        "noneFrom": "No reports from {name}"
+      }
     },
     "common": {
       "failed": "Something went wrong"
@@ -6721,8 +6768,56 @@
             "join": "Authors can join while new reports are open.",
             "register": "Authors can sign up at any time, and the service sends them the link to join."
           }
+        },
+        "hintWorkspace": {
+          "off": "Its members can't start or activate a report. Reports already started wait in Your reports.",
+          "on": "Its members can start and activate reports, within the limits below."
         }
-      }
+      },
+      "requireByline": "Require the byline",
+      "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
+      "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
+      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace} in Crossref, so the next report gets {next}.",
+      "namespaceStarts": "The first report under {namespace} gets number 1.",
+      "publisher": "Publisher",
+      "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
+      "enterPublisher": "Enter who publishes the series.",
+      "publisherSaved": "Publisher saved",
+      "appear": {
+        "title": "How reports appear",
+        "doi": "DOI",
+        "noDoi": "No DOI while Crossref is off",
+        "byline": "Byline in the PDF",
+        "noByline": "None asked for",
+        "citation": "Citation",
+        "registries": "Crossref, Zenodo and DOCiD records",
+        "registriesHint": "Each registry names the publisher and the series",
+        "registriesHintNoDocid": "Crossref and Zenodo name the publisher and the series",
+        "publisher": "Publisher",
+        "series": "Series",
+        "emails": "Emails to authors",
+        "emailsHint": "The name they come from",
+        "docidFirst": "DOCiD at signing",
+        "docidFirstHint": "Its title until the report's details are read",
+        "withdrawn": "Withdrawal note",
+        "withdrawnHint": "Sent to each registry when a report is withdrawn",
+        "institution": "Institution",
+        "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
+      },
+      "seriesOptional": "Empty, reports carry only their publisher",
+      "skippedNoByline": "Skipped, no byline asked for",
+      "namespaceRow": "DOI namespace",
+      "namespaceInvalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+      "namespaceNeeded": "Enter the namespace its DOIs go under.",
+      "namespaceSaved": "Namespace saved",
+      "bylineNamesSeries": "The byline names the series with {series}. Take it out of the byline before leaving the series without a name.",
+      "bylineWithoutSeries": "This series has no name, so the byline can't use {series}.",
+      "publishOnWorkspace": "Publish in the sidebar, for its members",
+      "namespaceHintAny": "Comes before the key or number that ends each DOI",
+      "numberingRow": "DOI numbering",
+      "numberingKey": "Report key",
+      "numberingNumbered": "Numbered",
+      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref."
     },
     "flow": {
       "steps": {
@@ -7029,7 +7124,8 @@
         },
         "pdf": {
           "title": "Upload your PDF",
-          "body": "With one line that names the series and the DOI. Add it yourself, or we add it on a last page."
+          "body": "With one line that names the series and the DOI. Add it yourself, or we add it on a last page.",
+          "bodyAsIs": "Just as it is. Nothing needs adding to it."
         },
         "details": {
           "title": "Check the details",
@@ -7037,7 +7133,8 @@
         },
         "checks": {
           "title": "Automatic checks",
-          "body": "About a minute. They look for that line and anything published before."
+          "body": "About a minute. They look for that line and anything published before.",
+          "bodyAsIs": "About a minute. They look for anything published before."
         },
         "activate": {
           "title": "Activate",
@@ -7210,6 +7307,11 @@
       "docidMinting": "DOCiD is minting your report's DOCiD",
       "docidRefused": "DOCiD couldn't mint your report's DOCiD. It said: {said}",
       "docidAgain": "Ask DOCiD again",
+      "doiReserving": "Reserving your DOI",
+      "doiReservingBody": "It takes the next number in your series, after the last one Crossref holds.",
+      "doiNumbering": "Reading Crossref for the next number",
+      "doiRefused": "Your DOI couldn't be reserved. {said}",
+      "doiAgain": "Try again",
       "reservedDocid": "Minted by DOCiD",
       "copyDocid": "Copy the DOCiD",
       "docidCopied": "DOCiD copied",
@@ -7263,7 +7365,10 @@
           "emailed": "{service} emails you the link to join.",
           "emailedAny": "Once you sign up, you get the link to join."
         }
-      }
+      },
+      "asItIs": "Your PDF as it is",
+      "asItIsBody": "This series doesn't ask for a byline in your PDF. Upload it next, just as it is.",
+      "uploadIntroAsIs": "Upload your report as a PDF, just as it is. Nothing needs adding to it."
     },
     "meta": {
       "publish": "Publish | Openscholar",
@@ -7756,7 +7861,8 @@
       "moveDown": "Move {service} down",
       "problem_noService": "Turn on at least one service, or reports get no identifier.",
       "problem_rule": "The rule asks for more picks than there are services to pick.",
-      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing."
+      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing.",
+      "bylineHintOff": "No byline is asked for, so none is printed. The order is kept for when it is."
     }
   },
   "people": {

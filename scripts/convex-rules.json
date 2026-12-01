@@ -53,6 +53,7 @@
       "MAX_RELEASES": "convex/evidenceLibraries/validators.ts",
       "MAX_APPS": "convex/developerApps/apps.ts:insert",
       "MAX_WORKSPACE_REPORTS": "convex/reports/flow.ts:sign",
+      "MAX_OWN_WORKSPACES": "convex/reports/settings.ts:follow",
       "MAX_REVIEWERS": "convex/screening/screenings.ts:open",
       "MAX_SOURCE_ROWS": "convex/screening/screenings.ts:addSource"
     },

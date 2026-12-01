@@ -3079,7 +3079,8 @@
       "aiModels": "Amamodeli e-AI",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Okukhishwayo kwemiphakathi",
-      "publishing": "Okushicilelwe"
+      "publishing": "Okushicilelwe",
+      "workspacePublishing": "Ukushicilela kwesikhala sokusebenzela"
     },
     "sharedDev": "I-dev ehlanganyelwe",
     "production": "Ukukhiqiza",
@@ -3205,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Ukufinyelela ku-Evidence Community",
-      "organizations": "izinhlangano",
-      "search": "Sesha izinhlangano",
       "show": "Bonisa",
       "all": "Konke",
       "on": "Kuvuliwe",
       "off": "Kuvaliwe",
       "libraries": "{count, plural, one {# umphakathi} other {# imiphakathi}}",
-      "switchLabel": "Ama-Evidence Communities ka-{name}",
-      "noMatches": "Azikho izinhlangano ezifanayo",
-      "kind": "Izindawo zokusebenza",
-      "organizationsTab": "Izinhlangano",
-      "peopleTab": "Abantu",
-      "searchPeople": "Sesha abantu nge-imeyili",
-      "people": "abantu",
-      "noPeopleMatch": "Abekho abantu abafanayo"
+      "switchLabel": "Ama-Evidence Communities ka-{name}"
     },
     "communityReleases": {
       "releases": "Okukhishwayo",
@@ -3272,6 +3264,51 @@
       "confirmTitle": "Buyekeza {count, plural, one {# umphakathi} other {# imiphakathi}} kuya ku-{commit}?",
       "confirmBody": "Ngamunye ngamunye, omncane kuqala. Kuyama ekuhlulekeni kokuqala, futhi izivakashi zihlala kokukhishwe okudala uma omunye ehluleka.",
       "confirmDatabase": "Ezinye zalezi zibuyekezo zishintsha isizindalwazi."
+    },
+    "directory": {
+      "kind": "Izindawo zokusebenza",
+      "organizationsTab": "Izinhlangano",
+      "peopleTab": "Abantu",
+      "search": "Sesha izinhlangano",
+      "searchPeople": "Sesha abantu nge-imeyili",
+      "organizations": "izinhlangano",
+      "people": "abantu",
+      "noMatches": "Azikho izinhlangano ezifanayo",
+      "noPeopleMatch": "Abekho abantu abafanayo"
+    },
+    "workspacePublishing": {
+      "title": "Ukushicilela kwesikhala sokusebenzela",
+      "show": "Bonisa",
+      "all": "Konke",
+      "ownSettings": "Izilungiselelo zaso",
+      "open": "Vula",
+      "openLabel": "Vula izilungiselelo zokushicilela zika-{name}",
+      "ownCount": "{count, plural, one {Isigaba esi-# saso} other {Izigaba ezi-# zaso}}",
+      "allSeries": "Silandela uchungechunge",
+      "dois": "{count, plural, one {I-DOI e-#} other {Ama-DOI ayi-#}}",
+      "noByline": "Awukho umugqa womnikazi",
+      "noOrganizations": "Azikho izinhlangano ezinezilungiselelo zazo",
+      "noPeople": "Abekho abantu abanezilungiselelo zabo",
+      "organization": "Inhlangano",
+      "person": "Umuntu",
+      "intro": "Isigaba ngasinye silandela uchungechunge kuze kube usenza sibe ngesalesi sikhala sokusebenzela. Okokuqala, siqala njengekhophi yezilungiselelo zochungechunge, futhi izinguquko zochungechunge azisafiki kuso. Ukubuyela ochungechungeni kugcina izilungiselelo zaso ukuze uzithole lapho ushintsha futhi. Imibiko esisayiniwe igcina izilungiselelo eyasayinwa ngaphansi kwazo.",
+      "submissions": "Vula okuthunyelwe kwaso",
+      "reset": "Sebenzisa izilungiselelo zochungechunge",
+      "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
+      "series": "Uchungechunge",
+      "own": "Ezaso",
+      "whose": "Izilungiselelo ezisetshenziswa yi-{section}",
+      "sections": {
+        "publishing": "Ukushicilela",
+        "intake": "Imibiko emisha",
+        "prices": "Amanani",
+        "series": "Uchungechunge",
+        "registration": "Ukubhaliswa kwe-DOI",
+        "identifiers": "Izihlonzi",
+        "metadata": "Imethadatha",
+        "checks": "Ukuhlolwa",
+        "agreement": "Isivumelwano"
+      }
     }
   },
   "settingsAi": {
@@ -6504,7 +6541,17 @@
       },
       "emailedAdmins": "I-imeyili ithunyelwe kubaphathi benhlangano",
       "docidStays": "I-DOCiD yawo ayikwazi ukususwa. Izobonisa ikhasi lokuhoxiswa esikhundleni sombiko.",
-      "docidStaysReserved": "I-DOCiD yawo, enikezwe lapho usayinwa, ayikwazi ukususwa. Ihlala igodliwe ku-DOCiD."
+      "docidStaysReserved": "I-DOCiD yawo, enikezwe lapho usayinwa, ayikwazi ukususwa. Ihlala igodliwe ku-DOCiD.",
+      "workspaceFilter": {
+        "label": "Isikhala sokusebenzela",
+        "all": "Zonke izikhala zokusebenzela",
+        "search": "Thola isikhala sokusebenzela",
+        "organizations": "Izinhlangano",
+        "people": "Abantu",
+        "none": "Akutholakalanga lutho",
+        "clear": "Bonisa zonke izikhala zokusebenzela",
+        "noneFrom": "Ayikho imibiko evela ku-{name}"
+      }
     },
     "common": {
       "failed": "Kukhona okungahambanga kahle"
@@ -6721,8 +6768,56 @@
             "join": "Ababhali bangajoyina ngesikhathi imibiko emisha ivuliwe.",
             "register": "Ababhali bangabhalisa noma nini, futhi isevisi ibathumelela isixhumanisi sokujoyina."
           }
+        },
+        "hintWorkspace": {
+          "off": "Amalungu aso awakwazi ukuqala noma ukwenza kusebenze umbiko. Imibiko eseqaliwe ilinde Emibikweni yakho.",
+          "on": "Amalungu aso angaqala futhi enze kusebenze imibiko, ngaphakathi kwemikhawulo engezansi."
         }
-      }
+      },
+      "requireByline": "Dinga umugqa womnikazi",
+      "requireBylineOn": "Ababhali bafaka umugqa womnikazi ku-PDF yabo noma bacele ukuthi wengezwe ekhasini lokugcina, futhi ukuhlolwa komugqa kuyawufuna",
+      "requireBylineOff": "Ababhali balayisha i-PDF yabo njengoba injalo, ukuhlolwa komugqa womnikazi kuyeqiwa, futhi isivumelwano sishiya isigatshana somugqa",
+      "namespaceGoesOn": "{count, plural, one {I-DOI e-# isivele} other {Ama-DOI ayi-# asevele}} ngaphansi kwe-{namespace} ku-Crossref, ngakho umbiko olandelayo uthola u-{next}.",
+      "namespaceStarts": "Umbiko wokuqala ngaphansi kwe-{namespace} uthola inombolo 1.",
+      "publisher": "Umshicileli",
+      "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
+      "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
+      "publisherSaved": "Umshicileli ulondoloziwe",
+      "appear": {
+        "title": "Indlela imibiko evela ngayo",
+        "doi": "I-DOI",
+        "noDoi": "Ayikho i-DOI ngenkathi i-Crossref icishiwe",
+        "byline": "Umugqa womnikazi ku-PDF",
+        "noByline": "Awukho odingekayo",
+        "citation": "Ukucaphuna",
+        "registries": "Amarekhodi e-Crossref, Zenodo ne-DOCiD",
+        "registriesHint": "Irejista ngayinye isho umshicileli nochungechunge",
+        "registriesHintNoDocid": "I-Crossref ne-Zenodo zisho umshicileli nochungechunge",
+        "publisher": "Umshicileli",
+        "series": "Uchungechunge",
+        "emails": "Ama-imeyili aya kubabhali",
+        "emailsHint": "Igama avela kulo",
+        "docidFirst": "I-DOCiD lapho kusayinwa",
+        "docidFirstHint": "Isihloko sayo kuze kufundwe imininingwane yombiko",
+        "withdrawn": "Inothi lokuhoxiswa",
+        "withdrawnHint": "Lithunyelwa kurejista ngayinye lapho umbiko uhoxiswa",
+        "institution": "Isikhungo",
+        "registriesHintNoSeries": "Ngaphandle kochungechunge, zisho umshicileli njengesikhungo futhi"
+      },
+      "seriesOptional": "Uma kungenalutho, imibiko iphatha umshicileli wayo kuphela",
+      "skippedNoByline": "Kweqiwe, awukho umugqa womnikazi odingekayo",
+      "namespaceRow": "Isikhala segama le-DOI",
+      "namespaceInvalid": "Sebenzisa izinhlamvu ezincane, amadijithi, amachashazi, amadeshi nama-underscore, uqale futhi ugcine ngohlamvu noma idijithi.",
+      "namespaceNeeded": "Faka isikhala segama ama-DOI aso ahlala ngaphansi kwaso.",
+      "namespaceSaved": "Isikhala segama silondoloziwe",
+      "bylineNamesSeries": "Umugqa womnikazi usho uchungechunge nge-{series}. Kususe emugqeni ngaphambi kokushiya uchungechunge lungenagama.",
+      "bylineWithoutSeries": "Lolu chungechunge alunagama, ngakho umugqa womnikazi awukwazi ukusebenzisa i-{series}.",
+      "publishOnWorkspace": "Shicilela kubha eseceleni, kumalungu aso",
+      "namespaceHintAny": "Kuza ngaphambi kokhiye noma inombolo egcina i-DOI ngayinye",
+      "numberingRow": "Ukunombola kwe-DOI",
+      "numberingKey": "Ukhiye wombiko",
+      "numberingNumbered": "Ngezinombolo",
+      "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref."
     },
     "flow": {
       "steps": {
@@ -7029,7 +7124,8 @@
         },
         "pdf": {
           "title": "Layisha i-PDF yakho",
-          "body": "Inomugqa osho uchungechunge ne-DOI. Zengezele wona, noma siwengeze ekhasini lokugcina."
+          "body": "Inomugqa osho uchungechunge ne-DOI. Zengezele wona, noma siwengeze ekhasini lokugcina.",
+          "bodyAsIs": "Njengoba injalo. Akukho okudingeka kwengezwe."
         },
         "details": {
           "title": "Hlola imininingwane",
@@ -7037,7 +7133,8 @@
         },
         "checks": {
           "title": "Ukuhlolwa okuzenzakalelayo",
-          "body": "Cishe umzuzu. Kufuna lowo mugqa nanoma yini eshicilelwe ngaphambilini."
+          "body": "Cishe umzuzu. Kufuna lowo mugqa nanoma yini eshicilelwe ngaphambilini.",
+          "bodyAsIs": "Cishe umzuzu. Kufuna noma yini eshicilelwe ngaphambilini."
         },
         "activate": {
           "title": "Yenza kusebenze",
@@ -7210,6 +7307,11 @@
       "docidMinting": "I-DOCiD inikeza umbiko wakho i-DOCiD",
       "docidRefused": "I-DOCiD ayikwazanga ukunikeza umbiko wakho i-DOCiD. Ithe: {said}",
       "docidAgain": "Cela i-DOCiD futhi",
+      "doiReserving": "I-DOI yakho iyagodlwa",
+      "doiReservingBody": "Ithatha inombolo elandelayo ochungechungeni lwakho, ngemva kweyokugcina ekwi-Crossref.",
+      "doiNumbering": "Kufundwa i-Crossref ukuthola inombolo elandelayo",
+      "doiRefused": "I-DOI yakho ayikwazanga ukugodlwa. {said}",
+      "doiAgain": "Zama futhi",
       "reservedDocid": "Inikezwe yi-DOCiD",
       "copyDocid": "Kopisha i-DOCiD",
       "docidCopied": "I-DOCiD ikopishiwe",
@@ -7263,7 +7365,10 @@
           "emailed": "I-{service} ikuthumelela isixhumanisi sokujoyina nge-imeyili.",
           "emailedAny": "Uma usubhalisile, uthola isixhumanisi sokujoyina."
         }
-      }
+      },
+      "asItIs": "I-PDF yakho njengoba injalo",
+      "asItIsBody": "Lolu chungechunge aludingi umugqa womnikazi ku-PDF yakho. Yilayishe ngokulandelayo, njengoba injalo.",
+      "uploadIntroAsIs": "Layisha umbiko wakho njenge-PDF, njengoba unjalo. Akukho okudingeka kwengezwe."
     },
     "meta": {
       "publish": "Shicilela | Openscholar",
@@ -7756,7 +7861,8 @@
       "moveDown": "Ehlisa i-{service}",
       "problem_noService": "Vula okungenani insizakalo eyodwa, uma kungenjalo imibiko ngeke ithole isihlonzi.",
       "problem_rule": "Umthetho ucela ukukhetha okuningi kunezinsizakalo ezikhona.",
-      "problem_nothingPrinted": "Okunye ukukhetha akushiyi lutho lokuphrinta emugqeni. Beka i-Crossref kuqala, noma unikeze ama-DOCiD lapho kusayinwa."
+      "problem_nothingPrinted": "Okunye ukukhetha akushiyi lutho lokuphrinta emugqeni. Beka i-Crossref kuqala, noma unikeze ama-DOCiD lapho kusayinwa.",
+      "bylineHintOff": "Awukho umugqa womnikazi odingekayo, ngakho awukho onyatheliswayo. Uhlelo luyagcinwa uma kwenzeka udingeka."
     }
   },
   "people": {

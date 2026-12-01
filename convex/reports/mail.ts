@@ -5,7 +5,8 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../lib/functions";
 import { changesOf, printedOf } from "../../lib/reports/report";
-import { MAIL_EVENTS, type MailEvent } from "../../lib/reports/emails";
+import { MAIL_EVENTS, senderOf, type MailEvent } from "../../lib/reports/emails";
+import { seriesFor } from "./settings";
 import { detailsOf } from "./flow";
 import { checkResultsValidator, mailAudienceValidator } from "./validators";
 
@@ -14,6 +15,7 @@ export const mailEventValidator = v.union(...MAIL_EVENTS.map((event) => v.litera
 const TEXT_KEPT = 20_000;
 
 const factsValidator = v.object({
+  sender: v.string(),
   key: v.string(),
   doi: v.string(),
   title: v.string(),
@@ -52,6 +54,7 @@ export async function notify(ctx: MutationCtx, reportId: Id<"reports">, event: M
     reportId,
     event,
     report: {
+      sender: senderOf(await seriesFor(ctx, report)),
       key: report.key,
       doi: report.doi,
       ...(printedOf(report)?.kind === "DOCiD" && { printed: printedOf(report)!.url }),

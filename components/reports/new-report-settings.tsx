@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { LIMITS_MAX, LIMIT_COUNT_MAX, MEETING_NAME_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +58,7 @@ export function useIntakeAdmin() {
   const now = useNow();
   // Counted to the minute: each minute asks again, and the last answer stays up until the next is in.
   const minute = Math.floor(now / 60_000) * 60_000;
-  const { data } = useProtectedQuery(api.reports.intake.admin, { now: minute });
+  const { data } = useProtectedQuery(api.reports.intake.admin, { ...useScopeArgs(), now: minute });
   const [held, setHeld] = useState<Admin | undefined>(undefined);
   if (data && data !== held) setHeld(data);
   const shown = data ?? held;
@@ -69,10 +70,13 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
   const failed = useFailed();
   const when = useWhen(intake.timezone);
   // A change shows at once and the server's answer follows; a refusal puts it back and says why.
-  const save = useMutation(api.reports.intake.save).withOptimisticUpdate((store, asked) => {
-    const shown = store.getQuery(api.reports.intake.admin, { now: minute });
-    if (shown) store.setQuery(api.reports.intake.admin, { now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
+  const at = useScopeArgs();
+  const scope = useSettingsScope();
+  const saveIntake = useMutation(api.reports.intake.save).withOptimisticUpdate((store, { workspace: _workspace, ...asked }) => {
+    const shown = store.getQuery(api.reports.intake.admin, { ...at, now: minute });
+    if (shown) store.setQuery(api.reports.intake.admin, { ...at, now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
   });
+  const save = (asked: Omit<Parameters<typeof saveIntake>[0], "workspace">) => saveIntake({ ...at, ...asked });
   // Only what changed is sent: the server keeps the rest as saved.
   const set = (patch: Partial<Omit<Intake, "openedAt">>) => void save(patch).catch(failed);
   const setLimit = (id: string, patch: Partial<Limit>) => set({ limits: intake.limits.map((limit) => (limit.id === id ? { ...limit, ...patch } : limit)) });
@@ -92,7 +96,7 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5">
           <span className="min-w-0 flex-1 basis-64">
             <span className="block text-sm font-medium">{t("when")}</span>
-            <span className="block text-xs text-muted-foreground">{t(`hint.${intake.mode}`)}</span>
+            <span className="block text-xs text-muted-foreground">{t(scope && intake.mode !== "dates" ? `hintWorkspace.${intake.mode}` : `hint.${intake.mode}`)}</span>
           </span>
           <Segmented
             wraps

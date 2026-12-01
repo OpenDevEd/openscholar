@@ -66,7 +66,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { useMoney } from "@/lib/hooks/use-money";
 import { cn } from "@/lib/utils";
 import { bareWorkspacePath, switchTarget } from "@/lib/workspaces/paths";
-import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
+import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { useWorkspaceSlug } from "@/lib/workspaces/href";
 import { LOOK_COOKIE, lookCookieIn, lookKey, readCache, writeCache, type CachedLook, type CachedMe, type FirstWorkspace } from "@/lib/workspaces/look-cache";
 import { CreateOrganization, RoleOf, WorkspaceMenu } from "./switcher";
@@ -173,7 +173,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   if (liveExtracts !== undefined && liveExtracts !== held) setHeld(liveExtracts);
   const extracts = liveExtracts ?? (cached.look ? cached.look.extract === true : held);
   // Publish, which Openscholar's admins switch on for everyone signed in. Until that is read, it shows as it did last time.
-  const livePublishes = useQuery(api.reports.settings.open, {});
+  // A workspace with its own Publishing section shows it as its own switch says.
+  const livePublishes = useQuery(api.reports.settings.open, useWorkspaceScope());
   const publishes = livePublishes ?? cached.look?.publish === true;
   // Reports ready to go live, which only the workspace's admins activate: the count sits on Publish, so an admin
   // whose member has got one ready hears of it here and not only by email.

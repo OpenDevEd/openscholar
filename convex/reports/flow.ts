@@ -1,7 +1,7 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
-import { DEFAULT_IDENTIFIERS, chosenOf, citedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
+import { chosenOf, citedOf, connectedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
 import { v, type Infer } from "convex/values";
 import { fundsOf, readAccount } from "../billing/accounts";
 import { balancePartsValidator } from "../billing/validators";
@@ -16,19 +16,21 @@ import type { Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { bylineOf, canRegister, crossrefDoiOf } from "../../lib/reports/settings";
+import { PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
 import { withFoundDois, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
-import { intakeOf, refuseClosed } from "./intake";
+import { refuseClosed } from "./intake";
 import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { reportSettings, settingsRow } from "./settings";
+import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, settingsRow } from "./settings";
 import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
 
+/** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
+const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
 /** What someone who sees a workspace's report but may not change it is told. */
 export const OWNERS_ONLY = "Only this report's owner and the workspace's admins can change it.";
 /** What a change is told when the report moved on in another tab or under a reviewer's hand. The page follows by itself. */
@@ -36,7 +38,7 @@ export const MOVED_ON = "This report has moved on, so that can't be done any mor
 /** The largest picture of a report PDF's first page. A report's PDF takes the app's PDF limit (lib/files/limits.ts). */
 const COVER_MAX_BYTES = 2 * 1024 * 1024;
 /** The most reports a workspace holds, which `sign` enforces: its list and its counts read them all. */
-const MAX_WORKSPACE_REPORTS = 1_000;
+export const MAX_WORKSPACE_REPORTS = 1_000;
 
 export const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 export const detailsOf = async (ctx: QueryCtx, reportId: Id<"reports">) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
@@ -234,9 +236,11 @@ export const sign = workspaceMutation({
   returns: v.string(),
   handler: async (ctx, { userId, workspaceId }, { name, onBehalfOfAll, version, licence: chosen, voucher: applied, payWith, fileAccess: asked, archive, services = [] }) => {
     await refuseApps(ctx);
-    const settings = await settingsRow(ctx);
+    await settingsRow(ctx);
+    // The workspace's own settings where it has some, the series' for the rest.
+    const settings = await reportSettings(ctx, workspaceId);
     if (!settings.enabled || !canRegister(settings.publication, settings.identifiers)) throw createError("FEATURE_DISABLED", "Publishing is off for now.");
-    await refuseClosed(ctx, intakeOf(settings));
+    await refuseClosed(ctx, settings.intake, limitsOf(settings, workspaceId));
     if (version !== settings.agreement.version) throw createError("CONFLICT", "The agreement changed while you were reading it. Read the new one, then sign.");
     const signer = name.trim();
     if (!signer) throw createError("VALIDATION_ERROR", "Type your name to sign.");
@@ -249,9 +253,9 @@ export const sign = workspaceMutation({
     const { voucher, voucherOff } = keptVoucher(applied);
     // An agreement that names its own licence binds the author to it: the choice is only the agreement's to offer.
     if (licence !== DEFAULT_LICENCE && !choosesLicence(settings.agreement.text)) throw createError("CONFLICT", `This agreement publishes under ${DEFAULT_LICENCE} only.`);
-    const { crossref, zenodo } = settings.publication;
+    const { zenodo } = settings.publication;
     // The services the report gets: the series' own, and those the author picked, as its rule allows.
-    const identifiers = withAccounts(settings.identifiers ?? DEFAULT_IDENTIFIERS, settings.publication);
+    const identifiers = withAccounts(settings.identifiers, settings.publication);
     const picked = problemOfPick(identifiers, services);
     // The identifier its byline prints: its Crossref DOI, or its DOCiD, which is then minted now (below).
     const cited = citedOf(identifiers, picked) === "docid" ? ("docid" as const) : ("crossref" as const);
@@ -264,14 +268,29 @@ export const sign = workspaceMutation({
       if (!connection || connection.broken) throw createError("CONFLICT", "Connect your Zenodo account to archive the report there, or choose Openscholar's archive.");
     }
     const mintNow = route.docid && identifiers.docidAtSigning;
+    // What its DOI is under. Where they're numbered, its number is reserved once Crossref has been read (./numbering.ts).
+    const under = route.crossref ? doisUnder(settings.publication, settings.series)! : null;
+    const numbered = under !== null && settings.series.numbering === "numbered";
     // The line its PDF carries: with its DOI, or with its DOCiD once DOCiD has given it (registration.ts `mintedAtSigning`).
-    const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? `https://doi.org/${doi}` : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
+    const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
+    // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
+    // the registrar accounts it registers with.
+    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
     // A DOI this person reserved here and did nothing with is the one they get again: signing twice, as after a
     // reload that lost the first answer, starts one report and uses one of the day's starts.
     const untouched = await untouchedOf(ctx, workspaceId, userId);
     if (untouched) {
-      const doi = route.crossref ? untouched.doi || crossrefDoiOf(settings.publication, untouched.key)! : "";
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, byline: bylineFor(doi, untouched.registrations?.docid?.handle), seriesName: settings.series.name, licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      // The DOI it reserved is its own for good, with the registrar accounts it was reserved under: its prefix is
+      // theirs. Only where those accounts can't do all it is now signed for (the series took other accounts since,
+      // and a registrar the first never had) is it signed afresh, under the accounts in use and with a DOI of theirs:
+      // kept on the first, it could never go live. With no DOI, it gets one as a new report does.
+      const reservedUnder = untouched.doi && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
+      const served = reservedUnder && connectedOf(reservedUnder.publication);
+      const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
+      const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
+      const waits = under !== null && !doi;
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
     }
@@ -286,7 +305,7 @@ export const sign = workspaceMutation({
     const key = keyOf(next);
     const now = Date.now();
     // Signing reserves its Crossref DOI when it gets one; a report that only gets a DOCiD has none.
-    const doi = route.crossref ? `${crossref.prefix}/${crossref.suffixNamespace}.${key.toLowerCase()}` : "";
+    const doi = under && !numbered ? keyedDoi(under, key) : "";
     const reportId = await ctx.db.insert("reports", {
       key,
       workspaceId,
@@ -294,8 +313,9 @@ export const sign = workspaceMutation({
       // Signing reserves the DOI: it's the report's from now on, and goes live when the report is activated. How
       // the report registers is fixed with it, and so is the line its PDF carries.
       doi,
+      ...(numbered && { doiUnder: under }),
       byline: bylineFor(doi),
-      seriesName: settings.series.name,
+      ...signedUnder,
       licence,
       ...keptAccess(fileAccess),
       ...(voucher && { voucher, voucherOff }),
@@ -313,6 +333,7 @@ export const sign = workspaceMutation({
       updatedAt: now,
     });
     await ctx.db.insert("reportDetails", { reportId });
+    if (numbered) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId });
     if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId });
     return key;
   },
@@ -328,16 +349,18 @@ function problemOfPick(identifiers: Identifiers, services: ServiceId[]) {
   return picked;
 }
 
-/** Asks DOCiD again for the DOCiD a report's byline prints, after it refused at signing. */
+/** Asks again for the identifier a report was left without at signing: its numbered DOI, or the DOCiD its byline prints. */
 export const mintAgain = workspaceMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
-    if (!report.registration.docid || report.registrations?.docid?.handle) return null;
-    await ctx.db.patch("reports", report._id, { registrationError: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: report._id });
+    const docid = report.registration.docid && !report.registrations?.docid?.handle;
+    if (!report.doiUnder && !docid) return null;
+    await ctx.db.patch("reports", report._id, { ...(docid && { registrationError: undefined }), doiError: undefined });
+    if (report.doiUnder) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: report._id });
+    if (docid) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: report._id });
     return null;
   },
 });
@@ -433,7 +456,7 @@ export const goTo = workspaceMutation({
     const report = await changing(ctx, actor, key);
     const checked = report.step === "done";
     // One taken down after going live stays down; one live changes through its corrections.
-    const stage = checked ? stageOf(report, (await reportSettings(ctx)).humanReview) : null;
+    const stage = checked ? stageOf(report, await humanReviewOf(ctx, report.workspaceId)) : null;
     if (checked && !(stage === "failed" || stage === "ready" || stage === "review" || (stage === "declined" && report.activatedAt === undefined))) throw createError("CONFLICT", MOVED_ON);
     // A payment under way is for the report as it stands.
     if (checked && (await paymentOf(ctx, report._id))) throw createError("CONFLICT", PAYING);
@@ -528,7 +551,7 @@ export const addByline = workspaceMutation({
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     // Asked from the upload, which an author who went back to the DOI's page reaches again without the report moving.
-    if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline) throw createError("CONFLICT", MOVED_ON);
+    if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline || report.bylineOff) throw createError("CONFLICT", MOVED_ON);
     await forget(ctx, report.pdf.text);
     const { file, name, bytes } = report.pdf;
     const at = Math.max(Date.now(), report.pdf.at + 1);
@@ -546,6 +569,7 @@ export const startUpload = workspaceMutation({
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     if (report.step === "done") throw createError("CONFLICT", MOVED_ON);
+    if (report.doiUnder) throw createError("CONFLICT", DOI_WAITS);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -570,6 +594,7 @@ export const attachPdf = workspaceMutation({
       !report || report.workspaceId !== actor.workspaceId ? "This report isn't one of this workspace's, or it was discarded."
       : !mayChange(actor, report) ? OWNERS_ONLY
       : report.step === "done" ? MOVED_ON
+      : report.doiUnder ? DOI_WAITS
       : !/\.pdf$/i.test(name.trim()) ? "Choose a PDF."
       : stored.size === 0 ? "That file is empty. Choose the PDF again."
       : stored.size > MAX_PDF_BYTES ? `A report's PDF is at most ${MAX_PDF_MB} MB.`
@@ -588,7 +613,7 @@ export const attachPdf = workspaceMutation({
     await ctx.db.insert("reportFiles", { file, reportId: report._id });
     if (pictured) await ctx.db.insert("reportFiles", { file: cover!, reportId: report._id });
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
-    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, by: actor.userId, ...(bylineBy && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, by: actor.userId, ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -607,7 +632,7 @@ export const requestReview = workspaceMutation({
     // Asked of a report its checks failed and no one has approved since. One a check already sent to a reviewer takes a
     // note for them instead, once: what a check flagged often needs words the checks can't have, such as where it was
     // published before. Anything else has moved on.
-    const stage = stageOf(report, (await reportSettings(ctx)).humanReview);
+    const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
     if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", MOVED_ON);
     const details = await detailsOf(ctx, report._id);
     const request = { reviewRequest: { comment: comment.trim().slice(0, REVIEW_TEXT_MAX), at: Date.now() } };
@@ -730,7 +755,7 @@ export const pageAction = defineUserQuery({
   args: { page: v.number(), show: v.optional(stageValidator) },
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
   run: async (ctx, actor, { page, show }) => {
-    const { humanReview } = await reportSettings(ctx);
+    const humanReview = await humanReviewOf(ctx, actor.workspaceId);
     const reports = await newest(ctx, actor.workspaceId);
     const listed = show ? reports.filter((report) => stageOf(report, humanReview) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
@@ -750,7 +775,7 @@ export const countsAction = defineUserQuery({
   args: {},
   returns: v.object({ ...countFields, all: v.number(), toActivate: v.number() }),
   run: async (ctx, { workspaceId, role }) => {
-    const { humanReview } = await reportSettings(ctx);
+    const humanReview = await humanReviewOf(ctx, workspaceId);
     const reports = await newest(ctx, workspaceId);
     const tally = Object.fromEntries(STAGES.map((stage) => [stage, 0])) as Record<Stage, number>;
     for (const report of reports) tally[stageOf(report, humanReview)] += 1;
@@ -781,11 +806,11 @@ export const waitingElsewhereAction = defineUserQuery({
   run: async (ctx, { userId, workspaceId }) => {
     const user = await ctx.db.get("users", userId);
     if (!user) return { ready: 0, first: null };
-    const { humanReview } = await reportSettings(ctx);
+    const reviewed = await reviewedIn(ctx);
     // Only reports that never went live can be ready, and a workspace holds few of those: its newest are looked at,
     // since a ready report was worked on lately and old drafts weren't.
     const readyIn = async (id: Id<"workspaces">) =>
-      (await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS)).filter((report) => stageOf(report, humanReview) === "ready").length;
+      (await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS)).filter((report) => stageOf(report, reviewed(id)) === "ready").length;
     const own = await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
     // ponytail: the first organizations a person is an admin of are asked about; an admin of more than these opens the rest to see.
     const memberships = (await ctx.db.query("organizationMemberships").withIndex("by_clerkUserId_and_state", (q) => q.eq("clerkUserId", user.clerkId).eq("state", "active")).take(MAX_ORGANIZATIONS_PER_PERSON))
@@ -809,6 +834,10 @@ export const waitingElsewhereForAssistant = assistantQuery(waitingElsewhereActio
 const reportValidator = v.object({
   /** Why DOCiD couldn't mint the DOCiD its byline prints, while it has none (plans/identifier-services). */
   mintRefused: v.optional(v.string()),
+  /** Its DOI is the next number under its namespace and is still being reserved (./numbering.ts), and why it couldn't be when it couldn't. */
+  doiWaits: v.optional(v.object({ refused: v.optional(v.string()) })),
+  /** No byline was asked for when it was signed: its PDF goes up as it is. */
+  bylineOff: v.boolean(),
   ...rowValidator.fields,
   doi: v.string(),
   /** The line its PDF must carry, with its DOI and the series' ISSN as they are now. */
@@ -856,7 +885,7 @@ const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ mode
 export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
-    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI, its details as they are now, " +
+    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved), its details as they are now, " +
     "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
@@ -872,12 +901,14 @@ export const getAction = defineUserQuery({
     }
     const details = await detailsOf(ctx, report._id);
     const { correction } = details;
-    const { humanReview } = await reportSettings(ctx);
+    const humanReview = await humanReviewOf(ctx, report.workspaceId);
     return {
       report: {
         ...(await row(ctx, actor, report, humanReview)),
         doi: report.doi,
+        ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
+        bylineOff: report.bylineOff === true,
         asked: report.asked === true,
         reopened: report.reopened === true,
         signedAt: report.signedAt,
@@ -915,6 +946,7 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
   const version = report.agreementVersion;
   const kept = await ctx.db.query("reportAgreementVersions").withIndex("by_version", (q) => q.eq("version", version)).unique();
   const { metadata } = await detailsOf(ctx, report._id);
+  const series = await seriesFor(ctx, report);
   return {
     // Every version's wording is kept from the first change on; before one, it is the series' own.
     text: kept?.text ?? (await reportSettings(ctx)).agreement.text,
@@ -923,6 +955,9 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
     onBehalfOfAll: report.signedBy.onBehalfOfAll,
     signedAt: report.signedAt,
     byline: report.byline,
+    bylineOff: report.bylineOff === true,
+    series: series.name,
+    publisher: series.publisher,
     licence: licenceOf(report),
     services: chosenOf(report.registration),
     ownArchive: !!report.archiveOwnerId,

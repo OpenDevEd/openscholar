@@ -3080,7 +3080,8 @@
       "aiModels": "KI-Modelle",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Community-Releases",
-      "publishing": "Publikationen"
+      "publishing": "Publikationen",
+      "workspacePublishing": "Veröffentlichung je Arbeitsbereich"
     },
     "sharedDev": "Gemeinsame Entwicklung",
     "production": "Produktion",
@@ -3206,21 +3207,12 @@
     },
     "evidenceLibraries": {
       "title": "Zugang zur Evidence Community",
-      "organizations": "Organisationen",
-      "search": "Organisationen suchen",
       "show": "Anzeigen",
       "all": "Alle",
       "on": "An",
       "off": "Aus",
       "libraries": "{count, plural, one {# Community} other {# Communitys}}",
-      "switchLabel": "Evidence Communities für {name}",
-      "noMatches": "Keine passenden Organisationen",
-      "kind": "Arbeitsbereiche",
-      "organizationsTab": "Organisationen",
-      "peopleTab": "Personen",
-      "searchPeople": "Personen nach E-Mail suchen",
-      "people": "Personen",
-      "noPeopleMatch": "Keine passenden Personen"
+      "switchLabel": "Evidence Communities für {name}"
     },
     "communityReleases": {
       "releases": "Releases",
@@ -3273,6 +3265,51 @@
       "confirmTitle": "{count, plural, one {# Community} other {# Communitys}} auf {commit} aktualisieren?",
       "confirmBody": "Eine nach der anderen, die kleinste zuerst. Beim ersten Fehler wird angehalten, und Besucher bleiben dann auf dem alten Release.",
       "confirmDatabase": "Einige dieser Updates ändern die Datenbank."
+    },
+    "directory": {
+      "kind": "Arbeitsbereiche",
+      "organizationsTab": "Organisationen",
+      "peopleTab": "Personen",
+      "search": "Organisationen suchen",
+      "searchPeople": "Personen nach E-Mail suchen",
+      "organizations": "Organisationen",
+      "people": "Personen",
+      "noMatches": "Keine passenden Organisationen",
+      "noPeopleMatch": "Keine passenden Personen"
+    },
+    "workspacePublishing": {
+      "title": "Veröffentlichung je Arbeitsbereich",
+      "show": "Anzeigen",
+      "all": "Alle",
+      "ownSettings": "Eigene Einstellungen",
+      "open": "Öffnen",
+      "openLabel": "Veröffentlichungseinstellungen von {name} öffnen",
+      "ownCount": "{count, plural, one {# eigener Abschnitt} other {# eigene Abschnitte}}",
+      "allSeries": "Folgt der Reihe",
+      "dois": "{count, plural, one {# DOI} other {# DOIs}}",
+      "noByline": "Kein Vermerk",
+      "noOrganizations": "Keine Organisation hat eigene Einstellungen",
+      "noPeople": "Keine Person hat eigene Einstellungen",
+      "organization": "Organisation",
+      "person": "Person",
+      "intro": "Jeder Abschnitt folgt der Reihe, bis Sie ihn zum eigenen dieses Arbeitsbereichs machen. Beim ersten Mal beginnt er als Kopie der Einstellungen der Reihe, und Änderungen an der Reihe erreichen ihn nicht mehr. Der Wechsel zurück zur Reihe behält seine eigenen Einstellungen für den nächsten Wechsel. Bereits unterzeichnete Berichte behalten die Einstellungen, unter denen sie unterzeichnet wurden.",
+      "submissions": "Seine Einreichungen öffnen",
+      "reset": "Einstellungen der Reihe verwenden",
+      "missing": "Diesen Arbeitsbereich gibt es nicht mehr. Öffnen Sie einen anderen aus der Liste.",
+      "series": "Reihe",
+      "own": "Eigene",
+      "whose": "Wessen Einstellungen {section} verwendet",
+      "sections": {
+        "publishing": "Veröffentlichung",
+        "intake": "Neue Berichte",
+        "prices": "Preise",
+        "series": "Reihe",
+        "registration": "DOI-Registrierung",
+        "identifiers": "Kennungen",
+        "metadata": "Metadaten",
+        "checks": "Prüfungen",
+        "agreement": "Vereinbarung"
+      }
     }
   },
   "settingsAi": {
@@ -6505,7 +6542,17 @@
       },
       "emailedAdmins": "Per E-Mail an die Admins der Organisation gesendet",
       "docidStays": "Die DOCiD lässt sich nicht löschen. Sie zeigt statt des Berichts eine Seite, dass er zurückgezogen wurde.",
-      "docidStaysReserved": "Die DOCiD, beim Unterzeichnen vergeben, lässt sich nicht löschen. Sie bleibt bei DOCiD reserviert."
+      "docidStaysReserved": "Die DOCiD, beim Unterzeichnen vergeben, lässt sich nicht löschen. Sie bleibt bei DOCiD reserviert.",
+      "workspaceFilter": {
+        "label": "Arbeitsbereich",
+        "all": "Alle Arbeitsbereiche",
+        "search": "Arbeitsbereich suchen",
+        "organizations": "Organisationen",
+        "people": "Personen",
+        "none": "Nichts gefunden",
+        "clear": "Alle Arbeitsbereiche anzeigen",
+        "noneFrom": "Keine Berichte von {name}"
+      }
     },
     "common": {
       "failed": "Etwas ist schiefgelaufen"
@@ -6722,8 +6769,56 @@
             "join": "Autorinnen und Autoren können teilnehmen, solange neue Berichte offen sind.",
             "register": "Autorinnen und Autoren können sich jederzeit anmelden, und der Dienst schickt ihnen den Link zur Teilnahme."
           }
+        },
+        "hintWorkspace": {
+          "off": "Seine Mitglieder können keinen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "on": "Seine Mitglieder können Berichte beginnen und aktivieren, innerhalb der Grenzen unten."
         }
-      }
+      },
+      "requireByline": "Vermerk verlangen",
+      "requireBylineOn": "Autorinnen und Autoren setzen den Vermerk in ihr PDF oder lassen ihn auf einer letzten Seite hinzufügen, und die Vermerkprüfung sucht danach",
+      "requireBylineOff": "Autorinnen und Autoren laden ihr PDF unverändert hoch, die Vermerkprüfung entfällt, und die Vereinbarung lässt die Vermerkklausel weg",
+      "namespaceGoesOn": "{count, plural, one {# DOI liegt} other {# DOIs liegen}} in Crossref bereits unter {namespace}, daher erhält der nächste Bericht {next}.",
+      "namespaceStarts": "Der erste Bericht unter {namespace} erhält die Nummer 1.",
+      "publisher": "Herausgeber",
+      "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
+      "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
+      "publisherSaved": "Herausgeber gespeichert",
+      "appear": {
+        "title": "So erscheinen Berichte",
+        "doi": "DOI",
+        "noDoi": "Kein DOI, solange Crossref aus ist",
+        "byline": "Vermerk im PDF",
+        "noByline": "Keiner verlangt",
+        "citation": "Zitation",
+        "registries": "Einträge bei Crossref, Zenodo und DOCiD",
+        "registriesHint": "Jedes Register nennt den Herausgeber und die Reihe",
+        "registriesHintNoDocid": "Crossref und Zenodo nennen den Herausgeber und die Reihe",
+        "publisher": "Herausgeber",
+        "series": "Reihe",
+        "emails": "E-Mails an Autorinnen und Autoren",
+        "emailsHint": "Der Name, von dem sie kommen",
+        "docidFirst": "DOCiD beim Unterzeichnen",
+        "docidFirstHint": "Sein Titel, bis die Angaben des Berichts gelesen sind",
+        "withdrawn": "Rückzugsvermerk",
+        "withdrawnHint": "Wird an jedes Register gesendet, wenn ein Bericht zurückgezogen wird",
+        "institution": "Einrichtung",
+        "registriesHintNoSeries": "Ohne Reihe nennen sie den Herausgeber auch als Einrichtung"
+      },
+      "seriesOptional": "Leer tragen Berichte nur ihren Herausgeber",
+      "skippedNoByline": "Übersprungen, kein Vermerk verlangt",
+      "namespaceRow": "DOI-Namensraum",
+      "namespaceInvalid": "Verwenden Sie Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, mit einem Buchstaben oder einer Ziffer am Anfang und am Ende.",
+      "namespaceNeeded": "Geben Sie den Namensraum an, unter dem seine DOIs liegen.",
+      "namespaceSaved": "Namensraum gespeichert",
+      "bylineNamesSeries": "Der Vermerk nennt die Reihe mit {series}. Nehmen Sie es aus dem Vermerk, bevor Sie die Reihe ohne Namen lassen.",
+      "bylineWithoutSeries": "Diese Reihe hat keinen Namen, daher kann der Vermerk {series} nicht verwenden.",
+      "publishOnWorkspace": "Veröffentlichen in der Seitenleiste, für seine Mitglieder",
+      "namespaceHintAny": "Steht vor dem Schlüssel oder der Nummer am Ende jedes DOI",
+      "numberingRow": "DOI-Nummerierung",
+      "numberingKey": "Berichtsschlüssel",
+      "numberingNumbered": "Nummeriert",
+      "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort."
     },
     "flow": {
       "steps": {
@@ -7030,7 +7125,8 @@
         },
         "pdf": {
           "title": "Ihr PDF hochladen",
-          "body": "Mit einem Vermerk, der die Reihe und die DOI nennt. Fügen Sie ihn selbst hinzu, oder wir fügen ihn auf einer letzten Seite hinzu."
+          "body": "Mit einem Vermerk, der die Reihe und die DOI nennt. Fügen Sie ihn selbst hinzu, oder wir fügen ihn auf einer letzten Seite hinzu.",
+          "bodyAsIs": "So wie es ist. Nichts muss hinzugefügt werden."
         },
         "details": {
           "title": "Die Angaben prüfen",
@@ -7038,7 +7134,8 @@
         },
         "checks": {
           "title": "Automatische Prüfungen",
-          "body": "Etwa eine Minute. Sie suchen nach diesem Vermerk und nach allem, was bereits veröffentlicht wurde."
+          "body": "Etwa eine Minute. Sie suchen nach diesem Vermerk und nach allem, was bereits veröffentlicht wurde.",
+          "bodyAsIs": "Etwa eine Minute. Sie suchen nach allem, was bereits veröffentlicht wurde."
         },
         "activate": {
           "title": "Aktivieren",
@@ -7211,6 +7308,11 @@
       "docidMinting": "DOCiD vergibt die DOCiD Ihres Berichts",
       "docidRefused": "DOCiD konnte die DOCiD Ihres Berichts nicht vergeben. Antwort: {said}",
       "docidAgain": "DOCiD erneut fragen",
+      "doiReserving": "Ihr DOI wird reserviert",
+      "doiReservingBody": "Er erhält die nächste Nummer Ihrer Reihe, nach der letzten, die Crossref führt.",
+      "doiNumbering": "Crossref wird für die nächste Nummer gelesen",
+      "doiRefused": "Ihr DOI konnte nicht reserviert werden. {said}",
+      "doiAgain": "Erneut versuchen",
       "reservedDocid": "Von DOCiD vergeben",
       "copyDocid": "DOCiD kopieren",
       "docidCopied": "DOCiD kopiert",
@@ -7264,7 +7366,10 @@
           "emailed": "{service} schickt dir den Link zur Teilnahme per E-Mail.",
           "emailedAny": "Nach der Anmeldung bekommst du den Link zur Teilnahme."
         }
-      }
+      },
+      "asItIs": "Ihr PDF, so wie es ist",
+      "asItIsBody": "Diese Reihe verlangt keinen Vermerk in Ihrem PDF. Laden Sie es als Nächstes hoch, so wie es ist.",
+      "uploadIntroAsIs": "Laden Sie Ihren Bericht als PDF hoch, so wie er ist. Nichts muss hinzugefügt werden."
     },
     "meta": {
       "publish": "Veröffentlichen | Openscholar",
@@ -7757,7 +7862,8 @@
       "moveDown": "{service} nach unten",
       "problem_noService": "Schalten Sie mindestens einen Dienst ein, sonst erhalten Berichte keine Kennung.",
       "problem_rule": "Die Regel verlangt mehr Auswahlen, als es Dienste gibt.",
-      "problem_nothingPrinted": "Bei manchen Auswahlen bleibt nichts für die Zeile. Setzen Sie Crossref nach vorn oder vergeben Sie DOCiDs beim Unterzeichnen."
+      "problem_nothingPrinted": "Bei manchen Auswahlen bleibt nichts für die Zeile. Setzen Sie Crossref nach vorn oder vergeben Sie DOCiDs beim Unterzeichnen.",
+      "bylineHintOff": "Es wird kein Vermerk verlangt, also wird keiner gedruckt. Die Reihenfolge bleibt für den Fall erhalten, dass einer verlangt wird."
     }
   },
   "people": {

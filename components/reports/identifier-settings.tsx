@@ -20,6 +20,7 @@ import { TooltipHint } from "@/components/ui/tooltip";
 import { ArrowDown, ArrowUp, FileText, Lock } from "@/components/icons";
 import { EASE } from "@/components/ui/opening";
 import { useFailed } from "@/components/reports/words";
+import { useScopeArgs } from "@/components/reports/settings-scope";
 import { SERVICES, SERVICE_IDS, clampChoose, optionalOf, printable, settingsProblem, type Identifiers, type ServiceId, type ServiceMode } from "@/lib/reports/identifiers";
 import { PRICE_MAX } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
@@ -71,14 +72,16 @@ function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (d
   );
 }
 
-export function IdentifierSettings({ identifiers: ids, connected }: { identifiers: Identifiers; /** The services whose accounts are set under Registration. */ connected: Record<ServiceId, boolean> }) {
+export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: { identifiers: Identifiers; /** The services whose accounts are set under Registration. */ connected: Record<ServiceId, boolean>; /** No byline is asked for, so no identifier is printed in one: the order it would go by is kept but not used. */ bylineOff: boolean }) {
   const t = useTranslations("publishReports.identifiers");
   const failed = useFailed();
   // A choice moves at once and the server's answer follows; a refusal moves it back.
-  const update = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { identifiers }) => {
-    const now = store.getQuery(api.reports.settings.admin, {});
-    if (now && identifiers) store.setQuery(api.reports.settings.admin, {}, { ...now, identifiers });
+  const at = useScopeArgs();
+  const save = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { identifiers }) => {
+    const now = store.getQuery(api.reports.settings.admin, at);
+    if (now && identifiers) store.setQuery(api.reports.settings.admin, at, { ...now, identifiers });
   });
+  const update = (patch: { identifiers: Identifiers }) => save({ ...at, ...patch });
   // Settings an author couldn't sign under are refused here, with why, before anything is sent: the server refuses them too.
   const set = (next: Identifiers) => {
     const problem = settingsProblem(next);
@@ -183,10 +186,10 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
             </motion.li>
           ) : null}
         </AnimatePresence>
-        <li className="space-y-2.5 px-4 py-3.5">
+        <li className={cn("space-y-2.5 px-4 py-3.5 transition-opacity", bylineOff && "opacity-60")}>
           <span className="block min-w-0">
             <span className="block text-sm font-medium">{t("byline")}</span>
-            <span className="block text-xs text-muted-foreground">{t("bylineHint")}</span>
+            <span className="block text-xs text-muted-foreground">{t(bylineOff ? "bylineHintOff" : "bylineHint")}</span>
           </span>
           <ol className="space-y-1.5">
             {order.map((id, at) => (

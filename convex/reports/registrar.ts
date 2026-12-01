@@ -19,6 +19,7 @@ import { openAlexUrl } from "../../lib/openalex/request-url";
 import type { Metadata } from "../../lib/reports/report";
 import { openAlexKey, registrationRecord, rorKey, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
 import { rorFacts } from "../../lib/people/identifiers";
+import { withdrawalNote } from "../../lib/reports/settings";
 
 /**
  * The key DOCiD knows a report's mint by: its key on this Openscholar, whose address names it, since shared dev and
@@ -246,7 +247,7 @@ export const register = internalAction({
             if (job.withdrawnAt !== undefined) {
               // Its Handle can't be deleted: its record is retired, and a Handle never deposited has no record to retire.
               if (held.publicationId !== undefined && !held.retired) {
-                await client.withdraw({ token, publicationId: held.publicationId, reason: "Withdrawn from Openscholar Reports." });
+                await client.withdraw({ token, publicationId: held.publicationId, reason: withdrawalNote(job.series) });
                 await note({ docidRetired: true });
               }
               console.info(JSON.stringify({ event: "report-docid-retire", reportId, key: job.key, handle: held.handle ?? null, record: held.publicationId ?? null }));
@@ -332,7 +333,7 @@ export const mintAtSigning = internalAction({
       const sandbox = docid.mode === "sandbox";
       const client = docidClient(sandbox);
       const { token } = await client.signIn({ email: docid.email, password });
-      const handle = await client.mint({ token, title: `Openscholar Reports ${job.key}`, description: `A report in Openscholar Reports, ${job.key}.`, idempotencyKey: mintKey(job.key) });
+      const handle = await client.mint({ token, title: job.title, description: job.description, idempotencyKey: mintKey(job.key) });
       console.info(JSON.stringify({ event: "report-docid-mint-at-signing", reportId, key: job.key, handle }));
       await ctx.runMutation(internal.reports.registration.mintedAtSigning, { reportId, handle, sandbox });
     } catch (error) {

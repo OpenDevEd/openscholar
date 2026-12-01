@@ -3079,7 +3079,8 @@
       "aiModels": "AI 模型",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "社区版本",
-      "publishing": "出版物"
+      "publishing": "出版物",
+      "workspacePublishing": "工作区出版"
     },
     "sharedDev": "共享开发",
     "production": "生产环境",
@@ -3205,21 +3206,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community 访问权限",
-      "organizations": "组织",
-      "search": "搜索组织",
       "show": "显示",
       "all": "全部",
       "on": "开启",
       "off": "关闭",
       "libraries": "{count, plural, other {# 个社区}}",
-      "switchLabel": "{name} 的 Evidence Communities",
-      "noMatches": "没有匹配的组织",
-      "kind": "工作区",
-      "organizationsTab": "组织",
-      "peopleTab": "用户",
-      "searchPeople": "按邮箱搜索用户",
-      "people": "用户",
-      "noPeopleMatch": "没有匹配的用户"
+      "switchLabel": "{name} 的 Evidence Communities"
     },
     "communityReleases": {
       "releases": "版本",
@@ -3272,6 +3264,51 @@
       "confirmTitle": "将 {count, plural, other {# 个社区}}更新到 {commit}?",
       "confirmBody": "一次更新一个,从最小的开始。遇到第一个失败时会停止,此时访问者仍使用旧版本。",
       "confirmDatabase": "其中一些更新会更改数据库。"
+    },
+    "directory": {
+      "kind": "工作区",
+      "organizationsTab": "组织",
+      "peopleTab": "用户",
+      "search": "搜索组织",
+      "searchPeople": "按邮箱搜索用户",
+      "organizations": "组织",
+      "people": "用户",
+      "noMatches": "没有匹配的组织",
+      "noPeopleMatch": "没有匹配的用户"
+    },
+    "workspacePublishing": {
+      "title": "工作区出版",
+      "show": "显示",
+      "all": "全部",
+      "ownSettings": "自有设置",
+      "open": "打开",
+      "openLabel": "打开 {name} 的出版设置",
+      "ownCount": "{count, plural, other {# 个自有部分}}",
+      "allSeries": "沿用系列",
+      "dois": "{count, plural, other {# 个 DOI}}",
+      "noByline": "无署名",
+      "noOrganizations": "没有组织拥有自有设置",
+      "noPeople": "没有成员拥有自有设置",
+      "organization": "组织",
+      "person": "成员",
+      "intro": "每个部分都沿用系列的设置，直到您把它设为此工作区自有。首次设为自有时，它从系列设置的副本开始，此后系列的更改不再影响它。切换回系列会保留其自有设置，下次切换时恢复。已签署的报告保留签署时的设置。",
+      "submissions": "打开其投稿",
+      "reset": "使用系列的设置",
+      "missing": "此工作区已不存在。请从列表中打开其他工作区。",
+      "series": "系列",
+      "own": "自有",
+      "whose": "{section} 使用谁的设置",
+      "sections": {
+        "publishing": "出版",
+        "intake": "新报告",
+        "prices": "价格",
+        "series": "系列",
+        "registration": "DOI 注册",
+        "identifiers": "标识符",
+        "metadata": "元数据",
+        "checks": "检查",
+        "agreement": "协议"
+      }
     }
   },
   "settingsAi": {
@@ -6504,7 +6541,17 @@
       },
       "emailedAdmins": "已发送邮件给组织的管理员",
       "docidStays": "它的 DOCiD 无法删除。它将显示撤回页面，而不是报告。",
-      "docidStaysReserved": "签署时发放的 DOCiD 无法删除，会在 DOCiD 保持预留。"
+      "docidStaysReserved": "签署时发放的 DOCiD 无法删除，会在 DOCiD 保持预留。",
+      "workspaceFilter": {
+        "label": "工作区",
+        "all": "所有工作区",
+        "search": "查找工作区",
+        "organizations": "组织",
+        "people": "用户",
+        "none": "未找到",
+        "clear": "显示所有工作区",
+        "noneFrom": "没有来自 {name} 的报告"
+      }
     },
     "common": {
       "failed": "出了点问题"
@@ -6721,8 +6768,56 @@
             "join": "新报告开放期间，作者可以加入。",
             "register": "作者随时可以报名，服务会把加入链接发给他们。"
           }
+        },
+        "hintWorkspace": {
+          "off": "其成员不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "其成员可以开始和激活报告，但不超过下方的限额。"
         }
-      }
+      },
+      "requireByline": "要求署名",
+      "requireBylineOn": "作者把署名放进 PDF，或请我们加在最后一页，署名检查会查找它",
+      "requireBylineOff": "作者按原样上传 PDF，跳过署名检查，协议中不含署名条款",
+      "namespaceGoesOn": "Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}，因此下一份报告得到 {next}。",
+      "namespaceStarts": "{namespace} 下的第一份报告得到编号 1。",
+      "publisher": "出版方",
+      "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
+      "enterPublisher": "请输入系列的出版方。",
+      "publisherSaved": "出版方已保存",
+      "appear": {
+        "title": "报告的呈现方式",
+        "doi": "DOI",
+        "noDoi": "Crossref 关闭时没有 DOI",
+        "byline": "PDF 中的署名",
+        "noByline": "未要求",
+        "citation": "引用",
+        "registries": "Crossref、Zenodo 和 DOCiD 的记录",
+        "registriesHint": "每个注册机构都列出出版方和系列",
+        "registriesHintNoDocid": "Crossref 和 Zenodo 列出出版方和系列",
+        "publisher": "出版方",
+        "series": "系列",
+        "emails": "发给作者的邮件",
+        "emailsHint": "邮件显示的发件人名称",
+        "docidFirst": "签署时的 DOCiD",
+        "docidFirstHint": "在读取报告详情之前的标题",
+        "withdrawn": "撤回说明",
+        "withdrawnHint": "报告撤回时发送给每个注册机构",
+        "institution": "机构",
+        "registriesHintNoSeries": "没有系列时，它们也把出版方列为机构"
+      },
+      "seriesOptional": "留空时，报告只带有出版方",
+      "skippedNoByline": "已跳过，未要求署名",
+      "namespaceRow": "DOI 命名空间",
+      "namespaceInvalid": "请使用小写字母、数字、点、连字符和下划线，并以字母或数字开头和结尾。",
+      "namespaceNeeded": "请输入其 DOI 所在的命名空间。",
+      "namespaceSaved": "命名空间已保存",
+      "bylineNamesSeries": "署名用 {series} 写明系列名称。请先把它从署名中去掉，再让系列不带名称。",
+      "bylineWithoutSeries": "此系列没有名称，因此署名不能使用 {series}。",
+      "publishOnWorkspace": "在侧边栏显示“发布”，供其成员使用",
+      "namespaceHintAny": "位于每个 DOI 末尾的键或编号之前",
+      "numberingRow": "DOI 编号方式",
+      "numberingKey": "报告键",
+      "numberingNumbered": "顺序编号",
+      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。"
     },
     "flow": {
       "steps": {
@@ -7029,7 +7124,8 @@
         },
         "pdf": {
           "title": "上传您的 PDF",
-          "body": "须有一行署名，写明系列名称和 DOI。您可以自行添加，或由我们加在最后一页。"
+          "body": "须有一行署名，写明系列名称和 DOI。您可以自行添加，或由我们加在最后一页。",
+          "bodyAsIs": "保持原样。无需添加任何内容。"
         },
         "details": {
           "title": "核对信息",
@@ -7037,7 +7133,8 @@
         },
         "checks": {
           "title": "自动检查",
-          "body": "大约一分钟。检查会查找这行署名以及任何已发表的内容。"
+          "body": "大约一分钟。检查会查找这行署名以及任何已发表的内容。",
+          "bodyAsIs": "大约一分钟。检查会查找任何已发表的内容。"
         },
         "activate": {
           "title": "激活",
@@ -7210,6 +7307,11 @@
       "docidMinting": "DOCiD 正在为您的报告发放 DOCiD",
       "docidRefused": "DOCiD 无法为您的报告发放 DOCiD。它的回复：{said}",
       "docidAgain": "再次请求 DOCiD",
+      "doiReserving": "正在预留您的 DOI",
+      "doiReservingBody": "它取您系列中的下一个编号，排在 Crossref 中最后一个编号之后。",
+      "doiNumbering": "正在读取 Crossref 以确定下一个编号",
+      "doiRefused": "无法预留您的 DOI。{said}",
+      "doiAgain": "重试",
       "reservedDocid": "由 DOCiD 发放",
       "copyDocid": "复制 DOCiD",
       "docidCopied": "已复制 DOCiD",
@@ -7263,7 +7365,10 @@
           "emailed": "{service} 会通过邮件发送加入链接。",
           "emailedAny": "报名后，你会收到加入链接。"
         }
-      }
+      },
+      "asItIs": "您的 PDF 保持原样",
+      "asItIsBody": "本系列不要求在您的 PDF 中加入署名。接下来按原样上传即可。",
+      "uploadIntroAsIs": "按原样上传 PDF 格式的报告。无需添加任何内容。"
     },
     "meta": {
       "publish": "发布 | Openscholar",
@@ -7756,7 +7861,8 @@
       "moveDown": "下移 {service}",
       "problem_noService": "请至少开启一项服务，否则报告将没有标识符。",
       "problem_rule": "该规则要求的选择数多于可选服务数。",
-      "problem_nothingPrinted": "有些选择会让署名行无可印之物。请将 Crossref 放在首位，或在签署时发放 DOCiD。"
+      "problem_nothingPrinted": "有些选择会让署名行无可印之物。请将 Crossref 放在首位，或在签署时发放 DOCiD。",
+      "bylineHintOff": "未要求署名，因此不印任何署名。顺序会保留，以备要求时使用。"
     }
   },
   "people": {

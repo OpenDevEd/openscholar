@@ -8,10 +8,9 @@ import { slugPick } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
 import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow";
 import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
-import { seriesOf } from "../../lib/reports/settings";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
-import { reportSettings, settingsRow } from "./settings";
+import { checksRun, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
 
 /**
@@ -42,7 +41,7 @@ export const start = internalMutation({
     /** The licence the report was signed under: its details are checked, kept and printed with it, whatever was sent. */
     licence: licenceValidator,
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
-    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(v.id("_storage")) })),
+    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(v.id("_storage")) })),
   })),
   handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
     const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
@@ -50,7 +49,8 @@ export const start = internalMutation({
     if (!report || report.workspaceId !== workspaceId) throw createError("NOT_FOUND", "This report isn't one of this workspace's, or it was discarded.");
     if (!mayChange(actor, report)) throw createError("FORBIDDEN", OWNERS_ONLY);
     if (!metadata.title.trim()) throw createError("VALIDATION_ERROR", "Give the report a title before its checks run.");
-    const settings = await settingsRow(ctx);
+    await settingsRow(ctx);
+    const settings = await reportSettings(ctx, workspaceId);
     const details = await detailsOf(ctx, report._id);
     const changes = "changesSince" in from;
     if (changes) {
@@ -86,7 +86,9 @@ export const start = internalMutation({
     if (!checks) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
     // Already published is for new reports: a live report is published already, and a correction checked against
     // other places only holds again what its reviewer let through, or what its own copies look like.
-    const on = checks.filter((check) => check.enabled && !(changes && check.builtIn === "already-published"));
+    // Nor does anything look for the byline in a report signed where none was asked for.
+    const on = checksRun(checks, report.bylineOff === true).filter((check) => !(changes && check.builtIn === "already-published"));
+    const series = await seriesFor(ctx, report);
     return {
       reportId: report._id,
       key: report.key,
@@ -98,7 +100,7 @@ export const start = internalMutation({
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
-      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name } }),
+      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),
     };
   },
 });
@@ -151,8 +153,7 @@ export const finish = internalMutation({
       const metadata = checkedDetails(read, licenceOf(report));
       await ctx.db.patch("reportDetails", details._id, { running: undefined, trying: undefined });
       await ctx.db.patch("reports", reportId, { run: undefined });
-      const settings = await reportSettings(ctx);
-      if (!settings.humanReview && results.every((result) => result.pass)) {
+      if (!(await humanReviewOf(ctx, report.workspaceId)) && results.every((result) => result.pass)) {
         await notify(ctx, reportId, "changes-live", { edited: await applyChanges(ctx, (await ctx.db.get("reports", reportId))!, details, { metadata, results, checksVersion: version }) });
         return "live" as const;
       }
@@ -182,7 +183,7 @@ export const finish = internalMutation({
     });
     // The team hears of a report that waits for a reviewer, and of a check that couldn't answer when nothing waits.
     const checked = (await ctx.db.get("reports", reportId))!;
-    const stage = stageOf(checked, (await reportSettings(ctx)).humanReview);
+    const stage = stageOf(checked, await humanReviewOf(ctx, checked.workspaceId));
     if (stage === "review") await notify(ctx, reportId, "waiting-for-review");
     else if (results.some((result) => result.errored)) await notify(ctx, reportId, "check-unfinished");
     if (stage === "ready") await becameReady(ctx, reportId);

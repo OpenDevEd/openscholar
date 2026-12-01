@@ -22,3 +22,35 @@ describe("the services an agreement names", () => {
     expect(filled(["crossref", "zenodo", "docid"])).toContain("DOCiD");
   });
 });
+
+// What is signed names who publishes the work, and binds its author only to clauses that apply to it.
+describe("the series and the byline an agreement names", () => {
+  const text = "# Agreement ([series])\n\n2.1. Openscholar will publish the Work in the series [series], published by [publisher], and keep a page for it.\n\n2.2. The Work will carry the byline [byline] on its cover.\n\n2.3. Openscholar may correct its details.\n\n3.1. The Author keeps the copyright.";
+  const facts = { name: "A Name", date: new Date("2026-11-26"), byline: "Published in X", licence: "CC BY 4.0" as const, services: [] as ServiceId[], ownArchive: false };
+
+  it("names the report's own series and publisher", () => {
+    const filled = fillAgreement(text, { ...facts, series: "Working Papers", publisher: "EdTech Hub" });
+    expect(filled).toContain("# Agreement (Working Papers)");
+    expect(filled).toContain("in the series Working Papers, published by EdTech Hub,");
+  });
+
+  it("says a work with no series is published on behalf of its publisher", () => {
+    const filled = fillAgreement(text, { ...facts, series: "", publisher: "FCDO" });
+    expect(filled).toContain("# Agreement\n");
+    expect(filled).toContain("publish the Work on behalf of FCDO, and keep a page for it.");
+    expect(filled).not.toContain("series");
+  });
+
+  it("leaves the whole byline clause out when it runs over several lines, or is the text's last", () => {
+    const wrapped = fillAgreement("2.1. Openscholar publishes the Work.\n\n2.2. The Work carries this line\non its cover: [byline]\n\n2.3. Openscholar may correct its details.", { ...facts, bylineOff: true });
+    expect(wrapped).toBe("2.1. Openscholar publishes the Work.\n\n2.2. Openscholar may correct its details.");
+    expect(fillAgreement("2.1. Openscholar publishes the Work.\n\n2.2. The Work carries [byline]", { ...facts, bylineOff: true })).toBe("2.1. Openscholar publishes the Work.\n\n");
+  });
+
+  it("leaves out the clause that holds the byline where none is asked for, and numbers the clauses after it one less", () => {
+    const filled = fillAgreement(text, { ...facts, bylineOff: true });
+    expect(filled).not.toContain("byline");
+    expect(filled).toContain("2.2. Openscholar may correct its details.");
+    expect(filled).toContain("3.1. The Author keeps the copyright.");
+  });
+});

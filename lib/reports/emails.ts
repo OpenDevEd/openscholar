@@ -5,9 +5,18 @@
 import { CONTACT_EMAIL } from "../billing/contact";
 import { labelledEmail } from "../contact";
 import type { CheckResult } from "./report";
+import { PUBLISHER, namedOf, type Series } from "./settings";
+
+/**
+ * The name an email about a report comes from: its series, or its publisher where the series has no name. Sent from
+ * Openscholar's address, one for another publisher says whose service sends it.
+ */
+export const senderOf = (series: Pick<Series, "name" | "publisher">) => (series.publisher === PUBLISHER ? namedOf(series) : `${namedOf(series)} via Openscholar`);
 
 /** What an email says of its report, as the report stood when the email was written. */
 export type MailFacts = {
+  /** The name it comes from (`senderOf`). */
+  sender: string;
   key: string;
   doi: string;
   /** The identifier its byline prints, when it isn't its DOI: its DOCiD's address. */

@@ -4,7 +4,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, mutation, type MutationCtx } from "../lib/functions";
+import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -12,11 +12,21 @@ import { publicationSettingsValidator } from "../evidenceLibraries/publicationVa
 import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
-import { reportSettings } from "./settings";
-import { bylineOf, seriesOf } from "../../lib/reports/settings";
+import { reportSettings, seriesFor } from "./settings";
+import { bylineOf, namedOf } from "../../lib/reports/settings";
 import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+
+/**
+ * The registrar accounts a report registers with: the ones it was signed under, for good. One signed before they were
+ * kept registers with the series' as they are now.
+ */
+export async function accountsOf(ctx: QueryCtx, report: Doc<"reports">) {
+  const signedUnder = report.accountsId ? await ctx.db.get("reportAccounts", report.accountsId) : null;
+  const { publication, encryptedCredentials } = signedUnder ?? (await reportSettings(ctx)).registration;
+  return { publication, encryptedCredentials: encryptedCredentials ?? null };
+}
 /** Where one registration of a report stands, in its own words: "queued" while it is to be done. */
 export const stateOf = (report: Pick<Doc<"reports">, "deposit" | "archive" | "registrations">, provider: "crossref" | "zenodo" | "docid") =>
   provider === "crossref" ? report.deposit : provider === "zenodo" ? report.archive : (report.registrations?.docid?.state ?? "none");
@@ -44,7 +54,7 @@ export const begin = internalMutation({
       doi: v.string(),
       withdrawnAt: v.optional(v.number()),
       metadata: metadataValidator,
-      series: v.object({ name: v.string(), issn: v.string() }),
+      series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
       registration: registrationValidator,
       waiting: v.array(providerValidator),
       zenodoRecordId: v.optional(v.string()),
@@ -84,13 +94,12 @@ export const begin = internalMutation({
     // An action that dies holding the report leaves nothing behind to try again: one more is asked for when its hold
     // runs out, which finds nothing to do if this one finished.
     await ctx.scheduler.runAfter(LEASE_MS + HELD_RETRY_MS, internal.reports.registrar.register, { reportId, rev });
-    const settings = await reportSettings(ctx);
     return {
       key: report.key,
       doi: report.doi,
       ...(report.withdrawnAt !== undefined && { withdrawnAt: report.withdrawnAt }),
       metadata,
-      series: seriesOf(report, settings.series),
+      series: await seriesFor(ctx, report),
       registration: report.registration,
       waiting,
       ...(report.zenodoRecordId && { zenodoRecordId: report.zenodoRecordId }),
@@ -102,8 +111,7 @@ export const begin = internalMutation({
       pdf: report.pdf ? { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }) } : null,
       ...(report.cover && { cover: report.cover.file }),
       ...(report.registrations?.docid && { docid: report.registrations.docid }),
-      publication: settings.publication,
-      encryptedCredentials: settings.row?.encryptedCredentials ?? null,
+      ...(await accountsOf(ctx, report)),
     };
   },
 });
@@ -221,12 +229,12 @@ export async function registerAgain(ctx: MutationCtx, report: Doc<"reports">) {
  */
 export const toMint = internalQuery({
   args: { reportId: v.id("reports") },
-  returns: v.union(v.null(), v.object({ key: v.string(), publication: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()) })),
+  returns: v.union(v.null(), v.object({ key: v.string(), /** What DOCiD holds of it until its details are read: its series, or its publisher where the series has no name. */ title: v.string(), description: v.string(), publication: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()) })),
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.registration.docid || report.registrations?.docid?.handle) return null;
-    const settings = await reportSettings(ctx);
-    return { key: report.key, publication: settings.publication, encryptedCredentials: settings.row?.encryptedCredentials ?? null };
+    const series = await seriesFor(ctx, report);
+    return { key: report.key, title: `${namedOf(series)} ${report.key}`, description: series.name ? `A report in ${series.name}, ${report.key}.` : `A report published by ${series.publisher}, ${report.key}.`, ...(await accountsOf(ctx, report)) };
   },
 });
 
@@ -237,12 +245,13 @@ export const mintedAtSigning = internalMutation({
   handler: async (ctx, { reportId, handle, sandbox }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report || report.registrations?.docid?.handle) return null;
-    const settings = await reportSettings(ctx);
-    const cites = report.registration.cited === "docid" || !report.doi;
+    // The line as its workspace's series words it now, with the name it was signed under.
+    const settings = await reportSettings(ctx, report.workspaceId);
+    const cites = report.registration.cited === "docid" || (!report.doi && !report.doiUnder);
     await touch(ctx, report, {
       registrations: { ...report.registrations, docid: { state: report.registrations?.docid?.state ?? "none", handle, sandbox } },
       registrationError: undefined,
-      ...(cites && report.licence && { byline: bylineOf({ ...settings.series, ...seriesOf(report, settings.series) }, `https://hdl.handle.net/${handle}`, report.licence) }),
+      ...(cites && report.licence && { byline: bylineOf({ ...settings.series, ...(await seriesFor(ctx, report)) }, `https://hdl.handle.net/${handle}`, report.licence) }),
     });
     return null;
   },

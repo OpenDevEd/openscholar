@@ -9,8 +9,8 @@ import { appClientId } from "../lib/appCalls";
 import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
-import { reportSettings } from "./settings";
-import { seriesOf } from "../../lib/reports/settings";
+import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./settings";
+import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
 import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, readersGetFile } from "../../lib/reports/report";
@@ -32,9 +32,9 @@ export const get = query({
     if (!report || (report.status !== "live" && report.withdrawnAt === undefined)) return null;
     const { metadata } = await detailsOf(ctx, report._id);
     if (!metadata) return null;
-    const { series } = await reportSettings(ctx);
+    const series = await seriesFor(ctx, report);
     if (report.status !== "live") {
-      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: seriesOf(report, series).name, withdrawnAt: report.withdrawnAt! };
+      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: namedOf(series), withdrawnAt: report.withdrawnAt! };
     }
     return {
       state: "live" as const,
@@ -42,7 +42,7 @@ export const get = query({
       doi: report.doi,
       ...docidOf(report),
       metadata,
-      series: seriesOf(report, series),
+      series,
       // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
       pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
@@ -121,7 +121,6 @@ export const record = internalQuery({
     if (report?.status !== "live") return null;
     const { metadata } = await detailsOf(ctx, report._id);
     if (!metadata) return null;
-    const { series } = await reportSettings(ctx);
     const authors = metadata.authors.filter((author) => isAuthor(author) && author.name.trim());
     return {
       id: `https://openscholar.ai/${key}`,
@@ -133,7 +132,7 @@ export const record = internalQuery({
       ...(authors.length > AUTHORS_LISTED && { moreAuthors: authors.length - AUTHORS_LISTED }),
       ...(Number(metadata.date.slice(0, 4)) && { year: Number(metadata.date.slice(0, 4)) }),
       published: metadata.date,
-      venue: seriesOf(report, series).name,
+      venue: namedOf(await seriesFor(ctx, report)),
       type: metadata.type,
       language: metadata.language,
       doi: report.doi,
@@ -199,9 +198,10 @@ export const forCommunity = internalQuery({
   args: { dois: v.array(v.string()), /** The community asking, which gets a file readers alone may have only when it was agreed. */ libraryId: v.string() },
   returns: v.array(communityReportValidator),
   handler: async (ctx, { dois, libraryId }) => {
-    const { series, row: settings } = await reportSettings(ctx);
-    // The series' name is part of the answer, and it is the settings' to change.
-    const version = (at: number) => new Date(Math.max(at, settings?.updatedAt ?? 0)).toISOString();
+    const seriesOf = seriesReader(ctx, (await reportSettings(ctx)).series);
+    // Its series' name is part of the answer, and it is the settings' to change.
+    const changedAt = await settingsChangedAt(ctx);
+    const version = (at: number) => new Date(Math.max(at, changedAt)).toISOString();
     return await Promise.all(
       // A report's details can be large, and a query reads at most 16 MiB: the caller asks a few at a time.
       dois.slice(0, REPORTS_PER_READ).map(async (doi) => {
@@ -234,7 +234,7 @@ export const forCommunity = internalQuery({
           countries: metadata.countries,
           funding: metadata.funding,
           relations: metadata.relations,
-          series: seriesOf(report, series).name,
+          series: namedOf(await seriesOf(report)),
           hasPdf: report.pdf !== undefined && communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false),
         };
       }),

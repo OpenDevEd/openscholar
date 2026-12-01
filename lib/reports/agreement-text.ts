@@ -1,7 +1,7 @@
 // The publishing agreement an author signs for a single work, the final text after review in Kenya. It is the text
 // Openscholar Reports starts with; admins change it at Settings > Admin > Publishing, and each change is a new version.
 // Blanks in square brackets are filled for each report (lib/reports/agreement.ts).
-export const DEFAULT_AGREEMENT = `# Publishing agreement: single work (Openscholar Reports)
+export const DEFAULT_AGREEMENT = `# Publishing agreement: single work ([series])
 
 **Publishing agreement**
 
@@ -16,7 +16,7 @@ The Work is: [title], by [authors], [number of pages], [date of completion] (the
 
 ## 2. Publication
 
-2.1. Openscholar will publish the Work in the series Openscholar Reports and keep a landing page for it on openscholar.ai. [identifiers]
+2.1. Openscholar will publish the Work in the series [series], published by [publisher], and keep a landing page for it on openscholar.ai. [identifiers]
 
 2.2. The Work will carry the byline [byline] on its cover or first page. Openscholar may add a cover sheet with this information.
 

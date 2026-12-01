@@ -3080,7 +3080,8 @@
       "aiModels": "KI-modelle",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Gemeenskapvrystellings",
-      "publishing": "Publikasies"
+      "publishing": "Publikasies",
+      "workspacePublishing": "Publikasie per werkruimte"
     },
     "sharedDev": "Gedeelde ontwikkeling",
     "production": "Produksie",
@@ -3206,21 +3207,12 @@
     },
     "evidenceLibraries": {
       "title": "Toegang tot Evidence Community",
-      "organizations": "organisasies",
-      "search": "Soek organisasies",
       "show": "Wys",
       "all": "Almal",
       "on": "Aan",
       "off": "Af",
       "libraries": "{count, plural, one {# gemeenskap} other {# gemeenskappe}}",
-      "switchLabel": "Evidence Communities vir {name}",
-      "noMatches": "Geen organisasies pas nie",
-      "kind": "Werkruimtes",
-      "organizationsTab": "Organisasies",
-      "peopleTab": "Mense",
-      "searchPeople": "Soek mense volgens e-pos",
-      "people": "mense",
-      "noPeopleMatch": "Geen mense pas nie"
+      "switchLabel": "Evidence Communities vir {name}"
     },
     "communityReleases": {
       "releases": "Vrystellings",
@@ -3273,6 +3265,51 @@
       "confirmTitle": "Dateer {count, plural, one {# gemeenskap} other {# gemeenskappe}} op na {commit}?",
       "confirmBody": "Een op 'n slag, kleinste eerste. Dit stop by die eerste mislukking, en besoekers bly op die ou vrystelling as een misluk.",
       "confirmDatabase": "Sommige van hierdie opdaterings verander die databasis."
+    },
+    "directory": {
+      "kind": "Werkruimtes",
+      "organizationsTab": "Organisasies",
+      "peopleTab": "Mense",
+      "search": "Soek organisasies",
+      "searchPeople": "Soek mense volgens e-pos",
+      "organizations": "organisasies",
+      "people": "mense",
+      "noMatches": "Geen organisasies pas nie",
+      "noPeopleMatch": "Geen mense pas nie"
+    },
+    "workspacePublishing": {
+      "title": "Publikasie per werkruimte",
+      "show": "Wys",
+      "all": "Alles",
+      "ownSettings": "Eie instellings",
+      "open": "Maak oop",
+      "openLabel": "Maak die publikasie-instellings van {name} oop",
+      "ownCount": "{count, plural, one {# eie afdeling} other {# eie afdelings}}",
+      "allSeries": "Volg die reeks",
+      "dois": "{count, plural, one {# DOI} other {# DOI's}}",
+      "noByline": "Geen eienaarsreël",
+      "noOrganizations": "Geen organisasies het hul eie instellings nie",
+      "noPeople": "Geen mense het hul eie instellings nie",
+      "organization": "Organisasie",
+      "person": "Persoon",
+      "intro": "Elke afdeling volg die reeks totdat jy dit hierdie werkruimte se eie maak. Die eerste keer begin dit as 'n kopie van die reeks se instellings, en veranderings aan die reeks bereik dit nie meer nie. Om terug te skakel na die reeks hou sy eie instellings vir wanneer jy weer oorskakel. Verslae wat reeds onderteken is, hou die instellings waaronder hulle onderteken is.",
+      "submissions": "Maak sy voorleggings oop",
+      "reset": "Gebruik die reeks se instellings",
+      "missing": "Hierdie werkruimte bestaan nie meer nie. Maak 'n ander een uit die lys oop.",
+      "series": "Reeks",
+      "own": "Eie",
+      "whose": "Wie se instellings {section} gebruik",
+      "sections": {
+        "publishing": "Publikasie",
+        "intake": "Nuwe verslae",
+        "prices": "Pryse",
+        "series": "Reeks",
+        "registration": "DOI-registrasie",
+        "identifiers": "Identifiseerders",
+        "metadata": "Metadata",
+        "checks": "Kontroles",
+        "agreement": "Ooreenkoms"
+      }
     }
   },
   "settingsAi": {
@@ -6505,7 +6542,17 @@
       },
       "emailedAdmins": "E-pos na die organisasie se admins gestuur",
       "docidStays": "Sy DOCiD kan nie uitgevee word nie. Dit sal 'n bladsy wys dat dit teruggetrek is, in plaas van die verslag.",
-      "docidStaysReserved": "Sy DOCiD, toegeken toe dit onderteken is, kan nie uitgevee word nie. Dit bly by DOCiD gereserveer."
+      "docidStaysReserved": "Sy DOCiD, toegeken toe dit onderteken is, kan nie uitgevee word nie. Dit bly by DOCiD gereserveer.",
+      "workspaceFilter": {
+        "label": "Werkruimte",
+        "all": "Alle werkruimtes",
+        "search": "Soek 'n werkruimte",
+        "organizations": "Organisasies",
+        "people": "Mense",
+        "none": "Niks gevind nie",
+        "clear": "Wys elke werkruimte",
+        "noneFrom": "Geen verslae van {name} nie"
+      }
     },
     "common": {
       "failed": "Iets het skeefgeloop"
@@ -6722,8 +6769,56 @@
             "join": "Outeurs kan aansluit terwyl nuwe verslae oop is.",
             "register": "Outeurs kan enige tyd inskryf, en die diens stuur vir hulle die skakel om aan te sluit."
           }
+        },
+        "hintWorkspace": {
+          "off": "Sy lede kan nie 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "on": "Sy lede kan verslae begin en aktiveer, binne die perke hieronder."
         }
-      }
+      },
+      "requireByline": "Vereis die eienaarsreël",
+      "requireBylineOn": "Outeurs sit die eienaarsreël in hul PDF of laat dit op 'n laaste bladsy byvoeg, en die eienaarsreël-kontrole soek daarna",
+      "requireBylineOff": "Outeurs laai hul PDF op soos dit is, die eienaarsreël-kontrole word oorgeslaan, en die ooreenkoms laat die eienaarsreël-klousule uit",
+      "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOI's is}} reeds onder {namespace} in Crossref, dus kry die volgende verslag {next}.",
+      "namespaceStarts": "Die eerste verslag onder {namespace} kry nommer 1.",
+      "publisher": "Uitgewer",
+      "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
+      "enterPublisher": "Sê wie die reeks uitgee.",
+      "publisherSaved": "Uitgewer gestoor",
+      "appear": {
+        "title": "Hoe verslae verskyn",
+        "doi": "DOI",
+        "noDoi": "Geen DOI terwyl Crossref af is nie",
+        "byline": "Eienaarsreël in die PDF",
+        "noByline": "Geen gevra nie",
+        "citation": "Aanhaling",
+        "registries": "Rekords by Crossref, Zenodo en DOCiD",
+        "registriesHint": "Elke register noem die uitgewer en die reeks",
+        "registriesHintNoDocid": "Crossref en Zenodo noem die uitgewer en die reeks",
+        "publisher": "Uitgewer",
+        "series": "Reeks",
+        "emails": "E-posse aan outeurs",
+        "emailsHint": "Die naam waarvan hulle kom",
+        "docidFirst": "DOCiD by ondertekening",
+        "docidFirstHint": "Sy titel totdat die verslag se besonderhede gelees is",
+        "withdrawn": "Onttrekkingsnota",
+        "withdrawnHint": "Word aan elke register gestuur wanneer 'n verslag teruggetrek word",
+        "institution": "Instelling",
+        "registriesHintNoSeries": "Sonder 'n reeks noem hulle die uitgewer ook as die instelling"
+      },
+      "seriesOptional": "Leeg, verslae dra net hul uitgewer",
+      "skippedNoByline": "Oorgeslaan, geen eienaarsreël gevra nie",
+      "namespaceRow": "DOI-naamruimte",
+      "namespaceInvalid": "Gebruik kleinletters, syfers, punte, koppeltekens en onderstrepe, en begin en eindig met 'n letter of syfer.",
+      "namespaceNeeded": "Sê onder watter naamruimte sy DOI's val.",
+      "namespaceSaved": "Naamruimte gestoor",
+      "bylineNamesSeries": "Die eienaarsreël noem die reeks met {series}. Haal dit uit die eienaarsreël voordat jy die reeks sonder 'n naam laat.",
+      "bylineWithoutSeries": "Hierdie reeks het geen naam nie, dus kan die eienaarsreël nie {series} gebruik nie.",
+      "publishOnWorkspace": "Publiseer in die kantbalk, vir sy lede",
+      "namespaceHintAny": "Kom voor die sleutel of nommer waarmee elke DOI eindig",
+      "numberingRow": "DOI-nommering",
+      "numberingKey": "Verslagsleutel",
+      "numberingNumbered": "Genommer",
+      "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref."
     },
     "flow": {
       "steps": {
@@ -7030,7 +7125,8 @@
         },
         "pdf": {
           "title": "Laai jou PDF op",
-          "body": "Met een reël wat die reeks en die DOI noem. Voeg dit self by, of ons voeg dit op ’n laaste bladsy by."
+          "body": "Met een reël wat die reeks en die DOI noem. Voeg dit self by, of ons voeg dit op ’n laaste bladsy by.",
+          "bodyAsIs": "Net soos dit is. Niks hoef bygevoeg te word nie."
         },
         "details": {
           "title": "Gaan die besonderhede na",
@@ -7038,7 +7134,8 @@
         },
         "checks": {
           "title": "Outomatiese kontroles",
-          "body": "Omtrent ’n minuut. Hulle soek daardie reël en enigiets wat reeds gepubliseer is."
+          "body": "Omtrent ’n minuut. Hulle soek daardie reël en enigiets wat reeds gepubliseer is.",
+          "bodyAsIs": "Omtrent 'n minuut. Hulle soek enigiets wat reeds gepubliseer is."
         },
         "activate": {
           "title": "Aktiveer",
@@ -7211,6 +7308,11 @@
       "docidMinting": "DOCiD ken jou verslag se DOCiD toe",
       "docidRefused": "DOCiD kon nie jou verslag se DOCiD toeken nie. Dit het gesê: {said}",
       "docidAgain": "Vra DOCiD weer",
+      "doiReserving": "Jou DOI word gereserveer",
+      "doiReservingBody": "Dit kry die volgende nommer in jou reeks, ná die laaste een wat Crossref het.",
+      "doiNumbering": "Crossref word gelees vir die volgende nommer",
+      "doiRefused": "Jou DOI kon nie gereserveer word nie. {said}",
+      "doiAgain": "Probeer weer",
       "reservedDocid": "Deur DOCiD toegeken",
       "copyDocid": "Kopieer die DOCiD",
       "docidCopied": "DOCiD gekopieer",
@@ -7264,7 +7366,10 @@
           "emailed": "{service} e-pos vir jou die skakel om aan te sluit.",
           "emailedAny": "Sodra jy inskryf, kry jy die skakel om aan te sluit."
         }
-      }
+      },
+      "asItIs": "Jou PDF soos dit is",
+      "asItIsBody": "Hierdie reeks vra nie 'n eienaarsreël in jou PDF nie. Laai dit volgende op, net soos dit is.",
+      "uploadIntroAsIs": "Laai jou verslag as 'n PDF op, net soos dit is. Niks hoef bygevoeg te word nie."
     },
     "meta": {
       "publish": "Publiseer | Openscholar",
@@ -7757,7 +7862,8 @@
       "moveDown": "Skuif {service} af",
       "problem_noService": "Skakel ten minste een diens aan, anders kry verslae geen identifiseerder nie.",
       "problem_rule": "Die reël vra meer keuses as wat daar dienste is.",
-      "problem_nothingPrinted": "Sommige keuses laat niks vir die reël om te druk nie. Sit Crossref eerste, of ken DOCiD's by ondertekening toe."
+      "problem_nothingPrinted": "Sommige keuses laat niks vir die reël om te druk nie. Sit Crossref eerste, of ken DOCiD's by ondertekening toe.",
+      "bylineHintOff": "Geen eienaarsreël word gevra nie, dus word geen gedruk nie. Die volgorde word gehou vir wanneer een gevra word."
     }
   },
   "people": {

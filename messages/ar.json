@@ -3080,7 +3080,8 @@
       "aiModels": "نماذج الذكاء الاصطناعي",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "إصدارات المجتمعات",
-      "publishing": "المنشورات"
+      "publishing": "المنشورات",
+      "workspacePublishing": "النشر حسب مساحة العمل"
     },
     "sharedDev": "التطوير المشترك",
     "production": "الإنتاج",
@@ -3206,21 +3207,12 @@
     },
     "evidenceLibraries": {
       "title": "الوصول إلى Evidence Community",
-      "organizations": "مؤسسات",
-      "search": "ابحث عن مؤسسات",
       "show": "عرض",
       "all": "الكل",
       "on": "مفعّل",
       "off": "غير مفعّل",
       "libraries": "{count, plural, one {مجتمع واحد} two {مجتمعان} few {# مجتمعات} other {# مجتمع}}",
-      "switchLabel": "Evidence Communities لـ {name}",
-      "noMatches": "لا توجد مؤسسات مطابقة",
-      "kind": "مساحات العمل",
-      "organizationsTab": "المؤسسات",
-      "peopleTab": "الأشخاص",
-      "searchPeople": "ابحث عن أشخاص بالبريد الإلكتروني",
-      "people": "أشخاص",
-      "noPeopleMatch": "لا يوجد أشخاص مطابقون"
+      "switchLabel": "Evidence Communities لـ {name}"
     },
     "communityReleases": {
       "releases": "الإصدارات",
@@ -3273,6 +3265,51 @@
       "confirmTitle": "تحديث {count, plural, one {مجتمع واحد} two {مجتمعين} few {# مجتمعات} other {# مجتمع}} إلى {commit}؟",
       "confirmBody": "واحدًا تلو الآخر، الأصغر أولًا. يتوقف عند أول فشل، ويبقى الزوار على الإصدار القديم إذا فشل أحدها.",
       "confirmDatabase": "بعض هذه التحديثات يغيّر قاعدة البيانات."
+    },
+    "directory": {
+      "kind": "مساحات العمل",
+      "organizationsTab": "المؤسسات",
+      "peopleTab": "الأشخاص",
+      "search": "ابحث عن مؤسسات",
+      "searchPeople": "ابحث عن أشخاص بالبريد الإلكتروني",
+      "organizations": "مؤسسات",
+      "people": "أشخاص",
+      "noMatches": "لا توجد مؤسسات مطابقة",
+      "noPeopleMatch": "لا يوجد أشخاص مطابقون"
+    },
+    "workspacePublishing": {
+      "title": "النشر حسب مساحة العمل",
+      "show": "عرض",
+      "all": "الكل",
+      "ownSettings": "إعدادات خاصة",
+      "open": "فتح",
+      "openLabel": "فتح إعدادات النشر لـ {name}",
+      "ownCount": "{count, plural, one {قسم خاص واحد} two {قسمان خاصان} few {# أقسام خاصة} many {# قسمًا خاصًا} other {# قسم خاص}}",
+      "allSeries": "تتبع السلسلة",
+      "dois": "{count, plural, one {معرّف DOI واحد} two {معرّفا DOI} few {# معرّفات DOI} many {# معرّف DOI} other {# معرّف DOI}}",
+      "noByline": "بلا سطر إسناد",
+      "noOrganizations": "لا توجد مؤسسات لها إعدادات خاصة",
+      "noPeople": "لا يوجد أشخاص لهم إعدادات خاصة",
+      "organization": "مؤسسة",
+      "person": "شخص",
+      "intro": "يتبع كل قسم السلسلة إلى أن تجعله خاصًا بمساحة العمل هذه. في المرة الأولى يبدأ نسخةً من إعدادات السلسلة، ولا تصله بعدها تغييرات السلسلة. العودة إلى السلسلة تحفظ إعداداته الخاصة لحين التبديل مجددًا. التقارير الموقّعة تحتفظ بالإعدادات التي وُقّعت بموجبها.",
+      "submissions": "فتح المُقدَّمات الخاصة بها",
+      "reset": "استخدام إعدادات السلسلة",
+      "missing": "مساحة العمل هذه لم تعد موجودة. افتح مساحة أخرى من القائمة.",
+      "series": "السلسلة",
+      "own": "خاصة",
+      "whose": "الإعدادات التي يستخدمها قسم {section}",
+      "sections": {
+        "publishing": "النشر",
+        "intake": "التقارير الجديدة",
+        "prices": "الأسعار",
+        "series": "السلسلة",
+        "registration": "تسجيل DOI",
+        "identifiers": "المعرّفات",
+        "metadata": "البيانات الوصفية",
+        "checks": "الفحوصات",
+        "agreement": "الاتفاقية"
+      }
     }
   },
   "settingsAi": {
@@ -6505,7 +6542,17 @@
       },
       "emailedAdmins": "أُرسل بريد إلى مشرفي المؤسسة",
       "docidStays": "لا يمكن حذف DOCiD الخاص به. سيعرض صفحة تفيد بسحبه بدلًا من التقرير.",
-      "docidStaysReserved": "لا يمكن حذف DOCiD الخاص به الذي مُنح عند التوقيع. يبقى محجوزًا لدى DOCiD."
+      "docidStaysReserved": "لا يمكن حذف DOCiD الخاص به الذي مُنح عند التوقيع. يبقى محجوزًا لدى DOCiD.",
+      "workspaceFilter": {
+        "label": "مساحة العمل",
+        "all": "كل مساحات العمل",
+        "search": "ابحث عن مساحة عمل",
+        "organizations": "المؤسسات",
+        "people": "الأشخاص",
+        "none": "لا توجد نتائج",
+        "clear": "عرض كل مساحات العمل",
+        "noneFrom": "لا توجد تقارير من {name}"
+      }
     },
     "common": {
       "failed": "حدث خطأ ما"
@@ -6722,8 +6769,56 @@
             "join": "يمكن للمؤلفين الانضمام ما دامت التقارير الجديدة مفتوحة.",
             "register": "يمكن للمؤلفين التسجيل في أي وقت، وترسل لهم الخدمة رابط الانضمام."
           }
+        },
+        "hintWorkspace": {
+          "off": "لا يمكن لأعضائها بدء تقرير أو تفعيله. التقارير التي بدأت تنتظر في تقاريرك.",
+          "on": "يمكن لأعضائها بدء التقارير وتفعيلها، ضمن الحدود أدناه."
         }
-      }
+      },
+      "requireByline": "اشتراط سطر الإسناد",
+      "requireBylineOn": "يضع المؤلفون سطر الإسناد في ملف PDF أو يطلبون إضافته في صفحة أخيرة، ويبحث عنه فحص سطر الإسناد",
+      "requireBylineOff": "يرفع المؤلفون ملف PDF كما هو، ويُتخطّى فحص سطر الإسناد، وتُحذف من الاتفاقية فقرة سطر الإسناد",
+      "namespaceGoesOn": "{count, plural, one {يوجد معرّف DOI واحد} two {يوجد معرّفا DOI} few {توجد # معرّفات DOI} many {يوجد # معرّف DOI} other {يوجد # معرّف DOI}} تحت {namespace} في Crossref، لذا يحصل التقرير التالي على {next}.",
+      "namespaceStarts": "أول تقرير تحت {namespace} يحصل على الرقم 1.",
+      "publisher": "الناشر",
+      "publisherHint": "يُذكر ناشرًا في Crossref وZenodo وDOCiD، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
+      "enterPublisher": "أدخل اسم من ينشر السلسلة.",
+      "publisherSaved": "تم حفظ الناشر",
+      "appear": {
+        "title": "كيف تظهر التقارير",
+        "doi": "DOI",
+        "noDoi": "لا يوجد DOI ما دام Crossref متوقفًا",
+        "byline": "سطر الإسناد في ملف PDF",
+        "noByline": "غير مطلوب",
+        "citation": "الاستشهاد",
+        "registries": "سجلات Crossref وZenodo وDOCiD",
+        "registriesHint": "كل سجل يذكر الناشر والسلسلة",
+        "registriesHintNoDocid": "يذكر Crossref وZenodo الناشر والسلسلة",
+        "publisher": "الناشر",
+        "series": "السلسلة",
+        "emails": "رسائل البريد إلى المؤلفين",
+        "emailsHint": "الاسم الذي تصل منه",
+        "docidFirst": "DOCiD عند التوقيع",
+        "docidFirstHint": "عنوانه إلى أن تُقرأ تفاصيل التقرير",
+        "withdrawn": "ملاحظة السحب",
+        "withdrawnHint": "تُرسل إلى كل سجل عند سحب تقرير",
+        "institution": "المؤسسة",
+        "registriesHintNoSeries": "بلا سلسلة، يُذكر الناشر مؤسسةً أيضًا"
+      },
+      "seriesOptional": "إن تُرك فارغًا، تحمل التقارير ناشرها فقط",
+      "skippedNoByline": "تم تخطّيه، لا يُطلب سطر إسناد",
+      "namespaceRow": "نطاق DOI",
+      "namespaceInvalid": "استخدم أحرفًا صغيرة وأرقامًا ونقاطًا وشرطات وشرطات سفلية، على أن يبدأ وينتهي بحرف أو رقم.",
+      "namespaceNeeded": "أدخل النطاق الذي تقع تحته معرّفات DOI الخاصة بها.",
+      "namespaceSaved": "تم حفظ النطاق",
+      "bylineNamesSeries": "يذكر سطر الإسناد السلسلة باستخدام {series}. احذفه من سطر الإسناد قبل ترك السلسلة بلا اسم.",
+      "bylineWithoutSeries": "هذه السلسلة بلا اسم، لذا لا يمكن أن يستخدم سطر الإسناد {series}.",
+      "publishOnWorkspace": "زر نشر في الشريط الجانبي، لأعضائها",
+      "namespaceHintAny": "يسبق المفتاح أو الرقم الذي ينتهي به كل DOI",
+      "numberingRow": "ترقيم DOI",
+      "numberingKey": "مفتاح التقرير",
+      "numberingNumbered": "مرقّم",
+      "numberingHint": "بمفتاح التقرير، ينتهي كل DOI به (.r100015). المرقّم يُكمل من أعلى رقم في Crossref."
     },
     "flow": {
       "steps": {
@@ -7030,7 +7125,8 @@
         },
         "pdf": {
           "title": "ارفع ملف PDF",
-          "body": "مع سطر يذكر السلسلة ومعرّف DOI. أضفه بنفسك، أو نضيفه نحن في صفحة أخيرة."
+          "body": "مع سطر يذكر السلسلة ومعرّف DOI. أضفه بنفسك، أو نضيفه نحن في صفحة أخيرة.",
+          "bodyAsIs": "كما هو. لا يلزم إضافة شيء إليه."
         },
         "details": {
           "title": "راجع التفاصيل",
@@ -7038,7 +7134,8 @@
         },
         "checks": {
           "title": "فحوصات تلقائية",
-          "body": "نحو دقيقة. تبحث عن ذلك السطر وعن أي شيء سبق نشره."
+          "body": "نحو دقيقة. تبحث عن ذلك السطر وعن أي شيء سبق نشره.",
+          "bodyAsIs": "نحو دقيقة. تبحث عن أي شيء سبق نشره."
         },
         "activate": {
           "title": "تفعيل",
@@ -7211,6 +7308,11 @@
       "docidMinting": "يمنح DOCiD تقريرك معرّف DOCiD الخاص به",
       "docidRefused": "تعذّر على DOCiD منح تقريرك معرّف DOCiD. قال: {said}",
       "docidAgain": "اطلب من DOCiD مجددًا",
+      "doiReserving": "جارٍ حجز معرّف DOI الخاص بك",
+      "doiReservingBody": "يأخذ الرقم التالي في سلسلتك، بعد آخر رقم لدى Crossref.",
+      "doiNumbering": "جارٍ قراءة Crossref لمعرفة الرقم التالي",
+      "doiRefused": "تعذّر حجز معرّف DOI الخاص بك. {said}",
+      "doiAgain": "حاول مرة أخرى",
       "reservedDocid": "مُنح من DOCiD",
       "copyDocid": "نسخ DOCiD",
       "docidCopied": "تم نسخ DOCiD",
@@ -7264,7 +7366,10 @@
           "emailed": "ترسل لك {service} رابط الانضمام بالبريد الإلكتروني.",
           "emailedAny": "بعد التسجيل، يصلك رابط الانضمام."
         }
-      }
+      },
+      "asItIs": "ملف PDF الخاص بك كما هو",
+      "asItIsBody": "هذه السلسلة لا تطلب سطر إسناد في ملف PDF الخاص بك. ارفعه بعد ذلك كما هو.",
+      "uploadIntroAsIs": "ارفع تقريرك بصيغة PDF كما هو. لا يلزم إضافة شيء إليه."
     },
     "meta": {
       "publish": "نشر | Openscholar",
@@ -7757,7 +7862,8 @@
       "moveDown": "انقل {service} لأسفل",
       "problem_noService": "فعّل خدمة واحدة على الأقل، وإلا فلن تحصل التقارير على أي معرّف.",
       "problem_rule": "تطلب القاعدة اختيارات أكثر من عدد الخدمات المتاحة.",
-      "problem_nothingPrinted": "بعض الاختيارات لا تترك شيئًا لطباعته في السطر. ضع Crossref أولًا، أو امنح معرّفات DOCiD عند التوقيع."
+      "problem_nothingPrinted": "بعض الاختيارات لا تترك شيئًا لطباعته في السطر. ضع Crossref أولًا، أو امنح معرّفات DOCiD عند التوقيع.",
+      "bylineHintOff": "لا يُطلب سطر إسناد، فلا يُطبع أي سطر. يُحفظ الترتيب لحين طلبه."
     }
   },
   "people": {

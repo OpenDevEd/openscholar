@@ -90,7 +90,7 @@ export default function BillingPage() {
   if (counted !== undefined && counted !== chargeCount) setChargeCount(counted);
 
   // Whether reports can be published, so the workspace's activations for them are worth a row.
-  const publishing = useQuery(api.reports.settings.open, {});
+  const publishing = useQuery(api.reports.settings.open, inWorkspace(workspaceId, {}));
 
   const ready = Boolean(account && catalog) && spending !== undefined && !charges.isLoading && chargeCount !== undefined && publishing !== undefined;
   if (!account || !catalog) return <Enter ready={false}>{null}</Enter>;
