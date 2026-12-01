@@ -5,7 +5,7 @@
 // review. Everything shown is read live from Convex (convex/reports/flow.ts), so a reload, another tab, a reviewer's
 // word or a changed setting all land on the page by themselves.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import useSWR, { unstable_serialize } from "swr";
 import { CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
 import { useRoomHeartbeat } from "@/lib/hooks/use-room-heartbeat";
@@ -66,7 +66,7 @@ import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
 import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
-import { SERVICES, SERVICE_IDS, chosenOf, pickProblem, routeAddOns, routeOf, type Identifiers } from "@/lib/reports/identifiers";
+import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
@@ -332,6 +332,10 @@ const useLinkedCode = () => {
   return [code, setCode, forget] as const;
 };
 
+/** What a report's screens call its identifier: a DOCiD where no registrar gives it a DOI (`identifierName`). */
+const IdName = createContext<ReturnType<typeof identifierName>>("doi");
+const useIdName = () => useContext(IdName);
+
 export function PublishFlow() {
   const { isLoaded, isSignedIn } = useAuth();
   const workspaceId = useWorkspace();
@@ -558,11 +562,14 @@ export function PublishFlow() {
   const hasReports = (counts?.all ?? 0) > 0;
   // Publishing switched off stops new reports. One already started keeps its address, and the list stays.
   const closed = (!basics.open || !intake.open) && !listing && !report && !missing;
+  // The identifiers a new report would get: the picked workspace's, which the screens name before anything is signed.
+  const offering = (theirs ?? basics).identifiers;
 
   return (
     <IntakeOpen.Provider value={intake}>
     <IntakeMeeting.Provider value={meeting}>
     <IntakeClock.Provider value={basics.intake.timezone}>
+    <IdName.Provider value={identifierName(report ? report.registration : routeOf(offering, firstPick(offering), false))}>
     <LibraryPageShell
       icon={PublishIcon}
       title={listing || missing || closed ? t("publish") : report?.metadata?.title || report?.title || t("newReport")}
@@ -738,6 +745,7 @@ export function PublishFlow() {
         </div>
       )}
     </LibraryPageShell>
+    </IdName.Provider>
     </IntakeClock.Provider>
     </IntakeMeeting.Provider>
     </IntakeOpen.Provider>
@@ -1053,6 +1061,7 @@ function usePassed(at: number | undefined) {
 function StepTrail({ report, preparing, onPrepare, humanReview, paying, onStep }: { report: Report | null; /** The page before the agreement is open. */ preparing: boolean; /** Back to it from the agreement. */ onPrepare: () => void; humanReview: boolean; /** Its payment is going through. */ paying: boolean; /** To a step already done, on to the details already read, or back to the checks it left. */ onStep: (step: BackStep | "checks") => void }) {
   const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
+  const called = useIdName();
   const running = report?.step === "details" && !!report.run;
   const place = running ? CHECKS_AT : placeOf(report, preparing);
   // As the list files it: one that failed a check and whose author asked for a review waits on that reviewer, here as
@@ -1099,7 +1108,7 @@ function StepTrail({ report, preparing, onPrepare, humanReview, paying, onStep }
             <>
               <Icon className={cn("size-4 shrink-0", blocked ? "text-muted-foreground" : done ? "text-primary" : current ? (failed ? "text-destructive" : "text-primary") : "text-muted-foreground/60")} />
               {/* On a phone only the current step keeps its name; the others are their icons. */}
-              <span className={cn("truncate text-xs font-medium", done || current ? "text-foreground" : "text-muted-foreground", !current && "max-sm:sr-only")}>{t(`steps.${s.id}`)}</span>
+              <span className={cn("truncate text-xs font-medium", done || current ? "text-foreground" : "text-muted-foreground", !current && "max-sm:sr-only")}>{t(`steps.${s.id}`, { id: called })}</span>
             </>
           );
           return (
@@ -1356,7 +1365,10 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const billed = pick === ANOTHER && choosing ? t("licence.other") : typeof pick !== "string" && choosing && !pick.name.trim() ? t("licence.own") : licenceName(named);
   // What is picked costs, in dollars and by part, as the server prices it once it is signed (`costLines`): the
   // licence, and what each identifier picked adds, a line of the bill each.
-  const lines = costLines({ licence: named, registration: routeOf(ids, picks, archive === "own") }, { prices: basics.prices, identifiers: ids });
+  const route = routeOf(ids, picks, archive === "own");
+  const lines = costLines({ licence: named, registration: route }, { prices: basics.prices, identifiers: ids });
+  // What signing reserves, as the texts call it: a DOCiD where the identifiers picked give no DOI.
+  const called = identifierName(route);
   const licencePrice = lines.licence;
   const extras = lines.addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
   const priceNow = licencePrice + extras.reduce((sum, line) => sum + line.price, 0);
@@ -1416,7 +1428,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("agreementTitle", { series: namedOf(basics.series) })} help="agreement" aside={<StatusChip tone="neutral">{t("version", { version: agreement.version })}</StatusChip>}>
-        {t("agreementIntro")}
+        {t("agreementIntro", { id: called })}
         {/* Said before it is read: the agreement's text is the same for everyone, whatever language the page is in. */}
         {locale.startsWith("en") ? null : ` ${t("agreementInEnglish")}`}
       </StepHead>
@@ -1433,7 +1445,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       {choosing ? (
         <section className="mb-7">
           {/* Its "?" names who is sent the licence, by the route picked below. */}
-          <RegistrarsProvider value={routeOf(ids, picks, archive === "own")}>
+          <RegistrarsProvider value={route}>
             <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
           </RegistrarsProvider>
         </section>
@@ -1529,7 +1541,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         // A reload while signing lands here with the DOI already reserved: it is this one, and signing gives it again.
         <p role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="min-w-0 flex-1 basis-56">
-            {t.rich("untouched", { key: day.untouched, mono: (chunks) => <span className="font-mono">{chunks}</span> })}
+            {t.rich("untouched", { id: called, key: day.untouched, mono: (chunks) => <span className="font-mono">{chunks}</span> })}
           </span>
           <Button size="sm" variant="outline" disabled={leaving} onClick={() => signedFor(day.untouched!)}>
             {t("continueWith")} <ArrowUpRight />
@@ -1574,7 +1586,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
               }))
             }
           >
-            {t("sign")}
+            {t("sign", { id: called })}
           </NextButton>
           ) : (
             <Button onClick={() => openSignIn()}>
@@ -1774,12 +1786,15 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
-  const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`));
+  const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`, { id: called }));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
   // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report
   // gets add to it. One that costs nothing isn't priced, and with none that does the step says nothing of paying.
-  const added = routeAddOns(identifiers, routeOf(identifiers, firstPick(identifiers), false));
+  const route = routeOf(identifiers, firstPick(identifiers), false);
+  const added = routeAddOns(identifiers, route);
+  // What its texts call the identifier a report gets here: a DOCiD where the workspace gives no DOI.
+  const called = identifierName(route);
   const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
   // One price for every licence is said once, never as the same amount under each kind.
   const same = priced.length === OFFERED_TIERS.length && priced.every((tier) => prices[tier] === prices[priced[0]!]);
@@ -1792,7 +1807,7 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
   ] as const;
-  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
+  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { id: called, prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free", { id: called });
   // A member of the organization picked doesn't do the last step: its admins activate, since a published DOI can't be
   // undone. Said here, before anything is signed: a member learned it only once their checks had passed.
   const picked = workspace?.list.find((listed) => listed.workspaceId === workspace.value);
@@ -1819,7 +1834,7 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
               <Icon className="size-4" />
             </span>
             <span className="min-w-0 pt-1">
-              <span className="block text-sm font-medium">{t(`${id}.title`)}</span>
+              <span className="block text-sm font-medium">{t(`${id}.title`, { id: called })}</span>
               <span className="block text-sm text-muted-foreground">{id === "activate" ? activating : bodyOf(id)}</span>
             </span>
           </li>
@@ -2215,6 +2230,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
 function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onRequestReview, onAnother }: { /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
   const [asking, setAsking] = useAsking();
   const t = useTranslations("publishReports.flow");
+  const called = useIdName();
   const dollars = useDollars();
   const answered = rows.filter((r) => r.result).length;
   const stage = report ? stageOf(report, humanReview) : null;
@@ -2331,7 +2347,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     </StepHead>
   ) : stage === "ready" ? (
     <StepHead key="ready" title={t("ready")} aside={<StatusChip tone="success" icon={CircleCheck}>{t(report.approved ? "approved" : "passed")}</StatusChip>}>
-      {t(report.approved ? "readyApproved" : "readyPassed")}
+      {t(report.approved ? "readyApproved" : "readyPassed", { id: called })}
     </StepHead>
   ) : stage === "review" ? (
     <StepHead key="review" title={t("waiting")} help="checks" aside={<StatusChip tone="running" icon={ReviewQueueIcon}>{t("inReview")}</StatusChip>}>
@@ -2346,7 +2362,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     // Asked of a reviewer, it reads as waiting on them, with how long that takes: "A check failed" alone left people
     // unsure their request had gone anywhere.
     <StepHead key="failed" title={t("notYet")} help="checks" aside={report.asked ? <StatusChip tone="running" icon={ReviewQueueIcon}>{t("inReview")}</StatusChip> : <StatusChip tone="danger" icon={CircleX}>{t("aCheckFailed")}</StatusChip>}>
-      {t(report.asked ? "failedAsked" : "failedFix")}
+      {t(report.asked ? "failedAsked" : "failedFix", { id: called })}
       {report.asked ? ` ${t("reviewTakes")}` : null}
     </StepHead>
   );
@@ -2492,20 +2508,20 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     // its Stripe account's currency. A code typed and not applied is a field's: Activate goes there.
                     <TooltipHint label={shut}>
                       <span tabIndex={0}>
-                        <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={null} busy={false} disabled onClick={() => {}} />
+                        <ActivateButton label={t(due === 0 ? "activateFree" : "activate", { id: called })} amount={null} busy={false} disabled onClick={() => {}} />
                       </span>
                     </TooltipHint>
                   ) : (
                     // With nothing due there is nothing to pay: the button activates, and no dialog asks. With
                     // something due, it pays, and says how much.
-                    <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
+                    <ActivateButton label={t(due === 0 ? "activateFree" : "activate", { id: called })} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
                   )}
                 </FieldHelp>
               ) : stage === "review" ? (
                 <TooltipHint label={t("needsApproval")}>
                   <span tabIndex={0}>
                     <Button disabled>
-                      <BadgeCheck /> {t("activateFree")}
+                      <BadgeCheck /> {t("activateFree", { id: called })}
                     </Button>
                   </span>
                 </TooltipHint>
@@ -2524,9 +2540,9 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           title={t("activation.payTitle", { price: dollars(due), key: report.key })}
           // Who pays and where, in a few words: an organisation's card, or Stripe's page with no card saved.
           description={!card ? t("activation.onStripe") : organization ? t("activation.orgCardCharged", { organization }) : undefined}
-          confirmLabel={t(card ? "activate" : "activation.toStripe")}
+          confirmLabel={t(card ? "activate" : "activation.toStripe", { id: called })}
           totalLabel={t("activation.dueNow")}
-          labels={{ from: t("activation.doiNow"), to: t("activation.after") }}
+          labels={{ from: t("activation.doiNow", { id: called }), to: t("activation.after") }}
           isConfirming={false}
           onConfirm={() => {
             setPaying(false);
@@ -2983,6 +2999,7 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
   const paper = report.metadata ? reportPaper({ key: report.key, doi: report.doi, pdfUrl: `/papers/${report.key}/report.pdf`, updatedAt: report.updatedAt }, report.metadata, series) : null;
   const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
+  const called = useIdName();
   const tToast = useTranslations("toast");
   const format = useFormatter();
   const play = fresh && !reduce;
@@ -3006,7 +3023,7 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
           {t("liveTitle")}
         </motion.h2>
         <motion.p className="mt-1.5 max-w-md text-sm text-muted-foreground" {...rise(0.55)}>
-          {t("liveBody")}
+          {t("liveBody", { id: called })}
         </motion.p>
       </div>
       <motion.div className="rounded-2xl border border-border-subtle bg-inset/60 p-4" {...rise(0.7)}>
@@ -3037,7 +3054,7 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
         <AutoHeight>
           {registering || noted ? (
             <p aria-hidden={!registering || undefined} className={cn("pt-3 text-xs text-muted-foreground transition-opacity duration-300 motion-reduce:transition-none", !registering && "opacity-0")}>
-              {t("registering")}
+              {t("registering", { id: called })}
             </p>
           ) : null}
         </AutoHeight>
@@ -3157,6 +3174,7 @@ function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview
  */
 function ReportCover({ basics, report, slot }: { basics: Basics; report: Report | null; /** Given the element under the cover, on a wide page, where a step shows what it is working out. */ slot?: (element: HTMLDivElement | null) => void }) {
   const t = useTranslations("publishReports.flow");
+  const called = useIdName();
   const format = useFormatter();
   const m = report?.metadata;
   const live = report?.step === "done" && report.status === "live";
@@ -3215,7 +3233,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
       />
       <div className="min-w-0 flex-1 max-sm:@max-[18rem]:w-full max-sm:@max-[22rem]:[&_dl>div]:flex-wrap max-sm:@max-[22rem]:[&_dt]:whitespace-normal max-sm:@max-[22rem]:[&_dt_.truncate]:whitespace-normal @3xl:mt-4">
         <TooltipHint label={report ? (printedOf(report)?.short ?? "") : ""} onlyWhenClipped>
-          <p dir="ltr" className={cn("truncate font-mono text-xs", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short) || t("noDoi")}</p>
+          <p dir="ltr" className={cn("truncate font-mono text-xs", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short) || t("noDoi", { id: called })}</p>
         </TooltipHint>
         {issnOf(series) ? (
           <p className="mt-0.5 flex items-center gap-0.5 text-xs text-muted-foreground">
