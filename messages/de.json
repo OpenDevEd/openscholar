@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "Leer lassen, bis die Reihe eine hat. Bis dahin nennen Quellenzeilen keine ISSN.",
       "issnSaved": "ISSN gespeichert",
-      "enterSeriesName": "Gib den Namen der Reihe ein.",
       "enterByline": "Gib die Quellenzeile ein.",
       "bylineNeedsDoi": "Die Quellenzeile braucht {doi}, woraus die DOI jedes Berichts wird.",
       "bylineNeedsLicence": "Die Zeile braucht {licence}, das zur Lizenz jedes Berichts wird.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "So erscheinen Berichte",
         "doi": "DOI",
-        "noDoi": "Kein DOI, solange Crossref aus ist",
         "byline": "Vermerk im PDF",
         "noByline": "Keiner verlangt",
         "citation": "Zitation",

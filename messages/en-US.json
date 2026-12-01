@@ -6570,7 +6570,6 @@
       "issn": "ISSN",
       "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then.",
       "issnSaved": "ISSN saved",
-      "enterSeriesName": "Enter the series' name.",
       "enterByline": "Enter the byline.",
       "bylineNeedsDoi": "The byline needs {doi} in it, which becomes each report's DOI.",
       "bylineNeedsLicence": "The byline needs {licence} in it, which becomes each report's license.",
@@ -6785,7 +6784,6 @@
       "appear": {
         "title": "How reports appear",
         "doi": "DOI",
-        "noDoi": "No DOI while Crossref is off",
         "byline": "Byline in the PDF",
         "noByline": "None asked for",
         "citation": "Citation",

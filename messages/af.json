@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan laat die eienaarsreël die ISSN uit.",
       "issnSaved": "ISSN gestoor",
-      "enterSeriesName": "Tik die reeks se naam.",
       "enterByline": "Tik die eienaarsreël.",
       "bylineNeedsDoi": "Die eienaarsreël moet {doi} bevat, wat elke verslag se DOI word.",
       "bylineNeedsLicence": "Die reël het {licence} nodig, wat elke verslag se lisensie word.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "Hoe verslae verskyn",
         "doi": "DOI",
-        "noDoi": "Geen DOI terwyl Crossref af is nie",
         "byline": "Eienaarsreël in die PDF",
         "noByline": "Geen gevra nie",
         "citation": "Aanhaling",

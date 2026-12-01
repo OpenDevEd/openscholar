@@ -6570,7 +6570,6 @@
       "issn": "ISSN",
       "issnHint": "जब तक शृंखला को ISSN न मिले, खाली छोड़ें। तब तक उल्लेख में ISSN नहीं लिखा जाएगा।",
       "issnSaved": "ISSN सहेजा गया",
-      "enterSeriesName": "शृंखला का नाम लिखें।",
       "enterByline": "उल्लेख लिखें।",
       "bylineNeedsDoi": "उल्लेख में {doi} होना चाहिए, जो हर रिपोर्ट का DOI बनता है।",
       "bylineNeedsLicence": "पंक्ति में {licence} होना चाहिए, जो हर रिपोर्ट का लाइसेंस बनता है।",
@@ -6785,7 +6784,6 @@
       "appear": {
         "title": "रिपोर्टें कैसी दिखती हैं",
         "doi": "DOI",
-        "noDoi": "Crossref बंद रहने तक कोई DOI नहीं",
         "byline": "PDF में उल्लेख",
         "noByline": "कोई नहीं माँगा गया",
         "citation": "संदर्भ",

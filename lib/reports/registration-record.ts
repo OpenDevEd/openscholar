@@ -4,7 +4,7 @@
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
 import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate } from "./report";
-import { issnOf, type Series } from "./settings";
+import { issnOf, namedOf, type Series } from "./settings";
 
 /**
  * ponytail: a report's authors are names with no word on whether each is a person or a body, so a body is told by
@@ -101,7 +101,7 @@ export function registrationRecord(
     ...(m.language && { language: m.language }),
     publisher: series.publisher,
     // With no series, the publisher is the institution too.
-    institution: series.name || series.publisher,
+    institution: namedOf(series),
     // The licence its author agreed to publish under, as Zenodo names it, or the author's own by name and address: the
     // same wherever the report is registered. Free to read under any licence that lets anyone share it.
     ...(typeof m.licence === "string" ? { license: LICENCES[m.licence].zenodo } : { customLicense: { title: m.licence.name, url: m.licence.url } }),

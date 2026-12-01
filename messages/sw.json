@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "Acha tupu hadi mfululizo upate ISSN. Hadi hapo, mstari wa utambulisho hautaji ISSN.",
       "issnSaved": "ISSN imehifadhiwa",
-      "enterSeriesName": "Andika jina la mfululizo.",
       "enterByline": "Andika mstari wa utambulisho.",
       "bylineNeedsDoi": "Mstari wa utambulisho unahitaji {doi} ndani yake, ambayo inakuwa DOI ya kila ripoti.",
       "bylineNeedsLicence": "Mstari unahitaji {licence}, ambayo huwa leseni ya kila ripoti.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "Jinsi ripoti zinavyoonekana",
         "doi": "DOI",
-        "noDoi": "Hakuna DOI wakati Crossref imezimwa",
         "byline": "Mstari wa utambulisho ndani ya PDF",
         "noByline": "Hakuna unaohitajika",
         "citation": "Nukuu",

@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "Deixe vazio até a série ter um. Até lá, as linhas de crédito não indicam o ISSN.",
       "issnSaved": "ISSN guardado",
-      "enterSeriesName": "Escreva o nome da série.",
       "enterByline": "Escreva a linha de crédito.",
       "bylineNeedsDoi": "A linha de crédito precisa de {doi}, que se torna o DOI de cada relatório.",
       "bylineNeedsLicence": "A linha precisa de {licence}, que se torna a licença de cada relatório.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "Como aparecem os relatórios",
         "doi": "DOI",
-        "noDoi": "Sem DOI enquanto a Crossref estiver desligada",
         "byline": "Menção no PDF",
         "noByline": "Nenhuma pedida",
         "citation": "Citação",

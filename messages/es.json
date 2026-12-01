@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "Déjalo vacío hasta que la serie tenga uno. Mientras tanto, las líneas de autoría no mencionan el ISSN.",
       "issnSaved": "ISSN guardado",
-      "enterSeriesName": "Escribe el nombre de la serie.",
       "enterByline": "Escribe la línea de autoría.",
       "bylineNeedsDoi": "La línea de autoría necesita {doi}, que se convierte en el DOI de cada informe.",
       "bylineNeedsLicence": "La línea necesita {licence}, que pasa a ser la licencia de cada informe.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "Cómo aparecen los informes",
         "doi": "DOI",
-        "noDoi": "Sin DOI mientras Crossref esté desactivado",
         "byline": "Mención en el PDF",
         "noByline": "No se pide ninguna",
         "citation": "Cita",

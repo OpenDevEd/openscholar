@@ -6570,7 +6570,6 @@
       "issn": "ISSN",
       "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行不写 ISSN。",
       "issnSaved": "ISSN 已保存",
-      "enterSeriesName": "请输入系列名称。",
       "enterByline": "请输入署名行。",
       "bylineNeedsDoi": "署名行需要包含 {doi}，它会变成每份报告的 DOI。",
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
@@ -6785,7 +6784,6 @@
       "appear": {
         "title": "报告的呈现方式",
         "doi": "DOI",
-        "noDoi": "Crossref 关闭时没有 DOI",
         "byline": "PDF 中的署名",
         "noByline": "未要求",
         "citation": "引用",

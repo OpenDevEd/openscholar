@@ -6570,7 +6570,6 @@
       "issn": "ISSN",
       "issnHint": "シリーズに ISSN が付くまで空のままにしてください。それまではクレジット行に ISSN は入りません。",
       "issnSaved": "ISSN を保存しました",
-      "enterSeriesName": "シリーズ名を入力してください。",
       "enterByline": "クレジット行を入力してください。",
       "bylineNeedsDoi": "クレジット行には {doi} が必要です。これが各レポートの DOI になります。",
       "bylineNeedsLicence": "この行には {licence} が必要です。各レポートのライセンスになります。",
@@ -6785,7 +6784,6 @@
       "appear": {
         "title": "レポートの表示のされ方",
         "doi": "DOI",
-        "noDoi": "Crossref がオフの間は DOI なし",
         "byline": "PDF 内の表記",
         "noByline": "求められていません",
         "citation": "引用",

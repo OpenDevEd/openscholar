@@ -6571,7 +6571,6 @@
       "issn": "ISSN",
       "issnHint": "اتركه فارغًا حتى تحصل السلسلة على ISSN. حتى ذلك الحين لا يذكر سطر الإسناد رقم ISSN.",
       "issnSaved": "تم حفظ ISSN",
-      "enterSeriesName": "أدخل اسم السلسلة.",
       "enterByline": "أدخل سطر الإسناد.",
       "bylineNeedsDoi": "يجب أن يحتوي سطر الإسناد على {doi}، الذي يصبح معرّف DOI لكل تقرير.",
       "bylineNeedsLicence": "يحتاج السطر إلى {licence}، التي تصبح رخصة كل تقرير.",
@@ -6786,7 +6785,6 @@
       "appear": {
         "title": "كيف تظهر التقارير",
         "doi": "DOI",
-        "noDoi": "لا يوجد DOI ما دام Crossref متوقفًا",
         "byline": "سطر الإسناد في ملف PDF",
         "noByline": "غير مطلوب",
         "citation": "الاستشهاد",

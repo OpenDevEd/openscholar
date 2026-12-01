@@ -158,7 +158,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const { namespace, numbering } = settings.series;
   const under = doisUnder(settings.publication, settings.series);
   const numbered = numbering === "numbered" && under !== null;
-  const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, "R100015");
+  const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, SAMPLE.key);
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
   const checksOpen = !scope || scope.own.includes("checks");
@@ -664,6 +664,7 @@ const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Ken
 function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["series"]; doi: string | null; /** Where its DOIs go on from in Crossref, where they're numbered. */ numbered?: string | undefined; docid: boolean }) {
   const { publisher, bylineOff } = series;
   const t = useTranslations("publishReports.settings.appear");
+  const settings = useTranslations("publishReports.settings");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
   // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
   const named = namedOf(series);
@@ -673,14 +674,14 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
     <Zone label={t("title")}>
       <ul className={LIST}>
         <Row label={t("doi")} hint={numbered} wide>
-          <Value mono>{doi ?? t("noDoi")}</Value>
+          <Value mono>{doi ?? settings("noDoi")}</Value>
         </Row>
         <Row label={t("byline")} wide>
           {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
           <Value>
-            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i>{series.name ? ` (${series.name} ${SAMPLE.key})` : ""}. {publisher}. {link}
+            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i> ({series.name ? `${series.name} ${SAMPLE.key}` : SAMPLE.key}). {publisher}. {link}
           </Value>
         </Row>
         <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
