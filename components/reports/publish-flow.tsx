@@ -85,6 +85,7 @@ import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { MAX_PDF_BYTES, MAX_PDF_MB } from "@/lib/files/limits";
+import { useUpload } from "@/lib/files/upload";
 import { cn, finePointer } from "@/lib/utils";
 
 
@@ -1980,11 +1981,9 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
     void setBy(picked);
     if (picked === "added" && report.pdf?.lacksByline && report.pdf.bylineBy !== "added") void addByline(here).catch(failed(t("bylineBy.addFailed")));
   };
-  const put = async (file: Blob, type: string) => {
-    const response = await fetch(await startUpload(here), { method: "POST", headers: { "Content-Type": type }, body: file });
-    if (!response.ok) throw new Error(t("uploadLost"));
-    return ((await response.json()) as { storageId: Id<"_storage"> }).storageId;
-  };
+  const upload = useUpload();
+  // Straight to R2 (lib/files/upload.ts), once the report has said it takes a PDF now.
+  const put = (file: Blob, purpose: "report-pdf" | "report-cover", name: string) => upload(file, purpose, { name });
   // A PDF is being read from the moment it's the report's until its pages are known. A reading that has gone on too
   // long is given up on here, so the PDF can be sent again. One already read, as when the author comes back to
   // replace it, is neither.
@@ -2003,9 +2002,10 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
     let arrived = false;
     try {
       // The PDF goes up while its first page is drawn here: a cover that can't be drawn leaves the title page.
+      await startUpload(here);
       const [file, cover] = await Promise.all([
-        put(picked, "application/pdf"),
-        drawCover(picked).then(async (drawn) => (drawn ? { id: await put(drawn.picture, "image/jpeg"), shape: drawn.shape } : undefined)).catch(() => undefined),
+        put(new Blob([picked], { type: "application/pdf" }), "report-pdf", picked.name),
+        drawCover(picked).then(async (drawn) => (drawn ? { id: await put(new Blob([drawn.picture], { type: "image/jpeg" }), "report-cover", `${report.key}-page-1.jpg`), shape: drawn.shape } : undefined)).catch(() => undefined),
       ]);
       arrived = true;
       const refused = await attachPdf({ ...here, file, name: picked.name, bylineBy: by, ...(cover && { cover: cover.id, coverShape: cover.shape }) });

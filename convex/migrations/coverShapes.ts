@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import { fileBlob } from "../files/read";
+import { fileRefValidator, type FileRef } from "../files/validators";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "../lib/functions";
@@ -20,9 +22,9 @@ export const run = internalAction({
     let unread = 0;
     let cursor: string | null = null;
     for (;;) {
-      const page: { covers: Array<{ reportId: Id<"reports">; file: Id<"_storage"> }>; next: string | null } = await ctx.runQuery(internal.migrations.coverShapes.unshaped, { cursor });
+      const page: { covers: Array<{ reportId: Id<"reports">; file: FileRef }>; next: string | null } = await ctx.runQuery(internal.migrations.coverShapes.unshaped, { cursor });
       for (const { reportId, file } of page.covers) {
-        const blob = await ctx.storage.get(file);
+        const blob = await fileBlob(ctx, file);
         const size = blob ? jpegSize(new Uint8Array(await blob.arrayBuffer())) : null;
         const shape = size && size.height > 0 ? size.width / size.height : null;
         if (shape === null || !isCoverShape(shape)) {
@@ -43,7 +45,7 @@ export const run = internalAction({
 /** A page of reports, by their covers that have no shape yet. */
 export const unshaped = internalQuery({
   args: { cursor: v.union(v.string(), v.null()) },
-  returns: v.object({ covers: v.array(v.object({ reportId: v.id("reports"), file: v.id("_storage") })), next: v.union(v.string(), v.null()) }),
+  returns: v.object({ covers: v.array(v.object({ reportId: v.id("reports"), file: fileRefValidator })), next: v.union(v.string(), v.null()) }),
   handler: async (ctx, { cursor }) => {
     const page = await ctx.db.query("reports").paginate({ cursor, numItems: 100 });
     return {
@@ -55,7 +57,7 @@ export const unshaped = internalQuery({
 
 /** Keeps a cover's shape, when the report still has that cover and no shape for it. */
 export const keep = internalMutation({
-  args: { reportId: v.id("reports"), file: v.id("_storage"), shape: v.number() },
+  args: { reportId: v.id("reports"), file: fileRefValidator, shape: v.number() },
   returns: v.null(),
   handler: async (ctx, { reportId, file, shape }) => {
     const report = await ctx.db.get("reports", reportId);

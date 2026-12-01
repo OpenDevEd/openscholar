@@ -2,6 +2,7 @@
 // (./registrar.ts) is given and how what it did is kept. A report is registered again whenever what its registrars
 // hold has to change (./registering.ts): its details were corrected, or it was withdrawn or reinstated.
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../lib/functions";
@@ -68,9 +69,9 @@ export const begin = internalMutation({
       archiveOwnerId: v.optional(v.id("users")),
       /** Who may get its file, which Zenodo keeps private, or private until a day, when not anyone. */
       fileAccess: v.optional(fileAccessValidator),
-      pdf: v.union(v.null(), v.object({ file: v.id("_storage"), name: v.string(), pages: v.optional(v.number()) })),
+      pdf: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), pages: v.optional(v.number()) })),
       /** Its cover, which DOCiD shows as the record's poster. */
-      cover: v.optional(v.id("_storage")),
+      cover: v.optional(fileRefValidator),
       /** Where its DOCiD stands: its Handle and DOCiD's record of it, once each exists. */
       docid: v.optional(docidRegistrationValidator),
       publication: publicationSettingsValidator,

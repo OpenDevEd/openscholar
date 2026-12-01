@@ -167,7 +167,8 @@
       "REVIEWS_REMOVED": "a removed report's reviewer decisions, deleted with it; one that can be removed never went live, so it has a decline or two",
       "OPENED_PER_RUN": "reports whose embargo ended opened in one hourly run; the rest are opened by the next",
       "DUE": "living screenings whose check is due, started in one run of the schedule; past it the run schedules itself for the rest",
-      "STEP": "papers one step of a change to a screening's reviewers looks at; it reschedules itself until every open paper has been"
+      "STEP": "papers one step of a change to a screening's reviewers looks at; it reschedules itself until every open paper has been",
+      "SWEPT": "uploads never finished and kept files nothing took, a run of the hourly sweep each; the next run takes the rest"
     }
   }
 }

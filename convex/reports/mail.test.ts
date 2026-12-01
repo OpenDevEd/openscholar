@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
-import { activate, checked, details, live, passed, row, setReview, setup, sign, type World } from "./reports.test-support";
+import { activate, checked, details, live, passed, row, setReview, setup, sign, type World, uploaded } from "./reports.test-support";
 
 // The emails are sent by scheduled actions: the tests run them, with no mail service set up, and read what each
 // report's record says was written.
@@ -37,7 +37,7 @@ describe("the emails about a report", () => {
     // The author starts a report in the organisation and its admin uploads the PDF.
     const upload = async (title: string) => {
       const key = await sign(world.author, world.lab);
-      const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+      const file = await uploaded(world, { by: world.orgAdmin, bytes: 17 });
       expect(await world.orgAdmin.mutation(api.reports.flow.attachPdf, { workspaceId: world.lab, key, file, name: "report.pdf" })).toBeNull();
       const { _id: reportId, pdf } = await row(world.t, key);
       return { key, finish: () => world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 12, metadata: details(title) }) };

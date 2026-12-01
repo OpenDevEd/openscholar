@@ -35,6 +35,14 @@ crons.interval(
   {},
 );
 
+// Uploads never finished, and uploaded files nothing took, are deleted from R2 (files/uploads.ts).
+crons.interval(
+  "sweep stray uploads",
+  { hours: 1 },
+  internal.files.uploads.sweep,
+  {},
+);
+
 // Custom domains that stop pointing at us should stop showing as working.
 crons.interval(
   "recheck evidence library custom domains",

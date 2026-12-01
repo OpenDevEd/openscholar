@@ -2,6 +2,7 @@
 
 // An abstract written from a report's PDF when its author asks, on the details step: the reading copies only one the
 // PDF prints (./reader.ts), so a report whose PDF prints none can have one written, for its author to check and change.
+import { fileText } from "../files/read";
 import { generateText } from "ai";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
@@ -35,8 +36,7 @@ export const write = action({
     const actor = workspaceId ? await ctx.runQuery(internal.workspaces.actor.signedInActor, { workspaceId }) : undefined;
     const source = await ctx.runQuery(internal.reports.readingState.abstractSource, { ...(actor && { actor }), key });
     if (!source.modelId) throw createError("CONFLICT", "The model that reads reports isn't offered any more, so no abstract can be written now. Type one instead.");
-    const blob = await ctx.storage.get(source.text);
-    const text = blob ? (await blob.text()).slice(0, TEXT_LIMIT) : "";
+    const text = (await fileText(ctx, source.text)).slice(0, TEXT_LIMIT);
     if (!text.trim()) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
     const named = /^[a-z]{2,3}$/i.test(language) ? new Intl.DisplayNames(["en"], { type: "language" }).of(language.toLowerCase()) : undefined;
     const { model, modelSlug } = await resolveOpenRouterModel(ctx, source.modelId);

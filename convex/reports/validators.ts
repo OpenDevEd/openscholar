@@ -1,4 +1,5 @@
 import { v, type Infer } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import { FUNDER_TYPES } from "@opendeved/doi-sync-core/docid";
@@ -264,7 +265,7 @@ export const bylineByValidator = v.union(v.literal("self"), v.literal("added"));
 /** Why the page Openscholar adds couldn't be added (lib/reports/byline-page.ts `BylineTrouble`): its author is told what to do about it. */
 export const bylineTroubleValidator = v.union(v.literal("protected"), v.literal("damaged"));
 export const pdfValidator = v.object({
-  file: v.id("_storage"),
+  file: fileRefValidator,
   name: v.string(),
   bytes: v.number(),
   /** When it was uploaded, which tells one upload's reading from the next one's. */
@@ -276,7 +277,7 @@ export const pdfValidator = v.object({
   /** Known once it has been opened. */
   pages: v.optional(v.number()),
   /** Its text, which the checks read, kept as a file beside it. */
-  text: v.optional(v.id("_storage")),
+  text: v.optional(fileRefValidator),
   /** It couldn't be opened as a PDF, it holds no text (a scan), or its details couldn't be read from it: the author is told which. */
   trouble: v.optional(pdfTroubleValidator),
   /** Its text doesn't carry the report's byline word for word, which the byline check looks for: said at the upload, before the checks. */
@@ -286,7 +287,7 @@ export const pdfValidator = v.object({
   /** Its last page is the one Openscholar added, which says the report's details: written again when the checks read them. */
   stamped: v.optional(v.boolean()),
   /** The PDF as its author uploaded it, kept beside the one with the page added: each page is made from it, never from a PDF made before. A report stamped before it was kept has none. */
-  original: v.optional(v.id("_storage")),
+  original: v.optional(fileRefValidator),
   /** With `lacksByline` and the page asked for: why it couldn't be added. A PDF from before the reason was kept has none. */
   bylineTrouble: v.optional(bylineTroubleValidator),
   /** Its details are the ones the report had before this PDF replaced another: the author may have them read from this one instead. */
@@ -374,7 +375,7 @@ export const reportFields = {
   run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: optionalCheckNames })),
   pdf: v.optional(pdfValidator),
   /** A picture of the PDF's first page, and when it was made. */
-  cover: v.optional(v.object({ file: v.id("_storage"), at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
+  cover: v.optional(v.object({ file: fileRefValidator, at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
   registration: registrationValidator,
   deposit: depositValidator,
   archive: archiveValidator,
@@ -495,7 +496,7 @@ export const reviewDecisionValidator = v.union(v.literal("approve"), v.literal("
 /** A reviewer's word on a report, or on changes to a live one: who gave it and when. One row each, oldest first by creation. */
 export const reportReviewFields = { reportId: v.id("reports"), decision: reviewDecisionValidator, by: v.id("users"), at: v.number(), note: v.optional(v.string()) };
 /** Which report a stored file is: its PDF, the picture of its first page, or its text. A file with a row here is never another report's. */
-export const reportFileFields = { file: v.id("_storage"), reportId: v.id("reports") };
+export const reportFileFields = { file: fileRefValidator, reportId: v.id("reports") };
 
 /** What a run's details were made from: a PDF's reading, or a live report's details as they stood. */
 export const runFromValidator = v.union(v.object({ pdfAt: v.number() }), v.object({ changesSince: v.number() }));
@@ -547,3 +548,6 @@ export const withdrawnReportValidator = v.object({ state: v.literal("withdrawn")
 /** An email about a report, kept on its record: who it went to, what it said, and why it didn't go if it didn't. */
 export const mailAudienceValidator = v.union(v.literal("team"), v.literal("author"), v.literal("admins"));
 export const reportEmailFields = { reportId: v.id("reports"), event: v.string(), audience: mailAudienceValidator, subject: v.string(), text: v.string(), at: v.number(), error: v.optional(v.string()) };
+
+/** What a report holds its files in R2 under, so nothing else takes them and they are kept (convex/files/uploads.ts). */
+export const reportHolder = (reportId: string) => `report:${reportId}`;

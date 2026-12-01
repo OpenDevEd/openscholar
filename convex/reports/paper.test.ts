@@ -1,12 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import type { Id } from "../_generated/dataModel";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
-import { checked, live, passed, read, refused, row, setup, type World } from "./reports.test-support";
+import { checked, live, passed, read, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
 import { trimPaperData } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
 
 const decide = async (world: World, key: string, decision: "withdraw" | "reinstate") =>
   world.reviewer.mutation(api.reports.review.decide, { key, decision, seenPdfAt: (await row(world.t, key)).pdf!.at });
 
+
+afterEach(() => vi.unstubAllEnvs());
 describe("a report's page", () => {
   it("is anyone's to read once the report is live, and no one's before", async () => {
     const world = await setup();
@@ -100,12 +103,19 @@ describe("a report's page", () => {
     expect(back!.version > withdrawn!.version).toBe(true);
   });
 
-  it("moves a withdrawn report's files, so the addresses its readers were given stop working", async () => {
+  it("moves a withdrawn report's files still in Convex storage, so the addresses its readers were given stop working", async () => {
     vi.useFakeTimers();
     try {
       const world = await setup();
       const { key, reportId } = await live(world);
-      const before = (await row(world.t, key)).pdf!.file;
+      // A PDF kept in Convex storage, as every one was before R2 (#1695), whose address lasts.
+      const before = await world.t.run(async (ctx) => {
+        const file = await ctx.storage.store(new Blob(["%PDF-1.7 from before R2"], { type: "application/pdf" }));
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { pdf: { ...report.pdf!, file } });
+        await ctx.db.insert("reportFiles", { file, reportId });
+        return file;
+      });
       await decide(world, key, "withdraw");
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       // Withdrawing schedules this. It is also run here by hand, so the test doesn't hang on when the scheduler got
@@ -113,7 +123,7 @@ describe("a report's page", () => {
       await world.t.action(internal.reports.files.rotate, { reportId });
       const after = await row(world.t, key);
       expect(after.pdf!.file).not.toBe(before);
-      expect(await world.t.run((ctx) => ctx.db.system.get(before))).toBeNull();
+      expect(await world.t.run((ctx) => ctx.db.system.get(before as Id<"_storage">))).toBeNull();
       // The file is the report's still: reinstated, its page gives the PDF again, and discarding rules still find it.
       expect(await world.t.run((ctx) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", after.pdf!.file)).unique())).not.toBeNull();
       await decide(world, key, "reinstate");
@@ -121,6 +131,15 @@ describe("a report's page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("hands out no address of a file in R2: the report's own route sends readers to it only while the report is out", async () => {
+    const world = await setup();
+    const { key } = await live(world);
+    expect(await world.t.query(api.reports.paper.get, { key })).toMatchObject({ pdfUrl: expect.stringContaining(`/reports/open?key=${key}&part=pdf`) });
+    expect(await world.t.query(internal.reports.paper.outFile, { key, part: "pdf" })).not.toBeNull();
+    await decide(world, key, "withdraw");
+    expect(await world.t.query(internal.reports.paper.outFile, { key, part: "pdf" })).toBeNull();
   });
 
   it("keeps its saved copies in step in every workspace: corrected, withdrawn and reinstated", async () => {
@@ -244,10 +263,14 @@ describe("a report's page", () => {
       // Its workspace and the reviewers open it at an address that asks who they are, never the file store's own,
       // which would open for anyone the owner passed it to.
       expect(await read(world.author, world.own, key)).toMatchObject({ pdf: { url: expect.stringMatching(new RegExp(`^/api/reports/files/${key}\\?at=\\d+$`)) } });
+      // A PDF in R2 is sent on to an address signed for minutes; a cover still in Convex storage is sent as it is.
+      stubUploads();
       const kept = async (who: World["author"], part = "pdf") => (await who.fetch(`/reports/file?key=${key}&part=${part}`)).status;
-      expect(await kept(world.author)).toBe(200);
+      const pdfAt = (await (await world.author.fetch(`/reports/file?key=${key}&part=pdf`)).headers.get("location")) ?? "";
+      expect(pdfAt.startsWith(`${R2_TEST}/uploads/`) && pdfAt.includes("X-Amz-Expires=900")).toBe(true);
+      expect(await kept(world.author)).toBe(307);
       expect(await kept(world.author, "cover")).toBe(200);
-      expect(await kept(world.reviewer)).toBe(200);
+      expect(await kept(world.reviewer)).toBe(307);
       expect(await kept(world.stranger)).toBe(404);
       // An app holding the reviewer's token gets nothing: it would open every report's.
       expect(await kept(world.t.withIdentity({ subject: "reviewer", client_id: "client_bee" }))).toBe(404);

@@ -1,6 +1,7 @@
 // Reviewing Openscholar Reports (plans/publish-reports). Reviewers are Openscholar's admins. From Settings > Admin >
 // Publishing they read every report, approve, decline, withdraw and reinstate it whatever its checks said, approve
 // or decline changes to a live one, and edit a report's details themselves.
+import { fileAddress } from "../files/read";
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -10,7 +11,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
@@ -48,7 +49,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
     ...((report.title ?? report.pdf?.name) && { title: report.title ?? report.pdf?.name }),
     withdrawn: report.withdrawnAt !== undefined,
     signer: report.signedBy.name,
-    coverUrl: report.cover ? (fileOut(report) ? await ctx.storage.getUrl(report.cover.file) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
+    coverUrl: report.cover ? (fileOut(report) ? await fileAddress(ctx, report.cover.file, openFilePath(report.key, "cover")) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
     ...(report.pdf && { pdfAt: report.pdf.at }),
     ...(first?.name && { first: { name: first.name, ...(first.affiliations[0]?.country && { country: first.affiliations[0].country }) } }),
   };
@@ -146,7 +147,7 @@ export const get = query({
       agreementVersion: report.agreementVersion,
       ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
       ...(report.run && { run: { at: report.run.at, changes: report.run.changes === true } }),
-      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
+      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf")) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
       ...(details.metadata && { metadata: details.metadata }),
       ...(details.results && { results: details.results }),
       ...(details.reviewRequest && { reviewRequest: details.reviewRequest }),

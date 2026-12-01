@@ -1,2 +1,20 @@
 export const MAX_PDF_MB = 100;
 export const MAX_PDF_BYTES = MAX_PDF_MB * 1024 * 1024;
+
+/** What Zenodo keeps in one record: 50 GB (help.zenodo.org/docs/deposit/manage-files), its supplements' limit together. */
+export const ZENODO_RECORD_BYTES = 50_000_000_000;
+
+/** The most a file uploaded as each of these may be. */
+export const UPLOAD_MAX_BYTES = {
+  "report-pdf": MAX_PDF_BYTES,
+  "report-cover": 10 * 1024 * 1024,
+  "report-supplement": ZENODO_RECORD_BYTES,
+} as const;
+
+/**
+ * A file larger than this goes up in parts of this size, several at a time: one that fails is sent again on its own,
+ * and none comes near what one request to R2 takes.
+ */
+export const UPLOAD_PART_BYTES = 64 * 1024 * 1024;
+/** The most parts one upload has: the largest file there is, in parts of `UPLOAD_PART_BYTES`. */
+export const MAX_UPLOAD_PARTS = Math.ceil(ZENODO_RECORD_BYTES / UPLOAD_PART_BYTES);

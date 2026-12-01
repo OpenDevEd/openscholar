@@ -3,6 +3,9 @@
 // Runs a report's checks side by side and saves each answer the moment it comes, then decides where the report
 // stands (./checkRuns.ts). The checks take from under a second (the byline) to about ten (Already published). A page
 // that leaves stops nothing: the checks still finish and their outcome is still saved.
+import { keepFile } from "../files/uploads";
+import { fileText } from "../files/read";
+import type { FileRef } from "../files/validators";
 import { generateText, Output } from "ai";
 import { v } from "convex/values";
 import { z } from "zod";
@@ -93,14 +96,14 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: Id<"_storage">; original?: Id<"_storage">; at: number; line: string; series: string; publisher: string }, details: Metadata) {
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string }, details: Metadata) {
   // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
   const { stampedPdf } = await import("./stamping");
   // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
   const said = { line: page.line, series: page.series, publisher: page.publisher, details };
   const { original, file: stamped } = page;
   const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
-  const file = await ctx.storage.store(next.file);
+  const file = await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf" });
   await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes });
 }
 
@@ -116,7 +119,7 @@ export const run = action({
     const started = await ctx.runMutation(internal.reports.checkRuns.start, { workspaceId, key, metadata, runId, from });
     if ("unchanged" in started) throw createError("VALIDATION_ERROR", `These are the details your report already has, so there is nothing to change.${started.waiting ? " To give up the changes that are waiting, discard them." : ""}`);
     const { reportId } = started;
-    const text = started.text ? await (await ctx.storage.get(started.text))?.text() ?? "" : "";
+    const text = started.text ? await fileText(ctx, started.text) : "";
     // Before the checks, so a report is never ready with a page that says other details: what goes live is the PDF
     // with these on it. A page that can't be written ends the run here, and its author is told what to do.
     if (started.page) {
@@ -146,7 +149,7 @@ export const run = action({
         return await Promise.all(
           alike.map(async ({ text: file, ...report }) => ({
             ...report,
-            abstract: report.abstract.trim() || (file ? reportSays({ abstract: "", text: (await (await ctx.storage.get(file))?.text()) ?? "" }) : ""),
+            abstract: report.abstract.trim() || (file ? reportSays({ abstract: "", text: await fileText(ctx, file) }) : ""),
           })),
         );
       } catch (error) {

@@ -317,6 +317,8 @@ export const fileOut = (report: Parameters<typeof readersGetFile>[0] & { status:
  * address that asks who they are each time (app/api/reports/files). The file store's own address works for anyone it is
  * passed to, for good, so a private or embargoed PDF copied from its owner's page would be anyone's.
  */
+/** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
+export const openFilePath = (key: string, part: "pdf" | "cover") => `/reports/open?key=${encodeURIComponent(key)}&part=${part}`;
 export const keptFileAddress = (key: string, part: "pdf" | "cover", at: number) => `/api/reports/files/${key}?${part === "cover" ? "part=cover&" : ""}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
 export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {

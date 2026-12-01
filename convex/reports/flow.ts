@@ -1,6 +1,10 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
+import { reportHolder } from "./validators";
+import { fileAddress, inConvex } from "../files/read";
+import { dropFile, freshUpload, holdFile } from "../files/uploads";
+import type { FileRef } from "../files/validators";
 import { chosenOf, citedOf, connectedOf, identifierName, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
 import { v, type Infer } from "convex/values";
 import { fundsOf, readAccount } from "../billing/accounts";
@@ -18,7 +22,7 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -149,16 +153,26 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   return metadata;
 }
 
-const claimOf = (ctx: QueryCtx, file: Id<"_storage">) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", file)).unique();
+const claimOf = (ctx: QueryCtx, file: FileRef) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", file)).unique();
 
-/** Deletes files that are a report's, with the rows that say so. */
-export async function forget(ctx: MutationCtx, ...files: Array<Id<"_storage"> | undefined>) {
+/** Deletes files that are a report's, with the rows that say so: one in R2 (convex/files), or in Convex storage from before. */
+export async function forget(ctx: MutationCtx, ...files: Array<FileRef | undefined>) {
   for (const file of files) {
     if (!file) continue;
     const claim = await claimOf(ctx, file);
     if (claim) await ctx.db.delete("reportFiles", claim._id);
-    if (await ctx.db.system.get(file)) await ctx.storage.delete(file);
+    const kept = ctx.db.normalizeId("storedFiles", file);
+    if (kept) await dropFile(ctx, kept);
+    const stored = inConvex(ctx, file);
+    if (stored && (await ctx.db.system.get(stored))) await ctx.storage.delete(stored);
   }
+}
+
+/** Makes a file the report's, so it is kept: one in R2 is held by it; one in Convex storage, from before, is claimed. */
+export async function keepFor(ctx: MutationCtx, reportId: Id<"reports">, file: FileRef) {
+  const kept = ctx.db.normalizeId("storedFiles", file);
+  if (kept) await holdFile(ctx, kept, reportHolder(reportId));
+  else await ctx.db.insert("reportFiles", { file, reportId });
 }
 
 /** A removed report's reviewer decisions, and the emails about it, deleted a step. */
@@ -194,19 +208,7 @@ export async function removeReport(ctx: MutationCtx, report: Doc<"reports">) {
   await ctx.db.delete("reports", report._id);
 }
 
-/** How long after it was uploaded a file can still become a report's. */
-const UPLOAD_FRESH_MS = 15 * 60 * 1000;
 
-/**
- * A file the browser says it just uploaded for a report, if it can be: it exists, it is no report's yet, and it was
- * uploaded moments ago. A storage ID is only ever known to the browser that uploaded it, so a fresh one that nothing
- * claims is that upload. An older one, or one a report holds, is refused and left alone: it may be someone's file.
- */
-async function uploaded(ctx: MutationCtx, file: Id<"_storage">) {
-  const stored = await ctx.db.system.get(file);
-  if (!stored || (await claimOf(ctx, file)) || Date.now() - stored._creationTime > UPLOAD_FRESH_MS) return null;
-  return stored;
-}
 
 /** How many more reports the workspace may start at `now`, which the page gives so this query doesn't read the clock. */
 export const startsAction = defineUserQuery({
@@ -585,16 +587,19 @@ export const addByline = workspaceMutation({
   },
 });
 
-/** Where the browser sends a report's PDF, and the picture of its first page, before attaching them. */
+/**
+ * Whether the report takes a PDF now, asked before the browser sends one (lib/files/upload.ts), so a refusal comes
+ * before the upload and not after it.
+ */
 export const startUpload = workspaceMutation({
   args: { key: v.string() },
-  returns: v.string(),
+  returns: v.null(),
   handler: async (ctx, actor, { key }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     if (report.step === "done") throw createError("CONFLICT", MOVED_ON);
     if (report.doiUnder) throw createError("CONFLICT", DOI_WAITS);
-    return await ctx.storage.generateUploadUrl();
+    return null;
   },
 });
 
@@ -605,12 +610,12 @@ export const startUpload = workspaceMutation({
  * anew, for the checks. A file that can't be this report's is deleted, and why is the answer: a throw would keep the file.
  */
 export const attachPdf = workspaceMutation({
-  args: { key: v.string(), file: v.id("_storage"), name: v.string(), cover: v.optional(v.id("_storage")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
+  args: { key: v.string(), file: v.id("storedFiles"), name: v.string(), cover: v.optional(v.id("storedFiles")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, file, name, cover, coverShape, bylineBy }) => {
     await refuseApps(ctx);
-    const stored = await uploaded(ctx, file);
-    const picture = cover ? await uploaded(ctx, cover) : null;
+    const stored = await freshUpload(ctx, file, actor.userId, "report-pdf");
+    const picture = cover ? await freshUpload(ctx, cover, actor.userId, "report-cover") : null;
     if (!stored) return "The upload didn't arrive. Upload the PDF again.";
     // From here both files are this upload's, so whatever isn't kept is deleted.
     const report = await byKey(ctx, key);
@@ -620,8 +625,8 @@ export const attachPdf = workspaceMutation({
       : report.step === "done" ? MOVED_ON
       : report.doiUnder ? DOI_WAITS
       : !/\.pdf$/i.test(name.trim()) ? "Choose a PDF."
-      : stored.size === 0 ? "That file is empty. Choose the PDF again."
-      : stored.size > MAX_PDF_BYTES ? `A report's PDF is at most ${MAX_PDF_MB} MB.`
+      : stored.bytes === 0 ? "That file is empty. Choose the PDF again."
+      : stored.bytes > MAX_PDF_BYTES ? `A report's PDF is at most ${MAX_PDF_MB} MB.`
       : null;
     if (refused || !report) {
       await forget(ctx, file, picture ? cover : undefined);
@@ -632,12 +637,12 @@ export const attachPdf = workspaceMutation({
     const at = Math.max(Date.now(), (report.pdf?.at ?? 0) + 1);
     // The picture of its first page, drawn by the browser that uploaded it. One that is too big or no picture is
     // dropped, and the report keeps its title page.
-    const pictured = !!picture && picture.size <= COVER_MAX_BYTES && (picture.contentType === undefined || picture.contentType.startsWith("image/"));
+    const pictured = !!picture && picture.bytes <= COVER_MAX_BYTES && picture.contentType.startsWith("image/");
     if (picture && !pictured) await forget(ctx, cover);
-    await ctx.db.insert("reportFiles", { file, reportId: report._id });
-    if (pictured) await ctx.db.insert("reportFiles", { file: cover!, reportId: report._id });
+    await holdFile(ctx, file, reportHolder(report._id));
+    if (pictured) await holdFile(ctx, cover!, reportHolder(report._id));
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
-    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, by: actor.userId, ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.bytes, at, by: actor.userId, ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -764,7 +769,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanR
     // A picture of the PDF's first page: for those who may have the PDF, as the PDF's address is.
     ...(await (async () => {
       const seen = report.cover && (mayChange(actor, report) || readersGetFile(report));
-      return { coverUrl: seen ? (fileOut(report) ? await ctx.storage.getUrl(report.cover!.file) : keptFileAddress(report.key, "cover", report.cover!.at)) : null, ...(seen && report.cover!.shape && { coverShape: report.cover!.shape }) };
+      return { coverUrl: seen ? (fileOut(report) ? await fileAddress(ctx, report.cover!.file, openFilePath(report.key, "cover")) : keptFileAddress(report.key, "cover", report.cover!.at)) : null, ...(seen && report.cover!.shape && { coverShape: report.cover!.shape }) };
     })()),
     mine: mayChange(actor, report),
   };
@@ -957,7 +962,7 @@ export const getAction = defineUserQuery({
         // moment Submit is pressed until the run names its own.
         checks: checkNames((await checksOf(ctx, report, report.status === "live", settings))?.checks ?? []),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
-        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
+        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf")) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),
         ...(details.lookup && { lookup: details.lookup }),
         ...(details.results && { results: plain(details.results) }),

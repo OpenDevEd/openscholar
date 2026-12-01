@@ -4,6 +4,7 @@
 // community's records with (@opendeved/doi-sync-core), so both make the same deposits. A report goes to its
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
+import { fileBlob } from "../files/read";
 import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
@@ -174,7 +175,7 @@ export const register = internalAction({
             const { landingUrl, doi, ...metadata } = zenodoRecord(record, job.metadata);
             const shared = { token, doiPolicy, metadata: { ...metadata, ...(doiPolicy === "external-crossref" && { doi }) }, resourceUrl: landingUrl };
             if (draftOnly) {
-              const blob = job.pdf && (await ctx.storage.get(job.pdf.file));
+              const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
               if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
               // The draft already there takes the report as it now stands (its file and details), one gone is made again,
               // and a new draft's id is kept the moment Zenodo gives it, so a try that fails after never makes another.
@@ -195,7 +196,7 @@ export const register = internalAction({
             const identifiers = found
               ? await client.updateRecordMetadata({ ...shared, latestRecordId: found })
               : await (async () => {
-                  const blob = job.pdf && (await ctx.storage.get(job.pdf.file));
+                  const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
                   if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
                   return client.createRecord({
                     ...shared,
@@ -270,8 +271,8 @@ export const register = internalAction({
             const pdfFile = async (blob: Blob) => ({ filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await blob.arrayBuffer()) });
             if (held.publicationId === undefined) {
               await note({ docidDepositTried: true });
-              const openFile = !record.fileAccess && job.pdf ? await ctx.storage.get(job.pdf.file) : null;
-              const poster = job.cover ? await ctx.storage.get(job.cover) : null;
+              const openFile = !record.fileAccess && job.pdf ? await fileBlob(ctx, job.pdf.file) : null;
+              const poster = job.cover ? await fileBlob(ctx, job.cover) : null;
               // DOCiD keeps each organisation's type, as ROR gives it; one ROR can't say goes without.
               const rors = [...new Set(record.creators.flatMap((creator) => (creator.type === "personal" ? (creator.affiliations?.flatMap((affiliation) => affiliation.ror ?? []) ?? []) : [])))];
               const organizationTypes = Object.fromEntries((await Promise.all(rors.map(async (ror) => [ror, (await rorFacts(ror).catch(() => null))?.type] as const))).flatMap(([ror, type]) => (type ? [[ror, type]] : [])));
@@ -304,7 +305,7 @@ export const register = internalAction({
             // no added file over 25 MB: the registration says so and is done without it.
             let fileNote: string | undefined;
             if (!record.fileAccess && job.pdf && !held.fileHandle) {
-              const pdf = await ctx.storage.get(job.pdf.file);
+              const pdf = await fileBlob(ctx, job.pdf.file);
               if (!pdf) throw new Error("The report's PDF is missing, so DOCiD can't have it.");
               console.info(JSON.stringify({ event: "report-docid-file-add", reportId, key: job.key, handle, record: held.publicationId, bytes: pdf.size }));
               // `held` when DOCiD already has it, from a try whose answer never came or from the deposit.

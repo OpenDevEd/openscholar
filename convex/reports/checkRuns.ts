@@ -1,6 +1,7 @@
 // What ./checks.ts, the action that runs a report's checks, reads before it starts and saves as it goes. Only the
 // latest run on the PDF it read counts: a run that a new PDF or a later run replaced saves nothing.
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { internalMutation } from "../lib/functions";
 import { requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -34,14 +35,14 @@ export const start = internalMutation({
     /** The address of the identifier its byline prints, which a check's `{doi}` stands for. */
     printed: v.string(),
     byline: v.string(),
-    text: v.union(v.id("_storage"), v.null()),
+    text: v.union(fileRefValidator, v.null()),
     version: v.number(),
     checks: v.array(v.object({ ...checkValidator.fields, model: v.union(v.id("models"), v.null()) })),
     changes: v.boolean(),
     /** The licence the report was signed under: its details are checked, kept and printed with it, whatever was sent. */
     licence: licenceValidator,
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
-    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(v.id("_storage")) })),
+    page: v.optional(v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(fileRefValidator) })),
   })),
   handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
     const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
@@ -99,7 +100,7 @@ export const start = internalMutation({
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
-      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),
+      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),
     };
   },
 });

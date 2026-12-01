@@ -6,6 +6,9 @@
  */
 import { afterAll, afterEach } from "vitest";
 
+// Every Convex deployment says its HTTP actions' address; convex-test doesn't, and file addresses are built on it (convex/files/read.ts).
+process.env.CONVEX_SITE_URL ??= "https://convex-site.test";
+
 type Timer = ReturnType<typeof setTimeout>;
 type Armed = { timers: Set<Timer>; clear: typeof clearTimeout; set: typeof setTimeout };
 type Backend = { finishInProgressScheduledFunctions: () => Promise<void> };

@@ -59,6 +59,8 @@
     "extraction/queries:getJobShell": "The extraction page's frame while it loads. The assistant reads a job through extraction/queries:getJobDetails.",
     "extraction/queries:subscribeToJobProgress": "The extraction page's live progress. The assistant reads it through extraction/queries:getJobDetails.",
     "extraction/uploads:generateUploadUrl": "A storage URL for a file the person picks in their browser.",
+    "files/uploads:finish": "Says the browser has sent all of a file to R2. The assistant attaches no files of its own.",
+    "files/uploads:start": "Signed addresses for a file the person picks in their browser, sent straight to R2.",
     "extraction/uploads:recordUploadedFile": "Records a PDF the person's browser uploaded to an extraction.",
     "featureFlags/queries:list": "Feature flags the pages check before showing a feature.",
     "library/collections:deleteSoon": "The Library page's delete, held for its Undo. The assistant deletes with library/collections:deleteCollection, at once, and says it can't be undone.",

@@ -1,6 +1,7 @@
 // Openscholar Reports' own live reports, which the Already published check searches before anywhere else: one went
 // live here minutes before is in none of the other places yet (OpenAlex takes days to read a new DOI from Crossref).
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { internalQuery } from "../lib/functions";
 import { detailsOf } from "./flow";
 import { reportSettings, seriesReader } from "./settings";
@@ -14,7 +15,7 @@ const SEARCH_TERMS = 16;
 /** Live reports whose titles are closest to `title`, never the report being checked, with what each says of itself. */
 export const alike = internalQuery({
   args: { reportId: v.id("reports"), title: v.string() },
-  returns: v.array(v.object({ title: v.string(), abstract: v.string(), url: v.string(), where: v.string(), year: v.string(), authors: v.string(), text: v.union(v.id("_storage"), v.null()) })),
+  returns: v.array(v.object({ title: v.string(), abstract: v.string(), url: v.string(), where: v.string(), year: v.string(), authors: v.string(), text: v.union(fileRefValidator, v.null()) })),
   handler: async (ctx, { reportId, title }) => {
     if (!title.trim()) return [];
     const seriesOf = seriesReader(ctx, (await reportSettings(ctx)).series);
