@@ -33,7 +33,7 @@ import { DEFAULT_LICENCE, isPrice, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, issnOf, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
@@ -694,7 +694,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
                 <span className="me-1.5 text-muted-foreground">{t("institution")}</span> {publisher}
               </Named>
             )}
-            {series.issn ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {series.issn}</Named> : null}
+            {issnOf(series) ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {issnOf(series)}</Named> : null}
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>

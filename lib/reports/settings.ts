@@ -182,7 +182,15 @@ export const canRegister = (publication: PublicationSettings, identifiers: Ident
  * The series a report is published in: the name and publisher it was signed under, which its byline prints, and the
  * ISSN as the series has it now. One signed before publishers were kept is Openscholar's.
  */
-export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => ({ name: report.seriesName ?? series.name, issn: series.issn, publisher: report.publisher ?? PUBLISHER });
+export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => {
+  const name = report.seriesName ?? series.name;
+  return { name, issn: issnOf({ name, issn: series.issn }), publisher: report.publisher ?? PUBLISHER };
+};
+/**
+ * A series' ISSN as anything shows or sends it: an ISSN is a series', so with no series name there is none, whatever
+ * its box holds. The cover, the page, the registrars, the index and the admin's preview all read it here.
+ */
+export const issnOf = ({ name, issn }: Pick<Series, "name" | "issn">) => (name ? issn : "");
 /** What names a report's series to a reader: its name, or its publisher where the series has none. */
 export const namedOf = ({ name, publisher }: Pick<Series, "name" | "publisher">) => name || publisher;
 /**

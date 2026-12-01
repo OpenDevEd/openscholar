@@ -4,7 +4,7 @@
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
 import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate } from "./report";
-import type { Series } from "./settings";
+import { issnOf, type Series } from "./settings";
 
 /**
  * ponytail: a report's authors are names with no word on whether each is a person or a body, so a body is told by
@@ -141,7 +141,7 @@ export function registrationRecord(
     ...(withdrawn && { withdrawnOn: new Date(report.withdrawnAt!).toISOString().slice(0, 10) }),
     doi: report.doi,
     landingUrl: `${home}/papers/${report.key}`,
-    fields: { reportNumber: report.key, ...(series.name && { seriesTitle: series.name, ...(series.issn && { ISSN: series.issn }) }) },
+    fields: { reportNumber: report.key, ...(series.name && { seriesTitle: series.name, ...(issnOf(series) && { ISSN: issnOf(series) }) }) },
   };
 }
 

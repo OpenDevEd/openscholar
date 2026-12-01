@@ -2,6 +2,7 @@
 // reads from the feed (convex/reports/searchIndex.ts) and writes into the index, where its API serves it as a work with
 // its R… id. The engine refuses a record that breaks its rules, so every list keeps only values in the form it takes.
 import { fullTitle, isAuthor, isOrcid, type Metadata } from "./report";
+import { issnOf, namedOf } from "./settings";
 
 export type IndexRecord = {
   title: string;
@@ -52,7 +53,7 @@ export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadat
     funders: [...new Set(m.funding.flatMap((f) => openalexId(f.funder.id, "F") ?? []))],
     licence: typeof m.licence === "string" ? m.licence : null,
     // The index takes no record without a series' name: a report with none is filed under its publisher.
-    series: { name: series.name || series.publisher, issn: series.issn || null },
+    series: { name: namedOf(series), issn: issnOf(series) || null },
     pageUrl: `${site}/papers/${report.key}`,
     pdfUrl: report.hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
   };
