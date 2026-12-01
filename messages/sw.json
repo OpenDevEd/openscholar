@@ -6301,7 +6301,7 @@
       "correct": "Sahihisha maelezo",
       "openDoi": "Fungua DOI {doi}",
       "filePrivate": "PDF ni ya faragha",
-      "fileUntil": "PDF ni ya faragha hadi {date}"
+      "fileUntil": "PDF imezuiliwa hadi {date}"
     },
     "stages": {
       "draft": "Rasimu",
@@ -7005,6 +7005,8 @@
         "choose": "Chagua nani anaongeza mstari ili kuendelea.",
         "chooseFirst": "Chagua kwanza nani anaongeza mstari",
         "failed": "Hatukuweza kuongeza ukurasa kwenye {name}. Ongeza mstari mwenyewe na upakie PDF tena.",
+        "failedProtected": "{name} imelindwa dhidi ya mabadiliko, kwa hivyo hatukuweza kuongeza ukurasa. Hifadhi nakala bila ulinzi huo na uipakie, au ongeza mstari mwenyewe na upakie PDF tena.",
+        "failedDamaged": "{name} ina hitilafu ambazo hatuwezi kuzizunguka kwa usalama, kwa hivyo hatukuweza kuongeza ukurasa. Ihifadhi tena kama PDF kutoka kwenye programu iliyoiunda na uipakie, au ongeza mstari mwenyewe na upakie PDF tena.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Nitauongeza mwenyewe",
@@ -7043,7 +7045,9 @@
         "activate": {
           "title": "Washa",
           "bodyPrices": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, {priceClosed} chini ya leseni yako isiyo wazi. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
-          "bodyCard": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, {priceClosed} chini ya leseni yako isiyo wazi, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani."
+          "bodyPricesCc": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.",
+          "bodyCard": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, {priceClosed} chini ya leseni yako isiyo wazi, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani.",
+          "bodyCardCc": "{price} chini ya CC BY au CC BY-SA, {priceOfThree} chini ya leseni nyingine, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani."
         }
       },
       "licence": {
@@ -7057,6 +7061,7 @@
         "ownMeaning": "Masharti ya shirika lako yenyewe, kwenye anwani yake.",
         "other": "Leseni nyingine",
         "otherBody": "Si ya kibiashara, bila kazi zitokanazo, au yako mwenyewe.",
+        "otherBodyCc": "Si ya kibiashara au bila kazi zitokanazo.",
         "which": "Leseni ipi",
         "reserved": "Haki zote zimehifadhiwa",
         "reservedMeaning": "Hakuna anayeweza kuishiriki au kuitumia tena bila ruhusa yako.",
@@ -7126,12 +7131,12 @@
       "status": "Hali",
       "fileAccess": {
         "label": "Nani anapata faili",
-        "open": "Mtu yeyote",
+        "open": "Hadharani",
         "openBody": "Kwenye Openscholar, Zenodo na jumuiya.",
         "private": "Faragha",
         "privateBody": "Watu wanaoweza kubadilisha ripoti pekee.",
         "embargo": "Kuanzia tarehe",
-        "embargoBody": "Faragha hadi siku utakayochagua.",
+        "embargoBody": "Imezuiliwa hadi siku utakayochagua.",
         "readers": "Wasomaji wa Openscholar",
         "readersBody": "Inasomwa hapa, faragha kwenye Zenodo.",
         "opensOn": "Inafunguka tarehe",
@@ -7149,7 +7154,7 @@
         "confirmTitle": "Kubadilisha nani anapata faili?",
         "confirmLive": "Wasomaji wanaweza kuweka faili waliyowahi kuwa nayo, kwa hivyo hili haliwezi kutenduliwa: kuanzia sasa faili inaweza tu kufunguka zaidi. Zenodo na Crossref zinasasishwa pia.",
         "confirmBefore": "Hakuna kilicho wazi bado: hili linatumika ripoti ikiwa hewani, na linaweza kubadilika hadi wakati huo.",
-        "until": "Faragha hadi {date}",
+        "until": "Imezuiliwa hadi {date}",
         "readersMost": "Leseni yake hairuhusu mtu yeyote kuishiriki, kwa hivyo wasomaji wa Openscholar ndio wengi zaidi wanaoweza kupata faili.",
         "short": "Ufikiaji",
         "untilPast": "Chagua siku baada ya leo.",

@@ -6335,7 +6335,7 @@
       "correct": "Correct the details",
       "openDoi": "Open the DOI {doi}",
       "filePrivate": "PDF private",
-      "fileUntil": "PDF private until {date}"
+      "fileUntil": "PDF embargoed until {date}"
     },
     "stages": {
       "draft": "Draft",
@@ -7101,6 +7101,8 @@
         "choose": "Choose who adds the line to continue.",
         "chooseFirst": "Choose who adds the line first",
         "failed": "We couldn't add the page to {name}. Add the line yourself and upload the PDF again.",
+        "failedProtected": "{name} is protected against changes, so we couldn't add the page to it. Save a copy without the protection and upload that, or add the line yourself and upload the PDF again.",
+        "failedDamaged": "{name} has errors we can't safely write around, so we couldn't add the page to it. Save it as a PDF again from the program that made it and upload that, or add the line yourself and upload the PDF again.",
         "addFailed": "The page couldn't be added.",
         "self": {
           "title": "I'll add it myself",
@@ -7141,7 +7143,9 @@
         "activate": {
           "title": "Activate",
           "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, {priceClosed} under your own that isn't open. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
+          "bodyPricesCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
+          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
+          "bodyCardCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
         }
       },
       "licence": {
@@ -7155,6 +7159,7 @@
         "ownMeaning": "Your organisation's own terms, at their own address.",
         "other": "Another licence",
         "otherBody": "Non-commercial, no derivatives, or your own.",
+        "otherBodyCc": "Non-commercial or no derivatives.",
         "which": "Which licence",
         "reserved": "All rights reserved",
         "reservedMeaning": "No one may share or reuse it without your permission.",
@@ -7224,12 +7229,12 @@
       "status": "Status",
       "fileAccess": {
         "label": "Who gets the file",
-        "open": "Anyone",
+        "open": "Public",
         "openBody": "On Openscholar, Zenodo and communities.",
         "private": "Private",
         "privateBody": "Only people who can change the report.",
         "embargo": "From a date",
-        "embargoBody": "Private until the day you choose.",
+        "embargoBody": "Embargoed until the day you choose.",
         "readers": "Openscholar readers",
         "readersBody": "Read here, kept private on Zenodo.",
         "opensOn": "Opens on",
@@ -7247,7 +7252,7 @@
         "confirmTitle": "Change who gets the file?",
         "confirmLive": "Readers may keep a file once they have had it, so this can't be undone: from now on the file can only open further. Zenodo and Crossref are updated too.",
         "confirmBefore": "Nothing is public yet: this applies once the report goes live, and can change until then.",
-        "until": "Private until {date}",
+        "until": "Embargoed until {date}",
         "readersMost": "Its licence doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
         "short": "Access",
         "untilPast": "Pick a day after today.",

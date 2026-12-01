@@ -185,6 +185,8 @@ export const archiveValidator = v.union(v.literal("none"), v.literal("draft"), v
 export const pdfTroubleValidator = v.union(v.literal("unopened"), v.literal("textless"), v.literal("unread"));
 /** Who puts the byline on a report's PDF: its author, on the cover, or Openscholar, on a last page it adds. */
 export const bylineByValidator = v.union(v.literal("self"), v.literal("added"));
+/** Why the page Openscholar adds couldn't be added (lib/reports/byline-page.ts `BylineTrouble`): its author is told what to do about it. */
+export const bylineTroubleValidator = v.union(v.literal("protected"), v.literal("damaged"));
 export const pdfValidator = v.object({
   file: v.id("_storage"),
   name: v.string(),
@@ -207,6 +209,10 @@ export const pdfValidator = v.object({
   bylineBy: v.optional(bylineByValidator),
   /** Its last page is the one Openscholar added, which says the report's details: written again when the checks read them. */
   stamped: v.optional(v.boolean()),
+  /** The PDF as its author uploaded it, kept beside the one with the page added: each page is made from it, never from a PDF made before. A report stamped before it was kept has none. */
+  original: v.optional(v.id("_storage")),
+  /** With `lacksByline` and the page asked for: why it couldn't be added. A PDF from before the reason was kept has none. */
+  bylineTrouble: v.optional(bylineTroubleValidator),
   /** Its details are the ones the report had before this PDF replaced another: the author may have them read from this one instead. */
   kept: v.optional(v.boolean()),
 });

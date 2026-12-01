@@ -45,7 +45,7 @@ import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
 const REFS_PER_PAGE = 5;
 const REF_ROW = 41;
 const AUTHORS_PER_PAGE = 5;
-const AUTHOR_ROW = 226;
+const AUTHOR_ROW = 258;
 const ROWS_PER_PAGE = 5;
 const ROW = 53;
 const BLANK_AUTHOR: Author = { name: "", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] };
@@ -251,13 +251,47 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
   };
   return (
     <li className="space-y-3 p-4">
+      {/* What the entry is comes first, since it decides the boxes under it: a person or an organisation, whose name is
+          sent whole, with no family name or ORCID iD. The number and the row's buttons share its line; on a phone, where the
+          three don't fit, the choice takes the line under them. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-inset text-xs font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
+        <div className="order-last flex basis-full items-center gap-0.5 @md:order-none @md:basis-auto">
+          <Segmented
+            label={t("authorType")}
+            value={person ? "person" : "organisation"}
+            onChange={(type) => onChange(type === "organisation" ? { organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined } : { organisation: undefined, family: lastWord(author.name), given: givenOf(author.name, lastWord(author.name)) })}
+            options={[
+              { id: "person", label: t("person"), icon: UserRound },
+              { id: "organisation", label: t("organisation"), icon: Building2 },
+            ]}
+          />
+          <FieldHelp field="authorType" />
+        </div>
+        <span className="ms-auto flex">
+          <TooltipHint label={t("moveUp")}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveUpLabel", { name: who })} disabled={index === 0} className="size-7 text-muted-foreground" onClick={() => onMove(-1)}>
+              <ArrowUp />
+            </Button>
+          </TooltipHint>
+          <TooltipHint label={t("moveDown")}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveDownLabel", { name: who })} disabled={index === count - 1} className="size-7 text-muted-foreground" onClick={() => onMove(1)}>
+              <ArrowDown />
+            </Button>
+          </TooltipHint>
+          <TooltipHint label={t("removeAuthor")}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove", { name: who })} disabled={count === 1} className="size-7 text-muted-foreground hover:text-destructive" onClick={onRemove}>
+              <Trash2 />
+            </Button>
+          </TooltipHint>
+        </span>
+      </div>
       {/* The people found on ORCID open under the whole line: a name, its institutions and an iD don't fit under the
           iD's box. On a narrow screen the iD's box takes a line of its own under the name. */}
       <Popover modal open={finding} onOpenChange={setFinding}>
       <PopoverAnchor asChild>
-      {/* Each box on the line has its name and "?" over it; the number and the buttons sit level with the boxes. */}
-      <div className="relative flex flex-wrap items-end gap-2">
-        <span className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-lg bg-inset text-xs font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
+      {/* Each box on the line has its name and "?" over it. */}
+      <div className="flex flex-wrap items-end gap-2 @xl:ps-9">
         <div className="min-w-0 flex-1 basis-44 space-y-1.5">
           <FieldLabel label={t("name")} help="name" htmlFor={`${id}-name`} />
           <Input id={nameId ?? `${id}-name`} placeholder={t("name")} maxLength={DETAIL_TEXT.name} value={author.name} onChange={(e) => rename(e.target.value)} className="font-medium" aria-invalid={nameError || undefined} aria-describedby={nameError ? `${nameId?.replace(/-author-name$/, "-authors-error")}` : undefined} />
@@ -295,23 +329,6 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
             </PopoverTrigger>
           </div>
         ) : null}
-        <span className="absolute -top-1.5 end-0 flex">
-          <TooltipHint label={t("moveUp")}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveUpLabel", { name: who })} disabled={index === 0} className="size-7 text-muted-foreground" onClick={() => onMove(-1)}>
-              <ArrowUp />
-            </Button>
-          </TooltipHint>
-          <TooltipHint label={t("moveDown")}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("moveDownLabel", { name: who })} disabled={index === count - 1} className="size-7 text-muted-foreground" onClick={() => onMove(1)}>
-              <ArrowDown />
-            </Button>
-          </TooltipHint>
-          <TooltipHint label={t("removeAuthor")}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove", { name: who })} disabled={count === 1} className="size-7 text-muted-foreground hover:text-destructive" onClick={onRemove}>
-              <Trash2 />
-            </Button>
-          </TooltipHint>
-        </span>
       </div>
       </PopoverAnchor>
       <PopoverContent align="end" aria-label={tp("find")} className="w-[min(var(--radix-popover-trigger-width),28rem)] p-0">
@@ -361,19 +378,6 @@ function AuthorRow({ author, index, count, onChange, onMove, onRemove, nameId, n
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 @xl:ps-9">
-        {/* A person or an organisation: an organisation's name is sent whole, with no family name or ORCID iD. */}
-        <div className="flex items-center gap-0.5">
-          <Segmented
-            label={t("authorType")}
-            value={person ? "person" : "organisation"}
-            onChange={(type) => onChange(type === "organisation" ? { organisation: true, orcid: "", orcidFound: undefined, given: undefined, family: undefined } : { organisation: undefined, family: lastWord(author.name), given: givenOf(author.name, lastWord(author.name)) })}
-            options={[
-              { id: "person", label: t("person"), icon: UserRound },
-              { id: "organisation", label: t("organisation"), icon: Building2 },
-            ]}
-          />
-          <FieldHelp field="authorType" />
-        </div>
         <div className="flex items-center gap-0.5">
           <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
             <Switch checked={author.corresponding} onCheckedChange={(corresponding) => onChange({ corresponding })} />

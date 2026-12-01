@@ -6301,7 +6301,7 @@
       "correct": "Corrigir os dados",
       "openDoi": "Abrir o DOI {doi}",
       "filePrivate": "PDF privado",
-      "fileUntil": "PDF privado até {date}"
+      "fileUntil": "PDF sob embargo até {date}"
     },
     "stages": {
       "draft": "Rascunho",
@@ -7005,6 +7005,8 @@
         "choose": "Escolha quem acrescenta a menção para continuar.",
         "chooseFirst": "Escolha primeiro quem acrescenta a menção",
         "failed": "Não conseguimos acrescentar a página a {name}. Acrescente a menção e carregue o PDF de novo.",
+        "failedProtected": "{name} está protegido contra alterações, por isso não conseguimos acrescentar-lhe a página. Guarde uma cópia sem a proteção e carregue-a, ou acrescente a menção e carregue o PDF de novo.",
+        "failedDamaged": "{name} tem erros que não conseguimos contornar com segurança, por isso não conseguimos acrescentar-lhe a página. Guarde-o de novo como PDF a partir do programa que o criou e carregue-o, ou acrescente a menção e carregue o PDF de novo.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Acrescento eu",
@@ -7043,7 +7045,9 @@
         "activate": {
           "title": "Ativar",
           "bodyPrices": "{price} sob CC BY ou CC BY-SA, {priceOfThree} sob outra licença, {priceClosed} sob a sua própria licença não aberta. Pago com o seu saldo de publicação ou com cartão. O DOI é registrado e o relatório entra no ar.",
-          "bodyCard": "{price} sob CC BY ou CC BY-SA, {priceOfThree} sob outra licença, {priceClosed} sob a sua própria licença não aberta, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOI é registrado e o relatório entra no ar."
+          "bodyPricesCc": "{price} sob CC BY ou CC BY-SA, {priceOfThree} sob outra licença. Pago com o seu saldo de publicação ou com cartão. O DOI é registrado e o relatório entra no ar.",
+          "bodyCard": "{price} sob CC BY ou CC BY-SA, {priceOfThree} sob outra licença, {priceClosed} sob a sua própria licença não aberta, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOI é registrado e o relatório entra no ar.",
+          "bodyCardCc": "{price} sob CC BY ou CC BY-SA, {priceOfThree} sob outra licença, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOI é registrado e o relatório entra no ar."
         }
       },
       "licence": {
@@ -7057,6 +7061,7 @@
         "ownMeaning": "Os termos da sua própria organização, no endereço deles.",
         "other": "Outra licença",
         "otherBody": "Sem uso comercial, sem obras derivadas, ou a sua própria.",
+        "otherBodyCc": "Sem uso comercial ou sem obras derivadas.",
         "which": "Qual licença",
         "reserved": "Todos os direitos reservados",
         "reservedMeaning": "Ninguém pode compartilhá-lo ou reutilizá-lo sem a sua permissão.",
@@ -7126,12 +7131,12 @@
       "status": "Estado",
       "fileAccess": {
         "label": "Quem recebe o arquivo",
-        "open": "Qualquer pessoa",
+        "open": "Público",
         "openBody": "No Openscholar, no Zenodo e nas comunidades.",
         "private": "Privado",
         "privateBody": "Só quem pode alterar o relatório.",
         "embargo": "A partir de uma data",
-        "embargoBody": "Privado até o dia que você escolher.",
+        "embargoBody": "Sob embargo até o dia que você escolher.",
         "readers": "Leitores do Openscholar",
         "readersBody": "Lido aqui, privado no Zenodo.",
         "opensOn": "Abre em",
@@ -7149,7 +7154,7 @@
         "confirmTitle": "Mudar quem recebe o arquivo?",
         "confirmLive": "Os leitores podem manter um arquivo que já tiveram, então isto não pode ser desfeito: a partir de agora o arquivo só poderá abrir mais. O Zenodo e o Crossref também são atualizados.",
         "confirmBefore": "Nada é público ainda: isto vale quando o relatório entrar no ar e pode mudar até lá.",
-        "until": "Privado até {date}",
+        "until": "Sob embargo até {date}",
         "readersMost": "A licença não permite que qualquer pessoa o compartilhe, então no máximo os leitores do Openscholar podem ter o arquivo.",
         "short": "Acesso",
         "untilPast": "Escolha um dia depois de hoje.",

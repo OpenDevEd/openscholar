@@ -187,6 +187,13 @@ export const LICENCE_NAMES = Object.keys(LICENCES) as LicenceName[];
  */
 export type OwnLicence = { name: string; url: string; open?: boolean };
 /**
+ * Whether publishing offers the choices held back for now (2026-11-30): All rights reserved and an author's own licence,
+ * a file kept private, and keeping the copy in the author's own Zenodo account. Off, only Creative Commons licences,
+ * an open or embargoed file and Openscholar's Zenodo account are offered. Reports already made with one keep it and
+ * show it. True offers them all again.
+ */
+export const MORE_REPORT_CHOICES = false;
+/**
  * "All rights reserved", offered beside the licences. It has no text of its own, so it links to the In Copyright
  * statement archives and registries use for it, and it holds sharing back.
  */

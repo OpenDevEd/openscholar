@@ -113,6 +113,8 @@ describe("the emails about a report", () => {
     const world = await setup({ humanReview: true });
     const { key, reportId } = await checked(world, [passed("byline")]);
     await decide(world, key, "approve");
+    // What an approval sets off runs at once (activation.ts `activateApproved`), before its author can activate it.
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     await activate(world, key);
     const change = async (title: string) => {
       const report = await row(world.t, key);

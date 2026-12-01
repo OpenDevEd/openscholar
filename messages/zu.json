@@ -6300,7 +6300,7 @@
       "correct": "Lungisa imininingwane",
       "openDoi": "Vula i-DOI {doi}",
       "filePrivate": "I-PDF iyimfihlo",
-      "fileUntil": "I-PDF iyimfihlo kuze kube ngu-{date}"
+      "fileUntil": "I-PDF ivinjelwe kuze kube ngu-{date}"
     },
     "stages": {
       "draft": "Uhlaka",
@@ -7004,6 +7004,8 @@
         "choose": "Khetha ukuthi ubani owengeza umugqa ukuze uqhubeke.",
         "chooseFirst": "Khetha kuqala ukuthi ubani owengeza umugqa",
         "failed": "Asikwazanga ukwengeza ikhasi ku-{name}. Zengezele umugqa bese ulayisha i-PDF futhi.",
+        "failedProtected": "I-{name} ivikelwe ezinguqukweni, ngakho asikwazanga ukwengeza ikhasi kuyo. Londoloza ikhophi engenakho ukuvikelwa bese uyilayisha, noma uzengezele umugqa bese ulayisha i-PDF futhi.",
+        "failedDamaged": "I-{name} inamaphutha esingakwazi ukuwadlula ngokuphephile, ngakho asikwazanga ukwengeza ikhasi kuyo. Yilondoloze futhi njenge-PDF ohlelweni oluyenzile bese uyilayisha, noma uzengezele umugqa bese ulayisha i-PDF futhi.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Ngizowengeza mina",
@@ -7042,7 +7044,9 @@
         "activate": {
           "title": "Yenza kusebenze",
           "bodyPrices": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
-          "bodyCard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
+          "bodyPricesCc": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense. Kukhokhwa ngebhalansi yakho yokushicilela noma ngekhadi. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "bodyCard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, {priceClosed} ngaphansi kwelayisense yakho engavulekile, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi.",
+          "bodyCardCc": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA, {priceOfThree} ngaphansi kwenye ilayisense, kukhokhwa ngekhadi. Ikhodi yevawusha ingakwehlisa noma ikukhokhele. I-DOI iyabhaliswa futhi umbiko uba ku-inthanethi."
         }
       },
       "licence": {
@@ -7056,6 +7060,7 @@
         "ownMeaning": "Imibandela yenhlangano yakho uqobo, ekhelini layo.",
         "other": "Enye ilayisense",
         "otherBody": "Akuyona eyokuhweba, akukho ukuguqulwa, noma eyakho.",
+        "otherBodyCc": "Akuyona eyokuhweba noma akukho ukuguqulwa.",
         "which": "Iyiphi ilayisense",
         "reserved": "Wonke amalungelo agodliwe",
         "reservedMeaning": "Akekho ongayabelana ngayo noma ayisebenzise futhi ngaphandle kwemvume yakho.",
@@ -7125,12 +7130,12 @@
       "status": "Isimo",
       "fileAccess": {
         "label": "Ubani othola ifayela",
-        "open": "Noma ubani",
+        "open": "Esidlangalaleni",
         "openBody": "Ku-Openscholar, ku-Zenodo nasemiphakathini.",
         "private": "Okuyimfihlo",
         "privateBody": "Abantu abangashintsha umbiko kuphela.",
         "embargo": "Kusukela ngosuku",
-        "embargoBody": "Kuyimfihlo kuze kube usuku olukhethayo.",
+        "embargoBody": "Kuvinjelwe kuze kube usuku olukhethayo.",
         "readers": "Abafundi be-Openscholar",
         "readersBody": "Kufundwa lapha, kuyimfihlo ku-Zenodo.",
         "opensOn": "Livuleka ngo",
@@ -7148,7 +7153,7 @@
         "confirmTitle": "Shintsha ukuthi ubani othola ifayela?",
         "confirmLive": "Abafundi bangagcina ifayela abake baba nalo, ngakho lokhu akunakuhlehliswa: kusukela manje ifayela lingavuleka kakhulu kuphela. I-Zenodo ne-Crossref nazo ziyabuyekezwa.",
         "confirmBefore": "Akukho okusobala okwamanje: lokhu kusebenza uma umbiko uba ku-inthanethi, futhi kungashintsha kuze kube yileso sikhathi.",
-        "until": "Okuyimfihlo kuze kube ngu-{date}",
+        "until": "Kuvinjelwe kuze kube ngu-{date}",
         "readersMost": "Ilayisense yayo ayivumeli noma ubani ukwabelana ngayo, ngakho abafundi be-Openscholar yibo abaningi abangathola ifayela.",
         "short": "Ukufinyelela",
         "untilPast": "Khetha usuku olulandela namuhla.",

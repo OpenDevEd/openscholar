@@ -6301,7 +6301,7 @@
       "correct": "Korrigeer besonderhede",
       "openDoi": "Maak die DOI {doi} oop",
       "filePrivate": "PDF privaat",
-      "fileUntil": "PDF privaat tot {date}"
+      "fileUntil": "PDF onder embargo tot {date}"
     },
     "stages": {
       "draft": "Konsep",
@@ -7005,6 +7005,8 @@
         "choose": "Kies wie die reël byvoeg om voort te gaan.",
         "chooseFirst": "Kies eers wie die reël byvoeg",
         "failed": "Ons kon nie die bladsy by {name} voeg nie. Voeg self die reël by en laai die PDF weer op.",
+        "failedProtected": "{name} is teen veranderinge beskerm, dus kon ons nie die bladsy daarby voeg nie. Stoor 'n kopie sonder die beskerming en laai dit op, of voeg self die reël by en laai die PDF weer op.",
+        "failedDamaged": "{name} het foute wat ons nie veilig kan omseil nie, dus kon ons nie die bladsy daarby voeg nie. Stoor dit weer as PDF uit die program wat dit gemaak het en laai dit op, of voeg self die reël by en laai die PDF weer op.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "Ek voeg dit self by",
@@ -7043,7 +7045,9 @@
         "activate": {
           "title": "Aktiveer",
           "bodyPrices": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
-          "bodyCard": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig."
+          "bodyPricesCc": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.",
+          "bodyCard": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, {priceClosed} onder jou eie lisensie wat nie oop is nie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig.",
+          "bodyCardCc": "{price} onder CC BY of CC BY-SA, {priceOfThree} onder ’n ander lisensie, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig."
         }
       },
       "licence": {
@@ -7057,6 +7061,7 @@
         "ownMeaning": "Jou organisasie se eie voorwaardes, by hul eie adres.",
         "other": "’n Ander lisensie",
         "otherBody": "Nie-kommersieel, geen afgeleide werke, of jou eie.",
+        "otherBodyCc": "Nie-kommersieel of geen afgeleide werke.",
         "which": "Watter lisensie",
         "reserved": "Alle regte voorbehou",
         "reservedMeaning": "Niemand mag dit sonder jou toestemming deel of hergebruik nie.",
@@ -7126,12 +7131,12 @@
       "status": "Status",
       "fileAccess": {
         "label": "Wie kry die lêer",
-        "open": "Enigiemand",
+        "open": "Publiek",
         "openBody": "Op Openscholar, Zenodo en in gemeenskappe.",
         "private": "Privaat",
         "privateBody": "Net mense wat die verslag kan verander.",
         "embargo": "Vanaf 'n datum",
-        "embargoBody": "Privaat tot die dag wat jy kies.",
+        "embargoBody": "Onder embargo tot die dag wat jy kies.",
         "readers": "Openscholar-lesers",
         "readersBody": "Hier gelees, privaat op Zenodo.",
         "opensOn": "Maak oop op",
@@ -7149,7 +7154,7 @@
         "confirmTitle": "Verander wie die lêer kry?",
         "confirmLive": "Lesers mag 'n lêer hou wat hulle al gehad het, dus kan dit nie ontdoen word nie: van nou af kan die lêer net verder oopmaak. Zenodo en Crossref word ook bygewerk.",
         "confirmBefore": "Niks is nog publiek nie: dit geld sodra die verslag lewendig gaan, en kan tot dan verander.",
-        "until": "Privaat tot {date}",
+        "until": "Onder embargo tot {date}",
         "readersMost": "Sy lisensie laat nie toe dat enigiemand dit deel nie, dus is Openscholar se lesers die meeste wat die lêer kan kry.",
         "short": "Toegang",
         "untilPast": "Kies 'n dag ná vandag.",

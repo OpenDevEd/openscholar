@@ -6301,7 +6301,7 @@
       "correct": "Corregir los datos",
       "openDoi": "Abrir el DOI {doi}",
       "filePrivate": "PDF privado",
-      "fileUntil": "PDF privado hasta el {date}"
+      "fileUntil": "PDF bajo embargo hasta el {date}"
     },
     "stages": {
       "draft": "Borrador",
@@ -7005,6 +7005,8 @@
         "choose": "Elige quién añade la mención para continuar.",
         "chooseFirst": "Elige primero quién añade la mención",
         "failed": "No pudimos añadir la página a {name}. Añade la mención tú mismo y vuelve a subir el PDF.",
+        "failedProtected": "{name} está protegido contra cambios, así que no pudimos añadirle la página. Guarda una copia sin la protección y súbela, o añade la mención tú mismo y vuelve a subir el PDF.",
+        "failedDamaged": "{name} tiene errores que no podemos sortear con seguridad, así que no pudimos añadirle la página. Vuelve a guardarlo como PDF desde el programa que lo creó y súbelo, o añade la mención tú mismo y vuelve a subir el PDF.",
         "addFailed": "The page couldn't be added. Try again.",
         "self": {
           "title": "La añado yo",
@@ -7043,7 +7045,9 @@
         "activate": {
           "title": "Activar",
           "bodyPrices": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
-          "bodyCard": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica."
+          "bodyPricesCc": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.",
+          "bodyCard": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, {priceClosed} bajo tu propia licencia no abierta, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica.",
+          "bodyCardCc": "{price} bajo CC BY o CC BY-SA, {priceOfThree} bajo otra licencia, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica."
         }
       },
       "licence": {
@@ -7057,6 +7061,7 @@
         "ownMeaning": "Las condiciones propias de tu organización, en su propia dirección.",
         "other": "Otra licencia",
         "otherBody": "Sin uso comercial, sin obras derivadas, o la tuya.",
+        "otherBodyCc": "Sin uso comercial o sin obras derivadas.",
         "which": "Qué licencia",
         "reserved": "Todos los derechos reservados",
         "reservedMeaning": "Nadie puede compartirlo ni reutilizarlo sin tu permiso.",
@@ -7126,12 +7131,12 @@
       "status": "Estado",
       "fileAccess": {
         "label": "Quién recibe el archivo",
-        "open": "Cualquiera",
+        "open": "Público",
         "openBody": "En Openscholar, Zenodo y las comunidades.",
         "private": "Privado",
         "privateBody": "Solo quienes pueden cambiar el informe.",
         "embargo": "Desde una fecha",
-        "embargoBody": "Privado hasta el día que elijas.",
+        "embargoBody": "Bajo embargo hasta el día que elijas.",
         "readers": "Lectores de Openscholar",
         "readersBody": "Se lee aquí, privado en Zenodo.",
         "opensOn": "Se abre el",
@@ -7149,7 +7154,7 @@
         "confirmTitle": "¿Cambiar quién recibe el archivo?",
         "confirmLive": "Los lectores pueden quedarse con un archivo que ya tuvieron, así que esto no se puede deshacer: desde ahora el archivo solo podrá abrirse más. Zenodo y Crossref también se actualizan.",
         "confirmBefore": "Aún no hay nada público: esto se aplica cuando el informe se publique y puede cambiar hasta entonces.",
-        "until": "Privado hasta el {date}",
+        "until": "Bajo embargo hasta el {date}",
         "readersMost": "Su licencia no permite que cualquiera lo comparta, así que como mucho los lectores de Openscholar pueden tener el archivo.",
         "short": "Acceso",
         "untilPast": "Elige un día posterior a hoy.",
