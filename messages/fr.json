@@ -8981,6 +8981,7 @@
       "allSettled": "{finish, select, true {Tous les articles sont tranchés, prêt à terminer} other {Tous les articles sont tranchés}}",
       "none": "{show, select, you {Rien ne vous attend.} finished {Aucun criblage terminé.} open {Aucun criblage en cours.} other {Aucun criblage.}}",
       "noneElse": "Rien dans cet espace de travail n’attend après vous.",
+      "noneElseCalled": "Rien de nommé {name} dans cet espace de travail ne vous attend.",
       "needsYouHere": "Vous attend dans cet espace de travail",
       "noneCalled": "{show, select, you {Rien de nommé {name} ne vous attend.} finished {Aucun criblage terminé nommé {name}.} open {Aucun criblage en cours nommé {name}.} other {Aucun criblage nommé {name}.}}",
       "showEvery": "Afficher tous les criblages",

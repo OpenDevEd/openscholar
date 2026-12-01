@@ -8982,6 +8982,7 @@
       "allSettled": "{finish, select, true {Alle Artikel sind entschieden, bereit zum Abschließen} other {Alle Artikel sind entschieden}}",
       "none": "{show, select, you {Nichts wartet auf Sie.} finished {Keine abgeschlossenen Screenings.} open {Keine laufenden Screenings.} other {Keine Screenings.}}",
       "noneElse": "In diesem Arbeitsbereich braucht Sie nichts.",
+      "noneElseCalled": "Nichts namens {name} in diesem Arbeitsbereich wartet auf Sie.",
       "needsYouHere": "Braucht Sie in diesem Arbeitsbereich",
       "noneCalled": "{show, select, you {Nichts namens {name} wartet auf Sie.} finished {Keine abgeschlossenen Screenings namens {name}.} open {Keine laufenden Screenings namens {name}.} other {Keine Screenings namens {name}.}}",
       "showEvery": "Alle Screenings anzeigen",

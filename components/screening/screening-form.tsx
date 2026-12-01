@@ -1485,8 +1485,8 @@ export function ScreeningForm({ id }: { id?: string }) {
                         <div className="min-w-0 flex-1 space-y-3">
                           <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                             <Textarea rows={1} value={criterion.text} onChange={(event) => patchCriterion(criterion.key, ((text) => (now: Criterion) => ({ text, short: isNamed(now) ? now.short : shortOf(text) }))(event.target.value))} aria-label={t("criteria.criterion", { n: i + 1 })} aria-invalid={!criterion.text.trim() || undefined} maxLength={CRITERION_LENGTH} placeholder={t("criteria.questionPlaceholder")} className="min-h-9 min-w-0 flex-1 basis-64 resize-none py-1.5 text-sm font-medium field-sizing-content" />
-                            <span className="flex shrink-0 items-center gap-2">
-                              <Segmented label={t("criteria.is", { n: i + 1 })} value={criterion.must ? "must" : "nice"} onChange={(next) => patchCriterion(criterion.key, { must: next === "must" })} options={[{ id: "must", label: t("criteria.must") }, { id: "nice", label: t("criteria.nice") }]} />
+                            <span className="flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:flex-wrap">
+                              <Segmented wraps label={t("criteria.is", { n: i + 1 })} value={criterion.must ? "must" : "nice"} onChange={(next) => patchCriterion(criterion.key, { must: next === "must" })} options={[{ id: "must", label: t("criteria.must") }, { id: "nice", label: t("criteria.nice") }]} />
                               <TooltipHint label={t("papers.remove", { name: criterionName(effectsSay, criterion) })}>
                                 <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={t("papers.remove", { name: criterionName(effectsSay, criterion) })} onClick={() => removeCriterion(criterion)}><Trash2 /></Button>
                               </TooltipHint>
