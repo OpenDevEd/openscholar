@@ -52,18 +52,17 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
                 {cited === service ? <span className="ms-auto shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t("inByline")}</span> : null}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{gives(service)}</span>
-              {/* A service every report gets says it is included, whatever anything costs: locked and faded with no
-                  word, it read as one that wasn't on offer. What a service costs, or that it adds nothing, is said
-                  only where something there costs. */}
-              {locked || !costless ? (
+              {/* What a service adds to the price, as the bill beside it says it ("+$3"), whether every report gets
+                  it or the author picks it: "Included $3" on one every report gets read as no charge at all. One
+                  every report gets that adds nothing says it is included, whatever anything costs: locked with no
+                  word, it read as one that wasn't on offer. That one an author may pick adds nothing is said only
+                  where something there costs. */}
+              {s.price > 0 || locked || !costless ? (
                 <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  {locked ? <span>{t("included")}</span> : null}
-                  {costless ? null : s.price > 0 ? (
-                    <bdi dir="ltr" className="tabular-nums">
-                      {locked ? money(s.price) : `+${money(s.price)}`}
-                    </bdi>
-                  ) : locked ? null : (
-                    <span>{t("noExtra")}</span>
+                  {s.price > 0 ? (
+                    <bdi dir="ltr" className="tabular-nums">{`+${money(s.price)}`}</bdi>
+                  ) : (
+                    <span>{t(locked ? "included" : "noExtra")}</span>
                   )}
                 </span>
               ) : null}
