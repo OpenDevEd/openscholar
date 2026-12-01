@@ -26,7 +26,7 @@ import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { accountsFor, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
+import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
 import { ELSEWHERE_WORKSPACES, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
@@ -881,7 +881,7 @@ const reportValidator = v.object({
   payWith: v.optional(payWithValidator),
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
-  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run runs, by name, so the page lists them and no others (settings.ts `checksOf`). */ checks: checkNamesValidator })),
+  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run was given when it started, by name, so the page lists them and no others. */ checks: checkNamesValidator })),
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
@@ -940,7 +940,7 @@ export const getAction = defineUserQuery({
         ...(report.voucher && { voucher: { code: report.voucher, off: report.voucherOff ?? 0 } }),
         ...(report.payWith && { payWith: report.payWith }),
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
-        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: ((await checksOf(ctx, report, report.run.changes === true, settings))?.checks ?? []).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })) } }),
+        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: report.run.checks ?? [] } }),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),

@@ -234,9 +234,10 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           <li>
             <SwitchRow label={t("requireByline")} hint={t(bylineOff ? "requireBylineOff" : "requireBylineOn")} checked={!bylineOff} onChange={(on) => void series({ bylineOff: !on }, null)} />
           </li>
-          {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
+          {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. It stays in reach where
+              it is what keeps the byline from being asked for (it names a series that has no name). */}
           <AnimatePresence initial={false}>
-            {bylineOff ? null : (
+            {bylineOff && !seriesProblem({ bylineOff: false }, settings.series) ? null : (
               <motion.li key="byline" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className={`overflow-hidden ${DIVIDED_ROW}`}>
                 <div className="flex flex-col gap-y-2 px-4 py-3.5">
                   <span className="min-w-0">
@@ -273,6 +274,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           <PublicationForm
             docid
             namespace={false}
+            licence={false}
             key={settings.publicationSavedAt}
             saved={{ settings: settings.publication, updatedAt: settings.publicationSavedAt, verifiedAt: settings.publicationSavedAt, custom: settings.publicationCustom }}
             words={{
