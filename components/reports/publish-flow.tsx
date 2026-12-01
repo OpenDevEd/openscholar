@@ -885,9 +885,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             <ReportSeen report={report} humanReview={basics.humanReview} />
           ) : busy ? (
             // The checks this run runs, as the server picked them for this report (convex/reports/settings.ts `checksOf`).
-            // Until the run is there, a moment after Submit, the list is the workspace's checks, which they nearly always
-            // are: changes to a live report skip Already published.
-            <Checks rows={(report.run?.checks ?? basics.checks.filter((check) => !(live && check.builtIn))).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
+            // Until the run is there, a moment after Submit, the list is what the same rule says a run of it would run.
+            <Checks rows={(report.run?.checks ?? report.checks).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
             <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (

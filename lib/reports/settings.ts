@@ -240,6 +240,11 @@ export const numberedDoi = (under: string, n: number, width: number) => `${under
 export const PENDING_DOI = "https://doi.org/…";
 /** The DOCiD in a byline whose report is still waiting for DOCiD to mint it. */
 export const PENDING_DOCID = "https://hdl.handle.net/…";
+/**
+ * A signed byline with the address it waited for in every place it kept for one: its numbered DOI once reserved, or
+ * its DOCiD once minted. The line stays as it was signed, whatever the series' wording has become since.
+ */
+export const bylineWith = (byline: string, pending: typeof PENDING_DOI | typeof PENDING_DOCID, address: string) => byline.replaceAll(pending, address);
 
 /** Whether text is an ISSN: eight digits as 1234-5678, the last of them the check digit (X for ten), as ISO 3297 has it. */
 export function isIssn(text: string) {

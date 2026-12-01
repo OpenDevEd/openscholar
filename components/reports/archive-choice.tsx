@@ -12,11 +12,12 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { CircleHelp, ExternalLink, PersonIcon } from "@/components/icons";
+import { ExternalLink, PersonIcon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
 import { EASE } from "@/components/ui/opening";
 import { useConnectZenodo, useZenodoAccount, type ZenodoAccount } from "@/lib/zenodo/account";
 import { cn } from "@/lib/utils";
+import { HELP_POPOVER, HelpButton } from "@/components/ui/help";
 
 export type Archive = "openscholar" | "own";
 
@@ -123,11 +124,9 @@ function ArchiveHelp() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label={t("about")} className="-my-1 size-5 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:text-primary">
-          <CircleHelp className="size-3.5" />
-        </Button>
+        <HelpButton aria-label={t("about")} />
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label={t("about")} className="w-80 p-0 font-normal text-foreground">
+      <PopoverContent align="start" aria-label={t("about")} className={HELP_POPOVER}>
         <div className="space-y-2 p-4">
           <p className="text-sm font-semibold">{t("title")}</p>
           <p className="text-sm text-pretty text-muted-foreground">{t("why")}</p>

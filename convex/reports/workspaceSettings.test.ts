@@ -131,8 +131,10 @@ describe("a report signed in a workspace with its own series", () => {
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { step: "upload" }));
       const reading = await world.t.query(internal.reports.readingState.begin, { reportId, at: pdfAt });
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { step: "details" }));
+      // What the Publish page lists before the run starts: the checks a run of this report would run.
+      const listed = (await read(world.author, workspaceId, key)).checks.map((check) => check.id);
       const run = await world.author.mutation(internal.reports.checkRuns.start, { workspaceId, key, metadata: details(), runId: "run-1", from: { pdfAt } });
-      return { looksFor: reading?.byline, checks: "checks" in run ? run.checks.map((check) => check.id) : [] };
+      return { looksFor: reading?.byline, listed, checks: "checks" in run ? run.checks.map((check) => check.id) : [] };
     };
     const theirs = await ran(world.lab);
     expect(theirs.looksFor).toBeNull();
@@ -141,8 +143,9 @@ describe("a report signed in a workspace with its own series", () => {
     const mine = await ran(world.own);
     expect(mine.looksFor).toEqual(expect.stringContaining("https://doi.org/"));
     expect(mine.checks).toContain("byline");
-    // The Publish page lists the checks that will run.
-    expect((await world.author.query(api.reports.settings.forAuthors, { workspaceId: world.lab })).checks.map((check) => check.id)).not.toContain("byline");
+    // The Publish page lists the checks that will run, in each workspace.
+    expect(theirs.listed).toEqual(theirs.checks);
+    expect(mine.listed).toEqual(mine.checks);
   });
 });
 

@@ -6,7 +6,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { QueryCtx } from "../_generated/server";
 import { internalAction, internalMutation, internalQuery } from "../lib/functions";
-import { PENDING_DOI, numberedDoi } from "../../lib/reports/settings";
+import { PENDING_DOI, bylineWith, numberedDoi } from "../../lib/reports/settings";
 import { touch } from "./flow";
 import { UA, registered } from "./references";
 
@@ -93,7 +93,7 @@ export const take = internalMutation({
     if (row.next > n) return row.next;
     const doi = numberedDoi(under, n, row.width);
     await ctx.db.patch("reportNumbers", row._id, { next: n + 1 });
-    await touch(ctx, report, { doi, doiUnder: undefined, doiError: undefined, byline: report.byline.replace(PENDING_DOI, `https://doi.org/${doi}`) });
+    await touch(ctx, report, { doi, doiUnder: undefined, doiError: undefined, byline: bylineWith(report.byline, PENDING_DOI, `https://doi.org/${doi}`) });
     return null;
   },
 });

@@ -13,7 +13,7 @@ import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
 import { reportSettings, seriesFor } from "./settings";
-import { PENDING_DOCID, docidPlaceholder } from "../../lib/reports/settings";
+import { PENDING_DOCID, bylineWith, docidPlaceholder } from "../../lib/reports/settings";
 import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
@@ -250,7 +250,7 @@ export const mintedAtSigning = internalMutation({
     await touch(ctx, report, {
       registrations: { ...report.registrations, docid: { state: report.registrations?.docid?.state ?? "none", handle, sandbox } },
       registrationError: undefined,
-      byline: report.byline.replace(PENDING_DOCID, `https://hdl.handle.net/${handle}`),
+      byline: bylineWith(report.byline, PENDING_DOCID, `https://hdl.handle.net/${handle}`),
     });
     return null;
   },

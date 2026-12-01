@@ -10,7 +10,7 @@ import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow
 import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
-import { checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
+import { checkNames, checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
 
 /**
@@ -61,7 +61,7 @@ export const start = internalMutation({
     if (!on) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
     // The run keeps the names of the checks it was given, so the page lists those until it ends, whatever the
     // workspace's checks become meanwhile.
-    const named = on.map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) }));
+    const named = checkNames(on);
     if (changes) {
       // A live report stays as it is while the checks read the corrected details: only the run is marked on it.
       if (report.status !== "live" || report.step !== "done") throw createError("CONFLICT", "This report isn't live any more, so its details can't be changed.");
