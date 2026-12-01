@@ -1,7 +1,7 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
-import { chosenOf, citedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
+import { chosenOf, citedOf, connectedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
 import { v, type Infer } from "convex/values";
 import { fundsOf, readAccount } from "../billing/accounts";
 import { balancePartsValidator } from "../billing/validators";
@@ -281,10 +281,15 @@ export const sign = workspaceMutation({
     const untouched = await untouchedOf(ctx, workspaceId, userId);
     if (untouched) {
       // The DOI it reserved is its own for good, with the registrar accounts it was reserved under: its prefix is
-      // theirs. With none, it gets one as a new report does.
-      const doi = !under ? "" : untouched.doi || (numbered ? "" : keyedDoi(under, untouched.key));
+      // theirs. Only where those accounts can't do all it is now signed for (the series took other accounts since,
+      // and a registrar the first never had) is it signed afresh, under the accounts in use and with a DOI of theirs:
+      // kept on the first, it could never go live. With no DOI, it gets one as a new report does.
+      const reservedUnder = untouched.doi && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
+      const served = reservedUnder && connectedOf(reservedUnder.publication);
+      const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
+      const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
       const waits = under !== null && !doi;
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && untouched.doi && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;

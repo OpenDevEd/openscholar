@@ -216,13 +216,14 @@ describe("DOIs a workspace numbers itself", () => {
 
 describe("the registrar accounts a report keeps", () => {
   const crossref = (prefix: string) => ({ mode: "sandbox" as const, prefix, suffixNamespace: "", depositorName: "d", email: "d@test.local", registrant: "r" });
-  const zenodo = { mode: "off" as const, license: "cc-by-4.0", defaultIdentifierPolicy: "mint-zenodo" as const };
+  const zenodoIn = (mode: "off" | "sandbox") => ({ mode, license: "cc-by-4.0", defaultIdentifierPolicy: "mint-zenodo" as const });
+  const zenodo = zenodoIn("off");
   /** Saves accounts as the action does once they are verified: prepared, then saved with what it was prepared on. */
-  const save = async (world: World, prefix: string, { rotated, meanwhile }: { /** New secrets for the same accounts, which the reports already signed keep. */ rotated?: string; /** What happens between preparing and saving. */ meanwhile?: () => Promise<unknown> } = {}) => {
+  const save = async (world: World, prefix: string, { rotated, meanwhile, archives = "off" }: { /** New secrets for the same accounts, which the reports already signed keep. */ rotated?: string; /** What happens between preparing and saving. */ meanwhile?: () => Promise<unknown>; /** Zenodo's account, which every Crossref DOI's copy then goes to. */ archives?: "off" | "sandbox" } = {}) => {
     const prepared = await world.reviewer.query(internal.reports.publication.prepare, {});
     await meanwhile?.();
     return world.reviewer.mutation(internal.reports.publication.saveVerified, {
-      settings: { zenodo, crossref: crossref(prefix) },
+      settings: { zenodo: zenodoIn(archives), crossref: crossref(prefix) },
       encryptedCredentials: rotated ?? `secrets for ${prefix}`,
       customAccounts: { crossref: null, zenodoToken: false, crossrefLogin: false },
       encryptedCustomCredentials: "",
@@ -264,6 +265,20 @@ describe("the registrar accounts a report keeps", () => {
     // Signing again before doing anything with it gives the same report, its DOI and the accounts that DOI's prefix is under.
     expect(await sign(world.author, world.own)).toBe(key);
     expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId });
+  });
+
+  it("are the ones in use, with a DOI of theirs, when the first can't do all the report is signed for again", async () => {
+    const world = await setup();
+    const key = await sign(world.author, world.own);
+    const first = await row(world.t, key);
+    // Other accounts, and a Zenodo account the first never had: every report's copy now goes there.
+    await save(world, "10.99999", { archives: "sandbox" });
+    expect(await sign(world.author, world.own)).toBe(key);
+    const again = await row(world.t, key);
+    expect(again.registration).toMatchObject({ crossref: true, zenodo: true });
+    expect(again.doi).toBe(`10.99999/openscholar-r.${key.toLowerCase()}`);
+    expect(again.accountsId).not.toBe(first.accountsId);
+    expect((await accountsOf(world, key)).publication).toMatchObject({ crossref: { prefix: "10.99999" }, zenodo: { mode: "sandbox" } });
   });
 
   it("are saved again when the first report was signed under them while new secrets were being verified", async () => {
