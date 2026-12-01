@@ -458,7 +458,7 @@
     "seePlans": "Tazama mipango",
     "publication": {
       "title": "Salio la uchapishaji",
-      "hint": "Hulipia ripoti unazochapisha kwenye Openscholar Reports.",
+      "hint": "Hulipia ripoti unazochapisha.",
       "every": "{interval, select, hour {Kila saa} day {Kila siku} week {Kila wiki} month {Kila mwezi} quarter {Kila miezi mitatu} semi_annual {Kila miezi sita} other {Kila mwaka}}",
       "backTo": "Hurudi kuwa {amount} tarehe {date}",
       "kept": "{amount} zimehifadhiwa hadi zitumike",
@@ -6478,7 +6478,8 @@
         "approve": "Imeidhinishwa. Sasa inaweza kuwashwa.",
         "reinstate": "Imerejeshwa. Imechapishwa tena.",
         "withdraw": "Imeondolewa",
-        "decline": "Imekataliwa"
+        "decline": "Imekataliwa",
+        "approveLive": "Imeidhinishwa. Inakuwa hewani sasa."
       },
       "changesApproved": "Mabadiliko yameidhinishwa. Yamechapishwa.",
       "changesDeclined": "Mabadiliko yamekataliwa. Ripoti inabaki kama ilivyokuwa.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Kuidhinisha kunamruhusu mwandishi wake kuiwasha, na inachapishwa mara tu anapoiwasha.",
       "approvingOrg": "Kuidhinisha humruhusu msimamizi wa {organization} kuiwasha, na huchapishwa anapofanya hivyo.",
+      "approvingFree": "Kuidhinisha kunaifanya iwe hewani mara moja, kwa kuwa hakuna cha kulipia.",
       "standing": {
         "failedAsked": "Ukaguzi ulishindwa. {approving}",
         "failed": "Ukaguzi ulishindwa, kwa hiyo ripoti iko kwa mwandishi ili airekebishe. Bado unaweza kuamua. {approving}",
@@ -6571,7 +6573,6 @@
       "issn": "ISSN",
       "issnHint": "Acha tupu hadi mfululizo upate ISSN. Hadi hapo, mstari wa utambulisho hautaji ISSN.",
       "issnSaved": "ISSN imehifadhiwa",
-      "enterSeriesName": "Andika jina la mfululizo.",
       "enterByline": "Andika mstari wa utambulisho.",
       "bylineNeedsDoi": "Mstari wa utambulisho unahitaji {doi} ndani yake, ambayo inakuwa DOI ya kila ripoti.",
       "bylineNeedsLicence": "Mstari unahitaji {licence}, ambayo huwa leseni ya kila ripoti.",
@@ -6685,7 +6686,6 @@
         "noLimits": "Hakuna kikomo. Kila ripoti iliyo tayari inaweza kuwashwa.",
         "limitsHint": "Kila kikomo huhesabu uwashaji. Kimoja kikifikiwa, ripoti mpya na uwashaji husubiri kipindi chake kijacho.",
         "countLabel": "Uwashaji unaoruhusiwa",
-        "countWrong": "Andika namba kamili kutoka 1 hadi {max}.",
         "activations": "{count, plural, one {uwashaji} other {uwashaji}}",
         "periodLabel": "Kipindi",
         "period": {
@@ -6784,10 +6784,10 @@
       "publisherHint": "Anatajwa kama mchapishaji katika Crossref, Zenodo na DOCiD, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
       "enterPublisher": "Andika nani anachapisha mfululizo.",
       "publisherSaved": "Mchapishaji amehifadhiwa",
+      "priceSaved": "Bei imehifadhiwa",
       "appear": {
         "title": "Jinsi ripoti zinavyoonekana",
         "doi": "DOI",
-        "noDoi": "Hakuna DOI wakati Crossref imezimwa",
         "byline": "Mstari wa utambulisho ndani ya PDF",
         "noByline": "Hakuna unaohitajika",
         "citation": "Nukuu",
@@ -6818,7 +6818,8 @@
       "numberingRow": "Upangaji wa nambari za DOI",
       "numberingKey": "Ufunguo wa ripoti",
       "numberingNumbered": "Kwa nambari",
-      "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref."
+      "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref.",
+      "wholeNumber": "Andika namba kamili kutoka {min} hadi {max}."
     },
     "flow": {
       "steps": {
@@ -6926,7 +6927,7 @@
         "foundIn": "Imepatikana katika {where}:",
         "foundAs": "Imepatikana kama",
         "said": {
-          "notPublished": "Haipo katika Openscholar Reports, OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
+          "notPublished": "Haipo katika ripoti za Openscholar, OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
           "notPublishedElsewhere": "Haipo katika OpenAlex, faharasa ya Openscholar wala jumuiya zetu.",
           "unfinished": "Ukaguzi huu haukuweza kukamilika.",
           "bylineFound": "Maandishi ya PDF yana mstari huu neno kwa neno.",
@@ -7139,6 +7140,7 @@
         },
         "activate": {
           "title": "Washa",
+          "every": "{price} chini ya leseni yoyote",
           "standard": "{price} chini ya CC BY au CC BY-SA",
           "other": "{price} chini ya leseni nyingine",
           "closed": "{price} chini ya leseni yako isiyo wazi",
@@ -7293,6 +7295,7 @@
         "included": "Imejumuishwa",
         "noExtra": "Bila gharama ya ziada",
         "gives_crossref": "DOI, iliyochapishwa kwenye ripoti",
+        "gives_crossrefPlain": "DOI",
         "gives_zenodo": "Nakala ya kudumu, chini ya DOI ya ripoti",
         "gives_zenodoOwn": "DOI kutoka Zenodo, na nakala ya kudumu",
         "gives_docid": "DOCiD, Handle ya Africa PID Alliance",
@@ -7692,7 +7695,7 @@
         "type": {
           "title": "Aina",
           "about": "Aina ya kazi hii.",
-          "note": "Crossref husajili kila Openscholar Report kama ripoti. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
+          "note": "Crossref husajili kila ripoti ya hapa kama ripoti. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
         },
         "language": {
           "title": "Lugha",

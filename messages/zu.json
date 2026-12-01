@@ -457,7 +457,7 @@
     "seePlans": "Bona amapulani",
     "publication": {
       "title": "Ibhalansi yokushicilela",
-      "hint": "Ikhokhela imibiko oyishicilela ku-Openscholar Reports.",
+      "hint": "Ikhokhela imibiko oyishicilelayo.",
       "every": "{interval, select, hour {Njalo ngehora} day {Nsuku zonke} week {Njalo ngesonto} month {Njalo ngenyanga} quarter {Njalo ezinyangeni ezintathu} semi_annual {Njalo ezinyangeni eziyisithupha} other {Njalo ngonyaka}}",
       "backTo": "Ibuyela ku-{amount} ngo-{date}",
       "kept": "{amount} igcinwa kuze kusetshenziswe",
@@ -6477,7 +6477,8 @@
         "approve": "Kuvunyiwe. Manje ungenziwa usebenze.",
         "reinstate": "Kubuyiselwe. Kushicilelwe futhi.",
         "withdraw": "Kuhoxisiwe",
-        "decline": "Kwenqatshiwe"
+        "decline": "Kwenqatshiwe",
+        "approveLive": "Kugunyaziwe. Uba ku-inthanethi manje."
       },
       "changesApproved": "Izinguquko zivunyiwe. Zishicilelwe.",
       "changesDeclined": "Izinguquko zenqatshiwe. Umbiko uhlala njengoba ubunjalo.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "Ukuvuma kuvumela umbhali wawo ukuthi awenze usebenze, futhi ushicilelwa lapho ewenza usebenze.",
       "approvingOrg": "Ukuvuma kuvumela umphathi we-{organization} ukuthi awenze usebenze, futhi ushicilelwa uma enza kanjalo.",
+      "approvingFree": "Ukuwugunyaza kuwenza ube ku-inthanethi khona manje, ngoba akukho okukhokhelwayo.",
       "standing": {
         "failedAsked": "Ukuhlolwa kuhlulekile. {approving}",
         "failed": "Ukuhlolwa kuhlulekile, ngakho umbiko ubuyele kumbhali ukuze awulungise. Usengakwazi ukunquma. {approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "Shiya kungenalutho kuze kube uchungechunge luthola i-ISSN. Kuze kube yileso sikhathi, umugqa womnikazi awusho i-ISSN.",
       "issnSaved": "I-ISSN ilondoloziwe",
-      "enterSeriesName": "Thayipha igama lochungechunge.",
       "enterByline": "Thayipha umugqa womnikazi.",
       "bylineNeedsDoi": "Umugqa womnikazi udinga i-{doi}, eba yi-DOI yombiko ngamunye.",
       "bylineNeedsLicence": "Umugqa udinga i-{licence}, eba ilayisense yombiko ngamunye.",
@@ -6684,7 +6685,6 @@
         "noLimits": "Awukho umkhawulo. Wonke umbiko olungile ungenziwa usebenze.",
         "limitsHint": "Umkhawulo ngamunye ubala ukwenziwa kusebenze. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
         "countLabel": "Ukwenziwa kusebenze okuvunyelwe",
-        "countWrong": "Faka inombolo ephelele kusuka ku-1 kuya ku-{max}.",
         "activations": "{count, plural, one {ukwenziwa kusebenze} other {ukwenziwa kusebenze}}",
         "periodLabel": "Isikhathi",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
       "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
       "publisherSaved": "Umshicileli ulondoloziwe",
+      "priceSaved": "Intengo ilondoloziwe",
       "appear": {
         "title": "Indlela imibiko evela ngayo",
         "doi": "I-DOI",
-        "noDoi": "Ayikho i-DOI ngenkathi i-Crossref icishiwe",
         "byline": "Umugqa womnikazi ku-PDF",
         "noByline": "Awukho odingekayo",
         "citation": "Ukucaphuna",
@@ -6817,7 +6817,8 @@
       "numberingRow": "Ukunombola kwe-DOI",
       "numberingKey": "Ukhiye wombiko",
       "numberingNumbered": "Ngezinombolo",
-      "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref."
+      "numberingHint": "Ngokhiye wombiko, i-DOI ngayinye igcina ngawo (.r100015). Ngezinombolo kuqhubeka kusukela enombolweni ephakeme kunazo zonke ku-Crossref.",
+      "wholeNumber": "Faka inombolo ephelele kusuka ku-{min} kuya ku-{max}."
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "Kutholwe ku-{where}:",
         "foundAs": "Kutholwe njenge-",
         "said": {
-          "notPublished": "Akukho ku-Openscholar Reports, ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
+          "notPublished": "Akukho emibikweni ye-Openscholar, ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
           "notPublishedElsewhere": "Akukho ku-OpenAlex, kunkomba ka-Openscholar noma emiphakathini yethu.",
           "unfinished": "Lokhu kuhlola akukwazanga ukuqedwa.",
           "bylineFound": "Umbhalo we-PDF unalo mugqa igama ngegama.",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "Yenza kusebenze",
+          "every": "{price} ngaphansi kwanoma iyiphi ilayisense",
           "standard": "{price} ngaphansi kwe-CC BY noma i-CC BY-SA",
           "other": "{price} ngaphansi kwenye ilayisense",
           "closed": "{price} ngaphansi kwelayisense yakho engavulekile",
@@ -7292,6 +7294,7 @@
         "included": "Kufakiwe",
         "noExtra": "Akukho zindleko ezengeziwe",
         "gives_crossref": "I-DOI, ephrintwe embikweni",
+        "gives_crossrefPlain": "I-DOI",
         "gives_zenodo": "Ikhophi yaphakade, ngaphansi kwe-DOI yombiko",
         "gives_zenodoOwn": "I-DOI evela ku-Zenodo, nekhophi yaphakade",
         "gives_docid": "I-DOCiD, i-Handle ye-Africa PID Alliance",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "Uhlobo",
           "about": "Uhlobo lomsebenzi lona.",
-          "note": "I-Crossref ifaka yonke i-Openscholar Report njengombiko. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
+          "note": "I-Crossref ifaka yonke imibiko yalapha njengombiko. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
         },
         "language": {
           "title": "Ulimi",

@@ -11,7 +11,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { Building2, Layers, UserRound } from "@/components/icons";
 import { useFailed } from "@/components/reports/words";
 import { Segmented, ZoneScope } from "@/components/settings/parts";
-import { SECTIONS, type Section } from "@/lib/reports/settings";
+import type { Section } from "@/lib/reports/settings";
 
 /** The workspace whose settings a page sets, and the sections that are its own. */
 export type Scope = { workspace: Id<"workspaces">; kind: "person" | "organization"; own: Section[] };
@@ -26,15 +26,11 @@ export const useScopeArgs = (): { workspace?: Id<"workspaces"> } => {
   return scope ? { workspace: scope.workspace } : {};
 };
 
-/**
- * Switches sections of a workspace's between the series' settings and its own. The switch moves at once and the
- * section's settings follow: a refusal moves it back.
- */
+/** Switches sections of a workspace's between the series' settings and its own. */
 export function useFollow() {
-  return useMutation(api.reports.settings.follow).withOptimisticUpdate((store, { workspace, sections, follows }) => {
-    const now = store.getQuery(api.reports.settings.admin, { workspace });
-    if (now) store.setQuery(api.reports.settings.admin, { workspace }, { ...now, own: SECTIONS.filter((section) => (sections.includes(section) ? !follows : now.own.includes(section))) });
-  });
+  // The switch moves with the server's answer, which brings the section's other values with it: moved at once, it
+  // stood on "Series" over the workspace's own values, or on "Own" over the series', until that answer came.
+  return useMutation(api.reports.settings.follow);
 }
 
 /**

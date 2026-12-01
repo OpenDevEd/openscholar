@@ -29,11 +29,11 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowUpRight, FileText, FileX, Hash, PenLine, Pencil, Plus, Trash2 } from "@/components/icons";
-import { DEFAULT_LICENCE, isPrice, type Prices } from "@/lib/reports/report";
+import { DEFAULT_LICENCE, PRICE_MAX, costOf, isPrice, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, issnOf, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
@@ -158,7 +158,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const { namespace, numbering } = settings.series;
   const under = doisUnder(settings.publication, settings.series);
   const numbered = numbering === "numbered" && under !== null;
-  const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, "R100015");
+  const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, SAMPLE.key);
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
   const checksOpen = !scope || scope.own.includes("checks");
@@ -356,7 +356,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement && (!scope || scope.own.includes("agreement"))} agreement={settings.agreement} series={settings.series} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement && (!scope || scope.own.includes("agreement"))} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -374,15 +374,19 @@ const PRICE_ROWS = [
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
   const t = useTranslations("publishReports.settings");
+  const format = useFormatter();
+  const failed = useFailed();
   const at = useScopeArgs();
   const send = useMutation(api.reports.settings.update);
   const update = (patch: { prices: Partial<Prices> }) => send({ ...at, ...patch });
-  // A price is whole dollars, 0 for none: anything else is refused, and the box shows what is saved. A box left
-  // empty is not a 0.
+  // A price is whole dollars, 0 for none: anything else is refused with why, as the series' boxes above say theirs,
+  // and the box shows what is saved. A box left empty is not a 0.
   const save = (which: keyof Prices) => (typed: string) => {
     const text = typed.replace(/^\$/, "");
     const dollars = text === "" ? NaN : Number(text);
-    return isPrice(dollars) ? update({ prices: { [which]: dollars } }).then(() => true, () => false) : Promise.resolve(false);
+    if (!isPrice(dollars)) return (toast.error(t("wholeNumber", { min: format.number(0), max: format.number(PRICE_MAX) })), Promise.resolve(false));
+    // Leaving the box is all that saves it, so it says it was saved, as the series' boxes do.
+    return update({ prices: { [which]: dollars } }).then(() => (toast.success(t("priceSaved")), true), (error: unknown) => (failed(error), false));
   };
   return (
     <Zone label={t("prices")}>
@@ -573,7 +577,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
   );
 }
 
-function AgreementDialog({ open, agreement, series, services, onClose }: { open: boolean; agreement: Settings["agreement"]; /** The series the preview names. Where its reports go without the byline, the byline's paragraph is left out. */ series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
+function AgreementDialog({ open, agreement, series, services, feeOff, onClose }: { /** A report signed as the preview is, under CC BY with nothing picked, costs nothing: the fee's section is left out, as authors read it. */ feeOff: boolean; open: boolean; agreement: Settings["agreement"]; /** The series the preview names. Where its reports go without the byline, the byline's paragraph is left out. */ series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
   const setAgreement = useMutation(api.reports.settings.setAgreement);
   const at = useScopeArgs();
   const { user } = useUser();
@@ -615,7 +619,7 @@ function AgreementDialog({ open, agreement, series, services, onClose }: { open:
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
@@ -661,6 +665,7 @@ const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Ken
 function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["series"]; doi: string | null; /** Where its DOIs go on from in Crossref, where they're numbered. */ numbered?: string | undefined; docid: boolean }) {
   const { publisher, bylineOff } = series;
   const t = useTranslations("publishReports.settings.appear");
+  const settings = useTranslations("publishReports.settings");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
   // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
   const named = namedOf(series);
@@ -670,14 +675,14 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
     <Zone label={t("title")}>
       <ul className={LIST}>
         <Row label={t("doi")} hint={numbered} wide>
-          <Value mono>{doi ?? t("noDoi")}</Value>
+          <Value mono>{doi ?? settings("noDoi")}</Value>
         </Row>
         <Row label={t("byline")} wide>
           {bylineOff ? <span className="flex items-center gap-2 text-sm text-muted-foreground"><FileX className="size-4" /> {t("noByline")}</span> : <Value>{bylineOf(series, link, DEFAULT_LICENCE)}</Value>}
         </Row>
         <Row label={t("citation")} wide>
           <Value>
-            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i>{series.name ? ` (${series.name} ${SAMPLE.key})` : ""}. {publisher}. {link}
+            {SAMPLE.author} ({SAMPLE.year}). <i>{SAMPLE.title}</i> ({series.name ? `${series.name} ${SAMPLE.key}` : SAMPLE.key}). {publisher}. {link}
           </Value>
         </Row>
         <Row label={t("registries")} hint={!series.name ? t("registriesHintNoSeries") : docid ? t("registriesHint") : t("registriesHintNoDocid")} wide>
@@ -694,7 +699,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
                 <span className="me-1.5 text-muted-foreground">{t("institution")}</span> {publisher}
               </Named>
             )}
-            {series.issn ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {series.issn}</Named> : null}
+            {issnOf(series) ? <Named><span className="me-1.5 text-muted-foreground">ISSN</span> {issnOf(series)}</Named> : null}
           </span>
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>

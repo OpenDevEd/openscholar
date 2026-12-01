@@ -184,12 +184,15 @@ export function PaidBill({ licence, paid, onReceipt, boxed = false, className }:
         ) : null}
         {paid.kept > 0 ? <Line label={t("payment.balance")} amount={`+${money(paid.kept)}`} /> : null}
       </dl>
-      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-subtle pt-2.5">
-        <span className="font-medium">{t("payment.charged")}</span>
-        <bdi dir="ltr" className="text-lg/6 font-semibold tabular-nums">
-          {money(paid.byCard)}
-        </bdi>
-      </div>
+      {/* Only what a card was charged: a report a code, the balance or Stripe credit paid whole charged none, and says no card. */}
+      {paid.byCard > 0 ? (
+        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-subtle pt-2.5">
+          <span className="font-medium">{t("payment.charged")}</span>
+          <bdi dir="ltr" className="text-lg/6 font-semibold tabular-nums">
+            {money(paid.byCard)}
+          </bdi>
+        </div>
+      ) : null}
       {paid.receipt ? (
         <button type="button" onClick={onReceipt} className="mt-2 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
           <FileText className="size-3.5" /> {t("paid.receipt")} <ArrowUpRight className="size-3.5" />

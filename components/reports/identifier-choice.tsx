@@ -39,7 +39,8 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
   const firstBox = shown.find((service) => !isLocked(service));
   // Why a card can't be unticked, said on it when hovered: it looks locked, and this says what locked it.
   const lockedWhy = (service: ServiceId) => (service === "zenodo" && all.includes("crossref") ? t("zenodoTied") : t(`always_${service}`));
-  const gives = (service: ServiceId) => (service === "zenodo" && !all.includes("crossref") ? t("gives_zenodoOwn") : t(`gives_${service}`));
+  // Where no byline is asked for, a Crossref DOI is printed nowhere: the card says only what it is.
+  const gives = (service: ServiceId) => (service === "zenodo" && !all.includes("crossref") ? t("gives_zenodoOwn") : service === "crossref" && bylineOff ? t("gives_crossrefPlain") : t(`gives_${service}`));
   return (
     <div className="space-y-3">
       <h3 id={label} className="text-sm font-semibold">

@@ -66,7 +66,7 @@ import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
 import { IdentifierChoice, addOnLines, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
-import { SERVICES, SERVICE_IDS, chosenOf, pickProblem, routeOf } from "@/lib/reports/identifiers";
+import { SERVICES, SERVICE_IDS, chosenOf, pickProblem, routeAddOns, routeOf, type Identifiers } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
@@ -78,8 +78,8 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { bylineOf, namedOf } from "@/lib/reports/settings";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, changesOf, costOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
@@ -610,8 +610,6 @@ export function PublishFlow() {
           <AutoHeight>{waiting?.first || (basics.open && (!intake.open || meeting)) ? <div aria-hidden className="h-4" /> : null}</AutoHeight>
           <YourReports
             list={(list ?? lastList)!}
-            humanReview={basics.humanReview}
-            series={namedOf(basics.series)}
             shared={shared}
             show={show}
             onPage={(next) => go({ view: "reports", page: next })}
@@ -858,7 +856,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
         >
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
-            <Overview series={namedOf(basics.series)} bylineOff={basics.series.bylineOff} reviewed={basics.humanReview} prices={basics.prices} balance={starts ? starts.balance : 0} onStart={onPrepared} />
+            <Prepare basics={basics} starts={starts} workspaceId={workspaceId} into={into} onInto={onInto} onStart={onPrepared} />
           ) : !report ? (
             <AgreementStep
               onBack={onUnprepare}
@@ -879,8 +877,10 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
           ) : !report.mine ? (
             <ReportSeen report={report} humanReview={basics.humanReview} />
           ) : busy ? (
-            // Changes to a live report skip Already published (convex/reports/checkRuns.ts), so it never waits among them.
-            <Checks rows={basics.checks.filter((check) => !(live && check.builtIn)).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
+            // The checks this run runs, as the server picked them for this report (convex/reports/settings.ts `checksOf`).
+            // Until the run is there, a moment after Submit, the list is the workspace's checks, which they nearly always
+            // are: changes to a live report skip Already published.
+            <Checks rows={(report.run?.checks ?? basics.checks.filter((check) => !(live && check.builtIn))).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
             <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
@@ -974,7 +974,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               onRequestReview={(comment) => requestChangesReview({ ...here, key: report.key, seenAt: report.correction!.at, comment }).then(() => undefined)}
             />
           ) : live ? (
-            <LiveReport report={report} series={basics.series} fresh={fresh?.key === report.key && fresh.step === "live"} />
+            <LiveReport report={report} series={report.series} fresh={fresh?.key === report.key && fresh.step === "live"} />
           ) : (
             <Checks
               beside={beside}
@@ -1148,6 +1148,48 @@ function keepTicks(ticks: Ticks | null) {
   }
 }
 
+/**
+ * The workspaces a new report can belong to, and the one it would: the page's, until another of the person's is picked
+ * on Prepare or on the agreement. The first page of them, with the page's own, which someone in more than a page of
+ * them may be past. One picked and then left, as when a membership is taken away meanwhile, is picked no longer.
+ */
+function useOffered(into: Id<"workspaces"> | null, pageWorkspace: Id<"workspaces"> | undefined) {
+  const first = useWorkspaces().list?.slice(0, OFFERED);
+  const current = useCurrentWorkspace();
+  const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
+  const chosen = into !== null && into !== pageWorkspace ? list?.find((workspace) => workspace.workspaceId === into) : undefined;
+  return { list, current, chosen, workspaceId: chosen ? chosen.workspaceId : pageWorkspace };
+}
+
+/**
+ * Prepare, for the workspace the report would belong to. Someone in more than one picks it here first: the series, what
+ * each licence costs and whether a line goes in the PDF are that workspace's, and two walkers out of three read their
+ * own workspace's prices before publishing for their organization. The agreement opens on the same pick.
+ */
+function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto, onStart }: { basics: Basics; starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; onStart: () => void }) {
+  const { list, chosen, workspaceId } = useOffered(into, pageWorkspace);
+  const [now] = useState(thisMinute);
+  const theirs = useQuery(api.reports.settings.forAuthors, chosen ? { workspaceId: chosen.workspaceId } : "skip");
+  const there = useQuery(api.reports.flow.starts, chosen ? { workspaceId: chosen.workspaceId, now } : "skip");
+  // Until the picked workspace's settings and balance are read, the page's stay up, dimmed.
+  const settling = !!chosen && (theirs === undefined || there === undefined);
+  const basics = chosen && !settling ? theirs! : ours;
+  const starts = chosen && !settling ? there! : here;
+  return (
+    <Overview
+      series={namedOf(basics.series)}
+      bylineOff={basics.series.bylineOff}
+      reviewed={basics.humanReview}
+      prices={basics.prices}
+      identifiers={basics.identifiers}
+      balance={starts ? starts.balance : 0}
+      settling={settling}
+      onStart={onStart}
+      workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto } : null}
+    />
+  );
+}
+
 function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside }: { /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
   const { openSignIn } = useClerk();
   const { user } = useUser();
@@ -1158,14 +1200,9 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // The workspace the report is to belong to: the page's, until another of the person's is picked here. What the
   // others' days and balances hold is read with the step, so picking one changes the payment at once.
   // The first page of them, with the page's own, which someone in more than a page of them may be past.
-  const first = useWorkspaces().list?.slice(0, OFFERED);
-  const current = useCurrentWorkspace();
-  const list = first && current && !first.some((workspace) => workspace.workspaceId === current.workspaceId) ? [...first, current] : first;
+  const { list, current, chosen, workspaceId } = useOffered(into, pageWorkspace);
   const slug = useWorkspaceSlug();
-  // One picked and then left, as when a membership is taken away meanwhile, is picked no longer: the page's own is back.
-  const chosen = into !== null && into !== pageWorkspace ? list?.find((workspace) => workspace.workspaceId === into) : undefined;
   const away = chosen !== undefined;
-  const workspaceId = chosen ? chosen.workspaceId : pageWorkspace;
   // Whose Stripe credit the bill names: the organisation that would pay, or null for the person's own.
   const paying = chosen ?? current;
   const payer = paying?.kind === "organization" ? paying.name : null;
@@ -1261,7 +1298,8 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // What the licence picked costs, in dollars, and how many of them a card would buy, before any code.
   const addOns = addOnLines(ids, picks, archive === "own");
   const licencePrice = priceOf(named, basics.prices);
-  const priceNow = licencePrice + addOns.reduce((sum, line) => sum + line.price, 0);
+  // As the server prices it once it is signed (`costOf`): the licence, and what the identifiers picked add.
+  const priceNow = costOf({ licence: named, registration: routeOf(ids, picks, archive === "own") }, { prices: basics.prices, identifiers: ids });
   const extras = addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
@@ -1411,7 +1449,10 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <h3 className={SECTION}>{t("payment.sign")}</h3>
       {/* In the page, not a box of its own: scrolling down to sign caught in it, and people looked for the signature inside. */}
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
-        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+        {/* The agreement leaves out its fee section where nothing is paid, and names the services picked: it takes its new height as a slide. */}
+        <AutoHeight>
+          <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, feeOff: priceNow === 0, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+        </AutoHeight>
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
         <div>
@@ -1674,16 +1715,20 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, balance, onStart }: { series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
   const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
-  // Each kind of licence that costs something, with its price. One that costs nothing isn't priced, and with none
-  // that does the step says nothing of paying.
-  const costs = OFFERED_TIERS.filter((tier) => prices[tier] > 0).map((tier) => t(`activate.${tier}`, { price: money(prices[tier]) }));
+  // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report
+  // gets add to it. One that costs nothing isn't priced, and with none that does the step says nothing of paying.
+  const added = routeAddOns(identifiers, routeOf(identifiers, firstPick(identifiers), false));
+  const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
+  // One price for every licence is said once, never as the same amount under each kind.
+  const same = priced.length === OFFERED_TIERS.length && priced.every((tier) => prices[tier] === prices[priced[0]!]);
+  const costs = same ? [t("activate.every", { price: money(prices[priced[0]!] + added) })] : priced.map((tier) => t(`activate.${tier}`, { price: money(prices[tier] + added) }));
   const items = [
     { id: "agreement", icon: PenLine },
     { id: "doi", icon: Hash },
@@ -1696,11 +1741,19 @@ function Overview({ series, bylineOff, reviewed, prices, balance, onStart }: { s
   return (
     <div className="flex flex-1 flex-col">
       <StepHead title={t("title", { series })}>{reviewed ? `${t("introReviewed")} ${flow("reviewTakes")}` : t("intro")}</StepHead>
-      <ol className="relative space-y-1">
-        {/* One line through the icons: the steps as one road. */}
-        <span aria-hidden className="absolute inset-y-5 start-[1.1875rem] w-px bg-border" />
-        {items.map(({ id, icon: Icon }) => (
+      {workspace ? (
+        <section className="mb-6">
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} free={!costs.length} />
+        </section>
+      ) : null}
+      {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}
+      <AutoHeight>
+      <ol className={cn("relative space-y-1 transition-opacity", settling && "opacity-60")} aria-busy={settling || undefined}>
+        {items.map(({ id, icon: Icon }, at) => (
           <li key={id} className="relative flex items-start gap-4 py-2">
+            {/* One line through the icons, the steps as one road: from each icon to the next, so it ends at the last
+                icon however many lines that step's words take. */}
+            {at < items.length - 1 ? <span aria-hidden className="absolute -bottom-3 start-[1.1875rem] top-2 w-px bg-border" /> : null}
             <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-background text-primary">
               <Icon className="size-4" />
             </span>
@@ -1711,6 +1764,7 @@ function Overview({ series, bylineOff, reviewed, prices, balance, onStart }: { s
           </li>
         ))}
       </ol>
+      </AutoHeight>
       <StepNav next={<NextButton onClick={onStart}>{t("start")}</NextButton>} />
     </div>
   );
@@ -2001,7 +2055,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
     if (words === BEFORE_OWN_REPORTS) return t("check.said.notPublishedElsewhere");
     const sure = sameStudySure(words);
     if (sure !== undefined) return t("check.said.sameStudy", { percent: format.number(sure / 100, { style: "percent" }) });
-    const key = (Object.keys(CHECK_SAID) as Array<keyof typeof CHECK_SAID>).find((said) => CHECK_SAID[said] === words);
+    const key = (Object.keys(CHECK_SAID) as Array<keyof typeof CHECK_SAID>).find((said) => CHECK_SAID[said] === words) ?? (words === undefined ? undefined : CHECK_SAID_BEFORE[words]);
     return key ? t(`check.said.${key}`) : words;
   };
   /** Where it was found, said whole for the places that aren't a community's or series' name: languages join "in" to what follows. */
@@ -3040,6 +3094,8 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
   const format = useFormatter();
   const m = report?.metadata;
   const live = report?.step === "done" && report.status === "live";
+  // A report wears the series it was signed in, whatever its workspace's series is now. A new one has the series it would be signed in.
+  const series = report?.series ?? basics.series;
   // Its height on the grid it stands in (`--cover-height`), which a screen beside it fills to stand level with it. A
   // ResizeObserver, as the cover, its facts and its bill grow.
   const aside = useRef<HTMLElement>(null);
@@ -3082,7 +3138,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         {...REPORT_COVER}
         title={m?.title || t("yourTitle")}
         authors={m?.authors.filter(isAuthor).map((a) => a.name).filter(Boolean) ?? []}
-        source={namedOf(basics.series)}
+        source={namedOf(series)}
         year={m?.date ? Number(m.date.slice(0, 4)) : null}
         type="report"
         // The picture of the PDF's first page takes the title page's place once it's made.
@@ -3095,9 +3151,9 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         <TooltipHint label={report ? (printedOf(report)?.short ?? "") : ""} onlyWhenClipped>
           <p dir="ltr" className={cn("truncate font-mono text-xs", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short) || t("noDoi")}</p>
         </TooltipHint>
-        {basics.series.issn ? (
+        {issnOf(series) ? (
           <p className="mt-0.5 flex items-center gap-0.5 text-xs text-muted-foreground">
-            {t("issn", { issn: basics.series.issn })}
+            {t("issn", { issn: issnOf(series) })}
             <FieldHelp field="issn" />
           </p>
         ) : null}

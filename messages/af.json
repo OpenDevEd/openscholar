@@ -458,7 +458,7 @@
     "seePlans": "Sien planne",
     "publication": {
       "title": "Publikasiebalans",
-      "hint": "Betaal vir die verslae wat jy op Openscholar Reports publiseer.",
+      "hint": "Betaal vir die verslae wat jy publiseer.",
       "every": "{interval, select, hour {Elke uur} day {Elke dag} week {Elke week} month {Elke maand} quarter {Elke drie maande} semi_annual {Elke ses maande} other {Elke jaar}}",
       "backTo": "Terug na {amount} op {date}",
       "kept": "{amount} bly tot gebruik",
@@ -6478,7 +6478,8 @@
         "approve": "Goedgekeur. Dit kan nou geaktiveer word.",
         "reinstate": "Herstel. Dit is weer gepubliseer.",
         "withdraw": "Teruggetrek",
-        "decline": "Afgekeur"
+        "decline": "Afgekeur",
+        "approveLive": "Goedgekeur. Dit gaan nou lewendig."
       },
       "changesApproved": "Wysigings goedgekeur. Hulle is gepubliseer.",
       "changesDeclined": "Wysigings afgekeur. Die verslag bly soos dit was.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Goedkeuring laat sy skrywer dit aktiveer, en dit word gepubliseer sodra hulle dit doen.",
       "approvingOrg": "Goedkeuring laat ’n admin van {organization} dit aktiveer, en dit gaan regstreeks wanneer hulle dit doen.",
+      "approvingFree": "Goedkeuring maak dit dadelik lewendig, want daar is niks om daarvoor te betaal nie.",
       "standing": {
         "failedAsked": "'n Kontrole het gefaal. {approving}",
         "failed": "'n Kontrole het gefaal, so die verslag is terug by die skrywer om reg te stel. Jy kan steeds besluit. {approving}",
@@ -6571,7 +6573,6 @@
       "issn": "ISSN",
       "issnHint": "Laat leeg totdat die reeks 'n ISSN kry. Tot dan laat die eienaarsreël die ISSN uit.",
       "issnSaved": "ISSN gestoor",
-      "enterSeriesName": "Tik die reeks se naam.",
       "enterByline": "Tik die eienaarsreël.",
       "bylineNeedsDoi": "Die eienaarsreël moet {doi} bevat, wat elke verslag se DOI word.",
       "bylineNeedsLicence": "Die reël het {licence} nodig, wat elke verslag se lisensie word.",
@@ -6685,7 +6686,6 @@
         "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan geaktiveer word.",
         "limitsHint": "Elke perk tel aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
         "countLabel": "Toegelate aktiverings",
-        "countWrong": "Tik 'n heelgetal van 1 tot {max}.",
         "activations": "{count, plural, one {aktivering} other {aktiverings}}",
         "periodLabel": "Tydperk",
         "period": {
@@ -6784,10 +6784,10 @@
       "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
       "enterPublisher": "Sê wie die reeks uitgee.",
       "publisherSaved": "Uitgewer gestoor",
+      "priceSaved": "Prys gestoor",
       "appear": {
         "title": "Hoe verslae verskyn",
         "doi": "DOI",
-        "noDoi": "Geen DOI terwyl Crossref af is nie",
         "byline": "Eienaarsreël in die PDF",
         "noByline": "Geen gevra nie",
         "citation": "Aanhaling",
@@ -6818,7 +6818,8 @@
       "numberingRow": "DOI-nommering",
       "numberingKey": "Verslagsleutel",
       "numberingNumbered": "Genommer",
-      "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref."
+      "numberingHint": "Met die verslagsleutel eindig elke DOI daarmee (.r100015). Genommer gaan voort vanaf die hoogste nommer in Crossref.",
+      "wholeNumber": "Tik 'n heelgetal van {min} tot {max}."
     },
     "flow": {
       "steps": {
@@ -6926,7 +6927,7 @@
         "foundIn": "Gevind in {where}:",
         "foundAs": "Gevind as",
         "said": {
-          "notPublished": "Nie in Openscholar Reports, OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
+          "notPublished": "Nie in Openscholar se verslae, OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
           "notPublishedElsewhere": "Nie in OpenAlex, Openscholar se indeks of ons gemeenskappe nie.",
           "unfinished": "Hierdie kontrole kon nie klaarmaak nie.",
           "bylineFound": "Die PDF se teks bevat die reël woord vir woord.",
@@ -7139,6 +7140,7 @@
         },
         "activate": {
           "title": "Aktiveer",
+          "every": "{price} onder enige lisensie",
           "standard": "{price} onder CC BY of CC BY-SA",
           "other": "{price} onder ’n ander lisensie",
           "closed": "{price} onder jou eie lisensie wat nie oop is nie",
@@ -7293,6 +7295,7 @@
         "included": "Ingesluit",
         "noExtra": "Geen ekstra koste",
         "gives_crossref": "'n DOI, op die verslag gedruk",
+        "gives_crossrefPlain": "'n DOI",
         "gives_zenodo": "'n Permanente kopie, onder die verslag se DOI",
         "gives_zenodoOwn": "'n DOI van Zenodo, en 'n permanente kopie",
         "gives_docid": "'n DOCiD, die Africa PID Alliance se Handle",
@@ -7692,7 +7695,7 @@
         "type": {
           "title": "Soort",
           "about": "Watter soort werk dit is.",
-          "note": "Crossref teken elke Openscholar Report as ’n verslag op. Zenodo en Openscholar gebruik die soort wat hier gekies is."
+          "note": "Crossref teken elke verslag hier as ’n verslag op. Zenodo en Openscholar gebruik die soort wat hier gekies is."
         },
         "language": {
           "title": "Taal",

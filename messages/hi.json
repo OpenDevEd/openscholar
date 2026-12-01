@@ -457,7 +457,7 @@
     "seePlans": "योजनाएँ देखें",
     "publication": {
       "title": "प्रकाशन शेष",
-      "hint": "Openscholar Reports पर आपकी प्रकाशित रिपोर्टों का भुगतान करता है।",
+      "hint": "आपकी प्रकाशित रिपोर्टों का भुगतान करता है।",
       "every": "{interval, select, hour {हर घंटे} day {हर दिन} week {हर हफ़्ते} month {हर महीने} quarter {हर तीन महीने} semi_annual {हर छह महीने} other {हर साल}}",
       "backTo": "{date} को फिर {amount}",
       "kept": "{amount} इस्तेमाल होने तक रखे गए",
@@ -6477,7 +6477,8 @@
         "approve": "स्वीकृत। अब इसे सक्रिय किया जा सकता है।",
         "reinstate": "बहाल। यह फिर से प्रकाशित है।",
         "withdraw": "वापस लिया गया",
-        "decline": "अस्वीकृत"
+        "decline": "अस्वीकृत",
+        "approveLive": "मंज़ूर। यह अभी लाइव हो रही है।"
       },
       "changesApproved": "बदलाव स्वीकृत। वे प्रकाशित हैं।",
       "changesDeclined": "बदलाव अस्वीकृत। रिपोर्ट पहले जैसी रहती है।",
@@ -6491,6 +6492,7 @@
       },
       "approving": "स्वीकार करने पर इसके लेखक इसे सक्रिय कर सकते हैं, और उनके सक्रिय करते ही यह प्रकाशित हो जाती है।",
       "approvingOrg": "स्वीकृति के बाद {organization} का कोई व्यवस्थापक इसे सक्रिय कर सकता है, और सक्रिय होते ही यह लाइव हो जाती है।",
+      "approvingFree": "मंज़ूरी देते ही यह तुरंत लाइव हो जाती है, क्योंकि इसके लिए कुछ चुकाना नहीं है।",
       "standing": {
         "failedAsked": "एक जाँच विफल हुई। {approving}",
         "failed": "एक जाँच विफल हुई, इसलिए रिपोर्ट सुधार के लिए लेखक के पास है। आप फिर भी निर्णय ले सकते हैं। {approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "जब तक शृंखला को ISSN न मिले, खाली छोड़ें। तब तक उल्लेख में ISSN नहीं लिखा जाएगा।",
       "issnSaved": "ISSN सहेजा गया",
-      "enterSeriesName": "शृंखला का नाम लिखें।",
       "enterByline": "उल्लेख लिखें।",
       "bylineNeedsDoi": "उल्लेख में {doi} होना चाहिए, जो हर रिपोर्ट का DOI बनता है।",
       "bylineNeedsLicence": "पंक्ति में {licence} होना चाहिए, जो हर रिपोर्ट का लाइसेंस बनता है।",
@@ -6684,7 +6685,6 @@
         "noLimits": "कोई सीमा नहीं। तैयार हर रिपोर्ट सक्रिय की जा सकती है।",
         "limitsHint": "हर सीमा सक्रियणों को गिनती है। किसी एक तक पहुँचने पर नई रिपोर्टें और सक्रियण उसकी अगली अवधि का इंतज़ार करते हैं।",
         "countLabel": "अनुमत सक्रियण",
-        "countWrong": "1 से {max} तक की पूरी संख्या लिखें।",
         "activations": "{count, plural, one {सक्रियण} other {सक्रियण}}",
         "periodLabel": "अवधि",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "Crossref, Zenodo और DOCiD में, संदर्भों में और जोड़े गए उल्लेख पृष्ठ पर प्रकाशक के रूप में नामित",
       "enterPublisher": "लिखें कि शृंखला कौन प्रकाशित करता है।",
       "publisherSaved": "प्रकाशक सहेजा गया",
+      "priceSaved": "कीमत सहेजी गई",
       "appear": {
         "title": "रिपोर्टें कैसी दिखती हैं",
         "doi": "DOI",
-        "noDoi": "Crossref बंद रहने तक कोई DOI नहीं",
         "byline": "PDF में उल्लेख",
         "noByline": "कोई नहीं माँगा गया",
         "citation": "संदर्भ",
@@ -6817,7 +6817,8 @@
       "numberingRow": "DOI क्रमांकन",
       "numberingKey": "रिपोर्ट कुंजी",
       "numberingNumbered": "क्रमांकित",
-      "numberingHint": "रिपोर्ट कुंजी से हर DOI उसी पर समाप्त होता है (.r100015)। क्रमांकित में Crossref की सबसे बड़ी संख्या से आगे गिनती चलती है।"
+      "numberingHint": "रिपोर्ट कुंजी से हर DOI उसी पर समाप्त होता है (.r100015)। क्रमांकित में Crossref की सबसे बड़ी संख्या से आगे गिनती चलती है।",
+      "wholeNumber": "{min} से {max} तक की पूरी संख्या लिखें।"
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "{where} में मिला:",
         "foundAs": "इस रूप में मिला",
         "said": {
-          "notPublished": "Openscholar Reports, OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
+          "notPublished": "Openscholar की रिपोर्टों, OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
           "notPublishedElsewhere": "OpenAlex, Openscholar के इंडेक्स या हमारे समुदायों में नहीं है।",
           "unfinished": "यह जाँच पूरी नहीं हो सकी।",
           "bylineFound": "PDF के टेक्स्ट में यह पंक्ति शब्दशः है।",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "सक्रिय करें",
+          "every": "किसी भी लाइसेंस के तहत {price}",
           "standard": "CC BY या CC BY-SA के तहत {price}",
           "other": "किसी और लाइसेंस के तहत {price}",
           "closed": "आपके अपने ऐसे लाइसेंस के तहत जो खुला नहीं है {price}",
@@ -7292,6 +7294,7 @@
         "included": "शामिल",
         "noExtra": "कोई अतिरिक्त शुल्क नहीं",
         "gives_crossref": "एक DOI, रिपोर्ट पर छपा हुआ",
+        "gives_crossrefPlain": "एक DOI",
         "gives_zenodo": "एक स्थायी प्रति, रिपोर्ट के DOI के अंतर्गत",
         "gives_zenodoOwn": "Zenodo से एक DOI, और एक स्थायी प्रति",
         "gives_docid": "एक DOCiD, Africa PID Alliance का Handle",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "प्रकार",
           "about": "यह किस तरह की कृति है।",
-          "note": "Crossref हर Openscholar Report को रिपोर्ट के रूप में दर्ज करता है। Zenodo और Openscholar यहाँ चुना गया प्रकार इस्तेमाल करते हैं।"
+          "note": "Crossref यहाँ की हर रिपोर्ट को रिपोर्ट के रूप में दर्ज करता है। Zenodo और Openscholar यहाँ चुना गया प्रकार इस्तेमाल करते हैं।"
         },
         "language": {
           "title": "भाषा",

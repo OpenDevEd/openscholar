@@ -54,11 +54,7 @@ export default function WorkspaceSettingsPage() {
           {back}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-              {workspace.imageUrl ? (
-                <IdentityAvatar name={workspace.name} imageUrl={workspace.imageUrl} kind={workspace.kind} className="size-11 self-start" />
-              ) : (
-                <span className="flex size-11 shrink-0 items-center justify-center self-start rounded-full bg-muted text-muted-foreground">{workspace.kind === "organization" ? <Building2 className="size-5" /> : <UserRound className="size-5" />}</span>
-              )}
+              <IdentityAvatar name={workspace.name} imageUrl={workspace.imageUrl} kind={workspace.kind} className="size-11 self-start" />
               <span className="min-w-0 space-y-1">
                 <span className="block truncate text-lg font-semibold">{workspace.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">

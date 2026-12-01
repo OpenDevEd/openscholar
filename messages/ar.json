@@ -458,7 +458,7 @@
     "seePlans": "عرض الخطط",
     "publication": {
       "title": "رصيد النشر",
-      "hint": "يدفع ثمن التقارير التي تنشرها على Openscholar Reports.",
+      "hint": "يدفع ثمن التقارير التي تنشرها.",
       "every": "{interval, select, hour {كل ساعة} day {كل يوم} week {كل أسبوع} month {كل شهر} quarter {كل ثلاثة أشهر} semi_annual {كل ستة أشهر} other {كل سنة}}",
       "backTo": "يعود إلى {amount} في {date}",
       "kept": "{amount} محفوظة حتى استخدامها",
@@ -6478,7 +6478,8 @@
         "approve": "تمت الموافقة. يمكن تفعيله الآن.",
         "reinstate": "أُعيد. إنه منشور مرة أخرى.",
         "withdraw": "مسحوب",
-        "decline": "مرفوض"
+        "decline": "مرفوض",
+        "approveLive": "تمت الموافقة. يُنشر الآن."
       },
       "changesApproved": "تمت الموافقة على التعديلات. إنها منشورة.",
       "changesDeclined": "رُفضت التعديلات. يظل التقرير كما كان.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "تتيح الموافقة لمؤلفه تفعيله، ويُنشر بمجرد أن يفعّله.",
       "approvingOrg": "الموافقة تتيح لأحد مشرفي {organization} تفعيله، ويُنشر عند تفعيله.",
+      "approvingFree": "الموافقة تنشره فورًا، إذ لا يوجد ما يُدفع مقابله.",
       "standing": {
         "failedAsked": "أخفق فحص. {approving}",
         "failed": "أخفق فحص، لذا عاد التقرير إلى المؤلف ليصلحه. لا يزال بإمكانك اتخاذ القرار. {approving}",
@@ -6571,7 +6573,6 @@
       "issn": "ISSN",
       "issnHint": "اتركه فارغًا حتى تحصل السلسلة على ISSN. حتى ذلك الحين لا يذكر سطر الإسناد رقم ISSN.",
       "issnSaved": "تم حفظ ISSN",
-      "enterSeriesName": "أدخل اسم السلسلة.",
       "enterByline": "أدخل سطر الإسناد.",
       "bylineNeedsDoi": "يجب أن يحتوي سطر الإسناد على {doi}، الذي يصبح معرّف DOI لكل تقرير.",
       "bylineNeedsLicence": "يحتاج السطر إلى {licence}، التي تصبح رخصة كل تقرير.",
@@ -6685,7 +6686,6 @@
         "noLimits": "لا يوجد حد. يمكن تفعيل كل تقرير جاهز.",
         "limitsHint": "يعدّ كل حد عمليات التفعيل. عند بلوغ أحدها، تنتظر التقارير الجديدة وعمليات التفعيل فترته التالية.",
         "countLabel": "عمليات التفعيل المسموح بها",
-        "countWrong": "أدخل عددًا صحيحًا من 1 إلى {max}.",
         "activations": "{count, plural, one {تفعيل} other {عمليات تفعيل}}",
         "periodLabel": "الفترة",
         "period": {
@@ -6784,10 +6784,10 @@
       "publisherHint": "يُذكر ناشرًا في Crossref وZenodo وDOCiD، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
       "enterPublisher": "أدخل اسم من ينشر السلسلة.",
       "publisherSaved": "تم حفظ الناشر",
+      "priceSaved": "تم حفظ السعر",
       "appear": {
         "title": "كيف تظهر التقارير",
         "doi": "DOI",
-        "noDoi": "لا يوجد DOI ما دام Crossref متوقفًا",
         "byline": "سطر الإسناد في ملف PDF",
         "noByline": "غير مطلوب",
         "citation": "الاستشهاد",
@@ -6818,7 +6818,8 @@
       "numberingRow": "ترقيم DOI",
       "numberingKey": "مفتاح التقرير",
       "numberingNumbered": "مرقّم",
-      "numberingHint": "بمفتاح التقرير، ينتهي كل DOI به (.r100015). المرقّم يُكمل من أعلى رقم في Crossref."
+      "numberingHint": "بمفتاح التقرير، ينتهي كل DOI به (.r100015). المرقّم يُكمل من أعلى رقم في Crossref.",
+      "wholeNumber": "أدخل عددًا صحيحًا من {min} إلى {max}."
     },
     "flow": {
       "steps": {
@@ -6926,7 +6927,7 @@
         "foundIn": "وُجد في {where}:",
         "foundAs": "وُجد بصيغة",
         "said": {
-          "notPublished": "غير موجود في Openscholar Reports أو OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
+          "notPublished": "غير موجود في تقارير Openscholar أو OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
           "notPublishedElsewhere": "غير موجود في OpenAlex أو فهرس Openscholar أو مجتمعاتنا.",
           "unfinished": "تعذّر إكمال هذا الفحص.",
           "bylineFound": "يحتوي نص ملف PDF على السطر حرفيًا.",
@@ -7139,6 +7140,7 @@
         },
         "activate": {
           "title": "تفعيل",
+          "every": "{price} بأي رخصة",
           "standard": "{price} برخصة CC BY أو CC BY-SA",
           "other": "{price} برخصة أخرى",
           "closed": "{price} برخصتك الخاصة غير المفتوحة",
@@ -7293,6 +7295,7 @@
         "included": "مشمول",
         "noExtra": "بلا تكلفة إضافية",
         "gives_crossref": "معرّف DOI مطبوع على التقرير",
+        "gives_crossrefPlain": "معرّف DOI",
         "gives_zenodo": "نسخة دائمة تحت معرّف DOI الخاص بالتقرير",
         "gives_zenodoOwn": "معرّف DOI من Zenodo ونسخة دائمة",
         "gives_docid": "DOCiD، وهو Handle تحالف Africa PID Alliance",
@@ -7692,7 +7695,7 @@
         "type": {
           "title": "النوع",
           "about": "نوع العمل.",
-          "note": "يسجّل Crossref كل Openscholar Report تقريرًا. ويستخدم Zenodo وOpenscholar النوع المختار هنا."
+          "note": "يسجّل Crossref كل تقرير هنا تقريرًا. ويستخدم Zenodo وOpenscholar النوع المختار هنا."
         },
         "language": {
           "title": "اللغة",

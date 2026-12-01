@@ -457,7 +457,7 @@
     "seePlans": "Voir les plans",
     "publication": {
       "title": "Solde de publication",
-      "hint": "Paie les rapports que vous publiez sur Openscholar Reports.",
+      "hint": "Paie les rapports que vous publiez.",
       "every": "{interval, select, hour {Chaque heure} day {Chaque jour} week {Chaque semaine} month {Chaque mois} quarter {Tous les trois mois} semi_annual {Tous les six mois} other {Chaque année}}",
       "backTo": "De retour à {amount} le {date}",
       "kept": "{amount} conservés jusqu’à utilisation",
@@ -6477,7 +6477,8 @@
         "approve": "Approuvé. Il peut maintenant être activé.",
         "reinstate": "Rétabli. Il est de nouveau en ligne.",
         "withdraw": "Retiré",
-        "decline": "Refusé"
+        "decline": "Refusé",
+        "approveLive": "Approuvé. Il est mis en ligne maintenant."
       },
       "changesApproved": "Modifications approuvées. Elles sont en ligne.",
       "changesDeclined": "Modifications refusées. Le rapport reste tel qu'il était.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "L'approuver permet à son auteur de l'activer, et il est mis en ligne quand l'auteur le fait.",
       "approvingOrg": "L’approbation permet à un administrateur de {organization} de l’activer ; il est mis en ligne à ce moment-là.",
+      "approvingFree": "L’approuver le met en ligne tout de suite, car il n’y a rien à payer pour lui.",
       "standing": {
         "failedAsked": "Une vérification a échoué. {approving}",
         "failed": "Une vérification a échoué, le rapport est donc chez son auteur pour correction. Vous pouvez quand même décider. {approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "Laissez vide tant que la série n'en a pas. D'ici là, les mentions n'indiquent pas d'ISSN.",
       "issnSaved": "ISSN enregistré",
-      "enterSeriesName": "Saisissez le nom de la série.",
       "enterByline": "Saisissez la mention.",
       "bylineNeedsDoi": "La mention doit contenir {doi}, qui devient le DOI de chaque rapport.",
       "bylineNeedsLicence": "La mention doit contenir {licence}, qui devient la licence de chaque rapport.",
@@ -6684,7 +6685,6 @@
         "noLimits": "Aucune limite. Tout rapport prêt peut être activé.",
         "limitsHint": "Chaque limite compte les activations. Une fois une limite atteinte, les nouveaux rapports et les activations attendent sa prochaine période.",
         "countLabel": "Activations autorisées",
-        "countWrong": "Saisissez un nombre entier de 1 à {max}.",
         "activations": "{count, plural, one {activation} other {activations}}",
         "periodLabel": "Période",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "Nommé comme éditeur dans Crossref, Zenodo et DOCiD, dans les citations et sur la page de mention ajoutée",
       "enterPublisher": "Indiquez qui publie la collection.",
       "publisherSaved": "Éditeur enregistré",
+      "priceSaved": "Prix enregistré",
       "appear": {
         "title": "Présentation des rapports",
         "doi": "DOI",
-        "noDoi": "Pas de DOI tant que Crossref est désactivé",
         "byline": "Mention dans le PDF",
         "noByline": "Aucune demandée",
         "citation": "Citation",
@@ -6817,7 +6817,8 @@
       "numberingRow": "Numérotation des DOI",
       "numberingKey": "Clé du rapport",
       "numberingNumbered": "Numéroté",
-      "numberingHint": "Avec la clé du rapport, chaque DOI se termine par elle (.r100015). Numéroté continue à partir du numéro le plus élevé dans Crossref."
+      "numberingHint": "Avec la clé du rapport, chaque DOI se termine par elle (.r100015). Numéroté continue à partir du numéro le plus élevé dans Crossref.",
+      "wholeNumber": "Saisissez un nombre entier de {min} à {max}."
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "Trouvé dans {where} :",
         "foundAs": "Trouvé sous",
         "said": {
-          "notPublished": "Absent d’Openscholar Reports, d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
+          "notPublished": "Absent des rapports d’Openscholar, d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
           "notPublishedElsewhere": "Absent d’OpenAlex, de l’index d’Openscholar et de nos communautés.",
           "unfinished": "Cette vérification n’a pas pu aboutir.",
           "bylineFound": "Le texte du PDF contient la ligne mot pour mot.",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "Activer",
+          "every": "{price} sous n’importe quelle licence",
           "standard": "{price} sous CC BY ou CC BY-SA",
           "other": "{price} sous une autre licence",
           "closed": "{price} sous votre propre licence non ouverte",
@@ -7292,6 +7294,7 @@
         "included": "Inclus",
         "noExtra": "Sans supplément",
         "gives_crossref": "Un DOI, imprimé sur le rapport",
+        "gives_crossrefPlain": "Un DOI",
         "gives_zenodo": "Une copie permanente, sous le DOI du rapport",
         "gives_zenodoOwn": "Un DOI de Zenodo et une copie permanente",
         "gives_docid": "Un DOCiD, le Handle de l'Africa PID Alliance",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "Type",
           "about": "Le genre de travail dont il s’agit.",
-          "note": "Crossref classe chaque Openscholar Report comme un rapport. Zenodo et Openscholar utilisent le type choisi ici."
+          "note": "Crossref classe chaque rapport publié ici comme un rapport. Zenodo et Openscholar utilisent le type choisi ici."
         },
         "language": {
           "title": "Langue",

@@ -457,7 +457,7 @@
     "seePlans": "查看方案",
     "publication": {
       "title": "出版余额",
-      "hint": "用于支付你在 Openscholar Reports 上发布的报告。",
+      "hint": "用于支付你发布的报告。",
       "every": "{interval, select, hour {每小时} day {每天} week {每周} month {每月} quarter {每三个月} semi_annual {每六个月} other {每年}}",
       "backTo": "{date}恢复为 {amount}",
       "kept": "{amount} 保留至使用",
@@ -6477,7 +6477,8 @@
         "approve": "已批准。现在可以激活了。",
         "reinstate": "已恢复，重新上线。",
         "withdraw": "已撤回",
-        "decline": "已拒绝"
+        "decline": "已拒绝",
+        "approveLive": "已批准。现在上线。"
       },
       "changesApproved": "修改已批准，已上线。",
       "changesDeclined": "修改已拒绝。报告保持原样。",
@@ -6491,6 +6492,7 @@
       },
       "approving": "批准后，作者即可激活它，激活时即上线。",
       "approvingOrg": "批准后，{organization} 的管理员即可激活它，激活后即上线。",
+      "approvingFree": "由于无需付款，批准后会立即上线。",
       "standing": {
         "failedAsked": "有一项检查未通过。{approving}",
         "failed": "有一项检查未通过，因此报告已退回作者修正。您仍然可以作出决定。{approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行不写 ISSN。",
       "issnSaved": "ISSN 已保存",
-      "enterSeriesName": "请输入系列名称。",
       "enterByline": "请输入署名行。",
       "bylineNeedsDoi": "署名行需要包含 {doi}，它会变成每份报告的 DOI。",
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
@@ -6684,7 +6685,6 @@
         "noLimits": "没有限额。每份准备好的报告都可以激活。",
         "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
         "countLabel": "允许的激活次数",
-        "countWrong": "请输入 1 到 {max} 之间的整数。",
         "activations": "{count, plural, other {次激活}}",
         "periodLabel": "周期",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
       "publisherSaved": "出版方已保存",
+      "priceSaved": "价格已保存",
       "appear": {
         "title": "报告的呈现方式",
         "doi": "DOI",
-        "noDoi": "Crossref 关闭时没有 DOI",
         "byline": "PDF 中的署名",
         "noByline": "未要求",
         "citation": "引用",
@@ -6817,7 +6817,8 @@
       "numberingRow": "DOI 编号方式",
       "numberingKey": "报告键",
       "numberingNumbered": "顺序编号",
-      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。"
+      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。",
+      "wholeNumber": "请输入 {min} 到 {max} 之间的整数。"
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "在{where}中找到：",
         "foundAs": "找到为",
         "said": {
-          "notPublished": "不在 Openscholar Reports、OpenAlex、Openscholar 索引或我们的社区中。",
+          "notPublished": "不在 Openscholar 的报告、OpenAlex、Openscholar 索引或我们的社区中。",
           "notPublishedElsewhere": "不在 OpenAlex、Openscholar 索引或我们的社区中。",
           "unfinished": "此项检查未能完成。",
           "bylineFound": "PDF 文本中逐字包含这一行。",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "激活",
+          "every": "任何许可均为 {price}",
           "standard": "CC BY 或 CC BY-SA 为 {price}",
           "other": "其他许可为 {price}",
           "closed": "不开放的自有许可为 {price}",
@@ -7292,6 +7294,7 @@
         "included": "已包含",
         "noExtra": "无额外费用",
         "gives_crossref": "印在报告上的 DOI",
+        "gives_crossrefPlain": "一个 DOI",
         "gives_zenodo": "报告 DOI 下的永久副本",
         "gives_zenodoOwn": "来自 Zenodo 的 DOI 和永久副本",
         "gives_docid": "DOCiD，即 Africa PID Alliance 的 Handle",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "类型",
           "about": "作品的种类。",
-          "note": "Crossref 把每份 Openscholar Report 都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
+          "note": "Crossref 把这里的每份报告都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
         },
         "language": {
           "title": "语言",

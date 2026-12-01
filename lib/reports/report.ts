@@ -70,12 +70,15 @@ export const dateMoment = (date: string) => {
 
 /** The fixed things a check says (`detail`, `reasoning`), which a page shows in its own language (`publishReports.flow.check.said`). */
 export const CHECK_SAID = {
-  notPublished: "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
+  // Every series' reports are searched, a workspace's own included, so it names none.
+  notPublished: "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
   unfinished: "This check couldn't finish.",
   bylineFound: "The PDF's text has the line word for word.",
   // Said by checks before 2026-12 that matched a title and year without a model; kept so their saved results still read.
   sameTitle: "The same title, from the same year.",
 } as const;
+/** What a check said before in other words, by what it says now: results saved then still read in the page's language. */
+export const CHECK_SAID_BEFORE: Record<string, keyof typeof CHECK_SAID> = { "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.": "notPublished" };
 /** Where a check found the report already published, when it is no community's or series' name (`check.foundAt`). */
 export const CHECK_WHERE = { ourIndex: "Openscholar's index" } as const;
 /** What a decision model, which gives no reason, is said to have found: the same study, this sure (`check.said.sameStudy`). */
@@ -229,6 +232,11 @@ export const DEFAULT_PRICES: Prices = { standard: 10, other: 30, closed: 100 };
 export const PRICE_MAX = 10_000;
 export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 0 && dollars <= PRICE_MAX;
 export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licence)];
+/**
+ * Whether a report goes live with nothing to pay as soon as a reviewer approves it: it costs nothing, or a code kept
+ * with it takes all of it off what a card pays. One paid from its balance doesn't: its author decides when that is spent.
+ */
+export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
 /** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
 export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
 /**

@@ -20,7 +20,8 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, H
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
-import { REPORTS_PER_PAGE, STAGES, canDiscard, stageOf, type Stage } from "@/lib/reports/report";
+import { REPORTS_PER_PAGE, STAGES, canDiscard, type Stage } from "@/lib/reports/report";
+import { namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 
 type Listed = FunctionReturnType<typeof api.reports.flow.page>;
@@ -70,7 +71,7 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   );
 }
 
-export function YourReports({ list, humanReview, series, shared, show, onPage, onOpen, onNew, onDiscard, onCorrect }: { list: Listed; humanReview: boolean; /** The series' name, which a report without a cover wears on its title page. */ series: string; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
+export function YourReports({ list, shared, show, onPage, onOpen, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
   // The report being discarded, asked about once before it goes.
   const [discarding, setDiscarding] = useState<ReportRow | null>(null);
   // The button that asked, so the keyboard is back on it when the question closes: the dialog has no trigger of its own.
@@ -87,7 +88,7 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
         // keeps the height of the loading frame it replaces (list-controls' LIST_STATE), so the card doesn't shrink under it.
         <div className={cn(GRID_CLASSES["list-detail"], "min-h-52")} style={pages > 1 ? { minHeight: REPORTS_PER_PAGE * ROW } : undefined}>
           {shown.map((r) => (
-            <Row key={r.key} report={r} series={series} shared={shared} stage={stageOf(r, humanReview)} onOpen={() => onOpen(r.key)} onDiscard={
+            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => onOpen(r.key)} onDiscard={
                 canDiscard(r) && r.mine
                   ? () => {
                       asker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -146,7 +147,7 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
  * One report, as an entry of the app's lists (components/command-center/entry.tsx): its cover, its title, which
  * opens it, its key, date and where it stands, its status, and its actions: discard, correct, and the way in.
  */
-function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }: { report: ReportRow; series: string; shared: boolean; stage: Stage; onOpen: () => void; onDiscard?: () => void; onCorrect?: () => void }) {
+function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { report: ReportRow; shared: boolean; stage: Stage; onOpen: () => void; onDiscard?: () => void; onCorrect?: () => void }) {
   const t = useTranslations("publishReports.list");
   const flow = useTranslations("publishReports.flow");
   const format = useFormatter();
@@ -164,8 +165,9 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
       ? { label: t("action.openPage"), icon: ArrowUpRight }
       : watching
         ? { label: t("action.open"), icon: FileText }
-      : stage === "ready"
-        // One that costs nothing is activated, as its step's own button says: there is nothing to pay.
+      : stage === "ready" && r.activates
+        // One that costs nothing is activated, as its step's own button says: there is nothing to pay. A member who
+        // can't activate it, which is its organization's admins' to do, opens it.
         ? { label: r.free ? flow("activateFree") : t("action.activate"), icon: ArrowRight }
         : stage === "draft"
           ? { label: t("action.carryOn"), icon: ArrowRight }
@@ -174,8 +176,8 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
             : { label: t("action.open"), icon: FileText };
   return (
     <Entry viewMode="list-detail" className="items-center">
-      {/* The cover its page wears: the PDF's first page once there is one, the series' title page until then. */}
-      <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={series} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
+      {/* The cover its page wears: the PDF's first page once there is one, until then the title page of the series it was signed in. */}
+      <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={namedOf(r.series)} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
       <div className="min-w-0 flex-1 space-y-1">
         {/* A live report's title opens its page, as a published paper's does everywhere else; the steps are behind its own button. */}
         {r.status === "live" ? (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fillAgreement } from "./agreement";
 import type { ServiceId } from "./identifiers";
+import { DEFAULT_AGREEMENT } from "./agreement-text";
 
 // The signed agreement is a legal contract: it has to name exactly the identifiers and archive the report gets.
 const filled = (services: ServiceId[], ownArchive = false) => fillAgreement("2.1. Openscholar will publish the Work. [identifiers]", { name: "A Name", date: new Date("2026-11-26"), byline: "", licence: "CC BY 4.0", services, ownArchive });
@@ -39,6 +40,23 @@ describe("the series and the byline an agreement names", () => {
     expect(filled).toContain("# Agreement\n");
     expect(filled).toContain("publish the Work on behalf of FCDO, and keep a page for it.");
     expect(filled).not.toContain("series");
+  });
+
+  it("leaves out the section that holds the fee where what is signed for costs nothing, and numbers the sections after it one less", () => {
+    const paid = fillAgreement(DEFAULT_AGREEMENT, facts);
+    expect(paid).toContain("## 7. Fee\n\n7.1. Publishing the Work costs the publication fee shown on openscholar.ai when the Work is made live.");
+    expect(paid).toContain("## 8. General\n\n8.1.");
+    const free = fillAgreement(DEFAULT_AGREEMENT, { ...facts, feeOff: true });
+    expect(free).not.toContain("Fee");
+    expect(free).not.toContain("publication fee");
+    // The section after it takes its number, clauses and all, and the signature line stays.
+    expect(free).toContain("6.3. If the Work has to be withdrawn");
+    expect(free).toContain("## 7. General\n\n7.1. This agreement is governed");
+    expect(free).toContain("7.3. The Author signs this agreement");
+    expect(free).not.toContain("8.1.");
+    expect(free).toContain("Signed for the Author:");
+    // A text with no fee blank, as one signed before there was one, reads as it was signed.
+    expect(fillAgreement("## 1. Fee\n\n1.1. It costs ten dollars.", { ...facts, feeOff: true })).toBe("## 1. Fee\n\n1.1. It costs ten dollars.");
   });
 
   it("leaves the whole byline clause out when it runs over several lines, or is the text's last", () => {

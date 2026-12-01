@@ -457,7 +457,7 @@
     "seePlans": "See plans",
     "publication": {
       "title": "Publication balance",
-      "hint": "Pays for the reports you publish on Openscholar Reports.",
+      "hint": "Pays for the reports you publish.",
       "every": "{interval, select, hour {Every hour} day {Every day} week {Every week} month {Every month} quarter {Every three months} semi_annual {Every six months} other {Every year}}",
       "backTo": "Back to {amount} on {date}",
       "kept": "{amount} kept until used",
@@ -6477,7 +6477,8 @@
         "approve": "Approved. It can be activated now.",
         "reinstate": "Reinstated. It's live again.",
         "withdraw": "Withdrawn",
-        "decline": "Declined"
+        "decline": "Declined",
+        "approveLive": "Approved. It goes live now."
       },
       "changesApproved": "Changes approved. They're live.",
       "changesDeclined": "Changes declined. The report stays as it was.",
@@ -6491,6 +6492,7 @@
       },
       "approving": "Approving lets its author activate it, and it goes live when they do.",
       "approvingOrg": "Approving lets an admin of {organization} activate it, and it goes live when they do.",
+      "approvingFree": "Approving makes it live at once, since there is nothing to pay for it.",
       "standing": {
         "failedAsked": "A check failed. {approving}",
         "failed": "A check failed, so the report is with its author to fix. You can still decide. {approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then.",
       "issnSaved": "ISSN saved",
-      "enterSeriesName": "Enter the series' name.",
       "enterByline": "Enter the byline.",
       "bylineNeedsDoi": "The byline needs {doi} in it, which becomes each report's DOI.",
       "bylineNeedsLicence": "The byline needs {licence} in it, which becomes each report's licence.",
@@ -6684,7 +6685,6 @@
         "noLimits": "No limit. Every report that's ready can be activated.",
         "limitsHint": "Each limit counts activations. Once one is reached, new reports and activations wait for its next period.",
         "countLabel": "Activations allowed",
-        "countWrong": "Enter a whole number from 1 to {max}.",
         "activations": "{count, plural, one {activation} other {activations}}",
         "periodLabel": "Period",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
       "enterPublisher": "Enter who publishes the series.",
       "publisherSaved": "Publisher saved",
+      "priceSaved": "Price saved",
       "appear": {
         "title": "How reports appear",
         "doi": "DOI",
-        "noDoi": "No DOI while Crossref is off",
         "byline": "Byline in the PDF",
         "noByline": "None asked for",
         "citation": "Citation",
@@ -6817,7 +6817,8 @@
       "numberingRow": "DOI numbering",
       "numberingKey": "Report key",
       "numberingNumbered": "Numbered",
-      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref."
+      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref.",
+      "wholeNumber": "Enter a whole number from {min} to {max}."
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "Found in {where}:",
         "foundAs": "Found as",
         "said": {
-          "notPublished": "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
+          "notPublished": "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
           "notPublishedElsewhere": "Not in OpenAlex, Openscholar's index or our communities.",
           "unfinished": "This check couldn't finish.",
           "bylineFound": "The PDF's text has the line word for word.",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "Activate",
+          "every": "{price} under any licence",
           "standard": "{price} under CC BY or CC BY-SA",
           "other": "{price} under another licence",
           "closed": "{price} under your own that isn't open",
@@ -7292,6 +7294,7 @@
         "included": "Included",
         "noExtra": "No extra cost",
         "gives_crossref": "A DOI, printed on the report",
+        "gives_crossrefPlain": "A DOI",
         "gives_zenodo": "A permanent copy, under the report's DOI",
         "gives_zenodoOwn": "A DOI from Zenodo, and a permanent copy",
         "gives_docid": "A DOCiD, the Africa PID Alliance's Handle",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "Type",
           "about": "The kind of work this is.",
-          "note": "Crossref files every Openscholar Report as a report. Zenodo and Openscholar use the type chosen here."
+          "note": "Crossref files every report here as a report. Zenodo and Openscholar use the type chosen here."
         },
         "language": {
           "title": "Language",

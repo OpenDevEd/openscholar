@@ -308,6 +308,8 @@ export const reportFields = {
   ownSeries: v.optional(v.literal(true)),
   /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
   bylineOff: v.optional(v.literal(true)),
+  /** What it was signed for cost nothing then: its agreement leaves out the fee section. What it costs when it goes live is still the settings' then. */
+  feeOff: v.optional(v.literal(true)),
   /** The registrar accounts it was signed under, which it registers with for good. A report signed before they were kept registers with the series' as they are. */
   accountsId: v.optional(v.id("reportAccounts")),
   /** Its DOI is the next number under this prefix and namespace, and is still being reserved: Crossref is read first (reports/numbering.ts). */
@@ -454,7 +456,16 @@ export const reportRowValidator = v.object({
   mine: v.boolean(),
 });
 /** A report in its workspace's list, at the stage the Publish page shows: one that passed its checks but a check flagged waits for review. */
-export const authorRowValidator = v.object({ ...reportRowValidator.fields, stage: stageValidator, /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */ free: v.optional(v.boolean()) });
+export const authorRowValidator = v.object({
+  ...reportRowValidator.fields,
+  stage: stageValidator,
+  /** Ready, and the person asking may activate it: an organisation's admin, or the person in their own workspace. A member's way in only opens it. */
+  activates: v.optional(v.boolean()),
+  /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */
+  free: v.optional(v.boolean()),
+  /** The series it was signed in, which its cover, its page and its saved copy name: not the one its workspace has now. */
+  series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
+});
 export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_PER_PAGE);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);
@@ -469,7 +480,7 @@ export const reportFileFields = { file: v.id("_storage"), reportId: v.id("report
 export const runFromValidator = v.union(v.object({ pdfAt: v.number() }), v.object({ changesSince: v.number() }));
 
 /** A report as the reviewers' list shows it: a list row without whether it is the reader's, with its DOI and whether its author asked for a person. */
-export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Where it stands, by its own workspace's rule on review. */ stage: stageValidator, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
+export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (lib/reports/report.ts `nothingToPay`). */ free: v.optional(v.boolean()), /** Where it stands, by its own workspace's rule on review. */ stage: stageValidator, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
 /** The reviewers' list holds 8 to a page (convex/reports/review.ts `REVIEW_PER_PAGE`). */
 export const adminRowsValidator = capped(v.array(adminRowValidator), 8);
 /** One report as a reviewer reads it. */
@@ -504,7 +515,7 @@ export const adminReportValidator = v.object({
   emails: capped(v.array(v.object({ event: v.string(), audience: v.union(v.literal("team"), v.literal("author"), v.literal("admins")), at: v.number(), failed: v.optional(v.boolean()) })), 50),
   humanReview: v.boolean(),
 });
-export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), /** No byline was asked for: the agreement leaves its clause out. */ bylineOff: v.boolean(), /** The series it was signed in, none for a report that carries only its publisher, and who publishes it. */ series: v.string(), publisher: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
+export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), /** No byline was asked for: the agreement leaves its clause out. */ bylineOff: v.boolean(), /** It cost nothing when it was signed: the agreement leaves its fee section out. */ feeOff: v.boolean(), /** The series it was signed in, none for a report that carries only its publisher, and who publishes it. */ series: v.string(), publisher: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
 
 /** A live report as its paper page reads it, and one withdrawn after going live as its address says so. */
 export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), /** Its DOCiD's Handle, once DOCiD gave one (plans/identifier-services). */ docid: v.optional(v.string()), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }), pdfUrl: v.union(v.string(), v.null()), /** Who may get its file: its page says why it offers none. */ fileAccess: fileAccessValidator, /** Its record on Zenodo, once archived. */ zenodoUrl: v.optional(v.string()), coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });

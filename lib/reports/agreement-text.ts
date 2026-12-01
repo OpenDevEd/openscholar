@@ -18,7 +18,7 @@ The Work is: [title], by [authors], [number of pages], [date of completion] (the
 
 2.1. Openscholar will publish the Work in the series [series], published by [publisher], and keep a landing page for it on openscholar.ai. [identifiers]
 
-2.2. The Work will carry the byline [byline] on its cover or first page. Openscholar may add a cover sheet with this information.
+2.2. The Work will carry the byline [byline], on its cover or first page or on a last page that Openscholar adds.
 
 2.3. Openscholar may decline to publish the Work, for example if it is outside Openscholar’s scope, not original, or raises legal or ethical concerns. If it declines, this agreement ends and no DOI is registered.
 
@@ -55,7 +55,7 @@ The Author will provide the title, authors (with ORCID iDs where available) and 
 
 ## 7. Fee
 
-7.1. Publishing the Work costs the publication fee shown on openscholar.ai when the Work is made live. It is paid from the Author’s Openscholar workspace, and only after Openscholar has accepted the Work. Nothing is owed for a Work that Openscholar declines.
+7.1. Publishing the Work costs [fee]. It is paid from the Author’s Openscholar workspace, and only after Openscholar has accepted the Work. Nothing is owed for a Work that Openscholar declines.
 
 7.2. Credit in the workspace’s publication balance, vouchers and promotion codes may pay for part or all of the fee.
 

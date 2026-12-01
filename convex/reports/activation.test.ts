@@ -145,6 +145,10 @@ describe("activating a report", () => {
     const { key } = await checked(world, [passed("byline")], world.author, world.lab);
     await expect(activate(world, key, { as: "author", workspaceId: world.lab })).rejects.toMatchObject(refused("FORBIDDEN"));
     expect(await world.author.query(api.reports.activation.terms, { workspaceId: world.lab, key })).toMatchObject({ admin: false, organization: "Learning Lab" });
+    // The list offers activating it only to who can: the member's way in opens it.
+    const listed = async (who: World["author"]) => (await who.query(api.reports.flow.page, { workspaceId: world.lab, page: 1 })).rows[0]!;
+    expect((await listed(world.author)).activates).toBeUndefined();
+    expect(await listed(world.orgAdmin)).toMatchObject({ key, stage: "ready", activates: true });
     await activate(world, key, { as: "orgadmin", workspaceId: world.lab });
     expect(await row(world.t, key)).toMatchObject({ status: "live" });
     expect(await activations(world)).toMatchObject([{ state: "live", charge: { invoice: `in_${key}` } }]);
@@ -747,6 +751,9 @@ describe("activating a report", () => {
     autumnStub({});
     // The author's one use of the event's code goes on a first report.
     const first = await checked(world, [passed("byline")]);
+    // A reviewer is told which approval makes a report live at once: one with a price waits for its author.
+    const told = async (key: string) => (await world.reviewer.query(api.reports.review.get, { key }))!.free;
+    expect(await told(first.key)).toBeUndefined();
     await approve(first.key);
     expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key: first.key, payWith: "card", price: 10, code: "AFEW26", expect: 0 })).toEqual({ live: true });
     vi.setSystemTime(Date.now() + 86_400_000);
@@ -754,9 +761,25 @@ describe("activating a report", () => {
     const second = await checked(world, [passed("byline")]);
     await world.author.mutation(api.reports.flow.choosePayment, { workspaceId: world.own, key: second.key, payWith: "card", voucher: { code: "AFEW26", off: 1 } });
     await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
+    expect(await told(second.key)).toBe(true);
     await approve(second.key);
     vi.unstubAllGlobals();
     expect(await row(world.t, second.key)).toMatchObject({ status: "live" });
+  });
+
+  it("leaves an organisation's member's report with nothing to pay for an admin to activate: publishing is theirs to decide", async () => {
+    const world = await setup({ humanReview: true });
+    await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
+    const { key } = await checked(world, [passed("byline")], world.author, world.lab);
+    // The reviewer isn't told approving makes it live: it doesn't.
+    expect((await world.reviewer.query(api.reports.review.get, { key }))!.free).toBeUndefined();
+    autumnStub({});
+    await world.reviewer.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: (await row(world.t, key)).pdf!.at });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await row(world.t, key)).toMatchObject({ status: "passed", approved: true });
+    expect(await world.orgAdmin.action(api.reports.activation.activate, { workspaceId: world.lab, key, payWith: "balance", price: 0, expect: 0 })).toEqual({ live: true });
+    vi.unstubAllGlobals();
+    expect(await row(world.t, key)).toMatchObject({ status: "live" });
   });
 
   it("takes an event's code with an activation as it starts, so a second one at the same time is refused it", async () => {

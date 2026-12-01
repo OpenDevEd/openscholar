@@ -102,6 +102,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const typed = useRef(0);
   const t = useTranslations("publishReports.review");
   const failed = useFailed();
+  const admin = useTranslations("publishReports.admin");
   // The filter is drawn with its workspace named: a link to one workspace's reports opens with its name in place.
   if (!shown || (workspace && named === undefined && !chosen)) return <Enter ready={false}>{null}</Enter>;
   const { rows } = shown;
@@ -109,7 +110,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    <Zone label={shown.series}>
+    // Headed by the series of the workspace whose reports these are; every workspace's together are no one series'.
+    <Zone label={shown.series ?? admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
@@ -158,7 +160,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
                     row={row}
                     stage={row.stage}
                     onOpen={() => onOpen(row.key)}
-                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => void toast.success(t("done.approve")), failed)}
+                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => void toast.success(t(row.free ? "done.approveLive" : "done.approve")), failed)}
                     onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
                   />
                 ))}
@@ -308,7 +310,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     const seenPdfAt = asking ? asked!.pdfAt : s?.pdf?.at;
     // The report as it was when the question was asked, or as it is shown now.
     const seenAt = asking ? asked!.at : s?.updatedAt;
-    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }), t(`done.${decision}`));
+    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }), t(decision === "approve" && s.free ? "done.approveLive" : `done.${decision}`));
   };
   const correction = s?.status === "live" ? s.correction : undefined;
   const changes = s && correction ? { correction, stage: s.changes ?? "review" } : null;
@@ -339,7 +341,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
   // In an organisation it's one of its admins who activates it, not its author (#1261).
-  const approving = s?.workspace ? t("approvingOrg", { organization: s.workspace }) : t("approving");
+  // With nothing to pay for it, approving is what makes it live: said, so nobody approves one expecting its author to press again.
+  const approving = s?.free ? t("approvingFree") : s?.workspace ? t("approvingOrg", { organization: s.workspace }) : t("approving");
   const standing =
     !s || changes
       ? ""

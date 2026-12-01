@@ -278,6 +278,7 @@ function DatesRow({ intake, now, onChange }: { intake: Intake; now: number; onCh
 function LimitRow({ limit, used, full, startsAgain, dates, when, onChange, onRemove }: { limit: Limit; /** Activations counted in the period now. */ used: number; full: boolean; /** When its count starts again, or a rolling one has a place again; null when it doesn't. */ startsAgain: number | null; /** New reports open between dates: "in total" is while they are. */ dates: boolean; when: (at: number) => string; onChange: (patch: Partial<Limit>) => void; onRemove: () => void }) {
   const t = useTranslations("publishReports.settings.intake");
   const format = useFormatter();
+  const settings = useTranslations("publishReports.settings");
   const id = useId();
   const [count, setCount] = useState(String(limit.count));
   const [was, setWas] = useState(limit.count);
@@ -287,7 +288,7 @@ function LimitRow({ limit, used, full, startsAgain, dates, when, onChange, onRem
     if (Number(count) === was) setCount(String(limit.count));
   }
   const typed = Number(count.trim());
-  const wrong = !/^\d+$/.test(count.trim()) || typed < 1 || typed > LIMIT_COUNT_MAX ? t("countWrong", { max: format.number(LIMIT_COUNT_MAX) }) : null;
+  const wrong = !/^\d+$/.test(count.trim()) || typed < 1 || typed > LIMIT_COUNT_MAX ? settings("wholeNumber", { min: format.number(1), max: format.number(LIMIT_COUNT_MAX) }) : null;
   const commit = () => {
     if (!wrong && typed !== limit.count) onChange({ count: typed });
   };

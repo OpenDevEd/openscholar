@@ -111,7 +111,9 @@ export const DEFAULT_CHECKS: Check[] = [
     // A PDF that says "All rights reserved" published under CC BY tells its readers two things: they can't know which holds.
     name: "Rights match the licence",
     // A copyright notice is not a licence: "© 2026 Turkana Water Trust" stands beside CC BY, and a walker's report was held for one.
-    question: 'Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees.',
+    // A PDF with no rights statement at all, as one uploaded where no byline is asked for, says nothing against its licence:
+    // a walker's was held for review and told to change a statement it didn't have.
+    question: 'Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees. A text with no statement of rights and no licence named agrees too.',
     fix: "Take out or change the rights statement in the PDF so it says {licence}, then upload the PDF again.",
     modelId: JEV_MODEL,
     threshold: 0.7,
@@ -134,6 +136,11 @@ export const DEFAULT_CHECKS: Check[] = [
 ];
 
 const adviceOf = (id: string) => DEFAULT_CHECKS.find((check) => check.id === id)!.fix!;
+/** A question a shipped check asked before, by what it asks now: settings saved then still ask the old one until migrations/seriesWords rewords them. */
+export const OLD_QUESTIONS: Record<string, string> = {
+  // Said nothing of a PDF with no rights statement, which the check then called unclear.
+  ['Does every statement of rights or licence in the text agree with "{licence}"? A copyright notice ("© 2026 A Name", "Copyright A Name") names who holds the rights and agrees with any licence. "All rights reserved", a ban on copying or sharing, or another licence\'s name disagrees with an open licence. The line naming {licence} that Openscholar adds agrees.']: DEFAULT_CHECKS.find((check) => check.id === "rights")!.question,
+};
 /** Advice a shipped check gave before, by what it gives now. Results saved then still carry the old words. */
 export const OLD_FIXES: Record<string, string> = {
   // "ask for a review" read wrong once the report was in review.
@@ -182,7 +189,15 @@ export const canRegister = (publication: PublicationSettings, identifiers: Ident
  * The series a report is published in: the name and publisher it was signed under, which its byline prints, and the
  * ISSN as the series has it now. One signed before publishers were kept is Openscholar's.
  */
-export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => ({ name: report.seriesName ?? series.name, issn: series.issn, publisher: report.publisher ?? PUBLISHER });
+export const seriesOf = (report: { seriesName?: string; publisher?: string }, series: Pick<Series, "name" | "issn">) => {
+  const name = report.seriesName ?? series.name;
+  return { name, issn: issnOf({ name, issn: series.issn }), publisher: report.publisher ?? PUBLISHER };
+};
+/**
+ * A series' ISSN as anything shows or sends it: an ISSN is a series', so with no series name there is none, whatever
+ * its box holds. The cover, the page, the registrars, the index and the admin's preview all read it here.
+ */
+export const issnOf = ({ name, issn }: Pick<Series, "name" | "issn">) => (name ? issn : "");
 /** What names a report's series to a reader: its name, or its publisher where the series has none. */
 export const namedOf = ({ name, publisher }: Pick<Series, "name" | "publisher">) => name || publisher;
 /**
@@ -199,7 +214,7 @@ const withoutIssn = (byline: string) =>
     .replace(/\s*\u0000/, "");
 /** The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report prints, its DOI's or its DOCiD's. */
 export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, printed: string, licence: Licence) =>
-  (series.issn ? series.byline.replace("{issn}", series.issn) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
+  (issnOf(series) ? series.byline.replace("{issn}", issnOf(series)) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
 /** What a registry is told of a report that is withdrawn. */
 export const withdrawalNote = ({ name }: Pick<Series, "name">) => (name ? `Withdrawn from ${name}.` : "Withdrawn from publication.");
 /** What a series' DOIs are under, the Crossref prefix and its namespace; with Crossref off, nothing (canRegister). */

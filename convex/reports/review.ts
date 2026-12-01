@@ -10,12 +10,13 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
-import { humanReviewOf, inUse, reportSettings, reviewedIn } from "./settings";
+import { humanReviewOf, inUse, reportSettings, reviewedIn, type ReportSettings } from "./settings";
+import { actorIn } from "../workspaces/actor";
 import { MAX_OWN_WORKSPACES, namedOf } from "../../lib/reports/settings";
 import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
 
@@ -31,13 +32,20 @@ const sortValidator = v.union(v.literal("newest"), v.literal("oldest"), v.litera
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
-async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean): Promise<Infer<typeof adminRowValidator>> {
+/** Whether a report's owner may activate it themselves: in their own workspace, or as an admin of its organisation (activation.ts `freeActivation`). */
+async function ownerActivates(ctx: QueryCtx, report: Doc<"reports">) {
+  const owner = await ctx.db.get("users", report.ownerId);
+  return !!owner && (await actorIn(ctx, owner, report.workspaceId))?.role === "admin";
+}
+
+async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, settings: Pick<ReportSettings, "prices" | "identifiers">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
   const first = (await detailsOf(ctx, report._id)).metadata?.authors.find(isAuthor);
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
     stage: stageOf(report, humanReview),
+    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await ownerActivates(ctx, report)) && { free: true }),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
@@ -72,7 +80,7 @@ async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined)
  */
 export const page = query({
   args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
-  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), /** What names the series' own reports: the list's heading. */ series: v.string() }),
+  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), /** What names the series of the workspace whose reports are listed: the list's heading. Null where every workspace's are, which are no one series'. */ series: v.union(v.string(), v.null()) }),
   handler: async (ctx, { page, show = "all", sort = "newest", q, workspace }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
@@ -94,13 +102,16 @@ export const page = query({
       .sort((a, b) => (sort === "title" ? (a.title ?? "").localeCompare(b.title ?? "") : sort === "oldest" ? a.updatedAt - b.updatedAt : b.updatedAt - a.updatedAt));
     const pages = Math.max(1, Math.ceil(listed.length / REVIEW_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+    // Each workspace's prices, read once: what a report costs says whether approving it makes it live at once.
+    const priced = new Map<Id<"workspaces">, ReturnType<typeof reportSettings>>();
+    const settingsOf = (id: Id<"workspaces">) => priced.get(id) ?? priced.set(id, reportSettings(ctx, id)).get(id)!;
     return {
-      rows: await Promise.all(listed.slice((at - 1) * REVIEW_PER_PAGE, at * REVIEW_PER_PAGE).map((report) => row(ctx, report, reviewed(report.workspaceId)))),
+      rows: await Promise.all(listed.slice((at - 1) * REVIEW_PER_PAGE, at * REVIEW_PER_PAGE).map(async (report) => row(ctx, report, reviewed(report.workspaceId), await settingsOf(report.workspaceId)))),
       page: at,
       pages,
       total: listed.length,
       counts: Object.fromEntries(SHOWS.map((kept) => [kept, found.filter((report) => shows(report, kept)).length])) as Record<Show, number>,
-      series: namedOf((await reportSettings(ctx)).series),
+      series: workspaceId ? namedOf((await reportSettings(ctx, workspaceId)).series) : null,
     };
   },
 });
@@ -128,7 +139,7 @@ export const get = query({
     const reviewers = new Map<Id<"users">, string>();
     for (const review of reviews) if (!reviewers.has(review.by)) reviewers.set(review.by, await ctx.db.get("users", review.by).then((user) => (user && personName(user)) || "A reviewer"));
     return {
-      ...(await row(ctx, report, humanReview)),
+      ...(await row(ctx, report, humanReview, await reportSettings(ctx, report.workspaceId))),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,

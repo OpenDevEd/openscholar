@@ -3,7 +3,7 @@ import type { PaperResult } from "@/lib/types/search.types";
 import { SDGS } from "@/lib/openalex/vocabulary";
 import { catalogAncestors } from "@/lib/topics/search";
 import { LICENCES, fullTitle, isAuthor, licenceOpen, personName, type FileAccess, type Metadata } from "./report";
-import { namedOf, type Series } from "./settings";
+import { issnOf, namedOf, type Series } from "./settings";
 
 type Topic = Metadata["topics"][number];
 
@@ -45,8 +45,10 @@ export function reportPaper(report: { key: string; doi: string; pdfUrl: string |
     pdf_url: report.pdfUrl ? `/papers/${report.key}/report.pdf` : null,
     // As OpenAlex writes a licence: the author's own has no such code, and the report's page names it (`extra.licence`).
     license: typeof m.licence === "string" ? LICENCES[m.licence].zenodo : null,
-    // A report with no series is its publisher's alone.
-    source: { id: null, display_name: namedOf(series), type: "repository", issn_l: series.issn || null, host_organization_name: series.publisher },
+    // A report with no series is its publisher's alone: the publisher is then the source itself, with no host named
+    // over it, which is how a citation tells the two apart (lib/citations/paper-data.ts) even when a series and its
+    // publisher share a name.
+    source: { id: null, display_name: namedOf(series), type: "repository", issn_l: issnOf(series) || null, host_organization_name: series.name ? series.publisher : null },
   };
   const year = Number(m.date.slice(0, 4));
   const title = fullTitle(m);

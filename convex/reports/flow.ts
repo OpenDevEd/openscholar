@@ -26,8 +26,8 @@ import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { accountsFor, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, settingsRow, type ReportSettings } from "./settings";
-import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
+import { accountsFor, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
+import { authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
 const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
@@ -275,7 +275,7 @@ export const sign = workspaceMutation({
     const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
     // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
     // the registrar accounts it registers with.
-    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
+    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, feeOff: costOf({ licence, registration: route }, settings) === 0 || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
     // A DOI this person reserved here and did nothing with is the one they get again: signing twice, as after a
     // reload that lost the first answer, starts one report and uses one of the day's starts.
     const untouched = await untouchedOf(ctx, workspaceId, userId);
@@ -719,14 +719,16 @@ export const discardChanges = workspaceMutation({
 
 const rowValidator = authorRowValidator;
 
-async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">): Promise<Infer<typeof rowValidator>> {
+async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">, /** Reads the series a report was signed in (settings.ts `seriesReader`). */ signedIn: ReturnType<typeof seriesReader>): Promise<Infer<typeof rowValidator>> {
   const { key, step, status, approved, flagged, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   const stage = stageOf(report, humanReview);
   return {
     key, step, status, registration, deposit, archive, updatedAt,
     ...(registrations && { registrations }),
     stage,
+    ...(stage === "ready" && actor.role === "admin" && { activates: true }),
     ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
+    series: await signedIn(report),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
     ...(changes && { changes }),
@@ -758,11 +760,12 @@ export const pageAction = defineUserQuery({
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
   run: async (ctx, actor, { page, show }) => {
     const settings = await reportSettings(ctx, actor.workspaceId);
+    const signedIn = seriesReader(ctx, (await reportSettings(ctx)).series);
     const reports = await newest(ctx, actor.workspaceId);
     const listed = show ? reports.filter((report) => stageOf(report, settings.humanReview) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings))), page: at, pages, total: listed.length };
+    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings, signedIn))), page: at, pages, total: listed.length };
   },
 });
 export const page = userQuery(pageAction);
@@ -864,7 +867,7 @@ const reportValidator = v.object({
   payWith: v.optional(payWithValidator),
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
-  run: v.optional(v.object({ at: v.number(), results: plainResults })),
+  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run runs, by name, so the page lists them and no others (settings.ts `checksOf`). */ checks: checkNamesValidator })),
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
@@ -906,7 +909,7 @@ export const getAction = defineUserQuery({
     const settings = await reportSettings(ctx, report.workspaceId);
     return {
       report: {
-        ...(await row(ctx, actor, report, settings)),
+        ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
@@ -923,7 +926,7 @@ export const getAction = defineUserQuery({
         ...(report.voucher && { voucher: { code: report.voucher, off: report.voucherOff ?? 0 } }),
         ...(report.payWith && { payWith: report.payWith }),
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
-        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [] } }),
+        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: ((await checksOf(ctx, report, report.run.changes === true, settings))?.checks ?? []).map(({ id, name, blocking, builtIn }) => ({ id, name, blocking, ...(builtIn && { builtIn }) })) } }),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
         ...(details.metadata && { metadata: details.metadata }),
@@ -958,6 +961,7 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
     signedAt: report.signedAt,
     byline: report.byline,
     bylineOff: report.bylineOff === true,
+    feeOff: report.feeOff === true,
     series: series.name,
     publisher: series.publisher,
     licence: licenceOf(report),

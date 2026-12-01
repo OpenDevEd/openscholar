@@ -458,7 +458,7 @@
     "seePlans": "Pläne ansehen",
     "publication": {
       "title": "Publikationsguthaben",
-      "hint": "Bezahlt die Berichte, die Sie bei Openscholar Reports veröffentlichen.",
+      "hint": "Bezahlt die Berichte, die Sie veröffentlichen.",
       "every": "{interval, select, hour {Jede Stunde} day {Jeden Tag} week {Jede Woche} month {Jeden Monat} quarter {Alle drei Monate} semi_annual {Alle sechs Monate} other {Jedes Jahr}}",
       "backTo": "Am {date} wieder {amount}",
       "kept": "{amount} bleiben bis zur Nutzung",
@@ -6478,7 +6478,8 @@
         "approve": "Genehmigt. Er kann jetzt aktiviert werden.",
         "reinstate": "Wiederhergestellt. Er ist wieder online.",
         "withdraw": "Zurückgezogen",
-        "decline": "Abgelehnt"
+        "decline": "Abgelehnt",
+        "approveLive": "Freigegeben. Er geht jetzt live."
       },
       "changesApproved": "Änderungen genehmigt. Sie sind online.",
       "changesDeclined": "Änderungen abgelehnt. Der Bericht bleibt, wie er war.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Mit der Genehmigung kann die Autorin oder der Autor ihn aktivieren, und er geht online, sobald das geschieht.",
       "approvingOrg": "Mit der Freigabe kann ein Admin von {organization} ihn aktivieren; live geht er, sobald das geschieht.",
+      "approvingFree": "Mit der Freigabe geht er sofort live, da nichts dafür zu zahlen ist.",
       "standing": {
         "failedAsked": "Eine Prüfung ist fehlgeschlagen. {approving}",
         "failed": "Eine Prüfung ist fehlgeschlagen, daher liegt der Bericht zur Korrektur bei der Autorin oder dem Autor. Sie können trotzdem entscheiden. {approving}",
@@ -6571,7 +6573,6 @@
       "issn": "ISSN",
       "issnHint": "Leer lassen, bis die Reihe eine hat. Bis dahin nennen Quellenzeilen keine ISSN.",
       "issnSaved": "ISSN gespeichert",
-      "enterSeriesName": "Gib den Namen der Reihe ein.",
       "enterByline": "Gib die Quellenzeile ein.",
       "bylineNeedsDoi": "Die Quellenzeile braucht {doi}, woraus die DOI jedes Berichts wird.",
       "bylineNeedsLicence": "Die Zeile braucht {licence}, das zur Lizenz jedes Berichts wird.",
@@ -6685,7 +6686,6 @@
         "noLimits": "Keine Grenze. Jeder fertige Bericht kann aktiviert werden.",
         "limitsHint": "Jede Grenze zählt Aktivierungen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
         "countLabel": "Erlaubte Aktivierungen",
-        "countWrong": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
         "activations": "{count, plural, one {Aktivierung} other {Aktivierungen}}",
         "periodLabel": "Zeitraum",
         "period": {
@@ -6784,10 +6784,10 @@
       "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
       "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
       "publisherSaved": "Herausgeber gespeichert",
+      "priceSaved": "Preis gespeichert",
       "appear": {
         "title": "So erscheinen Berichte",
         "doi": "DOI",
-        "noDoi": "Kein DOI, solange Crossref aus ist",
         "byline": "Vermerk im PDF",
         "noByline": "Keiner verlangt",
         "citation": "Zitation",
@@ -6818,7 +6818,8 @@
       "numberingRow": "DOI-Nummerierung",
       "numberingKey": "Berichtsschlüssel",
       "numberingNumbered": "Nummeriert",
-      "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort."
+      "numberingHint": "Mit Berichtsschlüssel endet jeder DOI auf ihn (.r100015). Nummeriert setzt bei der höchsten Nummer in Crossref fort.",
+      "wholeNumber": "Geben Sie eine ganze Zahl von {min} bis {max} ein."
     },
     "flow": {
       "steps": {
@@ -6926,7 +6927,7 @@
         "foundIn": "Gefunden in {where}:",
         "foundAs": "Gefunden als",
         "said": {
-          "notPublished": "Nicht in Openscholar Reports, in OpenAlex, im Index von Openscholar oder in unseren Communities.",
+          "notPublished": "Nicht in den Berichten von Openscholar, in OpenAlex, im Index von Openscholar oder in unseren Communities.",
           "notPublishedElsewhere": "Nicht in OpenAlex, im Index von Openscholar oder in unseren Communities.",
           "unfinished": "Diese Prüfung konnte nicht abgeschlossen werden.",
           "bylineFound": "Der Text des PDFs enthält die Zeile wörtlich.",
@@ -7139,6 +7140,7 @@
         },
         "activate": {
           "title": "Aktivieren",
+          "every": "{price} unter jeder Lizenz",
           "standard": "{price} unter CC BY oder CC BY-SA",
           "other": "{price} unter einer anderen Lizenz",
           "closed": "{price} unter Ihrer eigenen, nicht offenen Lizenz",
@@ -7293,6 +7295,7 @@
         "included": "Inbegriffen",
         "noExtra": "Ohne Aufpreis",
         "gives_crossref": "Eine DOI, auf dem Bericht gedruckt",
+        "gives_crossrefPlain": "Eine DOI",
         "gives_zenodo": "Eine dauerhafte Kopie, unter der DOI des Berichts",
         "gives_zenodoOwn": "Eine DOI von Zenodo und eine dauerhafte Kopie",
         "gives_docid": "Eine DOCiD, der Handle der Africa PID Alliance",
@@ -7692,7 +7695,7 @@
         "type": {
           "title": "Typ",
           "about": "Die Art von Werk, um die es sich handelt.",
-          "note": "Crossref führt jeden Openscholar Report als Bericht. Zenodo und Openscholar verwenden den hier gewählten Typ."
+          "note": "Crossref führt jeden Bericht hier als Bericht. Zenodo und Openscholar verwenden den hier gewählten Typ."
         },
         "language": {
           "title": "Sprache",

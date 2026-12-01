@@ -457,7 +457,7 @@
     "seePlans": "プランを見る",
     "publication": {
       "title": "出版残高",
-      "hint": "Openscholar Reports で公開するレポートの支払いに使われます。",
+      "hint": "公開するレポートの支払いに使われます。",
       "every": "{interval, select, hour {1時間ごと} day {毎日} week {毎週} month {毎月} quarter {3か月ごと} semi_annual {6か月ごと} other {毎年}}",
       "backTo": "{date}に{amount}に戻ります",
       "kept": "使うまで残る {amount}",
@@ -6477,7 +6477,8 @@
         "approve": "承認しました。有効化できるようになりました。",
         "reinstate": "復元しました。再び公開中です。",
         "withdraw": "撤回しました",
-        "decline": "却下しました"
+        "decline": "却下しました",
+        "approveLive": "承認しました。ただちに公開されます。"
       },
       "changesApproved": "変更を承認しました。公開中です。",
       "changesDeclined": "変更を却下しました。レポートは元のままです。",
@@ -6491,6 +6492,7 @@
       },
       "approving": "承認すると著者が有効化でき、有効化した時点で公開されます。",
       "approvingOrg": "承認すると {organization} の管理者が有効化できるようになり、有効化された時点で公開されます。",
+      "approvingFree": "支払うものがないため、承認するとすぐに公開されます。",
       "standing": {
         "failedAsked": "チェックに不合格となりました。{approving}",
         "failed": "チェックに不合格となったため、レポートは修正のため著者に戻されています。あなたが判断することもできます。{approving}",
@@ -6570,7 +6572,6 @@
       "issn": "ISSN",
       "issnHint": "シリーズに ISSN が付くまで空のままにしてください。それまではクレジット行に ISSN は入りません。",
       "issnSaved": "ISSN を保存しました",
-      "enterSeriesName": "シリーズ名を入力してください。",
       "enterByline": "クレジット行を入力してください。",
       "bylineNeedsDoi": "クレジット行には {doi} が必要です。これが各レポートの DOI になります。",
       "bylineNeedsLicence": "この行には {licence} が必要です。各レポートのライセンスになります。",
@@ -6684,7 +6685,6 @@
         "noLimits": "上限はありません。準備ができたレポートはすべて有効化できます。",
         "limitsHint": "各上限は有効化の数を数えます。いずれかに達すると、新しいレポートと有効化は次の期間まで待機します。",
         "countLabel": "許可する有効化の数",
-        "countWrong": "1 から {max} までの整数を入力してください。",
         "activations": "{count, plural, other {件の有効化}}",
         "periodLabel": "期間",
         "period": {
@@ -6783,10 +6783,10 @@
       "publisherHint": "Crossref、Zenodo、DOCiD、引用、追加される表記ページで発行者として示されます",
       "enterPublisher": "シリーズの発行者を入力してください。",
       "publisherSaved": "発行者を保存しました",
+      "priceSaved": "価格を保存しました",
       "appear": {
         "title": "レポートの表示のされ方",
         "doi": "DOI",
-        "noDoi": "Crossref がオフの間は DOI なし",
         "byline": "PDF 内の表記",
         "noByline": "求められていません",
         "citation": "引用",
@@ -6817,7 +6817,8 @@
       "numberingRow": "DOI の番号付け",
       "numberingKey": "レポートキー",
       "numberingNumbered": "連番",
-      "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。"
+      "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。",
+      "wholeNumber": "{min} から {max} までの整数を入力してください。"
     },
     "flow": {
       "steps": {
@@ -6925,7 +6926,7 @@
         "foundIn": "{where}で見つかりました：",
         "foundAs": "見つかった作品",
         "said": {
-          "notPublished": "Openscholar Reports、OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
+          "notPublished": "Openscholar のレポート、OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
           "notPublishedElsewhere": "OpenAlex、Openscholar のインデックス、当サイトのコミュニティのいずれにもありません。",
           "unfinished": "このチェックは完了できませんでした。",
           "bylineFound": "PDF のテキストにこの行がそのまま含まれています。",
@@ -7138,6 +7139,7 @@
         },
         "activate": {
           "title": "有効化",
+          "every": "どのライセンスでも {price}",
           "standard": "CC BY または CC BY-SA は {price}",
           "other": "その他のライセンスは {price}",
           "closed": "オープンでない独自ライセンスは {price}",
@@ -7292,6 +7294,7 @@
         "included": "含まれます",
         "noExtra": "追加料金なし",
         "gives_crossref": "レポートに印字される DOI",
+        "gives_crossrefPlain": "DOI",
         "gives_zenodo": "レポートの DOI のもとでの永続的なコピー",
         "gives_zenodoOwn": "Zenodo の DOI と永続的なコピー",
         "gives_docid": "Africa PID Alliance の Handle である DOCiD",
@@ -7691,7 +7694,7 @@
         "type": {
           "title": "種別",
           "about": "どのような種類の資料か。",
-          "note": "Crossref はすべての Openscholar Report を報告書として登録します。Zenodo と Openscholar はここで選んだ種別を使います。"
+          "note": "Crossref はここで公開するすべてのレポートを報告書として登録します。Zenodo と Openscholar はここで選んだ種別を使います。"
         },
         "language": {
           "title": "言語",

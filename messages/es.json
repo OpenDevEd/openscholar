@@ -458,7 +458,7 @@
     "seePlans": "Ver planes",
     "publication": {
       "title": "Saldo de publicación",
-      "hint": "Paga los informes que publicas en Openscholar Reports.",
+      "hint": "Paga los informes que publicas.",
       "every": "{interval, select, hour {Cada hora} day {Cada día} week {Cada semana} month {Cada mes} quarter {Cada tres meses} semi_annual {Cada seis meses} other {Cada año}}",
       "backTo": "Vuelve a {amount} el {date}",
       "kept": "{amount} guardados hasta usarlos",
@@ -6478,7 +6478,8 @@
         "approve": "Aprobado. Ya se puede activar.",
         "reinstate": "Restablecido. Vuelve a estar publicado.",
         "withdraw": "Retirado",
-        "decline": "Rechazado"
+        "decline": "Rechazado",
+        "approveLive": "Aprobado. Se publica ahora."
       },
       "changesApproved": "Cambios aprobados. Ya están publicados.",
       "changesDeclined": "Cambios rechazados. El informe sigue como estaba.",
@@ -6492,6 +6493,7 @@
       },
       "approving": "Aprobarlo permite que su autor lo active, y se publica cuando lo haga.",
       "approvingOrg": "Al aprobarlo, un administrador de {organization} puede activarlo, y se publica cuando lo hace.",
+      "approvingFree": "Al aprobarlo se publica de inmediato, porque no hay nada que pagar por él.",
       "standing": {
         "failedAsked": "Una comprobación falló. {approving}",
         "failed": "Una comprobación falló, así que el informe está en manos de su autor para corregirlo. Aun así puedes decidir. {approving}",
@@ -6571,7 +6573,6 @@
       "issn": "ISSN",
       "issnHint": "Déjalo vacío hasta que la serie tenga uno. Mientras tanto, las líneas de autoría no mencionan el ISSN.",
       "issnSaved": "ISSN guardado",
-      "enterSeriesName": "Escribe el nombre de la serie.",
       "enterByline": "Escribe la línea de autoría.",
       "bylineNeedsDoi": "La línea de autoría necesita {doi}, que se convierte en el DOI de cada informe.",
       "bylineNeedsLicence": "La línea necesita {licence}, que pasa a ser la licencia de cada informe.",
@@ -6685,7 +6686,6 @@
         "noLimits": "Sin límite. Cualquier informe listo se puede activar.",
         "limitsHint": "Cada límite cuenta activaciones. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
         "countLabel": "Activaciones permitidas",
-        "countWrong": "Escribe un número entero del 1 al {max}.",
         "activations": "{count, plural, one {activación} other {activaciones}}",
         "periodLabel": "Periodo",
         "period": {
@@ -6784,10 +6784,10 @@
       "publisherHint": "Se nombra como editorial en Crossref, Zenodo y DOCiD, en las citas y en la página de mención añadida",
       "enterPublisher": "Indica quién publica la serie.",
       "publisherSaved": "Editorial guardada",
+      "priceSaved": "Precio guardado",
       "appear": {
         "title": "Cómo aparecen los informes",
         "doi": "DOI",
-        "noDoi": "Sin DOI mientras Crossref esté desactivado",
         "byline": "Mención en el PDF",
         "noByline": "No se pide ninguna",
         "citation": "Cita",
@@ -6818,7 +6818,8 @@
       "numberingRow": "Numeración de DOI",
       "numberingKey": "Clave del informe",
       "numberingNumbered": "Numerado",
-      "numberingHint": "Con la clave del informe, cada DOI termina con ella (.r100015). Numerado continúa desde el número más alto en Crossref."
+      "numberingHint": "Con la clave del informe, cada DOI termina con ella (.r100015). Numerado continúa desde el número más alto en Crossref.",
+      "wholeNumber": "Escribe un número entero del {min} al {max}."
     },
     "flow": {
       "steps": {
@@ -6926,7 +6927,7 @@
         "foundIn": "Encontrado en {where}:",
         "foundAs": "Encontrado como",
         "said": {
-          "notPublished": "No está en Openscholar Reports, en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
+          "notPublished": "No está en los informes de Openscholar, en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
           "notPublishedElsewhere": "No está en OpenAlex, en el índice de Openscholar ni en nuestras comunidades.",
           "unfinished": "Esta comprobación no pudo terminar.",
           "bylineFound": "El texto del PDF contiene la línea palabra por palabra.",
@@ -7139,6 +7140,7 @@
         },
         "activate": {
           "title": "Activar",
+          "every": "{price} bajo cualquier licencia",
           "standard": "{price} bajo CC BY o CC BY-SA",
           "other": "{price} bajo otra licencia",
           "closed": "{price} bajo tu propia licencia no abierta",
@@ -7293,6 +7295,7 @@
         "included": "Incluido",
         "noExtra": "Sin coste extra",
         "gives_crossref": "Un DOI, impreso en el informe",
+        "gives_crossrefPlain": "Un DOI",
         "gives_zenodo": "Una copia permanente, bajo el DOI del informe",
         "gives_zenodoOwn": "Un DOI de Zenodo y una copia permanente",
         "gives_docid": "Un DOCiD, el Handle de la Africa PID Alliance",
@@ -7692,7 +7695,7 @@
         "type": {
           "title": "Tipo",
           "about": "La clase de trabajo que es.",
-          "note": "Crossref archiva cada Openscholar Report como informe. Zenodo y Openscholar usan el tipo elegido aquí."
+          "note": "Crossref archiva cada informe de aquí como informe. Zenodo y Openscholar usan el tipo elegido aquí."
         },
         "language": {
           "title": "Idioma",
