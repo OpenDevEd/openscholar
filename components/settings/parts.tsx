@@ -97,7 +97,7 @@ export function Zone({
         {/* The aside takes the room left and no more: on a narrow screen it wraps under the label, and a long name in it is cut, not pushed out of the card. */}
         {scope ? (
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            {/* What the heading offers (Add a check, a state) is the section's too: only shown while it follows. */}
+            {/* What the heading offers (Add a check, a state) is the section's too: locked with it while it follows. */}
             <Locked why={scope.why} locked={scope.following} className="min-w-0 flex-wrap justify-end" inner="min-w-0 flex-wrap justify-end gap-2">
               {aside}
             </Locked>

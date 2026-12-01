@@ -304,8 +304,8 @@
     "southernFeature1": "Everything in Free",
     "southernFeature2": "Added to your account after you contact us",
     "onRequest": "On request",
-    "reportsPerDay": "{count, plural, one {# new report} other {# new reports}} a day in Openscholar Reports",
-    "reportsNone": "No Openscholar Reports"
+    "reportsPerDay": "Publish {count, plural, one {# new report} other {# new reports}} a day",
+    "reportsNone": "No report publishing"
   },
   "publicationSettings": {
     "credentials": "{provider} credentials",
@@ -6296,8 +6296,6 @@
       "editIntroLive": "{key} is live. Saving puts your edit live at once, without the checks, and the report registers again.",
       "editIntroNotLive": "{key} isn't live yet. Saving puts your edit in place at once, without the checks.",
       "saveDetails": "Save the details",
-      "savedLive": "Details saved. They're live.",
-      "saved": "Details saved.",
       "saveFailed": "The details couldn't be saved",
       "publications": "Publications",
       "submissions": "Submissions",
@@ -6474,15 +6472,6 @@
       "approveLabel": "Approve {key}",
       "openPage": "Open its page",
       "openPageLabel": "Open the page of {key}",
-      "done": {
-        "approve": "Approved. It can be activated now.",
-        "reinstate": "Reinstated. It's live again.",
-        "withdraw": "Withdrawn",
-        "decline": "Declined",
-        "approveLive": "Approved. It goes live now."
-      },
-      "changesApproved": "Changes approved. They're live.",
-      "changesDeclined": "Changes declined. The report stays as it was.",
       "why": {
         "declined": "A reviewer declined these. The author can change them and send them again, or discard them.",
         "failed": "A check these changes newly fail left them with the author, who can fix them or ask for a review. You can still decide.",
@@ -6578,7 +6567,7 @@
       "bylineNeedsLicence": "The byline needs {licence} in it, which becomes each report's license.",
       "notIssn": "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.",
       "byline": "Byline",
-      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report. {doi} is the identifier it prints: its DOI, or its DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report. {doi} is the identifier it prints, its DOI or its DOCiD",
       "bylineSaved": "Byline saved",
       "registration": "DOI registration",
       "zenodoSandbox": "Zenodo sandbox",
@@ -6632,11 +6621,8 @@
       "blocksOff": "A report that fails it goes to review",
       "answer": "Answer",
       "sampleReasoning": "The report states its method and findings and sells nothing.",
-      "checkRemoved": "Check removed",
       "remove": "Remove",
       "cancel": "Cancel",
-      "checkAdded": "Check added",
-      "checkSaved": "Check saved",
       "addCheckButton": "Add check",
       "save": "Save",
       "agreementTitle": "Publishing agreement",
@@ -6645,7 +6631,6 @@
       "markdown": "Markdown",
       "asAuthors": "As authors see it",
       "agreementLabel": "The agreement, as Markdown",
-      "agreementSaved": "Agreement version {version}",
       "saveVersion": "Save as version {version}",
       "priceOne": "CC BY and CC BY-SA",
       "priceHint": "What publishing a report under CC BY or CC BY-SA costs, in US dollars.",
@@ -6684,7 +6669,8 @@
         "limits": "Limits",
         "addLimit": "Add limit",
         "noLimits": "No limit. Every report that's ready can be activated.",
-        "limitsHint": "Each limit counts activations. Once one is reached, new reports and activations wait for its next period.",
+        "limitsHint": "Each limit counts activations in every workspace that follows the series. Once one is reached, new reports and activations wait for its next period.",
+        "limitsHintOwn": "Each limit counts this workspace's activations. Once one is reached, new reports and activations wait for its next period.",
         "countLabel": "Activations allowed",
         "activations": "{count, plural, one {activation} other {activations}}",
         "periodLabel": "Period",
@@ -6779,7 +6765,7 @@
       "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
       "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
       "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOIs are}} already under {namespace} in Crossref, so the next report gets {next}.",
-      "namespaceStarts": "The first report under {namespace} gets number 1.",
+      "namespaceStarts": "Nothing is under {namespace} in Crossref yet, so the next report gets {next}.",
       "publisher": "Publisher",
       "publisherHint": "Named as the publisher in Crossref, Zenodo and DOCiD, in citations and on the added byline page",
       "enterPublisher": "Enter who publishes the series.",
@@ -6805,7 +6791,7 @@
         "institution": "Institution",
         "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
       },
-      "seriesOptional": "Empty, reports carry only their publisher",
+      "seriesOptional": "Leave it empty and reports carry only their publisher",
       "skippedNoByline": "Skipped, no byline asked for",
       "namespaceRow": "DOI namespace",
       "namespaceInvalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
@@ -7038,9 +7024,8 @@
       "seePlans": "See plans",
       "activation": {
         "waitingAdmin": "Waiting for an admin",
-        "waitingAdminPassed": "Your report passed its checks. An admin of {organization} activates it.",
-        "waitingAdminApproved": "A reviewer approved your report. An admin of {organization} activates it.",
-        "onlyAdmin": "Only an admin can activate it",
+        "waitingAdminPassed": "Your report passed its checks. The admins of {organization} get an email, and one of them activates it.",
+        "waitingAdminApproved": "A reviewer approved your report. The admins of {organization} get an email, and one of them activates it.",
         "notForSale": "Activating can't be paid for right now",
         "payTitle": "Pay {price} to activate {key}",
         "orgCardCharged": "{organization}'s card is charged.",
@@ -7262,7 +7247,7 @@
       },
       "archive": {
         "label": "Archive",
-        "openscholar": "Openscholar's archive",
+        "openscholar": "Openscholar's Zenodo account",
         "openscholarBody": "Kept on Zenodo in Openscholar's account",
         "own": "Your Zenodo account",
         "ownBody": "Kept on Zenodo under your name",
@@ -7378,7 +7363,7 @@
       "uploadIntroAsIs": "Upload your report as a PDF, just as it is. Nothing needs adding to it."
     },
     "meta": {
-      "publish": "Publish | Openscholar",
+      "publish": "Publish",
       "agreement": "Publishing agreement"
     },
     "details": {

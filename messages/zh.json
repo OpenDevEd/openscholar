@@ -304,8 +304,8 @@
     "southernFeature1": "包含 Free 的全部内容",
     "southernFeature2": "联系我们后添加到你的账户",
     "onRequest": "按需申请",
-    "reportsPerDay": "每天可在 Openscholar Reports 新建 {count, number} 份报告",
-    "reportsNone": "不含 Openscholar Reports"
+    "reportsPerDay": "每天可发布 {count, number} 份新报告",
+    "reportsNone": "不含报告发布"
   },
   "publicationSettings": {
     "credentials": "{provider} 凭据",
@@ -6296,8 +6296,6 @@
       "editIntroLive": "{key} 已上线。保存后，您的修改会立即上线，不经检查，报告会重新注册。",
       "editIntroNotLive": "{key} 尚未上线。保存后，您的修改会立即生效，不经检查。",
       "saveDetails": "保存信息",
-      "savedLive": "信息已保存，已上线。",
-      "saved": "信息已保存。",
       "saveFailed": "无法保存信息",
       "publications": "出版物",
       "submissions": "投稿",
@@ -6474,15 +6472,6 @@
       "approveLabel": "批准 {key}",
       "openPage": "打开其页面",
       "openPageLabel": "打开 {key} 的页面",
-      "done": {
-        "approve": "已批准。现在可以激活了。",
-        "reinstate": "已恢复，重新上线。",
-        "withdraw": "已撤回",
-        "decline": "已拒绝",
-        "approveLive": "已批准。现在上线。"
-      },
-      "changesApproved": "修改已批准，已上线。",
-      "changesDeclined": "修改已拒绝。报告保持原样。",
       "why": {
         "declined": "审核人拒绝了这些修改。作者可以修改后重新提交，或放弃它们。",
         "failed": "这些修改新出现了未通过的检查，因此退回给作者，作者可以修正或请求审核。您仍然可以作出决定。",
@@ -6578,7 +6567,7 @@
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
       "notIssn": "这不是 ISSN。ISSN 形如 2049-3630，最后一位用于校验其余数字。",
       "byline": "署名",
-      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符：其 DOI 或其 DOCiD",
+      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符，即其 DOI 或其 DOCiD",
       "bylineSaved": "署名已保存",
       "registration": "DOI 注册",
       "zenodoSandbox": "Zenodo 测试环境",
@@ -6632,11 +6621,8 @@
       "blocksOff": "未通过的报告转入审核",
       "answer": "回答",
       "sampleReasoning": "报告说明了方法和结论，没有推销任何东西。",
-      "checkRemoved": "检查已移除",
       "remove": "移除",
       "cancel": "取消",
-      "checkAdded": "检查已添加",
-      "checkSaved": "检查已保存",
       "addCheckButton": "添加检查",
       "save": "保存",
       "agreementTitle": "出版协议",
@@ -6645,7 +6631,6 @@
       "markdown": "Markdown",
       "asAuthors": "作者看到的样子",
       "agreementLabel": "协议（Markdown）",
-      "agreementSaved": "协议第 {version} 版",
       "saveVersion": "另存为第 {version} 版",
       "priceOne": "CC BY 和 CC BY-SA",
       "priceHint": "以 CC BY 或 CC BY-SA 发布一份报告的费用，以美元计。",
@@ -6684,7 +6669,8 @@
         "limits": "限额",
         "addLimit": "添加限额",
         "noLimits": "没有限额。每份准备好的报告都可以激活。",
-        "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHint": "每个限额统计所有沿用系列设置的工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHintOwn": "每个限额统计此工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
         "countLabel": "允许的激活次数",
         "activations": "{count, plural, other {次激活}}",
         "periodLabel": "周期",
@@ -6779,7 +6765,7 @@
       "requireBylineOn": "作者把署名放进 PDF，或请我们加在最后一页，署名检查会查找它",
       "requireBylineOff": "作者按原样上传 PDF，跳过署名检查，协议中不含署名条款",
       "namespaceGoesOn": "Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}，因此下一份报告得到 {next}。",
-      "namespaceStarts": "{namespace} 下的第一份报告得到编号 1。",
+      "namespaceStarts": "Crossref 中 {namespace} 下尚无内容，因此下一份报告得到 {next}。",
       "publisher": "出版方",
       "publisherHint": "在 Crossref、Zenodo 和 DOCiD、引用以及添加的署名页中作为出版方列出",
       "enterPublisher": "请输入系列的出版方。",
@@ -7038,9 +7024,8 @@
       "seePlans": "查看方案",
       "activation": {
         "waitingAdmin": "等待管理员",
-        "waitingAdminPassed": "你的报告已通过检查。由 {organization} 的管理员激活。",
-        "waitingAdminApproved": "审核员已批准你的报告。由 {organization} 的管理员激活。",
-        "onlyAdmin": "只有管理员可以激活",
+        "waitingAdminPassed": "你的报告已通过检查。{organization} 的管理员会收到邮件，由其中一人激活。",
+        "waitingAdminApproved": "审核员已批准你的报告。{organization} 的管理员会收到邮件，由其中一人激活。",
         "notForSale": "目前无法付费激活",
         "payTitle": "支付 {price} 激活 {key}",
         "orgCardCharged": "将从 {organization} 的卡中扣款。",
@@ -7262,7 +7247,7 @@
       },
       "archive": {
         "label": "存档",
-        "openscholar": "Openscholar 的存档",
+        "openscholar": "Openscholar 的 Zenodo 账户",
         "openscholarBody": "以 Openscholar 的账户保存在 Zenodo",
         "own": "你的 Zenodo 账户",
         "ownBody": "以你的名义保存在 Zenodo",
@@ -7378,7 +7363,7 @@
       "uploadIntroAsIs": "按原样上传 PDF 格式的报告。无需添加任何内容。"
     },
     "meta": {
-      "publish": "发布 | Openscholar",
+      "publish": "发布",
       "agreement": "出版协议"
     },
     "details": {

@@ -203,7 +203,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Scoped section="series">
       <Zone label={t("series")}>
         <ul className={LIST}>
-          <Row label={t("series")} hint={t("seriesOptional")}>
+          <Row label={t("seriesName")} hint={t("seriesOptional")}>
             <SavedInput value={settings.series.name} onSave={(name) => series({ name }, t("seriesSaved"))} className="w-72 max-w-full" ariaLabel={t("seriesName")} maxLength={SERIES_TEXT_MAX} />
           </Row>
           <Row label={t("issn")} hint={t("issnHint")}>
@@ -289,7 +289,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       {/* While Crossref is being read for the namespace's numbers, their line keeps its place. */}
-      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : t("namespaceStarts", { namespace })} docid={!!docid && docid.mode !== "off"} />
+      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : t("namespaceStarts", { namespace, next: settings.numbers.next })} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
@@ -453,11 +453,11 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
   const decides = isDecisionModel(form.model?.id ?? JEV_MODEL);
   const sample = form.builtIn ? { found: null } : { answer: "yes", confidence: 0.94, ...(decides ? {} : { reasoning: t("sampleReasoning") }) };
   const ready = form.name.trim() && form.question.trim() && form.model?._id;
-  const run = (work: () => Promise<unknown>, done: string) =>
+  // The dialog closing says it was done, and the list behind it shows the check as it now is.
+  const run = (work: () => Promise<unknown>) =>
     start(async () => {
       try {
         await work();
-        toast.success(done);
         onClose();
       } catch (error) {
         failed(error);
@@ -503,7 +503,7 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
         </div>
         <DialogFooter className="sm:justify-between">
           {!isNew && !form.builtIn ? (
-            <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => run(() => removeCheck({ ...at, id: form.id! }), t("checkRemoved"))}>
+            <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => run(() => removeCheck({ ...at, id: form.id! }))}>
               <Trash2 /> {t("remove")}
             </Button>
           ) : (
@@ -519,7 +519,6 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
               onClick={() =>
                 run(
                   () => saveCheck({ ...at, ...(form.id && { id: form.id }), name: form.name, question: form.question, fix: form.fix, modelId: form.model!._id!, ...(form.model!.effort && { effort: form.model!.effort }), threshold: form.threshold, blocking: form.blocking, enabled: form.enabled }),
-                  t(isNew ? "checkAdded" : "checkSaved"),
                 )
               }
             >
@@ -594,7 +593,6 @@ function AgreementDialog({ open, agreement, series, services, feeOff, onClose }:
               start(async () => {
                 try {
                   await setAgreement({ ...at, text });
-                  toast.success(t("agreementSaved", { version: agreement.next }));
                   onClose();
                 } catch (error) {
                   failed(error);

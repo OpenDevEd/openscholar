@@ -304,8 +304,8 @@
     "southernFeature1": "Konke okukuFree",
     "southernFeature2": "Kwengezwa ku-akhawunti yakho ngemva kokuxhumana nathi",
     "onRequest": "Ngesicelo",
-    "reportsPerDay": "{count, plural, one {Umbiko omusha #} other {Imibiko emisha #}} ngosuku ku-Openscholar Reports",
-    "reportsNone": "Ayikho i-Openscholar Reports"
+    "reportsPerDay": "Shicilela {count, plural, one {umbiko omusha #} other {imibiko emisha #}} ngosuku",
+    "reportsNone": "Akukho ukushicilelwa kwemibiko"
   },
   "publicationSettings": {
     "credentials": "Izimvume ze-{provider}",
@@ -6296,8 +6296,6 @@
       "editIntroLive": "I-{key} ishicilelwe. Uma ulondoloza, ushintsho lwakho lushicilelwa ngokushesha ngaphandle kokuhlolwa, futhi umbiko ubhaliswa kabusha.",
       "editIntroNotLive": "I-{key} ayikashicilelwa. Uma ulondoloza, ushintsho lwakho lusebenza ngokushesha ngaphandle kokuhlolwa.",
       "saveDetails": "Londoloza imininingwane",
-      "savedLive": "Imininingwane ilondoloziwe. Ishicilelwe.",
-      "saved": "Imininingwane ilondoloziwe.",
       "saveFailed": "Imininingwane ayikwazanga ukulondolozwa",
       "publications": "Okushicilelwe",
       "submissions": "Okuthunyelwe",
@@ -6474,15 +6472,6 @@
       "approveLabel": "Vuma i-{key}",
       "openPage": "Vula ikhasi lawo",
       "openPageLabel": "Vula ikhasi le-{key}",
-      "done": {
-        "approve": "Kuvunyiwe. Manje ungenziwa usebenze.",
-        "reinstate": "Kubuyiselwe. Kushicilelwe futhi.",
-        "withdraw": "Kuhoxisiwe",
-        "decline": "Kwenqatshiwe",
-        "approveLive": "Kugunyaziwe. Uba ku-inthanethi manje."
-      },
-      "changesApproved": "Izinguquko zivunyiwe. Zishicilelwe.",
-      "changesDeclined": "Izinguquko zenqatshiwe. Umbiko uhlala njengoba ubunjalo.",
       "why": {
         "declined": "Umbuyekezi uzenqabile. Umbhali angazishintsha azithumele futhi, noma azilahle.",
         "failed": "Ukuhlolwa okusha kuhlulekile ngenxa yalezi zinguquko, ngakho zikumbhali ukuze azilungise noma acele ukubuyekezwa. Usengakwazi ukunquma.",
@@ -6578,7 +6567,7 @@
       "bylineNeedsLicence": "Umugqa udinga i-{licence}, eba ilayisense yombiko ngamunye.",
       "notIssn": "Lokhu akuyona i-ISSN. Ibukeka njenge-2049-3630, futhi idijithi yayo yokugcina ihlola ezinye.",
       "byline": "Umugqa womnikazi",
-      "bylineHint": "I-{series}, i-{issn}, i-{doi} ne-{licence} kugcwaliswa embikweni ngamunye. {doi} yisihlonzi esiphrintwayo: i-DOI yawo noma i-DOCiD yawo",
+      "bylineHint": "I-{series}, i-{issn}, i-{doi} ne-{licence} kugcwaliswa embikweni ngamunye. {doi} yisihlonzi esiphrintwayo, i-DOI yawo noma i-DOCiD yawo",
       "bylineSaved": "Umugqa womnikazi ulondoloziwe",
       "registration": "Ukubhaliswa kwe-DOI",
       "zenodoSandbox": "Indawo yokuhlola ye-Zenodo",
@@ -6632,11 +6621,8 @@
       "blocksOff": "Umbiko ohluleka kukho uya ekubuyekezweni",
       "answer": "Impendulo",
       "sampleReasoning": "Umbiko uchaza indlela yawo nemiphumela futhi awudayisi lutho.",
-      "checkRemoved": "Ukuhlolwa kususiwe",
       "remove": "Susa",
       "cancel": "Khansela",
-      "checkAdded": "Ukuhlolwa kungeziwe",
-      "checkSaved": "Ukuhlolwa kulondoloziwe",
       "addCheckButton": "Engeza ukuhlolwa",
       "save": "Londoloza",
       "agreementTitle": "Isivumelwano sokushicilela",
@@ -6645,7 +6631,6 @@
       "markdown": "Markdown",
       "asAuthors": "Njengoba ababhali besibona",
       "agreementLabel": "Isivumelwano, ku-Markdown",
-      "agreementSaved": "Isivumelwano inguqulo {version}",
       "saveVersion": "Londoloza njengenguqulo {version}",
       "priceOne": "I-CC BY ne-CC BY-SA",
       "priceHint": "Ukuthi kubiza malini ukushicilela umbiko ngaphansi kwe-CC BY noma i-CC BY-SA, ngamadola aseMelika.",
@@ -6684,7 +6669,8 @@
         "limits": "Imikhawulo",
         "addLimit": "Engeza umkhawulo",
         "noLimits": "Awukho umkhawulo. Wonke umbiko olungile ungenziwa usebenze.",
-        "limitsHint": "Umkhawulo ngamunye ubala ukwenziwa kusebenze. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
+        "limitsHint": "Umkhawulo ngamunye ubala ukwenziwa kusebenze kuzo zonke izikhala zokusebenzela ezilandela uchungechunge. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
+        "limitsHintOwn": "Umkhawulo ngamunye ubala ukwenziwa kusebenze kwalesi sikhala sokusebenzela. Uma omunye ufinyelelwa, imibiko emisha nokwenziwa kusebenze kulinda isikhathi sawo esilandelayo.",
         "countLabel": "Ukwenziwa kusebenze okuvunyelwe",
         "activations": "{count, plural, one {ukwenziwa kusebenze} other {ukwenziwa kusebenze}}",
         "periodLabel": "Isikhathi",
@@ -6779,7 +6765,7 @@
       "requireBylineOn": "Ababhali bafaka umugqa womnikazi ku-PDF yabo noma bacele ukuthi wengezwe ekhasini lokugcina, futhi ukuhlolwa komugqa kuyawufuna",
       "requireBylineOff": "Ababhali balayisha i-PDF yabo njengoba injalo, ukuhlolwa komugqa womnikazi kuyeqiwa, futhi isivumelwano sishiya isigatshana somugqa",
       "namespaceGoesOn": "{count, plural, one {I-DOI e-# isivele} other {Ama-DOI ayi-# asevele}} ngaphansi kwe-{namespace} ku-Crossref, ngakho umbiko olandelayo uthola u-{next}.",
-      "namespaceStarts": "Umbiko wokuqala ngaphansi kwe-{namespace} uthola inombolo 1.",
+      "namespaceStarts": "Akukabi lutho ngaphansi kwe-{namespace} ku-Crossref, ngakho umbiko olandelayo uthola u-{next}.",
       "publisher": "Umshicileli",
       "publisherHint": "Ubizwa njengomshicileli ku-Crossref, Zenodo ne-DOCiD, ezicashunweni nasekhasini lomugqa womnikazi elengeziwe",
       "enterPublisher": "Faka ukuthi ubani oshicilela uchungechunge.",
@@ -6805,7 +6791,7 @@
         "institution": "Isikhungo",
         "registriesHintNoSeries": "Ngaphandle kochungechunge, zisho umshicileli njengesikhungo futhi"
       },
-      "seriesOptional": "Uma kungenalutho, imibiko iphatha umshicileli wayo kuphela",
+      "seriesOptional": "Kushiye kungenalutho bese imibiko iphatha umshicileli wayo kuphela",
       "skippedNoByline": "Kweqiwe, awukho umugqa womnikazi odingekayo",
       "namespaceRow": "Isikhala segama le-DOI",
       "namespaceInvalid": "Sebenzisa izinhlamvu ezincane, amadijithi, amachashazi, amadeshi nama-underscore, uqale futhi ugcine ngohlamvu noma idijithi.",
@@ -7038,9 +7024,8 @@
       "seePlans": "Bona izinhlelo",
       "activation": {
         "waitingAdmin": "Kulindwe umphathi",
-        "waitingAdminPassed": "Umbiko wakho uphumelele ekuhlolweni kwawo. Umphathi we-{organization} uyawuvula.",
-        "waitingAdminApproved": "Umbuyekezi uwamukele umbiko wakho. Umphathi we-{organization} uyawuvula.",
-        "onlyAdmin": "Umphathi kuphela ongawuvula",
+        "waitingAdminPassed": "Umbiko wakho uphumelele ekuhlolweni kwawo. Abaphathi be-{organization} bathola i-imeyili, bese oyedwa wabo uyawuvula.",
+        "waitingAdminApproved": "Umbuyekezi uwamukele umbiko wakho. Abaphathi be-{organization} bathola i-imeyili, bese oyedwa wabo uyawuvula.",
         "notForSale": "Ukuvula akukwazi ukukhokhelwa njengamanje",
         "payTitle": "Khokha {price} ukuze uvule u-{key}",
         "orgCardCharged": "Kukhokhiswa ikhadi le-{organization}.",
@@ -7262,7 +7247,7 @@
       },
       "archive": {
         "label": "Inqolobane",
-        "openscholar": "Inqolobane ye-Openscholar",
+        "openscholar": "I-akhawunti ye-Zenodo ye-Openscholar",
         "openscholarBody": "Igcinwa ku-Zenodo ku-akhawunti ye-Openscholar",
         "own": "I-akhawunti yakho ye-Zenodo",
         "ownBody": "Igcinwa ku-Zenodo ngegama lakho",
@@ -7378,7 +7363,7 @@
       "uploadIntroAsIs": "Layisha umbiko wakho njenge-PDF, njengoba unjalo. Akukho okudingeka kwengezwe."
     },
     "meta": {
-      "publish": "Shicilela | Openscholar",
+      "publish": "Shicilela",
       "agreement": "Isivumelwano sokushicilela"
     },
     "details": {

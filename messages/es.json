@@ -304,8 +304,8 @@
     "southernFeature1": "Todo lo de Free",
     "southernFeature2": "Se añade a tu cuenta después de que nos contactes",
     "onRequest": "A petición",
-    "reportsPerDay": "{count, plural, one {# informe nuevo} other {# informes nuevos}} al día en Openscholar Reports",
-    "reportsNone": "Sin Openscholar Reports"
+    "reportsPerDay": "Publica {count, plural, one {# informe nuevo} other {# informes nuevos}} al día",
+    "reportsNone": "Sin publicación de informes"
   },
   "publicationSettings": {
     "credentials": "Credenciales de {provider}",
@@ -6297,8 +6297,6 @@
       "editIntroLive": "{key} está publicado. Al guardar, tu edición se publica al instante, sin las comprobaciones, y el informe se registra de nuevo.",
       "editIntroNotLive": "{key} aún no está publicado. Al guardar, tu edición se aplica al instante, sin las comprobaciones.",
       "saveDetails": "Guardar los datos",
-      "savedLive": "Datos guardados. Ya están publicados.",
-      "saved": "Datos guardados.",
       "saveFailed": "No se pudieron guardar los datos",
       "publications": "Publicaciones",
       "submissions": "Envíos",
@@ -6475,15 +6473,6 @@
       "approveLabel": "Aprobar {key}",
       "openPage": "Abrir su página",
       "openPageLabel": "Abrir la página de {key}",
-      "done": {
-        "approve": "Aprobado. Ya se puede activar.",
-        "reinstate": "Restablecido. Vuelve a estar publicado.",
-        "withdraw": "Retirado",
-        "decline": "Rechazado",
-        "approveLive": "Aprobado. Se publica ahora."
-      },
-      "changesApproved": "Cambios aprobados. Ya están publicados.",
-      "changesDeclined": "Cambios rechazados. El informe sigue como estaba.",
       "why": {
         "declined": "Un revisor los rechazó. El autor puede cambiarlos y enviarlos de nuevo, o descartarlos.",
         "failed": "Una comprobación que estos cambios no superan por primera vez los dejó en manos del autor, que puede corregirlos o pedir una revisión. Aun así puedes decidir.",
@@ -6579,7 +6568,7 @@
       "bylineNeedsLicence": "La línea necesita {licence}, que pasa a ser la licencia de cada informe.",
       "notIssn": "Eso no es un ISSN. Uno se parece a 2049-3630, y su último dígito comprueba el resto.",
       "byline": "Mención",
-      "bylineHint": "{series}, {issn}, {doi} y {licence} se rellenan en cada informe. {doi} es el identificador que imprime: su DOI o su DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} y {licence} se rellenan en cada informe. {doi} es el identificador que imprime, su DOI o su DOCiD",
       "bylineSaved": "Mención guardada",
       "registration": "Registro de DOI",
       "zenodoSandbox": "Entorno de pruebas de Zenodo",
@@ -6633,11 +6622,8 @@
       "blocksOff": "Un informe que no la supera pasa a revisión",
       "answer": "Respuesta",
       "sampleReasoning": "El informe expone su método y sus resultados y no vende nada.",
-      "checkRemoved": "Comprobación eliminada",
       "remove": "Eliminar",
       "cancel": "Cancelar",
-      "checkAdded": "Comprobación añadida",
-      "checkSaved": "Comprobación guardada",
       "addCheckButton": "Añadir la comprobación",
       "save": "Guardar",
       "agreementTitle": "Acuerdo de publicación",
@@ -6646,7 +6632,6 @@
       "markdown": "Markdown",
       "asAuthors": "Como lo ven los autores",
       "agreementLabel": "El acuerdo, en Markdown",
-      "agreementSaved": "Acuerdo, versión {version}",
       "saveVersion": "Guardar como versión {version}",
       "priceOne": "CC BY y CC BY-SA",
       "priceHint": "Lo que cuesta publicar un informe bajo CC BY o CC BY-SA, en dólares estadounidenses.",
@@ -6685,7 +6670,8 @@
         "limits": "Límites",
         "addLimit": "Añadir límite",
         "noLimits": "Sin límite. Cualquier informe listo se puede activar.",
-        "limitsHint": "Cada límite cuenta activaciones. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
+        "limitsHint": "Cada límite cuenta activaciones en todos los espacios de trabajo que siguen la serie. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
+        "limitsHintOwn": "Cada límite cuenta las activaciones de este espacio de trabajo. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
         "countLabel": "Activaciones permitidas",
         "activations": "{count, plural, one {activación} other {activaciones}}",
         "periodLabel": "Periodo",
@@ -6780,7 +6766,7 @@
       "requireBylineOn": "Los autores ponen la mención en su PDF o piden que se añada en una última página, y la comprobación de la mención la busca",
       "requireBylineOff": "Los autores suben su PDF tal cual, la comprobación de la mención se omite y el acuerdo deja fuera la cláusula de la mención",
       "namespaceGoesOn": "{count, plural, one {Ya hay # DOI} other {Ya hay # DOI}} bajo {namespace} en Crossref, así que el próximo informe recibe {next}.",
-      "namespaceStarts": "El primer informe bajo {namespace} recibe el número 1.",
+      "namespaceStarts": "Aún no hay nada bajo {namespace} en Crossref, así que el próximo informe recibe {next}.",
       "publisher": "Editorial",
       "publisherHint": "Se nombra como editorial en Crossref, Zenodo y DOCiD, en las citas y en la página de mención añadida",
       "enterPublisher": "Indica quién publica la serie.",
@@ -6806,7 +6792,7 @@
         "institution": "Institución",
         "registriesHintNoSeries": "Sin serie, también nombran la editorial como institución"
       },
-      "seriesOptional": "Vacío, los informes solo llevan su editorial",
+      "seriesOptional": "Déjalo vacío y los informes solo llevan su editorial",
       "skippedNoByline": "Omitida, no se pide mención",
       "namespaceRow": "Espacio de nombres DOI",
       "namespaceInvalid": "Usa minúsculas, dígitos, puntos, guiones y guiones bajos, empezando y terminando con una letra o un dígito.",
@@ -7039,9 +7025,8 @@
       "seePlans": "Ver planes",
       "activation": {
         "waitingAdmin": "Esperando a un administrador",
-        "waitingAdminPassed": "Tu informe superó sus comprobaciones. Un administrador de {organization} lo activa.",
-        "waitingAdminApproved": "Un revisor aprobó tu informe. Un administrador de {organization} lo activa.",
-        "onlyAdmin": "Solo un administrador puede activarlo",
+        "waitingAdminPassed": "Tu informe superó sus comprobaciones. Los administradores de {organization} reciben un correo, y uno de ellos lo activa.",
+        "waitingAdminApproved": "Un revisor aprobó tu informe. Los administradores de {organization} reciben un correo, y uno de ellos lo activa.",
         "notForSale": "La activación no se puede pagar ahora mismo",
         "payTitle": "Pagar {price} para activar {key}",
         "orgCardCharged": "Se cobra a la tarjeta de {organization}.",
@@ -7263,7 +7248,7 @@
       },
       "archive": {
         "label": "Archivo",
-        "openscholar": "El archivo de Openscholar",
+        "openscholar": "La cuenta de Zenodo de Openscholar",
         "openscholarBody": "Guardado en Zenodo en la cuenta de Openscholar",
         "own": "Tu cuenta de Zenodo",
         "ownBody": "Guardado en Zenodo a tu nombre",
@@ -7379,7 +7364,7 @@
       "uploadIntroAsIs": "Sube tu informe en PDF, tal cual. No hay que añadirle nada."
     },
     "meta": {
-      "publish": "Publicar | Openscholar",
+      "publish": "Publicar",
       "agreement": "Acuerdo de publicación"
     },
     "details": {

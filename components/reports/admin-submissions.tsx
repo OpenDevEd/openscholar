@@ -31,7 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
@@ -110,8 +110,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    // Headed by the series of the workspace whose reports these are; every workspace's together are no one series'.
-    <Zone label={shown.series ?? admin("submissions")}>
+    <Zone label={admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
@@ -160,7 +159,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
                     row={row}
                     stage={row.stage}
                     onOpen={() => onOpen(row.key)}
-                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => void toast.success(t(row.free ? "done.approveLive" : "done.approve")), failed)}
+                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => undefined, failed)}
                     onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
                   />
                 ))}
@@ -284,17 +283,17 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
+  const settings = useTranslations("publishReports.settings");
   const format = useFormatter();
   const failed = useFailed();
   const stageLabel = useStageLabel();
   const changeLabel = useChangeLabel();
   const s = report ?? last;
   /** Sends a reviewer's word. A refusal, when the report moved on since it was opened, is said and the dialog stays. */
-  const send = (run: () => Promise<unknown>, done: string) =>
+  const send = (run: () => Promise<unknown>) =>
     start(async () => {
       try {
         await run();
-        toast.success(done);
         setNote("");
         onClose();
       } catch (error) {
@@ -313,13 +312,13 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     const seenPdfAt = asking ? asked!.pdfAt : s?.pdf?.at;
     // The report as it was when the question was asked, or as it is shown now.
     const seenAt = asking ? asked!.at : s?.updatedAt;
-    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }), t(decision === "approve" && s.free ? "done.approveLive" : `done.${decision}`));
+    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }));
   };
   const correction = s?.status === "live" ? s.correction : undefined;
   const changes = s && correction ? { correction, stage: s.changes ?? "review" } : null;
   /** The reviewer's word on changes to a live report: the ones open here, by when they were checked. */
   const decideChanges = (decision: "approve" | "decline") =>
-    s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }), t(decision === "approve" ? "changesApproved" : "changesDeclined"));
+    s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }));
   const changed = s?.metadata && changes ? changesOf(s.metadata, changes.correction.metadata) : [];
   // Why the changes stand where they do, for a reviewer who arrives from an email.
   const approvedOver = new Set((s?.results ?? []).filter((r) => !r.pass).map((r) => r.checkId));
@@ -480,6 +479,12 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 <Fact icon={Building2} label={t("owner")} wide>
                   <TooltipHint label={[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")} onlyWhenClipped>
                     <span className="truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                  </TooltipHint>
+                </Fact>
+                {/* What it goes out under: the series it was signed in, or its publisher alone where it has none. */}
+                <Fact icon={Layers} label={settings(s.series.name ? "series" : "publisher")} wide>
+                  <TooltipHint label={[s.series.name, s.series.publisher].filter(Boolean).join(", ")} onlyWhenClipped>
+                    <span className="truncate">{[s.series.name, s.series.publisher].filter(Boolean).join(", ")}</span>
                   </TooltipHint>
                 </Fact>
                 <Fact icon={PenLine} label={t("signed")}>

@@ -164,7 +164,8 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
             </li>
           )}
         </ul>
-        <p className="ps-1 text-xs text-muted-foreground">{t("limitsHint")}</p>
+        {/* Whose activations a limit counts: the series' limits count every workspace that follows them, a workspace's own count only its own. */}
+        <p className="ps-1 text-xs text-muted-foreground">{t(scope?.own.includes("intake") ? "limitsHintOwn" : "limitsHint")}</p>
       </div>
 
       <div className="space-y-2.5 pt-3">

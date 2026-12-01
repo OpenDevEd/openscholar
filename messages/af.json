@@ -304,8 +304,8 @@
     "southernFeature1": "Alles in Free",
     "southernFeature2": "By jou rekening gevoeg nadat jy ons gekontak het",
     "onRequest": "Op versoek",
-    "reportsPerDay": "{count, plural, one {# nuwe verslag} other {# nuwe verslae}} per dag in Openscholar Reports",
-    "reportsNone": "Geen Openscholar Reports nie"
+    "reportsPerDay": "Publiseer {count, plural, one {# nuwe verslag} other {# nuwe verslae}} per dag",
+    "reportsNone": "Geen publisering van verslae nie"
   },
   "publicationSettings": {
     "credentials": "{provider}-geloofsbriewe",
@@ -6297,8 +6297,6 @@
       "editIntroLive": "{key} is gepubliseer. As jy stoor, word jou wysiging dadelik sonder kontroles gepubliseer, en die verslag word weer geregistreer.",
       "editIntroNotLive": "{key} is nog nie gepubliseer nie. As jy stoor, geld jou wysiging dadelik sonder kontroles.",
       "saveDetails": "Stoor besonderhede",
-      "savedLive": "Besonderhede gestoor. Hulle is gepubliseer.",
-      "saved": "Besonderhede gestoor.",
       "saveFailed": "Die besonderhede kon nie gestoor word nie",
       "publications": "Publikasies",
       "submissions": "Voorleggings",
@@ -6475,15 +6473,6 @@
       "approveLabel": "Keur {key} goed",
       "openPage": "Maak sy bladsy oop",
       "openPageLabel": "Maak {key} se bladsy oop",
-      "done": {
-        "approve": "Goedgekeur. Dit kan nou geaktiveer word.",
-        "reinstate": "Herstel. Dit is weer gepubliseer.",
-        "withdraw": "Teruggetrek",
-        "decline": "Afgekeur",
-        "approveLive": "Goedgekeur. Dit gaan nou lewendig."
-      },
-      "changesApproved": "Wysigings goedgekeur. Hulle is gepubliseer.",
-      "changesDeclined": "Wysigings afgekeur. Die verslag bly soos dit was.",
       "why": {
         "declined": "'n Hersiener het dit afgekeur. Die skrywer kan dit verander en weer stuur, of dit weggooi.",
         "failed": "'n Nuwe kontrole het weens hierdie wysigings gefaal, so hulle is by die skrywer om reg te stel of 'n hersiening te vra. Jy kan steeds besluit.",
@@ -6579,7 +6568,7 @@
       "bylineNeedsLicence": "Die reël het {licence} nodig, wat elke verslag se lisensie word.",
       "notIssn": "Dit is nie 'n ISSN nie. Een lyk soos 2049-3630, en sy laaste syfer kontroleer die res.",
       "byline": "Eienaarsreël",
-      "bylineHint": "{series}, {issn}, {doi} en {licence} word vir elke verslag ingevul. {doi} is die identifiseerder wat dit druk: sy DOI of sy DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} en {licence} word vir elke verslag ingevul. {doi} is die identifiseerder wat dit druk, sy DOI of sy DOCiD",
       "bylineSaved": "Eienaarsreël gestoor",
       "registration": "DOI-registrasie",
       "zenodoSandbox": "Zenodo-toetsomgewing",
@@ -6633,11 +6622,8 @@
       "blocksOff": "'n Verslag wat dit faal, gaan na hersiening",
       "answer": "Antwoord",
       "sampleReasoning": "Die verslag beskryf sy metode en bevindinge en verkoop niks nie.",
-      "checkRemoved": "Kontrole verwyder",
       "remove": "Verwyder",
       "cancel": "Kanselleer",
-      "checkAdded": "Kontrole bygevoeg",
-      "checkSaved": "Kontrole gestoor",
       "addCheckButton": "Voeg kontrole by",
       "save": "Stoor",
       "agreementTitle": "Publikasie-ooreenkoms",
@@ -6646,7 +6632,6 @@
       "markdown": "Markdown",
       "asAuthors": "Soos skrywers dit sien",
       "agreementLabel": "Ooreenkoms, in Markdown",
-      "agreementSaved": "Ooreenkoms weergawe {version}",
       "saveVersion": "Stoor as weergawe {version}",
       "priceOne": "CC BY en CC BY-SA",
       "priceHint": "Wat dit kos om ’n verslag onder CC BY of CC BY-SA te publiseer, in Amerikaanse dollar.",
@@ -6685,7 +6670,8 @@
         "limits": "Perke",
         "addLimit": "Voeg perk by",
         "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan geaktiveer word.",
-        "limitsHint": "Elke perk tel aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
+        "limitsHint": "Elke perk tel aktiverings in elke werkruimte wat die reeks volg. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
+        "limitsHintOwn": "Elke perk tel hierdie werkruimte se aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
         "countLabel": "Toegelate aktiverings",
         "activations": "{count, plural, one {aktivering} other {aktiverings}}",
         "periodLabel": "Tydperk",
@@ -6780,7 +6766,7 @@
       "requireBylineOn": "Outeurs sit die eienaarsreël in hul PDF of laat dit op 'n laaste bladsy byvoeg, en die eienaarsreël-kontrole soek daarna",
       "requireBylineOff": "Outeurs laai hul PDF op soos dit is, die eienaarsreël-kontrole word oorgeslaan, en die ooreenkoms laat die eienaarsreël-klousule uit",
       "namespaceGoesOn": "{count, plural, one {# DOI is} other {# DOI's is}} reeds onder {namespace} in Crossref, dus kry die volgende verslag {next}.",
-      "namespaceStarts": "Die eerste verslag onder {namespace} kry nommer 1.",
+      "namespaceStarts": "Daar is nog niks onder {namespace} in Crossref nie, dus kry die volgende verslag {next}.",
       "publisher": "Uitgewer",
       "publisherHint": "Word as die uitgewer genoem in Crossref, Zenodo en DOCiD, in aanhalings en op die bygevoegde eienaarsreël-bladsy",
       "enterPublisher": "Sê wie die reeks uitgee.",
@@ -6806,7 +6792,7 @@
         "institution": "Instelling",
         "registriesHintNoSeries": "Sonder 'n reeks noem hulle die uitgewer ook as die instelling"
       },
-      "seriesOptional": "Leeg, verslae dra net hul uitgewer",
+      "seriesOptional": "Laat dit leeg en verslae dra net hul uitgewer",
       "skippedNoByline": "Oorgeslaan, geen eienaarsreël gevra nie",
       "namespaceRow": "DOI-naamruimte",
       "namespaceInvalid": "Gebruik kleinletters, syfers, punte, koppeltekens en onderstrepe, en begin en eindig met 'n letter of syfer.",
@@ -7039,9 +7025,8 @@
       "seePlans": "Sien planne",
       "activation": {
         "waitingAdmin": "Wag vir 'n admin",
-        "waitingAdminPassed": "Jou verslag het sy kontroles geslaag. 'n Admin van {organization} aktiveer dit.",
-        "waitingAdminApproved": "'n Beoordelaar het jou verslag goedgekeur. 'n Admin van {organization} aktiveer dit.",
-        "onlyAdmin": "Net 'n admin kan dit aktiveer",
+        "waitingAdminPassed": "Jou verslag het sy kontroles geslaag. Die admins van {organization} kry 'n e-pos, en een van hulle aktiveer dit.",
+        "waitingAdminApproved": "'n Beoordelaar het jou verslag goedgekeur. Die admins van {organization} kry 'n e-pos, en een van hulle aktiveer dit.",
         "notForSale": "Aktivering kan nie nou betaal word nie",
         "payTitle": "Betaal {price} om {key} te aktiveer",
         "orgCardCharged": "{organization} se kaart word gedebiteer.",
@@ -7263,7 +7248,7 @@
       },
       "archive": {
         "label": "Argief",
-        "openscholar": "Openscholar se argief",
+        "openscholar": "Openscholar se Zenodo-rekening",
         "openscholarBody": "Op Zenodo in Openscholar se rekening bewaar",
         "own": "Jou Zenodo-rekening",
         "ownBody": "Op Zenodo onder jou naam bewaar",
@@ -7379,7 +7364,7 @@
       "uploadIntroAsIs": "Laai jou verslag as 'n PDF op, net soos dit is. Niks hoef bygevoeg te word nie."
     },
     "meta": {
-      "publish": "Publiseer | Openscholar",
+      "publish": "Publiseer",
       "agreement": "Publikasie-ooreenkoms"
     },
     "details": {

@@ -304,8 +304,8 @@
     "southernFeature1": "Free のすべて",
     "southernFeature2": "お問い合わせ後にアカウントへ追加されます",
     "onRequest": "リクエスト制",
-    "reportsPerDay": "Openscholar Reports で1日 {count, number} 件の新規レポート",
-    "reportsNone": "Openscholar Reports なし"
+    "reportsPerDay": "1日 {count, number} 件の新規レポートを公開",
+    "reportsNone": "レポートの公開なし"
   },
   "publicationSettings": {
     "credentials": "{provider} 認証情報",
@@ -6296,8 +6296,6 @@
       "editIntroLive": "{key} は公開中です。保存すると、チェックを経ずに編集内容がすぐに公開され、レポートが再登録されます。",
       "editIntroNotLive": "{key} はまだ公開されていません。保存すると、チェックを経ずに編集内容がすぐに反映されます。",
       "saveDetails": "詳細を保存",
-      "savedLive": "詳細を保存しました。公開中です。",
-      "saved": "詳細を保存しました。",
       "saveFailed": "詳細を保存できませんでした",
       "publications": "出版物",
       "submissions": "投稿",
@@ -6474,15 +6472,6 @@
       "approveLabel": "{key} を承認",
       "openPage": "ページを開く",
       "openPageLabel": "{key} のページを開く",
-      "done": {
-        "approve": "承認しました。有効化できるようになりました。",
-        "reinstate": "復元しました。再び公開中です。",
-        "withdraw": "撤回しました",
-        "decline": "却下しました",
-        "approveLive": "承認しました。ただちに公開されます。"
-      },
-      "changesApproved": "変更を承認しました。公開中です。",
-      "changesDeclined": "変更を却下しました。レポートは元のままです。",
       "why": {
         "declined": "審査者がこれらを却下しました。著者は変更して再送信するか、破棄できます。",
         "failed": "これらの変更で新たに不合格となったチェックがあるため、著者に戻されています。著者は修正するか審査を依頼できます。あなたが判断することもできます。",
@@ -6632,11 +6621,8 @@
       "blocksOff": "不合格のレポートは審査に回ります",
       "answer": "回答",
       "sampleReasoning": "レポートは方法と結果を述べており、何も宣伝していません。",
-      "checkRemoved": "チェックを削除しました",
       "remove": "削除",
       "cancel": "キャンセル",
-      "checkAdded": "チェックを追加しました",
-      "checkSaved": "チェックを保存しました",
       "addCheckButton": "チェックを追加",
       "save": "保存",
       "agreementTitle": "出版契約",
@@ -6645,7 +6631,6 @@
       "markdown": "Markdown",
       "asAuthors": "著者に見える形",
       "agreementLabel": "契約（Markdown）",
-      "agreementSaved": "契約バージョン {version}",
       "saveVersion": "バージョン {version} として保存",
       "priceOne": "CC BY と CC BY-SA",
       "priceHint": "CC BY または CC BY-SA でレポートを公開する料金（米ドル）。",
@@ -6684,7 +6669,8 @@
         "limits": "上限",
         "addLimit": "上限を追加",
         "noLimits": "上限はありません。準備ができたレポートはすべて有効化できます。",
-        "limitsHint": "各上限は有効化の数を数えます。いずれかに達すると、新しいレポートと有効化は次の期間まで待機します。",
+        "limitsHint": "各上限は、シリーズに従うすべてのワークスペースの有効化の数を数えます。いずれかに達すると、新しいレポートと有効化は次の期間まで待機します。",
+        "limitsHintOwn": "各上限は、このワークスペースの有効化の数を数えます。いずれかに達すると、新しいレポートと有効化は次の期間まで待機します。",
         "countLabel": "許可する有効化の数",
         "activations": "{count, plural, other {件の有効化}}",
         "periodLabel": "期間",
@@ -6779,7 +6765,7 @@
       "requireBylineOn": "著者は表記を PDF に入れるか、最終ページへの追加を依頼し、表記のチェックがそれを探します",
       "requireBylineOff": "著者は PDF をそのままアップロードし、表記のチェックは行われず、契約から表記の条項が省かれます",
       "namespaceGoesOn": "Crossref の {namespace} にはすでに {count, plural, other {DOI が # 件}}あるため、次のレポートは {next} になります。",
-      "namespaceStarts": "{namespace} の最初のレポートは番号 1 になります。",
+      "namespaceStarts": "Crossref の {namespace} にはまだ何もないため、次のレポートは {next} になります。",
       "publisher": "発行者",
       "publisherHint": "Crossref、Zenodo、DOCiD、引用、追加される表記ページで発行者として示されます",
       "enterPublisher": "シリーズの発行者を入力してください。",
@@ -6805,7 +6791,7 @@
         "institution": "機関",
         "registriesHintNoSeries": "シリーズがない場合、発行者が機関としても記載されます"
       },
-      "seriesOptional": "空の場合、レポートには発行者のみが記載されます",
+      "seriesOptional": "空のままにすると、レポートには発行者のみが記載されます",
       "skippedNoByline": "スキップ、表記は求められていません",
       "namespaceRow": "DOI 名前空間",
       "namespaceInvalid": "小文字、数字、ピリオド、ハイフン、アンダースコアを使い、先頭と末尾は文字か数字にしてください。",
@@ -7038,9 +7024,8 @@
       "seePlans": "プランを見る",
       "activation": {
         "waitingAdmin": "管理者を待っています",
-        "waitingAdminPassed": "レポートはチェックに合格しました。{organization}の管理者が有効化します。",
-        "waitingAdminApproved": "レビュアーがレポートを承認しました。{organization}の管理者が有効化します。",
-        "onlyAdmin": "有効化できるのは管理者だけです",
+        "waitingAdminPassed": "レポートはチェックに合格しました。{organization}の管理者にメールが届き、そのうちの一人が有効化します。",
+        "waitingAdminApproved": "レビュアーがレポートを承認しました。{organization}の管理者にメールが届き、そのうちの一人が有効化します。",
         "notForSale": "現在、有効化の支払いはできません",
         "payTitle": "{price}を支払って{key}を有効化",
         "orgCardCharged": "{organization}のカードに請求されます。",
@@ -7262,7 +7247,7 @@
       },
       "archive": {
         "label": "アーカイブ",
-        "openscholar": "Openscholar のアーカイブ",
+        "openscholar": "Openscholar の Zenodo アカウント",
         "openscholarBody": "Openscholar のアカウントで Zenodo に保管",
         "own": "あなたの Zenodo アカウント",
         "ownBody": "あなたの名前で Zenodo に保管",
@@ -7378,7 +7363,7 @@
       "uploadIntroAsIs": "レポートを PDF でそのままアップロードしてください。追加するものはありません。"
     },
     "meta": {
-      "publish": "公開 | Openscholar",
+      "publish": "公開",
       "agreement": "出版契約"
     },
     "details": {

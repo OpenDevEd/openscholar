@@ -92,7 +92,6 @@ export function AdminPublishing() {
               onRun={async (metadata, seenAt) => {
                 try {
                   await editDetails({ key: editable.key, seenAt: seenAt!, metadata });
-                  toast.success(t(live ? "savedLive" : "saved"));
                   // Back to the report's dialog, which now shows the edit.
                   up("edit");
                 } catch (error) {

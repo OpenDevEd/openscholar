@@ -304,8 +304,8 @@
     "southernFeature1": "Tudo o que está no Free",
     "southernFeature2": "Adicionado à sua conta depois de nos contactar",
     "onRequest": "A pedido",
-    "reportsPerDay": "{count, plural, one {# novo relatório} other {# novos relatórios}} por dia no Openscholar Reports",
-    "reportsNone": "Sem Openscholar Reports"
+    "reportsPerDay": "Publique {count, plural, one {# novo relatório} other {# novos relatórios}} por dia",
+    "reportsNone": "Sem publicação de relatórios"
   },
   "publicationSettings": {
     "credentials": "Credenciais do {provider}",
@@ -6297,8 +6297,6 @@
       "editIntroLive": "{key} está publicado. Ao guardar, a sua edição fica publicada de imediato, sem as verificações, e o relatório é registado de novo.",
       "editIntroNotLive": "{key} ainda não está publicado. Ao guardar, a sua edição é aplicada de imediato, sem as verificações.",
       "saveDetails": "Guardar os dados",
-      "savedLive": "Dados guardados. Estão publicados.",
-      "saved": "Dados guardados.",
       "saveFailed": "Não foi possível guardar os dados",
       "publications": "Publicações",
       "submissions": "Submissões",
@@ -6475,15 +6473,6 @@
       "approveLabel": "Aprovar {key}",
       "openPage": "Abrir a página",
       "openPageLabel": "Abrir a página de {key}",
-      "done": {
-        "approve": "Aprovado. Já pode ser ativado.",
-        "reinstate": "Reposto. Está publicado de novo.",
-        "withdraw": "Retirado",
-        "decline": "Recusado",
-        "approveLive": "Aprovado. Entra no ar agora."
-      },
-      "changesApproved": "Alterações aprovadas. Estão publicadas.",
-      "changesDeclined": "Alterações recusadas. O relatório fica como estava.",
       "why": {
         "declined": "Um revisor recusou-as. O autor pode alterá-las e enviá-las de novo, ou descartá-las.",
         "failed": "Uma verificação que estas alterações passaram a falhar deixou-as com o autor, que pode corrigi-las ou pedir uma revisão. Ainda assim pode decidir.",
@@ -6579,7 +6568,7 @@
       "bylineNeedsLicence": "A linha precisa de {licence}, que se torna a licença de cada relatório.",
       "notIssn": "Isso não é um ISSN. Um ISSN se parece com 2049-3630, e o último dígito confere os demais.",
       "byline": "Menção",
-      "bylineHint": "{series}, {issn}, {doi} e {licence} são preenchidos em cada relatório. {doi} é o identificador que ele imprime: seu DOI ou seu DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} e {licence} são preenchidos em cada relatório. {doi} é o identificador que ele imprime, seu DOI ou seu DOCiD",
       "bylineSaved": "Menção guardada",
       "registration": "Registo de DOI",
       "zenodoSandbox": "Ambiente de testes do Zenodo",
@@ -6633,11 +6622,8 @@
       "blocksOff": "Um relatório que falha vai para revisão",
       "answer": "Resposta",
       "sampleReasoning": "O relatório apresenta o seu método e as suas conclusões e não vende nada.",
-      "checkRemoved": "Verificação removida",
       "remove": "Remover",
       "cancel": "Cancelar",
-      "checkAdded": "Verificação adicionada",
-      "checkSaved": "Verificação guardada",
       "addCheckButton": "Adicionar a verificação",
       "save": "Guardar",
       "agreementTitle": "Acordo de publicação",
@@ -6646,7 +6632,6 @@
       "markdown": "Markdown",
       "asAuthors": "Como os autores o veem",
       "agreementLabel": "O acordo, em Markdown",
-      "agreementSaved": "Acordo, versão {version}",
       "saveVersion": "Guardar como versão {version}",
       "priceOne": "CC BY e CC BY-SA",
       "priceHint": "Quanto custa publicar um relatório sob CC BY ou CC BY-SA, em dólares americanos.",
@@ -6685,7 +6670,8 @@
         "limits": "Limites",
         "addLimit": "Adicionar limite",
         "noLimits": "Sem limite. Qualquer relatório pronto pode ser ativado.",
-        "limitsHint": "Cada limite conta ativações. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
+        "limitsHint": "Cada limite conta as ativações de todos os espaços de trabalho que seguem a série. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
+        "limitsHintOwn": "Cada limite conta as ativações deste espaço de trabalho. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
         "countLabel": "Ativações permitidas",
         "activations": "{count, plural, one {ativação} other {ativações}}",
         "periodLabel": "Período",
@@ -6780,7 +6766,7 @@
       "requireBylineOn": "Os autores colocam a menção no PDF ou pedem que seja acrescentada numa última página, e a verificação da menção procura-a",
       "requireBylineOff": "Os autores carregam o PDF tal como está, a verificação da menção é ignorada e o acordo omite a cláusula da menção",
       "namespaceGoesOn": "{count, plural, one {Já existe # DOI} other {Já existem # DOI}} em {namespace} na Crossref, pelo que o próximo relatório recebe {next}.",
-      "namespaceStarts": "O primeiro relatório em {namespace} recebe o número 1.",
+      "namespaceStarts": "Ainda não existe nada em {namespace} na Crossref, pelo que o próximo relatório recebe {next}.",
       "publisher": "Editor",
       "publisherHint": "Indicado como editor na Crossref, no Zenodo e no DOCiD, nas citações e na página de menção acrescentada",
       "enterPublisher": "Indique quem publica a série.",
@@ -6806,7 +6792,7 @@
         "institution": "Instituição",
         "registriesHintNoSeries": "Sem série, indicam também o editor como instituição"
       },
-      "seriesOptional": "Vazio, os relatórios têm apenas o editor",
+      "seriesOptional": "Deixe vazio e os relatórios têm apenas o editor",
       "skippedNoByline": "Ignorada, nenhuma menção pedida",
       "namespaceRow": "Espaço de nomes DOI",
       "namespaceInvalid": "Use letras minúsculas, algarismos, pontos, hífenes e sublinhados, começando e terminando com uma letra ou um algarismo.",
@@ -7039,9 +7025,8 @@
       "seePlans": "Ver planos",
       "activation": {
         "waitingAdmin": "À espera de um administrador",
-        "waitingAdminPassed": "O seu relatório passou nas verificações. Um administrador de {organization} ativa-o.",
-        "waitingAdminApproved": "Um revisor aprovou o seu relatório. Um administrador de {organization} ativa-o.",
-        "onlyAdmin": "Só um administrador o pode ativar",
+        "waitingAdminPassed": "O seu relatório passou nas verificações. Os administradores de {organization} recebem um e-mail, e um deles ativa-o.",
+        "waitingAdminApproved": "Um revisor aprovou o seu relatório. Os administradores de {organization} recebem um e-mail, e um deles ativa-o.",
         "notForSale": "A ativação não pode ser paga neste momento",
         "payTitle": "Pagar {price} para ativar {key}",
         "orgCardCharged": "O cartão de {organization} é cobrado.",
@@ -7263,7 +7248,7 @@
       },
       "archive": {
         "label": "Arquivo",
-        "openscholar": "O arquivo do Openscholar",
+        "openscholar": "A conta do Zenodo do Openscholar",
         "openscholarBody": "Guardado no Zenodo na conta do Openscholar",
         "own": "Sua conta do Zenodo",
         "ownBody": "Guardado no Zenodo em seu nome",
@@ -7379,7 +7364,7 @@
       "uploadIntroAsIs": "Carregue o seu relatório em PDF, tal como está. Não é preciso acrescentar nada."
     },
     "meta": {
-      "publish": "Publicar | Openscholar",
+      "publish": "Publicar",
       "agreement": "Acordo de publicação"
     },
     "details": {

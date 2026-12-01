@@ -304,8 +304,8 @@
     "southernFeature1": "كل ما في Free",
     "southernFeature2": "تضاف إلى حسابك بعد التواصل معنا",
     "onRequest": "عند الطلب",
-    "reportsPerDay": "{count, plural, one {تقرير جديد واحد} other {# تقارير جديدة}} يوميًا في Openscholar Reports",
-    "reportsNone": "بدون Openscholar Reports"
+    "reportsPerDay": "نشر {count, plural, one {تقرير جديد واحد} other {# تقارير جديدة}} يوميًا",
+    "reportsNone": "بدون نشر تقارير"
   },
   "publicationSettings": {
     "credentials": "بيانات اعتماد {provider}",
@@ -6297,8 +6297,6 @@
       "editIntroLive": "{key} منشور. عند الحفظ يُنشر تعديلك فورًا دون فحوصات، ويُعاد تسجيل التقرير.",
       "editIntroNotLive": "{key} غير منشور بعد. عند الحفظ يُطبَّق تعديلك فورًا دون فحوصات.",
       "saveDetails": "حفظ التفاصيل",
-      "savedLive": "تم حفظ التفاصيل. إنها منشورة.",
-      "saved": "تم حفظ التفاصيل.",
       "saveFailed": "تعذّر حفظ التفاصيل",
       "publications": "المنشورات",
       "submissions": "المُقدَّمات",
@@ -6475,15 +6473,6 @@
       "approveLabel": "الموافقة على {key}",
       "openPage": "فتح صفحته",
       "openPageLabel": "فتح صفحة {key}",
-      "done": {
-        "approve": "تمت الموافقة. يمكن تفعيله الآن.",
-        "reinstate": "أُعيد. إنه منشور مرة أخرى.",
-        "withdraw": "مسحوب",
-        "decline": "مرفوض",
-        "approveLive": "تمت الموافقة. يُنشر الآن."
-      },
-      "changesApproved": "تمت الموافقة على التعديلات. إنها منشورة.",
-      "changesDeclined": "رُفضت التعديلات. يظل التقرير كما كان.",
       "why": {
         "declined": "رفضها مراجع. يمكن للمؤلف تغييرها وإرسالها مرة أخرى، أو تجاهلها.",
         "failed": "أخفق فحص جديد بسبب هذه التعديلات، لذا هي لدى المؤلف ليصلحها أو يطلب مراجعة. لا يزال بإمكانك اتخاذ القرار.",
@@ -6579,7 +6568,7 @@
       "bylineNeedsLicence": "يحتاج السطر إلى {licence}، التي تصبح رخصة كل تقرير.",
       "notIssn": "هذا ليس ISSN. يبدو مثل 2049-3630، ورقمه الأخير يتحقق من بقية الأرقام.",
       "byline": "سطر الإسناد",
-      "bylineHint": "تُملأ {series} و{issn} و{doi} و{licence} لكل تقرير. {doi} هو المعرّف الذي يطبعه: معرّف DOI الخاص به أو DOCiD الخاص به",
+      "bylineHint": "تُملأ {series} و{issn} و{doi} و{licence} لكل تقرير. {doi} هو المعرّف الذي يطبعه، أي معرّف DOI الخاص به أو DOCiD الخاص به",
       "bylineSaved": "تم حفظ سطر الإسناد",
       "registration": "تسجيل DOI",
       "zenodoSandbox": "بيئة اختبار Zenodo",
@@ -6633,11 +6622,8 @@
       "blocksOff": "التقرير الذي يخفق فيه يذهب إلى المراجعة",
       "answer": "الإجابة",
       "sampleReasoning": "يصف التقرير منهجه ونتائجه ولا يبيع شيئًا.",
-      "checkRemoved": "أُزيل الفحص",
       "remove": "إزالة",
       "cancel": "إلغاء",
-      "checkAdded": "أُضيف الفحص",
-      "checkSaved": "حُفظ الفحص",
       "addCheckButton": "إضافة الفحص",
       "save": "حفظ",
       "agreementTitle": "اتفاقية النشر",
@@ -6646,7 +6632,6 @@
       "markdown": "Markdown",
       "asAuthors": "كما يراها المؤلفون",
       "agreementLabel": "الاتفاقية بصيغة Markdown",
-      "agreementSaved": "الاتفاقية الإصدار {version}",
       "saveVersion": "حفظ كالإصدار {version}",
       "priceOne": "CC BY و CC BY-SA",
       "priceHint": "تكلفة نشر تقرير برخصة CC BY أو CC BY-SA، بالدولار الأمريكي.",
@@ -6685,7 +6670,8 @@
         "limits": "الحدود",
         "addLimit": "إضافة حد",
         "noLimits": "لا يوجد حد. يمكن تفعيل كل تقرير جاهز.",
-        "limitsHint": "يعدّ كل حد عمليات التفعيل. عند بلوغ أحدها، تنتظر التقارير الجديدة وعمليات التفعيل فترته التالية.",
+        "limitsHint": "يعدّ كل حد عمليات التفعيل في كل مساحة عمل تتبع السلسلة. عند بلوغ أحدها، تنتظر التقارير الجديدة وعمليات التفعيل فترته التالية.",
+        "limitsHintOwn": "يعدّ كل حد عمليات التفعيل في مساحة العمل هذه. عند بلوغ أحدها، تنتظر التقارير الجديدة وعمليات التفعيل فترته التالية.",
         "countLabel": "عمليات التفعيل المسموح بها",
         "activations": "{count, plural, one {تفعيل} other {عمليات تفعيل}}",
         "periodLabel": "الفترة",
@@ -6780,7 +6766,7 @@
       "requireBylineOn": "يضع المؤلفون سطر الإسناد في ملف PDF أو يطلبون إضافته في صفحة أخيرة، ويبحث عنه فحص سطر الإسناد",
       "requireBylineOff": "يرفع المؤلفون ملف PDF كما هو، ويُتخطّى فحص سطر الإسناد، وتُحذف من الاتفاقية فقرة سطر الإسناد",
       "namespaceGoesOn": "{count, plural, one {يوجد معرّف DOI واحد} two {يوجد معرّفا DOI} few {توجد # معرّفات DOI} many {يوجد # معرّف DOI} other {يوجد # معرّف DOI}} تحت {namespace} في Crossref، لذا يحصل التقرير التالي على {next}.",
-      "namespaceStarts": "أول تقرير تحت {namespace} يحصل على الرقم 1.",
+      "namespaceStarts": "لا يوجد شيء تحت {namespace} في Crossref بعد، لذا يحصل التقرير التالي على {next}.",
       "publisher": "الناشر",
       "publisherHint": "يُذكر ناشرًا في Crossref وZenodo وDOCiD، وفي الاستشهادات وفي صفحة سطر الإسناد المضافة",
       "enterPublisher": "أدخل اسم من ينشر السلسلة.",
@@ -6806,7 +6792,7 @@
         "institution": "المؤسسة",
         "registriesHintNoSeries": "بلا سلسلة، يُذكر الناشر مؤسسةً أيضًا"
       },
-      "seriesOptional": "إن تُرك فارغًا، تحمل التقارير ناشرها فقط",
+      "seriesOptional": "اتركه فارغًا فتحمل التقارير ناشرها فقط",
       "skippedNoByline": "تم تخطّيه، لا يُطلب سطر إسناد",
       "namespaceRow": "نطاق DOI",
       "namespaceInvalid": "استخدم أحرفًا صغيرة وأرقامًا ونقاطًا وشرطات وشرطات سفلية، على أن يبدأ وينتهي بحرف أو رقم.",
@@ -7039,9 +7025,8 @@
       "seePlans": "عرض الخطط",
       "activation": {
         "waitingAdmin": "بانتظار مشرف",
-        "waitingAdminPassed": "اجتاز تقريرك فحوصه. يفعّله مشرف في {organization}.",
-        "waitingAdminApproved": "وافق مراجع على تقريرك. يفعّله مشرف في {organization}.",
-        "onlyAdmin": "لا يفعّله إلا مشرف",
+        "waitingAdminPassed": "اجتاز تقريرك فحوصه. يتلقى مشرفو {organization} رسالة بريد إلكتروني، ويفعّله أحدهم.",
+        "waitingAdminApproved": "وافق مراجع على تقريرك. يتلقى مشرفو {organization} رسالة بريد إلكتروني، ويفعّله أحدهم.",
         "notForSale": "لا يمكن دفع ثمن التفعيل الآن",
         "payTitle": "ادفع {price} لتفعيل {key}",
         "orgCardCharged": "تُخصم من بطاقة {organization}.",
@@ -7263,7 +7248,7 @@
       },
       "archive": {
         "label": "الأرشيف",
-        "openscholar": "أرشيف Openscholar",
+        "openscholar": "حساب Openscholar على Zenodo",
         "openscholarBody": "يُحفظ على Zenodo في حساب Openscholar",
         "own": "حسابك على Zenodo",
         "ownBody": "يُحفظ على Zenodo باسمك",
@@ -7379,7 +7364,7 @@
       "uploadIntroAsIs": "ارفع تقريرك بصيغة PDF كما هو. لا يلزم إضافة شيء إليه."
     },
     "meta": {
-      "publish": "نشر | Openscholar",
+      "publish": "نشر",
       "agreement": "اتفاقية النشر"
     },
     "details": {

@@ -493,6 +493,8 @@ export const adminReportValidator = v.object({
   owner: v.object({ name: v.string(), email: v.string() }),
   /** The organisation whose workspace it is; null for its owner's own. */
   workspace: v.union(v.string(), v.null()),
+  /** The series it was signed in, empty where it has none, and who publishes it: what it goes out under, whatever its workspace has now. */
+  series: v.object({ name: v.string(), publisher: v.string() }),
   signedAt: v.number(),
   /** The licence it was signed under, and who may get its PDF under it, which a reviewer may change. */
   licence: licenceValidator,

@@ -2415,9 +2415,10 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked)) ? (
-                // Where nothing more is the author's to do with this report: declined for good, or waiting for a
-                // reviewer. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
+              ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (
+                // Where nothing more is the author's to do with this report: declined for good, waiting for a
+                // reviewer, or waiting for an admin of its organization to activate it, which the step's heading
+                // says. Beside Pay, or beside the buttons that change the report, it read as one more thing to do
                 // with this report.
                 <Button onClick={onAnother}>
                   <Plus /> {t("publishAnother")}
@@ -2439,14 +2440,6 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
                   )}
                 </FieldHelp>
-              ) : stage === "ready" && !admin ? (
-                <TooltipHint label={t("activation.onlyAdmin")}>
-                  <span tabIndex={0}>
-                    <Button disabled>
-                      <BadgeCheck /> {t("activateFree")}
-                    </Button>
-                  </span>
-                </TooltipHint>
               ) : stage === "review" ? (
                 <TooltipHint label={t("needsApproval")}>
                   <span tabIndex={0}>
@@ -2930,7 +2923,8 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
   const printed = printedOf(report);
   const url = printed?.url ?? `https://doi.org/${report.doi}`;
   const passed = report.results?.filter((r) => r.pass).length ?? 0;
-  const registering = stepsOf(report).some((step) => step.state === "working" || step.state === "waiting");
+  // The DOI works once Crossref has it: an archive copy still on its way doesn't hold it back.
+  const registering = stepsOf(report).some((step) => step.provider === "crossref" && (step.state === "working" || step.state === "waiting"));
   // Shown while the page is open, its place stays once the registrations are done and the words fade: closing it moved
   // "Open its page" up under the pointer of someone about to press it. A page opened afterwards never has it.
   const [noted] = useState(registering);

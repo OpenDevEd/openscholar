@@ -304,8 +304,8 @@
     "southernFeature1": "Alles aus Free",
     "southernFeature2": "Wird Ihrem Konto hinzugefügt, nachdem Sie uns kontaktiert haben",
     "onRequest": "Auf Anfrage",
-    "reportsPerDay": "{count, plural, one {# neuer Bericht} other {# neue Berichte}} pro Tag in Openscholar Reports",
-    "reportsNone": "Keine Openscholar Reports"
+    "reportsPerDay": "{count, plural, one {# neuen Bericht} other {# neue Berichte}} pro Tag veröffentlichen",
+    "reportsNone": "Keine Veröffentlichung von Berichten"
   },
   "publicationSettings": {
     "credentials": "{provider}-Zugangsdaten",
@@ -6297,8 +6297,6 @@
       "editIntroLive": "{key} ist veröffentlicht. Beim Speichern geht Ihre Änderung sofort online, ohne die Prüfungen, und der Bericht wird erneut registriert.",
       "editIntroNotLive": "{key} ist noch nicht veröffentlicht. Beim Speichern wird Ihre Änderung sofort übernommen, ohne die Prüfungen.",
       "saveDetails": "Angaben speichern",
-      "savedLive": "Angaben gespeichert. Sie sind online.",
-      "saved": "Angaben gespeichert.",
       "saveFailed": "Die Angaben konnten nicht gespeichert werden",
       "publications": "Veröffentlichungen",
       "submissions": "Einreichungen",
@@ -6475,15 +6473,6 @@
       "approveLabel": "{key} genehmigen",
       "openPage": "Seite öffnen",
       "openPageLabel": "Seite von {key} öffnen",
-      "done": {
-        "approve": "Genehmigt. Er kann jetzt aktiviert werden.",
-        "reinstate": "Wiederhergestellt. Er ist wieder online.",
-        "withdraw": "Zurückgezogen",
-        "decline": "Abgelehnt",
-        "approveLive": "Freigegeben. Er geht jetzt live."
-      },
-      "changesApproved": "Änderungen genehmigt. Sie sind online.",
-      "changesDeclined": "Änderungen abgelehnt. Der Bericht bleibt, wie er war.",
       "why": {
         "declined": "Eine Prüferin oder ein Prüfer hat sie abgelehnt. Die Autorin oder der Autor kann sie ändern und erneut senden oder verwerfen.",
         "failed": "Eine Prüfung, die diese Änderungen neu nicht bestehen, hat sie bei der Autorin oder dem Autor gelassen, die sie korrigieren oder eine Prüfung anfragen können. Sie können trotzdem entscheiden.",
@@ -6579,7 +6568,7 @@
       "bylineNeedsLicence": "Die Zeile braucht {licence}, das zur Lizenz jedes Berichts wird.",
       "notIssn": "Das ist keine ISSN. Eine sieht aus wie 2049-3630, und ihre letzte Ziffer prüft die übrigen.",
       "byline": "Vermerk",
-      "bylineHint": "{series}, {issn}, {doi} und {licence} werden für jeden Bericht ausgefüllt. {doi} ist die Kennung, die er druckt: seine DOI oder seine DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} und {licence} werden für jeden Bericht ausgefüllt. {doi} ist die Kennung, die er druckt, seine DOI oder seine DOCiD",
       "bylineSaved": "Vermerk gespeichert",
       "registration": "DOI-Registrierung",
       "zenodoSandbox": "Zenodo-Testumgebung",
@@ -6633,11 +6622,8 @@
       "blocksOff": "Ein Bericht, der sie nicht besteht, geht in die Prüfung",
       "answer": "Antwort",
       "sampleReasoning": "Der Bericht legt seine Methode und seine Ergebnisse dar und verkauft nichts.",
-      "checkRemoved": "Prüfung entfernt",
       "remove": "Entfernen",
       "cancel": "Abbrechen",
-      "checkAdded": "Prüfung hinzugefügt",
-      "checkSaved": "Prüfung gespeichert",
       "addCheckButton": "Prüfung hinzufügen",
       "save": "Speichern",
       "agreementTitle": "Veröffentlichungsvereinbarung",
@@ -6646,7 +6632,6 @@
       "markdown": "Markdown",
       "asAuthors": "Wie Autorinnen und Autoren sie sehen",
       "agreementLabel": "Die Vereinbarung als Markdown",
-      "agreementSaved": "Vereinbarung, Version {version}",
       "saveVersion": "Als Version {version} speichern",
       "priceOne": "CC BY und CC BY-SA",
       "priceHint": "Was die Veröffentlichung eines Berichts unter CC BY oder CC BY-SA kostet, in US-Dollar.",
@@ -6685,7 +6670,8 @@
         "limits": "Grenzen",
         "addLimit": "Grenze hinzufügen",
         "noLimits": "Keine Grenze. Jeder fertige Bericht kann aktiviert werden.",
-        "limitsHint": "Jede Grenze zählt Aktivierungen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
+        "limitsHint": "Jede Grenze zählt Aktivierungen in allen Arbeitsbereichen, die der Reihe folgen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
+        "limitsHintOwn": "Jede Grenze zählt die Aktivierungen dieses Arbeitsbereichs. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
         "countLabel": "Erlaubte Aktivierungen",
         "activations": "{count, plural, one {Aktivierung} other {Aktivierungen}}",
         "periodLabel": "Zeitraum",
@@ -6780,7 +6766,7 @@
       "requireBylineOn": "Autorinnen und Autoren setzen den Vermerk in ihr PDF oder lassen ihn auf einer letzten Seite hinzufügen, und die Vermerkprüfung sucht danach",
       "requireBylineOff": "Autorinnen und Autoren laden ihr PDF unverändert hoch, die Vermerkprüfung entfällt, und die Vereinbarung lässt die Vermerkklausel weg",
       "namespaceGoesOn": "{count, plural, one {# DOI liegt} other {# DOIs liegen}} in Crossref bereits unter {namespace}, daher erhält der nächste Bericht {next}.",
-      "namespaceStarts": "Der erste Bericht unter {namespace} erhält die Nummer 1.",
+      "namespaceStarts": "In Crossref liegt unter {namespace} noch nichts, daher erhält der nächste Bericht {next}.",
       "publisher": "Herausgeber",
       "publisherHint": "Wird in Crossref, Zenodo und DOCiD, in Zitationen und auf der hinzugefügten Vermerkseite als Herausgeber genannt",
       "enterPublisher": "Geben Sie an, wer die Reihe herausgibt.",
@@ -6806,7 +6792,7 @@
         "institution": "Einrichtung",
         "registriesHintNoSeries": "Ohne Reihe nennen sie den Herausgeber auch als Einrichtung"
       },
-      "seriesOptional": "Leer tragen Berichte nur ihren Herausgeber",
+      "seriesOptional": "Bleibt es leer, tragen Berichte nur ihren Herausgeber",
       "skippedNoByline": "Übersprungen, kein Vermerk verlangt",
       "namespaceRow": "DOI-Namensraum",
       "namespaceInvalid": "Verwenden Sie Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, mit einem Buchstaben oder einer Ziffer am Anfang und am Ende.",
@@ -7039,9 +7025,8 @@
       "seePlans": "Pläne ansehen",
       "activation": {
         "waitingAdmin": "Wartet auf einen Admin",
-        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Ein Admin von {organization} aktiviert ihn.",
-        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Ein Admin von {organization} aktiviert ihn.",
-        "onlyAdmin": "Nur ein Admin kann ihn aktivieren",
+        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
+        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
         "notForSale": "Die Aktivierung kann gerade nicht bezahlt werden",
         "payTitle": "{price} zahlen, um {key} zu aktivieren",
         "orgCardCharged": "Die Karte von {organization} wird belastet.",
@@ -7263,7 +7248,7 @@
       },
       "archive": {
         "label": "Archiv",
-        "openscholar": "Openscholars Archiv",
+        "openscholar": "Openscholars Zenodo-Konto",
         "openscholarBody": "Auf Zenodo im Konto von Openscholar aufbewahrt",
         "own": "Ihr Zenodo-Konto",
         "ownBody": "Auf Zenodo unter Ihrem Namen aufbewahrt",
@@ -7379,7 +7364,7 @@
       "uploadIntroAsIs": "Laden Sie Ihren Bericht als PDF hoch, so wie er ist. Nichts muss hinzugefügt werden."
     },
     "meta": {
-      "publish": "Veröffentlichen | Openscholar",
+      "publish": "Veröffentlichen",
       "agreement": "Veröffentlichungsvereinbarung"
     },
     "details": {
