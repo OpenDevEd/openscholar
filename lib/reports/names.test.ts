@@ -1,6 +1,6 @@
 // A report author's name as registrars and citations take it: whatever the name's customs, never its last word alone.
 import { describe, expect, it } from "vitest";
-import { givenOf, personName, withNames } from "./report";
+import { givenOf, personName, printedName, withNames } from "./report";
 
 describe("an author's cited name", () => {
   it("takes the given names as what is left once the family name is out, wherever it stands", () => {
@@ -14,6 +14,12 @@ describe("an author's cited name", () => {
     expect(personName({ name: "Iset Medina Vera", given: "Iset", family: "Medina Vera" })).toEqual({ given: "Iset", family: "Medina Vera" });
     expect(personName({ name: "Hidayat", given: "", family: "Hidayat" })).toEqual({ given: "", family: "Hidayat" });
     expect(personName({ name: "Open Development and Education", organisation: true })).toBeNull();
+  });
+
+  it("prints a person's name from the given and family names typed, family first where the report printed it so", () => {
+    expect(printedName({ name: "Charles", given: "", family: "" }, "Charles ", "Gachoki")).toBe("Charles Gachoki");
+    expect(printedName({ name: "Hidayat", given: "", family: "Hidayat" }, "", "Hidayat")).toBe("Hidayat");
+    expect(printedName({ name: "Zhang Wei", given: "Wei", family: "Zhang" }, "Wei", "Zhang-Li")).toBe("Zhang-Li Wei");
   });
 
   it("saves a person typed in, picked from ORCID or signing an unread PDF as the form shows them: by their last word", () => {

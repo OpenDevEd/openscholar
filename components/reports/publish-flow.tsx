@@ -34,7 +34,7 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
-import { FieldHelp, type HelpKey } from "@/components/reports/field-help";
+import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageLabel } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
@@ -1317,7 +1317,10 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
           the first two come to is a bill beside them, under the cover, so the steps themselves stay short. */}
       {choosing ? (
         <section className="mb-7">
-          <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          {/* Its "?" names the registrars this report goes to, as picked here. */}
+          <RegistrarsProvider value={routeOf(ids, picks, archive === "own")}>
+            <LicenceChoice id={`${form}-licence`} value={pick} onChange={setPick} disabled={busy || !!signed} prices={basics.prices} errors={{ which: shown.which, name: shown.name || undefined, url: shown.url || undefined, open: shown.open }} />
+          </RegistrarsProvider>
         </section>
       ) : null}
       <section className="mb-7">

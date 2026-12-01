@@ -11,7 +11,8 @@ const USER_AGENT = "Openscholar (https://openscholar.ai)";
  */
 const orcidHeaders = () => ({ Accept: "application/json", "User-Agent": USER_AGENT, ...(process.env.ORCID_TOKEN && { Authorization: `Bearer ${process.env.ORCID_TOKEN}` }) });
 
-export type OrcidPerson = { orcid: string; name: string; institutions: string[] };
+/** Someone on ORCID: their name as ORCID shows it, the given and family names it keeps, and where they worked. */
+export type OrcidPerson = { orcid: string; name: string; given: string; family: string; institutions: string[] };
 
 /** The people on one page of an ORCID search, and how many it found in all. */
 async function searchOrcidPage(q: string, rows: number): Promise<{ people: OrcidPerson[]; found: number }> {
@@ -24,6 +25,8 @@ async function searchOrcidPage(q: string, rows: number): Promise<{ people: Orcid
   const people = (body["expanded-result"] ?? []).map((r) => ({
     orcid: r["orcid-id"],
     name: [r["given-names"], r["family-names"]].filter(Boolean).join(" "),
+    given: r["given-names"]?.trim() ?? "",
+    family: r["family-names"]?.trim() ?? "",
     institutions: [...new Set(r["institution-name"] ?? [])],
   }));
   return { people, found: body["num-found"] ?? people.length };

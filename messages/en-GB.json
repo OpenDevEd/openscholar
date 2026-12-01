@@ -7074,11 +7074,7 @@
           "nc": "Nobody may use it commercially without asking you.",
           "nd": "Others may not share changed versions of it.",
           "mining": "All of them let anyone read, download and share the report as it is, and mine its text for data, though not commercially under NC. The agreement lets Openscholar publish and archive it under any of them.",
-          "compare": "What each licence allows",
-          "sentTo": "Sent to",
-          "crossref": "Registers the DOI",
-          "zenodo": "Archives a copy",
-          "openscholar": "Shows the report"
+          "compare": "What each licence allows"
         },
         "ownOpen": "Does it let anyone share the report?",
         "ownOpenYes": "Yes, anyone may share it",
@@ -7276,6 +7272,7 @@
       "affiliations": "Affiliations",
       "asTyped": "As typed",
       "name": "Name",
+      "given": "Given names",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "removeAuthor": "Remove person",
@@ -7592,7 +7589,7 @@
         "date": {
           "title": "Date published",
           "about": "When the report was published: a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
-          "note": "Crossref keeps it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date gets today."
+          "note": "Crossref and DOCiD keep it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date gets today."
         },
         "licence": {
           "title": "Licence",
@@ -7605,8 +7602,13 @@
         },
         "name": {
           "title": "Name",
-          "about": "The name as the report prints it. An organization's full name works too.",
-          "note": "A person's name reaches Crossref and Zenodo as their family name, then given names: see Family name. An organisation's name is sent whole."
+          "about": "The organisation's full name, as the report prints it.",
+          "note": "It's sent whole and cited as it is."
+        },
+        "given": {
+          "title": "Given names",
+          "about": "This person's first names or initials, as the report prints them.",
+          "note": "Someone known by one name leaves this empty and puts that name under Family name. It's filled in from the PDF, or from the person's ORCID record."
         },
         "kind": {
           "title": "Role",
@@ -7621,7 +7623,7 @@
         "affiliations": {
           "title": "Affiliations",
           "about": "Where this person worked when the report was written.",
-          "note": "An institution with a ROR ID is sent with it, so Crossref and Zenodo know which one it is. One typed by hand goes as a name alone."
+          "note": "An institution with a ROR ID is sent with it, so Crossref, Zenodo and DOCiD know which one it is. One typed by hand goes as a name alone."
         },
         "contributions": {
           "title": "Contributions",
@@ -7718,13 +7720,13 @@
         },
         "family": {
           "title": "Family name",
-          "about": "The name this person is cited by, as their language has it: both family names in Spanish (Medina Vera), the last one in Portuguese (Barros).",
-          "note": "Crossref, Zenodo, DOCiD and citations take it as the family name, and the rest of the name as given names. It's filled in from the PDF, or from the person's ORCID record."
+          "about": "The name this person is cited by, as their language has it. That's both family names in Spanish (Medina Vera) and the last one in Portuguese (Barros).",
+          "note": "Crossref, Zenodo, DOCiD and citations take it as the family name. It's filled in from the PDF, or from the person's ORCID record."
         },
         "authorType": {
           "title": "Person or organisation",
           "about": "Whether a person, or an organisation such as a ministry or a research group, wrote the report.",
-          "note": "An organisation's name is sent whole, with no family name or ORCID iD."
+          "note": "A person has given names, a family name and an ORCID iD. An organisation has one name, sent whole."
         }
       }
     },
