@@ -19,7 +19,7 @@ import { FunderName } from "@/components/papers/paper-entities";
 import { CheckRow } from "@/components/reports/publish-flow";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
-import { useStageLabel } from "@/components/reports/your-reports";
+import { STATUS, useStageLabel } from "@/components/reports/your-reports";
 import { Enter, LIST, Paged, Segmented, Working, Zone, pagerOf } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -53,13 +53,6 @@ const PER_PAGE = 8;
 /** A row with its divider: an entry's padding and its two lines. */
 const ROW = 73;
 
-const STATUS: Record<Exclude<Stage, "draft">, { tone: "running" | "success" | "danger" | "neutral"; icon: typeof Check }> = {
-  review: { tone: "running", icon: ReviewQueueIcon },
-  ready: { tone: "success", icon: CircleCheck },
-  live: { tone: "success", icon: BadgeCheck },
-  failed: { tone: "danger", icon: CircleX },
-  declined: { tone: "neutral", icon: CircleX },
-};
 const CHANGES = { review: { tone: "running" }, failed: { tone: "danger" }, declined: { tone: "neutral" } } as const;
 /** What a reviewer is asked before saying no, each with room for a note to the author. */
 const ASKS = ["decline", "withdraw", "decline-changes"] as const;
