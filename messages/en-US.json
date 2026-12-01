@@ -6563,7 +6563,7 @@
       "publishing": "Publishing",
       "publishButton": "Publish button",
       "publishOn": "Publish in the sidebar, for everyone signed in",
-      "publishOff": "Off until Crossref is on under DOI registration",
+      "publishOff": "Off until reports get a DOI, or a DOCiD at signing",
       "humanReview": "Human review",
       "humanReviewHint": "A reviewer approves each report that passes its checks before its DOI goes live",
       "series": "Series",
@@ -6585,7 +6585,7 @@
       "docidSandbox": "DOCiD sandbox",
       "off": "Off",
       "zenodoHint": "Archives each report's PDF.",
-      "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops: Zenodo alone can't give a report its DOI yet.",
+      "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops unless each report gets a DOCiD when it is signed. Zenodo alone can't give a report its DOI yet.",
       "namespaceHint": "Comes before each report's key in its DOI.",
       "savedHint": "New reports register this way. Reports with a DOI keep theirs.",
       "noDoi": "No DOI until Crossref is on",
@@ -6612,6 +6612,7 @@
       "editTitle": "Edit check",
       "builtInIntro": "Searches OpenAlex, Openscholar's index and our communities for the report, then asks the model whether each match is the same work.",
       "checkIntro": "A yes-or-no question about the report, which the model answers from its details and its PDF. Yes passes.",
+      "skippedIntro": "This check looks for the byline, which isn't asked for here, so it doesn't run.",
       "name": "Name",
       "namePlaceholder": "No hate speech or harassment",
       "question": "Question",
@@ -6770,8 +6771,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Its members can't start or activate a report. Reports already started wait in Your reports.",
-          "on": "Its members can start reports, within the limits below."
+          "off": "Nobody in this workspace can start or activate a report. Reports already started wait in Your reports.",
+          "on": "Anyone in this workspace can start reports, within the limits below."
         }
       },
       "requireByline": "Require the byline",
@@ -6812,7 +6813,7 @@
       "namespaceSaved": "Namespace saved",
       "bylineNamesSeries": "The byline names the series with {series}. Take it out of the byline before leaving the series without a name.",
       "bylineWithoutSeries": "This series has no name, so the byline can't use {series}.",
-      "publishOnWorkspace": "Publish in the sidebar, for its members",
+      "publishOnWorkspace": "Publish in the sidebar, in this workspace",
       "namespaceHintAny": "Comes before the key or number that ends each DOI",
       "numberingRow": "DOI numbering",
       "numberingKey": "Report key",

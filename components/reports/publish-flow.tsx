@@ -614,6 +614,10 @@ export function PublishFlow() {
             show={show}
             onPage={(next) => go({ view: "reports", page: next })}
             onOpen={(key) => go({ view: null, report: key, correct: null })}
+            onActivate={(key) => {
+              void backToChecks({ workspaceId: workspaceId!, key }).catch(trouble.failed(t("stepFailed")));
+              go({ view: null, report: key, correct: null });
+            }}
             // Changes already waiting open where they stand; otherwise the details open to be corrected.
             onCorrect={(key) => go({ view: null, report: key, correct: (list ?? lastList)?.rows.find((row) => row.key === key)?.changes ? null : true })}
             onDiscard={(key) => (trouble.say(null), discard({ workspaceId: workspaceId!, key }).then(() => void toast.success(t("discarded")), trouble.failed(t("discardFailed"))))}

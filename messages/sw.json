@@ -6564,7 +6564,7 @@
       "publishing": "Uchapishaji",
       "publishButton": "Kitufe cha Chapisha",
       "publishOn": "Chapisha kwenye upau wa kando, kwa kila aliyeingia",
-      "publishOff": "Imezimwa hadi Crossref iwashwe katika usajili wa DOI",
+      "publishOff": "Imezimwa hadi ripoti zipate DOI, au DOCiD wakati wa kusaini",
       "humanReview": "Ukaguzi wa binadamu",
       "humanReviewHint": "Mkaguzi anaidhinisha kila ripoti inayopita ukaguzi kabla DOI yake haijachapishwa",
       "series": "Mfululizo",
@@ -6586,7 +6586,7 @@
       "docidSandbox": "Mazingira ya majaribio ya DOCiD",
       "off": "Imezimwa",
       "zenodoHint": "Inahifadhi PDF ya kila ripoti.",
-      "crossrefHint": "Inaipa kila ripoti DOI chini ya kiambishi chako. Ikizimwa, uchapishaji unasimama: Zenodo peke yake bado haiwezi kuipa ripoti DOI yake.",
+      "crossrefHint": "Inaipa kila ripoti DOI chini ya kiambishi chako. Ikizimwa, uchapishaji unasimama, isipokuwa kila ripoti ipate DOCiD wakati wa kusaini. Zenodo peke yake bado haiwezi kuipa ripoti DOI yake.",
       "namespaceHint": "Inakuja kabla ya ufunguo wa kila ripoti katika DOI.",
       "savedHint": "Ripoti mpya zinasajiliwa hivi. Ripoti ambazo tayari zina DOI zinabaki nayo.",
       "noDoi": "Hakuna DOI hadi Crossref iwashwe",
@@ -6613,6 +6613,7 @@
       "editTitle": "Hariri ukaguzi",
       "builtInIntro": "Inatafuta ripoti katika OpenAlex, faharasa ya Openscholar na jumuiya zetu, kisha inauliza modeli kama kila kinacholingana ni kazi ileile.",
       "checkIntro": "Swali la ndiyo au hapana kuhusu ripoti, ambalo modeli inajibu kutokana na maelezo yake na PDF. Ndiyo inamaanisha imepita.",
+      "skippedIntro": "Ukaguzi huu hutafuta mstari wa utambulisho, ambao hauhitajiki hapa, kwa hivyo haufanyiki.",
       "name": "Jina",
       "namePlaceholder": "Hakuna matamshi ya chuki wala unyanyasaji",
       "question": "Swali",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Wanachama wake hawawezi kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
-          "on": "Wanachama wake wanaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
+          "off": "Hakuna mtu katika eneo hili la kazi anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "on": "Yeyote katika eneo hili la kazi anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
         }
       },
       "requireByline": "Hitaji mstari wa utambulisho",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Nafasi ya majina imehifadhiwa",
       "bylineNamesSeries": "Mstari wa utambulisho unataja mfululizo kwa {series}. Iondoe kwenye mstari huo kabla ya kuuacha mfululizo bila jina.",
       "bylineWithoutSeries": "Mfululizo huu hauna jina, kwa hiyo mstari wa utambulisho hauwezi kutumia {series}.",
-      "publishOnWorkspace": "Chapisha kwenye upau wa kando, kwa wanachama wake",
+      "publishOnWorkspace": "Chapisha kwenye upau wa kando, katika eneo hili la kazi",
       "namespaceHintAny": "Huja kabla ya ufunguo au nambari inayomalizia kila DOI",
       "numberingRow": "Upangaji wa nambari za DOI",
       "numberingKey": "Ufunguo wa ripoti",

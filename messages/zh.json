@@ -6563,7 +6563,7 @@
       "publishing": "出版",
       "publishButton": "发布按钮",
       "publishOn": "在侧边栏显示“发布”，所有已登录用户可用",
-      "publishOff": "在 DOI 注册中开启 Crossref 之前保持关闭",
+      "publishOff": "在报告获得 DOI 或签署时的 DOCiD 之前保持关闭",
       "humanReview": "人工审核",
       "humanReviewHint": "每份通过检查的报告在 DOI 上线前都由审核人批准",
       "series": "系列",
@@ -6585,7 +6585,7 @@
       "docidSandbox": "DOCiD 测试环境",
       "off": "关闭",
       "zenodoHint": "存档每份报告的 PDF。",
-      "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止：仅凭 Zenodo 目前还无法为报告提供 DOI。",
+      "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止，除非每份报告在签署时获得 DOCiD。仅凭 Zenodo 目前还无法为报告提供 DOI。",
       "namespaceHint": "在 DOI 中位于每份报告编号之前。",
       "savedHint": "新报告将这样注册。已有 DOI 的报告保留原 DOI。",
       "noDoi": "在开启 Crossref 之前没有 DOI",
@@ -6612,6 +6612,7 @@
       "editTitle": "编辑检查",
       "builtInIntro": "在 OpenAlex、Openscholar 的索引和我们的社区中查找此报告，然后询问模型每个匹配项是否为同一作品。",
       "checkIntro": "关于报告的一个是非题，由模型根据其信息和 PDF 回答。回答“是”即通过。",
+      "skippedIntro": "此检查查找署名，而这里不要求署名，因此不会运行。",
       "name": "名称",
       "namePlaceholder": "无仇恨言论或骚扰",
       "question": "问题",
@@ -6770,8 +6771,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "其成员不能开始或激活报告。已开始的报告在“你的报告”中等待。",
-          "on": "其成员可以开始报告，但不超过下方的限额。"
+          "off": "此工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "此工作区中的任何人都可以开始报告，但不超过下方的限额。"
         }
       },
       "requireByline": "要求署名",
@@ -6812,7 +6813,7 @@
       "namespaceSaved": "命名空间已保存",
       "bylineNamesSeries": "署名用 {series} 写明系列名称。请先把它从署名中去掉，再让系列不带名称。",
       "bylineWithoutSeries": "此系列没有名称，因此署名不能使用 {series}。",
-      "publishOnWorkspace": "在侧边栏显示“发布”，供其成员使用",
+      "publishOnWorkspace": "在此工作区的侧边栏显示“发布”",
       "namespaceHintAny": "位于每个 DOI 末尾的键或编号之前",
       "numberingRow": "DOI 编号方式",
       "numberingKey": "报告键",

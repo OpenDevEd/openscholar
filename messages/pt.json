@@ -6564,7 +6564,7 @@
       "publishing": "Publicação",
       "publishButton": "Botão Publicar",
       "publishOn": "Publicar na barra lateral, para todos com sessão iniciada",
-      "publishOff": "Desativado até a Crossref estar ativa no registo de DOI",
+      "publishOff": "Desativado até os relatórios receberem um DOI, ou um DOCiD na assinatura",
       "humanReview": "Revisão humana",
       "humanReviewHint": "Um revisor aprova cada relatório que passa nas verificações antes de o DOI ser publicado",
       "series": "Série",
@@ -6586,7 +6586,7 @@
       "docidSandbox": "Ambiente de testes da DOCiD",
       "off": "Desativado",
       "zenodoHint": "Arquiva o PDF de cada relatório.",
-      "crossrefHint": "Cada relatório recebe um DOI com o seu prefixo. Desativado, a publicação para: o Zenodo sozinho ainda não consegue dar um DOI a um relatório.",
+      "crossrefHint": "Cada relatório recebe um DOI com o seu prefixo. Desativado, a publicação para, a menos que cada relatório receba um DOCiD na assinatura. O Zenodo sozinho ainda não consegue dar um DOI a um relatório.",
       "namespaceHint": "Vem antes da chave de cada relatório no seu DOI.",
       "savedHint": "Os novos relatórios são registados assim. Os relatórios com DOI mantêm o seu.",
       "noDoi": "Sem DOI até a Crossref estar ativa",
@@ -6613,6 +6613,7 @@
       "editTitle": "Editar a verificação",
       "builtInIntro": "Procura o relatório no OpenAlex, no índice do Openscholar e nas nossas comunidades, e depois pergunta ao modelo se cada correspondência é a mesma obra.",
       "checkIntro": "Uma pergunta de sim ou não sobre o relatório, a que o modelo responde a partir dos dados e do PDF. Sim, passa.",
+      "skippedIntro": "Esta verificação procura a menção, que aqui não é pedida, por isso não é executada.",
       "name": "Nome",
       "namePlaceholder": "Sem discurso de ódio nem assédio",
       "question": "Pergunta",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Os seus membros não podem começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
-          "on": "Os seus membros podem começar relatórios, dentro dos limites abaixo."
+          "off": "Ninguém deste espaço de trabalho pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "on": "Qualquer pessoa deste espaço de trabalho pode começar relatórios, dentro dos limites abaixo."
         }
       },
       "requireByline": "Exigir a menção",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Espaço de nomes guardado",
       "bylineNamesSeries": "A menção nomeia a série com {series}. Retire-o da menção antes de deixar a série sem nome.",
       "bylineWithoutSeries": "Esta série não tem nome, pelo que a menção não pode usar {series}.",
-      "publishOnWorkspace": "Publicar na barra lateral, para os seus membros",
+      "publishOnWorkspace": "Publicar na barra lateral, neste espaço de trabalho",
       "namespaceHintAny": "Vem antes da chave ou do número que termina cada DOI",
       "numberingRow": "Numeração dos DOI",
       "numberingKey": "Chave do relatório",

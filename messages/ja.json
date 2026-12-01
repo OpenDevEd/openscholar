@@ -6563,7 +6563,7 @@
       "publishing": "出版",
       "publishButton": "「公開」ボタン",
       "publishOn": "サインインしている全員のサイドバーに「公開」を表示",
-      "publishOff": "DOI 登録で Crossref を有効にするまでオフ",
+      "publishOff": "レポートに DOI または署名時の DOCiD が付くまでオフ",
       "humanReview": "人による審査",
       "humanReviewHint": "チェックに合格した各レポートを、DOI の公開前に審査者が承認します",
       "series": "シリーズ",
@@ -6585,7 +6585,7 @@
       "docidSandbox": "DOCiD テスト環境",
       "off": "オフ",
       "zenodoHint": "各レポートの PDF をアーカイブします。",
-      "crossrefHint": "各レポートにあなたのプレフィックスで DOI を付与します。オフにすると公開は止まります。Zenodo だけではまだレポートに DOI を付与できません。",
+      "crossrefHint": "各レポートにあなたのプレフィックスで DOI を付与します。オフにすると、各レポートに署名時の DOCiD が発行されない限り公開は止まります。Zenodo だけではまだレポートに DOI を付与できません。",
       "namespaceHint": "DOI の中で各レポートのキーの前に付きます。",
       "savedHint": "新しいレポートはこの方法で登録されます。DOI があるレポートはそのままです。",
       "noDoi": "Crossref を有効にするまで DOI はありません",
@@ -6612,6 +6612,7 @@
       "editTitle": "チェックを編集",
       "builtInIntro": "OpenAlex、Openscholar のインデックス、私たちのコミュニティでレポートを探し、一致したものが同じ著作かどうかをモデルに尋ねます。",
       "checkIntro": "レポートについてのはい・いいえの質問で、モデルが詳細と PDF をもとに答えます。「はい」で合格です。",
+      "skippedIntro": "このチェックは表記を探しますが、ここでは表記を求めていないため実行されません。",
       "name": "名前",
       "namePlaceholder": "ヘイトスピーチや嫌がらせがない",
       "question": "質問",
@@ -6770,8 +6771,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "メンバーはレポートを開始・有効化できません。開始済みのレポートは「あなたのレポート」で待機します。",
-          "on": "メンバーは下の上限の範囲でレポートを開始できます。"
+          "off": "このワークスペースでは誰もレポートを開始・有効化できません。開始済みのレポートは「あなたのレポート」で待機します。",
+          "on": "このワークスペースの誰でも、下の上限の範囲でレポートを開始できます。"
         }
       },
       "requireByline": "表記を必須にする",
@@ -6812,7 +6813,7 @@
       "namespaceSaved": "名前空間を保存しました",
       "bylineNamesSeries": "表記は {series} でシリーズ名を示しています。シリーズ名を空にする前に、表記から取り除いてください。",
       "bylineWithoutSeries": "このシリーズには名前がないため、表記で {series} は使えません。",
-      "publishOnWorkspace": "メンバーのサイドバーに「公開」を表示",
+      "publishOnWorkspace": "このワークスペースのサイドバーに「公開」を表示",
       "namespaceHintAny": "各 DOI の末尾のキーまたは番号の前に付きます",
       "numberingRow": "DOI の番号付け",
       "numberingKey": "レポートキー",

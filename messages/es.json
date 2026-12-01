@@ -6564,7 +6564,7 @@
       "publishing": "Publicación",
       "publishButton": "Botón Publicar",
       "publishOn": "Publicar en la barra lateral, para cualquier persona con sesión iniciada",
-      "publishOff": "Desactivado hasta que Crossref esté activado en el registro de DOI",
+      "publishOff": "Desactivado hasta que los informes reciban un DOI, o un DOCiD al firmar",
       "humanReview": "Revisión humana",
       "humanReviewHint": "Un revisor aprueba cada informe que supera sus comprobaciones antes de que su DOI se publique",
       "series": "Serie",
@@ -6586,7 +6586,7 @@
       "docidSandbox": "Entorno de pruebas de DOCiD",
       "off": "Desactivado",
       "zenodoHint": "Archiva el PDF de cada informe.",
-      "crossrefHint": "Cada informe recibe un DOI con tu prefijo. Si está desactivado, se detiene la publicación: Zenodo por sí solo aún no puede dar un DOI a un informe.",
+      "crossrefHint": "Cada informe recibe un DOI con tu prefijo. Si está desactivado, se detiene la publicación, salvo que cada informe reciba un DOCiD al firmar. Zenodo por sí solo aún no puede dar un DOI a un informe.",
       "namespaceHint": "Va antes de la clave de cada informe en su DOI.",
       "savedHint": "Los informes nuevos se registran así. Los que ya tienen DOI conservan el suyo.",
       "noDoi": "Sin DOI hasta que Crossref esté activado",
@@ -6613,6 +6613,7 @@
       "editTitle": "Editar la comprobación",
       "builtInIntro": "Busca el informe en OpenAlex, el índice de Openscholar y nuestras comunidades, y luego pregunta al modelo si cada coincidencia es la misma obra.",
       "checkIntro": "Una pregunta de sí o no sobre el informe, que el modelo responde a partir de sus datos y su PDF. Sí significa que se supera.",
+      "skippedIntro": "Esta comprobación busca la mención, que aquí no se pide, así que no se ejecuta.",
       "name": "Nombre",
       "namePlaceholder": "Sin discurso de odio ni acoso",
       "question": "Pregunta",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Sus miembros no pueden empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
-          "on": "Sus miembros pueden empezar informes, dentro de los límites de abajo."
+          "off": "Nadie de este espacio de trabajo puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
+          "on": "Cualquier persona de este espacio de trabajo puede empezar informes, dentro de los límites de abajo."
         }
       },
       "requireByline": "Exigir la mención",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Espacio de nombres guardado",
       "bylineNamesSeries": "La mención nombra la serie con {series}. Quítalo de la mención antes de dejar la serie sin nombre.",
       "bylineWithoutSeries": "Esta serie no tiene nombre, así que la mención no puede usar {series}.",
-      "publishOnWorkspace": "Publicar en la barra lateral, para sus miembros",
+      "publishOnWorkspace": "Publicar en la barra lateral, en este espacio de trabajo",
       "namespaceHintAny": "Va antes de la clave o el número con que termina cada DOI",
       "numberingRow": "Numeración de DOI",
       "numberingKey": "Clave del informe",

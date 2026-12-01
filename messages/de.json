@@ -6564,7 +6564,7 @@
       "publishing": "Veröffentlichung",
       "publishButton": "Schaltfläche Veröffentlichen",
       "publishOn": "Veröffentlichen in der Seitenleiste, für alle Angemeldeten",
-      "publishOff": "Aus, bis Crossref unter DOI-Registrierung aktiviert ist",
+      "publishOff": "Aus, bis Berichte einen DOI erhalten oder eine DOCiD beim Unterzeichnen",
       "humanReview": "Menschliche Prüfung",
       "humanReviewHint": "Eine Prüferin oder ein Prüfer genehmigt jeden Bericht, der seine Prüfungen besteht, bevor sein DOI online geht",
       "series": "Reihe",
@@ -6586,7 +6586,7 @@
       "docidSandbox": "DOCiD-Testumgebung",
       "off": "Aus",
       "zenodoHint": "Archiviert das PDF jedes Berichts.",
-      "crossrefHint": "Jeder Bericht erhält einen DOI unter Ihrem Präfix. Ist es aus, stoppt das Veröffentlichen: Zenodo allein kann einem Bericht noch keinen DOI geben.",
+      "crossrefHint": "Jeder Bericht erhält einen DOI unter Ihrem Präfix. Ist es aus, stoppt das Veröffentlichen, außer jeder Bericht erhält beim Unterzeichnen eine DOCiD. Zenodo allein kann einem Bericht noch keinen DOI geben.",
       "namespaceHint": "Steht im DOI vor dem Schlüssel jedes Berichts.",
       "savedHint": "Neue Berichte werden so registriert. Berichte mit einem DOI behalten ihren.",
       "noDoi": "Kein DOI, bis Crossref aktiviert ist",
@@ -6613,6 +6613,7 @@
       "editTitle": "Prüfung bearbeiten",
       "builtInIntro": "Sucht den Bericht in OpenAlex, im Index von Openscholar und in unseren Communitys und fragt dann das Modell, ob jeder Treffer dasselbe Werk ist.",
       "checkIntro": "Eine Ja-Nein-Frage zum Bericht, die das Modell anhand seiner Angaben und seines PDFs beantwortet. Ja heißt bestanden.",
+      "skippedIntro": "Diese Prüfung sucht den Vermerk, der hier nicht verlangt wird, und läuft deshalb nicht.",
       "name": "Name",
       "namePlaceholder": "Keine Hassrede oder Belästigung",
       "question": "Frage",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Seine Mitglieder können keinen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
-          "on": "Seine Mitglieder können Berichte beginnen, innerhalb der Grenzen unten."
+          "off": "Niemand in diesem Arbeitsbereich kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "on": "Alle in diesem Arbeitsbereich können Berichte beginnen, innerhalb der Grenzen unten."
         }
       },
       "requireByline": "Vermerk verlangen",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Namensraum gespeichert",
       "bylineNamesSeries": "Der Vermerk nennt die Reihe mit {series}. Nehmen Sie es aus dem Vermerk, bevor Sie die Reihe ohne Namen lassen.",
       "bylineWithoutSeries": "Diese Reihe hat keinen Namen, daher kann der Vermerk {series} nicht verwenden.",
-      "publishOnWorkspace": "Veröffentlichen in der Seitenleiste, für seine Mitglieder",
+      "publishOnWorkspace": "Veröffentlichen in der Seitenleiste, in diesem Arbeitsbereich",
       "namespaceHintAny": "Steht vor dem Schlüssel oder der Nummer am Ende jedes DOI",
       "numberingRow": "DOI-Nummerierung",
       "numberingKey": "Berichtsschlüssel",

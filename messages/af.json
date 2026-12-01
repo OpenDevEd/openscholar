@@ -6564,7 +6564,7 @@
       "publishing": "Publikasie",
       "publishButton": "Publiseer-knoppie",
       "publishOn": "Publiseer in die kantbalk, vir almal wat aangeteken is",
-      "publishOff": "Af totdat Crossref in DOI-registrasie aan is",
+      "publishOff": "Af totdat verslae 'n DOI kry, of 'n DOCiD by ondertekening",
       "humanReview": "Menslike hersiening",
       "humanReviewHint": "'n Hersiener keur elke verslag goed wat die kontroles slaag voordat sy DOI gepubliseer word",
       "series": "Reeks",
@@ -6586,7 +6586,7 @@
       "docidSandbox": "DOCiD-toetsomgewing",
       "off": "Af",
       "zenodoHint": "Argiveer elke verslag se PDF.",
-      "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering: Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
+      "crossrefHint": "Gee elke verslag 'n DOI onder jou voorvoegsel. As dit af is, stop publisering, tensy elke verslag 'n DOCiD kry wanneer dit onderteken word. Zenodo alleen kan nog nie 'n verslag sy DOI gee nie.",
       "namespaceHint": "Kom voor elke verslag se sleutel in die DOI.",
       "savedHint": "Nuwe verslae word so geregistreer. Verslae wat reeds 'n DOI het, hou dit.",
       "noDoi": "Geen DOI totdat Crossref aan is nie",
@@ -6613,6 +6613,7 @@
       "editTitle": "Wysig kontrole",
       "builtInIntro": "Soek die verslag in OpenAlex, Openscholar se indeks en ons gemeenskappe, en vra dan 'n model of elke treffer dieselfde werk is.",
       "checkIntro": "'n Ja-of-nee-vraag oor die verslag, wat 'n model uit sy besonderhede en PDF beantwoord. Ja beteken dit slaag.",
+      "skippedIntro": "Hierdie kontrole soek die eienaarsreël, wat nie hier gevra word nie, dus loop dit nie.",
       "name": "Naam",
       "namePlaceholder": "Geen haatspraak of teistering nie",
       "question": "Vraag",
@@ -6771,8 +6772,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Sy lede kan nie 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
-          "on": "Sy lede kan verslae begin, binne die perke hieronder."
+          "off": "Niemand in hierdie werkruimte kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "on": "Enigiemand in hierdie werkruimte kan verslae begin, binne die perke hieronder."
         }
       },
       "requireByline": "Vereis die eienaarsreël",
@@ -6813,7 +6814,7 @@
       "namespaceSaved": "Naamruimte gestoor",
       "bylineNamesSeries": "Die eienaarsreël noem die reeks met {series}. Haal dit uit die eienaarsreël voordat jy die reeks sonder 'n naam laat.",
       "bylineWithoutSeries": "Hierdie reeks het geen naam nie, dus kan die eienaarsreël nie {series} gebruik nie.",
-      "publishOnWorkspace": "Publiseer in die kantbalk, vir sy lede",
+      "publishOnWorkspace": "Publiseer in die kantbalk, in hierdie werkruimte",
       "namespaceHintAny": "Kom voor die sleutel of nommer waarmee elke DOI eindig",
       "numberingRow": "DOI-nommering",
       "numberingKey": "Verslagsleutel",

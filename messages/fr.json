@@ -6563,7 +6563,7 @@
       "publishing": "Publication",
       "publishButton": "Bouton Publier",
       "publishOn": "Publier dans la barre latérale, pour toute personne connectée",
-      "publishOff": "Désactivé tant que Crossref n'est pas activé dans l'enregistrement des DOI",
+      "publishOff": "Désactivé tant que les rapports ne reçoivent ni DOI, ni DOCiD à la signature",
       "humanReview": "Relecture humaine",
       "humanReviewHint": "Un relecteur approuve chaque rapport qui réussit ses vérifications avant que son DOI soit mis en ligne",
       "series": "Collection",
@@ -6585,7 +6585,7 @@
       "docidSandbox": "Bac à sable DOCiD",
       "off": "Désactivé",
       "zenodoHint": "Archive le PDF de chaque rapport.",
-      "crossrefHint": "Chaque rapport reçoit un DOI sous votre préfixe. Désactivé, la publication s'arrête : Zenodo seul ne peut pas encore donner son DOI à un rapport.",
+      "crossrefHint": "Chaque rapport reçoit un DOI sous votre préfixe. Désactivé, la publication s'arrête, sauf si chaque rapport reçoit un DOCiD à la signature. Zenodo seul ne peut pas encore donner son DOI à un rapport.",
       "namespaceHint": "Vient avant la clé de chaque rapport dans son DOI.",
       "savedHint": "Les nouveaux rapports sont enregistrés ainsi. Les rapports qui ont un DOI gardent le leur.",
       "noDoi": "Pas de DOI tant que Crossref n'est pas activé",
@@ -6612,6 +6612,7 @@
       "editTitle": "Modifier la vérification",
       "builtInIntro": "Cherche le rapport dans OpenAlex, l'index d'Openscholar et nos communautés, puis demande au modèle si chaque correspondance est la même œuvre.",
       "checkIntro": "Une question fermée sur le rapport, à laquelle le modèle répond à partir de ses informations et de son PDF. Oui, c'est réussi.",
+      "skippedIntro": "Cette vérification cherche la mention, qui n'est pas demandée ici, donc elle ne s'exécute pas.",
       "name": "Nom",
       "namePlaceholder": "Pas de discours haineux ni de harcèlement",
       "question": "Question",
@@ -6770,8 +6771,8 @@
           }
         },
         "hintWorkspace": {
-          "off": "Ses membres ne peuvent ni commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
-          "on": "Ses membres peuvent commencer des rapports, dans les limites ci-dessous."
+          "off": "Personne dans cet espace de travail ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
+          "on": "Toute personne de cet espace de travail peut commencer des rapports, dans les limites ci-dessous."
         }
       },
       "requireByline": "Exiger la mention",
@@ -6812,7 +6813,7 @@
       "namespaceSaved": "Espace de noms enregistré",
       "bylineNamesSeries": "La mention nomme la collection avec {series}. Retirez-le de la mention avant de laisser la collection sans nom.",
       "bylineWithoutSeries": "Cette collection n'a pas de nom, la mention ne peut donc pas utiliser {series}.",
-      "publishOnWorkspace": "Publier dans la barre latérale, pour ses membres",
+      "publishOnWorkspace": "Publier dans la barre latérale, dans cet espace de travail",
       "namespaceHintAny": "Précède la clé ou le numéro qui termine chaque DOI",
       "numberingRow": "Numérotation des DOI",
       "numberingKey": "Clé du rapport",

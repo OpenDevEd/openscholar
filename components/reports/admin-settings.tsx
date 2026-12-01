@@ -355,7 +355,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Zone>
       </Scoped>
 
-      <CheckDialog check={editing} onClose={() => up("check")} />
+      <CheckDialog check={editing} bylineOff={!!bylineOff} onClose={() => up("check")} />
       <AgreementDialog open={nav.agreement && (!scope || scope.own.includes("agreement"))} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: routeOf(withAccounts(settings.identifiers, settings.publication), [], false) }, settings) === 0} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
@@ -472,7 +472,7 @@ const BLANK: CheckForm = { name: "", question: "", fix: "", model: undefined, th
 const formOf = (check: CheckRow): CheckForm => ({ id: check.id, name: check.name, question: check.question, fix: check.fix ?? "", model: cardOf(check.model, check.effort), threshold: check.threshold, blocking: check.blocking, enabled: check.enabled, builtIn: !!check.builtIn });
 
 /** A check: a yes-or-no question, the model that answers it, how sure of yes it must be, and what a fail does. */
-function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClose: () => void }) {
+function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | null; /** No byline is asked for: the check that looks for it never runs, which its editor says as its row does. */ bylineOff: boolean; onClose: () => void }) {
   const saveCheck = useMutation(api.reports.settings.saveCheck);
   const removeCheck = useMutation(api.reports.settings.removeCheck);
   const at = useScopeArgs();
@@ -508,7 +508,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
         <DialogHeader>
           <DialogTitle>{t(isNew ? "addTitle" : "editTitle")}</DialogTitle>
           <DialogDescription>
-            {t(form.builtIn ? "builtInIntro" : "checkIntro")}
+            {t(bylineOff && form.id === BYLINE_CHECK ? "skippedIntro" : form.builtIn ? "builtInIntro" : "checkIntro")}
           </DialogDescription>
         </DialogHeader>
         {/* min-w-0: the sample answer's long lines scroll in their own box and never widen the dialog past a phone's screen. */}

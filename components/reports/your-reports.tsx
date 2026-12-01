@@ -71,7 +71,7 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   );
 }
 
-export function YourReports({ list, shared, show, onPage, onOpen, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
+export function YourReports({ list, shared, show, onPage, onOpen, onActivate, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** The way in of a report the person may activate that its author stepped back from with nothing changed: it opens at its checks, where it is activated. */ onActivate: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
   // The report being discarded, asked about once before it goes.
   const [discarding, setDiscarding] = useState<ReportRow | null>(null);
   // The button that asked, so the keyboard is back on it when the question closes: the dialog has no trigger of its own.
@@ -88,7 +88,7 @@ export function YourReports({ list, shared, show, onPage, onOpen, onNew, onDisca
         // keeps the height of the loading frame it replaces (list-controls' LIST_STATE), so the card doesn't shrink under it.
         <div className={cn(GRID_CLASSES["list-detail"], "min-h-52")} style={pages > 1 ? { minHeight: REPORTS_PER_PAGE * ROW } : undefined}>
           {shown.map((r) => (
-            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => onOpen(r.key)} onDiscard={
+            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => (r.stage === "ready" && r.activates && r.step !== "done" ? onActivate : onOpen)(r.key)} onDiscard={
                 canDiscard(r) && r.mine
                   ? () => {
                       asker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
