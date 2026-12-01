@@ -7176,11 +7176,7 @@
           "nc": "Personne ne peut en faire un usage commercial sans vous le demander.",
           "nd": "Les autres ne peuvent pas en partager de versions modifiées.",
           "mining": "Toutes permettent à chacun de lire, télécharger et partager le rapport tel quel, et d’en fouiller le texte pour en extraire des données, mais pas à des fins commerciales sous NC. L’accord permet à Openscholar de le publier et de l’archiver sous chacune d’elles.",
-          "compare": "Ce que chaque licence permet",
-          "sentTo": "Envoyée à",
-          "crossref": "Enregistre le DOI",
-          "zenodo": "Archive une copie",
-          "openscholar": "Affiche le rapport"
+          "compare": "Ce que chaque licence permet"
         },
         "ownOpen": "Permet-elle à tout le monde de partager le rapport ?",
         "ownOpenYes": "Oui, tout le monde peut le partager",
@@ -7387,6 +7383,7 @@
       "affiliations": "Affiliations",
       "asTyped": "Tel que saisi",
       "name": "Nom",
+      "given": "Prénoms",
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "removeAuthor": "Retirer la personne",
@@ -7703,7 +7700,7 @@
         "date": {
           "title": "Date de publication",
           "about": "Quand le rapport a été publié : une année, un mois ou un jour, aussi précisément que le PDF l’indique, et au plus tard aujourd’hui.",
-          "note": "Crossref la garde aussi précise qu’elle l’est. Zenodo prend une date complète : une année ou un mois y part comme son premier jour. Un PDF sans date prend celle d’aujourd’hui."
+          "note": "Crossref et DOCiD la gardent aussi précise qu’elle l’est. Zenodo prend une date complète, donc une année ou un mois y part comme son premier jour. Un PDF sans date prend celle d’aujourd’hui."
         },
         "licence": {
           "title": "Licence",
@@ -7716,8 +7713,13 @@
         },
         "name": {
           "title": "Nom",
-          "about": "Le nom tel que le rapport l’imprime. Le nom complet d’une organisation convient aussi.",
-          "note": "Le nom d'une personne parvient à Crossref et Zenodo sous forme de nom de famille puis de prénoms : voir Nom de famille. Le nom d'une organisation est envoyé en entier."
+          "about": "Le nom complet de l’organisation, tel que le rapport l’imprime.",
+          "note": "Il est envoyé en entier et cité tel quel."
+        },
+        "given": {
+          "title": "Prénoms",
+          "about": "Les prénoms ou les initiales de cette personne, tels que le rapport les imprime.",
+          "note": "Une personne connue sous un seul nom laisse ce champ vide et met ce nom sous Nom de famille. Il est repris du PDF ou de la fiche ORCID de la personne."
         },
         "kind": {
           "title": "Rôle",
@@ -7732,7 +7734,7 @@
         "affiliations": {
           "title": "Affiliations",
           "about": "Où cette personne travaillait quand le rapport a été écrit.",
-          "note": "Un établissement qui a un identifiant ROR est envoyé avec, pour que Crossref et Zenodo sachent lequel c’est. Un établissement saisi à la main part avec son seul nom."
+          "note": "Un établissement qui a un identifiant ROR est envoyé avec, pour que Crossref, Zenodo et DOCiD sachent lequel c’est. Un établissement saisi à la main part avec son seul nom."
         },
         "contributions": {
           "title": "Contributions",
@@ -7830,13 +7832,13 @@
         },
         "family": {
           "title": "Nom de famille",
-          "about": "Le nom sous lequel cette personne est citée, selon sa langue : les deux noms en espagnol (Medina Vera), le dernier en portugais (Barros).",
-          "note": "Crossref, Zenodo, DOCiD et les citations le prennent comme nom de famille, et le reste comme prénoms. Il est repris du PDF ou de la fiche ORCID de la personne."
+          "about": "Le nom sous lequel cette personne est citée, selon sa langue. Ce sont les deux noms en espagnol (Medina Vera) et le dernier en portugais (Barros).",
+          "note": "Crossref, Zenodo, DOCiD et les citations le prennent comme nom de famille. Il est repris du PDF ou de la fiche ORCID de la personne."
         },
         "authorType": {
           "title": "Personne ou organisation",
           "about": "Si le rapport a été écrit par une personne ou par une organisation, comme un ministère ou un groupe de recherche.",
-          "note": "Le nom d'une organisation est envoyé en entier, sans nom de famille ni iD ORCID."
+          "note": "Une personne a des prénoms, un nom de famille et un iD ORCID. Une organisation a un seul nom, envoyé en entier."
         }
       }
     },

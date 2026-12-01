@@ -103,7 +103,7 @@ async function described(entity: Entity, records: Organisation[]): Promise<Organ
 
 const describe = (o: Organisation) => [o.name, o.place, o.aliases.length ? `also called ${o.aliases.slice(0, 6).join(", ")}` : "", ...(o.facts ?? [])].filter(Boolean).join("; ");
 /** People found on ORCID, each with what their record says of them. */
-type Profiled = OrcidPerson & { profile: string };
+type Profiled = Candidate & { profile: string };
 /** At most `limit` of the calls given to it run at once; the rest wait their turn. */
 function turns(limit: number) {
   let running = 0;
@@ -128,7 +128,7 @@ const someOf = (instructions: string, options: string[], none: string): ChoiceQu
 });
 const asOrganisation = (o: Organisation): Affiliation => ({ id: o.openalexId ?? null, name: o.name, country: countryOfPlace(o.place), ...(o.ror && { ror: o.ror }) });
 
-type Candidate = OrcidPerson & { openalexId?: string; facts?: string };
+type Candidate = Omit<OrcidPerson, "given" | "family"> & { openalexId?: string; facts?: string };
 
 /** People on OpenAlex with this name and an ORCID iD, each with where they worked and when, their works and topics. */
 async function onOpenAlexAuthors(name: string): Promise<Candidate[]> {
