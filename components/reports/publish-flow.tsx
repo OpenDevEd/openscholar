@@ -84,7 +84,7 @@ import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
-import { MAX_PDF_BYTES, MAX_PDF_MB } from "@/lib/files/limits";
+import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
 import { cn, finePointer } from "@/lib/utils";
 
@@ -1952,7 +1952,7 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
   const format = useFormatter();
   /**
    * A file's size, in megabytes or kilobytes as the reader's language writes them. Counted in 1,024s, as the limit
-   * (`MAX_PDF_MB`) is: a PDF just under it never reads as over it.
+   * (`REPORT_PDF_MB`) is: a PDF just under it never reads as over it.
    */
   const bytes = (n: number) => (n > 1024 * 1024 ? format.number(n / 1024 / 1024, { style: "unit", unit: "megabyte", minimumFractionDigits: 1, maximumFractionDigits: 1 }) : format.number(Math.round(n / 1024), { style: "unit", unit: "kilobyte" }));
   const startUpload = useMutation(api.reports.flow.startUpload);
@@ -1996,7 +1996,7 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
     say(null);
     if (!/\.pdf$/i.test(picked.name)) return say(t("notPdf", { name: picked.name }));
     if (picked.size === 0) return say(t("emptyFile"));
-    if (picked.size > MAX_PDF_BYTES) return say(t("tooBig", { max: MAX_PDF_MB }));
+    if (picked.size > REPORT_PDF_BYTES) return say(t("tooBig", { max: REPORT_PDF_MB }));
     setSending(picked);
     // Whether the file got as far as Openscholar: a failure says which half went wrong.
     let arrived = false;
@@ -2068,7 +2068,7 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
           <>
             <FileUp className="size-6 text-primary" />
             <span className="text-sm font-medium">{t(by ? "drop" : "bylineBy.chooseFirst")}</span>
-            <span className="text-xs text-muted-foreground">{t("dropHint", { max: MAX_PDF_MB })}</span>
+            <span className="text-xs text-muted-foreground">{t("dropHint", { max: REPORT_PDF_MB })}</span>
           </>
         )}
       </button>

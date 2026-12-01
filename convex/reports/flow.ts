@@ -26,7 +26,7 @@ import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, RE
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
-import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
+import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
@@ -626,7 +626,7 @@ export const attachPdf = workspaceMutation({
       : report.doiUnder ? DOI_WAITS
       : !/\.pdf$/i.test(name.trim()) ? "Choose a PDF."
       : stored.bytes === 0 ? "That file is empty. Choose the PDF again."
-      : stored.bytes > MAX_PDF_BYTES ? `A report's PDF is at most ${MAX_PDF_MB} MB.`
+      : stored.bytes > REPORT_PDF_BYTES ? `A report's PDF is at most ${REPORT_PDF_MB} MB.`
       : null;
     if (refused || !report) {
       await forget(ctx, file, picture ? cover : undefined);

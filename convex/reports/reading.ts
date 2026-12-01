@@ -13,7 +13,7 @@ import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import type { BylineTrouble } from "../../lib/reports/byline-page";
 import { blankDetails, carries, DETAILS_MAX_BYTES, DETAIL_CAPS, DETAIL_TEXT, type Metadata } from "../../lib/reports/report";
 import { storedBytes } from "./pdfBytes";
-import { FILE_LIMIT, readDetails, type Read } from "./reader";
+import { FILE_LIMIT, SCAN_LIMIT, readDetails, type Read } from "./reader";
 
 /** What the model read, held to what a report keeps: a PDF with more references than that keeps the first of them,
  * a title, keyword or grant number longer than a report holds is cut to fit, and a date still to come is today,
@@ -79,8 +79,9 @@ export const read = internalAction({
         if (!job.modelId) throw new Error("The model that reads PDFs is no longer offered.");
         const { model, modelSlug } = await resolveOpenRouterModel(ctx, job.modelId);
         // The page Openscholar added says details read before: the reader is given the report's own pages, the PDF as
-        // its author uploaded it. A PDF too large to send is read from its text, so its bytes are never asked for.
-        const own = job.stamped ? (job.original ? await storedBytes(ctx, job.original) : await (await import("../../lib/reports/byline-page")).withoutLastPage(await bytes())) : size > FILE_LIMIT && !scanned ? null : await bytes();
+        // its author uploaded it. A PDF too large to send is read from its text, so its bytes are never asked for; a
+        // scan too large to be given whole has nothing to be read from (`SCAN_LIMIT`).
+        const own = (size > FILE_LIMIT && !scanned) || size > SCAN_LIMIT ? null : job.stamped ? (job.original ? await storedBytes(ctx, job.original) : await (await import("../../lib/reports/byline-page")).withoutLastPage(await bytes())) : await bytes();
         const done = await readDetails({ pdf: own, text: read, fileName: job.name, ownDoi: job.doi, reader: { model, slug: modelSlug, effort: job.effort } });
         const found = capped(done.metadata);
         // A reading that found neither a title nor an abstract read nothing: the author fills the details in, as for one that failed.
