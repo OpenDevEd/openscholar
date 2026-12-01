@@ -738,6 +738,27 @@ describe("activating a report", () => {
     vi.unstubAllGlobals();
   });
 
+  it("goes live at approval once it costs nothing, without the code kept with it from when it had a price", async () => {
+    const world = await setup({ humanReview: true });
+    const approve = async (key: string) => {
+      await world.reviewer.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: (await row(world.t, key)).pdf!.at });
+      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    };
+    autumnStub({});
+    // The author's one use of the event's code goes on a first report.
+    const first = await checked(world, [passed("byline")]);
+    await approve(first.key);
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key: first.key, payWith: "card", price: 10, code: "AFEW26", expect: 0 })).toEqual({ live: true });
+    vi.setSystemTime(Date.now() + 86_400_000);
+    // A second keeps the same code, applied while it had a price. Its price is then set to nothing.
+    const second = await checked(world, [passed("byline")]);
+    await world.author.mutation(api.reports.flow.choosePayment, { workspaceId: world.own, key: second.key, payWith: "card", voucher: { code: "AFEW26", off: 1 } });
+    await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
+    await approve(second.key);
+    vi.unstubAllGlobals();
+    expect(await row(world.t, second.key)).toMatchObject({ status: "live" });
+  });
+
   it("takes an event's code with an activation as it starts, so a second one at the same time is refused it", async () => {
     const world = await setup();
     const first = await checked(world, [passed("byline")]);

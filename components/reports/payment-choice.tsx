@@ -80,9 +80,10 @@ export function Bill({ licence, price: licencePrice, extras = [], funds, owner, 
     <div className={cn("min-w-0 text-sm", boxed && "rounded-xl border border-border-subtle bg-background px-3.5 py-3", className)}>
       <AutoHeight>
         <dl className="space-y-2">
-          <Line label={licence} amount={money(licencePrice)} />
+          {/* A licence that costs nothing has no line: the price is then what the identifiers cost, each said plainly. */}
+          {licencePrice > 0 ? <Line label={licence} amount={money(licencePrice)} /> : null}
           {extras.map((extra) => (
-            <Line key={extra.label} label={extra.label} amount={`+${money(extra.price)}`} />
+            <Line key={extra.label} label={extra.label} amount={licencePrice > 0 ? `+${money(extra.price)}` : money(extra.price)} />
           ))}
           {sum.fromBalance > 0 ? <Line label={t("balance")} amount={`−${money(sum.fromBalance)}`} off /> : null}
           {/* A code lowers only what a card buys, never what the balance pays: said under it, as people expected it off the price. */}

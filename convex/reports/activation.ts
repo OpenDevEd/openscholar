@@ -844,7 +844,8 @@ export const freeActivation = internalQuery({
     // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
     // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
     const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
-    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && { code: report.voucher }) } };
+    // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && price > 0 && { code: report.voucher }) } };
   },
 });
 

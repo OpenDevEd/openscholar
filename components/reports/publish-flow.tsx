@@ -2163,8 +2163,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const [codeWrong, setCodeWrong] = useState<string | null>(null);
   const codeMessageId = useId();
   // The charge's dialog closes when the person stops being an admin while it's open: they can't pay for it any more.
-  // It never stays open over a code still to be applied either.
-  if (paying && (!admin || unapplied)) setPaying(false);
+  // It never stays open over a code still to be applied either, nor over a report whose price was set to nothing meanwhile.
+  if (paying && (!admin || unapplied || price === 0)) setPaying(false);
   // What went wrong with activating or paying, said above the payment bar.
   const { problem, say, failed } = useProblem();
   const fromCredit = Math.round(sum.fromCredit * 100);
