@@ -197,7 +197,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
     if (!look && !live) return;
     const next = writeCache(cache, userId, lookKey(slug), look, live);
     if (next && next !== raw) document.cookie = `${LOOK_COOKIE}=${next}; Path=/; Max-Age=${LOOK_KEPT_S}; SameSite=Lax`;
-  }, [userId, slug, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
+    // On every page it draws: the cookie also says which workspace was used last, and another tab may have said otherwise since.
+  }, [userId, slug, pathname, loaded, live?.name, live?.imageUrl, liveExtracts, liveAuthors, livePublishes]);
   const { currentQuery } = useCurrentQueryStore();
   const { keywords } = useKeywordExpansionStore();
 

@@ -2,6 +2,8 @@
 // photo, and each workspace's name, colour, logo and the sections it opens, so the server draws
 // the rail as it was from the page's first frame, before Clerk or the workspace load. The rail writes it whenever it reads them. It names the account it's for, so someone
 // else signing in on the same browser doesn't see it.
+// It also keeps the organization the rail drew last (`last`): an address that names no workspace opens in that one
+// (lib/workspaces/paths.ts `startIn`, `addressWorkspace`).
 
 /** The cookie the rail's looks are kept in. */
 export const LOOK_COOKIE = "workspace-looks";
@@ -13,7 +15,8 @@ export const WORKSPACE_HEADER = "x-workspace-slug";
 export type CachedLook = { kind: "personal" | "organization"; workspaceId: string; name: string; imageUrl?: string; colour?: string; extract?: true; author?: true; publish?: true };
 /** The signed-in person, as the rail's account button shows them. */
 export type CachedMe = { name: string; imageUrl?: string };
-export type LookCache = { me?: CachedMe; looks: Record<string, CachedLook> };
+/** `last`: the organization the rail drew last, none when that was the person's own workspace. */
+export type LookCache = { me?: CachedMe; looks: Record<string, CachedLook>; last?: string };
 
 /** What the server knew when it drew the page: the address's workspace, who's signed in, and how the rail looked last time. */
 export type FirstWorkspace = { slug: string | null; user?: string; me?: CachedMe; look?: CachedLook };
@@ -37,7 +40,7 @@ const photo = (value: unknown) => (typeof value === "string" && value.startsWith
 export function readCache(raw: string | undefined, user: string | null | undefined): LookCache {
   if (!raw || !user) return { looks: {} };
   try {
-    const parsed = JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { user?: unknown; me?: Partial<CachedMe>; looks?: unknown } | null;
+    const parsed = JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { user?: unknown; me?: Partial<CachedMe>; looks?: unknown; last?: unknown } | null;
     if (parsed?.user !== user) return { looks: {} };
     const looks: Record<string, CachedLook> = {};
     for (const [key, value] of Object.entries((parsed.looks ?? {}) as Record<string, Partial<CachedLook>>)) {
@@ -54,15 +57,30 @@ export function readCache(raw: string | undefined, user: string | null | undefin
       };
     }
     const me = typeof parsed.me?.name === "string" ? { name: parsed.me.name, ...photo(parsed.me.imageUrl) } : undefined;
-    return { ...(me ? { me } : {}), looks };
+    const last = lastIn(parsed);
+    return { ...(me ? { me } : {}), looks, ...(last ? { last } : {}) };
   } catch {
     return { looks: {} };
   }
 }
 
+const lastIn = (parsed: { last?: unknown } | null) => (typeof parsed?.last === "string" && parsed.last && parsed.last !== OWN ? parsed.last : undefined);
+
 /**
- * The cookie's value for `user`, with `me` and the look kept under `key` newest, and the oldest
- * organizations dropped, past KEPT or until it fits. Null when even that doesn't fit.
+ * The organization this browser's rail drew last, whoever it was for: what the sign-in page goes by, before anyone
+ * is signed in. Someone else signing in is sent on from it to their own workspace (app/o/[slug]/layout.tsx).
+ */
+export function lastOrganization(raw: string | undefined) {
+  try {
+    return raw ? lastIn(JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { last?: unknown } | null) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The cookie's value for `user`, with `me` and the look kept under `key` newest, `key` as the workspace drawn last,
+ * and the oldest organizations dropped, past KEPT or until it fits. Null when even that doesn't fit.
  */
 export function writeCache(cache: LookCache, user: string, key: string, look: CachedLook | undefined, me: CachedMe | undefined) {
   const { [key]: was, ...rest } = cache.looks;
@@ -70,7 +88,7 @@ export function writeCache(cache: LookCache, user: string, key: string, look: Ca
   const keptMe = me ?? cache.me;
   const oldest = Object.keys(rest).filter((other) => other !== OWN);
   for (const old of oldest.splice(0, Math.max(0, oldest.length - (KEPT - 1)))) delete rest[old];
-  const encode = () => encodeURIComponent(JSON.stringify({ user, ...(keptMe ? { me: keptMe } : {}), looks: { ...rest, ...(kept ? { [key]: kept } : {}) } }));
+  const encode = () => encodeURIComponent(JSON.stringify({ user, ...(keptMe ? { me: keptMe } : {}), looks: { ...rest, ...(kept ? { [key]: kept } : {}) }, ...(key === OWN ? {} : { last: key }) }));
   let value = encode();
   while (value.length > MAX_VALUE && oldest.length) {
     delete rest[oldest.shift()!];

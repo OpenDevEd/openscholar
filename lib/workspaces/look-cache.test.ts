@@ -1,7 +1,7 @@
 // The rail's cookie (#651): it's the person's to change, sent with every request, and shared by
 // whoever signs in on the browser.
 import { describe, expect, it } from "vitest";
-import { lookCookieIn, readCache, writeCache, type CachedLook } from "./look-cache";
+import { lastOrganization, lookCookieIn, readCache, writeCache, type CachedLook } from "./look-cache";
 
 const lab = (n: number): CachedLook => ({ kind: "organization", workspaceId: `w${n}`, name: `Lab ${n}`, colour: "#16a34a", extract: true });
 const own: CachedLook = { kind: "personal", workspaceId: "w0", name: "Ada" };
@@ -10,10 +10,23 @@ const ada = { name: "Ada", imageUrl: "https://img.clerk.com/ada" };
 describe("the rail's cookie", () => {
   it("reads back what it keeps, for the account it was kept for only", () => {
     const cookie = writeCache({ looks: {} }, "user_ada", "lab-1", lab(1), ada)!;
-    expect(readCache(cookie, "user_ada")).toEqual({ me: ada, looks: { "lab-1": lab(1) } });
+    expect(readCache(cookie, "user_ada")).toEqual({ me: ada, looks: { "lab-1": lab(1) }, last: "lab-1" });
     expect(readCache(cookie, "user_bob")).toEqual({ looks: {} });
     expect(readCache(cookie, null)).toEqual({ looks: {} });
     expect(readCache(lookCookieIn(`theme=dark; workspace-looks=${cookie}; other=1`), "user_ada").looks).toEqual({ "lab-1": lab(1) });
+  });
+
+  it("says which organization the rail drew last, and none once it drew the person's own workspace", () => {
+    const inLab = writeCache({ looks: {} }, "user_ada", "lab-1", lab(1), ada)!;
+    expect(readCache(inLab, "user_ada").last).toBe("lab-1");
+    expect(readCache(inLab, "user_bob").last).toBeUndefined();
+    // The sign-in page reads it before anyone is signed in.
+    expect(lastOrganization(inLab)).toBe("lab-1");
+    const atHome = writeCache(readCache(inLab, "user_ada"), "user_ada", "~", own, undefined)!;
+    expect(readCache(atHome, "user_ada").last).toBeUndefined();
+    expect(lastOrganization(atHome)).toBeUndefined();
+    expect(lastOrganization("not json")).toBeUndefined();
+    expect(lastOrganization(undefined)).toBeUndefined();
   });
 
   it("drops a colour, photo or section that isn't one, and anything that isn't a look", () => {

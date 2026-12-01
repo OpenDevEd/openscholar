@@ -51,7 +51,7 @@ export const memberAt = query({
   },
 });
 
-const itemKind = v.union(v.literal("search"), v.literal("screening"), v.literal("extraction"), v.literal("collection"), v.literal("library"), v.literal("profile"));
+const itemKind = v.union(v.literal("search"), v.literal("screening"), v.literal("extraction"), v.literal("collection"), v.literal("library"), v.literal("profile"), v.literal("report"));
 
 /** The workspaces a person acts in: their own, then their organizations'. */
 async function workspacesOf(ctx: QueryCtx, user: Doc<"users">) {
@@ -76,7 +76,9 @@ async function searchAt(ctx: QueryCtx, user: Doc<"users">, id: string, here: Id<
 }
 
 /** The workspace an item a page's address names is in, or null when there's none such. */
-async function itemWorkspace(ctx: QueryCtx, kind: "screening" | "extraction" | "collection" | "library" | "profile", id: string): Promise<Id<"workspaces"> | null> {
+async function itemWorkspace(ctx: QueryCtx, kind: "screening" | "extraction" | "collection" | "library" | "profile" | "report", id: string): Promise<Id<"workspaces"> | null> {
+  // A report being published goes by its key, which its address carries (/publish?report=R…).
+  if (kind === "report") return (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", id)).unique())?.workspaceId ?? null;
   const table = ({ screening: "screeningJobs", extraction: "extractionJobs", collection: "collections", library: "evidenceLibraries", profile: "authorProfiles" } as const)[kind];
   const docId = ctx.db.normalizeId(table, id);
   const item = docId ? await ctx.db.get(docId) : null;

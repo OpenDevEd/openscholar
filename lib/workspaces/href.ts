@@ -4,7 +4,7 @@
 // takes the organization's prefix, /o/<slug>, when the page is one of its. No Convex here, so any
 // component can link.
 
-import { useCallback, useMemo } from "react";
+import { createContext, use, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import { workspaceHref } from "./paths";
@@ -12,10 +12,17 @@ import { workspaceHref } from "./paths";
 // The rule itself is in ./paths, with the others; components link through here.
 export { workspaceHref };
 
-/** The organization a page's address names, or undefined in the person's own workspace. */
+/** The organization a tab stays in on a page that is in no workspace (components/workspaces/item-home.tsx `TabWorkspace`); none on any other page. */
+export const KeptWorkspace = createContext<string | undefined>(undefined);
+
+/**
+ * The organization a page is in: the one its address names, or on a page that is in no workspace, the one its tab
+ * was in. Undefined in the person's own workspace.
+ */
 export function useWorkspaceSlug(): string | undefined {
   const params = useParams();
-  return typeof params?.slug === "string" ? params.slug : undefined;
+  const kept = use(KeptWorkspace);
+  return typeof params?.slug === "string" ? params.slug : kept;
 }
 
 /** `workspaceHref` for the workspace the page is in. */
