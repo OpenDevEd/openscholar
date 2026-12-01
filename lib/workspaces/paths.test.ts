@@ -103,6 +103,8 @@ it("names the workspace of every address, and none for a page that is the same i
   expect(addressWorkspace("/shared")).toBeNull();
   expect(addressWorkspace("/papers/W1/a-title")).toBeUndefined();
   expect(addressWorkspace("/privacy")).toBeUndefined();
+  // Signing in is no use of a person's own workspace: the one used last has to outlast it.
+  expect(addressWorkspace("/sign-in/factor-one")).toBeUndefined();
   // Such a page stays in the organization its tab was in: from it, a switch to the person's own workspace goes to their home page.
   expect(switchTarget(undefined, "/papers/W1", "")).toBe("/");
   expect(switchTarget("lab", "/papers/W1", "")).toBe("/o/lab");

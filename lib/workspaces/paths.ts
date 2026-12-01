@@ -20,10 +20,11 @@ const within = (path: string, section: string) => path === section || path.start
 const ORGANIZATION_ONLY = "/settings/workspace";
 
 /**
- * Pages that are in no workspace, the same whichever one the person works in: a paper's page and the policy pages.
- * A tab that opens one stays in the workspace it was in (`addressWorkspace`).
+ * Pages that are in no workspace, the same whichever one the person works in: a paper's page, the policy pages and
+ * the pages for signing in. A tab that opens one stays in the workspace it was in (`addressWorkspace`), and opening
+ * one is no use of a workspace: signing in must not make a person's own workspace the one they used last.
  */
-const NO_WORKSPACE = ["/papers", "/privacy", "/terms", "/cookie-policy", "/credits"];
+const NO_WORKSPACE = ["/papers", "/privacy", "/terms", "/cookie-policy", "/credits", "/sign-in", "/sign-up"];
 
 /**
  * The workspace a page's address names: an organization's slug under /o/<slug>, null for a person's own, and
