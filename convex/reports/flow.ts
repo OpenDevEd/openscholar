@@ -308,7 +308,11 @@ export const sign = workspaceMutation({
       const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
       const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
       const waits = under !== null && !doi;
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, untouched.registrations?.docid?.handle), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
+      // Signed afresh under other accounts, a DOCiD the first account minted is left with that account, as its DOI
+      // is: kept, it could never be registered by an account it isn't of. One is minted under these where it is asked for.
+      const handle = stays ? untouched.registrations?.docid?.handle : undefined;
+      const { docid: minted, ...registered } = untouched.registrations ?? {};
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, handle), ...(!stays && minted && { registrations: registered }), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
