@@ -70,8 +70,9 @@ export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid =
             </span>
           );
           return locked ? (
-            // Always part of the report: locked as the app draws anything locked, the lock where its box would be.
-            // What it is and what it costs are words to read, so a screen reader still reads them.
+            // Always part of the report: a lock where its box would be, with why on hover. What it is and what it
+            // costs are words to read, so they keep their full strength and a screen reader still reads them: faded,
+            // two people in a row took an included service for one that wasn't on offer.
             <Locked key={service} reads why={lockedWhy(service)} className="items-start gap-3 rounded-xl border border-border px-3.5 py-3" lock="mt-0.5 size-4" inner="min-w-0 flex-1">
               {body}
             </Locked>

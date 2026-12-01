@@ -305,6 +305,8 @@ const PLACE = {
   page: parseAsInteger.withDefault(1),
   /** Who adds the byline to the report shown, as chosen on the way to its upload. It is one report's choice: another report starts without one. */
   byline: parseAsStringLiteral(BYLINE_BY),
+  /** The workspace a new report is for, by its ID, when it isn't the page's: picked on Prepare or on the agreement, and still picked after a reload. */
+  for: parseAsString,
 };
 
 /**
@@ -333,7 +335,7 @@ export function PublishFlow() {
   const t = useTranslations("publishReports.flow");
   // In an organisation's workspace every member sees its reports, so each row says who signed.
   const shared = useWorkspaceSlug() !== undefined;
-  const [{ view, report: named, correct, step: at, show, page }, setPlace] = useQueryStates(PLACE);
+  const [{ view, report: named, correct, step: at, show, page, for: pickedFor }, setPlace] = useQueryStates(PLACE);
   // An address cut off after "report=" names none: it is the page with no report named.
   const asked = named || null;
   // Moving to another report, view or page of the list is a step forward in the browser's history, so Back returns
@@ -344,7 +346,7 @@ export function PublishFlow() {
   // `scroll` false for a move the page makes by itself, as when the PDF is read: the person stays where they were.
   const go = (next: Partial<{ [K in keyof typeof PLACE]: ReturnType<(typeof PLACE)[K]["parse"]> | null }>, scroll = true) => {
     trouble.say(null);
-    void setPlace("report" in next ? { byline: null, ...next } : next, { history: "push", scroll });
+    void setPlace("report" in next ? { byline: null, for: null, ...next } : next, { history: "push", scroll });
   };
   // Leaving a screen with its own button is the step back when that step is there (lib/url-state/step-back.ts), so
   // Back afterwards never reopens it; what a link or a reload opened closes in place.
@@ -357,10 +359,14 @@ export function PublishFlow() {
   const [now] = useState(thisMinute);
   // The settings of the workspace the page is in: its own where Openscholar's admins gave it some, the series' for the rest.
   const basics = useQuery(api.reports.settings.forAuthors, useWorkspaceScope());
-  // The workspace a new report is being signed for, when the agreement picks another than the page's: the cover
-  // names that one's series, as the agreement beside it does.
-  const [into, setInto] = useState<Id<"workspaces"> | null>(null);
-  const theirs = useQuery(api.reports.settings.forAuthors, into && into !== workspaceId ? { workspaceId: into } : "skip");
+  // The workspace a new report is being signed for, when Prepare or the agreement picks another than the page's: the
+  // cover names that one's series, as the agreement beside it does. Kept in the address, so a reload still has it: in
+  // the page's memory alone, a reload put the page's own series and prices back under the agreement being read. An
+  // address naming a workspace that isn't one of the person's picks none (`useOffered`).
+  const into = pickedFor as Id<"workspaces"> | null;
+  const setInto = (picked: Id<"workspaces">) => void setPlace({ for: picked === workspaceId ? null : picked }, { history: "replace", scroll: false });
+  const { chosen: intoChosen } = useOffered(into, workspaceId);
+  const theirs = useQuery(api.reports.settings.forAuthors, intoChosen ? { workspaceId: intoChosen.workspaceId } : "skip");
   const { data: counts } = useProtectedQuery(api.reports.flow.counts, inWorkspace(workspaceId, {}));
   // Reports ready in the person's other workspaces, read with the page so their notice is there when it opens.
   const { data: waiting } = useProtectedQuery(api.reports.flow.waitingElsewhere, inWorkspace(workspaceId, {}));
@@ -703,7 +709,7 @@ export function PublishFlow() {
               const behind = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1];
               if (behind?.url && withoutKeys(["step"])(new URL(behind.url))) keepStartedFrom(behind.key);
               if (into) void follow(into, key);
-              else void setPlace({ report: key, step: null, byline: null });
+              else void setPlace({ report: key, step: null, byline: null, for: null });
             }}
             onAnother={another}
             correcting={correct}
