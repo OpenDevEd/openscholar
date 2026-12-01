@@ -3080,7 +3080,8 @@
       "aiModels": "Modeli za AI",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Matoleo ya jumuiya",
-      "publishing": "Machapisho"
+      "publishing": "Machapisho",
+      "workspacePublishing": "Uchapishaji wa nafasi kazi"
     },
     "sharedDev": "Dev ya pamoja",
     "production": "Uzalishaji",
@@ -3275,6 +3276,40 @@
       "people": "watu",
       "noMatches": "Hakuna mashirika yanayolingana",
       "noPeopleMatch": "Hakuna watu wanaolingana"
+    },
+    "workspacePublishing": {
+      "title": "Uchapishaji wa nafasi kazi",
+      "show": "Onyesha",
+      "all": "Zote",
+      "ownSettings": "Mipangilio yake yenyewe",
+      "open": "Fungua",
+      "openLabel": "Fungua mipangilio ya uchapishaji ya {name}",
+      "ownCount": "{count, plural, one {Sehemu # yake yenyewe} other {Sehemu # zake zenyewe}}",
+      "allSeries": "Inafuata mfululizo",
+      "dois": "{count, plural, one {DOI #} other {DOI #}}",
+      "noByline": "Hakuna mstari wa utambulisho",
+      "noOrganizations": "Hakuna shirika lenye mipangilio yake yenyewe",
+      "noPeople": "Hakuna mtu mwenye mipangilio yake mwenyewe",
+      "organization": "Shirika",
+      "person": "Mtu",
+      "intro": "Kila sehemu inafuata mfululizo hadi uifanye iwe ya nafasi kazi hii yenyewe. Mara ya kwanza, inaanza kama nakala ya mipangilio ya mfululizo, na mabadiliko ya mfululizo hayaifikii tena. Kurudi kwenye mfululizo kunahifadhi mipangilio yake yenyewe kwa utakapobadili tena. Ripoti zilizokwisha sainiwa zinabaki na mipangilio zilizosainiwa chini yake.",
+      "submissions": "Fungua mawasilisho yake",
+      "reset": "Tumia mipangilio ya mfululizo",
+      "missing": "Nafasi kazi hii haipo tena. Fungua nyingine kutoka kwenye orodha.",
+      "series": "Mfululizo",
+      "own": "Yake yenyewe",
+      "whose": "{section} inatumia mipangilio ya nani",
+      "sections": {
+        "publishing": "Uchapishaji",
+        "intake": "Ripoti mpya",
+        "prices": "Bei",
+        "series": "Mfululizo",
+        "registration": "Usajili wa DOI",
+        "identifiers": "Vitambulisho",
+        "metadata": "Metadata",
+        "checks": "Ukaguzi",
+        "agreement": "Makubaliano"
+      }
     }
   },
   "settingsAi": {
@@ -6507,7 +6542,17 @@
       },
       "emailedAdmins": "Barua pepe imetumwa kwa wasimamizi wa shirika",
       "docidStays": "DOCiD yake haiwezi kufutwa. Itaonyesha ukurasa wa kuondolewa badala ya ripoti.",
-      "docidStaysReserved": "DOCiD yake, iliyotolewa iliposainiwa, haiwezi kufutwa. Inabaki imehifadhiwa na DOCiD."
+      "docidStaysReserved": "DOCiD yake, iliyotolewa iliposainiwa, haiwezi kufutwa. Inabaki imehifadhiwa na DOCiD.",
+      "workspaceFilter": {
+        "label": "Nafasi kazi",
+        "all": "Nafasi zote za kazi",
+        "search": "Tafuta nafasi kazi",
+        "organizations": "Mashirika",
+        "people": "Watu",
+        "none": "Hakuna iliyopatikana",
+        "clear": "Onyesha kila nafasi kazi",
+        "noneFrom": "Hakuna ripoti kutoka {name}"
+      }
     },
     "common": {
       "failed": "Kuna hitilafu"
@@ -6724,8 +6769,56 @@
             "join": "Waandishi wanaweza kujiunga wakati ripoti mpya ziko wazi.",
             "register": "Waandishi wanaweza kujisajili wakati wowote, na huduma huwatumia kiungo cha kujiunga."
           }
+        },
+        "hintWorkspace": {
+          "off": "Wanachama wake hawawezi kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "on": "Wanachama wake wanaweza kuanzisha na kuwasha ripoti, ndani ya mipaka iliyo hapa chini."
         }
-      }
+      },
+      "requireByline": "Hitaji mstari wa utambulisho",
+      "requireBylineOn": "Waandishi huweka mstari wa utambulisho ndani ya PDF yao au huomba uongezwe kwenye ukurasa wa mwisho, na ukaguzi wa mstari huo huutafuta",
+      "requireBylineOff": "Waandishi hupakia PDF yao jinsi ilivyo, ukaguzi wa mstari wa utambulisho unarukwa, na makubaliano yanaacha kifungu cha mstari huo",
+      "namespaceGoesOn": "{count, plural, one {DOI # tayari iko} other {DOI # tayari ziko}} chini ya {namespace} katika Crossref, kwa hiyo ripoti inayofuata inapata {next}.",
+      "namespaceStarts": "Ripoti ya kwanza chini ya {namespace} inapata nambari 1.",
+      "publisher": "Mchapishaji",
+      "publisherHint": "Anatajwa kama mchapishaji katika Crossref, Zenodo na DOCiD, katika nukuu na kwenye ukurasa wa mstari wa utambulisho ulioongezwa",
+      "enterPublisher": "Andika nani anachapisha mfululizo.",
+      "publisherSaved": "Mchapishaji amehifadhiwa",
+      "appear": {
+        "title": "Jinsi ripoti zinavyoonekana",
+        "doi": "DOI",
+        "noDoi": "Hakuna DOI wakati Crossref imezimwa",
+        "byline": "Mstari wa utambulisho ndani ya PDF",
+        "noByline": "Hakuna unaohitajika",
+        "citation": "Nukuu",
+        "registries": "Rekodi za Crossref, Zenodo na DOCiD",
+        "registriesHint": "Kila rejista inataja mchapishaji na mfululizo",
+        "registriesHintNoDocid": "Crossref na Zenodo zinataja mchapishaji na mfululizo",
+        "publisher": "Mchapishaji",
+        "series": "Mfululizo",
+        "emails": "Barua pepe kwa waandishi",
+        "emailsHint": "Jina zinakotoka",
+        "docidFirst": "DOCiD wakati wa kusaini",
+        "docidFirstHint": "Kichwa chake hadi maelezo ya ripoti yasomwe",
+        "withdrawn": "Taarifa ya kuondolewa",
+        "withdrawnHint": "Hutumwa kwa kila rejista ripoti inapoondolewa",
+        "institution": "Taasisi",
+        "registriesHintNoSeries": "Bila mfululizo, zinamtaja mchapishaji kama taasisi pia"
+      },
+      "seriesOptional": "Ikiwa tupu, ripoti zinabeba mchapishaji wake tu",
+      "skippedNoByline": "Umerukwa, hakuna mstari wa utambulisho unaohitajika",
+      "namespaceRow": "Nafasi ya majina ya DOI",
+      "namespaceInvalid": "Tumia herufi ndogo, tarakimu, nukta, vistari na vistari vya chini, ukianza na kumaliza kwa herufi au tarakimu.",
+      "namespaceNeeded": "Andika nafasi ya majina ambayo DOI zake zinakaa chini yake.",
+      "namespaceSaved": "Nafasi ya majina imehifadhiwa",
+      "bylineNamesSeries": "Mstari wa utambulisho unataja mfululizo kwa {series}. Iondoe kwenye mstari huo kabla ya kuuacha mfululizo bila jina.",
+      "bylineWithoutSeries": "Mfululizo huu hauna jina, kwa hiyo mstari wa utambulisho hauwezi kutumia {series}.",
+      "publishOnWorkspace": "Chapisha kwenye upau wa kando, kwa wanachama wake",
+      "namespaceHintAny": "Huja kabla ya ufunguo au nambari inayomalizia kila DOI",
+      "numberingRow": "Upangaji wa nambari za DOI",
+      "numberingKey": "Ufunguo wa ripoti",
+      "numberingNumbered": "Kwa nambari",
+      "numberingHint": "Kwa ufunguo wa ripoti, kila DOI inaishia nao (.r100015). Kwa nambari huendelea kutoka nambari ya juu zaidi katika Crossref."
     },
     "flow": {
       "steps": {
@@ -7032,7 +7125,8 @@
         },
         "pdf": {
           "title": "Pakia PDF yako",
-          "body": "Ikiwa na mstari unaotaja mfululizo na DOI. Uongeze mwenyewe, au tunauongeza kwenye ukurasa wa mwisho."
+          "body": "Ikiwa na mstari unaotaja mfululizo na DOI. Uongeze mwenyewe, au tunauongeza kwenye ukurasa wa mwisho.",
+          "bodyAsIs": "Jinsi ilivyo. Hakuna kinachohitaji kuongezwa."
         },
         "details": {
           "title": "Kagua maelezo",
@@ -7040,7 +7134,8 @@
         },
         "checks": {
           "title": "Ukaguzi wa kiotomatiki",
-          "body": "Takriban dakika moja. Hutafuta mstari huo na chochote kilichochapishwa awali."
+          "body": "Takriban dakika moja. Hutafuta mstari huo na chochote kilichochapishwa awali.",
+          "bodyAsIs": "Takriban dakika moja. Hutafuta chochote kilichochapishwa awali."
         },
         "activate": {
           "title": "Washa",
@@ -7213,6 +7308,11 @@
       "docidMinting": "DOCiD inatoa DOCiD ya ripoti yako",
       "docidRefused": "DOCiD haikuweza kutoa DOCiD ya ripoti yako. Ilisema: {said}",
       "docidAgain": "Iombe DOCiD tena",
+      "doiReserving": "DOI yako inahifadhiwa",
+      "doiReservingBody": "Inachukua nambari inayofuata katika mfululizo wako, baada ya ya mwisho iliyo katika Crossref.",
+      "doiNumbering": "Crossref inasomwa kupata nambari inayofuata",
+      "doiRefused": "DOI yako haikuweza kuhifadhiwa. {said}",
+      "doiAgain": "Jaribu tena",
       "reservedDocid": "Imetolewa na DOCiD",
       "copyDocid": "Nakili DOCiD",
       "docidCopied": "DOCiD imenakiliwa",
@@ -7266,7 +7366,10 @@
           "emailed": "{service} itakutumia kiungo cha kujiunga kwa barua pepe.",
           "emailedAny": "Ukishajisajili, utapata kiungo cha kujiunga."
         }
-      }
+      },
+      "asItIs": "PDF yako jinsi ilivyo",
+      "asItIsBody": "Mfululizo huu hauhitaji mstari wa utambulisho ndani ya PDF yako. Ipakie ifuatayo, jinsi ilivyo.",
+      "uploadIntroAsIs": "Pakia ripoti yako kama PDF, jinsi ilivyo. Hakuna kinachohitaji kuongezwa."
     },
     "meta": {
       "publish": "Chapisha | Openscholar",
@@ -7759,7 +7862,8 @@
       "moveDown": "Shusha {service}",
       "problem_noService": "Washa angalau huduma moja, la sivyo ripoti hazitapata kitambulisho.",
       "problem_rule": "Kanuni inaomba chaguo nyingi kuliko huduma zilizopo.",
-      "problem_nothingPrinted": "Baadhi ya chaguo haziachi chochote cha kuchapisha kwenye mstari. Weka Crossref kwanza, au toa DOCiD wakati wa kusaini."
+      "problem_nothingPrinted": "Baadhi ya chaguo haziachi chochote cha kuchapisha kwenye mstari. Weka Crossref kwanza, au toa DOCiD wakati wa kusaini.",
+      "bylineHintOff": "Hakuna mstari wa utambulisho unaohitajika, kwa hiyo hakuna unaochapwa. Mpangilio unahifadhiwa kwa utakapohitajika."
     }
   },
   "people": {

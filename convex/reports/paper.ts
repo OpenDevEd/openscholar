@@ -34,7 +34,7 @@ export const get = query({
     if (!metadata) return null;
     const series = await seriesFor(ctx, report);
     if (report.status !== "live") {
-      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: series.name, withdrawnAt: report.withdrawnAt! };
+      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: namedOf(series), withdrawnAt: report.withdrawnAt! };
     }
     return {
       state: "live" as const,

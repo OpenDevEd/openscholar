@@ -42,7 +42,6 @@ import { useChangeLabel, useCheckWords } from "@/components/reports/words";
 import { Working } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { authorsOf, useHere } from "@/components/reports/settings-scope";
 import { SaveControl } from "@/components/library/save-control";
 import { Button } from "@/components/ui/button";
 import { NextButton } from "@/components/reports/next-button";
@@ -80,11 +79,11 @@ import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { printedOf, CHECK_SAID, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, changesOf, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, priceOf, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { bylineOf } from "@/lib/reports/settings";
+import { bylineOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
-import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
+import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { MAX_PDF_BYTES, MAX_PDF_MB } from "@/lib/files/limits";
 import { cn, finePointer } from "@/lib/utils";
 
@@ -357,8 +356,8 @@ export function PublishFlow() {
   // Asked once for the minute the page opened in, so the count isn't read again on every draw; a report started
   // here changes the count by itself.
   const [now] = useState(thisMinute);
-  // MOCK: the workspace's own settings over the series' (components/reports/settings-scope.tsx); built, `forAuthors` takes the workspace.
-  const basics = authorsOf(useQuery(api.reports.settings.forAuthors, {}), useHere());
+  // The settings of the workspace the page is in: its own where Openscholar's admins gave it some, the series' for the rest.
+  const basics = useQuery(api.reports.settings.forAuthors, useWorkspaceScope());
   const { data: counts } = useProtectedQuery(api.reports.flow.counts, inWorkspace(workspaceId, {}));
   // Reports ready in the person's other workspaces, read with the page so their notice is there when it opens.
   const { data: waiting } = useProtectedQuery(api.reports.flow.waitingElsewhere, inWorkspace(workspaceId, {}));
@@ -425,7 +424,7 @@ export function PublishFlow() {
     const at = { workspaceId: to.workspaceId };
     const reads = [
       to.slug ? convex.watchQuery(api.workspaces.queries.bySlug, { slug: to.slug }) : convex.watchQuery(api.workspaces.queries.personal, {}),
-      convex.watchQuery(api.reports.settings.forAuthors, {}),
+      convex.watchQuery(api.reports.settings.forAuthors, to.slug ? at : {}),
       convex.watchQuery(api.reports.flow.counts, at),
       convex.watchQuery(api.reports.flow.waitingElsewhere, at),
       convex.watchQuery(api.reports.flow.starts, { ...at, now: thisMinute() }),
@@ -607,7 +606,7 @@ export function PublishFlow() {
           <YourReports
             list={(list ?? lastList)!}
             humanReview={basics.humanReview}
-            series={basics.series.name}
+            series={namedOf(basics.series)}
             shared={shared}
             show={show}
             onPage={(next) => go({ view: "reports", page: next })}
@@ -852,7 +851,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, basics, rep
         >
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
-            <Overview series={basics.series.name} reviewed={basics.humanReview} prices={basics.prices} balance={starts ? starts.balance : 0} onStart={onPrepared} />
+            <Overview series={namedOf(basics.series)} bylineOff={basics.series.bylineOff} reviewed={basics.humanReview} prices={basics.prices} balance={starts ? starts.balance : 0} onStart={onPrepared} />
           ) : !report ? (
             <AgreementStep
               onBack={onUnprepare}
@@ -1199,7 +1198,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   // The report this step just signed, which the day then counts as reserved and untouched.
   const [made, setMade] = useState<string | null>(null);
   const { agreement } = basics;
-  const { bylineOff, publisher, own: ownSettings } = useHere();
+  const { bylineOff, publisher } = basics.series;
   // The licence, which the agreement names: CC BY unless the author picks another, and only where the agreement lets them.
   const [pick, setPick] = useState<LicencePick>(DEFAULT_LICENCE);
   // Who gets its PDF, as the licence allows: anyone, unless the author picks otherwise.
@@ -1311,7 +1310,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
   const shown: Partial<typeof wrong> = tried ? wrong : {};
   return (
     <div className="flex flex-1 flex-col">
-      <StepHead title={t("agreementTitle", { series: basics.series.name })} help="agreement" aside={<StatusChip tone="neutral">{t("version", { version: agreement.version })}</StatusChip>}>
+      <StepHead title={t("agreementTitle", { series: namedOf(basics.series) })} help="agreement" aside={<StatusChip tone="neutral">{t("version", { version: agreement.version })}</StatusChip>}>
         {t("agreementIntro")}
         {/* Said before it is read: the agreement's text is the same for everyone, whatever language the page is in. */}
         {locale.startsWith("en") ? null : ` ${t("agreementInEnglish")}`}
@@ -1352,7 +1351,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       {/* Which identifiers it gets, where the series offers a choice, charges for one, or registers a DOCiD. */}
       {showsIdentifiers(ids) ? (
         <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
-          <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} />
+          <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} bylineOff={bylineOff} />
         </section>
       ) : null}
       {/* Whose the report will be, for someone in more than one workspace: said before what pays, which is that workspace's balance. */}
@@ -1390,7 +1389,7 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
       <h3 className={SECTION}>{t("payment.sign")}</h3>
       {/* In the page, not a box of its own: scrolling down to sign caught in it, and people looked for the signature inside. */}
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
-        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: ownSettings.series ? ownSettings.series.name : basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+        <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, "https://doi.org/…", named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
         <div>
@@ -1475,8 +1474,8 @@ function AgreementStep({ basics, starts: here, workspaceId: pageWorkspace, signe
  * light across it. Plays only right after signing; opened any other way it is already settled.
  */
 function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; onNext: () => void }) {
-  // A workspace that doesn't ask for the byline has no line to make and no choice of who adds it.
-  const { bylineOff } = useHere();
+  // A report signed where no byline is asked for has no line to make and no choice of who adds it.
+  const { bylineOff } = report;
   // The choice made here, or the one a PDF already attached was uploaded with.
   const [chosen, setBy] = useBylineBy();
   const by = chosen ?? report.pdf?.bylineBy ?? null;
@@ -1486,7 +1485,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const choice = useId();
   const { tried, go } = useStepForm();
   // The identifier the report prints (plans/identifier-services): its DOI, or its DOCiD, which DOCiD may still be minting.
-  const printed = printedOf(report);
+  // A DOI numbered on from Crossref is reserved a moment after signing (`doiWaits`).
+  const numbering = report.doiWaits;
+  const printed = numbering ? null : printedOf(report);
   const shown = printed?.value ?? "";
   const minting = useId();
   const mintAgain = useMutation(api.reports.flow.mintAgain);
@@ -1525,27 +1526,27 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         className="mt-5 flex items-center gap-1 text-2xl font-semibold tracking-tight"
         {...rise(0.3)}
       >
-        {t(printed?.kind === "DOI" ? "doiReserved" : "docidReserved")}
+        {t(numbering ? "doiReserving" : printed?.kind === "DOI" ? "doiReserved" : "docidReserved")}
         <FieldHelp field="doi" />
       </motion.h2>
       <motion.p className="mt-1.5 max-w-md text-sm text-muted-foreground" {...rise(0.4)}>
-        {t(printed?.kind === "DOI" ? "doiReservedBody" : "docidReservedBody")}
+        {t(numbering ? "doiReservingBody" : printed?.kind === "DOI" ? "doiReservedBody" : "docidReservedBody")}
       </motion.p>
       <motion.div className="relative mt-7 w-full max-w-xl overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.06] px-5 py-6" {...rise(0.45)}>
         {/* A DOCiD minted at signing arrives a moment later: until then, and if DOCiD refused, the box says so in its place. */}
         {printed ? null : (
           <div id={minting} tabIndex={-1} className="flex flex-col items-center gap-3 outline-none">
-            {report.mintRefused ? (
+            {(numbering?.refused ?? report.mintRefused) ? (
               <>
-                <p className={cn("max-w-md text-sm text-pretty", tried ? "text-destructive" : "text-muted-foreground")}>{t("docidRefused", { said: report.mintRefused })}</p>
+                <p className={cn("max-w-md text-sm text-pretty", tried ? "text-destructive" : "text-muted-foreground")}>{numbering ? t("doiRefused", { said: numbering.refused! }) : t("docidRefused", { said: report.mintRefused! })}</p>
                 <Button size="sm" variant="outline" onClick={() => workspaceId && void mintAgain({ workspaceId, key: report.key })}>
-                  {t("docidAgain")}
+                  {t(numbering ? "doiAgain" : "docidAgain")}
                 </Button>
               </>
             ) : (
               <p className={cn("flex items-center gap-2 text-sm", tried ? "text-destructive" : "text-muted-foreground")}>
                 <Spinner className="size-4" />
-                {t("docidMinting")}
+                {t(numbering ? "doiNumbering" : "docidMinting")}
               </p>
             )}
           </div>
@@ -1571,11 +1572,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             transition={{ delay: LETTERS_AT + shown.length * LETTER + 0.1, duration: 0.9, ease: "easeInOut" }}
           />
         ) : null}
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <StatusChip tone="neutral" icon={Hash}>
-            {t(printed?.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
-          </StatusChip>
-        </div>
+        {/* Nothing is reserved until its number is. */}
+        {numbering ? null : (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <StatusChip tone="neutral" icon={Hash}>
+              {t(printed?.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
+            </StatusChip>
+          </div>
+        )}
       </motion.div>
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
@@ -1648,12 +1652,10 @@ function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /**
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, reviewed, prices, balance, onStart }: { series: string; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, balance, onStart }: { series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
-  // Without the byline asked for, the PDF goes up as it is, and no check looks for a line in it.
-  const { bylineOff } = useHere();
   const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
@@ -1797,7 +1799,7 @@ function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { repor
   const addByline = useMutation(api.reports.flow.addByline);
   // The choice made on the way here, or the one the PDF already attached was uploaded with. Without the byline asked
   // for, the PDF goes up as it is: the author's own, with nothing to add.
-  const { bylineOff } = useHere();
+  const { bylineOff } = report;
   const [chosen, setBy] = useBylineBy();
   const by = bylineOff ? "self" : (chosen ?? report.pdf?.bylineBy ?? null);
   // Next or the drop area, pressed with something missing, says what at its field and goes there: the line's choice
@@ -3054,7 +3056,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         {...REPORT_COVER}
         title={m?.title || t("yourTitle")}
         authors={m?.authors.filter(isAuthor).map((a) => a.name).filter(Boolean) ?? []}
-        source={basics.series.name}
+        source={namedOf(basics.series)}
         year={m?.date ? Number(m.date.slice(0, 4)) : null}
         type="report"
         // The picture of the PDF's first page takes the title page's place once it's made.

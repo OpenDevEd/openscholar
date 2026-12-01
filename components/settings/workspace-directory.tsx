@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Building2, Search, UserRound } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { Input } from "@/components/ui/input";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { IdentityRow } from "@/components/ui/identity";
@@ -17,27 +18,37 @@ import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 const PER_PAGE = 8;
 const ROW_HEIGHT = 61;
 
-export type WorkspaceRow = { _id: string; name: string; detail?: string; imageUrl?: string; on: boolean; libraries: number; kind: "person" | "organization" };
+/** A workspace in the lists: an organization's or a person's own, with what the admin pages set for it. */
+export type WorkspaceRow = {
+  _id: string;
+  workspaceId?: Id<"workspaces"> | undefined;
+  name: string;
+  detail?: string;
+  imageUrl?: string | undefined;
+  on: boolean;
+  libraries: number;
+  kind: "person" | "organization";
+  /** Its publishing settings of its own (convex/reports/settings.ts `publishingSummaries`). */
+  publishing?: { own: number; namespace?: string | undefined; dois?: number | undefined; bylineOff?: boolean | undefined } | undefined;
+};
 
 /**
  * Every organization and every person's own workspace, a page at a time, for OpenScholar's admins: what each
  * admin page sets for a workspace goes at the end of its row. `show` narrows the lists to those with Evidence
- * Communities on or off; `only` shows the rows given instead of the lists, narrowed by the search.
+ * Communities on or off, or to those with publishing settings of their own.
  */
 export function WorkspaceDirectory({
   label,
   aside,
   show = "all",
-  only,
   empty,
   trailing,
 }: {
   label: string;
   aside?: ReactNode;
-  show?: "all" | "on" | "off";
-  only?: WorkspaceRow[];
+  show?: "all" | "on" | "off" | "publishing";
   /** What an empty list says when nothing is searched for. */
-  empty?: { organizations: string; people: string };
+  empty?: { organizations: string; people: string } | undefined;
   trailing: (row: WorkspaceRow) => ReactNode;
 }) {
   const workspaceId = useWorkspace();
@@ -48,25 +59,21 @@ export function WorkspaceDirectory({
   const search = useDebouncedValue(query.trim(), 300);
   const args = inWorkspace(workspaceId, { show, ...(search ? { search } : {}) });
   // One place in the address for the two lists: only the one shown reads it, and a place of the other's is none of its.
-  const organizations = useCursorPageAt("page", api.organizations.libraryAccess.list, !only && kind === "organizations" ? args : "skip", PER_PAGE);
-  const people = useCursorPageAt("page", api.organizations.libraryAccess.listPeople, !only && kind === "people" ? args : "skip", PER_PAGE);
-  const { data: count } = useProtectedQuery(kind === "organizations" ? api.organizations.libraryAccess.count : api.organizations.libraryAccess.countPeople, only ? "skip" : inWorkspace(workspaceId, { show }));
+  const organizations = useCursorPageAt("page", api.organizations.libraryAccess.list, kind === "organizations" ? args : "skip", PER_PAGE);
+  const people = useCursorPageAt("page", api.organizations.libraryAccess.listPeople, kind === "people" ? args : "skip", PER_PAGE);
+  const { data: count } = useProtectedQuery(kind === "organizations" ? api.organizations.libraryAccess.count : api.organizations.libraryAccess.countPeople, inWorkspace(workspaceId, { show }));
   // The last count stays up, dimmed with its rows, while another filter's is read.
   const [shownCount, setShownCount] = useState(count);
   if (count !== undefined && count !== shownCount) setShownCount(count);
   const list = kind === "organizations" ? organizations : people;
 
-  if (!only && (list.isLoading || shownCount === undefined)) return <Enter ready={false}>{null}</Enter>;
+  if (list.isLoading || shownCount === undefined) return <Enter ready={false}>{null}</Enter>;
 
-  const needle = search.toLowerCase();
-  const rows: WorkspaceRow[] = only
-    ? only.filter((row) => (row.kind === "organization") === (kind === "organizations") && `${row.name} ${row.detail ?? ""}`.toLowerCase().includes(needle))
-    : kind === "organizations"
-      ? organizations.items.map((row) => ({ _id: row._id, name: row.name, imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "organization" }))
-      : people.items.map((row) => ({ _id: row._id, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "person" }));
-  const pager = only
-    ? { page: 1, pages: 1, size: PER_PAGE, total: rows.length, setPage: () => {} }
-    : { list, size: PER_PAGE, total: search ? undefined : shownCount, counting: count === undefined };
+  const rows: WorkspaceRow[] =
+    kind === "organizations"
+      ? organizations.items.map((row) => ({ ...row, kind: "organization" }))
+      : people.items.map(({ email, name, ...row }) => ({ ...row, name: name ?? email, ...(name ? { detail: email } : {}), kind: "person" }));
+  const pager = { list, size: PER_PAGE, total: search ? undefined : shownCount, counting: count === undefined };
 
   return (
     <Enter ready>

@@ -3080,7 +3080,8 @@
       "aiModels": "Modelos de IA",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Versões das comunidades",
-      "publishing": "Publicações"
+      "publishing": "Publicações",
+      "workspacePublishing": "Publicação por espaço de trabalho"
     },
     "sharedDev": "Desenvolvimento partilhado",
     "production": "Produção",
@@ -3275,6 +3276,40 @@
       "people": "pessoas",
       "noMatches": "Nenhuma organização corresponde",
       "noPeopleMatch": "Nenhuma pessoa corresponde"
+    },
+    "workspacePublishing": {
+      "title": "Publicação por espaço de trabalho",
+      "show": "Mostrar",
+      "all": "Todos",
+      "ownSettings": "Definições próprias",
+      "open": "Abrir",
+      "openLabel": "Abrir as definições de publicação de {name}",
+      "ownCount": "{count, plural, one {# secção própria} other {# secções próprias}}",
+      "allSeries": "Segue a série",
+      "dois": "{count, plural, one {# DOI} other {# DOI}}",
+      "noByline": "Sem menção",
+      "noOrganizations": "Nenhuma organização tem definições próprias",
+      "noPeople": "Nenhuma pessoa tem definições próprias",
+      "organization": "Organização",
+      "person": "Pessoa",
+      "intro": "Cada secção segue a série até a tornar própria deste espaço de trabalho. Da primeira vez, começa como uma cópia das definições da série, e as alterações à série deixam de lhe chegar. Voltar à série mantém as definições próprias para a próxima mudança. Os relatórios já assinados mantêm as definições com que foram assinados.",
+      "submissions": "Abrir as suas submissões",
+      "reset": "Usar as definições da série",
+      "missing": "Este espaço de trabalho já não existe. Abra outro a partir da lista.",
+      "series": "Série",
+      "own": "Próprias",
+      "whose": "De quem são as definições que {section} usa",
+      "sections": {
+        "publishing": "Publicação",
+        "intake": "Novos relatórios",
+        "prices": "Preços",
+        "series": "Série",
+        "registration": "Registo de DOI",
+        "identifiers": "Identificadores",
+        "metadata": "Metadados",
+        "checks": "Verificações",
+        "agreement": "Acordo"
+      }
     }
   },
   "settingsAi": {
@@ -6507,7 +6542,17 @@
       },
       "emailedAdmins": "Enviado por e-mail aos administradores da organização",
       "docidStays": "O DOCiD não pode ser apagado. Ele mostrará uma página de retirada no lugar do relatório.",
-      "docidStaysReserved": "O DOCiD, atribuído na assinatura, não pode ser apagado. Ele fica reservado no DOCiD."
+      "docidStaysReserved": "O DOCiD, atribuído na assinatura, não pode ser apagado. Ele fica reservado no DOCiD.",
+      "workspaceFilter": {
+        "label": "Espaço de trabalho",
+        "all": "Todos os espaços de trabalho",
+        "search": "Procurar um espaço de trabalho",
+        "organizations": "Organizações",
+        "people": "Pessoas",
+        "none": "Nenhum encontrado",
+        "clear": "Mostrar todos os espaços de trabalho",
+        "noneFrom": "Sem relatórios de {name}"
+      }
     },
     "common": {
       "failed": "Algo correu mal"
@@ -6724,8 +6769,56 @@
             "join": "Os autores podem entrar enquanto novos relatórios estiverem abertos.",
             "register": "Os autores podem se inscrever a qualquer momento, e o serviço envia o link para entrar."
           }
+        },
+        "hintWorkspace": {
+          "off": "Os seus membros não podem começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "on": "Os seus membros podem começar e ativar relatórios, dentro dos limites abaixo."
         }
-      }
+      },
+      "requireByline": "Exigir a menção",
+      "requireBylineOn": "Os autores colocam a menção no PDF ou pedem que seja acrescentada numa última página, e a verificação da menção procura-a",
+      "requireBylineOff": "Os autores carregam o PDF tal como está, a verificação da menção é ignorada e o acordo omite a cláusula da menção",
+      "namespaceGoesOn": "{count, plural, one {Já existe # DOI} other {Já existem # DOI}} em {namespace} na Crossref, pelo que o próximo relatório recebe {next}.",
+      "namespaceStarts": "O primeiro relatório em {namespace} recebe o número 1.",
+      "publisher": "Editor",
+      "publisherHint": "Indicado como editor na Crossref, no Zenodo e no DOCiD, nas citações e na página de menção acrescentada",
+      "enterPublisher": "Indique quem publica a série.",
+      "publisherSaved": "Editor guardado",
+      "appear": {
+        "title": "Como aparecem os relatórios",
+        "doi": "DOI",
+        "noDoi": "Sem DOI enquanto a Crossref estiver desligada",
+        "byline": "Menção no PDF",
+        "noByline": "Nenhuma pedida",
+        "citation": "Citação",
+        "registries": "Registos na Crossref, no Zenodo e no DOCiD",
+        "registriesHint": "Cada registo indica o editor e a série",
+        "registriesHintNoDocid": "A Crossref e o Zenodo indicam o editor e a série",
+        "publisher": "Editor",
+        "series": "Série",
+        "emails": "E-mails para os autores",
+        "emailsHint": "O nome de quem os envia",
+        "docidFirst": "DOCiD na assinatura",
+        "docidFirstHint": "O seu título até os dados do relatório serem lidos",
+        "withdrawn": "Nota de retirada",
+        "withdrawnHint": "Enviada a cada registo quando um relatório é retirado",
+        "institution": "Instituição",
+        "registriesHintNoSeries": "Sem série, indicam também o editor como instituição"
+      },
+      "seriesOptional": "Vazio, os relatórios têm apenas o editor",
+      "skippedNoByline": "Ignorada, nenhuma menção pedida",
+      "namespaceRow": "Espaço de nomes DOI",
+      "namespaceInvalid": "Use letras minúsculas, algarismos, pontos, hífenes e sublinhados, começando e terminando com uma letra ou um algarismo.",
+      "namespaceNeeded": "Indique o espaço de nomes dos seus DOI.",
+      "namespaceSaved": "Espaço de nomes guardado",
+      "bylineNamesSeries": "A menção nomeia a série com {series}. Retire-o da menção antes de deixar a série sem nome.",
+      "bylineWithoutSeries": "Esta série não tem nome, pelo que a menção não pode usar {series}.",
+      "publishOnWorkspace": "Publicar na barra lateral, para os seus membros",
+      "namespaceHintAny": "Vem antes da chave ou do número que termina cada DOI",
+      "numberingRow": "Numeração dos DOI",
+      "numberingKey": "Chave do relatório",
+      "numberingNumbered": "Numerado",
+      "numberingHint": "Com a chave do relatório, cada DOI termina com ela (.r100015). Numerado continua a partir do número mais alto na Crossref."
     },
     "flow": {
       "steps": {
@@ -7032,7 +7125,8 @@
         },
         "pdf": {
           "title": "Carregar o seu PDF",
-          "body": "Com uma menção que nomeia a série e o DOI. Acrescente-a, ou acrescentamo-la numa última página."
+          "body": "Com uma menção que nomeia a série e o DOI. Acrescente-a, ou acrescentamo-la numa última página.",
+          "bodyAsIs": "Tal como está. Não é preciso acrescentar nada."
         },
         "details": {
           "title": "Verificar os dados",
@@ -7040,7 +7134,8 @@
         },
         "checks": {
           "title": "Verificações automáticas",
-          "body": "Cerca de um minuto. Procuram essa menção e tudo o que já tenha sido publicado."
+          "body": "Cerca de um minuto. Procuram essa menção e tudo o que já tenha sido publicado.",
+          "bodyAsIs": "Cerca de um minuto. Procuram tudo o que já tenha sido publicado."
         },
         "activate": {
           "title": "Ativar",
@@ -7213,6 +7308,11 @@
       "docidMinting": "O DOCiD está atribuindo o DOCiD do seu relatório",
       "docidRefused": "O DOCiD não conseguiu atribuir o DOCiD do seu relatório. Resposta: {said}",
       "docidAgain": "Pedir de novo ao DOCiD",
+      "doiReserving": "A reservar o seu DOI",
+      "doiReservingBody": "Recebe o número seguinte da sua série, depois do último que a Crossref tem.",
+      "doiNumbering": "A ler a Crossref para o próximo número",
+      "doiRefused": "Não foi possível reservar o seu DOI. {said}",
+      "doiAgain": "Tentar novamente",
       "reservedDocid": "Atribuído pelo DOCiD",
       "copyDocid": "Copiar o DOCiD",
       "docidCopied": "DOCiD copiado",
@@ -7266,7 +7366,10 @@
           "emailed": "O {service} envia por e-mail o link para entrar.",
           "emailedAny": "Depois da inscrição, você recebe o link para entrar."
         }
-      }
+      },
+      "asItIs": "O seu PDF tal como está",
+      "asItIsBody": "Esta série não pede uma menção no seu PDF. Carregue-o a seguir, tal como está.",
+      "uploadIntroAsIs": "Carregue o seu relatório em PDF, tal como está. Não é preciso acrescentar nada."
     },
     "meta": {
       "publish": "Publicar | Openscholar",
@@ -7759,7 +7862,8 @@
       "moveDown": "Descer {service}",
       "problem_noService": "Ligue pelo menos um serviço, ou os relatórios ficam sem identificador.",
       "problem_rule": "A regra pede mais escolhas do que há serviços.",
-      "problem_nothingPrinted": "Algumas escolhas não deixam nada para imprimir na linha. Coloque a Crossref primeiro ou atribua os DOCiDs na assinatura."
+      "problem_nothingPrinted": "Algumas escolhas não deixam nada para imprimir na linha. Coloque a Crossref primeiro ou atribua os DOCiDs na assinatura.",
+      "bylineHintOff": "Não é pedida nenhuma menção, por isso nenhuma é impressa. A ordem fica guardada para quando for."
     }
   },
   "people": {

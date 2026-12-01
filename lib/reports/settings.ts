@@ -190,6 +190,8 @@ const withoutIssn = (byline: string) =>
 /** The byline a report's PDF must carry, its parts filled in: `printed` is the address of the identifier the report prints, its DOI's or its DOCiD's. */
 export const bylineOf = (series: Pick<Series, "name" | "issn" | "byline">, printed: string, licence: Licence) =>
   (series.issn ? series.byline.replace("{issn}", series.issn) : withoutIssn(series.byline)).replace("{doi}", printed).replace("{series}", series.name).replace("{licence}", licenceInByline(licence));
+/** What a registry is told of a report that is withdrawn. */
+export const withdrawalNote = ({ name }: Pick<Series, "name">) => (name ? `Withdrawn from ${name}.` : "Withdrawn from publication.");
 /** What a series' DOIs are under, the Crossref prefix and its namespace; with Crossref off, nothing (canRegister). */
 export const doisUnder = ({ crossref }: PublicationSettings, { namespace }: Pick<Series, "namespace">) => (crossref.mode === "off" ? null : `${crossref.prefix}/${namespace}`);
 /** A DOI under `under` that ends with its report's key. */

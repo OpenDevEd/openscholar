@@ -3079,7 +3079,8 @@
       "aiModels": "AI モデル",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "コミュニティのリリース",
-      "publishing": "出版物"
+      "publishing": "出版物",
+      "workspacePublishing": "ワークスペースの出版"
     },
     "sharedDev": "共有開発",
     "production": "本番",
@@ -3274,6 +3275,40 @@
       "people": "ユーザー",
       "noMatches": "一致する組織はありません",
       "noPeopleMatch": "一致するユーザーはいません"
+    },
+    "workspacePublishing": {
+      "title": "ワークスペースの出版",
+      "show": "表示",
+      "all": "すべて",
+      "ownSettings": "独自の設定",
+      "open": "開く",
+      "openLabel": "{name} の出版設定を開く",
+      "ownCount": "{count, plural, other {独自のセクション # 件}}",
+      "allSeries": "シリーズに従う",
+      "dois": "{count, plural, other {DOI # 件}}",
+      "noByline": "表記なし",
+      "noOrganizations": "独自の設定を持つ組織はありません",
+      "noPeople": "独自の設定を持つユーザーはいません",
+      "organization": "組織",
+      "person": "ユーザー",
+      "intro": "各セクションは、このワークスペース独自のものにするまでシリーズに従います。初回はシリーズの設定のコピーから始まり、それ以降はシリーズの変更が反映されません。シリーズに戻しても独自の設定は保持され、次に切り替えたときに戻ります。署名済みのレポートは、署名時の設定のままです。",
+      "submissions": "投稿を開く",
+      "reset": "シリーズの設定を使う",
+      "missing": "このワークスペースはもうありません。一覧から別のものを開いてください。",
+      "series": "シリーズ",
+      "own": "独自",
+      "whose": "{section} が使う設定",
+      "sections": {
+        "publishing": "出版",
+        "intake": "新しいレポート",
+        "prices": "料金",
+        "series": "シリーズ",
+        "registration": "DOI 登録",
+        "identifiers": "識別子",
+        "metadata": "メタデータ",
+        "checks": "チェック",
+        "agreement": "契約"
+      }
     }
   },
   "settingsAi": {
@@ -6506,7 +6541,17 @@
       },
       "emailedAdmins": "組織の管理者にメールで送信",
       "docidStays": "DOCiD は削除できません。レポートの代わりに取り下げを示すページが表示されます。",
-      "docidStaysReserved": "署名時に発行された DOCiD は削除できません。DOCiD で予約されたままになります。"
+      "docidStaysReserved": "署名時に発行された DOCiD は削除できません。DOCiD で予約されたままになります。",
+      "workspaceFilter": {
+        "label": "ワークスペース",
+        "all": "すべてのワークスペース",
+        "search": "ワークスペースを検索",
+        "organizations": "組織",
+        "people": "ユーザー",
+        "none": "見つかりません",
+        "clear": "すべてのワークスペースを表示",
+        "noneFrom": "{name} のレポートはありません"
+      }
     },
     "common": {
       "failed": "問題が発生しました"
@@ -6723,8 +6768,56 @@
             "join": "新しいレポートの受付中に参加できます。",
             "register": "いつでも登録でき、参加用のリンクはサービスから届きます。"
           }
+        },
+        "hintWorkspace": {
+          "off": "メンバーはレポートを開始・有効化できません。開始済みのレポートは「あなたのレポート」で待機します。",
+          "on": "メンバーは下の上限の範囲でレポートを開始・有効化できます。"
         }
-      }
+      },
+      "requireByline": "表記を必須にする",
+      "requireBylineOn": "著者は表記を PDF に入れるか、最終ページへの追加を依頼し、表記のチェックがそれを探します",
+      "requireBylineOff": "著者は PDF をそのままアップロードし、表記のチェックは行われず、契約から表記の条項が省かれます",
+      "namespaceGoesOn": "Crossref の {namespace} にはすでに {count, plural, other {DOI が # 件}}あるため、次のレポートは {next} になります。",
+      "namespaceStarts": "{namespace} の最初のレポートは番号 1 になります。",
+      "publisher": "発行者",
+      "publisherHint": "Crossref、Zenodo、DOCiD、引用、追加される表記ページで発行者として示されます",
+      "enterPublisher": "シリーズの発行者を入力してください。",
+      "publisherSaved": "発行者を保存しました",
+      "appear": {
+        "title": "レポートの表示のされ方",
+        "doi": "DOI",
+        "noDoi": "Crossref がオフの間は DOI なし",
+        "byline": "PDF 内の表記",
+        "noByline": "求められていません",
+        "citation": "引用",
+        "registries": "Crossref、Zenodo、DOCiD のレコード",
+        "registriesHint": "各レジストリに発行者とシリーズが記載されます",
+        "registriesHintNoDocid": "Crossref と Zenodo に発行者とシリーズが記載されます",
+        "publisher": "発行者",
+        "series": "シリーズ",
+        "emails": "著者へのメール",
+        "emailsHint": "差出人として表示される名前",
+        "docidFirst": "署名時の DOCiD",
+        "docidFirstHint": "レポートの詳細が読み取られるまでのタイトル",
+        "withdrawn": "撤回の注記",
+        "withdrawnHint": "レポートの撤回時に各レジストリへ送られます",
+        "institution": "機関",
+        "registriesHintNoSeries": "シリーズがない場合、発行者が機関としても記載されます"
+      },
+      "seriesOptional": "空の場合、レポートには発行者のみが記載されます",
+      "skippedNoByline": "スキップ、表記は求められていません",
+      "namespaceRow": "DOI 名前空間",
+      "namespaceInvalid": "小文字、数字、ピリオド、ハイフン、アンダースコアを使い、先頭と末尾は文字か数字にしてください。",
+      "namespaceNeeded": "DOI が属する名前空間を入力してください。",
+      "namespaceSaved": "名前空間を保存しました",
+      "bylineNamesSeries": "表記は {series} でシリーズ名を示しています。シリーズ名を空にする前に、表記から取り除いてください。",
+      "bylineWithoutSeries": "このシリーズには名前がないため、表記で {series} は使えません。",
+      "publishOnWorkspace": "メンバーのサイドバーに「公開」を表示",
+      "namespaceHintAny": "各 DOI の末尾のキーまたは番号の前に付きます",
+      "numberingRow": "DOI の番号付け",
+      "numberingKey": "レポートキー",
+      "numberingNumbered": "連番",
+      "numberingHint": "レポートキーでは、各 DOI の末尾がキーになります (.r100015)。連番では、Crossref の最大の番号から続けます。"
     },
     "flow": {
       "steps": {
@@ -7031,7 +7124,8 @@
         },
         "pdf": {
           "title": "PDF をアップロードする",
-          "body": "シリーズ名と DOI を示す表記を 1 行入れます。ご自身で追加するか、当方が最終ページに追加します。"
+          "body": "シリーズ名と DOI を示す表記を 1 行入れます。ご自身で追加するか、当方が最終ページに追加します。",
+          "bodyAsIs": "そのままで結構です。追加するものはありません。"
         },
         "details": {
           "title": "詳細を確認する",
@@ -7039,7 +7133,8 @@
         },
         "checks": {
           "title": "自動チェック",
-          "body": "約 1 分。その表記と、すでに公開されているものを探します。"
+          "body": "約 1 分。その表記と、すでに公開されているものを探します。",
+          "bodyAsIs": "約 1 分。すでに公開されているものを探します。"
         },
         "activate": {
           "title": "有効化",
@@ -7212,6 +7307,11 @@
       "docidMinting": "DOCiD がレポートの DOCiD を発行しています",
       "docidRefused": "DOCiD はレポートの DOCiD を発行できませんでした。応答: {said}",
       "docidAgain": "DOCiD にもう一度依頼",
+      "doiReserving": "DOI を予約しています",
+      "doiReservingBody": "シリーズの次の番号になります。Crossref にある最後の番号の次です。",
+      "doiNumbering": "次の番号のために Crossref を読み取っています",
+      "doiRefused": "DOI を予約できませんでした。{said}",
+      "doiAgain": "もう一度試す",
       "reservedDocid": "DOCiD が発行",
       "copyDocid": "DOCiD をコピー",
       "docidCopied": "DOCiD をコピーしました",
@@ -7265,7 +7365,10 @@
           "emailed": "参加用のリンクは{service}からメールで届きます。",
           "emailedAny": "登録すると参加用のリンクが届きます。"
         }
-      }
+      },
+      "asItIs": "PDF はそのままで",
+      "asItIsBody": "このシリーズでは PDF への表記は求められません。次に、そのままアップロードしてください。",
+      "uploadIntroAsIs": "レポートを PDF でそのままアップロードしてください。追加するものはありません。"
     },
     "meta": {
       "publish": "公開 | Openscholar",
@@ -7758,7 +7861,8 @@
       "moveDown": "{service} を下へ",
       "problem_noService": "少なくとも1つのサービスをオンにしてください。そうしないとレポートに識別子が付きません。",
       "problem_rule": "ルールが求める選択数がサービスの数より多くなっています。",
-      "problem_nothingPrinted": "選び方によっては記載行に印字するものが残りません。Crossref を先頭にするか、DOCiD を署名時に発行してください。"
+      "problem_nothingPrinted": "選び方によっては記載行に印字するものが残りません。Crossref を先頭にするか、DOCiD を署名時に発行してください。",
+      "bylineHintOff": "表記は求められていないため、何も印字されません。順序は、求められるときのために保持されます。"
     }
   },
   "people": {

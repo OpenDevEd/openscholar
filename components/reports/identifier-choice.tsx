@@ -4,7 +4,6 @@
 // uses are shown locked, saying why; the ones authors pick from can be ticked, each with what it adds to the price.
 
 import { useId } from "react";
-import { useHere } from "@/components/reports/settings-scope";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,13 +25,13 @@ export function addOnLines(ids: Identifiers, picked: ServiceId[], ownArchive: bo
   return chosenOf(routeOf(ids, picked, ownArchive)).flatMap((id) => (ids.services[id].price > 0 ? [{ id, price: ids.services[id].price }] : []));
 }
 
-export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid = false, disabled = false }: { ids: Identifiers; picked: ServiceId[]; onChange: (picked: ServiceId[]) => void; /** The first box, for the step's Next to take the person to. */ id?: string; /** Sign was pressed with a pick that can't be signed. */ invalid?: boolean; disabled?: boolean }) {
+export function IdentifierChoice({ ids, picked, onChange, id: fieldId, invalid = false, disabled = false, bylineOff = false }: { /** No byline is asked for, so no identifier is printed in one. */ bylineOff?: boolean; ids: Identifiers; picked: ServiceId[]; onChange: (picked: ServiceId[]) => void; /** The first box, for the step's Next to take the person to. */ id?: string; /** Sign was pressed with a pick that can't be signed. */ invalid?: boolean; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.identifiers");
   const money = useMoney();
   const label = useId();
   const all = withNeeded(ids, picked);
   // Where no byline is asked for, nothing is printed in one.
-  const cited = useHere().bylineOff ? null : citedOf(ids, picked);
+  const cited = bylineOff ? null : citedOf(ids, picked);
   const problem = pickProblem(ids, picked);
   const shown = SERVICE_IDS.filter((service) => ids.services[service].mode !== "off");
   const one = ids.choose.max === 1;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { Building2, Check, ChevronDown, Layers, Search, UserRound, X } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
@@ -32,8 +33,11 @@ function Face({ row, className }: { row: Pick<WorkspaceRow, "name" | "imageUrl" 
   );
 }
 
+/** A workspace chosen in the filter, as it names it. */
+export type Chosen = Pick<WorkspaceRow, "name" | "detail" | "imageUrl" | "kind"> & { _id: Id<"workspaces"> };
+
 /** Which workspace's reports the list shows: every one, or an organization's or a person's own, found by name. */
-export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen, as its row; null for every one. */ value: WorkspaceRow | null; onChange: (row: WorkspaceRow | null) => void }) {
+export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen; null for every one. */ value: Chosen | null; onChange: (chosen: Chosen | null) => void }) {
   const t = useTranslations("publishReports.review.workspaceFilter");
   const workspaceId = useWorkspace();
   const [open, setOpen] = useState(false);
@@ -43,11 +47,11 @@ export function WorkspaceFilter({ value, onChange }: { /** The workspace chosen,
   // Read where the trigger is, so the menu opens with its rows in it; a search swaps them in place.
   const organizations = useHeld(useProtectedQuery(api.organizations.libraryAccess.list, args).data);
   const people = useHeld(useProtectedQuery(api.organizations.libraryAccess.listPeople, args).data);
-  const rows: WorkspaceRow[] = [
-    ...(organizations.value?.page ?? []).map((row) => ({ _id: row._id, name: row.name, imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "organization" as const })),
-    ...(people.value?.page ?? []).map((row) => ({ _id: row._id, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, on: row.on, libraries: row.libraries, kind: "person" as const })),
+  const rows: Chosen[] = [
+    ...(organizations.value?.page ?? []).flatMap((row) => (row.workspaceId ? [{ _id: row.workspaceId, name: row.name, imageUrl: row.imageUrl, kind: "organization" as const }] : [])),
+    ...(people.value?.page ?? []).flatMap((row) => (row.workspaceId ? [{ _id: row.workspaceId, name: row.name ?? row.email, ...(row.name ? { detail: row.email } : {}), imageUrl: row.imageUrl, kind: "person" as const }] : [])),
   ];
-  const pick = (row: WorkspaceRow | null) => {
+  const pick = (row: Chosen | null) => {
     onChange(row);
     setOpen(false);
     setQuery("");

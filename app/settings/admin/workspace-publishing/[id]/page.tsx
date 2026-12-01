@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { Building2, ChevronLeft, FileText, RotateCcw, UserRound } from "@/components/icons";
 import { AdminPublishingSettings } from "@/components/reports/admin-settings";
-import { useIntakeAdmin } from "@/components/reports/new-report-settings";
-import { ScopeProvider, followAll, ownSections, useMockStore, useScope } from "@/components/reports/settings-scope";
+import { ScopeProvider, useFollow } from "@/components/reports/settings-scope";
+import { useFailed } from "@/components/reports/words";
 import { Enter } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -22,11 +22,10 @@ const CHIP = "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full bg-mute
 export default function WorkspaceSettingsPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("settingsAdmin.workspacePublishing");
-  const store = useMockStore();
-  const kept = store.workspaces[id];
-  const { data: series } = useProtectedQuery(api.reports.settings.admin, {});
-  const intake = useIntakeAdmin();
-  const scope = useScope(kept?.row ?? { _id: id, name: "", on: false, libraries: 0, kind: "organization" }, series, intake.data?.intake);
+  const { data: workspace } = useProtectedQuery(api.reports.settings.workspace, { id });
+  const { data: settings } = useProtectedQuery(api.reports.settings.admin, workspace ? { workspace: workspace._id } : "skip");
+  const follow = useFollow();
+  const failed = useFailed();
   const back = (
     <Button asChild variant="ghost" size="sm" className="-ms-2.5 text-muted-foreground">
       <Link href="/settings/admin/workspace-publishing">
@@ -35,9 +34,9 @@ export default function WorkspaceSettingsPage() {
     </Button>
   );
 
-  if (!series || !intake.data) return <Enter ready={false}>{null}</Enter>;
-  // MOCK: built, the page reads the workspace by its ID; here it is the row it was opened from.
-  if (!kept) {
+  if (workspace === undefined || (workspace && !settings)) return <Enter ready={false}>{null}</Enter>;
+  // An address that names no workspace, or one deleted since.
+  if (!workspace || !settings) {
     return (
       <Enter ready>
         <div className="space-y-5">
@@ -47,8 +46,7 @@ export default function WorkspaceSettingsPage() {
       </Enter>
     );
   }
-  const { row } = kept;
-  const own = ownSections(scope.own);
+  const { own } = settings;
   return (
     <div className="space-y-8">
       <Enter ready>
@@ -56,17 +54,17 @@ export default function WorkspaceSettingsPage() {
           {back}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <span className="flex min-w-0 flex-1 basis-64 items-center gap-3">
-              {row.imageUrl ? (
-                <IdentityAvatar name={row.name} imageUrl={row.imageUrl} kind={row.kind} className="size-11" />
+              {workspace.imageUrl ? (
+                <IdentityAvatar name={workspace.name} imageUrl={workspace.imageUrl} kind={workspace.kind} className="size-11 self-start" />
               ) : (
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">{row.kind === "organization" ? <Building2 className="size-5" /> : <UserRound className="size-5" />}</span>
+                <span className="flex size-11 shrink-0 items-center justify-center self-start rounded-full bg-muted text-muted-foreground">{workspace.kind === "organization" ? <Building2 className="size-5" /> : <UserRound className="size-5" />}</span>
               )}
               <span className="min-w-0 space-y-1">
-                <span className="block truncate text-lg font-semibold">{row.name}</span>
+                <span className="block truncate text-lg font-semibold">{workspace.name}</span>
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className={CHIP}>
-                    {row.kind === "organization" ? <Building2 className="size-3.5" /> : <UserRound className="size-3.5" />}
-                    {t(row.kind === "organization" ? "organization" : "person")}
+                    {workspace.kind === "organization" ? <Building2 className="size-3.5" /> : <UserRound className="size-3.5" />}
+                    {t(workspace.kind === "organization" ? "organization" : "person")}
                   </span>
                   <span className={own.length ? `${CHIP} bg-primary/10 tabular-nums text-primary` : CHIP}>{own.length ? t("ownCount", { count: own.length }) : t("allSeries")}</span>
                 </span>
@@ -74,16 +72,12 @@ export default function WorkspaceSettingsPage() {
             </span>
             <span className="flex shrink-0 items-center gap-2">
               {own.length ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => followAll(row._id)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => void follow({ workspace: workspace._id, sections: own, follows: true }).catch(failed)}>
                   <RotateCcw /> {t("reset")}
                 </Button>
               ) : null}
               <Button asChild variant="outline" size="sm">
-                <Link href={`/settings/admin/publishing?workspace=${row._id}`}>
+                <Link href={`/settings/admin/publishing?workspace=${workspace._id}`}>
                   <FileText /> {t("submissions")}
                 </Link>
               </Button>
@@ -92,7 +86,7 @@ export default function WorkspaceSettingsPage() {
           <p className="text-sm text-pretty text-muted-foreground">{t("intro")}</p>
         </div>
       </Enter>
-      <ScopeProvider value={scope}>
+      <ScopeProvider value={{ workspace: workspace._id, kind: workspace.kind, own }}>
         <AdminPublishingSettings />
       </ScopeProvider>
     </div>

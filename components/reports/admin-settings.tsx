@@ -33,10 +33,11 @@ import { DEFAULT_LICENCE, isPrice, type Prices } from "@/lib/reports/report";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, crossrefDoiOf, isIssn } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, BYLINE_CHECK, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, bylineOf, canRegister, doisUnder, isIssn, isNamespace, keyedDoi, namedOf, withdrawalNote } from "@/lib/reports/settings";
+import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
-import { NAMESPACE, PUBLISHER, Scoped, blanked, merged, numberingOf, setSeriesByline, setSeriesNumbering, setSeriesPublisher, useMockStore, useSettingsScope, type Numbering } from "@/components/reports/settings-scope";
+import { Scoped, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -84,27 +85,15 @@ function Row({ label, hint, children, wide = false }: { label: string; hint?: st
   );
 }
 
-/**
- * MOCK: the saved agreement with blanks for the series and its publisher where it names Openscholar Reports. Built, a
- * new version of the agreement is saved with them (lib/reports/agreement-text.ts has them already).
- */
-const withBlanks = (settings: Settings): Settings => ({
-  ...settings,
-  agreement: { ...settings.agreement, text: blanked(settings.agreement.text) },
-});
-
 /** The series' settings, or on a workspace's page (`ScopeProvider`) the ones its reports get. */
 export function AdminPublishingSettings() {
-  const { data: series } = useProtectedQuery(api.reports.settings.admin, {});
+  const { data: settings } = useProtectedQuery(api.reports.settings.admin, useScopeArgs());
   const links = useQuery(api.admins.queries.links, {});
-  const intake = useIntakeAdmin();
-  const scope = useSettingsScope();
-  if (!series || links === undefined || !intake.data) return <Enter ready={false}>{null}</Enter>;
-  // MOCK: a workspace's own new reports count nothing yet; built, its limits count its own activations.
-  const data = scope?.own.intake ? { intake: scope.own.intake, uses: [] } : intake.data;
+  const { data, ...intake } = useIntakeAdmin();
+  if (!settings || links === undefined || !data) return <Enter ready={false}>{null}</Enter>;
   return (
     <Enter ready>
-      <SettingsView settings={withBlanks(scope ? merged(series, scope.own) : series)} autumn={links.autumn ?? null} intake={{ ...intake, data }} />
+      <SettingsView settings={settings} autumn={links.autumn ?? null} intake={{ ...intake, data }} />
     </Enter>
   );
 }
@@ -120,34 +109,38 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
   const up = (...closed: Array<keyof typeof NAV>) => {
     if (!stepBack(withoutKeys(closed))) void setNav(Object.fromEntries(closed.map((key) => [key, null])));
   };
+  // The workspace whose settings these are, on its page: every read and change names it.
+  const scope = useSettingsScope();
+  const at = useScopeArgs();
   // A switch moves at once and the server's answer follows; a refusal moves it back.
-  const update = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { enabled, humanReview }) => {
-    const now = store.getQuery(api.reports.settings.admin, {});
-    if (now) store.setQuery(api.reports.settings.admin, {}, { ...now, ...(enabled !== undefined && { enabled }), ...(humanReview !== undefined && { humanReview }) });
+  const update = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { enabled, humanReview, series }) => {
+    const now = store.getQuery(api.reports.settings.admin, at);
+    if (now) store.setQuery(api.reports.settings.admin, at, { ...now, ...(enabled !== undefined && { enabled }), ...(humanReview !== undefined && { humanReview }), ...(series && { series: { ...now.series, ...series } }) });
   });
   const switchCheck = useMutation(api.reports.settings.switchCheck).withOptimisticUpdate((store, { id, enabled }) => {
-    const now = store.getQuery(api.reports.settings.admin, {});
-    if (now) store.setQuery(api.reports.settings.admin, {}, { ...now, checks: now.checks.map((check) => (check.id === id ? { ...check, enabled } : check)) });
+    const now = store.getQuery(api.reports.settings.admin, at);
+    if (now) store.setQuery(api.reports.settings.admin, at, { ...now, checks: now.checks.map((check) => (check.id === id ? { ...check, enabled } : check)) });
   });
   const setMetadataModel = useMutation(api.reports.settings.setMetadataModel);
   const savePublication = useAction(api.reports.publicationActions.save);
-  const scope = useSettingsScope();
-  const store = useMockStore();
-  // Whether reports' PDFs go without the byline: the workspace's rule on its page, else the series'.
-  const bylineOff = scope ? scope.bylineOff : !!store.bylineOff;
+  // Whether reports' PDFs go without the byline.
+  const { bylineOff, publisher } = settings.series;
   // A typed value says it was saved, since leaving the box is all that saves it.
   const said = (work: Promise<unknown>, saved: string) =>
     work.then(
       () => (toast.success(saved), true),
       (error) => (failed(error), false),
     );
-  const put = (patch: Parameters<typeof update>[0]) => (scope ? scope.update(patch) : update(patch));
+  const put = (patch: Omit<Parameters<typeof update>[0], "workspace">) => update({ ...at, ...patch });
   const save = (patch: Parameters<typeof update>[0], saved: string) => said(put(patch), saved);
   // What the server refuses in the series, said here in the page's language before anything is sent.
   // A byline that names the series needs one: with none, its wording is written without {series}.
   const named = (part: Partial<Settings["series"]>) => !(part.name ?? settings.series.name).trim() && (part.byline ?? settings.series.byline).includes("{series}");
-  const seriesRefusal = ({ name, byline, issn }: Partial<Settings["series"]>) =>
-    !bylineOff && named({ name, byline }) ? t(name !== undefined ? "bylineNamesSeries" : "bylineWithoutSeries", { series: "{series}" })
+  const seriesRefusal = ({ name, byline, issn, namespace, publisher: typed }: Partial<Settings["series"]>) =>
+    namespace !== undefined && !namespace ? t("namespaceNeeded")
+    : namespace !== undefined && !isNamespace(namespace) ? t("namespaceInvalid")
+    : typed !== undefined && !typed.trim() ? t("enterPublisher")
+    : !bylineOff && named({ name, byline }) ? t(name !== undefined ? "bylineNamesSeries" : "bylineWithoutSeries", { series: "{series}" })
     : byline !== undefined && !byline.trim() ? t("enterByline")
     : byline !== undefined && !byline.includes("{doi}") ? t("bylineNeedsDoi", { doi: "{doi}" })
     : byline !== undefined && !byline.includes("{licence}") ? t("bylineNeedsLicence", { licence: "{licence}" })
@@ -160,17 +153,15 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
 
   const { zenodo, crossref, docid } = settings.publication;
   const registers = canRegister(settings.publication, settings.identifiers);
-  // A workspace's own namespace numbers its reports from 1, counted for each namespace, in place of the report key.
-  // A namespace other than the series' numbers its reports itself; the series' own takes each report's key.
-  // How DOIs end under the namespace: the report's key, or the namespace's next number, going on from Crossref.
-  const numberingStyle: Numbering = scope ? scope.numbering : (store.numbering ?? "key");
-  const numbered = numberingStyle === "numbered" && crossref.mode !== "off" ? crossref.suffixNamespace : null;
-  const numbering = numbered ? numberingOf(numbered) : null;
-  const sampleDoi = numbered && numbering ? `${crossref.prefix}/${numbered}.${numbering.next}` : crossrefDoiOf(settings.publication, "R100015");
-  const publisher = scope ? scope.publisher : store.publisher || PUBLISHER;
+  // How DOIs end under the namespace: the report's key, or the namespace's next number, going on from Crossref's
+  // highest, which the server reads when the numbering or the namespace is saved (`numbers`).
+  const { namespace, numbering } = settings.series;
+  const under = doisUnder(settings.publication, settings.series);
+  const numbered = numbering === "numbered" && under !== null;
+  const sampleDoi = !under ? null : numbered ? `${under}.${settings.numbers?.next ?? "…"}` : keyedDoi(under, "R100015");
   const reader = cardOf(settings.metadataModel, settings.metadataEffort);
   // A workspace's checks and agreement open to edit only once they're its own: following the series, they're shown, not set.
-  const checksOpen = !scope || !!scope.own.checks;
+  const checksOpen = !scope || scope.own.includes("checks");
   const editing: CheckRow | "new" | null = !checksOpen ? null : nav.check === "new" ? "new" : (settings.checks.find((check) => check.id === nav.check) ?? null);
 
   return (
@@ -218,24 +209,13 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             <SavedInput value={settings.series.issn} onSave={(issn) => series({ issn }, t("issnSaved"))} className="w-40 font-mono" ariaLabel={t("issn")} />
           </Row>
           <Row label={t("namespaceRow")} hint={t("namespaceHintAny")}>
-            <SavedInput
-              value={crossref.suffixNamespace}
-              onSave={(typed) => {
-                const namespace = typed.toLowerCase();
-                if (!namespace) return (toast.error(t("namespaceNeeded")), Promise.resolve(false));
-                if (!NAMESPACE.test(namespace)) return (toast.error(t("namespaceInvalid")), Promise.resolve(false));
-                if (scope) return scope.setNamespace(namespace).then(() => (toast.success(t("namespaceSaved")), true));
-                return said(savePublication({ settings: { ...settings.publication, crossref: { ...crossref, suffixNamespace: namespace } }, credentials: {}, expectedUpdatedAt: settings.publicationSavedAt }), t("namespaceSaved"));
-              }}
-              className="w-48 font-mono"
-              ariaLabel={t("namespaceRow")}
-            />
+            <SavedInput value={namespace} onSave={(typed) => series({ namespace: typed.toLowerCase() }, t("namespaceSaved"))} className="w-48 font-mono" ariaLabel={t("namespaceRow")} />
           </Row>
           <Row label={t("numberingRow")} hint={t("numberingHint")}>
             <Segmented
               label={t("numberingRow")}
-              value={numberingStyle}
-              onChange={(next) => (scope ? scope.setNumbering(next) : setSeriesNumbering(next))}
+              value={numbering}
+              onChange={(next) => void put({ series: { numbering: next } }).catch(failed)}
               options={[
                 { id: "key" as const, label: t("numberingKey") },
                 { id: "numbered" as const, label: t("numberingNumbered") },
@@ -243,18 +223,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             />
           </Row>
           <Row label={t("publisher")} hint={t("publisherHint")}>
-            <SavedInput
-              value={publisher}
-              onSave={(typed) => {
-                if (!typed) return (toast.error(t("enterPublisher")), Promise.resolve(false));
-                if (scope) void scope.setPublisher(typed);
-                else setSeriesPublisher(typed);
-                toast.success(t("publisherSaved"));
-                return Promise.resolve(true);
-              }}
-              className="w-64"
-              ariaLabel={t("publisher")}
-            />
+            <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-64" ariaLabel={t("publisher")} />
           </Row>
           <li>
             <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
@@ -262,7 +231,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
                 <span className="block text-sm font-medium">{t("requireByline")}</span>
                 <span className="block text-xs text-muted-foreground">{t(bylineOff ? "requireBylineOff" : "requireBylineOn")}</span>
               </span>
-              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (on && named({}) ? toast.error(t("bylineWithoutSeries", { series: "{series}" })) : scope ? scope.setByline(!on) : setSeriesByline(!on))} />
+              <Switch className="mt-px self-start" checked={!bylineOff} onCheckedChange={(on) => (on && named({}) ? void toast.error(t("bylineWithoutSeries", { series: "{series}" })) : void put({ series: { bylineOff: !on } }).catch(failed))} />
             </label>
           </li>
           {/* Without the byline, its wording goes nowhere: in no PDF and out of the agreement. */}
@@ -309,10 +278,9 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             words={{
               zenodoHint: t("zenodoHint"),
               crossrefHint: t("crossrefHint"),
-                            namespacePlaceholder: "openscholar-reports",
               savedHint: t("savedHint"),
             }}
-            onSave={scope ? scope.savePublication : savePublication}
+            onSave={(asked) => savePublication({ ...at, ...asked })}
           />
           {/* A workspace's DOI, which its Series section names, is under How reports appear. */}
           {scope ? null : (
@@ -325,10 +293,11 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Zone>
       </Scoped>
 
-      <ReportsAppear series={settings.series} publisher={publisher} doi={sampleDoi} numbered={numbered && numbering ? (numbering.count > 0 ? t("namespaceGoesOn", { count: numbering.count, namespace: numbered, next: numbering.next }) : t("namespaceStarts", { namespace: numbered })) : undefined} bylineOff={bylineOff} docid={!!docid && docid.mode !== "off"} />
+      {/* While Crossref is being read for the namespace's numbers, their line keeps its place. */}
+      <ReportsAppear series={settings.series} doi={sampleDoi} numbered={!numbered ? undefined : !settings.numbers ? "\u00a0" : settings.numbers.count > 0 ? t("namespaceGoesOn", { count: settings.numbers.count, namespace, next: settings.numbers.next }) : t("namespaceStarts", { namespace })} docid={!!docid && docid.mode !== "off"} />
 
       <Scoped section="identifiers">
-        <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} />
+        <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
       </Scoped>
 
       <Scoped section="metadata">
@@ -338,7 +307,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
             current={reader}
             efforts
             tasks={["extraction"]}
-            onChange={(picked, effort) => void (scope ? scope.setMetadataModel(picked, effort) : setMetadataModel({ modelId: picked._id!, ...(effort && { effort }) })).catch(failed)}
+            onChange={(picked, effort) => void setMetadataModel({ ...at, modelId: picked._id!, ...(effort && { effort }) }).catch(failed)}
             trigger={reader ? <NodeCard model={reader} paidBy="credits" interactive /> : <PickButton />}
           />
           <p className="ps-1 text-xs text-muted-foreground">{t(reader ? "readerHint" : "readerGone")}</p>
@@ -360,7 +329,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       >
         <ul className={LIST}>
           {settings.checks.map((check) => (
-            <CheckSettingRow key={check.id} check={check} skipped={bylineOff && check.id === "byline"} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void (scope ? scope.switchCheck({ id: check.id, enabled }) : switchCheck({ id: check.id, enabled })).catch(failed)} />
+            <CheckSettingRow key={check.id} check={check} skipped={bylineOff && check.id === BYLINE_CHECK} onEdit={() => go({ check: check.id })} onToggle={(enabled) => void switchCheck({ ...at, id: check.id, enabled }).catch(failed)} />
           ))}
         </ul>
         <p className="ps-1 text-xs text-muted-foreground">{t("checksHint")}</p>
@@ -387,7 +356,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       </Scoped>
 
       <CheckDialog check={editing} onClose={() => up("check")} />
-      <AgreementDialog open={nav.agreement && (!scope || !!scope.own.agreement)} agreement={settings.agreement} series={settings.series} publisher={publisher} bylineOff={bylineOff} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement && (!scope || scope.own.includes("agreement"))} agreement={settings.agreement} series={settings.series} services={chosenOf(routeOf(withAccounts(settings.identifiers, settings.publication), [], false))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -405,9 +374,9 @@ const PRICE_ROWS = [
  */
 function PriceSettings({ prices: now, autumn }: { prices: Prices; autumn: string | null }) {
   const t = useTranslations("publishReports.settings");
-  const realUpdate = useMutation(api.reports.settings.update);
-  const scope = useSettingsScope();
-  const update = scope ? scope.update : realUpdate;
+  const at = useScopeArgs();
+  const send = useMutation(api.reports.settings.update);
+  const update = (patch: { prices: Partial<Prices> }) => send({ ...at, ...patch });
   // A price is whole dollars: anything else is refused, and the box shows what is saved.
   const save = (which: keyof Prices) => (typed: string) => {
     const dollars = Number(typed.replace(/^\$/, ""));
@@ -498,10 +467,9 @@ const formOf = (check: CheckRow): CheckForm => ({ id: check.id, name: check.name
 
 /** A check: a yes-or-no question, the model that answers it, how sure of yes it must be, and what a fail does. */
 function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClose: () => void }) {
-  const saveCheckOnSeries = useMutation(api.reports.settings.saveCheck);
-  const removeCheckOnSeries = useMutation(api.reports.settings.removeCheck);
-  const scope = useSettingsScope();
-  const removeCheck = scope ? scope.removeCheck : removeCheckOnSeries;
+  const saveCheck = useMutation(api.reports.settings.saveCheck);
+  const removeCheck = useMutation(api.reports.settings.removeCheck);
+  const at = useScopeArgs();
   const [form, setForm] = useState<CheckForm>(BLANK);
   const [was, setWas] = useState<CheckRow | "new" | null>(null);
   // Filled when it opens, and left as it is while it closes, so the fade-out shows what was there.
@@ -574,7 +542,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
         </div>
         <DialogFooter className="sm:justify-between">
           {!isNew && !form.builtIn ? (
-            <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => run(() => removeCheck({ id: form.id! }), t("checkRemoved"))}>
+            <Button variant="ghost" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => run(() => removeCheck({ ...at, id: form.id! }), t("checkRemoved"))}>
               <Trash2 /> {t("remove")}
             </Button>
           ) : (
@@ -589,10 +557,7 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
               disabled={busy || !ready}
               onClick={() =>
                 run(
-                  () => {
-                    const check = { ...(form.id && { id: form.id }), name: form.name, question: form.question, fix: form.fix, modelId: form.model!._id!, ...(form.model!.effort && { effort: form.model!.effort }), threshold: form.threshold, blocking: form.blocking, enabled: form.enabled };
-                    return scope ? scope.saveCheck(check, form.model!) : saveCheckOnSeries(check);
-                  },
+                  () => saveCheck({ ...at, ...(form.id && { id: form.id }), name: form.name, question: form.question, fix: form.fix, modelId: form.model!._id!, ...(form.model!.effort && { effort: form.model!.effort }), threshold: form.threshold, blocking: form.blocking, enabled: form.enabled }),
                   t(isNew ? "checkAdded" : "checkSaved"),
                 )
               }
@@ -606,10 +571,9 @@ function CheckDialog({ check, onClose }: { check: CheckRow | "new" | null; onClo
   );
 }
 
-function AgreementDialog({ open, agreement, series, publisher, bylineOff, services, onClose }: { open: boolean; agreement: Settings["agreement"]; series: Settings["series"]; publisher: string; /** Reports go without the byline: its paragraph is left out. */ bylineOff: boolean; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
-  const setAgreementOnSeries = useMutation(api.reports.settings.setAgreement);
-  const scope = useSettingsScope();
-  const setAgreement = scope ? scope.setAgreement : setAgreementOnSeries;
+function AgreementDialog({ open, agreement, series, services, onClose }: { open: boolean; agreement: Settings["agreement"]; /** The series the preview names. Where its reports go without the byline, the byline's paragraph is left out. */ series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
+  const setAgreement = useMutation(api.reports.settings.setAgreement);
+  const at = useScopeArgs();
   const { user } = useUser();
   const [today] = useState(() => new Date());
   const [text, setText] = useState(agreement.text);
@@ -649,7 +613,7 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
           {preview ? (
             <div className="h-full overflow-y-auto rounded-xl border border-border-subtle px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff, series: series.name, publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, "https://doi.org/…", DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
             </div>
           ) : (
             <Textarea value={text} maxLength={AGREEMENT_MAX} aria-label={t("agreementLabel")} onChange={(e) => setText(e.target.value)} className="h-full resize-none font-mono text-xs/5" />
@@ -668,7 +632,7 @@ function AgreementDialog({ open, agreement, series, publisher, bylineOff, servic
             onClick={() =>
               start(async () => {
                 try {
-                  await setAgreement({ text });
+                  await setAgreement({ ...at, text });
                   toast.success(t("agreementSaved", { version: agreement.version + 1 }));
                   onClose();
                 } catch (error) {
@@ -692,11 +656,12 @@ const SAMPLE = { key: "R100123", title: "Coaching teachers by phone in rural Ken
  * How the reports these settings publish read, wherever they go: their DOI, the byline in their PDF, how they're
  * cited, what the registries, the emails and DOCiD's first record name them.
  */
-function ReportsAppear({ series, publisher, doi, numbered, bylineOff, docid }: { series: Settings["series"]; publisher: string; doi: string | null; /** How its DOIs are numbered, where its namespace isn't the series'. */ numbered?: string; bylineOff: boolean; docid: boolean }) {
+function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["series"]; doi: string | null; /** Where its DOIs go on from in Crossref, where they're numbered. */ numbered?: string | undefined; docid: boolean }) {
+  const { publisher, bylineOff } = series;
   const t = useTranslations("publishReports.settings.appear");
   const link = doi ? `https://doi.org/${doi}` : `https://openscholar.ai/papers/${SAMPLE.key}`;
   // A series with no name isn't one: its reports carry the publisher alone, which names them where the series would.
-  const named = series.name || publisher;
+  const named = namedOf(series);
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
   const Named = ({ children }: { children: React.ReactNode }) => <span className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs">{children}</span>;
   return (
@@ -732,7 +697,7 @@ function ReportsAppear({ series, publisher, doi, numbered, bylineOff, docid }: {
         </Row>
         <Row label={t("emails")} hint={t("emailsHint")}>
           {/* Mail from Openscholar's address under another's name says whose service sends it. */}
-          <Value>{publisher === PUBLISHER ? named : t("via", { name: named })}</Value>
+          <Value>{senderOf(series)}</Value>
         </Row>
         {docid ? (
           <Row label={t("docidFirst")} hint={t("docidFirstHint")}>
@@ -740,7 +705,7 @@ function ReportsAppear({ series, publisher, doi, numbered, bylineOff, docid }: {
           </Row>
         ) : null}
         <Row label={t("withdrawn")} hint={t("withdrawnHint")}>
-          <Value>{series.name ? t("withdrawnNote", { series: series.name }) : t("withdrawnNoSeries")}</Value>
+          <Value>{withdrawalNote(series)}</Value>
         </Row>
       </ul>
     </Zone>

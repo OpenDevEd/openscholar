@@ -151,7 +151,6 @@ export const get = query({
       ...(report.registrations?.docid?.handle && { docid: report.registrations.docid.handle }),
       emails: emails.reverse().map(({ event, audience, at, error }) => ({ event, audience, at, ...(error && { failed: true }) })),
       humanReview,
-      ...(report.bylineOff && { bylineOff: true }),
     };
   },
 });

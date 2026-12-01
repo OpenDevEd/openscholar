@@ -5,7 +5,7 @@
 // one, and opens its details to edit.
 
 import { useState, useTransition, type ReactNode, useRef } from "react";
-import { useMutation, useQueries } from "convex/react";
+import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
@@ -37,8 +37,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { REVIEW_TEXT_MAX, changesOf, stageOf, type Metadata, type Stage } from "@/lib/reports/report";
 import { cn, finePointer } from "@/lib/utils";
-import { WorkspaceFilter } from "@/components/reports/workspace-filter";
-import { keepRow, useMockStore } from "@/components/reports/settings-scope";
+import { WorkspaceFilter, type Chosen } from "@/components/reports/workspace-filter";
 
 type Page = FunctionReturnType<typeof api.reports.review.page>;
 type Row = Page["rows"][number];
@@ -84,10 +83,12 @@ export const LIST_PLACE = {
 
 export function Submissions({ open, onOpen, onEdit }: { /** The report the address names. */ open: string | null; onOpen: (key: string | null) => void; onEdit: () => void }) {
   const [{ q: query, show, sort, page, workspace }, setList] = useQueryStates(LIST_PLACE);
-  // MOCK: the workspace chosen, as the row it was picked from. Built, `review.page` takes the workspace and counts
-  // and pages its reports; here only the page shown is narrowed, by the workspace each of its reports names.
-  const chosen = useMockStore().workspaces[workspace ?? ""]?.row ?? null;
-  const { data: list } = useProtectedQuery(api.reports.review.page, { page, show, sort, ...(query.trim() && { q: query.trim() }) });
+  // The workspace whose reports are listed, by the ID in the address. One just picked is named by the row it was
+  // picked from until the server has named it.
+  const { data: named } = useProtectedQuery(api.reports.settings.workspace, workspace ? { id: workspace } : "skip");
+  const [picked, setPicked] = useState<Chosen | null>(null);
+  const chosen = !workspace ? null : (named ?? (picked?._id === workspace ? picked : null));
+  const { data: list } = useProtectedQuery(api.reports.review.page, { page, show, sort, ...(query.trim() && { q: query.trim() }), ...(workspace && { workspace }) });
   const { data: opened } = useProtectedQuery(api.reports.review.get, open ? { key: open } : "skip");
   // The last page read stays up, dimmed, while a search, a filter or the next page is read.
   const [shown, setShown] = useState(list);
@@ -101,14 +102,9 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const typed = useRef(0);
   const t = useTranslations("publishReports.review");
   const failed = useFailed();
-  const owners = useQueries(Object.fromEntries(chosen && shown ? shown.rows.map((row) => [row.key, { query: api.reports.review.get, args: { key: row.key } }]) : []));
-  const fromChosen = (key: string) => {
-    const report = owners[key] as Report | null | undefined;
-    if (!chosen || !report) return !chosen;
-    return chosen.kind === "organization" ? report.workspace === chosen.name : report.workspace === null && report.owner.email === (chosen.detail ?? chosen.name);
-  };
-  if (!shown) return <Enter ready={false}>{null}</Enter>;
-  const rows = shown.rows.filter((row) => fromChosen(row.key));
+  // The filter is drawn with its workspace named: a link to one workspace's reports opens with its name in place.
+  if (!shown || (workspace && named === undefined && !chosen)) return <Enter ready={false}>{null}</Enter>;
+  const { rows } = shown;
   // Another filter or order is another list, and a step Back returns from; typing in the box changes the address in place.
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
@@ -135,9 +131,9 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </div>
           <WorkspaceFilter
             value={chosen}
-            onChange={(row) => {
-              if (row) keepRow(row);
-              step({ workspace: row?._id ?? null, page: null });
+            onChange={(next) => {
+              setPicked(next);
+              step({ workspace: next?._id ?? null, page: null });
             }}
           />
           <Select value={sort} onValueChange={(v) => step({ sort: v as Sort, page: null })}>
@@ -160,7 +156,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
                   <SubmissionRow
                     key={row.key}
                     row={row}
-                    stage={stageOf(row, shown.humanReview)}
+                    stage={row.stage}
                     onOpen={() => onOpen(row.key)}
                     onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => void toast.success(t("done.approve")), failed)}
                     onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
