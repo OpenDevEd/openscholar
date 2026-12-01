@@ -148,6 +148,13 @@ function KeptBill({ report, terms, humanReview, beside }: { report: Report; term
   return createPortal(<Bill className="mt-5 border-t border-border-subtle pt-4" licence={licenceName(report.licence)} {...billOf(terms)} funds={terms} owner={terms.organization} payWith={payWithOf(terms)} code={terms.voucher} note={t("payment.later")} />, beside);
 }
 
+/**
+ * The row that holds the way to pay and the voucher's field, on the agreement and where a report is activated. As
+ * tall as the voucher's place from the start (46px, 2px more than the way to pay beside it): picking the card brings
+ * the voucher in, and what is under the row stays where it was.
+ */
+const PAY_ROW = "flex min-h-[2.875rem] flex-wrap items-center gap-x-3 gap-y-1";
+
 /** What pays for a report: as kept with it, else the balance while it holds something, else a card. */
 const payWithOf = (terms: Pick<Terms, "payWith" | "balance">): PayWith => (terms.balance === 0 ? "card" : (terms.payWith ?? "balance"));
 
@@ -1472,7 +1479,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
         <section className="pb-7" inert={busy || !!signed || leaving || settling || undefined}>
           {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field open. */}
           <h3 className={SECTION}>{t(starts.balance === 0 ? "payment.voucher" : "payment.title")}</h3>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className={PAY_ROW}>
             {starts.balance === 0 ? null : <PayWithSwitch funds={starts} payWith={payWith} onPayWith={(next) => { setPicked(next); setCodeWrong(null); }} />}
             {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code applied
                 is kept, and is back when a card pays again. */}
@@ -2381,7 +2388,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                   {/* With nothing in the balance a card pays: no choice to show, so the section is the voucher's, its field
                       open, and with no code to take either, it has no heading at all. */}
                   {terms.balance !== 0 || vouchers ? <h3 className={SECTION}>{t(terms.balance === 0 ? "payment.voucher" : "payment.title")}</h3> : null}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {/* With neither a way to pay to pick nor a code to take, the row holds nothing and takes no room. */}
+                  <div className={terms.balance !== 0 || vouchers ? PAY_ROW : undefined}>
                     {terms.balance === 0 ? null : <PayWithSwitch funds={terms} payWith={payWith} onPayWith={choosePayWith} />}
                     {/* A code lowers what the card pays: with nothing for a card to pay, its field is put away. A code
                         applied is kept, and is back when a card pays again. */}
