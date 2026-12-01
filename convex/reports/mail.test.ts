@@ -105,7 +105,7 @@ describe("the emails about a report", () => {
     const { key } = await live(world);
     await decide(world, key, "withdraw", "Duplicate");
     await decide(world, key, "reinstate");
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A better title") });
+    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A better title") });
     expect(await emailed(world, key)).toEqual(["author: Details edited", "author: Live", "author: Reinstated", "author: Withdrawn", "team: Went live"]);
   });
 

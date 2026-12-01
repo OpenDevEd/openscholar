@@ -37,7 +37,7 @@ describe("reviewing", () => {
     await expect(world.author.query(api.reports.review.page, { page: 1 })).rejects.toMatchObject(no);
     await expect(world.author.query(api.reports.review.get, { key })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: await seen(world, key) })).rejects.toMatchObject(no);
-    await expect(world.author.mutation(api.reports.review.editDetails, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
+    await expect(world.author.mutation(internal.reports.review.saveEdit, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decideChanges, { key, decision: "approve", seenAt: 1 })).rejects.toMatchObject(no);
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "failed" });
   });
@@ -362,7 +362,7 @@ describe("a reviewer's own edit", () => {
     const world = await setup();
     const { key } = await live(world);
     const opened = (await row(world.t, key)).updatedAt;
-    const edit = (seenAt: number, title: string) => world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: details(title) });
+    const edit = (seenAt: number, title: string) => world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt, metadata: details(title) });
     await expect(edit(opened, "Shade trees and maize yields")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
     expect(await edit(opened, "Fixed by a reviewer")).toBe("Title");
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "live", title: "Fixed by a reviewer", deposit: "queued" });
@@ -382,10 +382,8 @@ describe("a reviewer's own edit", () => {
     doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
     const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
     await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" } }));
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
-    const scheduled = await world.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
-    expect(scheduled.map((job) => job.name)).toContain("reports/checks:redoPage");
-    await world.t.action(internal.reports.checks.redoPage, { reportId: report._id });
+    // Written with the edit, and saved with it: the PDF the details are read with already says them.
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
     const pdf = (await row(world.t, key)).pdf!;
     expect(pdf).toMatchObject({ original, stamped: true });
     const bytes = await world.t.run(async (ctx) => (await ctx.storage.get(pdf.file))!.arrayBuffer());
@@ -397,7 +395,7 @@ describe("a reviewer's own edit", () => {
   it("reaches a report that isn't live without making it so", async () => {
     const world = await setup({ humanReview: true });
     const { key } = await checked(world, [passed("byline")]);
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
+    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "passed", title: "Tidied before approval" });
   });
 });

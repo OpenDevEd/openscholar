@@ -12,7 +12,7 @@ type Kept = CheckResult & { model: string };
  * Makes checked changes a live report's details, and queues its registrations again, in the order it first
  * registered in, so Crossref and Zenodo come to hold them too.
  */
-export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, details: Doc<"reportDetails">, changes: { metadata: Metadata; results: Kept[]; checksVersion: number }) {
+export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, details: Doc<"reportDetails">, changes: { metadata: Metadata; results: Kept[]; checksVersion: number }, { pageWritten = false }: { /** The page Openscholar added to its PDF is written with these changes already (a reviewer's edit). */ pageWritten?: boolean } = {}) {
   // What the change is, for the email that tells its author it is live.
   const changed = details.metadata ? changesOf(details.metadata, changes.metadata).map((change) => change.label).join(", ") : "";
   // Later than the report's last change and the last time its details were set, so a form opened before this is told from one opened after.
@@ -30,15 +30,11 @@ export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, det
   });
   // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its
   // record. A page Openscholar added to its PDF says the details too: they wait for it, so none is sent the old PDF.
-  if (report.pdf?.stamped) await redoPage(ctx, report, true);
+  if (report.pdf?.stamped && !pageWritten) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id });
   else await register(ctx, report);
   return changed;
 }
 
-/** Has the page Openscholar added to a report's PDF written again with its details as they now are (./checks.ts `redoPage`). */
-export async function redoPage(ctx: MutationCtx, report: Doc<"reports">, /** Its registrars take it again once the page is written, or couldn't be. */ register = false) {
-  if (report.pdf?.stamped) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id, ...(register && { register }) });
-}
 
 /**
  * What a form of changes was opened on, by the number that tells one state from the next: the changes that wait,

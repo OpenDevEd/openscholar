@@ -84,7 +84,7 @@ describe("a report's page", () => {
     // Its funding and its authors' affiliations reach the community with the rest, so a corrected funder does too.
     const funding = [{ funder: { id: "https://ror.org/021nxhr62", name: "National Science Foundation" }, awards: ["QA-WAVE9-CORRECTED"] }];
     const author = { name: "Chikondi Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "University of Rwanda", country: "RW", ror: "https://ror.org/00286hs46" }], corresponding: true, roles: [] };
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"] } });
+    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"] } });
     const [corrected] = await ask(doi);
     expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }] });
     expect(corrected!.version).not.toBe(first!.version);
@@ -138,7 +138,7 @@ describe("a report's page", () => {
       const copies = () => world.t.run((ctx) => ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", `report:${key}`)).collect());
       expect((await copies()).map((copy) => copy.title)).toEqual(["Shade trees and maize yields", "Shade trees and maize yields"]);
 
-      await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
+      await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       for (const copy of await copies()) {
         expect(copy).toMatchObject({ title: "Shade trees, corrected", pdfUrl: `/papers/${key}/report.pdf` });
@@ -213,7 +213,7 @@ describe("a report's page", () => {
       const page = await world.t.query(api.reports.paper.get, { key });
       if (page?.state !== "live") throw new Error("The report isn't live");
       await decide(world, key, "withdraw");
-      await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
+      await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect((await copy()).title).toBe("Withdrawn: Shade trees, retitled");
 

@@ -112,13 +112,13 @@ async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, p
 }
 
 /**
- * Writes a report's added page again once its details change after its checks: a reviewer's edit, or a live report's
- * corrections. A page that can't be written keeps the one before, and says why in the logs.
+ * Writes a live report's added page again once its corrections go live, then has its registrars take it, with the PDF
+ * as it then is. A page that can't be written keeps the one before, and says why in the logs.
  */
 export const redoPage = internalAction({
-  args: { reportId: v.id("reports"), /** A live report's registrars take it again afterwards, with the PDF as it then is. */ register: v.optional(v.boolean()) },
+  args: { reportId: v.id("reports") },
   returns: v.null(),
-  handler: async (ctx, { reportId, register }) => {
+  handler: async (ctx, { reportId }) => {
     const redo = await ctx.runQuery(internal.reports.readingState.pageToRedo, { reportId });
     try {
       if (redo) {
@@ -129,8 +129,38 @@ export const redoPage = internalAction({
     } catch (error) {
       console.error(JSON.stringify({ event: "report-byline-page-redo-failed", reportId, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
     }
-    if (register) await ctx.runMutation(internal.reports.readingState.registerAgain, { reportId });
+    await ctx.runMutation(internal.reports.readingState.registerAgain, { reportId });
     return null;
+  },
+});
+
+/**
+ * A reviewer's edit of a report's details (./review.ts `saveEdit`). The page Openscholar added to its PDF is written
+ * with the edit first, and saved with it, so nothing reads the details and the PDF apart: an activation or a
+ * registration started meanwhile gets both as they were, or both as edited. A page that can't be written leaves the one
+ * before, and says why in the logs.
+ */
+export const editDetails = action({
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
+  returns: v.string(),
+  handler: async (ctx, { key, seenAt, metadata }): Promise<string> => {
+    await refuseApps(ctx);
+    const added = await ctx.runQuery(internal.reports.readingState.pageForEdit, { key });
+    let page: { at: number; file: Id<"_storage">; bytes: number } | undefined;
+    if (added) {
+      try {
+        page = { at: added.page.at, ...(await pageWith(ctx, added.page, { ...metadata, licence: added.licence })) };
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-byline-page-redo-failed", key, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
+      }
+    }
+    try {
+      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata, ...(page && { page }) });
+    } catch (error) {
+      // An edit refused leaves the page written for it unused.
+      if (page) await ctx.storage.delete(page.file);
+      throw error;
+    }
   },
 });
 

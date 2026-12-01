@@ -11,7 +11,8 @@ import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
 import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
-import { applyChanges, redoPage } from "./corrections";
+import { applyChanges } from "./corrections";
+import { swapPage } from "./readingState";
 import { changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
@@ -269,10 +270,10 @@ export const decideChanges = mutation({
  * when, stays with the report. Not while the author's own changes are waiting: those are approved or declined
  * first, so neither set overwrites the other. Answers what changed, field by field.
  */
-export const editDetails = mutation({
-  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
+export const saveEdit = internalMutation({
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit (./checks.ts `editDetails`), for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: v.id("_storage"), bytes: v.number() })) },
   returns: v.string(),
-  handler: async (ctx, { key, seenAt, metadata }) => {
+  handler: async (ctx, { key, seenAt, metadata, page }) => {
     await refuseApps(ctx);
     const reviewer = await requireAdmin(ctx);
     const report = await byKey(ctx, key);
@@ -287,11 +288,13 @@ export const editDetails = mutation({
     const kept = checkedDetails(metadata, licenceOf(report));
     if (JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
     const changed = changesOf(details.metadata, kept).map((change) => change.label).join(", ");
-    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx)).checksVersion });
+    // The page written with the edit takes the last one's place, unless the PDF was replaced meanwhile.
+    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report._id, report.pdf, page.file, page.bytes);
+    else if (page) await ctx.storage.delete(page.file);
+    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx)).checksVersion }, { pageWritten: true });
     else {
       await ctx.db.patch("reportDetails", details._id, { metadata: kept });
       await touch(ctx, report, { title: kept.title.trim() });
-      await redoPage(ctx, report);
       // A withdrawn report's saved copies still carry its details (./saved.ts).
       await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });
     }

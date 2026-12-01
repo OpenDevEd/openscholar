@@ -20,6 +20,7 @@ describe("an author's cited name", () => {
     expect(printedName({ name: "Charles", given: "", family: "" }, "Charles ", "Gachoki")).toBe("Charles Gachoki");
     expect(printedName({ name: "Hidayat", given: "", family: "Hidayat" }, "", "Hidayat")).toBe("Hidayat");
     expect(printedName({ name: "Zhang Wei", given: "Wei", family: "Zhang" }, "Wei", "Zhang-Li")).toBe("Zhang-Li Wei");
+    expect(printedName({ name: "张伟", given: "伟", family: "张" }, "小伟", "张")).toBe("张小伟");
   });
 
   it("saves a person typed in, picked from ORCID or signing an unread PDF as the form shows them: by their last word", () => {

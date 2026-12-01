@@ -1,7 +1,7 @@
 // What ./reading.ts, the action that reads an uploaded PDF, reads before it starts and saves when it's done.
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "../lib/functions";
-import type { MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { byKey, changing, detailsOf, forget, keptDetails, touch } from "./flow";
@@ -16,7 +16,7 @@ import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings } from "./settings";
 import { register } from "./registering";
 import { seriesOf } from "../../lib/reports/settings";
-import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
+import { bylineTroubleValidator, licenceValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc, Id } from "../_generated/dataModel";
 import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
 
@@ -164,7 +164,7 @@ export const restamped = internalMutation({
 });
 
 /** The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own moment stays as it was. */
-async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: Id<"_storage">, bytes: number) {
+export async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: Id<"_storage">, bytes: number) {
   await forget(ctx, pdf.file);
   await ctx.db.insert("reportFiles", { file, reportId });
   await ctx.db.patch("reports", reportId, { pdf: { ...pdf, file, bytes } });
@@ -177,19 +177,36 @@ const pageSays = (details: Metadata, licence: Licence) => JSON.stringify([detail
  * A report whose details changed after its checks (a reviewer's edit, or a live report's corrections), with the page
  * Openscholar added to its PDF, to make that page again with them; null for a report without one.
  */
+const addedPageValidator = v.object({ file: v.id("_storage"), original: v.optional(v.id("_storage")), at: v.number(), line: v.string(), series: v.string() });
+
+/** The page Openscholar added to a report's PDF, as it is written again; null for a report without one. */
+async function addedPage(ctx: QueryCtx, report: Doc<"reports">) {
+  if (!report.pdf?.stamped) return null;
+  return { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name };
+}
+
 export const pageToRedo = internalQuery({
   args: { reportId: v.id("reports") },
-  returns: v.union(v.null(), v.object({ page: v.object({ file: v.id("_storage"), original: v.optional(v.id("_storage")), at: v.number(), line: v.string(), series: v.string() }), details: metadataValidator, says: v.string() })),
+  returns: v.union(v.null(), v.object({ page: addedPageValidator, details: metadataValidator, says: v.string() })),
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
     const details = report ? await detailsOf(ctx, reportId) : null;
-    if (!report?.pdf?.stamped || !details?.metadata) return null;
+    const page = report && (await addedPage(ctx, report));
+    if (!report || !page || !details?.metadata) return null;
     const licence = licenceOf(report);
-    return {
-      page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name },
-      details: { ...details.metadata, licence },
-      says: pageSays(details.metadata, licence),
-    };
+    return { page, details: { ...details.metadata, licence }, says: pageSays(details.metadata, licence) };
+  },
+});
+
+/** For a reviewer's edit: the page Openscholar added to the report's PDF, to write with the edit before it is saved, and its licence. */
+export const pageForEdit = internalQuery({
+  args: { key: v.string() },
+  returns: v.union(v.null(), v.object({ page: addedPageValidator, licence: licenceValidator })),
+  handler: async (ctx, { key }) => {
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    const page = report && (await addedPage(ctx, report));
+    return report && page ? { page, licence: licenceOf(report) } : null;
   },
 });
 
