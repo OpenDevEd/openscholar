@@ -72,7 +72,7 @@ async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined)
  */
 export const page = query({
   args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
-  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), /** What names the series' own reports: the list's heading. */ series: v.string() }),
+  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), /** What names the series of the workspace whose reports are listed: the list's heading. Null where every workspace's are, which are no one series'. */ series: v.union(v.string(), v.null()) }),
   handler: async (ctx, { page, show = "all", sort = "newest", q, workspace }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
@@ -100,7 +100,7 @@ export const page = query({
       pages,
       total: listed.length,
       counts: Object.fromEntries(SHOWS.map((kept) => [kept, found.filter((report) => shows(report, kept)).length])) as Record<Show, number>,
-      series: namedOf((await reportSettings(ctx)).series),
+      series: workspaceId ? namedOf((await reportSettings(ctx, workspaceId)).series) : null,
     };
   },
 });

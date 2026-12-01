@@ -102,6 +102,7 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const typed = useRef(0);
   const t = useTranslations("publishReports.review");
   const failed = useFailed();
+  const admin = useTranslations("publishReports.admin");
   // The filter is drawn with its workspace named: a link to one workspace's reports opens with its name in place.
   if (!shown || (workspace && named === undefined && !chosen)) return <Enter ready={false}>{null}</Enter>;
   const { rows } = shown;
@@ -109,7 +110,8 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    <Zone label={shown.series}>
+    // Headed by the series of the workspace whose reports these are; every workspace's together are no one series'.
+    <Zone label={shown.series ?? admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
