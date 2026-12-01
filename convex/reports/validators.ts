@@ -177,6 +177,8 @@ export const docidRegistrationValidator = v.object({
   retired: v.optional(v.boolean()),
   /** A deposit was sent: until DOCiD's record of it is kept, the next try looks for it before sending another. */
   depositTried: v.optional(v.boolean()),
+  /** DOCiD holds the report's PDF, under this Handle: the record's own when the deposit carried it, its own when added after. Never sent again. */
+  fileHandle: v.optional(v.string()),
 });
 /** Each service's registration beyond Crossref's and Zenodo's, which keep their own fields until they move here. */
 export const registrationsValidator = v.object({ docid: v.optional(docidRegistrationValidator) });
