@@ -8325,8 +8325,8 @@
         "screening": "Buscar un cribado"
       },
       "where": {
-        "open": "{where, select, search {Abrir en la búsqueda} library {Abrir en su biblioteca} collection {Abrir en la colección} screening {Abrir en el cribado} other {Abrir en Zotero}}",
-        "openNewTab": "{where, select, search {Abrir en la búsqueda, en una pestaña nueva} library {Abrir en su biblioteca, en una pestaña nueva} collection {Abrir en la colección, en una pestaña nueva} screening {Abrir en el cribado, en una pestaña nueva} other {Abrir en Zotero, en una pestaña nueva}}"
+        "open": "{where, select, search {Abrir en la búsqueda} library {Abrir en su biblioteca} collection {Abrir en la colección} screening {Abrir en el cribado} community {Abrir en la comunidad} other {Abrir en Zotero}}",
+        "openNewTab": "{where, select, search {Abrir en la búsqueda, en una pestaña nueva} library {Abrir en su biblioteca, en una pestaña nueva} collection {Abrir en la colección, en una pestaña nueva} screening {Abrir en el cribado, en una pestaña nueva} community {Abrir en la comunidad, en una pestaña nueva} other {Abrir en Zotero, en una pestaña nueva}}"
       },
       "edit": {
         "renamed": "Renombró el cribado como {name}",

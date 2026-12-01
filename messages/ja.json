@@ -8324,8 +8324,8 @@
         "screening": "スクリーニングを探す"
       },
       "where": {
-        "open": "{where, select, search {検索で開く} library {ライブラリで開く} collection {コレクションで開く} screening {スクリーニングで開く} other {Zotero で開く}}",
-        "openNewTab": "{where, select, search {検索を新しいタブで開く} library {ライブラリを新しいタブで開く} collection {コレクションを新しいタブで開く} screening {スクリーニングを新しいタブで開く} other {Zotero を新しいタブで開く}}"
+        "open": "{where, select, search {検索で開く} library {ライブラリで開く} collection {コレクションで開く} screening {スクリーニングで開く} community {コミュニティで開く} other {Zotero で開く}}",
+        "openNewTab": "{where, select, search {検索を新しいタブで開く} library {ライブラリを新しいタブで開く} collection {コレクションを新しいタブで開く} screening {スクリーニングを新しいタブで開く} community {コミュニティを新しいタブで開く} other {Zotero を新しいタブで開く}}"
       },
       "edit": {
         "renamed": "スクリーニングの名前を {name} に変更しました",
