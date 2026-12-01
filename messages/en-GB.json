@@ -8979,6 +8979,7 @@
       "allSettled": "{finish, select, true {Every paper is settled, ready to finish} other {Every paper is settled}}",
       "none": "{show, select, you {Nothing needs you.} finished {No finished screenings.} open {No screenings in progress.} other {No screenings.}}",
       "noneElse": "Nothing in this workspace needs you.",
+      "noneElseCalled": "Nothing called {name} in this workspace needs you.",
       "needsYouHere": "Needs you in this workspace",
       "noneCalled": "{show, select, you {Nothing called {name} needs you.} finished {No finished screenings called {name}.} open {No screenings in progress called {name}.} other {No screenings called {name}.}}",
       "showEvery": "Show every screening",
