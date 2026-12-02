@@ -36,6 +36,24 @@ export async function fileBytes(ctx: Pick<ActionCtx, "runQuery" | "storage">, fi
   return response ? new Uint8Array(await response.arrayBuffer()) : null;
 }
 
+/**
+ * A file kept in R2 as a stream, opened afresh each time it is asked for: for one too large to hold in memory, such as
+ * a report's supplement on its way to Zenodo. Null when it is gone.
+ */
+export async function fileSource(ctx: Pick<ActionCtx, "runQuery">, file: string) {
+  const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
+  if (!kept) return null;
+  return {
+    size: kept.bytes,
+    contentType: kept.contentType,
+    open: async () => {
+      const response = await read(kept.key);
+      if (!response?.body) throw new Error(`R2 no longer holds ${kept.key}.`);
+      return response.body;
+    },
+  };
+}
+
 /** A file's text, for an action; empty when it is gone. */
 export async function fileText(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef) {
   return (await (await fileBlob(ctx, file))?.text()) ?? "";

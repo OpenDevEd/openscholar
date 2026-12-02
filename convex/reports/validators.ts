@@ -331,6 +331,14 @@ export const pdfValidator = v.object({
 });
 
 export const zenodoHostValidator = v.union(v.literal("zenodo.org"), v.literal("sandbox.zenodo.org"));
+/**
+ * The Zenodo record that holds a report's uploaded supplements: its latest version, where it is, its DOIs, when that
+ * version was published (its files can change for 30 days after), and what it was last sent, by the files it holds
+ * and by everything. A draft made by a try whose answer never came is carried on from.
+ */
+export const supplementArchiveValidator = v.object({ recordId: v.optional(v.string()), host: zenodoHostValidator, doi: v.optional(v.string()), conceptDoi: v.optional(v.string()), publishedAt: v.optional(v.number()), files: v.optional(v.string()), sent: v.optional(v.string()), draftId: v.optional(v.string()) });
+/** Each supplement DOCiD holds as a file of its record: which of the report's files it is, and DOCiD's file and Handle. */
+export const docidSupplementsValidator = v.array(v.object({ id: v.string(), file: v.string(), fileId: v.number(), handle: v.string() }));
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
 export const reportFields = {
@@ -420,6 +428,10 @@ export const reportFields = {
   filePending: v.optional(filePendingValidator),
   /** When Zenodo published its record, which its files can change for 30 days after. A record from before this was kept has none: its report's going live stands in. */
   zenodoPublishedAt: v.optional(v.number()),
+  /** The Zenodo record that holds its uploaded supplements (#1697), and what it was last sent. */
+  supplementArchive: v.optional(supplementArchiveValidator),
+  /** Each uploaded supplement DOCiD's record holds as a file of its own, where the report has DOCiD and no Zenodo (#1698). */
+  docidSupplements: v.optional(docidSupplementsValidator),
   /** A picture of the PDF's first page, and when it was made. */
   cover: v.optional(v.object({ file: fileRefValidator, at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
   registration: registrationValidator,

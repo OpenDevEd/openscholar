@@ -416,7 +416,7 @@ describe("registering a live report", () => {
       expect(files).toHaveBeenCalledOnce();
       expect(metadata).toHaveBeenCalledOnce();
       expect(files.mock.invocationCallOrder[0]).toBeLessThan(metadata.mock.invocationCallOrder[0]!);
-      expect(new TextDecoder().decode(files.mock.calls[0]![0].files[0]!.bytes)).toBe("%PDF-1.7 the corrected report");
+      expect(new TextDecoder().decode((files.mock.calls[0]![0].files[0] as { bytes: Uint8Array }).bytes)).toBe("%PDF-1.7 the corrected report");
       expect(files.mock.calls[0]![0]).toMatchObject({ latestRecordId: "638432", files: [{ filename: `${key}.pdf` }] });
       expect(sent).toContain("POST /publications/4321/files/77/replace");
       let report = await row(world.t, key);
@@ -438,6 +438,138 @@ describe("registering a live report", () => {
     } finally {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
+    }
+  });
+
+  it("keeps its uploaded supplements in a Zenodo record of their own, streamed, changed in place for 30 days and in a new version after (#1697)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response("school,tank\n1,1\n");
+      // Zenodo, after its update of the report's record: who may get its file.
+      return new Response(JSON.stringify({ access: { files: "public" } }), { headers: { "Content-Type": "application/json" } });
+    });
+    const at = new Date("2026-12-02T10:00:00Z");
+    const archived = { latestRecordId: "700001", parentId: "700000", publishedAt: at, versionDoi: "10.5072/zenodo.700001", conceptDoi: "10.5072/zenodo.700000", links: {} };
+    const sent: Array<{ key: string; filename: string; size?: number; body: string }> = [];
+    const created = vi.spyOn(ZenodoApiClient.prototype, "prepareCreateRecord").mockImplementation(async (input) => {
+      await input.onPreparedDraft?.({ api: "legacy_deposition", depositionId: "d-1", draftRecordId: "700001" } as never);
+      for (const file of input.files) sent.push({ key: file.key, filename: file.filename, size: "size" in file ? file.size : undefined, body: "open" in file ? await new Response(await file.open()).text() : "" });
+      return { api: "legacy_deposition", depositionId: "d-1", draftRecordId: "700001" } as never;
+    });
+    vi.spyOn(ZenodoApiClient.prototype, "publishDraft").mockResolvedValue(archived);
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockImplementation(async (input) => (input.latestRecordId === "638432" ? { latestRecordId: "638432", parentId: "638431", publishedAt: at, links: {} } : archived));
+    const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue(archived);
+    const version = vi.spyOn(ZenodoApiClient.prototype, "createNewVersion").mockResolvedValue({ ...archived, latestRecordId: "700002", versionDoi: "10.5072/zenodo.700002" });
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      const withSupplement = (fileName: string) =>
+        world.t.run(async (ctx) => {
+          const file = await ctx.db.insert("storedFiles", { key: `kept/test/${fileName}`, name: fileName, contentType: "text/csv", bytes: 16, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${reportId}` });
+          const details = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+          await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata!, supplements: [{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: fileName, bytes: 16, type: "text/csv" } }] } });
+        });
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } }, encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: true }, deposit: "none", zenodoRecordId: "638432", zenodoHost: "sandbox.zenodo.org" });
+      });
+      await withSupplement("survey.csv");
+      await registerNow();
+      // Its own record, its file streamed from R2, and the report's record pointing at it by the DOI that stays across versions.
+      expect(sent).toEqual([{ key: "s1", filename: "survey.csv", size: 16, body: "school,tank\n1,1\n" }]);
+      expect(created.mock.calls[0]![0]).toMatchObject({ doiPolicy: "dual", metadata: { itemType: "Dataset", relations: [{ type: "isSupplementTo", identifier: (await row(world.t, key)).doi }] } });
+      expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700001", conceptDoi: "10.5072/zenodo.700000", publishedAt: at.getTime() });
+      expect(metadata.mock.calls.find(([input]) => input.latestRecordId === "638432")![0].metadata.relations).toContainEqual({ type: "isSupplementedBy", identifierType: "doi", identifier: "10.5072/zenodo.700000", description: "Supplementary material" });
+      // Sent again unchanged: nothing more goes to its supplements' record.
+      metadata.mockClear();
+      await registerNow();
+      expect(metadata.mock.calls.map(([input]) => input.latestRecordId)).toEqual(["638432"]);
+      expect(created).toHaveBeenCalledOnce();
+      // Another file within 30 days: the record's files change in place. After 30 days: a new version holds it.
+      await withSupplement("survey-v2.csv");
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(version).not.toHaveBeenCalled();
+      vi.setSystemTime(new Date(at.getTime() + 31 * 24 * 60 * 60 * 1000));
+      await withSupplement("survey-v3.csv");
+      await registerNow();
+      expect(version).toHaveBeenCalledOnce();
+      expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700002" });
+      expect(await row(world.t, key)).not.toHaveProperty("registrationError");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("gives DOCiD each uploaded supplement as a file of its record where there is no Zenodo, and takes a removed one off (#1698)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    const sent: string[] = [];
+    const forms: FormData[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response("school,tank\n1,1\n");
+      const path = new URL(url).pathname.replace("/api/v1", "");
+      sent.push(`${init.method ?? "GET"} ${path}`);
+      const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      if (path === "/auth/login") return answer({ user_id: 203, token: "jwt", refresh_token: "refresh" });
+      if (path === "/publications/get-list-publication-types") return answer([{ id: 18, publication_type_name: "Report" }, { id: 5, publication_type_name: "Monograph" }]);
+      if (path.startsWith("/publications/get-list-")) return answer([]);
+      if (path === "/publications/get-publication-for-edit/4321") return answer({ id: 4321, publications_files: [] });
+      if (path === "/publications/4321/files" && init.method === "POST") {
+        forms.push(init.body as FormData);
+        return answer({ message: "File added", id: 88, handle: "20.500.14351/5u99" }, 201);
+      }
+      if (path === "/publications/4321/files/88") return answer({ message: "File deleted" });
+      return answer({ message: "ok" });
+    });
+    try {
+      const world = await setup();
+      const { reportId } = await live(world);
+      await settled(world);
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      const supplementsAre = (supplements: unknown[]) =>
+        world.t.run(async (ctx) => {
+          const details = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+          await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata!, supplements: supplements as never } });
+        });
+      const file = await world.t.run(async (ctx) => ctx.db.insert("storedFiles", { key: "kept/test/survey.csv", name: "survey.csv", contentType: "text/csv", bytes: 16, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${reportId}` }));
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, docid: { mode: "custom", email: "docid@test.local", options: { resourceTypes: [], publicationTypes: [], funderTypes: [] } } }, encryptedCredentials: encrypt(JSON.stringify({ docidPassword: "secret" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: false, docid: true }, deposit: "none", archive: "none", registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321, fileHandle: "20.500.14351/c0ffee" } } });
+      });
+      await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" } }]);
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual(["POST /publications/4321/files"]);
+      expect([forms[0]!.get("title"), forms[0]!.get("description"), (forms[0]!.get("file") as File).name]).toEqual(["Survey data", "Household survey", "survey.csv"]);
+      expect((await row(world.t, (await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.key)).docidSupplements).toEqual([{ id: "s1", file, fileId: 88, handle: "20.500.14351/5u99" }]);
+      // Sent again, it isn't added twice; taken off the report, it is taken off DOCiD's record.
+      sent.length = 0;
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
+      await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" }, removedAt: 1 }]);
+      await registerNow();
+      expect(sent).toContain("DELETE /publications/4321/files/88");
+      expect((await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.docidSupplements).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

@@ -13,9 +13,10 @@ import { publicationSettingsValidator } from "../evidenceLibraries/publicationVa
 import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
+import { register } from "./registering";
 import { reportSettings, seriesFor } from "./settings";
 import { PENDING_DOCID, bylineWith, docidPlaceholder } from "../../lib/reports/settings";
-import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, filePendingValidator } from "./validators";
+import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
 
@@ -76,6 +77,8 @@ export const begin = internalMutation({
       cover: v.optional(fileRefValidator),
       /** Where its DOCiD stands: its Handle and DOCiD's record of it, once each exists. */
       docid: v.optional(docidRegistrationValidator),
+      supplementArchive: v.optional(supplementArchiveValidator),
+      docidSupplements: v.optional(docidSupplementsValidator),
       publication: publicationSettingsValidator,
       encryptedCredentials: v.union(v.string(), v.null()),
     }),
@@ -115,6 +118,8 @@ export const begin = internalMutation({
       ...(report.cover && { cover: report.cover.file }),
       ...(report.filePending && { filePending: report.filePending }),
       ...(report.registrations?.docid && { docid: report.registrations.docid }),
+      ...(report.supplementArchive && { supplementArchive: report.supplementArchive }),
+      ...(report.docidSupplements && { docidSupplements: report.docidSupplements }),
       ...(await accountsOf(ctx, report)),
     };
   },
@@ -126,6 +131,34 @@ export const end = internalMutation({
   returns: v.null(),
   handler: async (ctx, { reportId }) => {
     if (await ctx.db.get("reports", reportId)) await ctx.db.patch("reports", reportId, { registrationLease: undefined });
+    return null;
+  },
+});
+
+/**
+ * What the registrars now hold of a report's uploaded supplements (#1697, #1698): the Zenodo record that holds them, or
+ * each file DOCiD's record holds. Kept whichever asking it came from, as the record is the report's.
+ */
+export const supplementsNoted = internalMutation({
+  args: { reportId: v.id("reports"), supplementArchive: v.optional(supplementArchiveValidator), docidSupplements: v.optional(docidSupplementsValidator) },
+  returns: v.null(),
+  handler: async (ctx, { reportId, supplementArchive, docidSupplements }) => {
+    if (!(await ctx.db.get("reports", reportId))) return null;
+    await ctx.db.patch("reports", reportId, { ...(supplementArchive && { supplementArchive }), ...(docidSupplements && { docidSupplements }) });
+    return null;
+  },
+});
+
+/**
+ * Sends a report to its registrars once more: the Zenodo record of its supplements was made after Crossref took this
+ * asking, and Crossref's record is to point at it.
+ */
+export const again = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (report && report.activatedAt !== undefined) await register(ctx, report);
     return null;
   },
 });

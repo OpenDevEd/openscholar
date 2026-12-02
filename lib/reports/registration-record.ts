@@ -76,7 +76,7 @@ function creator(author: Metadata["authors"][number], institutions: RegistryIds[
 const withFileAccess = (fileAccess: ReturnType<typeof depositFileAccess>) => (fileAccess ? { fileAccess } : {});
 
 export function registrationRecord(
-  report: { key: string; doi: string; withdrawnAt?: number | undefined; pages?: number | undefined; hasPdf?: boolean; fileAccess?: FileAccess | undefined },
+  report: { key: string; doi: string; withdrawnAt?: number | undefined; pages?: number | undefined; hasPdf?: boolean; fileAccess?: FileAccess | undefined; /** The DOI of the Zenodo record that holds its uploaded supplements, once there is one. */ supplementsDoi?: string | undefined },
   m: Metadata,
   series: Pick<Series, "name" | "issn" | "publisher">,
   origin: string,
@@ -130,12 +130,15 @@ export function registrationRecord(
         const doi = doiIn(relation.target);
         return { ...RELATION[relation.kind], identifierType: doi ? ("doi" as const) : ("uri" as const), identifier: doi ?? relation.target.trim() };
       }),
-      // Each supplement still the report's: a linked one where it is, an uploaded one at its own address here.
-      ...liveSupplements(m).map((supplement) => {
+      // Each supplement still the report's: a linked one where it is; the uploaded ones as the Zenodo record that holds
+      // them, by its DOI, or each at its own address here until there is one.
+      ...liveSupplements(m).flatMap((supplement) => {
+        if (supplement.file && report.supplementsDoi) return [];
         const doi = supplement.url ? doiIn(supplement.url) : null;
         const identifier = doi ?? supplement.url?.trim() ?? `${home}${supplementAddress(report.key, supplement.id)}`;
-        return { type: "isSupplementedBy" as const, identifierType: doi ? ("doi" as const) : ("uri" as const), identifier, description: supplement.title.trim() || "Supplement" };
+        return [{ type: "isSupplementedBy" as const, identifierType: doi ? ("doi" as const) : ("uri" as const), identifier, description: supplement.title.trim() || "Supplement" }];
       }),
+      ...(report.supplementsDoi && liveSupplements(m).some((supplement) => supplement.file) ? [{ type: "isSupplementedBy" as const, identifierType: "doi" as const, identifier: report.supplementsDoi, description: "Supplementary material" }] : []),
     ],
     ...(report.pages && { pages: report.pages }),
     ...(report.hasPdf && { formats: ["application/pdf"] }),
@@ -168,4 +171,36 @@ export function zenodoRecord<R extends ReturnType<typeof registrationRecord>>(re
   const itemType = ZENODO_ITEM_TYPE[m.type] === "Thesis" && !university ? "Report" : (ZENODO_ITEM_TYPE[m.type] ?? "Report");
   // Zenodo takes only a whole date, where Crossref takes a year or a month as the report states it.
   return { ...record, publicationDate: wholeDate(record.publicationDate), itemType, ...(itemType === "Thesis" && { institution: university }) };
+}
+
+/**
+ * The Zenodo record that holds a report's uploaded supplements (#1697), as Zenodo is sent it: a dataset of its own,
+ * under a DOI Zenodo gives it, by the report's authors and licence, saying what each file is and that it supplements
+ * the report. Who may get its files is the report's.
+ */
+export function supplementsRecord(record: ReturnType<typeof registrationRecord>, m: Metadata) {
+  const { title, landingUrl, doi, publicationDate, language, publisher, institution, creators, copyright, freeToRead, fileAccess, tags, subjects, locations, funding } = zenodoRecord(record, m);
+  const licence = "license" in record ? { license: record.license } : { customLicense: record.customLicense };
+  const files = liveSupplements(m).filter((supplement) => supplement.file);
+  return {
+    itemType: "Dataset" as const,
+    title: `Supplementary material for "${title}"`,
+    abstract: files.map((supplement) => [supplement.title.trim(), supplement.file!.name !== supplement.title.trim() ? `(${supplement.file!.name})` : "", supplement.description.trim()].filter(Boolean).join(" ")).join("\n"),
+    publicationDate,
+    ...(language && { language }),
+    publisher,
+    institution,
+    ...licence,
+    freeToRead,
+    ...(fileAccess && { fileAccess }),
+    copyright,
+    creators,
+    tags,
+    subjects,
+    locations,
+    funding,
+    references: [],
+    relations: [{ type: "isSupplementTo" as const, identifierType: "doi" as const, identifier: doi, description: title }],
+    landingUrl,
+  };
 }
