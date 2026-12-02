@@ -433,7 +433,7 @@ export const reportFields = {
   /** That record's DOI as Crossref's record of the report last cited it: one it doesn't cite yet sends the report to Crossref again. */
   supplementsCited: v.optional(v.string()),
   /** Each uploaded supplement DOCiD's record holds as a file of its own, where the report has DOCiD and no Zenodo (#1698). */
-  docidSupplements: v.optional(docidSupplementsValidator),
+  docidSupplements: capped(v.optional(docidSupplementsValidator), SUPPLEMENTS_KEPT_MAX),
   /** A picture of the PDF's first page, and when it was made. */
   cover: v.optional(v.object({ file: fileRefValidator, at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
   registration: registrationValidator,
