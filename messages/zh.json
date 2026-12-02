@@ -7520,14 +7520,12 @@
         "title": "补充材料",
         "intro": "随报告一起提供的数据、附录、问卷或其他文件，可上传或链接。最多 {max} 个。",
         "titleLabel": "标题",
-        "titlePlaceholder": "名称",
-        "descriptionLabel": "内容",
-        "descriptionPlaceholder": "用一两行说明内容",
-        "linkLabel": "地址",
+        "descriptionLabel": "描述",
+        "linkLabel": "链接或 DOI",
         "linkPlaceholder": "https://… 或 DOI",
         "wrongLink": "这不是网址，也不是 DOI。",
         "upload": "上传文件",
-        "addLink": "链接文件",
+        "addLink": "添加链接",
         "full": "一份报告最多附带 {max} 个补充材料。",
         "empty": "{name} 是空的。",
         "tooBig": "{name} 超过 {max}。",
@@ -7873,6 +7871,20 @@
           "title": "补充材料",
           "about": "随报告一起提供的文件，例如数据、附录、问卷或代码。每个都在这里上传，或链接到其所在位置。",
           "note": "读者在获得 PDF 时获得它们。从已发布报告中移除的材料会以“已移除”留在列表中。"
+        },
+        "supplementTitle": {
+          "title": "标题",
+          "about": "读者在报告页面上看到的此文件或链接的名称。上传的文件起初使用其文件名。",
+          "note": "上传文件的标题会随文件发送到 Zenodo 或 DOCiD。链接的标题只显示在报告页面上。"
+        },
+        "supplementLink": {
+          "title": "链接或 DOI",
+          "about": "文件所在位置，填写网址 (https://…) 或 DOI。读者从报告页面打开它。"
+        },
+        "supplementDescription": {
+          "title": "描述",
+          "about": "用一两行说明文件的内容。读者会在标题下方看到它。",
+          "note": "可以留空。上传文件的描述会随文件发送到 Zenodo 或 DOCiD。"
         },
         "workspace": {
           "title": "工作区",

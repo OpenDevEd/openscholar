@@ -7520,14 +7520,12 @@
         "title": "Okwengeziwe",
         "intro": "Idatha, izithasiselo, uhlu lwemibuzo noma amanye amafayela ahamba nombiko, alayishiwe noma axhunyiwe. Kufika ku-{max}.",
         "titleLabel": "Isihloko",
-        "titlePlaceholder": "Igama lakho",
-        "descriptionLabel": "Okuqukethwe",
-        "descriptionPlaceholder": "Okuqukethwe, ngomugqa owodwa noma emibili",
-        "linkLabel": "Ikheli",
+        "descriptionLabel": "Incazelo",
+        "linkLabel": "Isixhumanisi noma i-DOI",
         "linkPlaceholder": "https://… noma i-DOI",
         "wrongLink": "Lokho akulona ikheli lewebhu noma i-DOI.",
         "upload": "Layisha amafayela",
-        "addLink": "Xhumanisa ifayela",
+        "addLink": "Engeza isixhumanisi",
         "full": "Umbiko uthwala okwengeziwe okungeqile ku-{max}.",
         "empty": "{name} ayinalutho.",
         "tooBig": "{name} idlula u-{max}.",
@@ -7873,6 +7871,20 @@
           "title": "Okwengeziwe",
           "about": "Amafayela ahamba nombiko, njengedatha, izithasiselo, uhlu lwemibuzo noma ikhodi. Ngalinye lilayishwa lapha noma lixhunywe lapho likhona.",
           "note": "Abafundi bakuthola uma bethola i-PDF. Okususwe embikweni oshicilelwe kuhlala ohlwini njengokususiwe."
+        },
+        "supplementTitle": {
+          "title": "Isihloko",
+          "about": "Igama abafundi abalibonayo kuleli fayela noma kulesi sixhumanisi ekhasini lombiko. Ifayela elilayishiwe liqala ngegama lalo lefayela.",
+          "note": "Isihloko sefayela elilayishiwe sihamba nalo siye ku-Zenodo noma ku-DOCiD. Esesixhumanisi sihlala ekhasini lombiko."
+        },
+        "supplementLink": {
+          "title": "Isixhumanisi noma i-DOI",
+          "about": "Lapho ifayela likhona, njengekheli lewebhu (https://…) noma i-DOI. Abafundi balivula ekhasini lombiko."
+        },
+        "supplementDescription": {
+          "title": "Incazelo",
+          "about": "Lokho okuqukethwe yifayela, ngomugqa owodwa noma emibili. Abafundi bayibona ngaphansi kwesihloko.",
+          "note": "Ingashiywa ingenalutho. Incazelo yefayela elilayishiwe ihamba nalo iye ku-Zenodo noma ku-DOCiD."
         },
         "workspace": {
           "title": "Isikhala sokusebenzela",

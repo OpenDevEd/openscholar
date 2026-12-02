@@ -7521,14 +7521,12 @@
         "title": "Ergänzungen",
         "intro": "Daten, Anhänge, Fragebögen oder andere Dateien zum Bericht, hochgeladen oder verlinkt. Bis zu {max}.",
         "titleLabel": "Titel",
-        "titlePlaceholder": "Wie sie heißt",
-        "descriptionLabel": "Was sie enthält",
-        "descriptionPlaceholder": "Was sie enthält, in ein, zwei Zeilen",
-        "linkLabel": "Adresse",
+        "descriptionLabel": "Beschreibung",
+        "linkLabel": "Link oder DOI",
         "linkPlaceholder": "https://… oder eine DOI",
         "wrongLink": "Das ist weder eine Webadresse noch eine DOI.",
         "upload": "Dateien hochladen",
-        "addLink": "Datei verlinken",
+        "addLink": "Einen Link hinzufügen",
         "full": "Ein Bericht hat höchstens {max} Ergänzungen.",
         "empty": "{name} ist leer.",
         "tooBig": "{name} ist größer als {max}.",
@@ -7874,6 +7872,20 @@
           "title": "Ergänzungen",
           "about": "Dateien zum Bericht, etwa Daten, Anhänge, Fragebögen oder Code. Jede wird hier hochgeladen oder dorthin verlinkt, wo sie liegt.",
           "note": "Leser erhalten sie, wenn sie das PDF erhalten. Eine, die von einem veröffentlichten Bericht entfernt wird, bleibt als entfernt aufgeführt."
+        },
+        "supplementTitle": {
+          "title": "Titel",
+          "about": "Der Name, den Leser für diese Datei oder diesen Link auf der Seite des Berichts sehen. Eine hochgeladene Datei beginnt mit ihrem Dateinamen.",
+          "note": "Der Titel einer hochgeladenen Datei geht mit ihr an Zenodo oder DOCiD. Der eines Links bleibt auf der Seite des Berichts."
+        },
+        "supplementLink": {
+          "title": "Link oder DOI",
+          "about": "Wo die Datei liegt, als Webadresse (https://…) oder DOI. Leser öffnen sie von der Seite des Berichts."
+        },
+        "supplementDescription": {
+          "title": "Beschreibung",
+          "about": "Was die Datei enthält, in ein, zwei Zeilen. Leser sehen sie unter dem Titel.",
+          "note": "Sie kann leer bleiben. Die Beschreibung einer hochgeladenen Datei geht mit ihr an Zenodo oder DOCiD."
         },
         "workspace": {
           "title": "Arbeitsbereich",

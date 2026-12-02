@@ -7521,14 +7521,12 @@
         "title": "Nyongeza",
         "intro": "Data, viambatisho, hojaji au faili nyingine zinazoenda na ripoti, zilizopakiwa au zilizounganishwa. Hadi {max}.",
         "titleLabel": "Kichwa",
-        "titlePlaceholder": "Jina lake",
-        "descriptionLabel": "Kilichomo",
-        "descriptionPlaceholder": "Kilichomo, kwa mstari mmoja au miwili",
-        "linkLabel": "Anwani",
+        "descriptionLabel": "Maelezo",
+        "linkLabel": "Kiungo au DOI",
         "linkPlaceholder": "https://… au DOI",
         "wrongLink": "Hiyo si anwani ya wavuti wala DOI.",
         "upload": "Pakia faili",
-        "addLink": "Unganisha faili",
+        "addLink": "Ongeza kiungo",
         "full": "Ripoti hubeba nyongeza zisizozidi {max}.",
         "empty": "{name} ni tupu.",
         "tooBig": "{name} inazidi {max}.",
@@ -7874,6 +7872,20 @@
           "title": "Nyongeza",
           "about": "Faili zinazoenda na ripoti, kama data, viambatisho, hojaji au msimbo. Kila moja hupakiwa hapa au huunganishwa mahali ilipo.",
           "note": "Wasomaji huzipata wanapopata PDF. Nyongeza iliyoondolewa kwenye ripoti iliyochapishwa hubaki kwenye orodha kama iliyoondolewa."
+        },
+        "supplementTitle": {
+          "title": "Kichwa",
+          "about": "Jina wasomaji wanaloona kwa faili au kiungo hiki kwenye ukurasa wa ripoti. Faili iliyopakiwa huanza na jina lake la faili.",
+          "note": "Kichwa cha faili iliyopakiwa huenda nayo Zenodo au DOCiD. Cha kiungo hubaki kwenye ukurasa wa ripoti."
+        },
+        "supplementLink": {
+          "title": "Kiungo au DOI",
+          "about": "Mahali faili ilipo, kama anwani ya wavuti (https://…) au DOI. Wasomaji huifungua kutoka ukurasa wa ripoti."
+        },
+        "supplementDescription": {
+          "title": "Maelezo",
+          "about": "Kilichomo kwenye faili, kwa mstari mmoja au miwili. Wasomaji huyaona chini ya kichwa.",
+          "note": "Yanaweza kuachwa wazi. Maelezo ya faili iliyopakiwa huenda nayo Zenodo au DOCiD."
         },
         "workspace": {
           "title": "Nafasi kazi",

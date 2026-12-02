@@ -7521,14 +7521,12 @@
         "title": "Aanvullings",
         "intro": "Data, bylaes, vraelyste of ander lêers wat by die verslag hoort, opgelaai of gekoppel. Tot {max}.",
         "titleLabel": "Titel",
-        "titlePlaceholder": "Wat om dit te noem",
-        "descriptionLabel": "Wat dit bevat",
-        "descriptionPlaceholder": "Wat dit bevat, in 'n reël of twee",
-        "linkLabel": "Adres",
+        "descriptionLabel": "Beskrywing",
+        "linkLabel": "Skakel of DOI",
         "linkPlaceholder": "https://… of 'n DOI",
         "wrongLink": "Dit is nie 'n webadres of 'n DOI nie.",
         "upload": "Laai lêers op",
-        "addLink": "Koppel 'n lêer",
+        "addLink": "Voeg skakel by",
         "full": "'n Verslag dra tot {max} aanvullings.",
         "empty": "{name} is leeg.",
         "tooBig": "{name} is groter as {max}.",
@@ -7874,6 +7872,20 @@
           "title": "Aanvullings",
           "about": "Lêers wat by die verslag hoort, soos data, bylaes, vraelyste of kode. Elkeen word hier opgelaai of gekoppel na waar dit is.",
           "note": "Lesers kry dit wanneer hulle die PDF kry. Een wat van 'n gepubliseerde verslag afgehaal word, bly gelys as verwyder."
+        },
+        "supplementTitle": {
+          "title": "Titel",
+          "about": "Die naam wat lesers vir hierdie lêer of skakel op die verslag se bladsy sien. 'n Opgelaaide lêer begin met sy lêernaam.",
+          "note": "'n Opgelaaide lêer se titel gaan saam daarmee na Zenodo of DOCiD. 'n Skakel s'n bly op die verslag se bladsy."
+        },
+        "supplementLink": {
+          "title": "Skakel of DOI",
+          "about": "Waar die lêer is, as 'n webadres (https://…) of 'n DOI. Lesers maak dit oop vanaf die verslag se bladsy."
+        },
+        "supplementDescription": {
+          "title": "Beskrywing",
+          "about": "Wat die lêer bevat, in 'n reël of twee. Lesers sien dit onder die titel.",
+          "note": "Dit kan leeg gelaat word. 'n Opgelaaide lêer se beskrywing gaan saam daarmee na Zenodo of DOCiD."
         },
         "workspace": {
           "title": "Werkruimte",

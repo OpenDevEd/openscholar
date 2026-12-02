@@ -7520,14 +7520,12 @@
         "title": "補足資料",
         "intro": "レポートに付けるデータ、付録、質問票などのファイルを、アップロードかリンクで追加します。最大 {max} 件。",
         "titleLabel": "タイトル",
-        "titlePlaceholder": "名前",
-        "descriptionLabel": "内容",
-        "descriptionPlaceholder": "内容を 1、2 行で",
-        "linkLabel": "アドレス",
+        "descriptionLabel": "説明",
+        "linkLabel": "リンクまたは DOI",
         "linkPlaceholder": "https://… または DOI",
         "wrongLink": "ウェブアドレスでも DOI でもありません。",
         "upload": "ファイルをアップロード",
-        "addLink": "ファイルをリンク",
+        "addLink": "リンクを追加",
         "full": "レポートに付けられる補足資料は最大 {max} 件です。",
         "empty": "{name} は空です。",
         "tooBig": "{name} は {max} を超えています。",
@@ -7873,6 +7871,20 @@
           "title": "補足資料",
           "about": "データ、付録、質問票、コードなど、レポートに付けるファイル。ここでアップロードするか、置き場所へのリンクを追加します。",
           "note": "読者は PDF と同じときに入手できます。公開済みのレポートから削除したものは、削除済みとして一覧に残ります。"
+        },
+        "supplementTitle": {
+          "title": "タイトル",
+          "about": "レポートのページで、このファイルやリンクに表示される名前です。アップロードしたファイルは最初はファイル名になります。",
+          "note": "アップロードしたファイルのタイトルはファイルと一緒に Zenodo または DOCiD に送られます。リンクのタイトルはレポートのページにだけ表示されます。"
+        },
+        "supplementLink": {
+          "title": "リンクまたは DOI",
+          "about": "ファイルの場所を、ウェブアドレス (https://…) または DOI で入力します。読者はレポートのページから開きます。"
+        },
+        "supplementDescription": {
+          "title": "説明",
+          "about": "ファイルの内容を 1、2 行で書きます。読者にはタイトルの下に表示されます。",
+          "note": "空欄でもかまいません。アップロードしたファイルの説明はファイルと一緒に Zenodo または DOCiD に送られます。"
         },
         "workspace": {
           "title": "ワークスペース",
