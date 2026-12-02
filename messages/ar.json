@@ -6481,6 +6481,7 @@
       "voucherFailed": "تعذّر تطبيق هذه القسيمة. حاول مرة أخرى.",
       "voucherPaying": "هناك دفعة قيد التنفيذ لهذا التقرير، لذا تبقى قسيمته كما هي حتى يُبتّ فيها.",
       "voucherAmountOff": "خصم {amount}",
+      "due": "مستحق {amount}",
       "approveLabel": "الموافقة على {key}",
       "openPage": "فتح صفحته",
       "openPageLabel": "فتح صفحة {key}",

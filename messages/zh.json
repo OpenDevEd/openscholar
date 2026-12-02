@@ -6480,6 +6480,7 @@
       "voucherFailed": "无法应用该优惠券。请重试。",
       "voucherPaying": "此报告有一笔付款正在处理，在处理完成前其优惠券保持不变。",
       "voucherAmountOff": "减 {amount}",
+      "due": "应付 {amount}",
       "approveLabel": "批准 {key}",
       "openPage": "打开其页面",
       "openPageLabel": "打开 {key} 的页面",

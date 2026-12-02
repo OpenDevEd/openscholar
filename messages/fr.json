@@ -6480,6 +6480,7 @@
       "voucherFailed": "Ce bon n'a pas pu être appliqué. Réessayez.",
       "voucherPaying": "Un paiement est en cours pour ce rapport, donc son bon reste tel quel jusqu'à ce qu'il soit réglé.",
       "voucherAmountOff": "{amount} de réduction",
+      "due": "{amount} à payer",
       "approveLabel": "Approuver {key}",
       "openPage": "Ouvrir sa page",
       "openPageLabel": "Ouvrir la page de {key}",
