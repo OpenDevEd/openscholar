@@ -7765,7 +7765,7 @@
         },
         "degree": {
           "title": "Diplôme",
-          "about": "Le diplôme pour lequel ce mémoire a été présenté, tel que lâimprime la couverture.",
+          "about": "Le diplôme pour lequel ce mémoire a été présenté, tel que l’imprime la couverture.",
           "note": "Crossref et Zenodo le reçoivent avec l’université, la première affiliation du premier auteur."
         },
         "language": {

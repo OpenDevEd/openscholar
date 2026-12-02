@@ -159,8 +159,12 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
  * licence is the report's own (`licenceOf`), chosen when it was signed: whatever a form or a reading sent is replaced.
  */
 export function keptDetails(sent: Metadata, licence: Licence) {
-  // Every person is saved with the names they are cited by, as the details form shows them.
-  const metadata = { ...sent, licence, authors: sent.authors.map(withNames) };
+  // Every person is saved with the names they are cited by, as the details form shows them. A degree is kept trimmed,
+  // within what Crossref takes (2 to 255 characters), and not at all when empty.
+  const { degree: typed, ...rest } = sent;
+  const degree = typed?.trim();
+  if (degree && (degree.length < 2 || degree.length > DETAIL_TEXT.degree)) throw createError("VALIDATION_ERROR", `Give the degree in 2 to ${DETAIL_TEXT.degree} characters, or leave it empty.`);
+  const metadata: Metadata = { ...rest, ...(degree && { degree }), licence, authors: sent.authors.map(withNames) };
   const over = (Object.keys(DETAIL_CAPS) as Array<keyof typeof DETAIL_CAPS>).find((list) => list in metadata && (metadata[list as keyof Metadata] as unknown[]).length > DETAIL_CAPS[list]);
   if (over) throw createError("VALIDATION_ERROR", `A report holds at most ${DETAIL_CAPS[over].toLocaleString("en")} ${over === "studyDesigns" ? "study designs" : over === "sdgs" ? "goals" : over === "relations" ? "links" : over}.`);
   for (const text of ["title", "subtitle", "abstract"] as const) if (metadata[text].length > DETAIL_TEXT[text]) throw createError("VALIDATION_ERROR", `Keep the ${text} to ${DETAIL_TEXT[text].toLocaleString("en")} characters.`);

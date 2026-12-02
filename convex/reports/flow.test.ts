@@ -424,6 +424,18 @@ describe("a report's PDF", () => {
     await expect(world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { citations: [{ text: "A reference", doi: " " }] }, pdfAt: first.pdfAt })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
   });
 
+  it("keeps a thesis's degree trimmed, and refuses one Crossref wouldn't take", async () => {
+    const world = await setup();
+    const first = await atDetails(world);
+    const save = (degree: string) => world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { type: "dissertation", degree }, pdfAt: first.pdfAt });
+    await save("  Licence en Psychologie ");
+    expect((await read(world.author, world.own, first.key)).metadata?.degree).toBe("Licence en Psychologie");
+    await expect(save("X")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    await expect(save("L".repeat(201))).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    await save(" ");
+    expect((await read(world.author, world.own, first.key)).metadata).not.toHaveProperty("degree");
+  });
+
   it("wears the picture drawn of it, and drops one that is too big to be a cover", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
