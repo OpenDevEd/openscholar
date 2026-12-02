@@ -14,7 +14,7 @@ import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { orcidName } from "../../lib/people/identifiers";
 import { matchDetails } from "./matching";
 import { withKnownDois } from "./references";
-import { CREDIT_ROLES, DETAIL_TEXT, LIST_NUMBER, REPORT_TYPES, REPORT_LANGUAGES, RELATION_KINDS, doiWithin, referenceFrom, isOrcid, type Affiliation, type Funding, type Metadata, type Topic, dateParts } from "../../lib/reports/report";
+import { SUPPLEMENTS_MAX, CREDIT_ROLES, DETAIL_TEXT, LIST_NUMBER, REPORT_TYPES, REPORT_LANGUAGES, RELATION_KINDS, doiWithin, referenceFrom, isOrcid, type Affiliation, type Funding, type Metadata, type Topic, dateParts } from "../../lib/reports/report";
 
 /** The model a reading runs on, as the server resolved it, and the effort it reads at. */
 export type Reader = { model: LanguageModel; slug: string; effort?: Effort };
@@ -252,7 +252,8 @@ export function linksRead(links: Array<{ kind: string; url: string }>): Pick<Met
   const given = links.map((link) => ({ kind: link.kind, url: link.url.trim() })).filter((link) => link.url);
   return {
     relations: given.filter((link) => link.kind !== "supplement").map((link) => ({ kind: link.kind as Metadata["relations"][number]["kind"], target: link.url })),
-    supplements: given.filter((link) => link.kind === "supplement").map((link) => ({ id: crypto.randomUUID(), title: link.url, description: "", url: link.url })),
+    // As many as a report carries: one more would refuse the details it is read into.
+    supplements: given.filter((link) => link.kind === "supplement").slice(0, SUPPLEMENTS_MAX).map((link) => ({ id: crypto.randomUUID(), title: link.url, description: "", url: link.url })),
   };
 }
 
