@@ -45,11 +45,18 @@ async function each<T, R>(items: T[], limit: number, deadline: number, run: (ite
  * it answers neither time. A DOI it couldn't be asked about stays as printed: only one it says it doesn't know is dropped.
  */
 export async function registered(doi: string): Promise<boolean | null> {
+  const at = await registeredAt(doi);
+  return at === null ? null : at !== false;
+}
+
+/** Where doi.org sends a DOI it knows (empty where it has no address), false for one it doesn't know, null when it doesn't answer. */
+export async function registeredAt(doi: string): Promise<string | false | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = await fetch(`https://doi.org/api/handles/${encodeURI(doi)}?type=URL`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
     if (response?.ok || response?.status === 404) {
-      const code = ((await response.json().catch(() => ({}))) as { responseCode?: number }).responseCode;
-      if (code === 1 || code === 100) return code === 1;
+      const { responseCode, values } = (await response.json().catch(() => ({}))) as { responseCode?: number; values?: Array<{ data?: { value?: unknown } }> };
+      if (responseCode === 100) return false;
+      if (responseCode === 1) return typeof values?.[0]?.data?.value === "string" ? values[0].data.value : "";
     }
   }
   return null;

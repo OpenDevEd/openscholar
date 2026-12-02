@@ -41,10 +41,16 @@ export type Check = {
 /** How the DOIs under a namespace end: with the report's key (`.r100015`), or the namespace's next number (`.0148`). */
 export type Numbering = "key" | "numbered";
 /**
- * A series: its name, none for reports that carry only their publisher; its ISSN; the line each PDF carries, and
- * whether one is asked for; who publishes it; and the namespace its DOIs are under, with how they're numbered there.
+ * What an author may change of the DOI their report is given, to use one already printed on their PDF: nothing, its
+ * number (all after the namespace), or its whole suffix (all after the prefix).
  */
-export type Series = { name: string; issn: string; byline: string; publisher: string; bylineOff: boolean; namespace: string; numbering: Numbering };
+export type DoiEdit = "none" | "number" | "suffix";
+/**
+ * A series: its name, none for reports that carry only their publisher; its ISSN; the line each PDF carries, and
+ * whether one is asked for; who publishes it; the namespace its DOIs are under, with how they're numbered there; and
+ * what an author may change of theirs.
+ */
+export type Series = { name: string; issn: string; byline: string; publisher: string; bylineOff: boolean; namespace: string; numbering: Numbering; doiEdit: DoiEdit };
 
 /** The Publishing page's sections, each of which a workspace follows the series in or sets for itself. */
 export const SECTIONS = ["publishing", "intake", "prices", "series", "registration", "identifiers", "metadata", "checks", "agreement"] as const;
@@ -161,7 +167,7 @@ export const NO_PUBLICATION: PublicationSettings = {
 export const REPORT_DEFAULTS = {
   enabled: false,
   humanReview: true,
-  series: { name: "Openscholar Reports", issn: "", byline: "Published in {series} (ISSN {issn}), {doi}, under {licence}", publisher: PUBLISHER, bylineOff: false, namespace: DEFAULT_NAMESPACE, numbering: "key" } satisfies Series as Series,
+  series: { name: "Openscholar Reports", issn: "", byline: "Published in {series} (ISSN {issn}), {doi}, under {licence}", publisher: PUBLISHER, bylineOff: false, namespace: DEFAULT_NAMESPACE, numbering: "key", doiEdit: "none" } satisfies Series as Series,
   publication: NO_PUBLICATION,
   prices: DEFAULT_PRICES,
   identifiers: DEFAULT_IDENTIFIERS,
@@ -237,6 +243,29 @@ export const numberedUnder = (publication: PublicationSettings, series: Pick<Ser
 export const keyedDoi = (under: string, key: string) => `${under}.${key.toLowerCase()}`;
 /** A DOI under `under` that ends with a number, written as wide as the widest already there: `0148` after `0147`. */
 export const numberedDoi = (under: string, n: number, width: number) => `${under}.${String(n).padStart(width, "0")}`;
+/**
+ * The part of a report's DOI its author can't change: the prefix, and the namespace too where only the number may
+ * change. The number is all after the reserved DOI's last dot, as a namespace may hold dots and a number never does.
+ */
+export const fixedOfDoi = (reserved: string, edit: Exclude<DoiEdit, "none">) => (edit === "suffix" ? reserved.slice(0, reserved.indexOf("/") + 1) : reserved.slice(0, reserved.lastIndexOf(".") + 1));
+/** What may follow a prefix, as Crossref advises; a number is letters and digits. */
+const SUFFIX = /^[a-z0-9\-._;()/:]+$/;
+const NUMBER = /^[a-z0-9]+$/;
+/** The longest DOI an author can type: Crossref takes up to 2048 characters, and nobody prints one this long. */
+export const DOI_MAX = 200;
+export type DoiProblem = "empty" | "number" | "suffix" | "long" | "key";
+/** The end of a DOI that ends with a report's key (`keyedDoi`), which only that report is given. */
+const KEYED = /\.r\d{6,}$/;
+/** A DOI an author typed after the fixed part of their reserved one, in lower case as DOIs are kept, or what is wrong with it. */
+export function typedDoi(reserved: string, edit: Exclude<DoiEdit, "none">, rest: string): { doi: string } | { problem: DoiProblem } {
+  const typed = rest.trim().toLowerCase();
+  if (!typed) return { problem: "empty" };
+  const doi = fixedOfDoi(reserved, edit) + typed;
+  if (doi.length > DOI_MAX) return { problem: "long" };
+  if (!(edit === "number" ? NUMBER : SUFFIX).test(typed)) return { problem: edit };
+  // A report signed later would be given it with its key: no author takes one that isn't their own report's.
+  return doi !== reserved && KEYED.test(doi) ? { problem: "key" } : { doi };
+}
 /** The DOI in a byline whose report is still waiting for its number. */
 export const PENDING_DOI = "https://doi.org/…";
 /** The DOCiD in a byline whose report is still waiting for DOCiD to mint it. */

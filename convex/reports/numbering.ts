@@ -7,7 +7,7 @@ import { internal } from "../_generated/api";
 import type { QueryCtx } from "../_generated/server";
 import { internalAction, internalMutation, internalQuery } from "../lib/functions";
 import { PENDING_DOI, bylineWith, numberedDoi } from "../../lib/reports/settings";
-import { touch } from "./flow";
+import { doiHolder, touch } from "./flow";
 import { UA, registered } from "./references";
 
 const ROWS = 1000;
@@ -92,6 +92,12 @@ export const take = internalMutation({
     const row = (await counter(ctx, under))!;
     if (row.next > n) return row.next;
     const doi = numberedDoi(under, n, row.width);
+    // A report whose author typed this DOI in holds it already, though doi.org won't know it until that report is live
+    // (./ownDoi.ts). It is never free again, so the counter goes past it for good.
+    if (await doiHolder(ctx, doi)) {
+      await ctx.db.patch("reportNumbers", row._id, { next: n + 1 });
+      return n + 1;
+    }
     await ctx.db.patch("reportNumbers", row._id, { next: n + 1 });
     await touch(ctx, report, { doi, doiUnder: undefined, doiError: undefined, byline: bylineWith(report.byline, PENDING_DOI, `https://doi.org/${doi}`) });
     return null;

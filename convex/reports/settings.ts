@@ -106,6 +106,8 @@ const openOf = (settings: Pick<ReportSettings, "enabled" | "publication" | "iden
 async function ownSections(ctx: QueryCtx, kept: OwnRow | null, sections: Section[]): Promise<Partial<Sections>> {
   if (!kept) return {};
   const own: Partial<Sections> = Object.fromEntries(sections.filter((section) => section !== "checks" && section !== "agreement").map((section) => [section, kept[section]]));
+  // A series made its own before authors could change their DOI lets them change nothing.
+  if (own.series) own.series = { ...own.series, doiEdit: own.series.doiEdit ?? REPORT_DEFAULTS.series.doiEdit };
   if (sections.includes("checks") && kept.checks) {
     const { version } = kept.checks;
     const row = await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique();
@@ -547,6 +549,7 @@ export const update = mutation({
         // Every DOI reserved from then on is under it.
         ...(series.namespace !== undefined && { namespace: series.namespace.trim().toLowerCase() }),
         ...(series.numbering !== undefined && { numbering: series.numbering }),
+        ...(series.doiEdit !== undefined && { doiEdit: series.doiEdit }),
       };
       const problem = seriesProblem(typed, kept.now);
       if (problem) throw createError("VALIDATION_ERROR", SERIES_PROBLEM[problem]);

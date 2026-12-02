@@ -22,7 +22,7 @@ import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
+import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder, type DoiEdit } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
 import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
@@ -33,7 +33,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { accountsFor, checkNames, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
-import { ELSEWHERE_WORKSPACES, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
+import { ELSEWHERE_WORKSPACES, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
 const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
@@ -49,6 +49,26 @@ export const MAX_WORKSPACE_REPORTS = 1_000;
 export const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 export const detailsOf = async (ctx: QueryCtx, reportId: Id<"reports">) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
 export const mayChange = (actor: Pick<Actor, "userId" | "role">, report: Pick<Doc<"reports">, "ownerId">) => actor.role === "admin" || report.ownerId === actor.userId;
+
+/**
+ * What its author may change of a report's DOI now: what its series allows, while the DOI the report prints is a
+ * Crossref DOI it has, and it isn't live. "none" for a report whose DOI is still being numbered or that prints a DOCiD.
+ */
+export function doiEditOf(report: Doc<"reports">, edit: DoiEdit): DoiEdit {
+  const printsDoi = report.registration.crossref && report.registration.cited !== "docid" && !!report.doi && !report.doiUnder;
+  return printsDoi && report.status !== "live" && report.activatedAt === undefined ? edit : "none";
+}
+
+/**
+ * The report other than `except` that holds a DOI: as its DOI, or as the DOI it was reserved while its author uses
+ * another, which it can go back to. Signing, numbering and changing a DOI all ask here, so no DOI is two reports'.
+ */
+export async function doiHolder(ctx: QueryCtx, doi: string, except?: Id<"reports">) {
+  const asDoi = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi)).take(2);
+  const asReserved = await ctx.db.query("reports").withIndex("by_reservedDoi", (q) => q.eq("reservedDoi", doi)).take(2);
+  return [...asDoi, ...asReserved].find((report) => report._id !== except) ?? null;
+}
+
 
 /**
  * A report's owner, as the one who activates it: in their own workspace, or an admin of its organisation, with an
@@ -327,7 +347,7 @@ export const sign = workspaceMutation({
       // is: kept, it could never be registered by an account it isn't of. One is minted under these where it is asked for.
       const handle = stays ? untouched.registrations?.docid?.handle : undefined;
       const { docid: minted, ...registered } = untouched.registrations ?? {};
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, byline: bylineFor(doi, handle), ...(!stays && minted && { registrations: registered }), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, ...(doi !== untouched.doi && { reservedDoi: undefined }), byline: bylineFor(doi, handle), ...(!stays && minted && { registrations: registered }), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
       if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
@@ -894,6 +914,10 @@ const reportValidator = v.object({
   bylineOff: v.boolean(),
   ...rowValidator.fields,
   doi: v.string(),
+  /** The DOI it was reserved, where its author chose another (./ownDoi.ts). */
+  reservedDoi: v.optional(v.string()),
+  /** What its author may change of its DOI now (`doiEditOf`). */
+  doiEdit: doiEditValidator,
   /** The line its PDF must carry, with its DOI and the series' ISSN as they are now. */
   byline: v.string(),
   asked: v.boolean(),
@@ -947,7 +971,7 @@ const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ mode
 export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
-    "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved), its details as they are now, " +
+    "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved; `reservedDoi` where its author chose another, and `doiEdit` for what of it they may change), its details as they are now, " +
     "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
@@ -968,6 +992,8 @@ export const getAction = defineUserQuery({
       report: {
         ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
+        ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
+        doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
         bylineOff: report.bylineOff === true,

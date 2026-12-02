@@ -36,15 +36,19 @@ export const checkNamesValidator = capped(v.array(checkName), MAX_CHECKS);
 const optionalCheckNames = capped(v.optional(v.array(checkName)), MAX_CHECKS);
 
 export const numberingValidator = v.union(v.literal("key"), v.literal("numbered"));
+/** What an author may change of their report's DOI (lib/reports/settings.ts `DoiEdit`). */
+export const doiEditValidator = v.union(v.literal("none"), v.literal("number"), v.literal("suffix"));
 const seriesFirstFields = { name: v.string(), issn: v.string(), byline: v.string() };
-/** A series as its pages read it and a workspace keeps its own (lib/reports/settings.ts `Series`). */
-export const seriesValidator = v.object({ ...seriesFirstFields, publisher: v.string(), bylineOff: v.boolean(), namespace: v.string(), numbering: numberingValidator });
+/** A series as its pages read it (lib/reports/settings.ts `Series`). */
+export const seriesValidator = v.object({ ...seriesFirstFields, publisher: v.string(), bylineOff: v.boolean(), namespace: v.string(), numbering: numberingValidator, doiEdit: doiEditValidator });
 /**
  * The series as its own row keeps it. One saved before a series had a publisher, a byline switch or a namespace of
  * its own has none: it is Openscholar's, asks for the byline, and its DOIs are under the namespace its Crossref
  * account was saved with, ending with each report's key (reports/settings.ts `sectionsOf`).
  */
-const keptSeriesValidator = v.object({ ...seriesFirstFields, ...seriesValidator.pick("publisher", "bylineOff", "namespace", "numbering").partial().fields });
+const keptSeriesValidator = v.object({ ...seriesFirstFields, ...seriesValidator.pick("publisher", "bylineOff", "namespace", "numbering", "doiEdit").partial().fields });
+/** A workspace's own series as its row keeps it: one made before authors could change their DOI lets them change nothing (reports/settings.ts `ownSections`). */
+const ownSeriesValidator = v.object({ ...seriesValidator.omit("doiEdit").fields, doiEdit: v.optional(doiEditValidator) });
 /** The next number under a namespace that numbers its reports itself, and what Crossref held there when last read. */
 export const numbersValidator = v.object({ count: v.number(), next: v.string() });
 
@@ -154,7 +158,7 @@ export const workspaceSettingsFields = {
   publishing: v.optional(v.object({ enabled: v.boolean(), humanReview: v.boolean() })),
   intake: v.optional(intakeValidator),
   prices: v.optional(pricesValidator),
-  series: v.optional(seriesValidator),
+  series: v.optional(ownSeriesValidator),
   registration: v.optional(registrationSectionValidator),
   identifiers: v.optional(identifiersValidator),
   metadata: v.optional(v.object({ modelId: v.string(), effort: v.optional(effortValidator) })),
@@ -374,6 +378,8 @@ export const reportFields = {
   accountsId: v.optional(v.id("reportAccounts")),
   /** Its DOI is the next number under this prefix and namespace, and is still being reserved: Crossref is read first (reports/numbering.ts). */
   doiUnder: v.optional(v.string()),
+  /** The DOI it was reserved, once its author chose another for it (reports/ownDoi.ts): theirs to go back to. */
+  reservedDoi: v.optional(v.string()),
   /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
   doiError: v.optional(v.string()),
   /** The licence its author chose when signing, which the agreement and byline name: it never changes after. A report

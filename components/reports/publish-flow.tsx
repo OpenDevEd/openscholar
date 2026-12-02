@@ -60,7 +60,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { UpgradeConfirmationDialog } from "@/components/billing/upgrade-confirmation-dialog";
-import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
+import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Pencil, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
@@ -80,7 +80,7 @@ import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { bylineOf, issnOf, namedOf, pendingAddress } from "@/lib/reports/settings";
+import { DOI_MAX, bylineOf, fixedOfDoi, issnOf, namedOf, pendingAddress, typedDoi, type DoiProblem } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
@@ -796,6 +796,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
   const t = useTranslations("publishReports.flow");
   const locale = useLocale() as Locale;
   const picked = usePicked(into, workspaceId);
+  const [, changeDoi] = useChangingDoi();
   // A report open here keeps its person in its room, so a reading that finishes after they left emails whoever uploaded
   // its PDF. The page beats again as soon as it sees the reading finish, which tells the server they saw the details.
   const heartbeat = useMutation(api.presence.heartbeat);
@@ -1073,6 +1074,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               onCancelPayment={() => cancelPayment({ ...here, key: report.key }).then(() => undefined)}
               onFix={() => onStep("upload")}
               onDetails={() => onStep("details")}
+              onChangeDoi={() => (void changeDoi(true), onStep("doi"))}
               onRequestReview={(comment) => requestReview({ ...here, key: report.key, comment }).then(() => undefined)}
               onAnother={basics.open ? onAnother : undefined}
             />
@@ -1662,6 +1664,22 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const minting = useId();
   const mintAgain = useMutation(api.reports.flow.mintAgain);
   const workspaceId = useWorkspace();
+  // What its series lets its author change of its DOI (convex/reports/ownDoi.ts), and the DOI it was reserved where they chose another.
+  const edit = printed?.kind === "DOI" ? report.doiEdit : "none";
+  const ownDoi = report.reservedDoi;
+  const [editing, setEditing] = useChangingDoi();
+  const changeDoi = useAction(api.reports.ownDoi.change);
+  const [reverting, startReverting] = useTransition();
+  // Going back is refused like a typed DOI when doi.org has the reserved one registered since, or doesn't answer: said under the DOI.
+  const refusal = useDoiRefusal();
+  const [backRefused, setBackRefused] = useState<ReactNode>(null);
+  const revert = () =>
+    startReverting(async () => {
+      if (!workspaceId) return;
+      setBackRefused(null);
+      const refused = await changeDoi({ workspaceId, key: report.key, rest: null }).catch((error: unknown) => (setBackRefused(getErrorMessage(error, t("doiChangeFailed"))), null));
+      if (refused) setBackRefused(refusal(refused));
+    });
   const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
@@ -1721,6 +1739,11 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             )}
           </div>
         )}
+        <AutoHeight>
+        {edit !== "none" && editing ? (
+          <DoiEditor reportKey={report.key} doi={shown} reserved={ownDoi ?? shown} edit={edit} onDone={() => void setEditing(null)} />
+        ) : (
+        <>
         <p className="sr-only">{shown}</p>
         <p aria-hidden dir="ltr" className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
           {parts.map((part, group) => (
@@ -1733,6 +1756,13 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             </span>
           ))}
         </p>
+        {/* The reserved DOI it replaces, struck through under it. */}
+        {ownDoi ? (
+          <p dir="ltr" className="mt-1.5 text-center font-mono text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            <span className="sr-only">{t("doiReplaces", { reserved: ownDoi })}</span>
+            <s aria-hidden className="decoration-muted-foreground/60">{ownDoi}</s>
+          </p>
+        ) : null}
         {play ? (
           <motion.span
             aria-hidden
@@ -1744,12 +1774,38 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         ) : null}
         {/* Nothing is reserved until its number is, or DOCiD has minted it. */}
         {printed ? (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <StatusChip tone="neutral" icon={Hash}>
-              {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
-            </StatusChip>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {ownDoi ? (
+              <StatusChip tone="neutral" icon={Pencil}>
+                {t("doiChanged")}
+              </StatusChip>
+            ) : (
+              <StatusChip tone="neutral" icon={Hash}>
+                {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
+              </StatusChip>
+            )}
+            {/* Change it, or go back to the one reserved. */}
+            {edit !== "none" ? (
+              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => (setBackRefused(null), void setEditing(true))}>
+                <Pencil /> {t("changeDoi")}
+              </Button>
+            ) : null}
+            {/* Going back stays open whatever the series allows now, so a DOI chosen while it allowed more is never one they're stuck with. */}
+            {ownDoi && report.mayChange && report.status !== "live" && report.activatedAt === undefined ? (
+              <Button size="sm" variant="ghost" className="h-7 rounded-full" disabled={reverting} onClick={revert}>
+                {reverting ? <Spinner className="size-4" /> : <RotateCcw />} {t("reservedAgain")}
+              </Button>
+            ) : null}
           </div>
         ) : null}
+        {backRefused && ownDoi ? (
+          <p className="mx-auto mt-3 max-w-md text-sm text-pretty text-destructive" aria-live="polite">
+            {backRefused}
+          </p>
+        ) : null}
+        </>
+        )}
+        </AutoHeight>
       </motion.div>
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
@@ -1768,6 +1824,116 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
     </div>
   );
 }
+
+/**
+ * The DOI typed over the one reserved, in the DOI's own box (convex/reports/ownDoi.ts). Only the part the series lets
+ * the author change is a field: the end after the namespace, or all after the prefix. Use checks it is free, here and on
+ * doi.org, before the report takes it, and says why at the field when it isn't.
+ */
+function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
+  const t = useTranslations("publishReports.flow");
+  const workspaceId = useWorkspace();
+  const change = useAction(api.reports.ownDoi.change);
+  const fixed = fixedOfDoi(reserved, edit);
+  const [typed, setTyped] = useState(doi.startsWith(fixed) ? doi.slice(fixed.length) : reserved.slice(fixed.length));
+  const [problem, setProblem] = useState<ReactNode>(null);
+  const [checking, setChecking] = useState(false);
+  const said = useDoiRefusal();
+  const use = async () => {
+    // What is typed wrong is said at once; the rest is the server's to say.
+    const asked = typedDoi(reserved, edit, typed);
+    if ("problem" in asked) return setProblem(said(asked));
+    if (asked.doi === doi || !workspaceId) return onDone();
+    setChecking(true);
+    setProblem(null);
+    try {
+      const refused = await change({ workspaceId, key: reportKey, rest: typed });
+      if (refused) setProblem(said(refused));
+      else onDone();
+    } catch (error) {
+      setProblem(getErrorMessage(error, t("doiChangeFailed")));
+    } finally {
+      setChecking(false);
+    }
+  };
+  return (
+    <form
+      className="flex flex-col items-center gap-3"
+      onSubmit={(event) => (event.preventDefault(), void use())}
+      onKeyDown={(event) => event.key === "Escape" && !checking && (event.stopPropagation(), onDone())}
+    >
+      <label dir="ltr" className="flex max-w-full flex-wrap items-baseline justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
+        <span className="whitespace-nowrap text-muted-foreground">{fixed}</span>
+        <span className="sr-only">{t(edit === "number" ? "doiEnd" : "doiSuffix")}</span>
+        <input
+          autoFocus
+          value={typed}
+          maxLength={DOI_MAX}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          readOnly={checking}
+          aria-invalid={!!problem}
+          onChange={(event) => (setTyped(event.target.value), setProblem(null))}
+          className={cn(
+            "field-sizing-content min-w-[4ch] max-w-full rounded-lg border border-dashed bg-background px-1.5 text-foreground outline-none transition-colors focus-visible:border-solid focus-visible:ring-[3px]",
+            problem ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
+          )}
+        />
+      </label>
+      <AutoHeight className="w-full">
+        <p className={cn("mx-auto max-w-md text-sm text-pretty", problem ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+          {problem ?? t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") })}
+        </p>
+      </AutoHeight>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="submit" size="sm" disabled={checking}>
+          {checking ? <Spinner className="size-4" /> : null} {t(checking ? "checkingDoi" : "useDoi")}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" disabled={checking} onClick={onDone}>
+          {t("cancelDoi")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Why a DOI wasn't taken, in words, at the field or under the DOI it would have replaced. */
+function useDoiRefusal() {
+  const t = useTranslations("publishReports.flow");
+  return (refused: DoiRefusal): ReactNode => {
+    switch (refused.problem) {
+      case "empty":
+        return t("doiEmpty");
+      case "number":
+        return t("doiNumberBad");
+      case "suffix":
+        return t("doiSuffixBad");
+      case "long":
+        return t("doiLong", { max: DOI_MAX });
+      case "key":
+        return t("doiKey");
+      case "held":
+        return t("doiHeld", { key: refused.key });
+      case "unchecked":
+        return t("doiUnchecked");
+      case "registered":
+        return refused.url
+          ? t.rich("doiTaken", {
+              url: refused.url,
+              link: (chunks) => (
+                <a href={refused.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">
+                  {chunks}
+                </a>
+              ),
+            })
+          : t("doiTakenNoUrl");
+    }
+  };
+}
+
+/** Why a typed DOI wasn't taken: as typed (lib/reports/settings.ts `typedDoi`), or as the server found (convex/reports/ownDoi.ts). */
+type DoiRefusal = { problem: DoiProblem } | NonNullable<FunctionReturnType<typeof api.reports.ownDoi.change>>;
 
 /** The line a report's PDF carries on its cover, to copy. Its DOI is one long word: it breaks anywhere, so on a phone it wraps inside the box and the copy button stays in reach. */
 function BylineBox({ byline, className }: { byline: string; className?: string }) {
@@ -1788,6 +1954,8 @@ function BylineBox({ byline, className }: { byline: string; className?: string }
 /** Back and on, at the foot of a step: back to the step before, and on to the next one where it is open. */
 // Held in the page's address from the DOI's page to the upload, where it is saved with the PDF.
 const useBylineBy = () => useQueryState("byline", PLACE.byline);
+// The DOI step opens with its DOI being changed, as Checks' Change the DOI asks.
+const useChangingDoi = () => useQueryState("changeDoi", parseAsBoolean.withDefault(false));
 
 /**
  * The line, and the choice of who adds it. Neither is chosen for the author: the DOI's page and the upload's both
@@ -2261,7 +2429,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
 }
 
 /** The checks, running or answered, under a head that says where the report stands, and what to do next. */
-function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onRequestReview, onAnother }: { /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
+function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onChangeDoi, onRequestReview, onAnother }: { /** To the DOI step with its DOI being changed, when the one its author chose was registered elsewhere since. */ onChangeDoi?: () => void; /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
   const [asking, setAsking] = useAsking();
   const t = useTranslations("publishReports.flow");
   const called = useIdName();
@@ -2358,6 +2526,8 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
         else if (refusalOf(error)?.reason === "changed") say(t("activation.changed"));
         else if (refusalOf(error)?.reason === "paused") say(t("activation.paused"));
         else if (refusalOf(error)?.reason === "currency") say(t("payment.currency", { currency: refusalOf(error)?.currency ?? "" }));
+        // Registered elsewhere since the page last asked: it asks again, and Activate gives way to changing it.
+        else if (refusalOf(error)?.reason === "doiTaken" && report?.reservedDoi) void askDoiAgain();
         else if (reason) say(t(`activation.promo.${reason}`, { code: code?.code ?? "" }));
         else failed(t("activateFailed"))(error);
       }
@@ -2367,6 +2537,12 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   /** Why the report can't be paid for now, said on its button; null when it can. */
   // New reports closed: Activate waits for the next period, and says so.
   const intakeShut = useIntakeShut();
+  // A DOI its author chose is asked of doi.org again once the report is ready (convex/reports/ownDoi.ts): registered
+  // elsewhere since, Activate gives way to changing it, as activating would refuse it.
+  const takenSinceOf = useAction(api.reports.ownDoi.takenSince);
+  const asksDoi = !!report?.reservedDoi && stage === "ready" && !!workspaceId;
+  const { data: since, mutate: askDoiAgain } = useSWR(asksDoi ? ["doi-taken-since", report.key, report.doi] : null, () => takenSinceOf({ workspaceId: workspaceId!, key: report!.key }), { revalidateOnFocus: false });
+  const takenSince = since ? t("doiTakenSince", { doi: since.doi }) : null;
   const shut = intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
   // A code typed and not applied is the code field's to say: Activate takes the person there (`useStepForm`).
   const codeField = useId();
@@ -2528,6 +2704,17 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
+              ) : stage === "ready" && takenSince && onChangeDoi ? (
+                // The DOI its author chose was registered elsewhere since: Activate gives way to changing it, with why beside it.
+                <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                  <span className="flex min-w-0 max-w-sm items-start gap-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{takenSince}</span>
+                  </span>
+                  <Button size="lg" className="h-11 shrink-0 rounded-xl text-[15px] font-semibold" onClick={onChangeDoi}>
+                    <Pencil /> {t("changeDoi")}
+                  </Button>
+                </span>
               ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (
                 // Where nothing more is the author's to do with this report: declined for good, waiting for a
                 // reviewer, or waiting for an admin of its organization to activate it, which the step's heading
