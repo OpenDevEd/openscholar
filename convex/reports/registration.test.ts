@@ -564,11 +564,15 @@ describe("registering a live report", () => {
       await registerNow();
       expect(sent.filter((call) => call.includes("/files"))).toEqual(["POST /publications/4321/files"]);
       expect([forms[0]!.get("title"), forms[0]!.get("description"), (forms[0]!.get("file") as File).name]).toEqual(["Survey data", "Household survey", "s1_survey.csv"]);
-      expect((await row(world.t, (await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.key)).docidSupplements).toEqual([{ id: "s1", file, fileId: 88, handle: "20.500.14351/5u99" }]);
+      expect((await row(world.t, (await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.key)).docidSupplements).toEqual([{ id: "s1", file, fileId: 88, handle: "20.500.14351/5u99", said: JSON.stringify(["Survey data", "Household survey"]) }]);
       // Sent again, it isn't added twice; taken off the report, it is taken off DOCiD's record.
       sent.length = 0;
       await registerNow();
       expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
+      // Its title corrected: DOCiD's file says so, under the same Handle.
+      await supplementsAre([{ id: "s1", title: "Household survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" } }]);
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual(["PUT /publications/4321/files/88"]);
       await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" }, removedAt: 1 }]);
       await registerNow();
       expect(sent).toContain("DELETE /publications/4321/files/88");

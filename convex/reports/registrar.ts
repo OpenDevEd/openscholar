@@ -133,6 +133,8 @@ export const register = internalAction({
             };
             let registered = false;
             let taken = job.depositSent;
+            // Sent by this action, so with the record as it now stands: one sent by an earlier try may predate the supplements' DOI.
+            let sentNow = false;
             if (!taken && mapped.record.relations?.length) {
               // Crossref can't replace a record's links by a redeposit: the ones it holds go first, in a deposit of their own.
               // Asked once, since a corrected record never matches the one Crossref holds until it is sent.
@@ -158,11 +160,12 @@ export const register = internalAction({
               if (outcome.status === "failed") throw new Error(`Crossref refused the deposit: ${said(outcome.diagnostic)}`);
               registered = outcome.status === "succeeded";
               taken = true;
+              sentNow = true;
             }
             // Its sandbox stops at "taken", and production may not show the record at once: it is looked for, now and on later tries.
             registered ||= await seen();
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
-            if (supplementsDoi && crossrefCites !== supplementsDoi) {
+            if (sentNow && supplementsDoi && crossrefCites !== supplementsDoi) {
               crossrefCites = supplementsDoi;
               await ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, crossrefCites });
             }

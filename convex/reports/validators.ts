@@ -338,7 +338,7 @@ export const zenodoHostValidator = v.union(v.literal("zenodo.org"), v.literal("s
  */
 export const supplementArchiveValidator = v.object({ recordId: v.optional(v.string()), host: zenodoHostValidator, doi: v.optional(v.string()), conceptDoi: v.optional(v.string()), publishedAt: v.optional(v.number()), files: v.optional(v.string()), sent: v.optional(v.string()), draftId: v.optional(v.string()) });
 /** Each supplement DOCiD holds as a file of its record: which of the report's files it is, and DOCiD's file and Handle. */
-export const docidSupplementsValidator = v.array(v.object({ id: v.string(), file: v.string(), fileId: v.number(), handle: v.string() }));
+export const docidSupplementsValidator = v.array(v.object({ id: v.string(), file: v.string(), fileId: v.number(), handle: v.string(), /** Its title and what it holds as DOCiD's file says them. */ said: v.optional(v.string()) }));
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
 export const reportFields = {

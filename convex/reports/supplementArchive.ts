@@ -31,7 +31,8 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
   let held = o.held;
   const files = filesOf(o.metadata);
   const cited = (archive: Archive | undefined) => archive?.conceptDoi ?? archive?.doi;
-  if (!files.length && !held?.recordId) return undefined;
+  // Nothing to hold, and no record or draft that may hold something: a draft a lost answer left may be published.
+  if (!files.length && !held?.recordId && !held?.draftId) return undefined;
   const { landingUrl, ...metadata } = supplementsRecord(o.record, o.metadata);
   const fileSet = JSON.stringify(files.map((supplement) => [supplement.id, supplement.file!.id, supplement.file!.name]));
   const sent = JSON.stringify([fileSet, metadata]);
@@ -45,6 +46,7 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
       await keep(held);
     }
   }
+  if (!files.length && !held?.recordId) return undefined;
   // ponytail: one action sends every file, so all of them must go in its 15 minutes: about 8 for Zenodo's 50 GB at the
   // 100 MB/s measured to its sandbox. A per-file, resumable step if real transfers run slower.
   const uploads = await Promise.all(
@@ -93,7 +95,7 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
  * Zenodo: each added once, with what it is, and each removed one taken off. DOCiD takes no file over 25 MB: one larger
  * is left out and said, in the note returned.
  */
-export async function docidSupplements(ctx: ActionCtx, o: { reportId: Id<"reports">; client: Pick<DocidApiClient, "addFile" | "deleteFile">; token: string; publicationId: number; record: Parameters<typeof buildDocidFile>[0]; lists: () => Promise<Parameters<typeof buildDocidFile>[1]["lists"]>; metadata: Metadata; held: Infer<typeof docidSupplementsValidator> }): Promise<string | undefined> {
+export async function docidSupplements(ctx: ActionCtx, o: { reportId: Id<"reports">; client: Pick<DocidApiClient, "addFile" | "deleteFile" | "updateFile">; token: string; publicationId: number; record: Parameters<typeof buildDocidFile>[0]; lists: () => Promise<Parameters<typeof buildDocidFile>[1]["lists"]>; metadata: Metadata; held: Infer<typeof docidSupplementsValidator> }): Promise<string | undefined> {
   const files = filesOf(o.metadata);
   let kept = [...o.held];
   const keep = () => ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId: o.reportId, docidSupplements: kept });
@@ -101,6 +103,15 @@ export async function docidSupplements(ctx: ActionCtx, o: { reportId: Id<"report
   for (const was of o.held.filter((one) => !files.some((supplement) => supplement.id === one.id && supplement.file!.id === one.file))) {
     await o.client.deleteFile({ token: o.token, publicationId: o.publicationId, fileId: was.fileId });
     kept = kept.filter((one) => one !== was);
+    await keep();
+  }
+  // A supplement whose title or what it holds was corrected: its DOCiD file says so, under the same Handle.
+  for (const supplement of files) {
+    const was = kept.find((one) => one.id === supplement.id);
+    const said = JSON.stringify([supplement.title, supplement.description]);
+    if (!was || was.said === said) continue;
+    await o.client.updateFile({ token: o.token, publicationId: o.publicationId, fileId: was.fileId, title: supplement.title, description: supplement.description || "Supplement" });
+    kept = kept.map((one) => (one === was ? { ...one, said } : one));
     await keep();
   }
   const large: string[] = [];
@@ -117,7 +128,7 @@ export async function docidSupplements(ctx: ActionCtx, o: { reportId: Id<"report
       large.push(supplement.title);
       continue;
     }
-    kept = [...kept, { id: supplement.id, file: supplement.file!.id, fileId: added.fileId, handle: added.handle }];
+    kept = [...kept, { id: supplement.id, file: supplement.file!.id, fileId: added.fileId, handle: added.handle, said: JSON.stringify([supplement.title, supplement.description]) }];
     await keep();
   }
   return large.length ? `DOCiD's record leaves out ${large.map((title) => `"${title}"`).join(", ")}: DOCiD takes files up to ${DOCID_MAX_FILE_BYTES / 1024 / 1024} MB.` : undefined;
