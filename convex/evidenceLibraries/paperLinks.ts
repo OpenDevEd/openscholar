@@ -15,7 +15,7 @@ import { normalDoi, openalexWork } from "../../lib/papers/paper-ref";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { publicLibraryHeaders } from "../../lib/evidence-libraries/library-shield";
-import { REPORTS_ASKED_MAX, REPORTS_PER_READ, supplementAddress } from "../../lib/reports/report";
+import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements } from "../../lib/reports/report";
 import { MAX_PDF_URL_LENGTH } from "../../lib/pdf/url-allowlist";
 
 /** A paper as a community takes it: its OpenAlex work, its DOI, or both. */
@@ -174,7 +174,7 @@ export const reportRecords: ReturnType<typeof httpAction> = httpAction(async (ct
           ...details,
           pageUrl: `${site}/papers/${report.key}`,
           pdfUrl: hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
-          supplements: supplements.map(({ url, ...supplement }) => ({ ...supplement, url: supplement.file ? `${site}${supplementAddress(report.key, supplement.id)}` : url! })),
+          supplements: communitySupplements(site, report.key, supplements),
         };
       }),
     });
