@@ -30,6 +30,18 @@ describe("a report's record for its registrars", () => {
   const m = { ...details("Shade trees"), subtitle: "Evidence from Malawi", authors: [{ name: "Chikondi  Banda", given: "Chikondi", family: "Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "LUANAR", country: "MW" }, { id: null, name: "A typed institute", country: "" }], corresponding: true, roles: ["Conceptualization", "Writing, review and editing"] }, { name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] };
   const series = { name: "Openscholar Reports", issn: "", publisher: "Openscholar" };
 
+  it("points at each supplement still its own: a linked one where it is, an uploaded one at its own address", () => {
+    const supplements = [
+      { id: "s1", title: "Survey data", description: "", file: { id: "f1", name: "survey.csv", bytes: 500, type: "text/csv" } },
+      { id: "s2", title: "Code", description: "", url: "https://doi.org/10.5281/zenodo.42" },
+      { id: "s3", title: "Old appendix", description: "", url: "https://example.org/old", removedAt: 1 },
+    ];
+    expect(registrationRecord(report, { ...m, supplements }, series, "https://openscholar.ai/").relations).toEqual([
+      { type: "isSupplementedBy", identifierType: "uri", identifier: "https://openscholar.ai/papers/R100001/supplements/s1", description: "Survey data" },
+      { type: "isSupplementedBy", identifierType: "doi", identifier: "10.5281/zenodo.42", description: "Code" },
+    ]);
+  });
+
   it("is one Crossref takes as a report, with each person's family name, roles and affiliations by ROR", () => {
     const record = registrationRecord(report, m, series, "https://openscholar.ai/", { funders: {}, institutions: { I4210087849: "https://ror.org/0188qm081" } });
     expect(record).toMatchObject({ itemType: "Report", license: "cc-by-4.0", title: "Shade trees", subtitle: "Evidence from Malawi", landingUrl: "https://openscholar.ai/papers/R100001", publisher: "Openscholar", institution: "Openscholar Reports", copyright: `© ${m.date.slice(0, 4)} The authors` });

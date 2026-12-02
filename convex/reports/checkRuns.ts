@@ -11,6 +11,7 @@ import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow
 import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
+import { dropUnlisted, takeSupplements } from "./supplements";
 import { checkNames, checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
 
@@ -81,13 +82,17 @@ export const start = internalMutation({
       if (report.nextPdf && Date.now() > (pdfChangeableUntil(report) ?? 0)) throw createError("CONFLICT", "The new PDF can't replace the report's any more: Zenodo lets a record's file change only for 30 days after it is published. Remove it to send your other changes.");
       if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
       // The changes are kept while they are checked, so a run that never ends loses none of them.
-      await ctx.db.patch("reportDetails", details._id, { running: [], trying: checkedDetails(metadata, licenceOf(report)) });
+      const trying = await takeSupplements(ctx, report, actor.userId, checkedDetails(metadata, licenceOf(report)));
+      await ctx.db.patch("reportDetails", details._id, { running: [], trying });
+      await dropUnlisted(ctx, report._id, details.metadata, details.correction?.metadata, trying);
       await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true, checks: named } });
     } else {
       if (report.step !== "details") throw createError("CONFLICT", "This report isn't waiting for its checks any more.");
       // Details typed over another PDF's, as a tab left open across a new upload would send, are never checked.
       if (report.pdf?.at !== from.pdfAt) throw createError("CONFLICT", "A new PDF replaced the one these details were read from. Check the details it was read into.");
-      await ctx.db.patch("reportDetails", details._id, { metadata: checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)), running: [] });
+      const kept = await takeSupplements(ctx, report, actor.userId, checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)));
+      await ctx.db.patch("reportDetails", details._id, { metadata: kept, running: [] });
+      await dropUnlisted(ctx, report._id, kept);
       // Its details are as they are sent now: the checks they left are no longer theirs to go back to.
       await touch(ctx, report, { run: { id: runId, at: Date.now(), checks: named }, title: metadata.title.trim(), reopened: undefined });
     }

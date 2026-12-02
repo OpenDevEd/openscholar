@@ -6328,6 +6328,9 @@
     "page": {
       "contributions": "Beiträge",
       "links": "Daten, Code und andere Versionen",
+      "supplements": "Ergänzungen",
+      "supplementRemoved": "Entfernt am {date}",
+      "supplementsHeld": "Ihre Dateien öffnen sich, sobald das PDF es tut.",
       "references": "Literatur",
       "referencesPager": "Literaturangaben",
       "places": "Untersuchte Orte",
@@ -6409,7 +6412,8 @@
       "places": "Orte",
       "funding": "Förderung",
       "references": "Literatur",
-      "links": "Links"
+      "links": "Links",
+      "supplements": "Ergänzungen"
     },
     "review": {
       "show": {
@@ -7470,6 +7474,31 @@
       "add": "Hinzufügen",
       "tooManyRefs": "Ein Bericht führt höchstens {max} Literaturangaben.",
       "links": "Daten, Code und andere Versionen",
+      "supplements": {
+        "title": "Ergänzungen",
+        "intro": "Daten, Anhänge, Fragebögen oder andere Dateien zum Bericht, hochgeladen oder verlinkt. Bis zu {max}.",
+        "titleLabel": "Titel",
+        "titlePlaceholder": "Wie sie heißt",
+        "descriptionLabel": "Was sie enthält",
+        "descriptionPlaceholder": "Was sie enthält, in ein, zwei Zeilen",
+        "linkLabel": "Adresse",
+        "linkPlaceholder": "https://… oder eine DOI",
+        "wrongLink": "Das ist weder eine Webadresse noch eine DOI.",
+        "upload": "Dateien hochladen",
+        "addLink": "Link hinzufügen",
+        "full": "Ein Bericht hat höchstens {max} Ergänzungen.",
+        "empty": "{name} ist leer.",
+        "tooBig": "{name} ist größer als {max}.",
+        "failed": "{name} wurde nicht hochgeladen. Versuchen Sie es erneut.",
+        "uploading": "{name} wird hochgeladen",
+        "open": "Öffnen",
+        "openLabel": "{name} öffnen",
+        "remove": "Entfernen",
+        "removeLabel": "{name} entfernen",
+        "restore": "Wiederherstellen",
+        "removing": "Wird entfernt, sobald Ihre Änderungen online gehen. Sie bleibt als entfernt aufgeführt.",
+        "removedOn": "Entfernt am {date}"
+      },
       "wrongLink": "Ein Link ist eine Webadresse (https://…) oder ein DOI. Korrigieren Sie den markierten oder entfernen Sie ihn.",
       "linksPager": "Links",
       "linkKind": "Art des Links",
@@ -7789,8 +7818,13 @@
         },
         "links": {
           "title": "Daten, Code und Versionen",
-          "about": "Wo die Daten, der Code, andere Versionen und Ergänzungen des Berichts liegen.",
+          "about": "Wo die Daten, der Code und andere Versionen des Berichts liegen.",
           "note": "Jeweils eine Webadresse oder ein DOI."
+        },
+        "supplements": {
+          "title": "Ergänzungen",
+          "about": "Dateien zum Bericht, etwa Daten, Anhänge, Fragebögen oder Code. Jede wird hier hochgeladen oder dorthin verlinkt, wo sie liegt.",
+          "note": "Leser erhalten sie, wenn sie das PDF erhalten. Eine, die von einem veröffentlichten Bericht entfernt wird, bleibt als entfernt aufgeführt."
         },
         "workspace": {
           "title": "Arbeitsbereich",

@@ -97,6 +97,7 @@ const HELP = {
   funderType: { note: true, entry: "list", sent: { crossref: false, zenodo: false, docid: true } },
   references: { note: true, filled: "pdf", entry: "pasted", sources: ["doi", "crossrefReferences"], sent: BOTH },
   links: { note: true, filled: "pdf", entry: "either", sources: ["crossrefRelations"], sent: BOTH },
+  supplements: { note: true, filled: "author", entry: "either", sources: ["crossrefRelations"], sent: ALL },
   agreement: { note: true, sources: ["ccLicences"] },
   workspace: { note: true, free: "note" },
   doi: { note: true, filled: "reserved", sources: ["doi"] },

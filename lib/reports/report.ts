@@ -121,8 +121,11 @@ export const RELATION_KINDS = [
   { id: "data", name: "Data" },
   { id: "code", name: "Code" },
   { id: "version", name: "Other version" },
+  // Widened, until migrations/supplementLinks has made each of these a supplement (#1697): no form offers it any more.
   { id: "supplement", name: "Supplement" },
 ] as const;
+/** The kinds of link a form offers: a supplement is added as one, with what it is. */
+export const OFFERED_RELATION_KINDS = RELATION_KINDS.filter((kind) => kind.id !== "supplement");
 export type RelationKind = (typeof RELATION_KINDS)[number]["id"];
 export type Relation = { kind: RelationKind; target: string };
 
@@ -162,13 +165,51 @@ export type Metadata = {
   /** The works cited as their list writes them, where the author gave them so; `references` holds their DOIs. */
   citations?: Reference[];
   relations: Relation[];
+  /** Files that go with the report, uploaded or linked to (#1697). A report from before these has none. */
+  supplements?: Supplement[];
 };
+
+/**
+ * A file that goes with a report: uploaded to Openscholar, or a link to one elsewhere, with what it is. Its `id` is its
+ * own for the life of the report: its address and what each registrar holds of it are kept by it. One taken off a live
+ * report stays in the list, removed, so its readers see it was there; its file is no longer given out.
+ */
+export type Supplement = {
+  id: string;
+  title: string;
+  description: string;
+  file?: SupplementFile;
+  url?: string;
+  removedAt?: number;
+};
+/** An uploaded supplement's file (convex/files/uploads.ts `storedFiles`), as it was uploaded. */
+export type SupplementFile = { id: string; name: string; bytes: number; type: string };
+/** The most supplements a report carries at once, as Zenodo keeps them for it. Removed ones don't count. */
+export const SUPPLEMENTS_MAX = 10;
+/** With the removed ones, which stay listed. */
+export const SUPPLEMENTS_KEPT_MAX = 50;
+/** A report's supplements that are still its own. */
+export const liveSupplements = (m: Pick<Metadata, "supplements">) => (m.supplements ?? []).filter((supplement) => supplement.removedAt === undefined);
+
+/**
+ * The supplements a live report's changes go live with: one it had that they leave out stays listed, removed `now`,
+ * and one removed before stays removed as it was.
+ */
+export function supplementsOver(had: Supplement[] = [], sent: Supplement[] = [], now: number): Supplement[] {
+  const before = new Map(had.map((supplement) => [supplement.id, supplement]));
+  const kept = sent.map((supplement) => {
+    const was = before.get(supplement.id);
+    return was?.removedAt !== undefined ? was : supplement;
+  });
+  const left = had.filter((supplement) => !sent.some((other) => other.id === supplement.id)).map((supplement) => ({ ...supplement, removedAt: supplement.removedAt ?? now }));
+  return [...kept, ...left];
+}
 
 /** The most of each list a report's details hold, and the longest they are altogether, as their JSON. */
 export const DETAIL_CAPS = { authors: 200, affiliations: 10, roles: CREDIT_ROLES.length, topics: 20, keywords: 50, sdgs: 17, studyDesigns: 20, countries: 300, funding: 50, awards: 20, references: 1000, relations: 50 } as const;
 export const DETAILS_MAX_BYTES = 300_000;
 /** The longest each of a report's texts is, which its box shows as it's typed. */
-export const DETAIL_TEXT = { title: 500, subtitle: 500, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000 } as const;
+export const DETAIL_TEXT = { title: 500, subtitle: 500, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000, supplement: 2000 } as const;
 
 /**
  * The Creative Commons licences an author picks from when signing (Björn, 11 Nov 2026): CC BY and CC BY-SA at the
@@ -331,6 +372,10 @@ export const pdfChangeableUntil = (report: { status: string; activatedAt?: numbe
 /** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
 export const openFilePath = (key: string, part: "pdf" | "cover") => `/reports/open?key=${encodeURIComponent(key)}&part=${part}`;
 /** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
+/** A live report's supplement at the address that stays the same (app/papers/[id]/supplements). */
+export const supplementAddress = (key: string, id: string) => `/papers/${key}/supplements/${encodeURIComponent(id)}`;
+/** A supplement for those who see the report before its readers do, as `keptFileAddress` gives its PDF. */
+export const keptSupplementAddress = (key: string, id: string) => `/api/reports/files/${key}?part=supplement&id=${encodeURIComponent(id)}`;
 export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
 export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {
@@ -588,6 +633,8 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Funding", (m) => m.funding.map((f) => [f.funder.name, f.type && f.type !== "grantor" ? f.type : "", ...f.awards].filter(Boolean).join(", ")).join("\n")],
   ["References", (m) => (m.citations ?? m.references.map((doi) => ({ text: "", doi }))).map((c) => [c.text, c.doi].filter(Boolean).join(", ")).join("\n")],
   ["Links", (m) => m.relations.map((r) => `${r.kind}: ${r.target}`).join("\n")],
+  // Each by what it is, its file or address, and what it holds; a removed one says so.
+  ["Supplements", (m) => (m.supplements ?? []).map((s) => [s.title, s.file?.name ?? s.url, s.description, s.removedAt !== undefined ? "removed" : ""].filter(Boolean).join(", ")).join("\n")],
 ];
 /** What a correction changes, field by field, as text: what it was and what it would be. */
 export function changesOf(before: Metadata, after: Metadata) {

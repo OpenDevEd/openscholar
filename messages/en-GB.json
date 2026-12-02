@@ -6327,6 +6327,9 @@
     "page": {
       "contributions": "Contributions",
       "links": "Data, code and other versions",
+      "supplements": "Supplements",
+      "supplementRemoved": "Removed {date}",
+      "supplementsHeld": "Their files open when the PDF does.",
       "references": "References",
       "referencesPager": "references",
       "places": "Places studied",
@@ -6408,7 +6411,8 @@
       "places": "Places",
       "funding": "Funding",
       "references": "References",
-      "links": "Links"
+      "links": "Links",
+      "supplements": "Supplements"
     },
     "review": {
       "show": {
@@ -7469,6 +7473,31 @@
       "add": "Add",
       "tooManyRefs": "A report lists at most {max} references.",
       "links": "Data, code and other versions",
+      "supplements": {
+        "title": "Supplements",
+        "intro": "Data, appendices, questionnaires or other files that go with the report, uploaded or linked. Up to {max}.",
+        "titleLabel": "Title",
+        "titlePlaceholder": "What to call it",
+        "descriptionLabel": "What it holds",
+        "descriptionPlaceholder": "What it holds, in a line or two",
+        "linkLabel": "Address",
+        "linkPlaceholder": "https://… or a DOI",
+        "wrongLink": "That isn't a web address or a DOI.",
+        "upload": "Upload files",
+        "addLink": "Add a link",
+        "full": "A report carries up to {max} supplements.",
+        "empty": "{name} is empty.",
+        "tooBig": "{name} is over {max}.",
+        "failed": "{name} didn't upload. Try again.",
+        "uploading": "Uploading {name}",
+        "open": "Open",
+        "openLabel": "Open {name}",
+        "remove": "Remove",
+        "removeLabel": "Remove {name}",
+        "restore": "Restore",
+        "removing": "Removed once your changes go live. It stays listed as removed.",
+        "removedOn": "Removed {date}"
+      },
       "wrongLink": "A link is a web address (https://…) or a DOI. Put the marked one right, or remove it.",
       "linksPager": "links",
       "linkKind": "Kind of link",
@@ -7788,8 +7817,13 @@
         },
         "links": {
           "title": "Data, code and versions",
-          "about": "Where the report's data, code, other versions and supplements live.",
+          "about": "Where the report's data, code and other versions live.",
           "note": "Each is a web address or a DOI."
+        },
+        "supplements": {
+          "title": "Supplements",
+          "about": "Files that go with the report, such as data, appendices, questionnaires or code. Each is uploaded here or linked to where it lives.",
+          "note": "Readers get them when they get the PDF. One taken off a published report stays listed as removed."
         },
         "workspace": {
           "title": "Workspace",

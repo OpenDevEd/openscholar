@@ -39,7 +39,7 @@ export function useRelationName() {
 
 const CHANGE_KEY = {
   Title: "title", Subtitle: "subtitle", Type: "type", Language: "language", Date: "date", Authors: "authors", Abstract: "abstract", Topics: "topics",
-  Keywords: "keywords", Goals: "goals", "Study designs": "studyDesigns", Places: "places", Funding: "funding", References: "references", Links: "links",
+  Keywords: "keywords", Goals: "goals", "Study designs": "studyDesigns", Places: "places", Funding: "funding", References: "references", Links: "links", Supplements: "supplements",
 } as const;
 
 /** A changed field's name, as `changesOf` (lib/reports/report.ts) names it in English for the emails and the record. */

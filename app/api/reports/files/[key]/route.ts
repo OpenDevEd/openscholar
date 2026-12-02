@@ -27,6 +27,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     return new Response(null, { status: 303, headers: { Location: out ? `/papers/${key}/report.pdf` : `/files/private?file=${encodeURIComponent(asked.pathname + asked.search)}`, "Cache-Control": "no-store" } });
   };
   if (!token || !site) return refused();
+  // A supplement (#1697), shown or saved as it was uploaded.
+  const supplement = asks === "supplement" ? new URL(request.url).searchParams.get("id") : null;
+  if (supplement) {
+    const answer = await passFile(request, `${site}/reports/file?key=${key}&part=supplement&id=${encodeURIComponent(supplement)}`, { key, token });
+    return answer.status === 404 ? refused() : answer;
+  }
   const answer = await passFile(request, `${site}/reports/file?key=${key}&part=${part}`, { key, token, name: part === "cover" ? `${key}-page-1.jpg` : `${key}.pdf` });
   return answer.status === 404 ? refused() : answer;
 }

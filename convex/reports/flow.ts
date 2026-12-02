@@ -2,6 +2,7 @@
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
 import { dropNextPdf, nextPdfOut } from "./nextPdf";
+import { dropUnlisted, takeSupplements } from "./supplements";
 import { reportHolder, nextPdfOutValidator } from "./validators";
 import { fileAddress, inConvex } from "../files/read";
 import { dropFile, freshUpload, holdFile } from "../files/uploads";
@@ -23,7 +24,8 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { ZENODO_RECORD_BYTES } from "../../lib/files/limits";
+import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -119,7 +121,11 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
   const relations = metadata.relations.filter((relation, i, all) => relation.target.trim() !== "" && all.findIndex((other) => other.kind === relation.kind && address(other.target) === address(relation.target)) === i);
   const dead = relations.find((relation) => !linkHref(relation.target));
   if (dead) throw createError("VALIDATION_ERROR", `"${dead.target.slice(0, 80)}" isn't a web address or a DOI. Put the link right, or remove it.`);
-  return keptDetails({ ...metadata, relations }, licence);
+  // A supplement is a file or a link: a link row left empty is no supplement, and one with no title is called by its file or address.
+  const supplements = metadata.supplements?.filter((supplement) => supplement.file || supplement.removedAt !== undefined || supplement.url?.trim()).map((supplement) => ({ ...supplement, title: supplement.title.trim() || supplement.file?.name || supplement.url!.trim(), description: supplement.description.trim(), ...(supplement.url !== undefined && { url: supplement.url.trim() }) }));
+  const unlinked = supplements?.find((supplement) => supplement.removedAt === undefined && (supplement.file ? supplement.url !== undefined : !linkHref(supplement.url!)));
+  if (unlinked) throw createError("VALIDATION_ERROR", unlinked.file ? "A supplement is a file or a link, not both." : `"${unlinked.url!.slice(0, 80)}" isn't a web address or a DOI. Put the supplement's link right, or remove it.`);
+  return keptDetails({ ...metadata, relations, ...(supplements && { supplements }) }, licence);
 }
 
 /**
@@ -139,6 +145,13 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   if (metadata.citations?.some((c) => !c.text.trim() && !c.doi)) throw createError("VALIDATION_ERROR", "A reference needs its words or its DOI.");
   const notDoi = metadata.citations?.find((c) => c.doi !== undefined && !doiIn(c.doi));
   if (notDoi) throw createError("VALIDATION_ERROR", `"${notDoi.doi}" isn't a DOI. One looks like 10.1234/abcd.`);
+  // Its supplements: as many of its own as Zenodo keeps for it, each within its words, together within one Zenodo record.
+  const own = liveSupplements(metadata);
+  if (own.length > SUPPLEMENTS_MAX) throw createError("VALIDATION_ERROR", `A report carries at most ${SUPPLEMENTS_MAX} supplements.`);
+  if ((metadata.supplements?.length ?? 0) > SUPPLEMENTS_KEPT_MAX) throw createError("VALIDATION_ERROR", "This report has had too many supplements to keep another.");
+  if (new Set(metadata.supplements?.map((supplement) => supplement.id)).size !== (metadata.supplements?.length ?? 0)) throw createError("VALIDATION_ERROR", "Two supplements share one id.");
+  if (own.some((supplement) => supplement.title.length > DETAIL_TEXT.title || supplement.description.length > DETAIL_TEXT.supplement || (supplement.url?.length ?? 0) > DETAIL_TEXT.link)) throw createError("VALIDATION_ERROR", `Keep a supplement's title to ${DETAIL_TEXT.title} characters and what it holds to ${DETAIL_TEXT.supplement.toLocaleString("en")}.`);
+  if (own.reduce((sum, supplement) => sum + (supplement.file?.bytes ?? 0), 0) > ZENODO_RECORD_BYTES) throw createError("VALIDATION_ERROR", `A report's supplements come to at most ${ZENODO_RECORD_BYTES / 1e9} GB together.`);
   const wrong = metadata.authors.find((author) => author.orcid && !isOrcid(author.orcid));
   if (wrong) throw createError("VALIDATION_ERROR", `${wrong.orcid} isn't an ORCID iD. One looks like 0000-0002-1825-0097.`);
   // Today as the calendar furthest ahead has it (UTC+14): a date past that is in the future everywhere.
@@ -199,6 +212,7 @@ export const sweep = internalMutation({
 /** Deletes a report with everything kept for it: its PDF and the one its author uploaded, the PDF's text, its cover, its details, what reviewers said of it and the emails about it. */
 export async function removeReport(ctx: MutationCtx, report: Doc<"reports">) {
   await forget(ctx, report.pdf?.file, report.pdf?.original, report.pdf?.text, report.cover?.file);
+  await dropUnlisted(ctx, report._id);
   // Only a deleted workspace's report has any: one its author can discard was never declined or approved.
   // The first step of its reviewers' decisions and its emails goes with it; a report its author kept sending for
   // review can have more than one step's worth, and the rest follow in steps of their own.
@@ -445,8 +459,9 @@ export const saveDetails = workspaceMutation({
     if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return null;
     const details = await detailsOf(ctx, report._id);
     if (!details.metadata) return null;
-    const metadata = keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report));
+    const metadata = await takeSupplements(ctx, report, actor.userId, keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report)));
     await ctx.db.patch("reportDetails", details._id, { metadata });
+    await dropUnlisted(ctx, report._id, metadata);
     // Changed, its checks run again before it goes on.
     await touch(ctx, report, { title: metadata.title.trim() || undefined, reopened: undefined });
     return null;
@@ -727,7 +742,9 @@ export const typeChanges = workspaceMutation({
     // What the form shows under its own changes (publish-flow.tsx): the changes typed so far, else those waiting, else the report.
     const typed = details.trying ?? details.correction?.metadata ?? details.metadata;
     if (changes && !typed) return null;
-    await ctx.db.patch("reportDetails", details._id, { trying: changes && typed ? keptDetails({ ...typed, ...changes }, licenceOf(report)) : undefined });
+    const trying = changes && typed ? await takeSupplements(ctx, report, actor.userId, keptDetails({ ...typed, ...changes }, licenceOf(report))) : undefined;
+    await ctx.db.patch("reportDetails", details._id, { trying });
+    await dropUnlisted(ctx, report._id, details.metadata, details.correction?.metadata, trying);
     return null;
   },
 });
@@ -740,7 +757,8 @@ export const discardChanges = workspaceMutation({
     await refuseApps(ctx);
     const { report, details } = await waitingChanges(ctx, actor, key, seenAt);
     await ctx.db.patch("reportDetails", details._id, { correction: undefined, running: undefined, trying: undefined });
-    // A new PDF sent with them goes too.
+    // A new PDF sent with them goes too, and supplements uploaded for them.
+    await dropUnlisted(ctx, report._id, details.metadata);
     await dropNextPdf(ctx, report);
     await touch(ctx, report, { changes: undefined, ...(report.run?.changes && { run: undefined }) });
     return null;

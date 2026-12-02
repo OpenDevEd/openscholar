@@ -103,6 +103,7 @@ export function AdminPublishing() {
               key={`${editable.key}-${fromPdf?.n ?? 0}`}
               writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
+              supplements={{ key: editable.key, ...(live && { published: editable.metadata!.supplements }) }}
               initial={fromPdf?.metadata ?? editable.metadata!}
               // A new PDF is a change of its own, with nothing typed.
               resend={!!editable.nextPdf}

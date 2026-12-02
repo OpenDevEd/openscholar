@@ -6328,6 +6328,9 @@
     "page": {
       "contributions": "Contribuciones",
       "links": "Datos, código y otras versiones",
+      "supplements": "Materiales complementarios",
+      "supplementRemoved": "Quitado el {date}",
+      "supplementsHeld": "Sus archivos se abren cuando se abre el PDF.",
       "references": "Referencias",
       "referencesPager": "referencias",
       "places": "Lugares estudiados",
@@ -6409,7 +6412,8 @@
       "places": "Lugares",
       "funding": "Financiación",
       "references": "Referencias",
-      "links": "Enlaces"
+      "links": "Enlaces",
+      "supplements": "Materiales complementarios"
     },
     "review": {
       "show": {
@@ -7470,6 +7474,31 @@
       "add": "Añadir",
       "tooManyRefs": "Un informe incluye como máximo {max} referencias.",
       "links": "Datos, código y otras versiones",
+      "supplements": {
+        "title": "Materiales complementarios",
+        "intro": "Datos, anexos, cuestionarios u otros archivos que acompañan al informe, subidos o enlazados. Hasta {max}.",
+        "titleLabel": "Título",
+        "titlePlaceholder": "Cómo llamarlo",
+        "descriptionLabel": "Qué contiene",
+        "descriptionPlaceholder": "Qué contiene, en una o dos líneas",
+        "linkLabel": "Dirección",
+        "linkPlaceholder": "https://… o un DOI",
+        "wrongLink": "Eso no es una dirección web ni un DOI.",
+        "upload": "Subir archivos",
+        "addLink": "Añadir un enlace",
+        "full": "Un informe lleva como máximo {max} materiales complementarios.",
+        "empty": "{name} está vacío.",
+        "tooBig": "{name} supera {max}.",
+        "failed": "{name} no se subió. Inténtalo de nuevo.",
+        "uploading": "Subiendo {name}",
+        "open": "Abrir",
+        "openLabel": "Abrir {name}",
+        "remove": "Quitar",
+        "removeLabel": "Quitar {name}",
+        "restore": "Restaurar",
+        "removing": "Se quita cuando se publiquen tus cambios. Sigue en la lista como quitado.",
+        "removedOn": "Quitado el {date}"
+      },
       "wrongLink": "Un enlace es una dirección web (https://…) o un DOI. Corrige el marcado o quítalo.",
       "linksPager": "enlaces",
       "linkKind": "Tipo de enlace",
@@ -7789,8 +7818,13 @@
         },
         "links": {
           "title": "Datos, código y versiones",
-          "about": "Dónde están los datos, el código, otras versiones y los materiales complementarios del informe.",
+          "about": "Dónde están los datos, el código y otras versiones del informe.",
           "note": "Cada uno es una dirección web o un DOI."
+        },
+        "supplements": {
+          "title": "Materiales complementarios",
+          "about": "Archivos que acompañan al informe, como datos, anexos, cuestionarios o código. Cada uno se sube aquí o se enlaza donde está.",
+          "note": "Los lectores los obtienen cuando obtienen el PDF. Uno que se quita de un informe publicado sigue en la lista como quitado."
         },
         "workspace": {
           "title": "Espacio de trabajo",

@@ -6328,6 +6328,9 @@
     "page": {
       "contributions": "Michango",
       "links": "Data, msimbo na matoleo mengine",
+      "supplements": "Nyongeza",
+      "supplementRemoved": "Iliondolewa {date}",
+      "supplementsHeld": "Faili zake hufunguka PDF inapofunguka.",
       "references": "Marejeo",
       "referencesPager": "marejeo",
       "places": "Maeneo yaliyochunguzwa",
@@ -6409,7 +6412,8 @@
       "places": "Maeneo",
       "funding": "Ufadhili",
       "references": "Marejeo",
-      "links": "Viungo"
+      "links": "Viungo",
+      "supplements": "Nyongeza"
     },
     "review": {
       "show": {
@@ -7470,6 +7474,31 @@
       "add": "Ongeza",
       "tooManyRefs": "Ripoti ina marejeo yasiyozidi {max}.",
       "links": "Data, msimbo na matoleo mengine",
+      "supplements": {
+        "title": "Nyongeza",
+        "intro": "Data, viambatisho, hojaji au faili nyingine zinazoenda na ripoti, zilizopakiwa au zilizounganishwa. Hadi {max}.",
+        "titleLabel": "Kichwa",
+        "titlePlaceholder": "Jina lake",
+        "descriptionLabel": "Kilichomo",
+        "descriptionPlaceholder": "Kilichomo, kwa mstari mmoja au miwili",
+        "linkLabel": "Anwani",
+        "linkPlaceholder": "https://… au DOI",
+        "wrongLink": "Hiyo si anwani ya wavuti wala DOI.",
+        "upload": "Pakia faili",
+        "addLink": "Ongeza kiungo",
+        "full": "Ripoti hubeba nyongeza zisizozidi {max}.",
+        "empty": "{name} ni tupu.",
+        "tooBig": "{name} inazidi {max}.",
+        "failed": "{name} haikupakiwa. Jaribu tena.",
+        "uploading": "Inapakia {name}",
+        "open": "Fungua",
+        "openLabel": "Fungua {name}",
+        "remove": "Ondoa",
+        "removeLabel": "Ondoa {name}",
+        "restore": "Rejesha",
+        "removing": "Itaondolewa mabadiliko yako yakichapishwa. Itabaki kwenye orodha kama iliyoondolewa.",
+        "removedOn": "Iliondolewa {date}"
+      },
       "wrongLink": "Kiungo ni anwani ya wavuti (https://…) au DOI. Rekebisha kiungo kilichowekewa alama, au kiondoe.",
       "linksPager": "viungo",
       "linkKind": "Aina ya kiungo",
@@ -7789,8 +7818,13 @@
         },
         "links": {
           "title": "Data, msimbo na matoleo",
-          "about": "Mahali data, msimbo, matoleo mengine na nyongeza za ripoti zilipo.",
+          "about": "Mahali data, msimbo na matoleo mengine ya ripoti zilipo.",
           "note": "Kila moja ni anwani ya wavuti au DOI."
+        },
+        "supplements": {
+          "title": "Nyongeza",
+          "about": "Faili zinazoenda na ripoti, kama data, viambatisho, hojaji au msimbo. Kila moja hupakiwa hapa au huunganishwa mahali ilipo.",
+          "note": "Wasomaji huzipata wanapopata PDF. Nyongeza iliyoondolewa kwenye ripoti iliyochapishwa hubaki kwenye orodha kama iliyoondolewa."
         },
         "workspace": {
           "title": "Nafasi kazi",

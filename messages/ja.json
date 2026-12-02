@@ -6327,6 +6327,9 @@
     "page": {
       "contributions": "貢献",
       "links": "データ、コード、その他のバージョン",
+      "supplements": "補足資料",
+      "supplementRemoved": "{date} に削除",
+      "supplementsHeld": "ファイルは PDF と同じときに開けるようになります。",
       "references": "参考文献",
       "referencesPager": "件の参考文献",
       "places": "調査地域",
@@ -6408,7 +6411,8 @@
       "places": "地域",
       "funding": "助成",
       "references": "参考文献",
-      "links": "リンク"
+      "links": "リンク",
+      "supplements": "補足資料"
     },
     "review": {
       "show": {
@@ -7469,6 +7473,31 @@
       "add": "追加",
       "tooManyRefs": "レポートに載せられる参考文献は {max} 件までです。",
       "links": "データ、コード、その他のバージョン",
+      "supplements": {
+        "title": "補足資料",
+        "intro": "レポートに付けるデータ、付録、質問票などのファイルを、アップロードかリンクで追加します。最大 {max} 件。",
+        "titleLabel": "タイトル",
+        "titlePlaceholder": "名前",
+        "descriptionLabel": "内容",
+        "descriptionPlaceholder": "内容を 1、2 行で",
+        "linkLabel": "アドレス",
+        "linkPlaceholder": "https://… または DOI",
+        "wrongLink": "ウェブアドレスでも DOI でもありません。",
+        "upload": "ファイルをアップロード",
+        "addLink": "リンクを追加",
+        "full": "レポートに付けられる補足資料は最大 {max} 件です。",
+        "empty": "{name} は空です。",
+        "tooBig": "{name} は {max} を超えています。",
+        "failed": "{name} をアップロードできませんでした。もう一度お試しください。",
+        "uploading": "{name} をアップロード中",
+        "open": "開く",
+        "openLabel": "{name} を開く",
+        "remove": "削除",
+        "removeLabel": "{name} を削除",
+        "restore": "元に戻す",
+        "removing": "変更が公開されたときに削除されます。削除済みとして一覧に残ります。",
+        "removedOn": "{date} に削除"
+      },
       "wrongLink": "リンクはウェブアドレス（https://…）か DOI です。印の付いたものを直すか、削除してください。",
       "linksPager": "件のリンク",
       "linkKind": "リンクの種類",
@@ -7788,8 +7817,13 @@
         },
         "links": {
           "title": "データ、コード、版",
-          "about": "報告書のデータ、コード、ほかの版、補足資料の置き場所。",
+          "about": "報告書のデータ、コード、ほかの版の置き場所。",
           "note": "それぞれウェブアドレスまたは DOI です。"
+        },
+        "supplements": {
+          "title": "補足資料",
+          "about": "データ、付録、質問票、コードなど、レポートに付けるファイル。ここでアップロードするか、置き場所へのリンクを追加します。",
+          "note": "読者は PDF と同じときに入手できます。公開済みのレポートから削除したものは、削除済みとして一覧に残ります。"
         },
         "workspace": {
           "title": "ワークスペース",

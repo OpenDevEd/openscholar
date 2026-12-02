@@ -35,9 +35,10 @@ import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { searchTopicCatalog, topicName } from "@/lib/topics/search";
 import { useFunderNames, rememberFunderNames } from "@/lib/openalex/use-record-names";
 import { useKindName, useRelationName, useRoleDetail, useRoleName } from "@/components/reports/words";
-import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
+import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, givenOf, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, OFFERED_RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference, type Supplement, SUPPLEMENTS_MAX, liveSupplements } from "@/lib/reports/report";
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
+import { Supplements } from "@/components/reports/supplements";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
@@ -441,7 +442,10 @@ export function DetailsStep({
   writing: writingFor,
   registrars,
   lookup,
+  supplements: supplementsFor,
 }: {
+  /** The report its supplements are uploaded for, and those its live version carries, which are marked removed rather than taken out. Without it the form has none. */
+  supplements?: { key: string; published?: Supplement[] };
   /** How far the lookup of the DOIs of the references read from the PDF has got (convex/reports/referenceLookup.ts): `running` until it's over. */
   lookup?: { total: number; checked: number; found: number; checking: string[]; running: boolean };
   /** The report an abstract is written from, and the workspace its author asks from; none for a reviewer. Without it the form offers none. */
@@ -1043,7 +1047,7 @@ export function DetailsStep({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {RELATION_KINDS.map((k) => (
+                      {OFFERED_RELATION_KINDS.map((k) => (
                         <SelectItem key={k.id} value={k.id}>
                           {relationName(k.id)}
                         </SelectItem>
@@ -1080,6 +1084,12 @@ export function DetailsStep({
             <Plus /> {t("addLink")}
           </Button>
         </Section>
+
+        {supplementsFor ? (
+          <Section title={t("supplements.title")} help="supplements" aside={<span className="ms-auto text-xs text-muted-foreground tabular-nums">{liveSupplements(m).length} / {SUPPLEMENTS_MAX}</span>}>
+            <Supplements reportKey={supplementsFor.key} value={m.supplements ?? []} published={supplementsFor.published} onChange={(next) => set("supplements", next)} />
+          </Section>
+        ) : null}
       </div>
       {/* Back and the ways on, at the foot of the step as every step's are (components/reports/form.tsx `StepNav`). */}
       <StepNav

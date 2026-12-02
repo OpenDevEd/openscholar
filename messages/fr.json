@@ -6327,6 +6327,9 @@
     "page": {
       "contributions": "Contributions",
       "links": "Données, code et autres versions",
+      "supplements": "Compléments",
+      "supplementRemoved": "Retiré le {date}",
+      "supplementsHeld": "Leurs fichiers s'ouvrent quand le PDF s'ouvre.",
       "references": "Références",
       "referencesPager": "références",
       "places": "Lieux étudiés",
@@ -6408,7 +6411,8 @@
       "places": "Lieux",
       "funding": "Financement",
       "references": "Références",
-      "links": "Liens"
+      "links": "Liens",
+      "supplements": "Compléments"
     },
     "review": {
       "show": {
@@ -7469,6 +7473,31 @@
       "add": "Ajouter",
       "tooManyRefs": "Un rapport compte au plus {max} références.",
       "links": "Données, code et autres versions",
+      "supplements": {
+        "title": "Compléments",
+        "intro": "Données, annexes, questionnaires ou autres fichiers qui accompagnent le rapport, téléversés ou liés. Jusqu'à {max}.",
+        "titleLabel": "Titre",
+        "titlePlaceholder": "Son nom",
+        "descriptionLabel": "Ce qu'il contient",
+        "descriptionPlaceholder": "Ce qu'il contient, en une ou deux lignes",
+        "linkLabel": "Adresse",
+        "linkPlaceholder": "https://… ou un DOI",
+        "wrongLink": "Ce n'est ni une adresse web ni un DOI.",
+        "upload": "Téléverser des fichiers",
+        "addLink": "Ajouter un lien",
+        "full": "Un rapport porte au plus {max} compléments.",
+        "empty": "{name} est vide.",
+        "tooBig": "{name} dépasse {max}.",
+        "failed": "{name} n'a pas été téléversé. Réessayez.",
+        "uploading": "Téléversement de {name}",
+        "open": "Ouvrir",
+        "openLabel": "Ouvrir {name}",
+        "remove": "Retirer",
+        "removeLabel": "Retirer {name}",
+        "restore": "Rétablir",
+        "removing": "Retiré quand vos modifications seront en ligne. Il reste listé comme retiré.",
+        "removedOn": "Retiré le {date}"
+      },
       "wrongLink": "Un lien est une adresse web (https://…) ou un DOI. Corrigez celui qui est signalé, ou retirez-le.",
       "linksPager": "liens",
       "linkKind": "Type de lien",
@@ -7788,8 +7817,13 @@
         },
         "links": {
           "title": "Données, code et versions",
-          "about": "Où se trouvent les données, le code, les autres versions et les compléments du rapport.",
+          "about": "Où se trouvent les données, le code et les autres versions du rapport.",
           "note": "Chacun est une adresse web ou un DOI."
+        },
+        "supplements": {
+          "title": "Compléments",
+          "about": "Fichiers qui accompagnent le rapport, comme des données, des annexes, des questionnaires ou du code. Chacun est téléversé ici ou lié là où il se trouve.",
+          "note": "Les lecteurs les obtiennent quand ils obtiennent le PDF. Un complément retiré d'un rapport publié reste listé comme retiré."
         },
         "workspace": {
           "title": "Espace de travail",

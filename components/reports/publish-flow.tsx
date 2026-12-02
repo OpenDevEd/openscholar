@@ -87,6 +87,7 @@ import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
+import { useBytes } from "@/lib/files/use-bytes";
 import { cn, finePointer } from "@/lib/utils";
 
 
@@ -938,6 +939,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 onReturn={report.reopened ? () => onStep("checks") : undefined}
                 writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
                 registrars={report.registration}
+                supplements={{ key: report.key }}
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
@@ -983,6 +985,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               // An abstract is written from the PDF the changes go live with.
               writing={(report.nextPdf ?? report.pdf)?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
               registrars={report.registration}
+              // Those the live report carries are marked removed, not taken out.
+              supplements={{ key: report.key, published: report.metadata.supplements }}
               // Changes a broken run never finished checking come first: the ones typed here, or after a reload the ones the run was given.
               initial={attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata}
               // A new PDF is a change of its own, with nothing typed.
@@ -1975,12 +1979,7 @@ function fillsWindow(element: HTMLDivElement | null) {
 
 function UploadStep({ report, workspaceId, onAttached, onBack, onNext }: { report: Report; workspaceId: Id<"workspaces">; /** The PDF is the report's: from here the report itself says where it stands. */ onAttached: () => void; /** Back to the DOI. */ onBack: () => void; /** On to the details already read from this PDF, when there are some. */ onNext?: () => void }) {
   const t = useTranslations("publishReports.flow");
-  const format = useFormatter();
-  /**
-   * A file's size, in megabytes or kilobytes as the reader's language writes them. Counted in 1,024s, as the limit
-   * (`REPORT_PDF_MB`) is: a PDF just under it never reads as over it.
-   */
-  const bytes = (n: number) => (n > 1024 * 1024 ? format.number(n / 1024 / 1024, { style: "unit", unit: "megabyte", minimumFractionDigits: 1, maximumFractionDigits: 1 }) : format.number(Math.round(n / 1024), { style: "unit", unit: "kilobyte" }));
+  const bytes = useBytes();
   const startUpload = useMutation(api.reports.flow.startUpload);
   const attachPdf = useMutation(api.reports.flow.attachPdf);
   const input = useRef<HTMLInputElement>(null);

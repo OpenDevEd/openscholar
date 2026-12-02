@@ -3,7 +3,7 @@
 // field of a report's details that either registrar takes (plans/registrar-metadata).
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
-import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate } from "./report";
+import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate, liveSupplements, supplementAddress } from "./report";
 import { issnOf, namedOf, type Series } from "./settings";
 
 
@@ -125,10 +125,18 @@ export function registrationRecord(
     }),
     // Each work cited by its DOI, or as its reference list writes it when it has none.
     references: m.citations ? m.citations.map((c) => c.doi ?? c.text.trim()).filter(Boolean) : m.references,
-    relations: m.relations.map((relation) => {
-      const doi = doiIn(relation.target);
-      return { ...RELATION[relation.kind], identifierType: doi ? ("doi" as const) : ("uri" as const), identifier: doi ?? relation.target.trim() };
-    }),
+    relations: [
+      ...m.relations.map((relation) => {
+        const doi = doiIn(relation.target);
+        return { ...RELATION[relation.kind], identifierType: doi ? ("doi" as const) : ("uri" as const), identifier: doi ?? relation.target.trim() };
+      }),
+      // Each supplement still the report's: a linked one where it is, an uploaded one at its own address here.
+      ...liveSupplements(m).map((supplement) => {
+        const doi = supplement.url ? doiIn(supplement.url) : null;
+        const identifier = doi ?? supplement.url?.trim() ?? `${home}${supplementAddress(report.key, supplement.id)}`;
+        return { type: "isSupplementedBy" as const, identifierType: doi ? ("doi" as const) : ("uri" as const), identifier, description: supplement.title.trim() || "Supplement" };
+      }),
+    ],
     ...(report.pages && { pages: report.pages }),
     ...(report.hasPdf && { formats: ["application/pdf"] }),
     ...(report.hasPdf && !withdrawn && { fullTextUrl: `${home}/papers/${report.key}/report.pdf` }),

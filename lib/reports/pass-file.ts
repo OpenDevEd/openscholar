@@ -11,7 +11,7 @@ const ASKED = ["range", "if-range"];
  * for part of it (a PDF viewer reading a long report page by page) is asked of the file the same way. Never kept:
  * who may have the file is asked every time.
  */
-export async function passFile(request: Request, url: string, { key, name, token }: { key: string; name: string; /** Who is asking, for an address that answers only them. */ token?: string }) {
+export async function passFile(request: Request, url: string, { key, name, token }: { key: string; /** What it is called when saved; without one, as the file store names it (a supplement, shown or saved as it is). */ name?: string; /** Who is asking, for an address that answers only them. */ token?: string }) {
   const headers = new Headers(token ? { Authorization: `Bearer ${token}` } : {});
   for (const header of ASKED) {
     const value = request.headers.get(header);
@@ -36,7 +36,8 @@ export async function passFile(request: Request, url: string, { key, name, token
     if (value) passed.set(header, value);
   }
   // Shown in the browser; saved, it is named by the report's key.
-  passed.set("Content-Disposition", `inline; filename="${name}"`);
+  const disposition = name ? `inline; filename="${name}"` : file.headers.get("content-disposition");
+  if (disposition) passed.set("Content-Disposition", disposition);
   return new Response(file.body, { status: file.status, headers: passed });
 }
 

@@ -1,0 +1,185 @@
+"use client";
+
+// A report's supplements in its details form (#1697), at the bottom: files uploaded straight to R2, or links to files
+// elsewhere, each with what it is. They are saved with the rest of the details, so they are corrected and reviewed as
+// those are. One a live report already carries is marked removed rather than taken out: it stays listed as removed
+// once the changes go live.
+import { useId, useRef, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { ExternalLink, FileText, Link2, Plus, Trash2, Undo2, Upload } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+import { TooltipHint } from "@/components/ui/tooltip";
+import { FieldMessage } from "@/components/reports/form";
+import { UPLOAD_MAX_BYTES } from "@/lib/files/limits";
+import { useUpload } from "@/lib/files/upload";
+import { useBytes } from "@/lib/files/use-bytes";
+import { DETAIL_TEXT, SUPPLEMENTS_MAX, keptSupplementAddress, linkHref, liveSupplements, type Supplement } from "@/lib/reports/report";
+import { cn } from "@/lib/utils";
+
+type Sending = { id: string; name: string; sent: number; total: number };
+
+export function Supplements({ reportKey, value, published = [], onChange }: {
+  reportKey: string;
+  value: Supplement[];
+  /** The supplements the live report carries now: one of these is marked removed, not taken out. */
+  published?: Supplement[];
+  onChange: (next: Supplement[]) => void;
+}) {
+  const t = useTranslations("publishReports.details.supplements");
+  const format = useFormatter();
+  const bytes = useBytes();
+  const upload = useUpload();
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [sending, setSending] = useState<Sending[]>([]);
+  const [trouble, setTrouble] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  // The latest list, for uploads that finish after other changes were made to it.
+  const latest = useRef(value);
+  latest.current = value;
+  const room = SUPPLEMENTS_MAX - liveSupplements({ supplements: value }).length - sending.length;
+  const wasPublished = (supplement: Supplement) => published.some((one) => one.id === supplement.id && one.removedAt === undefined);
+  const put = (id: string, patch: Partial<Supplement>) => onChange(latest.current.map((one) => (one.id === id ? { ...one, ...patch } : one)));
+
+  const send = async (files: File[]) => {
+    setTrouble(null);
+    const picked = files.slice(0, Math.max(0, room));
+    if (files.length > picked.length) setTrouble(t("full", { max: SUPPLEMENTS_MAX }));
+    await Promise.all(
+      picked.map(async (file) => {
+        if (file.size === 0) return setTrouble(t("empty", { name: file.name }));
+        if (file.size > UPLOAD_MAX_BYTES["report-supplement"]) return setTrouble(t("tooBig", { name: file.name, max: bytes(UPLOAD_MAX_BYTES["report-supplement"]) }));
+        const at = crypto.randomUUID();
+        setSending((was) => [...was, { id: at, name: file.name, sent: 0, total: file.size }]);
+        try {
+          const stored = await upload(file, "report-supplement", { name: file.name, onProgress: (sent, total) => setSending((was) => was.map((one) => (one.id === at ? { ...one, sent, total } : one))) });
+          onChange([...latest.current, { id: at, title: file.name.replace(/\.[^.]+$/, ""), description: "", file: { id: stored, name: file.name, bytes: file.size, type: file.type || "application/octet-stream" } }]);
+        } catch {
+          setTrouble(t("failed", { name: file.name }));
+        } finally {
+          setSending((was) => was.filter((one) => one.id !== at));
+        }
+      }),
+    );
+  };
+
+  return (
+    <div
+      className={cn("space-y-3 rounded-2xl transition-colors", over && "bg-primary/5")}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files") || room <= 0) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setOver(false);
+        void send([...e.dataTransfer.files]);
+      }}
+    >
+      <p className="text-sm text-pretty text-muted-foreground">{t("intro", { max: SUPPLEMENTS_MAX })}</p>
+      {value.length || sending.length ? (
+        <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle">
+          {value.map((supplement) => {
+            const gone = supplement.removedAt !== undefined;
+            const href = supplement.file ? keptSupplementAddress(reportKey, supplement.id) : supplement.url ? linkHref(supplement.url) : null;
+            const wrongLink = !supplement.file && !!supplement.url?.trim() && !linkHref(supplement.url);
+            return (
+              <li key={supplement.id} className={cn("flex items-start gap-3 px-3 py-3", gone && "bg-muted/40")}>
+                {supplement.file ? <FileText className="mt-2 size-4 shrink-0 self-start text-muted-foreground" /> : <Link2 className="mt-2 size-4 shrink-0 self-start text-muted-foreground" />}
+                <div className="min-w-0 flex-1 space-y-2">
+                  {gone ? (
+                    <p className="pt-1.5 text-sm font-medium text-muted-foreground line-through decoration-muted-foreground/50">{supplement.title || supplement.file?.name || supplement.url}</p>
+                  ) : (
+                    <Input aria-label={t("titleLabel")} placeholder={t("titlePlaceholder")} maxLength={DETAIL_TEXT.title} value={supplement.title} onChange={(e) => put(supplement.id, { title: e.target.value })} className="h-8 text-sm font-medium" />
+                  )}
+                  {gone ? null : supplement.file ? null : (
+                    <Input aria-label={t("linkLabel")} aria-invalid={wrongLink || undefined} aria-describedby={wrongLink ? `${id}-${supplement.id}-link` : undefined} placeholder={t("linkPlaceholder")} maxLength={DETAIL_TEXT.link} value={supplement.url ?? ""} onChange={(e) => put(supplement.id, { url: e.target.value })} className="h-8 font-mono text-xs" />
+                  )}
+                  {wrongLink ? <FieldMessage id={`${id}-${supplement.id}-link`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}
+                  {gone ? null : (
+                    <Textarea aria-label={t("descriptionLabel")} placeholder={t("descriptionPlaceholder")} maxLength={DETAIL_TEXT.supplement} value={supplement.description} onChange={(e) => put(supplement.id, { description: e.target.value })} rows={2} className="min-h-0 resize-none text-sm" />
+                  )}
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {supplement.file ? (
+                      <>
+                        <span className="min-w-0 truncate">{supplement.file.name}</span>
+                        <span className="tabular-nums">{bytes(supplement.file.bytes)}</span>
+                      </>
+                    ) : null}
+                    {gone ? <span>{wasPublished(supplement) ? t("removing") : t("removedOn", { date: format.dateTime(supplement.removedAt!, { dateStyle: "medium" }) })}</span> : null}
+                  </p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 pt-0.5">
+                  {href && !gone ? (
+                    <TooltipHint label={t("open")}>
+                      <Button asChild variant="ghost" size="icon-xs" className="text-muted-foreground">
+                        <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("openLabel", { name: supplement.title || supplement.file?.name || supplement.url || "" })}>
+                          <ExternalLink />
+                        </a>
+                      </Button>
+                    </TooltipHint>
+                  ) : null}
+                  {gone ? (
+                    // Only one these changes are taking off can be kept: one removed before is gone with its file.
+                    wasPublished(supplement) ? (
+                      <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => put(supplement.id, { removedAt: undefined })}>
+                        <Undo2 /> {t("restore")}
+                      </Button>
+                    ) : null
+                  ) : (
+                    <TooltipHint label={t("remove")}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t("removeLabel", { name: supplement.title || supplement.file?.name || supplement.url || "" })}
+                        className="text-muted-foreground hover:text-destructive"
+                        // One the report carries now stays listed as removed; one added in this form simply goes.
+                        onClick={() => (wasPublished(supplement) ? put(supplement.id, { removedAt: Date.now() }) : onChange(latest.current.filter((one) => one.id !== supplement.id)))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </TooltipHint>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+          {sending.map((one) => (
+            <li key={one.id} className="flex items-center gap-3 px-3 py-3">
+              <Spinner className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 truncate text-sm">{t("uploading", { name: one.name })}</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{format.number(one.total ? one.sent / one.total : 0, { style: "percent" })}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {trouble ? <FieldMessage id={`${id}-trouble`} className="pt-0">{trouble}</FieldMessage> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => input.current?.click()}>
+          <Upload /> {t("upload")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => onChange([...latest.current, { id: crypto.randomUUID(), title: "", description: "", url: "" }])}>
+          <Plus /> {t("addLink")}
+        </Button>
+        {room <= 0 ? <span className="text-xs text-muted-foreground">{t("full", { max: SUPPLEMENTS_MAX })}</span> : null}
+      </div>
+      <input
+        ref={input}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void send([...(e.target.files ?? [])]);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
