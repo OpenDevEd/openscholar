@@ -6402,6 +6402,7 @@
       "title": "Kichwa",
       "subtitle": "Kichwa kidogo",
       "type": "Aina",
+      "degree": "Shahada",
       "language": "Lugha",
       "date": "Tarehe",
       "authors": "Waandishi",
@@ -7455,6 +7456,7 @@
       "subtitle": "Kichwa kidogo",
       "none": "Hakuna",
       "type": "Aina",
+      "degree": "Shahada",
       "language": "Lugha",
       "date": "Tarehe ya kuchapishwa",
       "dateYear": "Mwaka",
@@ -7598,6 +7600,7 @@
       "editor": "Mhariri",
       "chair": "Mwenyekiti",
       "translator": "Mfasiri",
+      "supervisor": "Msimamizi",
       "reviewer": "Mkaguzi",
       "review-assistant": "Msaidizi wa ukaguzi",
       "reviewer-external": "Mkaguzi (wa nje)",
@@ -7763,7 +7766,12 @@
         "type": {
           "title": "Aina",
           "about": "Aina ya kazi hii.",
-          "note": "Crossref husajili kila ripoti ya hapa kama ripoti. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
+          "note": "Crossref huhifadhi ripoti kama ripoti, na tasnifu kama tasnifu pale ambapo mfululizo hauna ISSN. Zenodo na Openscholar hutumia aina iliyochaguliwa hapa."
+        },
+        "degree": {
+          "title": "Shahada",
+          "about": "Shahada ambayo tasnifu hii iliwasilishwa kwa ajili yake, kama jalada linavyoichapisha.",
+          "note": "Crossref na Zenodo huipokea pamoja na chuo kikuu, taasisi ya kwanza ya mwandishi wa kwanza."
         },
         "language": {
           "title": "Lugha",

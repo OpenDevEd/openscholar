@@ -6402,6 +6402,7 @@
       "title": "Título",
       "subtitle": "Subtítulo",
       "type": "Tipo",
+      "degree": "Título",
       "language": "Idioma",
       "date": "Fecha",
       "authors": "Autores",
@@ -7455,6 +7456,7 @@
       "subtitle": "Subtítulo",
       "none": "Ninguno",
       "type": "Tipo",
+      "degree": "Título",
       "language": "Idioma",
       "date": "Fecha de publicación",
       "dateYear": "Año",
@@ -7598,6 +7600,7 @@
       "editor": "Editor",
       "chair": "Presidente",
       "translator": "Traductor",
+      "supervisor": "Director o directora",
       "reviewer": "Revisor",
       "review-assistant": "Asistente de revisión",
       "reviewer-external": "Revisor (externo)",
@@ -7763,7 +7766,12 @@
         "type": {
           "title": "Tipo",
           "about": "La clase de trabajo que es.",
-          "note": "Crossref archiva cada informe de aquí como informe. Zenodo y Openscholar usan el tipo elegido aquí."
+          "note": "Crossref registra un informe como informe, y una tesis como tesis donde la serie no tiene ISSN. Zenodo y Openscholar usan el tipo elegido aquí."
+        },
+        "degree": {
+          "title": "Título",
+          "about": "El título al que se presentó esta tesis, tal como lo imprime la portada.",
+          "note": "Crossref y Zenodo lo reciben con la universidad, la primera afiliación del primer autor."
         },
         "language": {
           "title": "Idioma",

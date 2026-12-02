@@ -6402,6 +6402,7 @@
       "title": "Título",
       "subtitle": "Subtítulo",
       "type": "Tipo",
+      "degree": "Grau",
       "language": "Língua",
       "date": "Data",
       "authors": "Autores",
@@ -7455,6 +7456,7 @@
       "subtitle": "Subtítulo",
       "none": "Nenhum",
       "type": "Tipo",
+      "degree": "Grau",
       "language": "Língua",
       "date": "Data de publicação",
       "dateYear": "Ano",
@@ -7598,6 +7600,7 @@
       "editor": "Editor",
       "chair": "Presidente",
       "translator": "Tradutor",
+      "supervisor": "Orientador ou orientadora",
       "reviewer": "Revisor",
       "review-assistant": "Assistente de revisão",
       "reviewer-external": "Revisor (externo)",
@@ -7763,7 +7766,12 @@
         "type": {
           "title": "Tipo",
           "about": "O género de trabalho que é.",
-          "note": "A Crossref arquiva cada relatório daqui como relatório. O Zenodo e a Openscholar usam o tipo escolhido aqui."
+          "note": "O Crossref regista um relatório como relatório, e uma tese como tese quando a série não tem ISSN. O Zenodo e o Openscholar usam o tipo escolhido aqui."
+        },
+        "degree": {
+          "title": "Grau",
+          "about": "O grau a que esta tese foi apresentada, como a capa o imprime.",
+          "note": "O Crossref e o Zenodo recebem-no com a universidade, a primeira afiliação do primeiro autor."
         },
         "language": {
           "title": "Língua",

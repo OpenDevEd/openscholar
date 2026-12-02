@@ -6401,6 +6401,7 @@
       "title": "Titre",
       "subtitle": "Sous-titre",
       "type": "Type",
+      "degree": "Diplôme",
       "language": "Langue",
       "date": "Date",
       "authors": "Auteurs",
@@ -7454,6 +7455,7 @@
       "subtitle": "Sous-titre",
       "none": "Aucun",
       "type": "Type",
+      "degree": "Diplôme",
       "language": "Langue",
       "date": "Date de publication",
       "dateYear": "Année",
@@ -7597,6 +7599,7 @@
       "editor": "Éditeur scientifique",
       "chair": "Président",
       "translator": "Traducteur",
+      "supervisor": "Directeur ou directrice",
       "reviewer": "Relecteur",
       "review-assistant": "Assistant de relecture",
       "reviewer-external": "Relecteur (externe)",
@@ -7762,7 +7765,12 @@
         "type": {
           "title": "Type",
           "about": "Le genre de travail dont il s’agit.",
-          "note": "Crossref classe chaque rapport publié ici comme un rapport. Zenodo et Openscholar utilisent le type choisi ici."
+          "note": "Crossref enregistre un rapport comme un rapport, et un mémoire comme une thèse là où la série n’a pas d’ISSN. Zenodo et Openscholar utilisent le type choisi ici."
+        },
+        "degree": {
+          "title": "Diplôme",
+          "about": "Le diplôme pour lequel ce mémoire a été présenté, tel que l’imprime la couverture.",
+          "note": "Crossref et Zenodo le reçoivent avec l’université, la première affiliation du premier auteur."
         },
         "language": {
           "title": "Langue",

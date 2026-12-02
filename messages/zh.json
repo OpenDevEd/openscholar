@@ -6401,6 +6401,7 @@
       "title": "标题",
       "subtitle": "副标题",
       "type": "类型",
+      "degree": "学位",
       "language": "语言",
       "date": "日期",
       "authors": "作者",
@@ -7454,6 +7455,7 @@
       "subtitle": "副标题",
       "none": "无",
       "type": "类型",
+      "degree": "学位",
       "language": "语言",
       "date": "发布日期",
       "dateYear": "年",
@@ -7597,6 +7599,7 @@
       "editor": "编者",
       "chair": "主席",
       "translator": "译者",
+      "supervisor": "导师",
       "reviewer": "审稿人",
       "review-assistant": "审稿助理",
       "reviewer-external": "审稿人（外部）",
@@ -7762,7 +7765,12 @@
         "type": {
           "title": "类型",
           "about": "作品的种类。",
-          "note": "Crossref 把这里的每份报告都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
+          "note": "Crossref 将报告登记为报告;在系列没有 ISSN 时,将学位论文登记为学位论文。Zenodo 和 Openscholar 使用此处选择的类型。"
+        },
+        "degree": {
+          "title": "学位",
+          "about": "本论文申请的学位,以封面所印为准。",
+          "note": "Crossref 和 Zenodo 会连同大学(第一作者的第一个所属机构)一起收到它。"
         },
         "language": {
           "title": "语言",

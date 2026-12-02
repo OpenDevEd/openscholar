@@ -1,5 +1,5 @@
 // A report as its registrars take it (plans/publish-reports): the record @opendeved/doi-sync-core maps to Crossref's
-// report-paper deposit and to Zenodo's record, as new-el's publication worker hands it a community's. It carries every
+// report-paper or dissertation deposit and to Zenodo's record, as new-el's publication worker hands it a community's. It carries every
 // field of a report's details that either registrar takes (plans/registrar-metadata).
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
@@ -86,8 +86,11 @@ export function registrationRecord(
   const home = origin.replace(/\/+$/, "");
   const withdrawn = report.withdrawnAt !== undefined;
   const designs = m.studyDesigns.flatMap((id) => STUDY_DESIGNS.find((design) => design.id === id)?.name ?? []);
+  // A thesis is Crossref's dissertation, awarded by its university, where its series has no ISSN: a series with one is
+  // registered as one kind, report papers, each carrying the ISSN.
+  const thesis = m.type === "dissertation" && !issnOf(series) ? universityOf(m) : undefined;
   return {
-    itemType: "Report",
+    itemType: thesis ? "Thesis" : "Report",
     title: withdrawn ? `WITHDRAWN: ${title}` : title,
     ...(m.subtitle.trim() && { subtitle: m.subtitle.trim() }),
     publicationDate: m.date,
@@ -95,7 +98,7 @@ export function registrationRecord(
     ...(m.language && { language: m.language }),
     publisher: series.publisher,
     // With no series, the publisher is the institution too.
-    institution: namedOf(series),
+    institution: thesis ?? namedOf(series),
     // The licence its author agreed to publish under, as Zenodo names it, or the author's own by name and address: the
     // same wherever the report is registered. Free to read under any licence that lets anyone share it.
     ...(typeof m.licence === "string" ? { license: LICENCES[m.licence].zenodo } : { customLicense: { title: m.licence.name, url: m.licence.url } }),
@@ -146,14 +149,14 @@ export function registrationRecord(
     ...(withdrawn && { withdrawnOn: new Date(report.withdrawnAt!).toISOString().slice(0, 10) }),
     doi: report.doi,
     landingUrl: `${home}/papers/${report.key}`,
-    fields: { reportNumber: report.key, ...(series.name && { seriesTitle: series.name, ...(issnOf(series) && { ISSN: issnOf(series) }) }) },
+    fields: { reportNumber: report.key, ...(m.type === "dissertation" && m.degree?.trim() && { degree: m.degree.trim() }), ...(series.name && { seriesTitle: series.name, ...(issnOf(series) && { ISSN: issnOf(series) }) }) },
   };
 }
 
 /**
  * The kind of work Zenodo files a report as: the type its author chose, in doi-sync-core's item types, which map to
- * Zenodo's resource types. Crossref takes every report in the series as a report paper (its series has one ISSN and
- * one kind), so only Zenodo follows the author. Kinds Zenodo has no type of its own for are "other"; an unknown one
+ * Zenodo's resource types. Crossref takes a report as a report paper, and a thesis as a dissertation only outside a
+ * series with an ISSN (`registrationRecord`), so Zenodo follows the author further. Kinds Zenodo has no type of its own for are "other"; an unknown one
  * stays a report.
  */
 const ZENODO_ITEM_TYPE: Record<string, string> = {
@@ -163,11 +166,15 @@ const ZENODO_ITEM_TYPE: Record<string, string> = {
   "peer-review": "Document", "supplementary-materials": "Document", erratum: "Document", retraction: "Document", libguides: "Document", paratext: "Document", other: "Document",
 };
 
+/**
+ * The university that awarded a thesis: its first author's first institution, never Openscholar (the publisher, which
+ * doi-sync-core falls back to). Without one, a dissertation stays a report.
+ */
+const universityOf = (m: Metadata) => m.authors.find(isAuthor)?.affiliations[0]?.name.trim() || undefined;
+
 /** A report's registration record as Zenodo is sent it: of the kind its author chose (ZENODO_ITEM_TYPE). */
 export function zenodoRecord<R extends ReturnType<typeof registrationRecord>>(record: R, m: Metadata): R {
-  // A thesis names the university that awarded it: its first author's first institution, never Openscholar (the
-  // publisher, which doi-sync-core falls back to). Without one, a dissertation stays a report.
-  const university = m.authors.find(isAuthor)?.affiliations[0]?.name;
+  const university = universityOf(m);
   const itemType = ZENODO_ITEM_TYPE[m.type] === "Thesis" && !university ? "Report" : (ZENODO_ITEM_TYPE[m.type] ?? "Report");
   // Zenodo takes only a whole date, where Crossref takes a year or a month as the report states it.
   return { ...record, publicationDate: wholeDate(record.publicationDate), itemType, ...(itemType === "Thesis" && { institution: university }) };

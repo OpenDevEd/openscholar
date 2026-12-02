@@ -6401,6 +6401,7 @@
       "title": "タイトル",
       "subtitle": "サブタイトル",
       "type": "種類",
+      "degree": "学位",
       "language": "言語",
       "date": "日付",
       "authors": "著者",
@@ -7454,6 +7455,7 @@
       "subtitle": "サブタイトル",
       "none": "なし",
       "type": "種類",
+      "degree": "学位",
       "language": "言語",
       "date": "公開日",
       "dateYear": "年",
@@ -7597,6 +7599,7 @@
       "editor": "編者",
       "chair": "議長",
       "translator": "翻訳者",
+      "supervisor": "指導教員",
       "reviewer": "査読者",
       "review-assistant": "査読補助",
       "reviewer-external": "査読者（外部）",
@@ -7762,7 +7765,12 @@
         "type": {
           "title": "種別",
           "about": "どのような種類の資料か。",
-          "note": "Crossref はここで公開するすべてのレポートを報告書として登録します。Zenodo と Openscholar はここで選んだ種別を使います。"
+          "note": "Crossref はレポートをレポートとして、論文はシリーズに ISSN がない場合に学位論文として登録します。Zenodo と Openscholar はここで選んだ種類を使います。"
+        },
+        "degree": {
+          "title": "学位",
+          "about": "この論文が提出された学位(表紙の記載どおり)。",
+          "note": "Crossref と Zenodo には、大学(筆頭著者の最初の所属)とともに送られます。"
         },
         "language": {
           "title": "言語",

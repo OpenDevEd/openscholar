@@ -73,7 +73,8 @@ const ALL = { crossref: true, zenodo: true, docid: true } as const;
 const HELP = {
   title: { filled: "pdf", entry: "typed", sent: ALL },
   subtitle: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
-  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: { crossref: false, zenodo: true, docid: true } },
+  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: ALL },
+  degree: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
   language: { filled: "pdf", entry: "list", sources: ["iso639"], sent: BOTH },
   date: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   licence: { sources: ["ccLicences"], sent: ALL },

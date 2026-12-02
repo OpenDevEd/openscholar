@@ -735,6 +735,12 @@ export function DetailsStep({
               </div>
             </div>
           </div>
+          {/* A thesis's degree, which its registrars take; no other kind of work has one. */}
+          {m.type === "dissertation" ? (
+            <Field label={t("degree")} help="degree" id={`${id}-degree`} counter={m.degree ? used(m.degree, DETAIL_TEXT.degree) : undefined}>
+              <Input id={`${id}-degree`} value={m.degree ?? ""} maxLength={DETAIL_TEXT.degree} onChange={(e) => set("degree", e.target.value)} placeholder={t("none")} />
+            </Field>
+          ) : null}
         </Section>
 
         <Section title={t("authors")} help="authors" aside={<span className="text-xs tabular-nums text-muted-foreground">{m.authors.length}</span>}>

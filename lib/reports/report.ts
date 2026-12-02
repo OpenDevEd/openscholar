@@ -132,8 +132,11 @@ export type Relation = { kind: RelationKind; target: string };
 /** A work a report cites, as its reference list writes it, with its DOI when it has one. A DOI alone has no words. */
 export type Reference = { text: string; doi?: string };
 
-/** What a person can be to a report: Crossref's roles for a person, but its corresponding author, which is a switch. */
-export const PERSON_KINDS = ["author", "editor", "chair", "translator", "reviewer", "review-assistant", "reviewer-external", "stats-reviewer", "reader", "other"] as const;
+/**
+ * What a person can be to a report: Crossref's roles for a person, but its corresponding author, which is a switch, and a
+ * thesis's supervisor, which Crossref has no role for and only Zenodo is sent.
+ */
+export const PERSON_KINDS = ["author", "editor", "chair", "translator", "supervisor", "reviewer", "review-assistant", "reviewer-external", "stats-reviewer", "reader", "other"] as const;
 export type PersonKind = (typeof PERSON_KINDS)[number];
 /** Whether a person is one of the report's authors, as its citation names them. */
 export const isAuthor = (person: { kind?: PersonKind }) => !person.kind || person.kind === "author";
@@ -145,6 +148,8 @@ export type Metadata = {
   subtitle: string;
   /** An OpenAlex work type, report unless the author says otherwise. */
   type: string;
+  /** A thesis's degree, as it prints it ("Licence en Psychologie"): what Crossref's thesis record and Zenodo's take. */
+  degree?: string;
   /** ISO 639-1, as OpenAlex keeps it. */
   language: string;
   date: string;
@@ -209,7 +214,7 @@ export function supplementsOver(had: Supplement[] = [], sent: Supplement[] = [],
 export const DETAIL_CAPS = { authors: 200, affiliations: 10, roles: CREDIT_ROLES.length, topics: 20, keywords: 50, sdgs: 17, studyDesigns: 20, countries: 300, funding: 50, awards: 20, references: 1000, relations: 50 } as const;
 export const DETAILS_MAX_BYTES = 300_000;
 /** The longest each of a report's texts is, which its box shows as it's typed. */
-export const DETAIL_TEXT = { title: 500, subtitle: 500, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000, supplement: 2000 } as const;
+export const DETAIL_TEXT = { title: 500, subtitle: 500, degree: 200, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000, supplement: 2000 } as const;
 
 /**
  * The Creative Commons licences an author picks from when signing (Björn, 11 Nov 2026): CC BY and CC BY-SA at the
@@ -632,6 +637,7 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Title", (m) => m.title],
   ["Subtitle", (m) => m.subtitle],
   ["Type", (m) => m.type],
+  ["Degree", (m) => m.degree ?? ""],
   ["Language", (m) => m.language],
   ["Date", (m) => m.date],
   ["Authors", (m) => m.authors.map((a) => [a.name, a.organisation ? "organisation" : a.family ? `cited as ${a.family}` : "", a.kind && a.kind !== "author" ? a.kind : "", a.orcid, a.affiliations.map((x) => x.name).join("; "), a.roles.join(", "), a.corresponding ? "corresponding" : ""].filter(Boolean).join(", ")).join("\n")],

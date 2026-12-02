@@ -26,18 +26,19 @@ const reading = z.object({
   // Every PDF here is being published in a report series: three first-use walkers on 20 Nov 2026 had their reports, laid
   // out with an abstract and methods, read as articles and changed each one back.
   type: z.enum(ids(REPORT_TYPES)).describe("The kind of work it is. report unless the PDF itself says it is another kind: article only when it names the journal it appeared in, dissertation when it says it was submitted for a degree, book or book-chapter when it says so; presentation for slides made to be shown, such as a talk or a briefing deck"),
+  degree: z.string().describe("For a thesis, the degree it was submitted for as printed, such as Licence en Psychologie or PhD in Economics; empty for any other work"),
   language: z.string().describe("ISO 639-1 code of the text's language"),
   date: z.string().describe("The publication date as the PDF states it, as YYYY-MM-DD, YYYY-MM or YYYY; empty when it states none"),
   authors: z.array(
     z.object({
-      name: z.string().describe("Full name as printed, or the organisation's full name"),
-      given: z.string().describe("A person's given names, as printed; empty for an organisation"),
-      family: z.string().describe("A person's family name or names, as printed and as a library catalogue cites them; empty for an organisation, or for a person known by one name"),
+      name: z.string().describe("A person's full name, given names first, in ordinary case; or the organisation's full name"),
+      given: z.string().describe("A person's given names, in ordinary case; empty for an organisation"),
+      family: z.string().describe("A person's family name or names, in ordinary case, as a library catalogue cites them; empty for an organisation, or for a person known by one name"),
       orcid: z.string().describe("The ORCID iD the PDF prints for this person, as 0000-0000-0000-0000; empty when it prints none"),
       affiliations: z.array(z.string()).describe("Each institution the PDF gives for this person: the university, institute or organisation's own name, without department, street, city or country"),
       corresponding: z.boolean().describe("True only when the PDF marks this person as the corresponding author"),
       roles: z.array(z.enum(CREDIT_ROLES)).describe("Roles from the PDF's own contributions statement; empty when it has none"),
-      kind: z.enum(["author", "editor", "chair", "translator", "reviewer"]).describe("author for the work's authors; editor, chair, translator or reviewer only for a person the PDF names as such"),
+      kind: z.enum(["author", "editor", "chair", "translator", "supervisor", "reviewer"]).describe("author for the work's authors; supervisor for a thesis's supervisor or director; editor, chair, translator or reviewer only for a person the PDF names as such"),
     }),
   ),
   abstract: z.string().describe("The abstract or summary section as printed; empty when it prints neither"),
@@ -72,8 +73,8 @@ export type Reading = z.infer<typeof reading>;
 const INSTRUCTIONS = [
   "You catalogue one PDF that its author is publishing. Read the whole PDF, including the cover, front matter, acknowledgements, end matter and reference list.",
   "The record holds what the PDF states, copied as it is. What the text itself shows counts as stated, such as its language. The abstract is the abstract or summary section the PDF prints, copied as it is; when it prints neither, the abstract stays empty. Never invent a DOI, ORCID iD, grant number, date, affiliation or author.",
-  "List the work's authors, then anyone the PDF names as its editor, chair, translator or reviewer, each marked as such; advisers and people only thanked are left out. Give each author's institutions by their own names, and an ORCID iD only when the PDF prints it for that person. Mark a corresponding author only when the PDF marks one. Give contributor roles only from a contributions statement in the PDF.",
-  "Split each person's name into given and family names as a library catalogue cites them, following the customs of their language: Spanish names carry both family names (Iset Medina Vera is Medina Vera), Portuguese and Brazilian names are catalogued under the last family name (Gabriel Garcia de Barros is Barros), particles that belong to a name stay with it (van der Laan, wa Mutiso, Leal Filho), Chinese, Korean and Hungarian names may put the family name first, a suffix such as Jr. is not a family name, and a person known by one name has no family name.",
+  "List the work's authors, then anyone the PDF names as its editor, chair, translator or reviewer, and a thesis's supervisors or directors, each marked as such; other advisers and people only thanked are left out. Give each author's institutions by their own names, and an ORCID iD only when the PDF prints it for that person. Mark a corresponding author only when the PDF marks one. Give contributor roles only from a contributions statement in the PDF.",
+  "Split each person's name into given and family names as a library catalogue cites them, following the customs of their language: Spanish names carry both family names (Iset Medina Vera is Medina Vera), Portuguese and Brazilian names are catalogued under the last family name (Gabriel Garcia de Barros is Barros), particles that belong to a name stay with it (van der Laan, wa Mutiso, Leal Filho), Chinese, Korean and Hungarian names may put the family name first, a suffix such as Jr. is not a family name, and a person known by one name has no family name. Write names in ordinary case, given names first: a cover that prints a family name in capitals to mark it (IRAMBONA Rénovate, Callixte SINZINKAYO) means Rénovate Irambona and Callixte Sinzinkayo; keep capitals only where a name itself has them (McDonald, DiCaprio).",
   "Funding is what the acknowledgements or funding statement say: each funder's name as printed, with the grant numbers given for it.",
   "For each institution, funder and organisation author, give the other names it goes by, from the PDF or what you know of it, so registries can be searched under them, and copy what the PDF says where it names it.",
   "List every entry of the reference list as it is printed, and of each list when it has several, such as one a chapter, each work once and each on its own, with its DOI when it prints one: an entry that is only a link or only a DOI is an entry too, never joined to the one before it. List also the links the PDF gives to its own data, code, other versions or supplements.",
@@ -371,6 +372,8 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
     title: read.title.trim().slice(0, DETAIL_TEXT.title),
     subtitle: read.subtitle.trim().slice(0, DETAIL_TEXT.subtitle),
     type: read.type,
+    // A degree is a thesis's: one read beside another kind of work is left out.
+    ...(read.type === "dissertation" && read.degree.trim() && { degree: read.degree.trim().slice(0, DETAIL_TEXT.degree) }),
     // Any language with an ISO 639-1 code, Swahili and Yoruba as much as English; none when the reader gave no such code.
     language: REPORT_LANGUAGES.includes(language) ? language : "",
     date: dateOf(read.date.trim()),
