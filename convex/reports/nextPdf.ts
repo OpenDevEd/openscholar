@@ -18,7 +18,7 @@ import { internalMutation, internalQuery, mutation } from "../lib/functions";
 import { workspaceMutation } from "../lib/userActions";
 import { isCoverShape } from "../../lib/papers/cover";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
-import { FILE_NAME_MAX, pdfChangeableUntil } from "../../lib/reports/report";
+import { FILE_NAME_MAX, keptFileAddress, pdfChangeableUntil } from "../../lib/reports/report";
 import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { byKey, changing, COVER_MAX_BYTES, detailsOf, forget, keepFor } from "./flow";
 import { reportSettings, seriesFor } from "./settings";
@@ -34,14 +34,37 @@ function refusal(report: Doc<"reports">) {
   return null;
 }
 
+/** A new PDF as those who may change the report see it, with the address it opens at for them (./paper.ts `keptFile`). */
+export const nextPdfOut = (key: string, pdf: NonNullable<Doc<"reports">["nextPdf"]>) => ({
+  name: pdf.name,
+  bytes: pdf.bytes,
+  at: pdf.at,
+  ...(pdf.pages !== undefined && { pages: pdf.pages }),
+  ...(pdf.trouble && { trouble: pdf.trouble }),
+  ...(pdf.lacksByline && { lacksByline: true }),
+  ...(pdf.bylineBy && { bylineBy: pdf.bylineBy }),
+  ...(pdf.bylineTrouble && { bylineTrouble: pdf.bylineTrouble }),
+  url: keptFileAddress(key, "next", pdf.at),
+});
+
+/**
+ * Changes sent to wait for a reviewer are decided as they were sent, PDF and all: the author's new PDF doesn't change
+ * under them. Discarding them frees it.
+ */
+async function waiting(ctx: MutationCtx, report: Doc<"reports">) {
+  if ((await detailsOf(ctx, report._id)).correction) throw createError("CONFLICT", "Your changes are waiting for a reviewer with the PDF they were sent with. Discard them to change it.");
+}
+
 /** Whether a live report takes a new PDF now, asked before the browser sends one, so a refusal comes before the upload. */
 export const startNextUpload = workspaceMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
     await refuseApps(ctx);
-    const refused = refusal(await changing(ctx, actor, key));
+    const report = await changing(ctx, actor, key);
+    const refused = refusal(report);
     if (refused) throw createError("CONFLICT", refused);
+    await waiting(ctx, report);
     return null;
   },
 });
@@ -92,7 +115,9 @@ export const attachNextPdf = workspaceMutation({
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, ...upload }) => {
     await refuseApps(ctx);
-    return await attach(ctx, await changing(ctx, actor, key), actor.userId, upload);
+    const report = await changing(ctx, actor, key);
+    await waiting(ctx, report);
+    return await attach(ctx, report, actor.userId, upload);
   },
 });
 
@@ -117,6 +142,7 @@ export const dropNextPdfFor = workspaceMutation({
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     if (report.run?.changes) throw createError("CONFLICT", "Your changes are being checked right now. Try again once they are done.");
+    await waiting(ctx, report);
     await drop(ctx, report);
     return null;
   },

@@ -968,6 +968,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               start={() => startNextUpload({ ...here, key: report.key })}
               attach={(upload) => attachNextPdf({ ...here, key: report.key, ...upload })}
               remove={() => dropNextPdf({ ...here, key: report.key })}
+              held={!!report.correction}
               onUseDetails={(metadata) => {
                 const since = attempt?.since ?? report.correction?.at ?? report.correctedAt ?? report.activatedAt;
                 if (since === undefined) return;
@@ -983,7 +984,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               registrars={report.registration}
               // Changes a broken run never finished checking come first: the ones typed here, or after a reload the ones the run was given.
               initial={attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata}
-              resend={!!attempt || !!report.trying || !!report.correction}
+              // A new PDF is a change of its own, with nothing typed.
+              resend={!!attempt || !!report.trying || !!report.correction || !!report.nextPdf}
               // What the form shows: the changes that wait, else the report's details as they were last set.
               version={attempt?.since ?? report.correction?.at ?? report.correctedAt ?? report.activatedAt}
               // Review is on, or a reviewer approved this report over a check: its changes wait for one too.

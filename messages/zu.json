@@ -7218,7 +7218,9 @@
         "remove": "Susa",
         "removeFailed": "I-PDF entsha ayikwazanga ukususwa.",
         "goesWith": "Ihamba nezinguquko zakho, futhi ithatha indawo ye-PDF uma sezishicilelwe.",
-        "chip": "I-PDF entsha"
+        "chip": "I-PDF entsha",
+        "held": "Izinguquko zakho zilinde umbuyekezi. Zilahle ukuze wengeze i-PDF entsha.",
+        "heldWith": "Izinguquko zakho zilinde umbuyekezi kanye nale PDF. Zilahle ukuze uyishintshe."
       },
       "fileAccess": {
         "label": "Ubani othola ifayela",

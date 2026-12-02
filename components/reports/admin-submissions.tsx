@@ -291,6 +291,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
   const settings = useTranslations("publishReports.settings");
+  const newPdf = useTranslations("publishReports.flow.newPdf");
   const format = useFormatter();
   const failed = useFailed();
   const changeLabel = useChangeLabel();
@@ -458,6 +459,18 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                         </dd>
                       </div>
                     ))}
+                    {/* A new PDF sent with them, which replaces the report's once they go live: opened here to be read first. */}
+                    {s.nextPdf ? (
+                      <div className="space-y-1">
+                        <dt className="text-xs font-medium text-muted-foreground">{newPdf("chip")}</dt>
+                        <dd className="text-sm">
+                          <a href={s.nextPdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+                            <span className="truncate">{s.nextPdf.pages === undefined ? s.nextPdf.name : t("openPdfPages", { pages: s.nextPdf.pages })}</span>
+                            <ArrowUpRight className="size-3 shrink-0" />
+                          </a>
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                   <ul className={cn(LIST, "bg-background")}>
                     {changes.correction.results.map((r) => (

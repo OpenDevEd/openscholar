@@ -330,7 +330,8 @@ export const pdfChangeableUntil = (report: { status: string; activatedAt?: numbe
 };
 /** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
 export const openFilePath = (key: string, part: "pdf" | "cover") => `/reports/open?key=${encodeURIComponent(key)}&part=${part}`;
-export const keptFileAddress = (key: string, part: "pdf" | "cover", at: number) => `/api/reports/files/${key}?${part === "cover" ? "part=cover&" : ""}at=${at}`;
+/** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
+export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
 export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {
   if (access.mode === "open") return undefined;

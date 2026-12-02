@@ -7218,7 +7218,9 @@
         "remove": "移除",
         "removeFailed": "无法移除新的 PDF。",
         "goesWith": "它随你的修改一起提交，修改上线后即替换原 PDF。",
-        "chip": "新 PDF"
+        "chip": "新 PDF",
+        "held": "你的修改正在等待审核。放弃修改后才能添加新的 PDF。",
+        "heldWith": "你的修改连同这个 PDF 正在等待审核。放弃修改后才能更换它。"
       },
       "fileAccess": {
         "label": "谁能获得文件",

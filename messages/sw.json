@@ -7219,7 +7219,9 @@
         "remove": "Ondoa",
         "removeFailed": "PDF mpya haikuweza kuondolewa.",
         "goesWith": "Inaenda pamoja na mabadiliko yako, na inachukua nafasi ya PDF yakishachapishwa.",
-        "chip": "PDF mpya"
+        "chip": "PDF mpya",
+        "held": "Mabadiliko yako yanasubiri mkaguzi. Yaondoe ili kuongeza PDF mpya.",
+        "heldWith": "Mabadiliko yako yanasubiri mkaguzi pamoja na PDF hii. Yaondoe ili kuibadilisha."
       },
       "fileAccess": {
         "label": "Nani anapata faili",

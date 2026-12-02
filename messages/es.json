@@ -7219,7 +7219,9 @@
         "remove": "Quitar",
         "removeFailed": "No se pudo quitar el PDF nuevo.",
         "goesWith": "Va con tus cambios y reemplaza el PDF cuando se publiquen.",
-        "chip": "PDF nuevo"
+        "chip": "PDF nuevo",
+        "held": "Tus cambios esperan a un revisor. Descártalos para añadir un PDF nuevo.",
+        "heldWith": "Tus cambios esperan a un revisor con este PDF. Descártalos para cambiarlo."
       },
       "fileAccess": {
         "label": "Quién recibe el archivo",

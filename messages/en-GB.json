@@ -7218,7 +7218,9 @@
         "remove": "Remove",
         "removeFailed": "The new PDF couldn't be removed.",
         "goesWith": "It goes with your changes, and replaces the PDF once they go live.",
-        "chip": "New PDF"
+        "chip": "New PDF",
+        "held": "Your changes are waiting for a reviewer. Discard them to add a new PDF.",
+        "heldWith": "Your changes are waiting for a reviewer with this PDF. Discard them to change it."
       },
       "fileAccess": {
         "label": "Who gets the file",

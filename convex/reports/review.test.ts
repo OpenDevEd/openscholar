@@ -369,7 +369,7 @@ describe("a live report's new PDF (#1696)", () => {
     const after = await row(world.t, key);
     expect(after.pdf).toMatchObject({ file, name: "corrected.pdf", pages: 14 });
     expect(after.nextPdf).toBeUndefined();
-    expect(after.filePending).toEqual({ zenodo: true });
+    expect(after.filePending).toEqual({ at: after.pdf!.at, zenodo: true });
     expect(await fileRow(world, before.file)).toBeNull();
   });
 
@@ -390,6 +390,28 @@ describe("a live report's new PDF (#1696)", () => {
     const late = await uploaded(world);
     expect(await attach(world, key, late)).toMatch(/30 days/);
     expect(await fileRow(world, late)).toBeNull();
+  });
+
+  it("stays as it was sent while the changes wait for a reviewer, and goes when they are approved after the 30 days", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await setReview(world, true);
+    const before = (await row(world.t, key)).pdf!;
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    await world.t.mutation(internal.reports.nextPdf.finish, { reportId, at: (await row(world.t, key)).nextPdf!.at, pages: 14 });
+    await change(world, key, "A corrected title");
+    expect(await read(world.author, world.own, key)).toMatchObject({ changes: "review", nextPdf: { name: "corrected.pdf" } });
+    await expect(attach(world, key, await uploaded(world))).rejects.toMatchObject(refused("CONFLICT"));
+    await expect(world.author.mutation(api.reports.nextPdf.dropNextPdfFor, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
+    // Approved once Zenodo no longer takes a new file: the changes go live, the PDF stays the report's own.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoPublishedAt: Date.now() - 31 * DAY }));
+    await world.reviewer.mutation(api.reports.review.decideChanges, { key, decision: "approve", seenAt: (await reviewed(world, key)).correction!.at });
+    const after = await row(world.t, key);
+    expect(after).toMatchObject({ title: "A corrected title", pdf: { file: before.file } });
+    expect(after.nextPdf).toBeUndefined();
+    expect(after.filePending).toBeUndefined();
+    expect(await fileRow(world, file)).toBeNull();
   });
 });
 

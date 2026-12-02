@@ -5,7 +5,7 @@
 // details read from it are offered, never put over the form's. It replaces the report's PDF once the changes go live.
 import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { AiIcon, CircleX, FileText, FileUp, Trash2 } from "@/components/icons";
+import { AiIcon, ArrowUpRight, CircleX, FileText, FileUp, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -25,11 +25,11 @@ export type NewPdfReport = {
   bylineOff?: boolean;
   /** Until when its PDF can be replaced; none for a report that isn't live. */
   pdfUntil?: number;
-  nextPdf?: { name: string; bytes: number; at: number; pages?: number; trouble?: string; lacksByline?: boolean; bylineBy?: BylineBy; bylineTrouble?: string };
+  nextPdf?: { name: string; bytes: number; at: number; pages?: number; trouble?: string; lacksByline?: boolean; bylineBy?: BylineBy; bylineTrouble?: string; url: string };
   nextRead?: Metadata;
 };
 
-export function NewPdf({ report, start, attach, remove, onUseDetails, disabled = false }: {
+export function NewPdf({ report, start, attach, remove, onUseDetails, disabled = false, held = false }: {
   report: NewPdfReport;
   /** Asks whether the report takes a new PDF now, before the file goes up. */
   start: () => Promise<unknown>;
@@ -38,6 +38,8 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
   /** Puts the details read from the new PDF in the form, in place of its own. */
   onUseDetails?: (metadata: Metadata) => void;
   disabled?: boolean;
+  /** Changes sent with the PDF there is now wait for a reviewer: it stays as it was sent until they are decided or discarded. */
+  held?: boolean;
 }) {
   const t = useTranslations("publishReports.flow.newPdf");
   const flow = useTranslations("publishReports.flow");
@@ -57,7 +59,8 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
   if (until < Date.now() && !report.nextPdf) return <p className="mb-6 text-sm text-pretty text-muted-foreground">{t("ended", { date: day })}</p>;
   const next = report.nextPdf;
   const reading = !!next && next.pages === undefined && next.trouble === undefined;
-  const busy = disabled || !!sending || removing;
+  const busy = disabled || held || !!sending || removing;
+  const ended = until < Date.now();
   const send = async (picked: File | undefined) => {
     if (!picked || busy) return;
     say(null);
@@ -86,15 +89,18 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
       <h3 id={`${id}-title`} className="text-sm font-semibold">
         {t("title")}
       </h3>
-      <p className="mt-1 mb-3 text-sm text-pretty text-muted-foreground">{t("until", { date: day })}</p>
+      <p className="mt-1 mb-3 text-sm text-pretty text-muted-foreground">{held ? t(next ? "heldWith" : "held") : t(ended ? "ended" : "until", { date: day })}</p>
       {next ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-3.5 py-3">
           {reading ? <AiIcon working className="mt-0.5 size-5 shrink-0 self-start text-primary" /> : <FileText className="mt-0.5 size-5 shrink-0 self-start text-muted-foreground" />}
           <span className="min-w-0 flex-1 basis-56">
-            <span className="block truncate text-sm font-medium">{next.name}</span>
+            <a href={next.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+              <span className="truncate">{next.name}</span>
+              <ArrowUpRight className="size-3 shrink-0" />
+            </a>
             <span className="block text-xs text-muted-foreground">{reading ? flow("reading") : next.pages !== undefined ? t("pages", { pages: next.pages }) : null}</span>
           </span>
-          {!reading && report.nextRead && onUseDetails ? (
+          {!reading && !ended && report.nextRead && onUseDetails ? (
             <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onUseDetails(report.nextRead!)}>
               {t("useDetails")}
             </Button>
@@ -103,7 +109,8 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
             type="button"
             size="sm"
             variant="ghost"
-            disabled={busy || reading}
+            // Even while it is read, so a reading that never ends never leaves it stuck there.
+            disabled={busy}
             onClick={async () => {
               setRemoving(true);
               try {
@@ -118,7 +125,7 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
             <Trash2 /> {t("remove")}
           </Button>
         </div>
-      ) : (
+      ) : held ? null : (
         <>
           {report.bylineOff ? null : <BylineChoice id={id} byline={report.byline} by={by} disabled={busy} onPick={setBy} />}
           <button
@@ -163,7 +170,7 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
           <CircleX className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{flow(next.bylineBy !== "added" ? "lacksByline" : next.bylineTrouble === "protected" ? "bylineBy.failedProtected" : next.bylineTrouble === "damaged" ? "bylineBy.failedDamaged" : "bylineBy.failed", { name: next.name })}</span>
         </p>
-      ) : next && !reading ? (
+      ) : next && !reading && !held && !ended ? (
         <p className="mt-2 ps-1 text-xs text-pretty text-muted-foreground">{t("goesWith")}</p>
       ) : null}
       <Problem className="ps-1 pt-3">{problem}</Problem>

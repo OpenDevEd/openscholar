@@ -150,18 +150,19 @@ export const mailIfAway = internalMutation({
  * given up.
  */
 export const restamped = internalMutation({
-  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.string(), at: v.number(), file: fileRefValidator, bytes: v.number() },
+  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.string(), at: v.number(), file: fileRefValidator, bytes: v.number(), /** The page is a live report's new PDF's (./nextPdf.ts). */ next: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { reportId, runId, at, file, bytes }) => {
+  handler: async (ctx, { reportId, runId, at, file, bytes, next }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (!report?.pdf?.stamped || report.pdf.at !== at || report.run?.id !== runId) {
+    const pdf = next ? report?.nextPdf : report?.pdf;
+    if (!report || !pdf?.stamped || pdf.at !== at || report.run?.id !== runId) {
       await forget(ctx, file);
       return null;
     }
-    await forget(ctx, report.pdf.file);
+    await forget(ctx, pdf.file);
     await keepFor(ctx, reportId, file);
     // Not a change its author made: the report's own moment stays as it was.
-    await ctx.db.patch("reports", reportId, { pdf: { ...report.pdf, file, bytes } });
+    await ctx.db.patch("reports", reportId, next ? { nextPdf: { ...pdf, file, bytes } } : { pdf: { ...pdf, file, bytes } });
     return null;
   },
 });

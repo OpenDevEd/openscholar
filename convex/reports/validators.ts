@@ -264,6 +264,10 @@ export const pdfTroubleValidator = v.union(v.literal("unopened"), v.literal("tex
 export const bylineByValidator = v.union(v.literal("self"), v.literal("added"));
 /** Why the page Openscholar adds couldn't be added (lib/reports/byline-page.ts `BylineTrouble`): its author is told what to do about it. */
 export const bylineTroubleValidator = v.union(v.literal("protected"), v.literal("damaged"));
+/** A PDF that replaced the report's (its `at`) and the registrars still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
+/** A live report's new PDF as those who may change the report see it, with the address it opens at for them. */
+export const nextPdfOutValidator = v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator), url: v.string() });
+export const filePendingValidator = v.object({ at: v.number(), zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) });
 export const pdfValidator = v.object({
   file: fileRefValidator,
   name: v.string(),
@@ -381,7 +385,7 @@ export const reportFields = {
   nextPdf: v.optional(pdfValidator),
   nextCover: v.optional(v.object({ file: fileRefValidator, at: v.number(), shape: v.optional(v.number()) })),
   /** A PDF that replaced another and the registrars that are still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
-  filePending: v.optional(v.object({ zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) })),
+  filePending: v.optional(filePendingValidator),
   /** When Zenodo published its record, which its files can change for 30 days after. A record from before this was kept has none: its report's going live stands in. */
   zenodoPublishedAt: v.optional(v.number()),
   /** A picture of the PDF's first page, and when it was made. */
@@ -523,7 +527,7 @@ export const adminReportValidator = v.object({
   byline: v.string(),
   bylineOff: v.optional(v.boolean()),
   /** A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), and the details read from it. */
-  nextPdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator) })),
+  nextPdf: v.optional(nextPdfOutValidator),
   nextRead: v.optional(metadataValidator),
   /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
   pdfUntil: v.optional(v.number()),

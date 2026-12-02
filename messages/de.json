@@ -7219,7 +7219,9 @@
         "remove": "Entfernen",
         "removeFailed": "Das neue PDF konnte nicht entfernt werden.",
         "goesWith": "Es geht mit Ihren Änderungen mit und ersetzt das PDF, sobald sie live sind.",
-        "chip": "Neues PDF"
+        "chip": "Neues PDF",
+        "held": "Ihre Änderungen warten auf eine Prüfung. Verwerfen Sie sie, um ein neues PDF hinzuzufügen.",
+        "heldWith": "Ihre Änderungen warten mit diesem PDF auf eine Prüfung. Verwerfen Sie sie, um es zu ändern."
       },
       "fileAccess": {
         "label": "Wer die Datei bekommt",

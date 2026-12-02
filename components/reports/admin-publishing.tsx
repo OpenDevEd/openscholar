@@ -101,6 +101,8 @@ export function AdminPublishing() {
               writing={editable.pdf?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
               initial={fromPdf?.metadata ?? editable.metadata!}
+              // A new PDF is a change of its own, with nothing typed.
+              resend={!!editable.nextPdf}
               version={editable.updatedAt}
               onTouched={() => setTyped({ key: editable.key, lost: false })}
               words={{

@@ -96,7 +96,7 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string }, details: Metadata) {
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string; next?: boolean }, details: Metadata) {
   // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
   const { stampedPdf } = await import("./stamping");
   // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
@@ -104,7 +104,7 @@ async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, p
   const { original, file: stamped } = page;
   const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
   const file = await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf" });
-  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes });
+  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes, ...(page.next && { next: true }) });
 }
 
 export const run = action({

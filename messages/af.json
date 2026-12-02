@@ -7219,7 +7219,9 @@
         "remove": "Verwyder",
         "removeFailed": "Die nuwe PDF kon nie verwyder word nie.",
         "goesWith": "Dit gaan saam met jou veranderinge en vervang die PDF sodra hulle lewendig is.",
-        "chip": "Nuwe PDF"
+        "chip": "Nuwe PDF",
+        "held": "Jou veranderinge wag vir 'n beoordelaar. Gooi dit weg om 'n nuwe PDF by te voeg.",
+        "heldWith": "Jou veranderinge wag saam met hierdie PDF vir 'n beoordelaar. Gooi dit weg om dit te verander."
       },
       "fileAccess": {
         "label": "Wie kry die lêer",

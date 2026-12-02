@@ -7218,7 +7218,9 @@
         "remove": "Retirer",
         "removeFailed": "Le nouveau PDF n’a pas pu être retiré.",
         "goesWith": "Il accompagne vos modifications et remplace le PDF dès qu’elles sont publiées.",
-        "chip": "Nouveau PDF"
+        "chip": "Nouveau PDF",
+        "held": "Vos modifications attendent un relecteur. Abandonnez-les pour ajouter un nouveau PDF.",
+        "heldWith": "Vos modifications attendent un relecteur avec ce PDF. Abandonnez-les pour le changer."
       },
       "fileAccess": {
         "label": "Qui reçoit le fichier",

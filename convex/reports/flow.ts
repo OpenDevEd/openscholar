@@ -1,8 +1,8 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
-import { dropNextPdf } from "./nextPdf";
-import { reportHolder } from "./validators";
+import { dropNextPdf, nextPdfOut } from "./nextPdf";
+import { reportHolder, nextPdfOutValidator } from "./validators";
 import { fileAddress, inConvex } from "../files/read";
 import { dropFile, freshUpload, holdFile } from "../files/uploads";
 import type { FileRef } from "../files/validators";
@@ -904,7 +904,7 @@ const reportValidator = v.object({
   checks: checkNamesValidator,
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
   /** A live report's new PDF, uploaded with its corrections (./nextPdf.ts): being read, read, or one that couldn't be opened. */
-  nextPdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator) })),
+  nextPdf: v.optional(nextPdfOutValidator),
   /** The details read from that PDF, offered in place of the form's. */
   nextRead: v.optional(metadataValidator),
   /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
@@ -972,7 +972,7 @@ export const getAction = defineUserQuery({
         checks: checkNames((await checksOf(ctx, report, report.status === "live", settings))?.checks ?? []),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf")) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
-        ...(report.nextPdf && mayChange(actor, report) && { nextPdf: { name: report.nextPdf.name, bytes: report.nextPdf.bytes, at: report.nextPdf.at, ...(report.nextPdf.pages !== undefined && { pages: report.nextPdf.pages }), ...(report.nextPdf.trouble && { trouble: report.nextPdf.trouble }), ...(report.nextPdf.lacksByline && { lacksByline: true }), ...(report.nextPdf.bylineBy && { bylineBy: report.nextPdf.bylineBy }), ...(report.nextPdf.bylineTrouble && { bylineTrouble: report.nextPdf.bylineTrouble }) } }),
+        ...(report.nextPdf && mayChange(actor, report) && { nextPdf: nextPdfOut(report.key, report.nextPdf) }),
         ...(report.nextPdf && details.nextRead && mayChange(actor, report) && { nextRead: details.nextRead }),
         ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
         ...(details.metadata && { metadata: details.metadata }),

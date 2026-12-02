@@ -13,6 +13,7 @@ import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
 import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
+import { nextPdfOut } from "./nextPdf";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
@@ -154,7 +155,7 @@ export const get = query({
       ...(details.correction && { correction: details.correction }),
       // A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), what was read from it, and until when one can be.
       ...(report.bylineOff && { bylineOff: true }),
-      ...(report.nextPdf && { nextPdf: { name: report.nextPdf.name, bytes: report.nextPdf.bytes, at: report.nextPdf.at, ...(report.nextPdf.pages !== undefined && { pages: report.nextPdf.pages }), ...(report.nextPdf.trouble && { trouble: report.nextPdf.trouble }), ...(report.nextPdf.lacksByline && { lacksByline: true }), ...(report.nextPdf.bylineBy && { bylineBy: report.nextPdf.bylineBy }), ...(report.nextPdf.bylineTrouble && { bylineTrouble: report.nextPdf.bylineTrouble }) } }),
+      ...(report.nextPdf && { nextPdf: nextPdfOut(report.key, report.nextPdf) }),
       ...(report.nextPdf && details.nextRead && { nextRead: details.nextRead }),
       ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
       ...(report.activatedAt !== undefined && { activatedAt: report.activatedAt }),

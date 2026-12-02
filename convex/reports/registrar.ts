@@ -188,7 +188,7 @@ export const register = internalAction({
                 },
               });
               console.info(JSON.stringify({ event: "report-zenodo-own-draft", reportId, key: job.key, draft: draft.depositionId }));
-              if (job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: "zenodo" });
+              if (job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
               if (!(await settle(provider, { outcome: "done" }))) return null;
               continue;
             }
@@ -196,12 +196,17 @@ export const register = internalAction({
             const found = job.zenodoRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
             // A PDF that replaced the report's is sent in place of the one Zenodo holds, under the same DOI: Zenodo lets
             // a record's files change for 30 days after it published it, which is when the page offers a new PDF.
-            const replacing = found && job.filePending?.zenodo ? job.pdf && (await fileBytes(ctx, job.pdf.file)) : null;
-            if (found && job.filePending?.zenodo && !replacing) throw new Error("The report's new PDF is missing, so Zenodo can't be sent it.");
+            // Its file first, kept the moment Zenodo has it so a later try never sends it again; then its details,
+            // which a file update leaves as they were.
+            if (found && job.filePending?.zenodo) {
+              const replacing = job.pdf && (await fileBytes(ctx, job.pdf.file));
+              if (!replacing) throw new Error("The report's new PDF is missing, so Zenodo can't be sent it.");
+              const replaced = await client.updateRecordFiles({ ...shared, latestRecordId: found, files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: replacing }] });
+              await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
+              console.info(JSON.stringify({ event: "report-zenodo-file-replaced", reportId, key: job.key, record: replaced.latestRecordId, bytes: replacing.length }));
+            }
             const identifiers = found
-              ? replacing
-                ? await client.updateRecordFiles({ ...shared, latestRecordId: found, files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: replacing }] })
-                : await client.updateRecordMetadata({ ...shared, latestRecordId: found })
+              ? await client.updateRecordMetadata({ ...shared, latestRecordId: found })
               : await (async () => {
                   const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
                   if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
@@ -213,9 +218,9 @@ export const register = internalAction({
                     onPreparedDraft: async (draft) => void (await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, zenodoDraftId: draft.depositionId })),
                   });
                 })();
-            console.info(JSON.stringify({ event: replacing ? "report-zenodo-file-replaced" : "report-zenodo-archive", reportId, key: job.key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null, ...(replacing && { bytes: replacing.length }) }));
-            // Replaced, or made with it: Zenodo holds the new PDF either way.
-            if (job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: "zenodo" });
+            console.info(JSON.stringify({ event: "report-zenodo-archive", reportId, key: job.key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null }));
+            // Made with it: a record Zenodo had no copy of takes the new PDF from the start.
+            if (!found && job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
             // Who may get the file, as Zenodo now shows it: a write it answered without taking is tried again, never
             // counted done while a file meant to be private is still public there.
             const wanted = record.fileAccess ? "restricted" : "public";
@@ -346,7 +351,7 @@ export const register = internalAction({
                 console.info(JSON.stringify({ event: "report-docid-file-added", reportId, key: job.key, handle, record: held.publicationId, outcome: added.outcome, file: added.fileId, fileHandle: added.handle }));
               }
             }
-            if (job.filePending?.docid) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: "docid" });
+            if (job.filePending?.docid) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "docid", at: job.filePending.at } });
             if (!(await settle(provider, { outcome: "done", ...(fileNote && { error: fileNote }) }))) return null;
           }
         } catch (error) {

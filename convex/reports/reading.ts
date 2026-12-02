@@ -53,8 +53,15 @@ export const read = internalAction({
     // The PDF is held once at a time. pdf.js takes the buffer it is given for its own, so whatever needs the bytes
     // after it (the reader of a small PDF, the page that is added) reads them again from storage. Held five times
     // over, as it was, a 100 MB PDF took 563 MB beside the action's own (measured 2026-11-12), past Convex cloud's 512.
-    const handed = (await storedBytes(ctx, job.file).catch(() => null))?.buffer as ArrayBuffer | undefined;
-    if (!handed) return null;
+    const handed = (await storedBytes(ctx, job.file).catch((error: unknown) => {
+      console.error(JSON.stringify({ event: "report-pdf-unread", reportId, name: job.name, error: String(error).slice(0, 300) }));
+      return null;
+    }))?.buffer as ArrayBuffer | undefined;
+    // A file that can't be had is one that couldn't be opened: said so, so its author uploads it again rather than wait.
+    if (!handed) {
+      await ctx.runMutation(next ? internal.reports.nextPdf.finish : internal.reports.readingState.finish, { reportId, at });
+      return null;
+    }
     const size = handed.byteLength;
     const bytes = () => storedBytes(ctx, job.file);
     const opened = await extractPdfJsTextPages(handed).catch((error: unknown) => {

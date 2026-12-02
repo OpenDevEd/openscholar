@@ -370,7 +370,8 @@ describe("registering a live report", () => {
       return answer({ results: [] });
     });
     const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), versionDoi: "10.5072/zenodo.638432", links: {} });
-    const metadataOnly = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata");
+    // A file update leaves Zenodo's details as they were: they are sent after it.
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), links: {} });
     try {
       const world = await setup();
       const { key, reportId } = await live(world);
@@ -396,11 +397,13 @@ describe("registering a live report", () => {
           zenodoRecordId: "638432",
           zenodoHost: "sandbox.zenodo.org",
           registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321, fileHandle: "20.500.14351/c0ffee" } },
-          filePending: { zenodo: true, docid: true },
+          filePending: { at: (await ctx.db.get("reports", reportId))!.pdf!.at, zenodo: true, docid: true },
         });
       });
       await registerNow();
       expect(files).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledOnce();
+      expect(files.mock.invocationCallOrder[0]).toBeLessThan(metadata.mock.invocationCallOrder[0]!);
       expect(new TextDecoder().decode(files.mock.calls[0]![0].files[0]!.bytes)).toBe("%PDF-1.7 the corrected report");
       expect(files.mock.calls[0]![0]).toMatchObject({ latestRecordId: "638432", files: [{ filename: `${key}.pdf` }] });
       expect(sent).toContain("POST /publications/4321/files/77/replace");
@@ -410,13 +413,16 @@ describe("registering a live report", () => {
       expect(report.zenodoPublishedAt).toBe(new Date("2026-11-20T10:00:00Z").getTime());
       // Registered again, as the next correction does: the details only, the file isn't sent again.
       sent.length = 0;
-      metadataOnly.mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), links: {} });
       await registerNow();
       expect(files).toHaveBeenCalledOnce();
-      expect(metadataOnly).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledTimes(2);
       expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
       report = await row(world.t, key);
       expect(report).not.toHaveProperty("registrationError");
+      // Word that a PDF since replaced was sent leaves the newer one still to send.
+      await world.t.run((ctx) => ctx.db.patch("reports", reportId, { filePending: { at: 2, zenodo: true } }));
+      await world.t.mutation(internal.reports.registration.noted, { reportId, rev: await revOf(world, reportId), fileSent: { to: "zenodo", at: 1 } });
+      expect((await row(world.t, key)).filePending).toEqual({ at: 2, zenodo: true });
     } finally {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
