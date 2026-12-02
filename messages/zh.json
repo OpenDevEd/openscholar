@@ -6327,6 +6327,9 @@
     "page": {
       "contributions": "贡献",
       "links": "数据、代码和其他版本",
+      "supplements": "补充材料",
+      "supplementRemoved": "已于 {date} 移除",
+      "supplementsHeld": "其文件与 PDF 同时开放。",
       "references": "参考文献",
       "referencesPager": "条参考文献",
       "places": "研究地点",
@@ -6408,7 +6411,8 @@
       "places": "地点",
       "funding": "资助",
       "references": "参考文献",
-      "links": "链接"
+      "links": "链接",
+      "supplements": "补充材料"
     },
     "review": {
       "show": {
@@ -7470,6 +7474,31 @@
       "add": "添加",
       "tooManyRefs": "一份报告最多列出 {max} 条参考文献。",
       "links": "数据、代码和其他版本",
+      "supplements": {
+        "title": "补充材料",
+        "intro": "随报告一起提供的数据、附录、问卷或其他文件，可上传或链接。最多 {max} 个。",
+        "titleLabel": "标题",
+        "titlePlaceholder": "名称",
+        "descriptionLabel": "内容",
+        "descriptionPlaceholder": "用一两行说明内容",
+        "linkLabel": "地址",
+        "linkPlaceholder": "https://… 或 DOI",
+        "wrongLink": "这不是网址，也不是 DOI。",
+        "upload": "上传文件",
+        "addLink": "链接文件",
+        "full": "一份报告最多附带 {max} 个补充材料。",
+        "empty": "{name} 是空的。",
+        "tooBig": "{name} 超过 {max}。",
+        "failed": "{name} 未能上传。请重试。",
+        "uploading": "正在上传 {name}",
+        "open": "打开",
+        "openLabel": "打开 {name}",
+        "remove": "移除",
+        "removeLabel": "移除 {name}",
+        "restore": "恢复",
+        "removing": "修改上线时移除。它会以“已移除”留在列表中。",
+        "removedOn": "已于 {date} 移除"
+      },
       "wrongLink": "链接应为网址（https://…）或 DOI。请修正标出的链接，或将其移除。",
       "linksPager": "个链接",
       "linkKind": "链接类型",
@@ -7789,8 +7818,13 @@
         },
         "links": {
           "title": "数据、代码和版本",
-          "about": "报告的数据、代码、其他版本和补充材料所在的位置。",
+          "about": "报告的数据、代码和其他版本所在的位置。",
           "note": "每项都是网址或 DOI。"
+        },
+        "supplements": {
+          "title": "补充材料",
+          "about": "随报告一起提供的文件，例如数据、附录、问卷或代码。每个都在这里上传，或链接到其所在位置。",
+          "note": "读者在获得 PDF 时获得它们。从已发布报告中移除的材料会以“已移除”留在列表中。"
         },
         "workspace": {
           "title": "工作区",

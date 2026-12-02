@@ -11,8 +11,9 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, supplementsOver, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
+import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
@@ -319,14 +320,17 @@ export const editDetails = mutation({
     // is never overwritten by it.
     if (report.run) throw createError("CONFLICT", "This report's checks are running on a change right now. Try again in a moment.");
     if (report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it. Open it again to edit it as it stands.");
-    const kept = checkedDetails(metadata, licenceOf(report));
+    const kept = await takeSupplements(ctx, report, reviewer._id, checkedDetails(metadata, licenceOf(report)));
     // A new PDF the reviewer uploaded is a change of its own, once it has been read.
     if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");
     if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
     const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
     if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion });
     else {
-      await ctx.db.patch("reportDetails", details._id, { metadata: kept });
+      // A withdrawn report was published: a supplement taken off it stays listed, removed, as on a live one.
+      const metadata = report.activatedAt !== undefined && (details.metadata?.supplements || kept.supplements) ? { ...kept, supplements: supplementsOver(details.metadata?.supplements, kept.supplements, Date.now()) } : kept;
+      await ctx.db.patch("reportDetails", details._id, { metadata });
+      await dropUnlisted(ctx, report._id, metadata);
       await touch(ctx, report, { title: kept.title.trim() });
       // A withdrawn report's saved copies still carry its details (./saved.ts).
       await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });

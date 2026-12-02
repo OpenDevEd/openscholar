@@ -385,6 +385,7 @@ import type * as migrations_screeningTitleKeys from "../migrations/screeningTitl
 import type * as migrations_searchSuggestions from "../migrations/searchSuggestions.js";
 import type * as migrations_searchText from "../migrations/searchText.js";
 import type * as migrations_seriesWords from "../migrations/seriesWords.js";
+import type * as migrations_supplementLinks from "../migrations/supplementLinks.js";
 import type * as migrations_teamLists from "../migrations/teamLists.js";
 import type * as migrations_upgradeLiveData from "../migrations/upgradeLiveData.js";
 import type * as migrations_versionChangedSections from "../migrations/versionChangedSections.js";
@@ -443,6 +444,7 @@ import type * as reports_saved from "../reports/saved.js";
 import type * as reports_searchIndex from "../reports/searchIndex.js";
 import type * as reports_settings from "../reports/settings.js";
 import type * as reports_stamping from "../reports/stamping.js";
+import type * as reports_supplements from "../reports/supplements.js";
 import type * as reports_validators from "../reports/validators.js";
 import type * as research_answers from "../research/answers.js";
 import type * as research_authors from "../research/authors.js";
@@ -955,6 +957,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/searchSuggestions": typeof migrations_searchSuggestions;
   "migrations/searchText": typeof migrations_searchText;
   "migrations/seriesWords": typeof migrations_seriesWords;
+  "migrations/supplementLinks": typeof migrations_supplementLinks;
   "migrations/teamLists": typeof migrations_teamLists;
   "migrations/upgradeLiveData": typeof migrations_upgradeLiveData;
   "migrations/versionChangedSections": typeof migrations_versionChangedSections;
@@ -1013,6 +1016,7 @@ declare const fullApi: ApiFromModules<{
   "reports/searchIndex": typeof reports_searchIndex;
   "reports/settings": typeof reports_settings;
   "reports/stamping": typeof reports_stamping;
+  "reports/supplements": typeof reports_supplements;
   "reports/validators": typeof reports_validators;
   "research/answers": typeof research_answers;
   "research/authors": typeof research_authors;

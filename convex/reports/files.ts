@@ -80,6 +80,7 @@ export const rotate = internalAction({
  */
 export const kept = httpAction(async (ctx, request) => {
   const params = new URL(request.url).searchParams;
+  if (params.get("part") === "supplement") return await answerSupplement(ctx, params, false);
   const part = params.get("part") === "cover" ? "cover" : params.get("part") === "next" ? "next" : "pdf";
   // A token that no longer counts (an app since deleted or disconnected) is refused as anyone else is.
   const file = await ctx.runQuery(internal.reports.paper.keptFile, { key: params.get("key") ?? "", part }).catch((error: unknown) => {
@@ -95,6 +96,20 @@ const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cac
  * A report's file as these routes answer it: one in R2 by a redirect to a signed address that lasts minutes, which
  * the app's route follows and passes on (lib/reports/pass-file.ts); one in Convex storage by its bytes.
  */
+/** A supplement's file (`part=supplement&id=…`), as these routes answer one: out for everyone, or kept. */
+async function answerSupplement(ctx: Pick<ActionCtx, "runQuery" | "storage">, params: URLSearchParams, out: boolean) {
+  const found = await ctx.runQuery(internal.reports.paper.supplementFile, { key: params.get("key") ?? "", id: params.get("id") ?? "", out }).catch((error: unknown) => {
+    if (readConvexErrorData(error)?.code === "UNAUTHENTICATED") return null;
+    throw error;
+  });
+  const kept = found && (await ctx.runQuery(internal.files.uploads.keyOf, { id: found.file }));
+  if (!found || !kept) return NOT_FOUND();
+  // Shown in the browser only as a PDF or a picture: anything else, whatever it says it is, is saved as a file.
+  const shown = found.type === "application/pdf" || /^image\/(png|jpeg|gif|webp)$/.test(found.type);
+  const location = await readAddress(kept.key, { filename: found.name, inline: shown, contentType: shown ? found.type : "application/octet-stream" });
+  return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
+}
+
 async function answerWith(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef | null, key: string, part: "pdf" | "cover") {
   if (!file) return NOT_FOUND();
   const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
@@ -114,6 +129,7 @@ async function answerWith(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: Fi
  */
 export const open = httpAction(async (ctx, request) => {
   const params = new URL(request.url).searchParams;
+  if (params.get("part") === "supplement") return await answerSupplement(ctx, params, true);
   const part = params.get("part") === "cover" ? "cover" : "pdf";
   const key = params.get("key") ?? "";
   return await answerWith(ctx, await ctx.runQuery(internal.reports.paper.outFile, { key, part }), key, part);

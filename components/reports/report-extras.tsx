@@ -7,7 +7,7 @@ import { Section } from "@/components/papers/paper-page";
 import { Paged, pagerOf } from "@/components/settings/parts";
 import { getRegionDisplayName } from "@/lib/i18n/region-names";
 import { CountryFlag } from "@/components/ui/country-flag";
-import { ExternalLink, Lock, PenLine } from "@/components/icons";
+import { ExternalLink, FileText, Link2, Lock, PenLine } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import WorkspaceLink from "@/components/workspace-link";
@@ -16,7 +16,8 @@ import { buildShareableUrl } from "@/lib/search-params";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { useKindName, useRelationName, useRoleName } from "@/components/reports/words";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { isAuthor, linkHref, type FileAccess, type Metadata } from "@/lib/reports/report";
+import { isAuthor, linkHref, supplementAddress, type FileAccess, type Metadata, type Supplement } from "@/lib/reports/report";
+import { useBytes } from "@/lib/files/use-bytes";
 import { cn } from "@/lib/utils";
 
 const CHIP = "inline-flex h-6 items-center gap-1.5 rounded-md bg-inset px-2 text-xs text-muted-foreground";
@@ -33,7 +34,7 @@ export function usePlaceName() {
 }
 
 /** Under the authors: who did what, what the report cites, and where its data and code are. */
-export function ReportMain({ m }: { m: Metadata }) {
+export function ReportMain({ m, reportKey, filesOut }: { m: Metadata; reportKey: string; /** Its readers get its files now: an uploaded supplement opens only then, as its PDF does. */ filesOut: boolean }) {
   const t = useTranslations("publishReports.page");
   const roleName = useRoleName();
   const relationName = useRelationName();
@@ -86,6 +87,7 @@ export function ReportMain({ m }: { m: Metadata }) {
           </ul>
         </Section>
       ) : null}
+      {m.supplements?.length ? <SupplementList supplements={m.supplements} reportKey={reportKey} filesOut={filesOut} /> : null}
       {cited.length ? (
         <Section id="report-references" title={t("references")} count={cited.length}>
           <Paged pager={refs} rowHeight={REF_ROW} label={t("referencesPager")}>
@@ -183,5 +185,54 @@ export function CorrectReport({ id, waiting, slug }: { id: string; waiting: bool
         {t(waiting ? "seeChanges" : "correct")}
       </Link>
     </Button>
+  );
+}
+
+/**
+ * A report's supplements (#1697): each uploaded one opens at its own address while the report's readers get its files,
+ * and each linked one where it lives. One taken off the report stays listed, struck through, with when.
+ */
+function SupplementList({ supplements, reportKey, filesOut }: { supplements: Supplement[]; reportKey: string; filesOut: boolean }) {
+  const t = useTranslations("publishReports.page");
+  const format = useFormatter();
+  const bytes = useBytes();
+  const held = !filesOut && supplements.some((supplement) => supplement.file && supplement.removedAt === undefined);
+  return (
+    <Section id="report-supplements" title={t("supplements")}>
+      {held ? <p className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="size-3.5 shrink-0" /> {t("supplementsHeld")}</p> : null}
+      <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle">
+        {supplements.map((supplement) => {
+          const gone = supplement.removedAt !== undefined;
+          const href = gone ? null : supplement.file ? (filesOut ? supplementAddress(reportKey, supplement.id) : null) : supplement.url ? linkHref(supplement.url) : null;
+          const Icon = supplement.file ? FileText : Link2;
+          const body = (
+            <>
+              <Icon className="mt-0.5 size-4 shrink-0 self-start text-muted-foreground" />
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className={cn("block text-sm font-medium", gone && "text-muted-foreground line-through decoration-muted-foreground/50")}>{supplement.title}</span>
+                {supplement.description && !gone ? <span className="block text-xs text-pretty text-muted-foreground">{supplement.description}</span> : null}
+                <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+                  {supplement.file ? <span className="min-w-0 truncate">{supplement.file.name}</span> : null}
+                  {supplement.file ? <span className="tabular-nums">{bytes(supplement.file.bytes)}</span> : supplement.url ? <span className="min-w-0 truncate font-mono">{supplement.url}</span> : null}
+                  {gone ? <span>{t("supplementRemoved", { date: format.dateTime(supplement.removedAt!, { dateStyle: "medium" }) })}</span> : null}
+                </span>
+              </span>
+              {href ? <ExternalLink className="mt-0.5 size-3.5 shrink-0 self-start text-muted-foreground" /> : null}
+            </>
+          );
+          return (
+            <li key={supplement.id}>
+              {href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 px-3 py-2.5 transition-colors hover:bg-muted">
+                  {body}
+                </a>
+              ) : (
+                <div className="flex items-start gap-3 px-3 py-2.5">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
   );
 }

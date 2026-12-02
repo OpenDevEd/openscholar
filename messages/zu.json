@@ -6327,6 +6327,9 @@
     "page": {
       "contributions": "Iminikelo",
       "links": "Idatha, ikhodi nezinye izinguqulo",
+      "supplements": "Okwengeziwe",
+      "supplementRemoved": "Kususwe ngo-{date}",
+      "supplementsHeld": "Amafayela akho avuleka uma i-PDF ivuleka.",
       "references": "Izinkomba",
       "referencesPager": "izinkomba",
       "places": "Izindawo ezifundiwe",
@@ -6408,7 +6411,8 @@
       "places": "Izindawo",
       "funding": "Uxhaso",
       "references": "Izinkomba",
-      "links": "Izixhumanisi"
+      "links": "Izixhumanisi",
+      "supplements": "Okwengeziwe"
     },
     "review": {
       "show": {
@@ -7470,6 +7474,31 @@
       "add": "Engeza",
       "tooManyRefs": "Umbiko unezinkomba ezingeqi ku-{max}.",
       "links": "Idatha, ikhodi nezinye izinguqulo",
+      "supplements": {
+        "title": "Okwengeziwe",
+        "intro": "Idatha, izithasiselo, uhlu lwemibuzo noma amanye amafayela ahamba nombiko, alayishiwe noma axhunyiwe. Kufika ku-{max}.",
+        "titleLabel": "Isihloko",
+        "titlePlaceholder": "Igama lakho",
+        "descriptionLabel": "Okuqukethwe",
+        "descriptionPlaceholder": "Okuqukethwe, ngomugqa owodwa noma emibili",
+        "linkLabel": "Ikheli",
+        "linkPlaceholder": "https://… noma i-DOI",
+        "wrongLink": "Lokho akulona ikheli lewebhu noma i-DOI.",
+        "upload": "Layisha amafayela",
+        "addLink": "Xhumanisa ifayela",
+        "full": "Umbiko uthwala okwengeziwe okungeqile ku-{max}.",
+        "empty": "{name} ayinalutho.",
+        "tooBig": "{name} idlula u-{max}.",
+        "failed": "{name} ayilayishekanga. Zama futhi.",
+        "uploading": "Kulayishwa u-{name}",
+        "open": "Vula",
+        "openLabel": "Vula u-{name}",
+        "remove": "Susa",
+        "removeLabel": "Susa u-{name}",
+        "restore": "Buyisela",
+        "removing": "Kuzosuswa uma izinguquko zakho zishicilelwa. Kuhlala ohlwini njengokususiwe.",
+        "removedOn": "Kususwe ngo-{date}"
+      },
       "wrongLink": "Isixhumanisi siyikheli lewebhu (https://…) noma i-DOI. Lungisa isixhumanisi esiphawuliwe, noma usisuse.",
       "linksPager": "izixhumanisi",
       "linkKind": "Uhlobo lwesixhumanisi",
@@ -7789,8 +7818,13 @@
         },
         "links": {
           "title": "Idatha, ikhodi nezinguqulo",
-          "about": "Lapho idatha yombiko, ikhodi, ezinye izinguqulo nezengezo kukhona.",
+          "about": "Lapho idatha yombiko, ikhodi nezinye izinguqulo kukhona.",
           "note": "Ngayinye ingukheli lewebhu noma i-DOI."
+        },
+        "supplements": {
+          "title": "Okwengeziwe",
+          "about": "Amafayela ahamba nombiko, njengedatha, izithasiselo, uhlu lwemibuzo noma ikhodi. Ngalinye lilayishwa lapha noma lixhunywe lapho likhona.",
+          "note": "Abafundi bakuthola uma bethola i-PDF. Okususwe embikweni oshicilelwe kuhlala ohlwini njengokususiwe."
         },
         "workspace": {
           "title": "Isikhala sokusebenzela",

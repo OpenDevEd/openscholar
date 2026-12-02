@@ -89,6 +89,8 @@ describe("public route auth matrix", () => {
       "/papers/x/cover.png",
       // A live report's PDF, for anyone who reads its page: it leads nowhere once the report is withdrawn.
       "/papers/x/report.pdf",
+      // A report's supplement, open as its PDF is (#1697).
+      "/papers/x/supplements/x",
       "/papers/x/x",
       "/pricing",
       "/privacy",

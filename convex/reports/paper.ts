@@ -8,6 +8,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
 import { getCurrentUser, getIdentity } from "../lib/auth";
 import { appClientId } from "../lib/appCalls";
+import { requireAppUrl } from "../lib/env";
 import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
@@ -15,7 +16,7 @@ import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./se
 import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
+import { liveSupplements, supplementAddress, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 
@@ -87,6 +88,32 @@ export const outFile = internalQuery({
     const report = await byKey(ctx, key);
     if (!report || !fileOut(report)) return null;
     return (part === "pdf" ? report.pdf?.file : report.cover?.file) ?? null;
+  },
+});
+
+/**
+ * A report's supplement's file, by its id (#1697), with the name and type it was uploaded with. `out`: anyone's, while
+ * the report's readers get its file and the supplement is one of its own. Otherwise as `keptFile` gives the PDF, and to
+ * those who may change the report or review it also one in changes not yet live. Null for anyone else.
+ */
+export const supplementFile = internalQuery({
+  args: { key: v.string(), id: v.string(), out: v.boolean() },
+  returns: v.union(v.null(), v.object({ file: v.id("storedFiles"), name: v.string(), type: v.string() })),
+  handler: async (ctx, { key, id, out }) => {
+    const report = await byKey(ctx, key);
+    if (!report) return null;
+    const details = await detailsOf(ctx, report._id);
+    const own = (m: Metadata | undefined | null) => (m ? liveSupplements(m).find((supplement) => supplement.id === id && supplement.file) : undefined);
+    const found = (supplement: Supplement | undefined) => {
+      const file = supplement?.file && ctx.db.normalizeId("storedFiles", supplement.file.id);
+      return file ? { file, name: supplement!.file!.name, type: supplement!.file!.type } : null;
+    };
+    if (out) return fileOut(report) ? found(own(details.metadata)) : null;
+    const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
+    if (!user) return null;
+    const actor = await actorIn(ctx, user, report.workspaceId);
+    if ((actor && mayChange(actor, report)) || (await isAdmin(ctx, user._id))) return found(own(details.metadata) ?? own(details.trying) ?? own(details.correction?.metadata));
+    return actor && readersGetFile(report) ? found(own(details.metadata)) : null;
   },
 });
 
@@ -247,7 +274,9 @@ export const forCommunity = internalQuery({
           studyDesigns: metadata.studyDesigns,
           countries: metadata.countries,
           funding: metadata.funding,
-          relations: metadata.relations,
+          // Its supplements as the links of their kind the answer has always carried, until it carries them as files (#949):
+          // a linked one where it is, an uploaded one at its address here.
+          relations: [...metadata.relations, ...liveSupplements(metadata).map((supplement) => ({ kind: "supplement" as const, target: supplement.url ?? `${requireAppUrl().replace(/\/+$/, "")}${supplementAddress(report.key, supplement.id)}` }))],
           series: namedOf(await seriesOf(report)),
           hasPdf: report.pdf !== undefined && communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false),
         };

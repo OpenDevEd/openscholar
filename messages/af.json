@@ -6328,6 +6328,9 @@
     "page": {
       "contributions": "Bydraes",
       "links": "Data, kode en ander weergawes",
+      "supplements": "Aanvullings",
+      "supplementRemoved": "Verwyder op {date}",
+      "supplementsHeld": "Hul lêers maak oop wanneer die PDF oopmaak.",
       "references": "Verwysings",
       "referencesPager": "verwysings",
       "places": "Plekke bestudeer",
@@ -6409,7 +6412,8 @@
       "places": "Plekke",
       "funding": "Befondsing",
       "references": "Verwysings",
-      "links": "Skakels"
+      "links": "Skakels",
+      "supplements": "Aanvullings"
     },
     "review": {
       "show": {
@@ -7471,6 +7475,31 @@
       "add": "Voeg by",
       "tooManyRefs": "'n Verslag het hoogstens {max} verwysings.",
       "links": "Data, kode en ander weergawes",
+      "supplements": {
+        "title": "Aanvullings",
+        "intro": "Data, bylaes, vraelyste of ander lêers wat by die verslag hoort, opgelaai of gekoppel. Tot {max}.",
+        "titleLabel": "Titel",
+        "titlePlaceholder": "Wat om dit te noem",
+        "descriptionLabel": "Wat dit bevat",
+        "descriptionPlaceholder": "Wat dit bevat, in 'n reël of twee",
+        "linkLabel": "Adres",
+        "linkPlaceholder": "https://… of 'n DOI",
+        "wrongLink": "Dit is nie 'n webadres of 'n DOI nie.",
+        "upload": "Laai lêers op",
+        "addLink": "Koppel 'n lêer",
+        "full": "'n Verslag dra tot {max} aanvullings.",
+        "empty": "{name} is leeg.",
+        "tooBig": "{name} is groter as {max}.",
+        "failed": "{name} is nie opgelaai nie. Probeer weer.",
+        "uploading": "{name} word opgelaai",
+        "open": "Maak oop",
+        "openLabel": "Maak {name} oop",
+        "remove": "Verwyder",
+        "removeLabel": "Verwyder {name}",
+        "restore": "Herstel",
+        "removing": "Verwyder sodra jou wysigings gepubliseer word. Dit bly gelys as verwyder.",
+        "removedOn": "Verwyder op {date}"
+      },
       "wrongLink": "'n Skakel is 'n webadres (https://…) of 'n DOI. Stel die gemerkte skakel reg, of verwyder dit.",
       "linksPager": "skakels",
       "linkKind": "Soort skakel",
@@ -7790,8 +7819,13 @@
         },
         "links": {
           "title": "Data, kode en weergawes",
-          "about": "Waar die verslag se data, kode, ander weergawes en aanvullings is.",
+          "about": "Waar die verslag se data, kode en ander weergawes is.",
           "note": "Elkeen is ’n webadres of ’n DOI."
+        },
+        "supplements": {
+          "title": "Aanvullings",
+          "about": "Lêers wat by die verslag hoort, soos data, bylaes, vraelyste of kode. Elkeen word hier opgelaai of gekoppel na waar dit is.",
+          "note": "Lesers kry dit wanneer hulle die PDF kry. Een wat van 'n gepubliseerde verslag afgehaal word, bly gelys as verwyder."
         },
         "workspace": {
           "title": "Werkruimte",

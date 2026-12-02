@@ -8,7 +8,7 @@ import { balancePartsValidator } from "../billing/validators";
 import { affiliationValidator } from "../lib/validators";
 import { MAX_CHECKS, SECTIONS } from "../../lib/reports/settings";
 import { INTAKE_MODES, LIMITS_MAX, PERIODS, RESETS } from "../../lib/reports/intake";
-import { CHANGE_STAGES, DETAIL_CAPS, LICENCE_NAMES, PERSON_KINDS, RELATION_KINDS, REPORTS_PER_PAGE, STAGES, STATUSES, STEPS, PAY_WITH } from "../../lib/reports/report";
+import { CHANGE_STAGES, DETAIL_CAPS, LICENCE_NAMES, PERSON_KINDS, RELATION_KINDS, REPORTS_PER_PAGE, STAGES, STATUSES, STEPS, PAY_WITH, SUPPLEMENTS_KEPT_MAX } from "../../lib/reports/report";
 
 /** A check as kept: `lib/reports/settings.ts` says what each part means. */
 export const checkValidator = v.object({
@@ -235,6 +235,16 @@ export const plainResults = capped(v.array(v.object(checkResultValidator.omit("m
 /** The same list where a report may have none yet: the cap is told through the optional, as `optionalResults` is. */
 export const optionalPlainResults = capped(v.optional(v.array(v.object(checkResultValidator.omit("model").fields))), MAX_CHECKS);
 
+/** A file that goes with a report (lib/reports/report.ts `Supplement`). Its file's id is a `storedFiles` row's, checked where it is saved (./supplements.ts). */
+export const supplementValidator = v.object({
+  id: v.string(),
+  title: v.string(),
+  description: v.string(),
+  file: v.optional(v.object({ id: v.string(), name: v.string(), bytes: v.number(), type: v.string() })),
+  url: v.optional(v.string()),
+  removedAt: v.optional(v.number()),
+});
+
 export const metadataValidator = v.object({
   title: v.string(),
   subtitle: v.string(),
@@ -253,6 +263,7 @@ export const metadataValidator = v.object({
   references: capped(v.array(v.string()), DETAIL_CAPS.references),
   citations: capped(v.optional(v.array(v.object({ text: v.string(), doi: v.optional(v.string()) }))), DETAIL_CAPS.references),
   relations: capped(v.array(v.object({ kind: literals(RELATION_KINDS.map((kind) => kind.id)), target: v.string() })), DETAIL_CAPS.relations),
+  supplements: capped(v.optional(v.array(supplementValidator)), SUPPLEMENTS_KEPT_MAX),
 });
 
 export const stepValidator = literals(STEPS);
