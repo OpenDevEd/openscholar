@@ -1680,14 +1680,18 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
       const refused = await changeDoi({ workspaceId, key: report.key, rest: null }).catch((error: unknown) => (setBackRefused(getErrorMessage(error, t("doiChangeFailed"))), null));
       if (refused) setBackRefused(refusal(refused));
     });
-  // A DOI typed and not used is the editor's to say: Next goes there, as for a byline not chosen.
+  // A DOI typed and not used is the editor's to say: Next goes there and the editor says so, as for a byline not chosen.
   const editor = useId();
-  const next = () => go([!printed && minting, edit !== "none" && editing && editor, !bylineOff && !by && bylineField(choice)], onNext);
+  const [nudged, setNudged] = useState(0);
+  const next = () => {
+    if (edit !== "none" && editing) setNudged((n) => n + 1);
+    go([!printed && minting, edit !== "none" && editing && editor, !bylineOff && !by && bylineField(choice)], onNext);
+  };
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
-  // The prefix and what follows it: a narrow screen breaks the identifier between them, never inside one.
-  const slash = shown.indexOf("/") + 1;
-  const parts = [shown.slice(0, slash), shown.slice(slash)];
+  // A narrow screen breaks the identifier only after a "/" or a ".", never inside a name or a number.
+  const parts = breakPoints(shown);
+  const startOf = (group: number) => parts.slice(0, group).reduce((at, part) => at + part.length, 0);
   const LETTERS_AT = 0.55;
   const LETTER = 0.03;
   return (
@@ -1716,11 +1720,11 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         className="mt-5 flex items-center gap-1 text-2xl font-semibold tracking-tight"
         {...rise(0.3)}
       >
-        {t(numbering ? "doiReserving" : printed?.kind === "DOI" ? "doiReserved" : "docidReserved")}
-        <FieldHelp field="doi" />
+        {t(numbering ? "doiReserving" : ownDoi ? "doiOwnTitle" : printed?.kind === "DOI" ? "doiReserved" : "docidReserved")}
+        <FieldHelp field={ownDoi ? "ownDoi" : "doi"} />
       </motion.h2>
       <motion.p className="mt-1.5 max-w-md text-sm text-muted-foreground" {...rise(0.4)}>
-        {t(numbering ? "doiReservingBody" : printed?.kind === "DOI" ? "doiReservedBody" : "docidReservedBody")}
+        {t(numbering ? "doiReservingBody" : ownDoi ? "doiOwnBody" : printed?.kind === "DOI" ? "doiReservedBody" : "docidReservedBody")}
       </motion.p>
       <motion.div className="relative mt-7 w-full max-w-2xl overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.06] px-5 py-6" {...rise(0.45)}>
         {/* A DOCiD minted at signing arrives a moment later: until then, and if DOCiD refused, the box says so in its place. */}
@@ -1743,15 +1747,17 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         )}
         <AutoHeight>
         {edit !== "none" && editing ? (
-          <DoiEditor id={editor} tried={tried} reportKey={report.key} doi={shown} reserved={ownDoi ?? shown} edit={edit} onDone={() => void setEditing(null)} />
+          <DoiEditor id={editor} nudged={nudged} reportKey={report.key} doi={shown} reserved={ownDoi ?? shown} edit={edit} onDone={() => void setEditing(null)} />
         ) : (
         <>
         <p className="sr-only">{shown}</p>
         <p aria-hidden dir="ltr" className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
           {parts.map((part, group) => (
-            <span key={group} className={group ? undefined : "whitespace-nowrap"}>
+            // A piece kept whole only while it fits a phone's box (about 20 of these letters): a longer one, as a suffix
+            // with no dots can be, breaks where it must rather than run out of the box.
+            <span key={group} className={part.length <= 20 ? "whitespace-nowrap" : undefined}>
               {[...part].map((letter, i) => (
-                <motion.span key={i} className="inline-block" initial={play ? { opacity: 0, y: 14, filter: "blur(6px)" } : false} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: LETTERS_AT + (group ? slash + i : i) * LETTER, duration: 0.35, ease: EASE }}>
+                <motion.span key={i} className="inline-block" initial={play ? { opacity: 0, y: 14, filter: "blur(6px)" } : false} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: LETTERS_AT + (startOf(group) + i) * LETTER, duration: 0.35, ease: EASE }}>
                   {letter}
                 </motion.span>
               ))}
@@ -1760,9 +1766,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         </p>
         {/* The reserved DOI it replaces, struck through under it. */}
         {ownDoi ? (
-          <p dir="ltr" className="mt-1.5 text-center font-mono text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          <p dir="ltr" className="mt-1.5 text-center font-mono text-sm text-muted-foreground [overflow-wrap:break-word]">
             <span className="sr-only">{t("doiReplaces", { reserved: ownDoi })}</span>
-            <s aria-hidden className="decoration-muted-foreground/60">{ownDoi}</s>
+            <s aria-hidden className="decoration-muted-foreground/60">{breakable(ownDoi)}</s>
           </p>
         ) : null}
         {play ? (
@@ -1778,7 +1784,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         {printed ? (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {ownDoi ? (
-              <StatusChip tone="neutral" icon={Pencil}>
+              <StatusChip tone="neutral" icon={FileText}>
                 {t("doiChanged")}
               </StatusChip>
             ) : (
@@ -1794,7 +1800,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             ) : null}
             {/* Going back stays open whatever the series allows now (convex/reports/flow.ts `doiBackOf`). */}
             {report.doiBack ? (
-              <Button size="sm" variant="ghost" className="h-7 rounded-full" disabled={reverting} onClick={revert}>
+              <Button size="sm" variant="outline" className="h-7 rounded-full" disabled={reverting} onClick={revert}>
                 {reverting ? <Spinner className="size-4" /> : <RotateCcw />} {t("reservedAgain")}
               </Button>
             ) : null}
@@ -1832,7 +1838,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
  * the author change is a field: the end after the namespace, or all after the prefix. Use checks it is free, here and on
  * doi.org, before the report takes it, and says why at the field when it isn't.
  */
-function DoiEditor({ id, tried, reportKey, doi, reserved, edit, onDone }: { /** Next goes here while a typed DOI isn't used (`useStepForm`). */ id: string; tried: boolean; reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
+function DoiEditor({ id, nudged, reportKey, doi, reserved, edit, onDone }: { /** Next goes here while a typed DOI isn't used (`useStepForm`), and counts each time it did. */ id: string; nudged: number; reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
   const t = useTranslations("publishReports.flow");
   const workspaceId = useWorkspace();
   const change = useAction(api.reports.ownDoi.change);
@@ -1841,6 +1847,12 @@ function DoiEditor({ id, tried, reportKey, doi, reserved, edit, onDone }: { /** 
   const [problem, setProblem] = useState<ReactNode>(null);
   const [checking, setChecking] = useState(false);
   const said = useDoiRefusal();
+  // Next pressed while it is open: said here, in place of what was said before.
+  const [seen, setSeen] = useState(nudged);
+  if (seen !== nudged) {
+    setSeen(nudged);
+    setProblem(t("doiUseFirst"));
+  }
   const use = async () => {
     // What is typed wrong is said at once; the rest is the server's to say.
     const asked = typedDoi(reserved, edit, typed);
@@ -1876,24 +1888,26 @@ function DoiEditor({ id, tried, reportKey, doi, reserved, edit, onDone }: { /** 
           autoCapitalize="off"
           autoComplete="off"
           readOnly={checking}
-          aria-invalid={!!problem || tried}
+          placeholder={edit === "number" ? "1234" : "namespace.1234"}
+          aria-invalid={!!problem}
           onChange={(event) => (setTyped(event.target.value), setProblem(null))}
           className={cn(
-            "field-sizing-content min-w-[4ch] max-w-full rounded-lg border border-dashed bg-background px-1.5 text-foreground outline-none transition-colors focus-visible:border-solid focus-visible:ring-[3px]",
-            problem || tried ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
+            "field-sizing-content min-w-[8ch] max-w-full rounded-lg border border-dashed placeholder:text-muted-foreground/50 bg-background px-1.5 text-foreground outline-none transition-colors focus-visible:border-solid focus-visible:ring-[3px]",
+            problem ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
           )}
         />
       </label>
       <AutoHeight className="w-full">
-        <p className={cn("mx-auto max-w-md text-sm text-pretty", problem || tried ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
-          {problem ?? (tried ? t("doiUseFirst") : t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") }))}
+        {/* Two lines kept for what is said, so a refusal shorter or longer than the hint doesn't move the page. */}
+        <p className={cn("mx-auto min-h-[2lh] max-w-md text-sm text-pretty", problem ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+          {problem ?? t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") })}
         </p>
       </AutoHeight>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="submit" size="sm" disabled={checking}>
           {checking ? <Spinner className="size-4" /> : null} {t(checking ? "checkingDoi" : "useDoi")}
         </Button>
-        <Button type="button" size="sm" variant="ghost" disabled={checking} onClick={onDone}>
+        <Button type="button" size="sm" variant="outline" disabled={checking} onClick={onDone}>
           {t("cancelDoi")}
         </Button>
       </div>
@@ -1911,7 +1925,7 @@ function useDoiRefusal() {
       case "number":
         return t("doiNumberBad");
       case "suffix":
-        return t("doiSuffixBad");
+        return t.rich("doiSuffixBad", { signs: () => <DoiSigns /> });
       case "long":
         return t("doiLong", { max: DOI_MAX });
       case "key":
@@ -1925,7 +1939,7 @@ function useDoiRefusal() {
       case "registered":
         return refused.url
           ? t.rich("doiTaken", {
-              url: refused.url,
+              url: hostOf(refused.url),
               link: (chunks) => (
                 <a href={refused.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">
                   {chunks}
@@ -1937,8 +1951,35 @@ function useDoiRefusal() {
   };
 }
 
+/** The site an address is on, which a refusal names in place of the whole address. */
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+/** The signs a DOI may hold besides letters and digits (lib/reports/settings.ts `typedDoi`), each set apart to be read. */
+function DoiSigns() {
+  return (
+    <span dir="ltr" className="inline-flex flex-wrap gap-1 align-middle">
+      {["-", ".", "_", ";", "(", ")", "/", ":"].map((sign) => (
+        <kbd key={sign} className="rounded border border-current/25 px-1 font-mono text-xs leading-4">
+          {sign}
+        </kbd>
+      ))}
+    </span>
+  );
+}
+
 /** Why a typed DOI wasn't taken: as typed (lib/reports/settings.ts `typedDoi`), or as the server found (convex/reports/ownDoi.ts). */
 type DoiRefusal = { problem: DoiProblem } | NonNullable<FunctionReturnType<typeof api.reports.ownDoi.change>>;
+
+/** An identifier in pieces that each end with a "/" or a ".": a line breaks between them, never inside a name or a number, nor inside "://". */
+const breakPoints = (text: string) => text.split(/(?<=[/.])(?!\/)/);
+/** Text with a line break allowed after each "/" and ".", so a DOI or an address wraps at its own seams before anywhere else. */
+const breakable = (text: string) => breakPoints(text).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
 
 /** The line a report's PDF carries on its cover, to copy. Its DOI is one long word: it breaks anywhere, so on a phone it wraps inside the box and the copy button stays in reach. */
 function BylineBox({ byline, className }: { byline: string; className?: string }) {
@@ -1946,7 +1987,7 @@ function BylineBox({ byline, className }: { byline: string; className?: string }
   const tToast = useTranslations("toast");
   return (
     <div className={cn("flex items-start gap-2 rounded-xl border border-border-subtle bg-inset px-3.5 py-3", className)}>
-      <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{byline}</span>
+      <span className="min-w-0 flex-1 text-sm [overflow-wrap:break-word]">{breakable(byline)}</span>
       <TooltipHint label={t("copyByline")}>
         <Button type="button" variant="ghost" size="icon-xs" aria-label={t("copyByline")} className="-me-1 text-muted-foreground" onClick={() => void copyText(byline, { copied: t("bylineCopied"), failed: tToast("couldntCopy"), select: tToast("copyFailedDescription") })}>
           <Copy />
@@ -2563,6 +2604,11 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     <StepHead key="running" title={t("running")} help="checks" aside={<StatusChip tone="running" icon="tone">{t("ofTotal", { done: answered, total: rows.length })}</StatusChip>}>
       {t("runningHint")}
     </StepHead>
+  ) : stage === "ready" && report.doiTaken ? (
+    // Its DOI was registered elsewhere (convex/reports/ownDoi.ts): what stands in the way is said here, not "Ready".
+    <StepHead key="doiTaken" title={t(changesDoi ? "doiTakenTitle" : "doiTakenStuck")}>
+      {changesDoi ? takenSince : t("doiTakenGiven", { doi: report.doi })}
+    </StepHead>
   ) : stage === "ready" && !admin ? (
     <StepHead key="admin" title={t("activation.waitingAdmin")} aside={<StatusChip tone="success" icon={CircleCheck}>{t(report.approved ? "approved" : "passed")}</StatusChip>}>
       {t(report.approved ? "activation.waitingAdminApproved" : "activation.waitingAdminPassed", { organization: organization ?? "" })}
@@ -2592,7 +2638,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     <div className="flex flex-1 flex-col">
       <AutoHeight>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={stage === "ready" && !admin ? "admin" : (stage ?? "running")} className="flow-root" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+          <motion.div key={stage === "ready" && report?.doiTaken ? "doiTaken" : stage === "ready" && !admin ? "admin" : (stage ?? "running")} className="flow-root" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
             {head}
           </motion.div>
         </AnimatePresence>
@@ -2715,16 +2761,10 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                   <PenLine /> {t("changeDetails")}
                 </Button>
               ) : stage === "ready" && takenSince && changesDoi && onChangeDoi && !pending ? (
-                // The DOI its author chose was registered elsewhere since: Activate gives way to changing it, with why beside it.
-                <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
-                  <span className="flex min-w-0 max-w-sm items-start gap-2 text-sm text-destructive">
-                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{takenSince}</span>
-                  </span>
-                  <Button size="lg" className="h-11 shrink-0 rounded-xl text-[15px] font-semibold" onClick={onChangeDoi}>
-                    {report.doiEdit !== "none" ? <Pencil /> : <RotateCcw />} {t(report.doiEdit !== "none" ? "changeDoi" : "reservedAgain")}
-                  </Button>
-                </span>
+                // Its DOI was registered elsewhere since: Activate gives way to changing it; the step's heading says why.
+                <Button size="lg" className="h-11 shrink-0 rounded-xl text-[15px] font-semibold" onClick={onChangeDoi}>
+                  {report.doiEdit !== "none" ? <Pencil /> : <RotateCcw />} {t(report.doiEdit !== "none" ? "changeDoi" : "reservedAgain")}
+                </Button>
               ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (
                 // Where nothing more is the author's to do with this report: declined for good, waiting for a
                 // reviewer, or waiting for an admin of its organization to activate it, which the step's heading
@@ -3471,9 +3511,8 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
         pdf={!!report?.pdf?.url}
       />
       <div className="min-w-0 flex-1 max-sm:@max-[18rem]:w-full max-sm:@max-[22rem]:[&_dl>div]:flex-wrap max-sm:@max-[22rem]:[&_dt]:whitespace-normal max-sm:@max-[22rem]:[&_dt_.truncate]:whitespace-normal @3xl:mt-4">
-        <TooltipHint label={report ? (printedOf(report)?.short ?? "") : ""} onlyWhenClipped>
-          <p dir="ltr" className={cn("truncate font-mono text-xs", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short) || t("noDoi", { id: called })}</p>
-        </TooltipHint>
+        {/* Whole, wrapping at its seams: the part an author typed in is the end of it. */}
+        <p dir="ltr" className={cn("font-mono text-xs [overflow-wrap:break-word]", report && printedOf(report) ? "text-foreground" : "text-muted-foreground")}>{(report && printedOf(report)?.short && breakable(printedOf(report)!.short)) || t("noDoi", { id: called })}</p>
         {issnOf(series) ? (
           <p className="mt-0.5 flex items-center gap-0.5 text-xs text-muted-foreground">
             {t("issn", { issn: issnOf(series) })}

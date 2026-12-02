@@ -101,6 +101,8 @@ const HELP = {
   agreement: { note: true, sources: ["ccLicences"] },
   workspace: { note: true, free: "note" },
   doi: { note: true, filled: "reserved", sources: ["doi"] },
+  // The DOI printed on an author's PDF, typed in on the DOI's page in place of the one reserved (convex/reports/ownDoi.ts).
+  ownDoi: { note: true, entry: "typed", sources: ["doi"] },
   byline: { note: true, entry: "chosen" },
   checks: { note: true },
   issn: { sources: ["issn"] },

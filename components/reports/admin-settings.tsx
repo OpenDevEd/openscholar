@@ -86,27 +86,27 @@ const Tag = ({ children }: { children: React.ReactNode }) => <span className="sh
  * What an author may change of the DOI their report is given, so a paper with a DOI already printed on it can be
  * published under that DOI (convex/reports/ownDoi.ts). The sample shows the part they can type.
  */
-function DoiEditRow({ under, sample, edit, onChange }: { /** prefix/namespace; null with Crossref off, where there is no DOI to change. */ under: string | null; sample: string | null; edit: DoiEdit; onChange: (edit: DoiEdit) => void }) {
+function DoiEditRow({ under, edit, onChange }: { /** prefix/namespace; null with Crossref off, where there is no DOI to change. */ under: string | null; edit: DoiEdit; onChange: (edit: DoiEdit) => void }) {
   const t = useTranslations("publishReports.settings");
-  if (!under || !sample) return null;
-  const fixed = edit === "none" ? "" : fixedOfDoi(sample, edit);
+  if (!under) return null;
+  // A DOI as one printed on a PDF might be, ending with a number: a report key is never one an author may type.
+  const sample = `${under}.1234`;
+  const fixed = edit === "none" ? sample : fixedOfDoi(sample, edit);
+  const prefix = under.slice(0, under.indexOf("/"));
   return (
     <Row
       label={t("doiEditRow")}
-      hint={t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix")}
+      // Two lines kept for the hint and one for the sample whatever is picked, so the rows below don't move.
+      hint={<span className="block min-h-[2lh]">{t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix", { prefix })}</span>}
       below={
-        <AnimatePresence initial={false}>
+        <span dir="ltr" aria-label={t("doiEditSample")} className="mt-1 inline-flex items-baseline font-mono text-xs">
+          <span className="text-muted-foreground">{fixed}</span>
           {edit === "none" ? null : (
-            <motion.span key="sample" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="block overflow-hidden">
-              <span dir="ltr" aria-label={t("doiEditSample")} className="mt-2 inline-flex items-baseline font-mono text-xs">
-                <span className="text-muted-foreground">{fixed}</span>
-                <motion.span layout="position" className="rounded-md border border-dashed border-primary/50 bg-primary/[0.07] px-1 py-px font-medium text-primary">
-                  {sample.slice(fixed.length)}
-                </motion.span>
-              </span>
+            <motion.span layout="position" className="rounded-md border border-dashed border-primary/50 bg-primary/[0.07] px-1 py-px font-medium text-primary">
+              {sample.slice(fixed.length)}
             </motion.span>
           )}
-        </AnimatePresence>
+        </span>
       }
     >
       <Segmented
@@ -124,7 +124,7 @@ function DoiEditRow({ under, sample, edit, onChange }: { /** prefix/namespace; n
 }
 
 /** A row of a settings list: a name and a short hint, with its control on the right. */
-function Row({ label, hint, below, children, wide = false }: { label: string; hint?: string; /** Shown under the hint, such as a sample of what the setting does. */ below?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
+function Row({ label, hint, below, children, wide = false }: { label: string; hint?: React.ReactNode; /** Shown under the hint, such as a sample of what the setting does. */ below?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
   return (
     <li className={cn("flex gap-x-6 gap-y-2 px-4 py-3.5", wide ? "flex-col" : "flex-wrap items-center justify-between")}>
       <span className={cn("min-w-0", !wide && "flex-1 basis-56")}>
@@ -272,7 +272,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               ]}
             />
           </Row>
-          <DoiEditRow under={under} sample={sampleDoi} edit={settings.series.doiEdit} onChange={(doiEdit) => void put({ series: { doiEdit } }).catch(failed)} />
+          <DoiEditRow under={under} edit={settings.series.doiEdit} onChange={(doiEdit) => void put({ series: { doiEdit } }).catch(failed)} />
           <Row label={t("publisher")} hint={t("publisherHint")}>
             <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} maxLength={SERIES_TEXT_MAX} />
           </Row>
