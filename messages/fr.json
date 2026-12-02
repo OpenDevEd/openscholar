@@ -7421,8 +7421,6 @@
           "emailedAny": "Une fois inscrit, vous recevez le lien pour rejoindre."
         }
       },
-      "asItIs": "Votre PDF tel quel",
-      "asItIsBody": "Aucune mention n’est demandée dans votre PDF. Téléversez-le ensuite, tel quel.",
       "uploadIntroAsIs": "Téléversez votre rapport en PDF, tel quel. Rien n'est à y ajouter."
     },
     "meta": {

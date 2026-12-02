@@ -1696,8 +1696,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const LETTER = 0.03;
   return (
     <div className="flex flex-1 flex-col">
-    {/* The DOI itself, centred and held to a readable width; what to do with it runs the page's full width below. */}
-    <div className="flex flex-col items-center pb-2 pt-3 text-center">
+    {/* The DOI itself, centred and held to a readable width; what to do with it runs the page's full width below. With no
+        byline asked for, nothing does, and the DOI takes the page down to Next. */}
+    <div className={cn("flex flex-col items-center pb-2 pt-3 text-center", bylineOff && "flex-1 justify-center")}>
       <div className="relative size-20">
         {play ? <motion.span aria-hidden className="absolute inset-0 rounded-[1.75rem] border-2 border-primary" initial={{ opacity: 0.6, scale: 1 }} animate={{ opacity: 0, scale: 1.6 }} transition={{ delay: 0.3, duration: 0.7, ease: "easeOut" }} /> : null}
         <motion.span
@@ -1818,17 +1819,15 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
           out as the upload's page is, which comes next. */}
-      <motion.div className="mt-8 flex flex-1 flex-col border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
-        {bylineOff ? (
-          <StepHead title={t("asItIs")}>{t("asItIsBody")}</StepHead>
-        ) : (
-          <>
-            <StepHead title={t("bylineFirst")} help="byline">{t("bylineFirstBody")}</StepHead>
-            <BylineChoice id={choice} byline={report.byline} by={by} error={tried && !by ? t("bylineBy.choose") : null} onPick={(picked) => void setBy(picked)} />
-          </>
-        )}
+      {bylineOff ? (
         <StepNav next={<NextButton onClick={next}>{t("nextUpload")}</NextButton>} />
-      </motion.div>
+      ) : (
+        <motion.div className="mt-8 flex flex-1 flex-col border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
+          <StepHead title={t("bylineFirst")} help="byline">{t("bylineFirstBody")}</StepHead>
+          <BylineChoice id={choice} byline={report.byline} by={by} error={tried && !by ? t("bylineBy.choose") : null} onPick={(picked) => void setBy(picked)} />
+          <StepNav next={<NextButton onClick={next}>{t("nextUpload")}</NextButton>} />
+        </motion.div>
+      )}
     </div>
   );
 }

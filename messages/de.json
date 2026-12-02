@@ -7422,8 +7422,6 @@
           "emailedAny": "Nach der Anmeldung bekommst du den Link zur Teilnahme."
         }
       },
-      "asItIs": "Ihr PDF, so wie es ist",
-      "asItIsBody": "In Ihrem PDF wird kein Vermerk verlangt. Laden Sie es als Nächstes hoch, so wie es ist.",
       "uploadIntroAsIs": "Laden Sie Ihren Bericht als PDF hoch, so wie er ist. Nichts muss hinzugefügt werden."
     },
     "meta": {

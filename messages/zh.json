@@ -7421,8 +7421,6 @@
           "emailedAny": "报名后，你会收到加入链接。"
         }
       },
-      "asItIs": "您的 PDF 保持原样",
-      "asItIsBody": "不要求在您的 PDF 中加入署名。接下来按原样上传即可。",
       "uploadIntroAsIs": "按原样上传 PDF 格式的报告。无需添加任何内容。"
     },
     "meta": {

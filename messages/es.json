@@ -7422,8 +7422,6 @@
           "emailedAny": "Al inscribirte, recibes el enlace para unirte."
         }
       },
-      "asItIs": "Tu PDF tal cual",
-      "asItIsBody": "No se pide ninguna mención en tu PDF. Súbelo a continuación, tal cual.",
       "uploadIntroAsIs": "Sube tu informe en PDF, tal cual. No hay que añadirle nada."
     },
     "meta": {
