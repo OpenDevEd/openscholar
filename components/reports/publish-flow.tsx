@@ -1742,14 +1742,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             transition={{ delay: LETTERS_AT + shown.length * LETTER + 0.1, duration: 0.9, ease: "easeInOut" }}
           />
         ) : null}
-        {/* Nothing is reserved until its number is. */}
-        {numbering ? null : (
+        {/* Nothing is reserved until its number is, or DOCiD has minted it. */}
+        {printed ? (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <StatusChip tone="neutral" icon={Hash}>
-              {t(printed?.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
+              {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
             </StatusChip>
           </div>
-        )}
+        ) : null}
       </motion.div>
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
