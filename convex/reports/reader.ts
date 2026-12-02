@@ -244,6 +244,18 @@ const MATCHING_MS = 90_000;
 /** The details a reading found, and the titles of the works cited by its references without a DOI, which their lookup searches OpenAlex by. */
 export type Read = { metadata: Metadata; titles: Array<{ text: string; title: string }> };
 
+/**
+ * The links a PDF gives, as the report's details hold them: each of its data, code or other versions as a link, and
+ * each supplement as one of its supplements, given by its address (#1697), never a link of a kind the form no longer offers.
+ */
+export function linksRead(links: Array<{ kind: string; url: string }>): Pick<Metadata, "relations" | "supplements"> {
+  const given = links.map((link) => ({ kind: link.kind, url: link.url.trim() })).filter((link) => link.url);
+  return {
+    relations: given.filter((link) => link.kind !== "supplement").map((link) => ({ kind: link.kind as Metadata["relations"][number]["kind"], target: link.url })),
+    supplements: given.filter((link) => link.kind === "supplement").map((link) => ({ id: crypto.randomUUID(), title: link.url, description: "", url: link.url })),
+  };
+}
+
 export async function readDetails({ pdf, text, fileName, ownDoi, reader }: { /** The PDF's bytes; null for one too large to send whose text is given, so its reading never holds the file. */ pdf: Uint8Array | null; text: string; fileName: string; ownDoi: string; reader: Reader }): Promise<Read> {
   const started = Date.now();
   return detailsFrom(await catalogue(pdf, text, fileName, reader), text, ownDoi, started + READING_MS);
@@ -330,7 +342,7 @@ export async function detailsFrom(read: Reading, text: string, ownDoi: string, d
     }),
     references: [...new Set(citations.flatMap((c) => c.doi ?? []))],
     citations,
-    relations: read.links.filter((link) => link.url.trim()).map((link) => ({ kind: link.kind as Metadata["relations"][number]["kind"], target: link.url.trim() })),
+    ...linksRead(read.links),
   };
   return { metadata, titles };
 }
