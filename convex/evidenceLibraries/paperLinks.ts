@@ -15,7 +15,7 @@ import { normalDoi, openalexWork } from "../../lib/papers/paper-ref";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { publicLibraryHeaders } from "../../lib/evidence-libraries/library-shield";
-import { REPORTS_ASKED_MAX, REPORTS_PER_READ } from "../../lib/reports/report";
+import { REPORTS_ASKED_MAX, REPORTS_PER_READ, communitySupplements } from "../../lib/reports/report";
 import { MAX_PDF_URL_LENGTH } from "../../lib/pdf/url-allowlist";
 
 /** A paper as a community takes it: its OpenAlex work, its DOI, or both. */
@@ -167,9 +167,15 @@ export const reportRecords: ReturnType<typeof httpAction> = httpAction(async (ct
     return jsonResponse(200, {
       reports: reports.map((report) => {
         if (report?.state !== "live") return report;
-        const { hasPdf, ...details } = report;
-        // Both addresses stay the same for as long as the report is live (app/papers/[id]/report.pdf).
-        return { ...details, pageUrl: `${site}/papers/${report.key}`, pdfUrl: hasPdf ? `${site}/papers/${report.key}/report.pdf` : null };
+        const { hasPdf, supplements, ...details } = report;
+        // Every address stays the same for as long as the report is live (app/papers/[id]/report.pdf and supplements):
+        // an uploaded supplement opens at its own here, a linked one where it is.
+        return {
+          ...details,
+          pageUrl: `${site}/papers/${report.key}`,
+          pdfUrl: hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
+          supplements: communitySupplements(site, report.key, supplements),
+        };
       }),
     });
   } catch (error) {

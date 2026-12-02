@@ -375,6 +375,16 @@ export const openFilePath = (key: string, part: "pdf" | "cover", at: number) => 
 /** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
 /** A live report's supplement at the address that stays the same (app/papers/[id]/supplements). */
 export const supplementAddress = (key: string, id: string) => `/papers/${key}/supplements/${encodeURIComponent(id)}`;
+/**
+ * A report's supplements as a community is given them (convex/evidenceLibraries/paperLinks.ts): each at a web address,
+ * an uploaded one at its lasting address here and a linked one where it is, a bare DOI as its doi.org address.
+ */
+export function communitySupplements<S extends { id: string; url?: string; file?: unknown }>(site: string, key: string, supplements: readonly S[]) {
+  return supplements.flatMap(({ url, ...supplement }) => {
+    const address = supplement.file ? `${site}${supplementAddress(key, supplement.id)}` : linkHref(url ?? "");
+    return address ? [{ ...supplement, url: address }] : [];
+  });
+}
 /** A supplement for those who see the report before its readers do, as `keptFileAddress` gives its PDF. */
 export const keptSupplementAddress = (key: string, id: string) => `/api/reports/files/${key}?part=supplement&id=${encodeURIComponent(id)}`;
 export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
