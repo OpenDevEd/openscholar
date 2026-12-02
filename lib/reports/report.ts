@@ -329,7 +329,8 @@ export const pdfChangeableUntil = (report: { status: string; activatedAt?: numbe
   return report.status === "live" && from !== undefined ? from + ZENODO_FILE_DAYS * 24 * 60 * 60 * 1000 : null;
 };
 /** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
-export const openFilePath = (key: string, part: "pdf" | "cover") => `/reports/open?key=${encodeURIComponent(key)}&part=${part}`;
+/** `at` is the file's version, which the route ignores: a file replaced since has another address, so a page that showed it loads the new one. */
+export const openFilePath = (key: string, part: "pdf" | "cover", at: number) => `/reports/open?key=${encodeURIComponent(key)}&part=${part}&at=${at}`;
 /** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
 export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
@@ -608,6 +609,17 @@ export const blankDetails = (fileName: string, today: string): Metadata => ({
   title: fileName.replace(/\.pdf$/i, "").replace(/[-_]+/g, " "), subtitle: "", type: "report", language: "en", date: today, licence: DEFAULT_LICENCE,
   authors: [], abstract: "", topics: [], keywords: [], sdgs: [], studyDesigns: [], countries: [], funding: [], references: [], relations: [],
 });
+
+/**
+ * The details read from a new PDF over the ones the form has: each the PDF gave, and the form's own where it gave none.
+ * The licence stays the report's.
+ */
+export function readOver(form: Metadata, read: Metadata): Metadata {
+  const given = (value: unknown) => (Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value.trim() !== "" : value !== undefined && value !== null);
+  const merged: Record<string, unknown> = { ...form };
+  for (const [key, value] of Object.entries(read)) if (key !== "licence" && given(value)) merged[key] = value;
+  return merged as Metadata;
+}
 
 /** A link's address: a bare DOI goes to doi.org; anything that isn't a web address or a DOI has none. */
 export function linkHref(target: string) {

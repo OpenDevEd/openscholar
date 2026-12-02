@@ -170,7 +170,7 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
           <CircleX className="mt-0.5 size-4 shrink-0" />
           <span className="min-w-0 [overflow-wrap:anywhere]">{flow(next.bylineBy !== "added" ? "lacksByline" : next.bylineTrouble === "protected" ? "bylineBy.failedProtected" : next.bylineTrouble === "damaged" ? "bylineBy.failedDamaged" : "bylineBy.failed", { name: next.name })}</span>
         </p>
-      ) : next && !reading && !held && !ended ? (
+      ) : next && !held && !ended ? (
         <p className="mt-2 ps-1 text-xs text-pretty text-muted-foreground">{t("goesWith")}</p>
       ) : null}
       <Problem className="ps-1 pt-3">{problem}</Problem>
