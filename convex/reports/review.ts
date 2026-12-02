@@ -11,13 +11,14 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
 import { billFor } from "./activation";
+import { fundsOf, readAccount } from "../billing/accounts";
 import { register } from "./registering";
 import { humanReviewOf, inUse, reportSettings, reviewedIn, seriesFor, type ReportSettings } from "./settings";
 import { MAX_OWN_WORKSPACES } from "../../lib/reports/settings";
@@ -35,6 +36,17 @@ const sortValidator = v.union(v.literal("newest"), v.literal("oldest"), v.litera
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
+/**
+ * What is left to pay when a report not yet live or declined is activated, as its bill says it (`payment`): after its
+ * workspace's balance, its voucher and its Stripe credit. None when nothing is.
+ */
+async function dueOf(ctx: QueryCtx, report: Doc<"reports">, settings: Pick<ReportSettings, "prices" | "identifiers">) {
+  if (report.status === "live" || report.status === "declined") return {};
+  const funds = fundsOf(await readAccount(ctx, report.workspaceId));
+  const { due } = payment({ price: costOf(report, settings), balance: funds.balance, payWith: funds.balance === 0 ? "card" : (report.payWith ?? "balance"), off: report.voucher ? (report.voucherOff ?? 0) : 0, credit: funds.credit, cardSaved: funds.cardSaved });
+  return due > 0 ? { due } : {};
+}
+
 async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, settings: Pick<ReportSettings, "prices" | "identifiers">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
@@ -44,6 +56,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
     stage: stageOf(report, humanReview),
     ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await activatingOwner(ctx, report)) && { free: true }),
     ...(report.voucher && { code: report.voucher }),
+    ...(await dueOf(ctx, report, settings)),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
@@ -53,7 +66,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
     ...((report.title ?? report.pdf?.name) && { title: report.title ?? report.pdf?.name }),
     withdrawn: report.withdrawnAt !== undefined,
     signer: report.signedBy.name,
-    coverUrl: report.cover ? (fileOut(report) ? await fileAddress(ctx, report.cover.file, openFilePath(report.key, "cover")) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
+    coverUrl: report.cover ? (fileOut(report) ? await fileAddress(ctx, report.cover.file, openFilePath(report.key, "cover", report.cover.at)) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
     ...(report.pdf && { pdfAt: report.pdf.at }),
     ...(first?.name && { first: { name: first.name, ...(first.affiliations[0]?.country && { country: first.affiliations[0].country }) } }),
   };
@@ -152,7 +165,7 @@ export const get = query({
       agreementVersion: report.agreementVersion,
       ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
       ...(report.run && { run: { at: report.run.at, changes: report.run.changes === true } }),
-      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf")) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
+      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf", report.pdf.at)) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
       ...(details.metadata && { metadata: details.metadata }),
       ...(details.results && { results: details.results }),
       ...(details.reviewRequest && { reviewRequest: details.reviewRequest }),

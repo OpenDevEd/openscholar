@@ -2,7 +2,7 @@
 
 // Settings > Admin > Publishing (plans/publish-reports): the reports reviewers work on, and the series' settings.
 
-import type { Metadata } from "@/lib/reports/report";
+import { readOver, type Metadata } from "@/lib/reports/report";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { useState } from "react";
 import { useAction, useMutation } from "convex/react";
@@ -95,7 +95,7 @@ export function AdminPublishing() {
                 remove={() => dropNextPdf({ key: editable.key })}
                 onUseDetails={(metadata) => {
                   setTyped({ key: editable.key, lost: false });
-                  setFromPdf((was) => ({ key: editable.key, metadata, n: (was?.n ?? 0) + 1 }));
+                  setFromPdf((was) => ({ key: editable.key, metadata: readOver(was?.metadata ?? editable.metadata!, metadata), n: (was?.n ?? 0) + 1 }));
                 }}
               />
             ) : null}
