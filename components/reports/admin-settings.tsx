@@ -37,7 +37,7 @@ import { DEFAULT_LICENCE, costOf, type Metadata, type Prices } from "@/lib/repor
 import type { Effort } from "@/lib/ai/core/call-options";
 import { isDecisionModel, JEV_MODEL } from "@/lib/ai/decisions";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, PENDING_DOI, SERIES_TEXT_MAX, bylineOf, canRegister, checkSkipped, docidPlaceholder, doisUnder, issnOf, keyedDoi, numberedUnder, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, NAMESPACE_MAX, SERIES_TEXT_MAX, bylineOf, canRegister, checkSkipped, docidPlaceholder, doisUnder, issnOf, keyedDoi, numberedUnder, pendingAddress, seriesProblem, withdrawalNote, type SeriesProblem } from "@/lib/reports/settings";
 import { senderOf } from "@/lib/reports/emails";
 import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
@@ -351,7 +351,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
 
       <CheckDialog check={editing} bylineOff={!!bylineOff} onClose={() => up("check")} />
       {/* The preview is the agreement a report signs under the first licence and the first picks: its fee section is there or not as that selection costs (lib/reports/report.ts `costOf`). */}
-      <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: firstRoute }, settings) === 0} services={chosenOf(firstRoute)} onClose={() => up("agreement")} />
+      <AgreementDialog open={nav.agreement && agreementOpen} agreement={settings.agreement} series={settings.series} feeOff={costOf({ licence: DEFAULT_LICENCE, registration: firstRoute }, settings) === 0} services={chosenOf(firstRoute)} pending={pendingAddress(offered, firstPick(offered))} onClose={() => up("agreement")} />
     </div>
   );
 }
@@ -536,7 +536,7 @@ function CheckDialog({ check, bylineOff, onClose }: { check: CheckRow | "new" | 
   );
 }
 
-function AgreementDialog({ open, agreement, series, services, feeOff, onClose }: { /** A report signed as the preview is, under CC BY with nothing picked, costs nothing: the fee's section is left out, as authors read it. */ feeOff: boolean; open: boolean; agreement: Settings["agreement"]; /** The series the preview names. Where its reports go without the byline, the byline's paragraph is left out. */ series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; onClose: () => void }) {
+function AgreementDialog({ open, agreement, series, services, pending, feeOff, onClose }: { /** A report signed as the preview is, under CC BY with nothing picked, costs nothing: the fee's section is left out, as authors read it. */ feeOff: boolean; open: boolean; agreement: Settings["agreement"]; /** The series the preview names. Where its reports go without the byline, the byline's paragraph is left out. */ series: Settings["series"]; /** What a report gets before the author picks anything, which the preview names. */ services: ServiceId[]; /** The address its byline waits for, as that report would print it. */ pending: string; onClose: () => void }) {
   const setAgreement = useMutation(api.reports.settings.setAgreement);
   const at = useScopeArgs();
   const { user } = useUser();
@@ -579,7 +579,7 @@ function AgreementDialog({ open, agreement, series, services, feeOff, onClose }:
             <ScrollArea shades className="h-full rounded-xl border border-border-subtle">
               <div className="px-5 py-4">
               {/* Filled the way the sign step fills it, with the admin as the signer. */}
-              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, PENDING_DOI, DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
+              <MarkdownContent content={fillAgreement(text, { bylineOff: series.bylineOff, feeOff, series: series.name, publisher: series.publisher, name: user?.fullName ?? "", date: today, byline: bylineOf(series, pending, DEFAULT_LICENCE), licence: DEFAULT_LICENCE, services, ownArchive: false })} />
               </div>
             </ScrollArea>
           ) : (

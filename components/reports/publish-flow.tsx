@@ -80,7 +80,7 @@ import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { PENDING_DOI, bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
+import { bylineOf, issnOf, namedOf, pendingAddress } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
@@ -1558,7 +1558,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <div lang="en" dir="ltr" className="rounded-2xl border border-border-subtle bg-inset/40 px-5" style={{ paddingBlock: EDGE_FADE }}>
         {/* The agreement leaves out its fee section where nothing is paid, and names the services picked: it takes its new height as a slide. */}
         <AutoHeight>
-          <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, feeOff: priceNow === 0, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, PENDING_DOI, named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
+          <MarkdownContent content={fillAgreement(agreement.text, { bylineOff, feeOff: priceNow === 0, series: basics.series.name, publisher, name, date: today, byline: bylineOf(basics.series, pendingAddress(ids, picks), named), licence: named, services: chosenOf(routeOf(ids, picks, archive === "own")), ownArchive: archive === "own" })} className="text-sm sm:text-sm [&_h1]:mb-3 [&_h1]:text-lg [&_h1]:leading-snug [&_h2]:text-base" />
         </AutoHeight>
       </div>
       <div className="mt-5 grid gap-4 sm:max-w-md">
@@ -1742,14 +1742,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             transition={{ delay: LETTERS_AT + shown.length * LETTER + 0.1, duration: 0.9, ease: "easeInOut" }}
           />
         ) : null}
-        {/* Nothing is reserved until its number is. */}
-        {numbering ? null : (
+        {/* Nothing is reserved until its number is, or DOCiD has minted it. */}
+        {printed ? (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <StatusChip tone="neutral" icon={Hash}>
-              {t(printed?.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
+              {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
             </StatusChip>
           </div>
-        )}
+        ) : null}
       </motion.div>
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
