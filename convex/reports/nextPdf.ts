@@ -18,11 +18,11 @@ import { internalMutation, internalQuery, mutation } from "../lib/functions";
 import { workspaceMutation } from "../lib/userActions";
 import { isCoverShape } from "../../lib/papers/cover";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
-import { FILE_NAME_MAX, keptFileAddress, pdfChangeableUntil } from "../../lib/reports/report";
+import { FILE_NAME_MAX, keptFileAddress, licenceOf, pdfChangeableUntil } from "../../lib/reports/report";
 import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { byKey, changing, COVER_MAX_BYTES, detailsOf, forget, keepFor } from "./flow";
 import { reportSettings, seriesFor } from "./settings";
-import { bylineByValidator, bylineTroubleValidator, metadataValidator } from "./validators";
+import { bylineByValidator, bylineTroubleValidator, licenceValidator, metadataValidator } from "./validators";
 
 /** Why a live report can't take a new PDF now; null when it can. */
 function refusal(report: Doc<"reports">) {
@@ -157,6 +157,23 @@ export const dropNextPdfAsReviewer = mutation({
     const report = await byKey(ctx, key);
     if (report && !report.run?.changes) await drop(ctx, report);
     return null;
+  },
+});
+
+/**
+ * The page Openscholar added to a reviewer's new PDF, to be written again with the details of their edit before it
+ * goes live (./checks.ts `editWithNewPdf`); null when it has none.
+ */
+export const reviewerPage = internalQuery({
+  args: { key: v.string() },
+  returns: v.union(v.null(), v.object({ reportId: v.id("reports"), licence: licenceValidator, page: v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), original: v.optional(fileRefValidator), next: v.literal(true) }) })),
+  handler: async (ctx, { key }) => {
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    const pdf = report?.nextPdf;
+    if (!report || !pdf?.stamped || pdf.pages === undefined) return null;
+    const series = await seriesFor(ctx, report);
+    return { reportId: report._id, licence: licenceOf(report), page: { file: pdf.file, name: pdf.name, ...(pdf.original && { original: pdf.original }), at: pdf.at, line: report.byline, series: series.name, publisher: series.publisher, next: true as const } };
   },
 });
 

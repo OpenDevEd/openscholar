@@ -5,7 +5,7 @@
 import type { Metadata } from "@/lib/reports/report";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -45,10 +45,13 @@ export function AdminPublishing() {
   const { data: waiting } = useProtectedQuery(api.reports.review.page, { page: 1, show: "review" });
   const { data: editing } = useProtectedQuery(api.reports.review.get, nav.edit && nav.report ? { key: nav.report } : "skip");
   const editDetails = useMutation(api.reports.review.editDetails);
+  // With a new PDF whose added page says the details, written again with the edit's before it is saved.
+  const editWithNewPdf = useAction(api.reports.checks.editWithNewPdf);
   // A new PDF the reviewer puts live with their edit (#1696), and the details read from it once taken into the form.
   const attachNextPdf = useMutation(api.reports.nextPdf.attachNextPdfAsReviewer);
   const dropNextPdf = useMutation(api.reports.nextPdf.dropNextPdfAsReviewer);
-  const [fromPdf, setFromPdf] = useState<{ key: string; metadata: Metadata } | null>(null);
+  // Each use of the details read from a new PDF opens the form afresh on them, over whatever was typed.
+  const [fromPdf, setFromPdf] = useState<{ key: string; metadata: Metadata; n: number } | null>(null);
   if (fromPdf && fromPdf.key !== nav.report) setFromPdf(null);
   // The report whose details a reviewer has typed into here. When its author takes it back meanwhile (to change its
   // details or its PDF), the form can't be kept: the page says so instead of dropping what was typed without a word.
@@ -92,13 +95,13 @@ export function AdminPublishing() {
                 remove={() => dropNextPdf({ key: editable.key })}
                 onUseDetails={(metadata) => {
                   setTyped({ key: editable.key, lost: false });
-                  setFromPdf({ key: editable.key, metadata });
+                  setFromPdf((was) => ({ key: editable.key, metadata, n: (was?.n ?? 0) + 1 }));
                 }}
               />
             ) : null}
             <DetailsStep
-              key={`${editable.key}-${fromPdf ? "pdf" : "report"}`}
-              writing={editable.pdf?.trouble === "textless" ? undefined : { key: editable.key }}
+              key={`${editable.key}-${fromPdf?.n ?? 0}`}
+              writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
               initial={fromPdf?.metadata ?? editable.metadata!}
               // A new PDF is a change of its own, with nothing typed.
@@ -112,7 +115,7 @@ export function AdminPublishing() {
               }}
               onRun={async (metadata, seenAt) => {
                 try {
-                  await editDetails({ key: editable.key, seenAt: seenAt!, metadata });
+                  await (editable.nextPdf ? editWithNewPdf : editDetails)({ key: editable.key, seenAt: seenAt!, metadata });
                   // Back to the report's dialog, which now shows the edit.
                   up("edit");
                 } catch (error) {

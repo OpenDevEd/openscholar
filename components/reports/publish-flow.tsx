@@ -980,7 +980,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             />
             <DetailsStep
               key={drawn}
-              writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
+              // An abstract is written from the PDF the changes go live with.
+              writing={(report.nextPdf ?? report.pdf)?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
               registrars={report.registration}
               // Changes a broken run never finished checking come first: the ones typed here, or after a reload the ones the run was given.
               initial={attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata}

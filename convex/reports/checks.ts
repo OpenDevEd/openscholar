@@ -96,7 +96,7 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string; next?: boolean }, details: Metadata) {
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string | null, page: { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string; next?: boolean }, details: Metadata) {
   // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
   const { stampedPdf } = await import("./stamping");
   // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
@@ -104,8 +104,31 @@ async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, p
   const { original, file: stamped } = page;
   const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
   const file = await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf" });
-  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, file, bytes: next.bytes, ...(page.next && { next: true }) });
+  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, ...(runId && { runId }), at: page.at, file, bytes: next.bytes, ...(page.next && { next: true }) });
 }
+
+/**
+ * A reviewer's own edit with a new PDF on which Openscholar added a page: the page is written again with the edit's
+ * details first, so the PDF never goes live saying others, then the edit is saved (./review.ts `editDetails`). A page
+ * that can't be written saves nothing.
+ */
+export const editWithNewPdf = action({
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
+  returns: v.string(),
+  handler: async (ctx, args): Promise<string> => {
+    await refuseApps(ctx);
+    const stamping = await ctx.runQuery(internal.reports.nextPdf.reviewerPage, { key: args.key });
+    if (stamping) {
+      try {
+        await restamp(ctx, stamping.reportId, null, stamping.page, { ...args.metadata, licence: stamping.licence });
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId: stamping.reportId, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
+        throw createError("EXTERNAL_SERVICE_ERROR", "The page Openscholar added to the new PDF couldn't be written with these details. Nothing was saved. Try again, or upload the PDF with the line on it.");
+      }
+    }
+    return await ctx.runMutation(api.reports.review.editDetails, args);
+  },
+});
 
 export const run = action({
   // The page's language, which the checks say why in: the author's.

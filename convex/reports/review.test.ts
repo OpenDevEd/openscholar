@@ -364,8 +364,10 @@ describe("a live report's new PDF (#1696)", () => {
     await world.t.mutation(internal.reports.nextPdf.finish, { reportId, at: (await row(world.t, key)).nextPdf!.at, pages: 14, metadata: details("Read from the new PDF") });
     // Offered, never put over the report's details, and nothing about the live report changes yet.
     expect(await read(world.author, world.own, key)).toMatchObject({ title: "Shade trees and maize yields", nextRead: { title: "Read from the new PDF" }, nextPdf: { name: "corrected.pdf", pages: 14 }, pdf: { name: "report.pdf", pages: 12 } });
-    // With nothing else changed, the new PDF alone is a change.
-    await change(world, key, "Shade trees and maize yields");
+    // With nothing else changed, the new PDF alone is a change, and a new PDF is looked for elsewhere as a new report is.
+    const started = await change(world, key, "Shade trees and maize yields");
+    if ("unchanged" in started) throw new Error("a new PDF is a change");
+    expect(started.checks.map((check) => check.builtIn)).toContain("already-published");
     const after = await row(world.t, key);
     expect(after.pdf).toMatchObject({ file, name: "corrected.pdf", pages: 14 });
     expect(after.nextPdf).toBeUndefined();

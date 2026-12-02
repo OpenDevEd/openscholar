@@ -44,10 +44,12 @@ export const abstractSource = internalQuery({
   returns: v.object({ text: fileRefValidator, modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator) }),
   handler: async (ctx, { actor, key }) => {
     const report = actor ? await changing(ctx, actor, key) : (await requireAdmin(ctx), await byKey(ctx, key));
-    if (!report?.pdf?.text) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
+    // A live report's new PDF is the one its changes go live with: an abstract for them is written from it.
+    const text = report?.nextPdf ? report.nextPdf.text : report?.pdf?.text;
+    if (!report || !text) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
     const settings = await reportSettings(ctx, report.workspaceId);
     const pick = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, "extraction");
-    return { text: report.pdf.text, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }) };
+    return { text, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }) };
   },
 });
 
@@ -150,12 +152,12 @@ export const mailIfAway = internalMutation({
  * given up.
  */
 export const restamped = internalMutation({
-  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.string(), at: v.number(), file: fileRefValidator, bytes: v.number(), /** The page is a live report's new PDF's (./nextPdf.ts). */ next: v.optional(v.boolean()) },
+  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.optional(v.string()), at: v.number(), file: fileRefValidator, bytes: v.number(), /** The page is a live report's new PDF's (./nextPdf.ts), written for a reviewer's edit when no run is named. */ next: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, { reportId, runId, at, file, bytes, next }) => {
     const report = await ctx.db.get("reports", reportId);
     const pdf = next ? report?.nextPdf : report?.pdf;
-    if (!report || !pdf?.stamped || pdf.at !== at || report.run?.id !== runId) {
+    if (!report || !pdf?.stamped || pdf.at !== at || (runId === undefined ? !next || report.run : report.run?.id !== runId)) {
       await forget(ctx, file);
       return null;
     }
