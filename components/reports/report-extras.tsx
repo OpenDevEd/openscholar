@@ -213,7 +213,7 @@ function SupplementList({ supplements, reportKey, filesOut }: { supplements: Sup
                 {supplement.description && !gone ? <span className="block text-xs text-pretty text-muted-foreground">{supplement.description}</span> : null}
                 <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                   {supplement.file ? <span className="min-w-0 truncate">{supplement.file.name}</span> : null}
-                  {supplement.file ? <span className="tabular-nums">{bytes(supplement.file.bytes)}</span> : supplement.url ? <span className="min-w-0 truncate font-mono">{supplement.url}</span> : null}
+                  {supplement.file ? <span className="tabular-nums">{bytes(supplement.file.bytes)}</span> : supplement.url && supplement.url !== supplement.title ? <span className="min-w-0 truncate font-mono">{supplement.url}</span> : null}
                   {gone ? <span>{t("supplementRemoved", { date: format.dateTime(supplement.removedAt!, { dateStyle: "medium" }) })}</span> : null}
                 </span>
               </span>

@@ -444,6 +444,7 @@ import type * as reports_saved from "../reports/saved.js";
 import type * as reports_searchIndex from "../reports/searchIndex.js";
 import type * as reports_settings from "../reports/settings.js";
 import type * as reports_stamping from "../reports/stamping.js";
+import type * as reports_supplementArchive from "../reports/supplementArchive.js";
 import type * as reports_supplements from "../reports/supplements.js";
 import type * as reports_validators from "../reports/validators.js";
 import type * as research_answers from "../research/answers.js";
@@ -1016,6 +1017,7 @@ declare const fullApi: ApiFromModules<{
   "reports/searchIndex": typeof reports_searchIndex;
   "reports/settings": typeof reports_settings;
   "reports/stamping": typeof reports_stamping;
+  "reports/supplementArchive": typeof reports_supplementArchive;
   "reports/supplements": typeof reports_supplements;
   "reports/validators": typeof reports_validators;
   "research/answers": typeof research_answers;

@@ -5,6 +5,7 @@
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
 import { fileBlob, fileBytes } from "../files/read";
+import { archiveSupplements, docidSupplements } from "./supplementArchive";
 import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
@@ -87,6 +88,11 @@ export const register = internalAction({
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
+    // The DOI of the Zenodo record of its uploaded supplements, which its records point at once there is one (#1697),
+    // and the one Crossref's record cites: a record made after Crossref was sent the report sends it to Crossref again.
+    let supplementsDoi = job.supplementArchive?.conceptDoi ?? job.supplementArchive?.doi;
+    let crossrefCites = job.supplementsCited;
+    let ids: RegistryIds | undefined;
     try {
       // A report Zenodo already holds is changed there first: a restriction on its file never waits on Crossref.
       for (const provider of job.zenodoRecordId ? [...job.waiting].sort((a, b) => (a === "zenodo" ? -1 : b === "zenodo" ? 1 : 0)) : job.waiting) {
@@ -95,7 +101,9 @@ export const register = internalAction({
           const key = process.env.ENCRYPTION_KEY;
           secrets = job.encryptedCredentials && key ? JSON.parse(decrypt(job.encryptedCredentials, key)) : {};
           const { crossref, zenodo } = job.publication;
-          const record = registrationRecord({ ...job, pages: job.pdf?.pages, hasPdf: job.pdf !== null, fileAccess: job.fileAccess }, job.metadata, job.series, requireAppUrl(), await registryIds(job.metadata));
+          ids ??= await registryIds(job.metadata);
+          const recordNow = () => registrationRecord({ ...job, pages: job.pdf?.pages, hasPdf: job.pdf !== null, fileAccess: job.fileAccess, supplementsDoi }, job.metadata, job.series, requireAppUrl(), ids);
+          let record = recordNow();
           if (provider === "crossref") {
             if (crossref.mode === "off" || !secrets.crossrefLoginId || !secrets.crossrefPassword) throw new Error("Crossref isn't connected in the publishing settings.");
             const mapped = mapCrossrefRecord(record, job.doi);
@@ -125,6 +133,8 @@ export const register = internalAction({
             };
             let registered = false;
             let taken = job.depositSent;
+            // Sent by this action, so with the record as it now stands: one sent by an earlier try may predate the supplements' DOI.
+            let sentNow = false;
             if (!taken && mapped.record.relations?.length) {
               // Crossref can't replace a record's links by a redeposit: the ones it holds go first, in a deposit of their own.
               // Asked once, since a corrected record never matches the one Crossref holds until it is sent.
@@ -150,10 +160,15 @@ export const register = internalAction({
               if (outcome.status === "failed") throw new Error(`Crossref refused the deposit: ${said(outcome.diagnostic)}`);
               registered = outcome.status === "succeeded";
               taken = true;
+              sentNow = true;
             }
             // Its sandbox stops at "taken", and production may not show the record at once: it is looked for, now and on later tries.
             registered ||= await seen();
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
+            if (sentNow && supplementsDoi && crossrefCites !== supplementsDoi) {
+              crossrefCites = supplementsDoi;
+              await ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, crossrefCites });
+            }
             if (!(await settle(provider, registered ? { outcome: "done" } : { outcome: "unreached", error: "Crossref took the deposit and doesn't show the record yet." }))) return null;
           } else if (provider === "zenodo") {
             // In its author's own Zenodo account (#1237), under their name: always zenodo.org, as sandbox.zenodo.org has
@@ -170,6 +185,14 @@ export const register = internalAction({
               // zenodo.org answers 403 to an unknown User-Agent, so every call says who is asking.
               fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, "User-Agent": userAgent } }),
             });
+            // Its supplements' record first, so the report's own record points at it from the start (a draft-only copy has none).
+            if (!draftOnly) {
+              const archived = await archiveSupplements(ctx, { reportId, key: job.key, client, token, host: new URL(endpoint).host as ZenodoHost, record, metadata: job.metadata, held: job.supplementArchive });
+              if (archived && archived !== supplementsDoi) {
+                supplementsDoi = archived;
+                record = recordNow();
+              }
+            }
             // Reusing the Crossref DOI, Zenodo archives the file under it; otherwise it gives the copy a DOI of its own.
             const doiPolicy = own || (job.registration.crossref && job.registration.policy === "reuse-crossref") ? ("external-crossref" as const) : ("dual" as const);
             const { landingUrl, doi, ...metadata } = zenodoRecord(record, job.metadata);
@@ -351,6 +374,11 @@ export const register = internalAction({
                 console.info(JSON.stringify({ event: "report-docid-file-added", reportId, key: job.key, handle, record: held.publicationId, outcome: added.outcome, file: added.fileId, fileHandle: added.handle }));
               }
             }
+            // Its uploaded supplements, as files of the record, where there is no Zenodo record to hold them (#1698).
+            if (!job.registration.zenodo && !record.fileAccess && held.publicationId !== undefined) {
+              const left = await docidSupplements(ctx, { reportId, client, token, publicationId: held.publicationId, record: docidRecord, lists, metadata: job.metadata, held: job.docidSupplements ?? [] });
+              if (left) fileNote = fileNote ? `${fileNote} ${left}` : left;
+            }
             if (job.filePending?.docid) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "docid", at: job.filePending.at } });
             if (!(await settle(provider, { outcome: "done", ...(fileNote && { error: fileNote }) }))) return null;
           }
@@ -361,6 +389,9 @@ export const register = internalAction({
           return null;
         }
       }
+      // Crossref's record doesn't cite its supplements' record yet (made after Crossref's turn, in this run or one that
+      // failed after it): it is sent the report again, pointing at it.
+      if (supplementsDoi && job.registration.crossref && crossrefCites !== supplementsDoi) await ctx.runMutation(internal.reports.registration.again, { reportId });
     } finally {
       await ctx.runMutation(internal.reports.registration.end, { reportId });
     }
