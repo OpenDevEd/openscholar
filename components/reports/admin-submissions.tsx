@@ -5,7 +5,9 @@
 // one, and opens its details to edit.
 
 import { useState, useTransition, type ReactNode, useRef } from "react";
-import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
+import { useAction, useMutation } from "convex/react";
+import useSWR from "swr";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
@@ -16,6 +18,12 @@ import { Field } from "@/components/evidence-libraries/configuration/section-car
 import { StatusChip, StatusIcon } from "@/components/evidence-libraries/configuration/status-chip";
 import { FunderName } from "@/components/papers/paper-entities";
 import { CheckRow } from "@/components/reports/publish-flow";
+import { Bill, PaidBill, billOf } from "@/components/reports/payment-choice";
+import { FieldMessage } from "@/components/reports/form";
+import { AutoHeight } from "@/components/ui/auto-height";
+import { Spinner } from "@/components/ui/spinner";
+import { useMoney } from "@/lib/hooks/use-money";
+import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
 import { STATUS, useStageLabel } from "@/components/reports/your-reports";
@@ -31,11 +39,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, Tag as VoucherIcon } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
-import { REVIEW_TEXT_MAX, changesOf, type Metadata, type Stage } from "@/lib/reports/report";
+import { REVIEW_TEXT_MAX, changesOf, licenceName, type Metadata, type Stage } from "@/lib/reports/report";
 import { cn, finePointer } from "@/lib/utils";
 import { WorkspaceFilter, type Chosen } from "@/components/reports/workspace-filter";
 
@@ -228,6 +236,12 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
             {row.first?.country ? <CountryFlag countryCode={row.first.country} /> : null}
             <span className="truncate">{row.first?.name ?? row.signer}</span>
             <span className="shrink-0 font-mono">{row.key}</span>
+            {row.code ? (
+              <span className="flex shrink-0 items-center gap-1 font-mono">
+                <VoucherIcon className="size-3.5" aria-label={t("voucher")} />
+                {row.code}
+              </span>
+            ) : null}
             <span className="shrink-0 tabular-nums">{format.dateTime(row.updatedAt, DAY)}</span>
           </div>
         </div>
@@ -259,8 +273,8 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
                     <CircleX />
                   </Button>
                 </TooltipHint>
-                <TooltipHint label={t("approve")}>
-                  <Button variant="ghost" size="icon-sm" aria-label={t("approveLabel", { key: row.key })} className="relative text-primary" disabled={busy} onClick={() => start(onApprove)}>
+                <TooltipHint label={t(row.free ? "approvePublish" : "approve")}>
+                  <Button variant="ghost" size="icon-sm" aria-label={t(row.free ? "approvePublishLabel" : "approveLabel", { key: row.key })} className="relative text-primary" disabled={busy} onClick={() => start(onApprove)}>
                     <Working busy={busy}>
                       <Check />
                     </Working>
@@ -285,6 +299,9 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
 
 function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report open now; null when none is. */ report: Report | null; /** The one last open, shown while the dialog closes. */ last: Report | null; onClose: () => void; /** Opens the report's details in the form. */ onEdit: () => void }) {
   const decideReport = useMutation(api.reports.review.decide);
+  // The vouchers a report's picker offers, read with the page so none arrive while it is open.
+  const listCodes = useAction(api.reports.activation.codes);
+  useSWR(VOUCHER_CODES, () => listCodes({}), VOUCHER_READ);
   const decideItsChanges = useMutation(api.reports.review.decideChanges);
   const setFileAccess = useMutation(api.reports.review.setFileAccess);
   const [note, setNote] = useState("");
@@ -512,6 +529,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. Not
                   for a withdrawn report, whose file nobody gets: "Anyone can read and download the PDF" was untrue of it. */}
               {s.withdrawn ? null : <FileAccessChange licence={s.licence} registers={s.registration} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
+              <ReportBill report={s} />
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (
@@ -625,7 +643,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   <Button className="relative" disabled={busy} onClick={() => decide("approve")}>
                     <Working busy={busy}>
                       <span className="flex items-center gap-2">
-                        <Check /> {t("approve")}
+                        <Check /> {t(s.free ? "approvePublish" : "approve")}
                       </span>
                     </Working>
                   </Button>
@@ -696,6 +714,110 @@ function Subjects({ m }: { m: Metadata }) {
 
 const Chip = ({ children }: { children: ReactNode }) => <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-inset px-2 text-xs">{children}</span>;
 const Tag = ({ children }: { children: ReactNode }) => <span className="shrink-0 rounded bg-background px-1.5 text-2xs tabular-nums text-muted-foreground">{children}</span>;
+
+type Voucher = FunctionReturnType<typeof api.reports.activation.codes>[number];
+
+/** What a voucher takes off, as its chip says it: a share, or so many dollars. */
+function VoucherOff({ off }: { off: Voucher["off"] }) {
+  const t = useTranslations("publishReports.review");
+  const promo = useTranslations("publishReports.flow.activation.promo");
+  const money = useMoney();
+  return <StatusChip tone="success">{"share" in off ? promo("off", { percent: Math.round(off.share * 100) }) : t("voucherAmountOff", { amount: money(off.dollars) })}</StatusChip>;
+}
+
+/**
+ * What a report costs and what pays it, as its author's bill reads, with the voucher it is paid with. Until it is
+ * live a reviewer picks that voucher from the codes Autumn has: one taking it all off leaves nothing to pay, and
+ * approving it then puts it live. Once live, what it was paid with. A report that costs nothing has no bill.
+ */
+function ReportBill({ report }: { report: Report }) {
+  const t = useTranslations("publishReports.review");
+  const promo = useTranslations("publishReports.flow.activation.promo");
+  const setCode = useAction(api.reports.activation.setCode);
+  const listCodes = useAction(api.reports.activation.codes);
+  const [saving, save] = useTransition();
+  const [wrong, setWrong] = useState<string | null>(null);
+  const live = report.status === "live" || report.withdrawn;
+  const { bill } = report;
+  // Read with the page (`SubmissionDialog`), so it is in before a picker opens; the picker shows the report's own voucher regardless.
+  const codes = useSWR(VOUCHER_CODES, () => listCodes({}), VOUCHER_READ);
+  if (live ? !bill.paid || bill.paid.price === 0 : bill.price === 0) return null;
+  const applied = bill.voucher?.code ?? null;
+  // The voucher kept with the report stays a choice even when Autumn no longer lists it.
+  const listed = codes.data ?? [];
+  const choices = applied && !listed.some((code) => code.code === applied) ? [{ code: applied, name: "", off: { share: bill.voucher!.off }, once: false }, ...listed] : listed;
+  const choose = (next: string) =>
+    save(async () => {
+      setWrong(null);
+      try {
+        await setCode({ key: report.key, code: next === NO_VOUCHER ? null : next });
+      } catch (error) {
+        const refused = error instanceof ConvexError ? (error.data as { reason?: string } | undefined)?.reason : undefined;
+        setWrong(refused === "codeUsed" ? t("voucherUsed", { code: next }) : refused === "paying" ? t("voucherPaying") : refused === "unknownCode" || refused === "nothingOff" ? promo(refused, { code: next }) : t("voucherFailed"));
+      }
+    });
+  const paid = bill.paid;
+  return (
+    <div className="space-y-2">
+      {live ? null : (
+        <div className="space-y-1.5">
+          <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-inset px-3 py-1.5">
+            <VoucherIcon className="size-4 shrink-0 text-muted-foreground" />
+            <span className="w-14 shrink-0 text-xs text-muted-foreground">{t("voucher")}</span>
+            <Select value={applied ?? NO_VOUCHER} onValueChange={choose} disabled={saving}>
+              <SelectTrigger size="sm" className="relative min-w-0 flex-1 bg-background" aria-label={t("voucher")} aria-invalid={!!wrong} aria-describedby={wrong ? `voucher-${report.key}` : undefined}>
+                {/* The report's own voucher, drawn from the report: it shows before Autumn's list is in. */}
+                <SelectValue>
+                  <Working busy={saving}>
+                    {applied ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="font-mono font-medium">{applied}</span>
+                        <VoucherOff off={{ share: bill.voucher!.off }} />
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">{t("noVoucher")}</span>
+                    )}
+                  </Working>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_VOUCHER}>{t("noVoucher")}</SelectItem>
+                {choices.map((code) => (
+                  <SelectItem key={code.code} value={code.code}>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono font-medium">{code.code}</span>
+                      <VoucherOff off={code.off} />
+                      {code.once ? <StatusChip tone="neutral">{t("voucherOnce")}</StatusChip> : null}
+                      {code.name ? <span className="truncate text-muted-foreground">{code.name}</span> : null}
+                    </span>
+                  </SelectItem>
+                ))}
+                {codes.isLoading ? (
+                  <div className="flex justify-center py-2">
+                    <Spinner />
+                  </div>
+                ) : null}
+              </SelectContent>
+            </Select>
+          </div>
+          <AutoHeight>{wrong ? <FieldMessage id={`voucher-${report.key}`}>{wrong}</FieldMessage> : null}</AutoHeight>
+        </div>
+      )}
+      {paid ? (
+        // Stripe's receipt is its payer's, on their own report's page.
+        <PaidBill boxed licence={licenceName(report.licence)} paid={{ ...paid, receipt: false }} onReceipt={() => undefined} />
+      ) : (
+        <Bill boxed licence={licenceName(report.licence)} {...billOf(bill)} funds={bill} owner={report.workspace} payWith={bill.balance === 0 ? "card" : (bill.payWith ?? "balance")} code={bill.voucher} />
+      )}
+    </div>
+  );
+}
+
+/** The picker's choice for a report paid with no voucher. */
+const NO_VOUCHER = "none";
+/** Autumn's codes, read once for every report a reviewer opens. */
+const VOUCHER_CODES = "report-voucher-codes";
+const VOUCHER_READ = { revalidateOnFocus: false, revalidateIfStale: false } as const;
 
 function Fact({ icon: Icon, label, wide = false, children }: { icon: typeof Hash; label: string; wide?: boolean; children: ReactNode }) {
   return (
