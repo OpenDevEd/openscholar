@@ -39,7 +39,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, Tag as VoucherIcon } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
@@ -183,6 +183,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
   const format = useFormatter();
+  const money = useMoney();
   const stepWords = useStepWords();
   const stageLabel = useStageLabel();
   const status = stage === "draft" ? undefined : STATUS[stage];
@@ -207,6 +208,13 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
               <span className="flex shrink-0 items-center gap-1 font-mono">
                 <VoucherIcon className="size-3.5" aria-label={t("voucher")} />
                 {row.code}
+              </span>
+            ) : null}
+            {/* What its author would still pay, so a reviewer finds a report sent without its voucher from the list. */}
+            {row.due ? (
+              <span className="flex shrink-0 items-center gap-1 tabular-nums">
+                <CreditCard className="size-3.5" />
+                {t("due", { amount: money(row.due) })}
               </span>
             ) : null}
             <span className="shrink-0 tabular-nums">{format.dateTime(row.updatedAt, DAY)}</span>
@@ -485,9 +493,11 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   {t("passed", { passed: s.results?.filter((r) => r.pass).length ?? 0, total: s.results?.length ?? 0 })} {s.checksVersion ? <Tag>v{s.checksVersion}</Tag> : null}
                 </Fact>
               </div>
+              {/* What it costs and its voucher, under the facts: what approving it leads to depends on them, and below
+                  who gets the file they were found only after Approve. */}
+              <ReportBill report={s} />
               {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. */}
               <FileAccessChange licence={s.licence} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />
-              <ReportBill report={s} />
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (

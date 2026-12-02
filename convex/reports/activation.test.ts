@@ -737,13 +737,16 @@ describe("activating a report", () => {
     await expect(world.author.action(api.reports.activation.codes, {})).rejects.toMatchObject(refused("FORBIDDEN"));
     await expect(world.author.action(api.reports.activation.setCode, { key: first.key, code: "FREEDOI" })).rejects.toMatchObject(refused("FORBIDDEN"));
     const shown = async (key: string) => (await world.reviewer.query(api.reports.review.get, { key }))!;
+    // With nothing in the balance and no voucher, its row says what its author would pay.
+    expect(await shown(first.key)).toMatchObject({ due: 10 });
     // Half off still leaves something to pay: approving waits for its author.
     await world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: "HALFOFF" });
-    expect(await shown(first.key)).toMatchObject({ code: "HALFOFF", bill: { price: 10, payWith: "card", voucher: { code: "HALFOFF", off: 0.5 } } });
+    expect(await shown(first.key)).toMatchObject({ code: "HALFOFF", due: 5, bill: { price: 10, payWith: "card", voucher: { code: "HALFOFF", off: 0.5 } } });
     expect((await shown(first.key)).free).toBeUndefined();
     // All of it off: the reviewer is told approving puts it live, and it does.
     await world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: "FREEDOI" });
     expect(await shown(first.key)).toMatchObject({ free: true, code: "FREEDOI", bill: { voucher: { code: "FREEDOI", off: 1 } } });
+    expect((await shown(first.key)).due).toBeUndefined();
     await world.reviewer.mutation(api.reports.review.decide, { key: first.key, decision: "approve", seenPdfAt: (await row(world.t, first.key)).pdf!.at });
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await row(world.t, first.key)).toMatchObject({ status: "live" });

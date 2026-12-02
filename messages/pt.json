@@ -6443,6 +6443,7 @@
       "voucherFailed": "Não foi possível aplicar esse voucher. Tente novamente.",
       "voucherPaying": "Há um pagamento em curso para este relatório, por isso o voucher fica como está até ser resolvido.",
       "voucherAmountOff": "{amount} de desconto",
+      "due": "{amount} a pagar",
       "approveLabel": "Aprovar {key}",
       "openPage": "Abrir a página",
       "openPageLabel": "Abrir a página de {key}",

@@ -6443,6 +6443,7 @@
       "voucherFailed": "Dieser Gutschein konnte nicht angewendet werden. Versuche es erneut.",
       "voucherPaying": "Für diesen Bericht läuft gerade eine Zahlung, daher bleibt sein Gutschein, bis sie abgeschlossen ist.",
       "voucherAmountOff": "{amount} Rabatt",
+      "due": "{amount} fällig",
       "approveLabel": "{key} genehmigen",
       "openPage": "Seite öffnen",
       "openPageLabel": "Seite von {key} öffnen",

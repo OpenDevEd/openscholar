@@ -6443,6 +6443,7 @@
       "voucherFailed": "Daardie koepon kon nie toegepas word nie. Probeer weer.",
       "voucherPaying": "’n Betaling vir hierdie verslag is aan die gang, so sy koepon bly soos dit is totdat dit beantwoord is.",
       "voucherAmountOff": "{amount} af",
+      "due": "{amount} betaalbaar",
       "approveLabel": "Keur {key} goed",
       "openPage": "Maak sy bladsy oop",
       "openPageLabel": "Maak {key} se bladsy oop",

@@ -10,7 +10,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, payment, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { swapPage } from "./readingState";
 import { changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
@@ -32,6 +32,17 @@ const sortValidator = v.union(v.literal("newest"), v.literal("oldest"), v.litera
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX) || undefined;
 
+/**
+ * What is left to pay when a report not yet live or declined is activated, as its bill says it (`payment`): after its
+ * workspace's balance, its voucher and its Stripe credit. None when nothing is.
+ */
+async function dueOf(ctx: QueryCtx, report: Doc<"reports">) {
+  if (report.status === "live" || report.status === "declined") return {};
+  const bill = await billFor(ctx, report);
+  const { due } = payment({ price: bill.price, balance: bill.balance, payWith: bill.balance === 0 ? "card" : (bill.payWith ?? "balance"), off: bill.voucher?.off ?? 0, credit: bill.credit, cardSaved: bill.cardSaved });
+  return due > 0 ? { due } : {};
+}
+
 async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
@@ -40,6 +51,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof 
     key, doi, step, status, registration, deposit, archive, updatedAt,
     ...((await approvalPublishes(ctx, report)) && { free: true }),
     ...(report.voucher && { code: report.voucher }),
+    ...(await dueOf(ctx, report)),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),

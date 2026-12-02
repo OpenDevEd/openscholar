@@ -6443,6 +6443,7 @@
       "voucherFailed": "No se pudo aplicar ese cupón. Inténtalo de nuevo.",
       "voucherPaying": "Hay un pago en curso para este informe, así que su cupón se queda como está hasta que se resuelva.",
       "voucherAmountOff": "{amount} de descuento",
+      "due": "{amount} por pagar",
       "approveLabel": "Aprobar {key}",
       "openPage": "Abrir su página",
       "openPageLabel": "Abrir la página de {key}",

@@ -6442,6 +6442,7 @@
       "voucherFailed": "वह वाउचर लागू नहीं हो सका। फिर से कोशिश करें।",
       "voucherPaying": "इस रिपोर्ट का एक भुगतान चल रहा है, इसलिए उसका जवाब आने तक इसका वाउचर जैसा है वैसा ही रहेगा।",
       "voucherAmountOff": "{amount} की छूट",
+      "due": "{amount} देय",
       "approveLabel": "{key} स्वीकार करें",
       "openPage": "इसका पेज खोलें",
       "openPageLabel": "{key} का पेज खोलें",
