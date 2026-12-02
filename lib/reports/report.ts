@@ -669,12 +669,16 @@ export const blankDetails = (fileName: string, today: string): Metadata => ({
 
 /**
  * The details read from a new PDF over the ones the form has: each the PDF gave, and the form's own where it gave none.
- * The licence stays the report's, and its supplements the form's: a PDF names none.
+ * The licence stays the report's. Its supplements stay the form's, with each one the PDF links to that the form
+ * hasn't, while there is room.
  */
 export function readOver(form: Metadata, read: Metadata): Metadata {
   const given = (value: unknown) => (Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value.trim() !== "" : value !== undefined && value !== null);
   const merged: Record<string, unknown> = { ...form };
   for (const [key, value] of Object.entries(read)) if (key !== "licence" && key !== "supplements" && given(value)) merged[key] = value;
+  const had = form.supplements ?? [];
+  const more = (read.supplements ?? []).filter((supplement) => supplement.url && !had.some((one) => one.url === supplement.url)).slice(0, Math.max(0, SUPPLEMENTS_MAX - liveSupplements(form).length));
+  if (more.length) merged.supplements = [...had, ...more];
   return merged as Metadata;
 }
 
