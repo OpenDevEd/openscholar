@@ -380,6 +380,8 @@ export const reportFields = {
   doiUnder: v.optional(v.string()),
   /** The DOI it was reserved, once its author chose another for it (reports/ownDoi.ts): theirs to go back to. */
   reservedDoi: v.optional(v.string()),
+  /** Its DOI, which doi.org said was registered elsewhere when asked before it went live (reports/ownDoi.ts): it can't go live with it. */
+  doiTaken: v.optional(v.string()),
   /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
   doiError: v.optional(v.string()),
   /** The licence its author chose when signing, which the agreement and byline name: it never changes after. A report

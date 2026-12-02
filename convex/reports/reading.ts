@@ -134,7 +134,7 @@ export const read = internalAction({
     // A scan holds no text for the checks to read, which matters more to its author than a reading that fell short.
     const trouble = scanned ? ("textless" as const) : details && !metadata ? ("unread" as const) : undefined;
     if (next) await ctx.runMutation(internal.reports.nextPdf.finish, { reportId, at, pages, text: textFile, ...(metadata && { metadata }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
-    else await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
+    else await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, bytes: size, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
     return null;
   },
 });

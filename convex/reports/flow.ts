@@ -111,9 +111,9 @@ export const touch = (ctx: MutationCtx, report: Doc<"reports">, patch: Partial<D
 
 /** The workspace's reports looked through for a reservation its signer left untouched: it is among the last few changed. */
 const RECENT = 20;
-/** A report the person started here and did nothing more with: signed, its DOI reserved, no PDF. */
+/** A report the person started here and did nothing more with: signed, its DOI reserved, no PDF, and no DOI of their own typed in. */
 const untouchedOf = async (ctx: QueryCtx, workspaceId: Id<"workspaces">, userId: Id<"users">) =>
-  (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(RECENT)).find((report) => report.ownerId === userId && report.step === "doi" && !report.pdf && report.status === "draft");
+  (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(RECENT)).find((report) => report.ownerId === userId && report.step === "doi" && !report.pdf && !report.reservedDoi && report.status === "draft");
 
 const listed = (list: ReadonlyArray<{ id: string }>) => (id: string) => list.some((entry) => entry.id === id);
 
@@ -936,6 +936,8 @@ const reportValidator = v.object({
   doiEdit: doiEditValidator,
   /** Its author can go back to the DOI it was reserved (`doiBackOf`). */
   doiBack: v.boolean(),
+  /** doi.org has its DOI registered elsewhere (./ownDoi.ts `noteTaken`): it can't go live with it. */
+  doiTaken: v.boolean(),
   /** The line its PDF must carry, with its DOI and the series' ISSN as they are now. */
   byline: v.string(),
   asked: v.boolean(),
@@ -1013,6 +1015,7 @@ export const getAction = defineUserQuery({
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         doiBack: mayChange(actor, report) && doiBackOf(report),
+        doiTaken: !!report.doiTaken && report.doiTaken === report.doi,
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
         bylineOff: report.bylineOff === true,

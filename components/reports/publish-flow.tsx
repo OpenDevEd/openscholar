@@ -1680,7 +1680,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
       const refused = await changeDoi({ workspaceId, key: report.key, rest: null }).catch((error: unknown) => (setBackRefused(getErrorMessage(error, t("doiChangeFailed"))), null));
       if (refused) setBackRefused(refusal(refused));
     });
-  const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
+  // A DOI typed and not used is the editor's to say: Next goes there, as for a byline not chosen.
+  const editor = useId();
+  const next = () => go([!printed && minting, edit !== "none" && editing && editor, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
   // The prefix and what follows it: a narrow screen breaks the identifier between them, never inside one.
@@ -1741,13 +1743,13 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         )}
         <AutoHeight>
         {edit !== "none" && editing ? (
-          <DoiEditor reportKey={report.key} doi={shown} reserved={ownDoi ?? shown} edit={edit} onDone={() => void setEditing(null)} />
+          <DoiEditor id={editor} tried={tried} reportKey={report.key} doi={shown} reserved={ownDoi ?? shown} edit={edit} onDone={() => void setEditing(null)} />
         ) : (
         <>
         <p className="sr-only">{shown}</p>
         <p aria-hidden dir="ltr" className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
           {parts.map((part, group) => (
-            <span key={group} className="whitespace-nowrap">
+            <span key={group} className={group ? undefined : "whitespace-nowrap"}>
               {[...part].map((letter, i) => (
                 <motion.span key={i} className="inline-block" initial={play ? { opacity: 0, y: 14, filter: "blur(6px)" } : false} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: LETTERS_AT + (group ? slash + i : i) * LETTER, duration: 0.35, ease: EASE }}>
                   {letter}
@@ -1830,7 +1832,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
  * the author change is a field: the end after the namespace, or all after the prefix. Use checks it is free, here and on
  * doi.org, before the report takes it, and says why at the field when it isn't.
  */
-function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
+function DoiEditor({ id, tried, reportKey, doi, reserved, edit, onDone }: { /** Next goes here while a typed DOI isn't used (`useStepForm`). */ id: string; tried: boolean; reportKey: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
   const t = useTranslations("publishReports.flow");
   const workspaceId = useWorkspace();
   const change = useAction(api.reports.ownDoi.change);
@@ -1866,6 +1868,7 @@ function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: stri
         <span className="whitespace-nowrap text-muted-foreground">{fixed}</span>
         <span className="sr-only">{t(edit === "number" ? "doiEnd" : "doiSuffix")}</span>
         <input
+          id={id}
           autoFocus
           value={typed}
           maxLength={DOI_MAX}
@@ -1873,17 +1876,17 @@ function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: stri
           autoCapitalize="off"
           autoComplete="off"
           readOnly={checking}
-          aria-invalid={!!problem}
+          aria-invalid={!!problem || tried}
           onChange={(event) => (setTyped(event.target.value), setProblem(null))}
           className={cn(
             "field-sizing-content min-w-[4ch] max-w-full rounded-lg border border-dashed bg-background px-1.5 text-foreground outline-none transition-colors focus-visible:border-solid focus-visible:ring-[3px]",
-            problem ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
+            problem || tried ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
           )}
         />
       </label>
       <AutoHeight className="w-full">
-        <p className={cn("mx-auto max-w-md text-sm text-pretty", problem ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
-          {problem ?? t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") })}
+        <p className={cn("mx-auto max-w-md text-sm text-pretty", problem || tried ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+          {problem ?? (tried ? t("doiUseFirst") : t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") }))}
         </p>
       </AutoHeight>
       <div className="flex flex-wrap justify-center gap-2">
@@ -1914,9 +1917,11 @@ function useDoiRefusal() {
       case "key":
         return t("doiKey");
       case "held":
-        return t("doiHeld", { key: refused.key });
+        return refused.key ? t("doiHeld", { key: refused.key }) : t("doiHeldElsewhere");
       case "unchecked":
         return t("doiUnchecked");
+      case "changed":
+        return t("doiPolicyChanged");
       case "registered":
         return refused.url
           ? t.rich("doiTaken", {
@@ -2527,11 +2532,11 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
         else if (refusalOf(error)?.reason === "paused") say(t("activation.paused"));
         else if (refusalOf(error)?.reason === "currency") say(t("payment.currency", { currency: refusalOf(error)?.currency ?? "" }));
         // Registered elsewhere since the page last asked: it asks again, and Activate gives way to changing it.
-        // Its DOI, refused by doi.org (convex/reports/activation.ts): a chosen one registered since asks again, and Activate
-        // gives way to changing it; the one it was given is ours to sort out; and doi.org not answering is tried again.
-        else if (refusalOf(error)?.reason === "doiTaken" && refusalOf(error)?.chosen) void askDoiAgain();
-        else if (refusalOf(error)?.reason === "doiTaken") say(t("doiTakenGiven", { doi: refusalOf(error)?.doi ?? "" }));
+        // Its DOI, refused by doi.org (convex/reports/activation.ts): kept on the report, whose page then shows why and
+        // what to do (`takenSince`, `shut`). doi.org not answering is tried again, and a DOI changed in another tab is checked.
+        else if (refusalOf(error)?.reason === "doiTaken") say(null);
         else if (refusalOf(error)?.reason === "doiUnchecked") say(t("doiUnchecked"));
+        else if (refusalOf(error)?.reason === "doiChanged") say(t("doiChangedSince"));
         else if (reason) say(t(`activation.promo.${reason}`, { code: code?.code ?? "" }));
         else failed(t("activateFailed"))(error);
       }
@@ -2541,13 +2546,14 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   /** Why the report can't be paid for now, said on its button; null when it can. */
   // New reports closed: Activate waits for the next period, and says so.
   const intakeShut = useIntakeShut();
-  // A DOI its author chose is asked of doi.org again once the report is ready (convex/reports/ownDoi.ts): registered
-  // elsewhere since, Activate gives way to changing it, as activating would refuse it.
-  const takenSinceOf = useAction(api.reports.ownDoi.takenSince);
-  const asksDoi = !!report?.reservedDoi && stage === "ready" && !!workspaceId;
-  const { data: since, mutate: askDoiAgain } = useSWR(asksDoi ? ["doi-taken-since", report.key, report.doi] : null, () => takenSinceOf({ workspaceId: workspaceId!, key: report!.key }), { revalidateOnFocus: false });
-  const takenSince = since ? t("doiTakenSince", { doi: since.doi }) : null;
-  const shut = intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
+  // Its DOI is asked of doi.org once the report is ready, where its author could change it (convex/reports/ownDoi.ts
+  // `recheck`): one registered elsewhere since is kept on the report (`doiTaken`), as an activation that finds it is.
+  // Activate then gives way to changing it, or, where it can't be changed, is shut with why.
+  const recheckDoi = useAction(api.reports.ownDoi.recheck);
+  const changesDoi = !!report && (report.doiEdit !== "none" || report.doiBack);
+  useSWR(report && changesDoi && stage === "ready" && !report.doiTaken && workspaceId ? ["doi-recheck", report.key, report.doi] : null, () => recheckDoi({ workspaceId: workspaceId!, key: report!.key }), { revalidateOnFocus: false });
+  const takenSince = report?.doiTaken ? t(report.reservedDoi ? "doiTakenSince" : "doiTakenElsewhere", { doi: report.doi }) : null;
+  const shut = (report?.doiTaken && !changesDoi ? t("doiTakenGiven", { doi: report.doi }) : null) ?? intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
   // A code typed and not applied is the code field's to say: Activate takes the person there (`useStepForm`).
   const codeField = useId();
   const { tried, go } = useStepForm();
@@ -2708,7 +2714,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : stage === "ready" && takenSince && onChangeDoi && (report.doiEdit !== "none" || report.doiBack) ? (
+              ) : stage === "ready" && takenSince && changesDoi && onChangeDoi && !pending ? (
                 // The DOI its author chose was registered elsewhere since: Activate gives way to changing it, with why beside it.
                 <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
                   <span className="flex min-w-0 max-w-sm items-start gap-2 text-sm text-destructive">
