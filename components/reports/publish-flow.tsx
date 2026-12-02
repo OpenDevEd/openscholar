@@ -1753,7 +1753,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         <p className="sr-only">{shown}</p>
         <p aria-hidden dir="ltr" className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
           {parts.map((part, group) => (
-            <span key={group} className="whitespace-nowrap">
+            // A piece kept whole only while it fits a phone's box (about 20 of these letters): a longer one, as a suffix
+            // with no dots can be, breaks where it must rather than run out of the box.
+            <span key={group} className={part.length <= 20 ? "whitespace-nowrap" : undefined}>
               {[...part].map((letter, i) => (
                 <motion.span key={i} className="inline-block" initial={play ? { opacity: 0, y: 14, filter: "blur(6px)" } : false} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: LETTERS_AT + (startOf(group) + i) * LETTER, duration: 0.35, ease: EASE }}>
                   {letter}
