@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Supplement } from "../../lib/reports/report";
-import { activate, atDetails, details, fileRow, passed, refused, row, setup, uploaded, type World } from "./reports.test-support";
+import { activate, atDetails, details, fileRow, live, passed, refused, row, setReview, setup, uploaded, type World } from "./reports.test-support";
 
 const dataFile = (world: World, by = world.author) => uploaded(world, { by, bytes: 500, purpose: "report-supplement", contentType: "text/csv" });
 const named = (id: string, file: string): Supplement => ({ id, title: "Survey data", description: "Household survey, 2025", file: { id: file, name: "survey.csv", bytes: 1, type: "image/png" } });
@@ -43,5 +43,26 @@ describe("a report's supplements", () => {
     expect(await supplementsOf(world, reportId)).toEqual([{ ...checked.supplements![0]!, removedAt: expect.any(Number) }]);
     expect(await fileRow(world, file)).toBeNull();
     expect(await world.t.query(internal.reports.paper.supplementFile, { key, id: "s1", out: true })).toBeNull();
+  });
+
+  it("wait for a reviewer as they were uploaded, whatever the run was sent, and the files of changes replaced go", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await setReview(world, true);
+    const correctionOf = () => world.t.run(async (ctx) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!.correction);
+    const send = async (runId: string, supplements: Supplement[]) => {
+      const since = (await correctionOf())?.at ?? (await row(world.t, key)).activatedAt!;
+      const metadata = { ...details(), supplements };
+      await world.author.mutation(internal.reports.checkRuns.start, { workspaceId: world.own, key, metadata, runId, from: { changesSince: since } });
+      // The run hands back what it was sent: a file said to be one byte of picture.
+      await world.t.mutation(internal.reports.checkRuns.finish, { reportId, runId, results: [passed("byline"), passed("harm")], version: 1, metadata });
+    };
+    const first = await dataFile(world);
+    await send("run-1", [named("s1", first)]);
+    expect((await correctionOf())!.metadata.supplements).toEqual([{ ...named("s1", first), file: { id: first, name: "survey.csv", bytes: 500, type: "text/csv" } }]);
+    const second = await dataFile(world);
+    await send("run-2", [named("s2", second)]);
+    expect(await fileRow(world, first)).toBeNull();
+    expect(await fileRow(world, second)).toMatchObject({ heldBy: `report:${reportId}` });
   });
 });

@@ -21,12 +21,16 @@ import { cn } from "@/lib/utils";
 
 type Sending = { id: string; name: string; sent: number; total: number };
 
-export function Supplements({ reportKey, value, published = [], onChange }: {
+export function Supplements({ reportKey, value, published = [], saved = [], onChange, onBusy }: {
   reportKey: string;
   value: Supplement[];
   /** The supplements the live report carries now: one of these is marked removed, not taken out. */
   published?: Supplement[];
+  /** The supplements as the report has them saved: an uploaded one opens once it is among them. */
+  saved?: Supplement[];
   onChange: (next: Supplement[]) => void;
+  /** Whether files are still on their way up, so the form isn't sent without them. */
+  onBusy?: (busy: boolean) => void;
 }) {
   const t = useTranslations("publishReports.details.supplements");
   const format = useFormatter();
@@ -37,33 +41,44 @@ export function Supplements({ reportKey, value, published = [], onChange }: {
   const [sending, setSending] = useState<Sending[]>([]);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-  // The latest list, for uploads that finish after other changes were made to it.
+  // The latest list, for uploads that finish after other changes were made to it: set the moment it changes, so two
+  // finishing together each add to the other's.
   const latest = useRef(value);
   latest.current = value;
+  const commit = (next: Supplement[]) => {
+    latest.current = next;
+    onChange(next);
+  };
+  const pending = useRef(0);
   const room = SUPPLEMENTS_MAX - liveSupplements({ supplements: value }).length - sending.length;
   const wasPublished = (supplement: Supplement) => published.some((one) => one.id === supplement.id && one.removedAt === undefined);
-  const put = (id: string, patch: Partial<Supplement>) => onChange(latest.current.map((one) => (one.id === id ? { ...one, ...patch } : one)));
+  const put = (id: string, patch: Partial<Supplement>) => commit(latest.current.map((one) => (one.id === id ? { ...one, ...patch } : one)));
+  const isSaved = (supplement: Supplement) => saved.some((one) => one.id === supplement.id && one.file?.id === supplement.file?.id);
 
   const send = async (files: File[]) => {
     setTrouble(null);
     const picked = files.slice(0, Math.max(0, room));
     if (files.length > picked.length) setTrouble(t("full", { max: SUPPLEMENTS_MAX }));
+    pending.current += picked.length;
+    onBusy?.(pending.current > 0);
     await Promise.all(
       picked.map(async (file) => {
-        if (file.size === 0) return setTrouble(t("empty", { name: file.name }));
-        if (file.size > UPLOAD_MAX_BYTES["report-supplement"]) return setTrouble(t("tooBig", { name: file.name, max: bytes(UPLOAD_MAX_BYTES["report-supplement"]) }));
+        if (file.size === 0) return void (pending.current--, setTrouble(t("empty", { name: file.name })));
+        if (file.size > UPLOAD_MAX_BYTES["report-supplement"]) return void (pending.current--, setTrouble(t("tooBig", { name: file.name, max: bytes(UPLOAD_MAX_BYTES["report-supplement"]) })));
         const at = crypto.randomUUID();
         setSending((was) => [...was, { id: at, name: file.name, sent: 0, total: file.size }]);
         try {
           const stored = await upload(file, "report-supplement", { name: file.name, onProgress: (sent, total) => setSending((was) => was.map((one) => (one.id === at ? { ...one, sent, total } : one))) });
-          onChange([...latest.current, { id: at, title: file.name.replace(/\.[^.]+$/, ""), description: "", file: { id: stored, name: file.name, bytes: file.size, type: file.type || "application/octet-stream" } }]);
+          commit([...latest.current, { id: at, title: file.name.replace(/\.[^.]+$/, ""), description: "", file: { id: stored, name: file.name, bytes: file.size, type: file.type || "application/octet-stream" } }]);
         } catch {
           setTrouble(t("failed", { name: file.name }));
         } finally {
           setSending((was) => was.filter((one) => one.id !== at));
+          pending.current--;
         }
       }),
     );
+    onBusy?.(pending.current > 0);
   };
 
   return (
@@ -87,7 +102,8 @@ export function Supplements({ reportKey, value, published = [], onChange }: {
         <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle">
           {value.map((supplement) => {
             const gone = supplement.removedAt !== undefined;
-            const href = supplement.file ? keptSupplementAddress(reportKey, supplement.id) : supplement.url ? linkHref(supplement.url) : null;
+            // An uploaded file opens from the report once saved with it; a form that saves only at the end has it there then.
+            const href = supplement.file ? (isSaved(supplement) ? keptSupplementAddress(reportKey, supplement.id) : null) : supplement.url ? linkHref(supplement.url) : null;
             const wrongLink = !supplement.file && !!supplement.url?.trim() && !linkHref(supplement.url);
             return (
               <li key={supplement.id} className={cn("flex items-start gap-3 px-3 py-3", gone && "bg-muted/40")}>
@@ -141,7 +157,7 @@ export function Supplements({ reportKey, value, published = [], onChange }: {
                         aria-label={t("removeLabel", { name: supplement.title || supplement.file?.name || supplement.url || "" })}
                         className="text-muted-foreground hover:text-destructive"
                         // One the report carries now stays listed as removed; one added in this form simply goes.
-                        onClick={() => (wasPublished(supplement) ? put(supplement.id, { removedAt: Date.now() }) : onChange(latest.current.filter((one) => one.id !== supplement.id)))}
+                        onClick={() => (wasPublished(supplement) ? put(supplement.id, { removedAt: Date.now() }) : commit(latest.current.filter((one) => one.id !== supplement.id)))}
                       >
                         <Trash2 />
                       </Button>
@@ -152,10 +168,18 @@ export function Supplements({ reportKey, value, published = [], onChange }: {
             );
           })}
           {sending.map((one) => (
-            <li key={one.id} className="flex items-center gap-3 px-3 py-3">
-              <Spinner className="size-4 shrink-0 text-primary" />
-              <span className="min-w-0 flex-1 truncate text-sm">{t("uploading", { name: one.name })}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{format.number(one.total ? one.sent / one.total : 0, { style: "percent" })}</span>
+            // The shape the supplement takes once it is up, so its row keeps its height when it arrives.
+            <li key={one.id} className="flex items-start gap-3 px-3 py-3">
+              <Spinner className="mt-2 size-4 shrink-0 self-start text-primary" />
+              <div className="min-w-0 flex-1 space-y-2" aria-busy="true">
+                <Input aria-label={t("titleLabel")} value={one.name.replace(/\.[^.]+$/, "")} disabled readOnly className="h-8 text-sm font-medium" />
+                <Textarea aria-label={t("descriptionLabel")} placeholder={t("descriptionPlaceholder")} value="" disabled readOnly rows={2} className="min-h-0 resize-none text-sm" />
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="min-w-0 truncate">{t("uploading", { name: one.name })}</span>
+                  <span className="tabular-nums">{format.number(one.total ? one.sent / one.total : 0, { style: "percent" })}</span>
+                </p>
+              </div>
+              <span className="size-6 shrink-0" />
             </li>
           ))}
         </ul>
@@ -165,7 +189,7 @@ export function Supplements({ reportKey, value, published = [], onChange }: {
         <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => input.current?.click()}>
           <Upload /> {t("upload")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => onChange([...latest.current, { id: crypto.randomUUID(), title: "", description: "", url: "" }])}>
+        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={room <= 0} onClick={() => commit([...latest.current, { id: crypto.randomUUID(), title: "", description: "", url: "" }])}>
           <Plus /> {t("addLink")}
         </Button>
         {room <= 0 ? <span className="text-xs text-muted-foreground">{t("full", { max: SUPPLEMENTS_MAX })}</span> : null}

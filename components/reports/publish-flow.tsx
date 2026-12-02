@@ -939,7 +939,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 onReturn={report.reopened ? () => onStep("checks") : undefined}
                 writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
                 registrars={report.registration}
-                supplements={{ key: report.key }}
+                supplements={{ key: report.key, saved: report.metadata?.supplements }}
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
@@ -988,7 +988,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               writing={(report.nextPdf ?? report.pdf)?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
               registrars={report.registration}
               // Those the live report carries are marked removed, not taken out.
-              supplements={{ key: report.key, published: report.metadata.supplements }}
+              supplements={{ key: report.key, published: report.metadata.supplements, saved: [...(report.trying?.supplements ?? []), ...(report.correction?.metadata.supplements ?? []), ...(report.metadata.supplements ?? [])] }}
               // Changes a broken run never finished checking come first: the ones typed here, or after a reload the ones the run was given.
               initial={attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata}
               // A new PDF is a change of its own, with nothing typed.

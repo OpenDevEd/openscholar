@@ -5,6 +5,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { dropFile, freshUpload, holdFile } from "../files/uploads";
 import { createError } from "../lib/errors";
+import { ZENODO_RECORD_BYTES } from "../../lib/files/limits";
 import { FILE_NAME_MAX, liveSupplements, type Metadata } from "../../lib/reports/report";
 import { reportHolder } from "./validators";
 
@@ -31,6 +32,8 @@ export async function takeSupplements(ctx: MutationCtx, report: Doc<"reports">, 
     if (fresh) await holdFile(ctx, id, holder);
     supplements.push({ ...supplement, file: { id, name: supplement.file.name.trim().slice(-FILE_NAME_MAX) || kept.name, bytes: kept.bytes, type: kept.contentType } });
   }
+  // Together within one Zenodo record, counted by the sizes the files were uploaded with.
+  if (liveSupplements({ supplements }).reduce((sum, supplement) => sum + (supplement.file?.bytes ?? 0), 0) > ZENODO_RECORD_BYTES) throw createError("VALIDATION_ERROR", `A report's supplements come to at most ${ZENODO_RECORD_BYTES / 1e9} GB together.`);
   return { ...metadata, supplements };
 }
 

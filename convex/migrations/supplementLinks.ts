@@ -13,19 +13,32 @@ import type { Metadata, Supplement } from "../../lib/reports/report";
  * Safe to run again: details with no such link are left as they are.
  */
 
-/** The same id for the same address wherever it is converted, so the details and the changes over them name one supplement. */
+/**
+ * The same id for the same address wherever it is converted, so the details and the changes over them name one
+ * supplement: two 32-bit FNV-1a hashes from different starts, 64 bits, so two addresses of one report never share one.
+ */
 export function linkId(target: string) {
-  let hash = 0x811c9dc5;
-  for (const char of target.trim()) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
-  return `link-${hash.toString(16).padStart(8, "0")}`;
+  const fnv = (start: number) => {
+    let hash = start;
+    for (const char of target.trim()) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+    return hash.toString(16).padStart(8, "0");
+  };
+  return `link-${fnv(0x811c9dc5)}${fnv(0x01000193)}`;
 }
 
 /** Details with each supplement link a supplement; null when they had none. */
 export function withSupplements(metadata: Metadata | undefined): Metadata | null {
   const links = metadata?.relations.filter((relation) => relation.kind === "supplement") ?? [];
   if (!metadata || !links.length) return null;
+  // One supplement an address, however often it was listed.
   const had = new Set(metadata.supplements?.map((supplement) => supplement.id));
-  const added: Supplement[] = links.flatMap((link) => (had.has(linkId(link.target)) ? [] : [{ id: linkId(link.target), title: link.target.trim(), description: "", url: link.target.trim() }]));
+  const added: Supplement[] = [];
+  for (const link of links) {
+    const id = linkId(link.target);
+    if (had.has(id)) continue;
+    had.add(id);
+    added.push({ id, title: link.target.trim(), description: "", url: link.target.trim() });
+  }
   return { ...metadata, relations: metadata.relations.filter((relation) => relation.kind !== "supplement"), supplements: [...(metadata.supplements ?? []), ...added] };
 }
 

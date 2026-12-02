@@ -24,7 +24,6 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { ZENODO_RECORD_BYTES } from "../../lib/files/limits";
 import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
@@ -151,7 +150,6 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   if ((metadata.supplements?.length ?? 0) > SUPPLEMENTS_KEPT_MAX) throw createError("VALIDATION_ERROR", "This report has had too many supplements to keep another.");
   if (new Set(metadata.supplements?.map((supplement) => supplement.id)).size !== (metadata.supplements?.length ?? 0)) throw createError("VALIDATION_ERROR", "Two supplements share one id.");
   if (own.some((supplement) => supplement.title.length > DETAIL_TEXT.title || supplement.description.length > DETAIL_TEXT.supplement || (supplement.url?.length ?? 0) > DETAIL_TEXT.link)) throw createError("VALIDATION_ERROR", `Keep a supplement's title to ${DETAIL_TEXT.title} characters and what it holds to ${DETAIL_TEXT.supplement.toLocaleString("en")}.`);
-  if (own.reduce((sum, supplement) => sum + (supplement.file?.bytes ?? 0), 0) > ZENODO_RECORD_BYTES) throw createError("VALIDATION_ERROR", `A report's supplements come to at most ${ZENODO_RECORD_BYTES / 1e9} GB together.`);
   const wrong = metadata.authors.find((author) => author.orcid && !isOrcid(author.orcid));
   if (wrong) throw createError("VALIDATION_ERROR", `${wrong.orcid} isn't an ORCID iD. One looks like 0000-0002-1825-0097.`);
   // Today as the calendar furthest ahead has it (UTC+14): a date past that is in the future everywhere.
@@ -569,6 +567,8 @@ export const readAgain = workspaceMutation({
     const report = await changing(ctx, actor, key);
     if (report.step !== "details" || report.run || !report.pdf?.kept) throw createError("CONFLICT", MOVED_ON);
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { metadata: undefined });
+    // Its supplements are details too, and go with them.
+    await dropUnlisted(ctx, report._id);
     // Back to a PDF just attached, its reading to come: the reading stores its text afresh. It counts as attached now,
     // so a Details form left open in another tab on the kept details is refused when it saves or asks for the checks.
     await forget(ctx, report.pdf.text);

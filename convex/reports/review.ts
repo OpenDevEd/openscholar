@@ -11,7 +11,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, supplementsOver, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
@@ -327,8 +327,10 @@ export const editDetails = mutation({
     const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
     if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion });
     else {
-      await ctx.db.patch("reportDetails", details._id, { metadata: kept });
-      await dropUnlisted(ctx, report._id, kept);
+      // A withdrawn report was published: a supplement taken off it stays listed, removed, as on a live one.
+      const metadata = report.activatedAt !== undefined && (details.metadata?.supplements || kept.supplements) ? { ...kept, supplements: supplementsOver(details.metadata?.supplements, kept.supplements, Date.now()) } : kept;
+      await ctx.db.patch("reportDetails", details._id, { metadata });
+      await dropUnlisted(ctx, report._id, metadata);
       await touch(ctx, report, { title: kept.title.trim() });
       // A withdrawn report's saved copies still carry its details (./saved.ts).
       await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });

@@ -160,8 +160,9 @@ export const finish = internalMutation({
     const details = await detailsOf(ctx, reportId);
     if (report.run.changes) {
       if (report.status !== "live" || !read) return null;
-      // As the run kept them when it started: an empty link dropped then is never published, nor counted as a change next time.
-      const metadata = checkedDetails(read, licenceOf(report));
+      // As the run kept them when it started: an empty link dropped then is never published, nor counted as a change
+      // next time, and each supplement's file as it was uploaded, whatever the run was sent.
+      const metadata = details.trying ?? checkedDetails(read, licenceOf(report));
       await ctx.db.patch("reportDetails", details._id, { running: undefined, trying: undefined });
       await ctx.db.patch("reports", reportId, { run: undefined });
       if (!(await humanReviewOf(ctx, report.workspaceId)) && results.every((result) => result.pass)) {
@@ -173,6 +174,8 @@ export const finish = internalMutation({
       const said = results.map((result) => (!result.pass && result.fix && passedBefore.has(result.checkId) ? { ...result, fix: SAME_PDF_ADVICE } : result));
       // These replace any changes that were waiting: a reviewer sees only the latest.
       await ctx.db.patch("reportDetails", details._id, { correction: { metadata, results: said, checksVersion: version, at: Date.now() } });
+      // Supplements uploaded for the changes these replace go, unless these keep them.
+      await dropUnlisted(ctx, reportId, details.metadata, metadata);
       const stage = changeStageOf(details.results, { results: said });
       await touch(ctx, (await ctx.db.get("reports", reportId))!, { changes: stage });
       // The team hears of changes that wait for a reviewer, and of a check that couldn't answer when nothing waits.

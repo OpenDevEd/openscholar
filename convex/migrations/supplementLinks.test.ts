@@ -11,5 +11,9 @@ describe("a supplement link saved before supplements", () => {
     expect(converted.supplements).toEqual([{ id: linkId("https://osf.io/abcd"), title: "https://osf.io/abcd", description: "", url: "https://osf.io/abcd" }]);
     expect(withSupplements({ ...details, title: "Typed over" })!.supplements![0]!.id).toBe(converted.supplements![0]!.id);
     expect(withSupplements(converted)).toBeNull();
+    // The same address twice is one supplement; two addresses whose 32-bit hashes meet are still two.
+    const twice = withSupplements({ ...details, relations: [...details.relations, { kind: "supplement", target: "https://osf.io/abcd" }] })!;
+    expect(twice.supplements).toHaveLength(1);
+    expect(linkId("https://example.org/1vkrztu")).not.toBe(linkId("https://example.org/1714yw4"));
   });
 });
