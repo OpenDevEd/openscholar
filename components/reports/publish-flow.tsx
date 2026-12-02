@@ -79,7 +79,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { PENDING_DOI, bylineOf, issnOf, namedOf } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -973,7 +973,9 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 const since = attempt?.since ?? report.correction?.at ?? report.correctedAt ?? report.activatedAt;
                 if (since === undefined) return;
                 setAttempt(null);
-                void typeChanges({ ...here, key: report.key, since, changes: metadata })
+                // Over what the form holds: what it typed is kept as it is typed (`trying`), and what the PDF didn't give stays.
+                const form = attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata!;
+                void typeChanges({ ...here, key: report.key, since, changes: readOver(form, metadata) })
                   .then(() => setDrawn((n) => n + 1))
                   .catch(said(t("saveFailed")));
               }}
