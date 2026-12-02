@@ -3,6 +3,9 @@ import { buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecor
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
+import { register } from "./registering";
+import { encrypt } from "../lib/crypto";
+import { keptAccess } from "../../lib/reports/report";
 import { details, live, refused, row, setup, type World } from "./reports.test-support";
 
 beforeEach(() => {
@@ -231,6 +234,94 @@ describe("registering a live report", () => {
     await world.t.mutation(internal.reports.registration.end, { reportId });
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev })).not.toBeNull();
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: before })).toBeNull();
+  });
+
+  it("adds the PDF to the DOCiD record it already holds once the embargo ends, never twice, and says so when DOCiD can't take it", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    // DOCiD as its API answers (Africa-PID-Alliance/DOCiD publications.py, publication_edit.py), holding record 4321.
+    const sent: string[] = [];
+    const held: Array<Record<string, unknown>> = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      const path = new URL(url).pathname.replace("/api/v1", "");
+      if (url.includes("docid")) sent.push(`${init.method ?? "GET"} ${path}`);
+      const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      if (path === "/auth/login") return answer({ user_id: 203, token: "jwt", refresh_token: "refresh" });
+      if (path === "/publications/get-list-publication-types") return answer([{ id: 18, publication_type_name: "Report" }, { id: 5, publication_type_name: "Monograph" }]);
+      if (path.startsWith("/publications/get-list-")) return answer([]);
+      if (path === "/publications/get-publication-for-edit/4321") return answer({ id: 4321, publications_files: held });
+      if (path === "/publications/4321/files") {
+        held.push({ id: 77, file_name: `3fa85f6457b2_${(init.body as FormData).get("file") instanceof File ? ((init.body as FormData).get("file") as File).name : ""}`, handle_identifier: "20.500.14351/c0ffee" });
+        return answer({ message: "File added", id: 77, handle: "20.500.14351/c0ffee" }, 201);
+      }
+      if (path === "/publications/update-publication/4321") return answer({ message: "Publication updated" });
+      return answer({ results: [] });
+    });
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, {
+          publication: { ...settings.publication, docid: { mode: "custom", email: "docid@test.local", options: { resourceTypes: [], publicationTypes: [], funderTypes: [] } } },
+          encryptedCredentials: encrypt(JSON.stringify({ docidPassword: "secret" }), KEY),
+        });
+        const report = (await ctx.db.get("reports", reportId))!;
+        // Deposited while embargoed, so DOCiD's record has no file yet.
+        await ctx.db.patch("reports", reportId, {
+          registration: { ...report.registration, crossref: false, zenodo: false, docid: true },
+          deposit: "none",
+          archive: "none",
+          registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321 } },
+          ...keptAccess({ mode: "embargo", until: "2026-12-01" }),
+        });
+      });
+      vi.setSystemTime(new Date("2026-12-01T00:30:00Z"));
+      expect(await world.t.mutation(internal.reports.fileAccess.openEmbargoes, {})).toBe(1);
+      await settled(world);
+      expect(sent.filter((call) => call === "POST /publications/4321/files")).toHaveLength(1);
+      let report = await row(world.t, key);
+      expect(report.registrations?.docid).toMatchObject({ state: "registered", fileHandle: "20.500.14351/c0ffee" });
+      expect(report).not.toHaveProperty("registrationError");
+
+      // Registered again, as a correction does: DOCiD is known to hold it, so nothing is asked or sent.
+      sent.length = 0;
+      await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+      await settled(world);
+      expect(sent).toContain("PUT /publications/update-publication/4321");
+      expect(sent.filter((call) => call.includes("/files") || call.includes("get-publication-for-edit"))).toEqual([]);
+
+      // A try whose answer was lost: DOCiD's record already has the file, which is found and kept, not sent again.
+      sent.length = 0;
+      await world.t.run(async (ctx) => {
+        const now = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { registrations: { docid: { ...now.registrations!.docid!, fileHandle: undefined } } });
+        await register(ctx, (await ctx.db.get("reports", reportId))!);
+      });
+      await settled(world);
+      expect(sent).toContain("GET /publications/get-publication-for-edit/4321");
+      expect(sent).not.toContain("POST /publications/4321/files");
+      expect((await row(world.t, key)).registrations?.docid).toMatchObject({ state: "registered", fileHandle: "20.500.14351/c0ffee" });
+
+      // A PDF over DOCiD's 25 MB: the registration is done without it, and says why.
+      sent.length = 0;
+      held.length = 0;
+      await world.t.run(async (ctx) => {
+        const now = (await ctx.db.get("reports", reportId))!;
+        const big = await ctx.storage.store(new Blob([new Uint8Array(26 * 1024 * 1024)], { type: "application/pdf" }));
+        await ctx.db.patch("reports", reportId, { pdf: { ...now.pdf!, file: big }, registrations: { docid: { ...now.registrations!.docid!, fileHandle: undefined } } });
+        await register(ctx, (await ctx.db.get("reports", reportId))!);
+      });
+      await settled(world);
+      expect(sent).not.toContain("POST /publications/4321/files");
+      report = await row(world.t, key);
+      expect(report.registrations?.docid).toMatchObject({ state: "registered" });
+      expect(report.registrations?.docid).not.toHaveProperty("fileHandle");
+      expect(report.registrationError).toContain("25 MB");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("goes to its registrars again when it is withdrawn and when it is reinstated", async () => {

@@ -6,7 +6,7 @@
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
 import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
-import { CrossrefApiClient, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
+import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
 import { internal } from "../_generated/api";
 import { zenodoAccessToken } from "../zenodo/connectionActions";
 import { internalAction } from "../_generated/server";
@@ -230,7 +230,7 @@ export const register = internalAction({
               throw new Error(job.docid.sandbox ? "This report's DOCiD was minted on DOCiD's demo, and DOCiD is now set to an account on DOCiD itself." : "This report's DOCiD was minted on DOCiD itself, and DOCiD is now set to its sandbox.");
             const client = docidClient(sandbox);
             const { token, userId } = await client.signIn({ email: docid.email, password: secrets.docidPassword });
-            const note = (kept: { docidHandle?: string; docidSandbox?: boolean; docidPublicationId?: number; docidRetired?: boolean; docidDepositTried?: boolean }) => ctx.runMutation(internal.reports.registration.noted, { reportId, rev, ...kept });
+            const note = (kept: { docidHandle?: string; docidSandbox?: boolean; docidPublicationId?: number; docidRetired?: boolean; docidDepositTried?: boolean; docidFileHandle?: string }) => ctx.runMutation(internal.reports.registration.noted, { reportId, rev, ...kept });
             const held = { ...(job.docid ?? { state: "queued" as const }) };
             // A deposit sent before whose answer never came is found in the account's records first: it may need
             // retiring, and it is never sent twice.
@@ -259,6 +259,14 @@ export const register = internalAction({
               handle = await client.mint({ token, title: record.title, description: record.abstract ?? record.title, idempotencyKey: mintKey(job.key) });
               await note({ docidHandle: handle, docidSandbox: sandbox });
             }
+            // The record Crossref and Zenodo are sent, of the kind its author chose, as Zenodo files it, with its date
+            // as the author gave it: DOCiD takes a year or a month alone, where Zenodo needs a whole date.
+            const { doi: _, ...sent } = zenodoRecord(record, job.metadata);
+            const docidRecord = { ...sent, publicationDate: record.publicationDate, ...(doi && { doi }) };
+            // Read now, so a type DOCiD added since the settings were saved is used.
+            const lists = () => readDocidLists(token, sandbox);
+            // Its file only when anyone may get it: DOCiD shows what it holds to everyone.
+            const pdfFile = async (blob: Blob) => ({ filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await blob.arrayBuffer()) });
             if (held.publicationId === undefined) {
               await note({ docidDepositTried: true });
               const openFile = !record.fileAccess && job.pdf ? await ctx.storage.get(job.pdf.file) : null;
@@ -266,26 +274,21 @@ export const register = internalAction({
               // DOCiD keeps each organisation's type, as ROR gives it; one ROR can't say goes without.
               const rors = [...new Set(record.creators.flatMap((creator) => (creator.type === "personal" ? (creator.affiliations?.flatMap((affiliation) => affiliation.ror ?? []) ?? []) : [])))];
               const organizationTypes = Object.fromEntries((await Promise.all(rors.map(async (ror) => [ror, (await rorFacts(ror).catch(() => null))?.type] as const))).flatMap(([ror, type]) => (type ? [[ror, type]] : [])));
-              const { doi: _, ...sent } = zenodoRecord(record, job.metadata);
               const deposited = await client.deposit({
                 token,
-                // The record Crossref and Zenodo are sent, of the kind its author chose, as Zenodo files it, with its date
-                // as the author gave it: DOCiD takes a year or a month alone, where Zenodo needs a whole date.
-                deposit: buildDocidDeposit(
-                  { ...sent, publicationDate: record.publicationDate, ...(doi && { doi }) },
-                  {
-                    docid: handle,
-                    // Read now, so a type DOCiD added since the settings were saved is used.
-                    lists: await readDocidLists(token, sandbox),
-                    organizationTypes,
-                    // Its file only when anyone may get it: DOCiD shows what it holds to everyone.
-                    ...(openFile && { file: { filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await openFile.arrayBuffer()) } }),
-                    ...(poster && { poster: { filename: `${job.key}-cover.png`, contentType: poster.type || "image/png", bytes: new Uint8Array(await poster.arrayBuffer()) } }),
-                  },
-                ),
+                deposit: buildDocidDeposit(docidRecord, {
+                  docid: handle,
+                  lists: await lists(),
+                  organizationTypes,
+                  ...(openFile && { file: await pdfFile(openFile) }),
+                  ...(poster && { poster: { filename: `${job.key}-cover.png`, contentType: poster.type || "image/png", bytes: new Uint8Array(await poster.arrayBuffer()) } }),
+                }),
               });
-              await note({ docidPublicationId: deposited.publicationId });
-              console.info(JSON.stringify({ event: "report-docid-deposit", reportId, key: job.key, handle, record: deposited.publicationId }));
+              // A file the deposit carried is under the record's own Handle.
+              await note({ docidPublicationId: deposited.publicationId, ...(openFile && { docidFileHandle: handle }) });
+              held.publicationId = deposited.publicationId;
+              if (openFile) held.fileHandle = handle;
+              console.info(JSON.stringify({ event: "report-docid-deposit", reportId, key: job.key, handle, record: deposited.publicationId, file: openFile !== null }));
             } else {
               // A reinstated report's record comes back, and a corrected one takes its new title, abstract and DOI.
               if (held.retired) {
@@ -295,7 +298,25 @@ export const register = internalAction({
               await client.update({ token, publicationId: held.publicationId, title: record.title, description: record.abstract ?? record.title, ...(doi && { doi }) });
               console.info(JSON.stringify({ event: "report-docid-update", reportId, key: job.key, handle, record: held.publicationId }));
             }
-            if (!(await settle(provider, { outcome: "done" }))) return null;
+            // A deposit carries the PDF only if anyone could get it then. Once its embargo ends or its file is opened,
+            // the PDF is added to the record, under a Handle of its own, and kept so it is never sent twice. DOCiD takes
+            // no added file over 25 MB: the registration says so and is done without it.
+            let fileNote: string | undefined;
+            if (!record.fileAccess && job.pdf && !held.fileHandle) {
+              const pdf = await ctx.storage.get(job.pdf.file);
+              if (!pdf) throw new Error("The report's PDF is missing, so DOCiD can't have it.");
+              console.info(JSON.stringify({ event: "report-docid-file-add", reportId, key: job.key, handle, record: held.publicationId, bytes: pdf.size }));
+              // `held` when DOCiD already has it, from a try whose answer never came or from the deposit.
+              const added = await client.addFile({ token, publicationId: held.publicationId, file: buildDocidFile(docidRecord, { lists: await lists(), file: await pdfFile(pdf) }) });
+              if (added.outcome === "too-large") {
+                fileNote = `DOCiD's record has no PDF: DOCiD takes files up to ${DOCID_MAX_FILE_BYTES / 1024 / 1024} MB, and this one is ${(pdf.size / 1024 / 1024).toFixed(1)} MB.`;
+                console.error(JSON.stringify({ event: "report-docid-file-too-large", reportId, key: job.key, handle, record: held.publicationId, bytes: pdf.size }));
+              } else {
+                await note({ docidFileHandle: added.handle });
+                console.info(JSON.stringify({ event: "report-docid-file-added", reportId, key: job.key, handle, record: held.publicationId, outcome: added.outcome, file: added.fileId, fileHandle: added.handle }));
+              }
+            }
+            if (!(await settle(provider, { outcome: "done", ...(fileNote && { error: fileNote }) }))) return null;
           }
         } catch (error) {
           console.error(JSON.stringify({ event: "report-registration-failed", reportId, key: job.key, provider, error: words(error) }));
