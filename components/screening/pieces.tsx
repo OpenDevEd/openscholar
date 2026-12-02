@@ -446,8 +446,9 @@ export function StickyColumn({ clear = "1rem", className, children }: { clear?: 
  *
  * On a phone, a bar taller than half the screen under the navigation (large text: 437px of an 844px screen, under the
  * page's own sticky header) sits at the end of the card instead of covering the page, as a page's header does
- * (components/layout/sticky-page-header.tsx). `stays`: a bar that keeps its place at any height (Screen's votes, fixed
- * to the window below lg).
+ * (components/layout/sticky-page-header.tsx). There it is no longer in the corner, so it gives up that room
+ * (in-data-scrolls:pe-4): at large text the room took 176px of a 390px screen and pushed Save off it. `stays`: a bar
+ * that keeps its place at any height (Screen's votes, fixed to the window below lg).
  */
 export function ActionBar({ className, stays = false, ...rest }: ComponentProps<"div"> & { stays?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -456,8 +457,13 @@ export function ActionBar({ className, stays = false, ...rest }: ComponentProps<
     const bar = ref.current;
     if (!bar || stays) return;
     const phone = window.matchMedia("(width < 40rem)");
-    // The navigation's height, set in rem, read in pixels from the bar's own scroll margin.
-    const measure = () => bar.toggleAttribute("data-scrolls", phone.matches && bar.offsetHeight > (window.innerHeight - parseFloat(getComputedStyle(bar).scrollMarginTop)) / 2);
+    // Its height as it would stand at the window's foot, room for the corner included: at the card's end it is shorter
+    // without that room, which must not send it back. Nothing is drawn between the two. The navigation's height, set in
+    // rem, is read in pixels from the bar's own scroll margin.
+    const measure = () => {
+      bar.removeAttribute("data-scrolls");
+      bar.toggleAttribute("data-scrolls", phone.matches && bar.offsetHeight > (window.innerHeight - parseFloat(getComputedStyle(bar).scrollMarginTop)) / 2);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
