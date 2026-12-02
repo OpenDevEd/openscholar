@@ -282,7 +282,7 @@ const chargeValidator = v.object({ invoice: v.string(), total: v.number(), curre
 
 /** Puts the report live and registers its DOI, as its first activation. */
 async function putLive(ctx: MutationCtx, report: Doc<"reports">) {
-  await touch(ctx, report, { status: "live", activatedAt: Date.now() });
+  await touch(ctx, report, { status: "live", activatedAt: Date.now(), publishing: undefined });
   await register(ctx, report);
   await notify(ctx, report._id, "live");
   await notify(ctx, report._id, "live-author");
@@ -898,6 +898,20 @@ export const activateApproved = internalAction({
   },
 });
 
+/** How long an approval's putting a report live may take before it reads ready again: far longer than an activation runs. */
+export const PUBLISHING_MS = 10 * 60_000;
+
+/** An approval's putting the report live never answered (its action died): it reads ready to activate again. */
+export const stopPublishing = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (report?.publishing) await ctx.db.patch("reports", reportId, { publishing: undefined });
+    return null;
+  },
+});
+
 /** What an approval sets off for a report its author activates: the approval email, and its admins told it waits for them. */
 export const approvedOnly = internalMutation({
   args: { reportId: v.id("reports") },
@@ -905,6 +919,7 @@ export const approvedOnly = internalMutation({
   handler: async (ctx, { reportId }) => {
     // Activated meanwhile by its author, or changed again: the approval has nothing more to say.
     const report = await ctx.db.get("reports", reportId);
+    if (report?.publishing) await ctx.db.patch("reports", reportId, { publishing: undefined });
     if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
     await notify(ctx, reportId, "approved");
     await becameReady(ctx, reportId);

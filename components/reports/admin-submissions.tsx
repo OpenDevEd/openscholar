@@ -27,7 +27,7 @@ import { useMoney } from "@/lib/hooks/use-money";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
-import { useStageLabel } from "@/components/reports/your-reports";
+import { useStageChip, useStageLabel } from "@/components/reports/your-reports";
 import { Enter, LIST, Paged, Segmented, Working, Zone, pagerOf } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -185,8 +185,8 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
   const format = useFormatter();
   const money = useMoney();
   const stepWords = useStepWords();
-  const stageLabel = useStageLabel();
-  const status = stage === "draft" ? undefined : STATUS[stage];
+  const stageChip = useStageChip();
+  const status = stage === "draft" ? undefined : stageChip(stage, { withdrawn: row.withdrawn, publishing: row.publishing });
   // A live report's registrations: the one refused, else the one under way, else the last one done.
   const standing = row.status === "live" || row.withdrawn ? standingOf(row) : null;
   const wants = row.changes === "review" ? t("changes.review") : stage === "failed" && row.asked ? t("reviewAsked") : null;
@@ -240,7 +240,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
             {status && stage !== "draft" ? (
               // A row that wants a reviewer says what for, in place of where the report stands.
               <StatusChip tone={wants ? "running" : status.tone} icon={wants ? ReviewQueueIcon : status.icon} className="shrink-0">
-                {wants ?? stageLabel(stage, row.withdrawn)}
+                {wants ?? status.label}
               </StatusChip>
             ) : null}
           </span>
@@ -290,6 +290,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const format = useFormatter();
   const failed = useFailed();
   const stageLabel = useStageLabel();
+  const stageChip = useStageChip();
   const changeLabel = useChangeLabel();
   const s = report ?? last;
   /** Sends a reviewer's word. A refusal, when the report moved on since it was opened, is said and the dialog stays. */
@@ -342,7 +343,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               ? t("why.flagged")
               : t("why.humanReview");
   const stage = s ? stageOf(s, s.humanReview) : undefined;
-  const status = stage && stage !== "draft" ? STATUS[stage] : undefined;
+  const status = stage && stage !== "draft" && s ? stageChip(stage, { withdrawn: s.withdrawn, publishing: s.publishing }) : undefined;
   // Why the report itself stands where it does, and what approving it does: a reviewer who arrives from an email reads
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
@@ -398,7 +399,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{s.key}</span>
-                {status && stage && stage !== "draft" ? <StatusChip tone={status.tone} icon={status.icon}>{stageLabel(stage, s.withdrawn)}</StatusChip> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
+                {status && stage && stage !== "draft" ? <StatusChip tone={status.tone} icon={status.icon}>{status.label}</StatusChip> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
                 {s.status === "live" ? (
                   <Link href={`/papers/${s.key}`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                     {t("openPage")} <ArrowUpRight className="size-3" />

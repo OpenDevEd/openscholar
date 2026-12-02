@@ -36,7 +36,7 @@ import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
 import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { RegistrationChips } from "@/components/reports/registration";
-import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageLabel } from "@/components/reports/your-reports";
+import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip, useStageLabel } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
 import { useChangeLabel, useCheckWords } from "@/components/reports/words";
 import { Working } from "@/components/settings/parts";
@@ -2059,7 +2059,9 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const stage = report ? stageOf(report, humanReview) : null;
   /** A report a reviewer declined before it ever went live: its author changes it and runs the checks again. */
   const reopens = stage === "declined" && !!report && !report.withdrawn && report.activatedAt === undefined;
-  const [activating, start] = useTransition();
+  const [pressed, start] = useTransition();
+  // Activating here, or being put live by a reviewer's approval with nothing to pay (activation.ts `activateApproved`).
+  const activating = pressed || !!report?.publishing;
   // Only the workspace's admins activate (#1261). The report costs its licence's price. What pays is the person's to
   // choose until it is live: the workspace's publication balance, which pays what it can and leaves a card the rest, or
   // a card alone. A code lowers what the card pays. Nothing due activates at once; a charge is confirmed in a dialog
@@ -2633,12 +2635,12 @@ function PendingPayment({ pending, goesLive, cancelling, onCancel }: { pending: 
  */
 function ReportSeen({ report, humanReview }: { report: Report; humanReview: boolean }) {
   const t = useTranslations("publishReports.flow");
-  const stageLabel = useStageLabel();
+  const stageChip = useStageChip();
   const stage = stageOf(report, humanReview);
-  const status = STATUS[stage];
+  const status = stageChip(stage, { withdrawn: report.withdrawn, publishing: report.publishing });
   return (
     <div>
-      <StepHead title={report.title ?? t("untitled")} aside={<StatusChip tone={status.tone} icon={status.icon}>{stageLabel(stage, report.withdrawn)}</StatusChip>}>
+      <StepHead title={report.title ?? t("untitled")} aside={<StatusChip tone={status.tone} icon={status.icon}>{status.label}</StatusChip>}>
         {report.signer ? t("startedBy", { name: report.signer }) : t("startedBySomeone")}
       </StepHead>
       {report.results?.length ? (

@@ -699,6 +699,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, humanRev
     ...(registrations && { registrations }),
     stage: stageOf(report, humanReview),
     ...(approved && { approved }),
+    ...(report.publishing && { publishing: true }),
     ...(flagged && { flagged }),
     ...(changes && { changes }),
     ...(note && { note }),
