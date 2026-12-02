@@ -7209,6 +7209,17 @@
       },
       "emailUs": "Écrivez-nous",
       "status": "Statut",
+      "newPdf": {
+        "title": "Remplacer le PDF",
+        "until": "Vous pouvez le remplacer jusqu’au {date}, 30 jours après sa publication.",
+        "ended": "Le PDF ne peut plus être remplacé. C’était possible jusqu’au {date}, 30 jours après sa publication.",
+        "pages": "{pages, plural, one {# page} other {# pages}}",
+        "useDetails": "Utiliser les informations lues dans ce PDF",
+        "remove": "Retirer",
+        "removeFailed": "Le nouveau PDF n’a pas pu être retiré.",
+        "goesWith": "Il accompagne vos modifications et remplace le PDF dès qu’elles sont publiées.",
+        "chip": "Nouveau PDF"
+      },
       "fileAccess": {
         "label": "Qui reçoit le fichier",
         "open": "Public",

@@ -4,6 +4,7 @@
 // its details, which the model set on the admin page reads for the author to correct.
 import { keepFile } from "../files/uploads";
 import { v } from "convex/values";
+import type { FunctionReturnType } from "convex/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { internalAction } from "../_generated/server";
@@ -44,10 +45,10 @@ function capped(metadata: Metadata): Metadata {
 const stamping = () => import("./stamping");
 
 export const read = internalAction({
-  args: { reportId: v.id("reports"), at: v.number() },
+  args: { reportId: v.id("reports"), at: v.number(), /** A live report's new PDF (./nextPdf.ts), whose details are only offered. */ next: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at }) => {
-    const job = await ctx.runQuery(internal.reports.readingState.begin, { reportId, at });
+  handler: async (ctx, { reportId, at, next }) => {
+    const job: FunctionReturnType<typeof internal.reports.readingState.begin> = next ? await ctx.runQuery(internal.reports.nextPdf.begin, { reportId, at }) : await ctx.runQuery(internal.reports.readingState.begin, { reportId, at });
     if (!job) return null;
     // The PDF is held once at a time. pdf.js takes the buffer it is given for its own, so whatever needs the bytes
     // after it (the reader of a small PDF, the page that is added) reads them again from storage. Held five times
@@ -61,7 +62,7 @@ export const read = internalAction({
       return null;
     });
     if (!opened) {
-      await ctx.runMutation(internal.reports.readingState.finish, { reportId, at });
+      await ctx.runMutation(next ? internal.reports.nextPdf.finish : internal.reports.readingState.finish, { reportId, at });
       return null;
     }
     // Built from its pieces as the extraction does, so a line break in the PDF is a break, not two words run together.
@@ -125,7 +126,8 @@ export const read = internalAction({
     const lacksByline = (job.byline !== null && !scanned && !carries(text, job.byline)) || (job.added && !carries(text, job.line));
     // A scan holds no text for the checks to read, which matters more to its author than a reading that fell short.
     const trouble = scanned ? ("textless" as const) : details && !metadata ? ("unread" as const) : undefined;
-    await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
+    if (next) await ctx.runMutation(internal.reports.nextPdf.finish, { reportId, at, pages, text: textFile, ...(metadata && { metadata }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
+    else await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
     return null;
   },
 });

@@ -2,6 +2,8 @@
 
 // Settings > Admin > Publishing (plans/publish-reports): the reports reviewers work on, and the series' settings.
 
+import type { Metadata } from "@/lib/reports/report";
+import { NewPdf } from "@/components/reports/new-pdf";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
@@ -43,6 +45,11 @@ export function AdminPublishing() {
   const { data: waiting } = useProtectedQuery(api.reports.review.page, { page: 1, show: "review" });
   const { data: editing } = useProtectedQuery(api.reports.review.get, nav.edit && nav.report ? { key: nav.report } : "skip");
   const editDetails = useMutation(api.reports.review.editDetails);
+  // A new PDF the reviewer puts live with their edit (#1696), and the details read from it once taken into the form.
+  const attachNextPdf = useMutation(api.reports.nextPdf.attachNextPdfAsReviewer);
+  const dropNextPdf = useMutation(api.reports.nextPdf.dropNextPdfAsReviewer);
+  const [fromPdf, setFromPdf] = useState<{ key: string; metadata: Metadata } | null>(null);
+  if (fromPdf && fromPdf.key !== nav.report) setFromPdf(null);
   // The report whose details a reviewer has typed into here. When its author takes it back meanwhile (to change its
   // details or its PDF), the form can't be kept: the page says so instead of dropping what was typed without a word.
   const [typed, setTyped] = useState<{ key: string; lost: boolean } | null>(null);
@@ -77,11 +84,23 @@ export function AdminPublishing() {
             <Button variant="ghost" size="sm" className="-ms-2.5 text-muted-foreground" onClick={() => up("edit")}>
               <ChevronLeft /> {t("backToReport")}
             </Button>
+            {live ? (
+              <NewPdf
+                report={editable}
+                start={async () => undefined}
+                attach={(upload) => attachNextPdf({ key: editable.key, ...upload })}
+                remove={() => dropNextPdf({ key: editable.key })}
+                onUseDetails={(metadata) => {
+                  setTyped({ key: editable.key, lost: false });
+                  setFromPdf({ key: editable.key, metadata });
+                }}
+              />
+            ) : null}
             <DetailsStep
-              key={editable.key}
+              key={`${editable.key}-${fromPdf ? "pdf" : "report"}`}
               writing={editable.pdf?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
-              initial={editable.metadata!}
+              initial={fromPdf?.metadata ?? editable.metadata!}
               version={editable.updatedAt}
               onTouched={() => setTyped({ key: editable.key, lost: false })}
               words={{

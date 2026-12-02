@@ -11,7 +11,7 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
@@ -152,6 +152,11 @@ export const get = query({
       ...(details.results && { results: details.results }),
       ...(details.reviewRequest && { reviewRequest: details.reviewRequest }),
       ...(details.correction && { correction: details.correction }),
+      // A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), what was read from it, and until when one can be.
+      ...(report.bylineOff && { bylineOff: true }),
+      ...(report.nextPdf && { nextPdf: { name: report.nextPdf.name, bytes: report.nextPdf.bytes, at: report.nextPdf.at, ...(report.nextPdf.pages !== undefined && { pages: report.nextPdf.pages }), ...(report.nextPdf.trouble && { trouble: report.nextPdf.trouble }), ...(report.nextPdf.lacksByline && { lacksByline: true }), ...(report.nextPdf.bylineBy && { bylineBy: report.nextPdf.bylineBy }), ...(report.nextPdf.bylineTrouble && { bylineTrouble: report.nextPdf.bylineTrouble }) } }),
+      ...(report.nextPdf && details.nextRead && { nextRead: details.nextRead }),
+      ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
       ...(report.activatedAt !== undefined && { activatedAt: report.activatedAt }),
       ...(report.correctedAt !== undefined && { correctedAt: report.correctedAt }),
       reviews: reviews.reverse().map(({ decision, by, at, note }) => ({ decision, by: reviewers.get(by)!, at, ...(note && { note }) })),
@@ -298,8 +303,10 @@ export const editDetails = mutation({
     if (report.run) throw createError("CONFLICT", "This report's checks are running on a change right now. Try again in a moment.");
     if (report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it. Open it again to edit it as it stands.");
     const kept = checkedDetails(metadata, licenceOf(report));
-    if (JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
-    const changed = changesOf(details.metadata, kept).map((change) => change.label).join(", ");
+    // A new PDF the reviewer uploaded is a change of its own, once it has been read.
+    if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");
+    if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
+    const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
     if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion });
     else {
       await ctx.db.patch("reportDetails", details._id, { metadata: kept });

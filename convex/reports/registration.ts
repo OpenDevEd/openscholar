@@ -70,6 +70,8 @@ export const begin = internalMutation({
       /** Who may get its file, which Zenodo keeps private, or private until a day, when not anyone. */
       fileAccess: v.optional(fileAccessValidator),
       pdf: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), pages: v.optional(v.number()) })),
+      /** A PDF that replaced the report's, which these registrars are still to be sent. */
+      filePending: v.optional(v.object({ zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) })),
       /** Its cover, which DOCiD shows as the record's poster. */
       cover: v.optional(fileRefValidator),
       /** Where its DOCiD stands: its Handle and DOCiD's record of it, once each exists. */
@@ -111,6 +113,7 @@ export const begin = internalMutation({
       ...(report.archiveOwnerId && { archiveOwnerId: report.archiveOwnerId }),
       pdf: report.pdf ? { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }) } : null,
       ...(report.cover && { cover: report.cover.file }),
+      ...(report.filePending && { filePending: report.filePending }),
       ...(report.registrations?.docid && { docid: report.registrations.docid }),
       ...(await accountsOf(ctx, report)),
     };
@@ -132,11 +135,16 @@ export const end = internalMutation({
  * Crossref took the deposit (it is then looked for, not sent again), or Zenodo made a draft (it is carried on from).
  */
 export const noted = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()), docidFileHandle: v.optional(v.string()) },
+  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()), docidFileHandle: v.optional(v.string()), /** The PDF that replaced the report's reached this registrar. */ fileSent: v.optional(v.union(v.literal("zenodo"), v.literal("docid"))) },
   returns: v.null(),
-  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried, docidFileHandle }) => {
+  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried, docidFileHandle, fileSent }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return null;
+    // A registrar sent the PDF that replaced the report's: it isn't sent again.
+    if (fileSent && report.filePending?.[fileSent]) {
+      const { [fileSent]: _, ...left } = report.filePending;
+      await ctx.db.patch("reports", reportId, { filePending: Object.keys(left).length ? left : undefined });
+    }
     // A draft is the report's whichever asking made it; a deposit is of the record as that asking had it.
     await ctx.db.patch("reports", reportId, { ...(zenodoDraftId && { zenodoDraftId }), ...(depositSent && report.registrationRev === rev && { depositSent: true }) });
     // A DOCiD and its record are the report's whichever asking made them: kept at once, never made twice. A Handle
@@ -158,11 +166,13 @@ export const noted = internalMutation({
  * carry a note, kept as the registration's error: a part the registrar couldn't take, which doesn't stop the rest.
  */
 export const settle = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()) },
+  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()), /** When Zenodo published its record, which its files can change for 30 days after. */ zenodoPublishedAt: v.optional(v.number()) },
   returns: v.boolean(),
-  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi }) => {
+  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi, zenodoPublishedAt }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return false;
+    // Its first publication, which a later edit's answer repeats: kept once.
+    if (zenodoPublishedAt !== undefined && report.zenodoPublishedAt === undefined) await ctx.db.patch("reports", reportId, { zenodoPublishedAt });
     // Zenodo's record is the report's whichever asking made it: kept even when a newer asking has replaced this one.
     if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost)) {
       const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };

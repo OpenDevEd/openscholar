@@ -7210,6 +7210,17 @@
       },
       "emailUs": "E-pos ons",
       "status": "Status",
+      "newPdf": {
+        "title": "Vervang die PDF",
+        "until": "Jy kan dit tot {date} vervang, 30 dae nadat dit gepubliseer is.",
+        "ended": "Die PDF kan nie meer vervang word nie. Dit kon tot {date}, 30 dae nadat dit gepubliseer is.",
+        "pages": "{pages, plural, one {# bladsy} other {# bladsye}}",
+        "useDetails": "Gebruik die besonderhede wat daaruit gelees is",
+        "remove": "Verwyder",
+        "removeFailed": "Die nuwe PDF kon nie verwyder word nie.",
+        "goesWith": "Dit gaan saam met jou veranderinge en vervang die PDF sodra hulle lewendig is.",
+        "chip": "Nuwe PDF"
+      },
       "fileAccess": {
         "label": "Wie kry die lêer",
         "open": "Publiek",

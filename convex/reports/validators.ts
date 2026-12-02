@@ -374,6 +374,16 @@ export const reportFields = {
   /** The run of the checks under way and when it began, so only that run's answers are saved: a new PDF clears it. */
   run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: optionalCheckNames })),
   pdf: v.optional(pdfValidator),
+  /**
+   * A new PDF for a live report, uploaded with its corrections while Zenodo still lets its file change (#1696): read
+   * as an upload is, checked with the changes, and the report's PDF once they go live. Its first page's picture beside it.
+   */
+  nextPdf: v.optional(pdfValidator),
+  nextCover: v.optional(v.object({ file: fileRefValidator, at: v.number(), shape: v.optional(v.number()) })),
+  /** A PDF that replaced another and the registrars that are still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
+  filePending: v.optional(v.object({ zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) })),
+  /** When Zenodo published its record, which its files can change for 30 days after. A record from before this was kept has none: its report's going live stands in. */
+  zenodoPublishedAt: v.optional(v.number()),
   /** A picture of the PDF's first page, and when it was made. */
   cover: v.optional(v.object({ file: fileRefValidator, at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
   registration: registrationValidator,
@@ -435,6 +445,8 @@ export const reportDetailFields = {
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
   /** Changes its author made to a live report's details that haven't gone live. */
   correction: v.optional(changesValidator),
+  /** The details read from a live report's new PDF (`nextPdf`), offered to its author in place of the ones in the form. */
+  nextRead: v.optional(metadataValidator),
   /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
   lookup: v.optional(referenceLookupValidator),
 };
@@ -509,6 +521,12 @@ export const adminRowsValidator = capped(v.array(adminRowValidator), 8);
 export const adminReportValidator = v.object({
   ...adminRowValidator.fields,
   byline: v.string(),
+  bylineOff: v.optional(v.boolean()),
+  /** A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), and the details read from it. */
+  nextPdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator) })),
+  nextRead: v.optional(metadataValidator),
+  /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
+  pdfUntil: v.optional(v.number()),
   /** Who started it, with the address only a reviewer sees. */
   owner: v.object({ name: v.string(), email: v.string() }),
   /** The organisation whose workspace it is; null for its owner's own. */

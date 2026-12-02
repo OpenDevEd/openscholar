@@ -7209,6 +7209,17 @@
       },
       "emailUs": "给我们发邮件",
       "status": "状态",
+      "newPdf": {
+        "title": "替换 PDF",
+        "until": "你可以在 {date} 之前替换它，即发布后 30 天内。",
+        "ended": "PDF 已无法再替换。替换期限为 {date}，即发布后 30 天。",
+        "pages": "{pages} 页",
+        "useDetails": "使用从中读取的信息",
+        "remove": "移除",
+        "removeFailed": "无法移除新的 PDF。",
+        "goesWith": "它随你的修改一起提交，修改上线后即替换原 PDF。",
+        "chip": "新 PDF"
+      },
       "fileAccess": {
         "label": "谁能获得文件",
         "open": "公开",

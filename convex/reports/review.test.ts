@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import { stageOf } from "../../lib/reports/report";
 import { SAME_PDF_ADVICE } from "./corrections";
-import { activate, atDetails, checked, details, live, passed, read, refused, row, setReview, setup, type World } from "./reports.test-support";
+import { activate, atDetails, checked, details, fileRow, live, passed, read, refused, row, setReview, setup, uploaded, type World } from "./reports.test-support";
 import { purgeWorkspace } from "../workspaces/purge";
 
 const seen = async (world: World, key: string) => (await row(world.t, key)).pdf!.at;
@@ -345,6 +345,51 @@ describe("changes to a live report", () => {
     await world.author.mutation(internal.reports.checkRuns.start, { workspaceId: world.own, key, metadata: details("Mid-run"), runId: "run-mid", from: { changesSince: report.activatedAt! } });
     await decide(world, key, "withdraw");
     expect((await row(world.t, key)).run).toBeUndefined();
+  });
+});
+
+describe("a live report's new PDF (#1696)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const attach = (world: World, key: string, file: Awaited<ReturnType<typeof uploaded>>) => world.author.mutation(api.reports.nextPdf.attachNextPdf, { workspaceId: world.own, key, file, name: "corrected.pdf" });
+
+  it("is read, its details offered, and becomes the report's PDF with the changes, for the registrars that keep the file", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await world.t.run(async (ctx) => ctx.db.patch("reports", reportId, { registration: { ...(await ctx.db.get("reports", reportId))!.registration, zenodo: true } }));
+    const before = (await row(world.t, key)).pdf!;
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    // Still being read: the changes wait for it, as the checks read its text.
+    await expect(change(world, key, "A corrected title")).rejects.toMatchObject(refused("CONFLICT"));
+    await world.t.mutation(internal.reports.nextPdf.finish, { reportId, at: (await row(world.t, key)).nextPdf!.at, pages: 14, metadata: details("Read from the new PDF") });
+    // Offered, never put over the report's details, and nothing about the live report changes yet.
+    expect(await read(world.author, world.own, key)).toMatchObject({ title: "Shade trees and maize yields", nextRead: { title: "Read from the new PDF" }, nextPdf: { name: "corrected.pdf", pages: 14 }, pdf: { name: "report.pdf", pages: 12 } });
+    // With nothing else changed, the new PDF alone is a change.
+    await change(world, key, "Shade trees and maize yields");
+    const after = await row(world.t, key);
+    expect(after.pdf).toMatchObject({ file, name: "corrected.pdf", pages: 14 });
+    expect(after.nextPdf).toBeUndefined();
+    expect(after.filePending).toEqual({ zenodo: true });
+    expect(await fileRow(world, before.file)).toBeNull();
+  });
+
+  it("is taken for 30 days after Zenodo published the record, and given up leaves the report's PDF as it was", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    // Gone live 40 days ago, on Zenodo 10 days ago: the days count from Zenodo's record.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { activatedAt: Date.now() - 40 * DAY, zenodoPublishedAt: Date.now() - 10 * DAY }));
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    await world.author.mutation(api.reports.nextPdf.dropNextPdfFor, { workspaceId: world.own, key });
+    const kept = await row(world.t, key);
+    expect(kept.nextPdf).toBeUndefined();
+    expect(await fileRow(world, kept.pdf!.file)).not.toBeNull();
+    expect(await fileRow(world, file)).toBeNull();
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoPublishedAt: Date.now() - 31 * DAY }));
+    await expect(world.author.mutation(api.reports.nextPdf.startNextUpload, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
+    const late = await uploaded(world);
+    expect(await attach(world, key, late)).toMatch(/30 days/);
+    expect(await fileRow(world, late)).toBeNull();
   });
 });
 

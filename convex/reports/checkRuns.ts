@@ -76,7 +76,9 @@ export const start = internalMutation({
       // Details put back to exactly what the report already says are no changes, and nothing is done about them:
       // changes that are waiting are given up with Discard, never by this. Compared whole, so a change a reader of
       // the page can't see, such as an institution's catalogue ID, still counts as one.
-      if (JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
+      // A new PDF goes with them only once it has been read: its text is what the checks read.
+      if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Send your changes once it is.");
+      if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
       // The changes are kept while they are checked, so a run that never ends loses none of them.
       await ctx.db.patch("reportDetails", details._id, { running: [], trying: checkedDetails(metadata, licenceOf(report)) });
       await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true, checks: named } });
@@ -95,7 +97,8 @@ export const start = internalMutation({
       doi: report.doi,
       printed: printedOf(report)?.url ?? "",
       byline: report.byline,
-      text: report.pdf?.text ?? null,
+      // Changes with a new PDF are checked against it.
+      text: (changes ? report.nextPdf?.text : undefined) ?? report.pdf?.text ?? null,
       version,
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,

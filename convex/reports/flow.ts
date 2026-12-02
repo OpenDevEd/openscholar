@@ -1,6 +1,7 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
+import { dropNextPdf } from "./nextPdf";
 import { reportHolder } from "./validators";
 import { fileAddress, inConvex } from "../files/read";
 import { dropFile, freshUpload, holdFile } from "../files/uploads";
@@ -22,7 +23,7 @@ import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder } from "../../lib/reports/settings";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -40,7 +41,7 @@ export const OWNERS_ONLY = "Only this report's owner and the workspace's admins 
 /** What a change is told when the report moved on in another tab or under a reviewer's hand. The page follows by itself. */
 export const MOVED_ON = "This report has moved on, so that can't be done any more.";
 /** The largest picture of a report PDF's first page. A report's PDF takes the app's PDF limit (lib/files/limits.ts). */
-const COVER_MAX_BYTES = 2 * 1024 * 1024;
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
 /** The most reports a workspace holds, which `sign` enforces: its list and its counts read them all. */
 export const MAX_WORKSPACE_REPORTS = 1_000;
 
@@ -741,6 +742,8 @@ export const discardChanges = workspaceMutation({
     await refuseApps(ctx);
     const { report, details } = await waitingChanges(ctx, actor, key, seenAt);
     await ctx.db.patch("reportDetails", details._id, { correction: undefined, running: undefined, trying: undefined });
+    // A new PDF sent with them goes too.
+    await dropNextPdf(ctx, report);
     await touch(ctx, report, { changes: undefined, ...(report.run?.changes && { run: undefined }) });
     return null;
   },
@@ -900,6 +903,12 @@ const reportValidator = v.object({
   /** The checks a run of it would run now, by name: its workspace's, or for changes to a live report those it was published under. */
   checks: checkNamesValidator,
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
+  /** A live report's new PDF, uploaded with its corrections (./nextPdf.ts): being read, read, or one that couldn't be opened. */
+  nextPdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator) })),
+  /** The details read from that PDF, offered in place of the form's. */
+  nextRead: v.optional(metadataValidator),
+  /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
+  pdfUntil: v.optional(v.number()),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
@@ -963,6 +972,9 @@ export const getAction = defineUserQuery({
         checks: checkNames((await checksOf(ctx, report, report.status === "live", settings))?.checks ?? []),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
         ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf")) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
+        ...(report.nextPdf && mayChange(actor, report) && { nextPdf: { name: report.nextPdf.name, bytes: report.nextPdf.bytes, at: report.nextPdf.at, ...(report.nextPdf.pages !== undefined && { pages: report.nextPdf.pages }), ...(report.nextPdf.trouble && { trouble: report.nextPdf.trouble }), ...(report.nextPdf.lacksByline && { lacksByline: true }), ...(report.nextPdf.bylineBy && { bylineBy: report.nextPdf.bylineBy }), ...(report.nextPdf.bylineTrouble && { bylineTrouble: report.nextPdf.bylineTrouble }) } }),
+        ...(report.nextPdf && details.nextRead && mayChange(actor, report) && { nextRead: details.nextRead }),
+        ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
         ...(details.metadata && { metadata: details.metadata }),
         ...(details.lookup && { lookup: details.lookup }),
         ...(details.results && { results: plain(details.results) }),

@@ -7209,6 +7209,17 @@
       },
       "emailUs": "Email us",
       "status": "Status",
+      "newPdf": {
+        "title": "Replace the PDF",
+        "until": "You can replace it until {date}, 30 days after it was published.",
+        "ended": "The PDF can't be replaced any more. It could be until {date}, 30 days after it was published.",
+        "pages": "{pages, plural, one {# page} other {# pages}}",
+        "useDetails": "Use the details read from it",
+        "remove": "Remove",
+        "removeFailed": "The new PDF couldn't be removed.",
+        "goesWith": "It goes with your changes, and replaces the PDF once they go live.",
+        "chip": "New PDF"
+      },
       "fileAccess": {
         "label": "Who gets the file",
         "open": "Public",

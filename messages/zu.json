@@ -7209,6 +7209,17 @@
       },
       "emailUs": "Sithumelele i-imeyili",
       "status": "Isimo",
+      "newPdf": {
+        "title": "Shintsha i-PDF",
+        "until": "Ungayishintsha kuze kube ngu-{date}, izinsuku ezingu-30 ngemva kokushicilelwa kwayo.",
+        "ended": "I-PDF ayisakwazi ukushintshwa. Bekungenzeka kuze kube ngu-{date}, izinsuku ezingu-30 ngemva kokushicilelwa kwayo.",
+        "pages": "{pages, plural, one {ikhasi elingu-#} other {amakhasi angu-#}}",
+        "useDetails": "Sebenzisa imininingwane efundwe kuyo",
+        "remove": "Susa",
+        "removeFailed": "I-PDF entsha ayikwazanga ukususwa.",
+        "goesWith": "Ihamba nezinguquko zakho, futhi ithatha indawo ye-PDF uma sezishicilelwe.",
+        "chip": "I-PDF entsha"
+      },
       "fileAccess": {
         "label": "Ubani othola ifayela",
         "open": "Esidlangalaleni",

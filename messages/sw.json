@@ -7210,6 +7210,17 @@
       },
       "emailUs": "Tuandikie",
       "status": "Hali",
+      "newPdf": {
+        "title": "Badilisha PDF",
+        "until": "Unaweza kuibadilisha hadi {date}, siku 30 baada ya kuchapishwa.",
+        "ended": "PDF haiwezi kubadilishwa tena. Iliwezekana hadi {date}, siku 30 baada ya kuchapishwa.",
+        "pages": "{pages, plural, one {ukurasa #} other {kurasa #}}",
+        "useDetails": "Tumia maelezo yaliyosomwa kutoka kwayo",
+        "remove": "Ondoa",
+        "removeFailed": "PDF mpya haikuweza kuondolewa.",
+        "goesWith": "Inaenda pamoja na mabadiliko yako, na inachukua nafasi ya PDF yakishachapishwa.",
+        "chip": "PDF mpya"
+      },
       "fileAccess": {
         "label": "Nani anapata faili",
         "open": "Hadharani",
