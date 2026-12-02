@@ -6906,6 +6906,7 @@
       "doiNumberBad": "Use letters and digits only.",
       "doiSuffixBad": "Use letters, digits and the signs -._;()/: only.",
       "doiLong": "A DOI here can be at most {max} characters.",
+      "doiKey": "A DOI ending with a report key is that report's own.",
       "doiTaken": "This DOI is registered already. It opens <link>{url}</link>.",
       "doiTakenNoUrl": "This DOI is registered already.",
       "doiHeld": "Report {key} has this DOI.",

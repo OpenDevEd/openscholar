@@ -59,6 +59,16 @@ export function doiEditOf(report: Doc<"reports">, edit: DoiEdit): DoiEdit {
   return printsDoi && report.status !== "live" && report.activatedAt === undefined ? edit : "none";
 }
 
+/**
+ * The report other than `except` that holds a DOI: as its DOI, or as the DOI it was reserved while its author uses
+ * another, which it can go back to. Signing, numbering and changing a DOI all ask here, so no DOI is two reports'.
+ */
+export async function doiHolder(ctx: QueryCtx, doi: string, except?: Id<"reports">) {
+  const asDoi = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi)).take(2);
+  const asReserved = await ctx.db.query("reports").withIndex("by_reservedDoi", (q) => q.eq("reservedDoi", doi)).take(2);
+  return [...asDoi, ...asReserved].find((report) => report._id !== except) ?? null;
+}
+
 
 /**
  * A report's owner, as the one who activates it: in their own workspace, or an admin of its organisation, with an

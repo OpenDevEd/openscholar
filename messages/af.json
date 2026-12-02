@@ -6907,6 +6907,7 @@
       "doiNumberBad": "Gebruik slegs letters en syfers.",
       "doiSuffixBad": "Gebruik slegs letters, syfers en die tekens -._;()/:",
       "doiLong": "'n DOI hier is hoogstens {max} karakters.",
+      "doiKey": "'n DOI wat met 'n verslagsleutel eindig, behoort aan daardie verslag.",
       "doiTaken": "Hierdie DOI is reeds geregistreer. Dit maak <link>{url}</link> oop.",
       "doiTakenNoUrl": "Hierdie DOI is reeds geregistreer.",
       "doiHeld": "Verslag {key} het hierdie DOI.",

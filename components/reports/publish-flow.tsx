@@ -1781,7 +1781,8 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
                 <Pencil /> {t("changeDoi")}
               </Button>
             ) : null}
-            {edit !== "none" && ownDoi ? (
+            {/* Going back stays open whatever the series allows now, so a DOI chosen while it allowed more is never one they're stuck with. */}
+            {ownDoi && report.mayChange && report.status !== "live" && report.activatedAt === undefined ? (
               <Button size="sm" variant="ghost" className="h-7 rounded-full" disabled={reverting} onClick={revert}>
                 {reverting ? <Spinner className="size-4" /> : <RotateCcw />} {t("reservedAgain")}
               </Button>
@@ -1833,6 +1834,8 @@ function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: stri
         return t("doiSuffixBad");
       case "long":
         return t("doiLong", { max: DOI_MAX });
+      case "key":
+        return t("doiKey");
       case "held":
         return t("doiHeld", { key: refused.key });
       case "unchecked":

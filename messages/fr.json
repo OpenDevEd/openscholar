@@ -6906,6 +6906,7 @@
       "doiNumberBad": "Utilisez uniquement des lettres et des chiffres.",
       "doiSuffixBad": "Utilisez uniquement des lettres, des chiffres et les signes -._;()/:",
       "doiLong": "Un DOI ici compte au plus {max} caractères.",
+      "doiKey": "Un DOI qui se termine par une clé de rapport appartient à ce rapport.",
       "doiTaken": "Ce DOI est déjà enregistré. Il ouvre <link>{url}</link>.",
       "doiTakenNoUrl": "Ce DOI est déjà enregistré.",
       "doiHeld": "Le rapport {key} a ce DOI.",

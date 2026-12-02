@@ -670,6 +670,8 @@ export default defineSchema({
   reports: defineTable(reportFields)
     .index("by_key", ["key"])
     .index("by_doi", ["doi"])
+    // The DOI a report was reserved, while its author uses another: still that report's (reports/ownDoi.ts).
+    .index("by_reservedDoi", ["reservedDoi"])
     .index("by_workspaceId_and_updatedAt", ["workspaceId", "updatedAt"])
     // The reviewers' list reads each status's newest, and the reports whose changes wait.
     .index("by_status_and_updatedAt", ["status", "updatedAt"])

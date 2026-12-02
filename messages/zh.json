@@ -6906,6 +6906,7 @@
       "doiNumberBad": "只能使用字母和数字。",
       "doiSuffixBad": "只能使用字母、数字和符号 -._;()/:",
       "doiLong": "此处的 DOI 最多 {max} 个字符。",
+      "doiKey": "以报告编号结尾的 DOI 属于该报告。",
       "doiTaken": "此 DOI 已注册。它打开 <link>{url}</link>。",
       "doiTakenNoUrl": "此 DOI 已注册。",
       "doiHeld": "报告 {key} 已使用此 DOI。",

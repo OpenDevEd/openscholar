@@ -6906,6 +6906,7 @@
       "doiNumberBad": "Sebenzisa izinhlamvu nezinombolo kuphela.",
       "doiSuffixBad": "Sebenzisa izinhlamvu, izinombolo nezimpawu -._;()/: kuphela.",
       "doiLong": "I-DOI lapha inezinhlamvu ezingu-{max} kuphela.",
+      "doiKey": "I-DOI ephela ngokhiye wombiko ingeyalowo mbiko.",
       "doiTaken": "Le DOI isivele ibhalisiwe. Ivula <link>{url}</link>.",
       "doiTakenNoUrl": "Le DOI isivele ibhalisiwe.",
       "doiHeld": "Umbiko {key} unale DOI.",

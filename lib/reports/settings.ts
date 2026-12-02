@@ -253,14 +253,18 @@ const SUFFIX = /^[a-z0-9\-._;()/:]+$/;
 const NUMBER = /^[a-z0-9]+$/;
 /** The longest DOI an author can type: Crossref takes up to 2048 characters, and nobody prints one this long. */
 export const DOI_MAX = 200;
-export type DoiProblem = "empty" | "number" | "suffix" | "long";
+export type DoiProblem = "empty" | "number" | "suffix" | "long" | "key";
+/** The end of a DOI that ends with a report's key (`keyedDoi`), which only that report is given. */
+const KEYED = /\.r\d{6,}$/;
 /** A DOI an author typed after the fixed part of their reserved one, in lower case as DOIs are kept, or what is wrong with it. */
 export function typedDoi(reserved: string, edit: Exclude<DoiEdit, "none">, rest: string): { doi: string } | { problem: DoiProblem } {
   const typed = rest.trim().toLowerCase();
   if (!typed) return { problem: "empty" };
   const doi = fixedOfDoi(reserved, edit) + typed;
   if (doi.length > DOI_MAX) return { problem: "long" };
-  return (edit === "number" ? NUMBER : SUFFIX).test(typed) ? { doi } : { problem: edit };
+  if (!(edit === "number" ? NUMBER : SUFFIX).test(typed)) return { problem: edit };
+  // A report signed later would be given it with its key: no author takes one that isn't their own report's.
+  return doi !== reserved && KEYED.test(doi) ? { problem: "key" } : { doi };
 }
 /** The DOI in a byline whose report is still waiting for its number. */
 export const PENDING_DOI = "https://doi.org/…";

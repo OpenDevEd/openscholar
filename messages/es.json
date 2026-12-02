@@ -6907,6 +6907,7 @@
       "doiNumberBad": "Usa solo letras y números.",
       "doiSuffixBad": "Usa solo letras, números y los signos -._;()/:",
       "doiLong": "Un DOI aquí tiene como máximo {max} caracteres.",
+      "doiKey": "Un DOI que termina con una clave de informe es de ese informe.",
       "doiTaken": "Este DOI ya está registrado. Abre <link>{url}</link>.",
       "doiTakenNoUrl": "Este DOI ya está registrado.",
       "doiHeld": "El informe {key} tiene este DOI.",

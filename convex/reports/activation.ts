@@ -97,6 +97,9 @@ async function activatable(ctx: QueryCtx, actor: Actor, key: string) {
 
 const cardValidator = v.object({ brand: v.string(), last4: v.string() });
 
+/** The DOI a report registers with Crossref when it goes live; null for one that has none. */
+const crossrefDoi = (report: Doc<"reports">) => (report.registration.crossref && report.doi ? report.doi : null);
+
 /** A report's identifier add-ons as its bill's lines, each under its service's name. */
 const billLines = (addOns: ReturnType<typeof costLines>["addOns"]) => addOns.map(({ id, price }) => ({ label: SERVICES[id].name, price }));
 
@@ -237,8 +240,10 @@ const preparedValidator = v.object({
   pending: v.union(v.object({ url: v.union(v.string(), v.null()) }), v.null()),
   /** Who is activating, by their email: an organisation's customer has none until it is given one. */
   email: v.union(v.string(), v.null()),
-  /** The DOI its author chose in place of the one reserved (./ownDoi.ts), which doi.org is asked of before it goes live. */
-  chosenDoi: v.union(v.string(), v.null()),
+  /** The Crossref DOI it goes live with, which doi.org is asked of first; null for a report with none. */
+  doi: v.union(v.string(), v.null()),
+  /** Its author chose that DOI in place of the one reserved (./ownDoi.ts). */
+  chosen: v.boolean(),
 });
 type Prepared = Infer<typeof preparedValidator>;
 
@@ -270,7 +275,8 @@ export const prepare = internalQuery({
       prefix: (await placeOf(ctx, actor.workspaceId)).prefix,
       pending: pending ? { url: pending.payUrl ?? null } : null,
       email: (await ctx.db.get("users", actor.userId))?.email ?? null,
-      chosenDoi: report.reservedDoi ? report.doi : null,
+      doi: crossrefDoi(report),
+      chosen: !!report.reservedDoi,
     };
   },
 });
@@ -306,10 +312,11 @@ const KEPT = "This report can't go live now, so what you paid stays in your publ
  * report has its own.
  */
 export const begin = internalMutation({
-  args: { actor: actorValidator, key: v.string(), payWith: payWithValidator, price: v.number(), code: v.optional(v.string()), /** The code is an event's, which each person uses once. */ once: v.optional(v.boolean()) },
+  args: { actor: actorValidator, key: v.string(), payWith: payWithValidator, price: v.number(), code: v.optional(v.string()), /** The code is an event's, which each person uses once. */ once: v.optional(v.boolean()), /** The DOI doi.org was asked about (`prepare`): one changed since, in another tab, is asked about again. */ doi: v.optional(v.union(v.string(), v.null())) },
   returns: v.id("reportActivations"),
-  handler: async (ctx, { actor, key, payWith, price, code, once }) => {
+  handler: async (ctx, { actor, key, payWith, price, code, once, doi }) => {
     const report = await activatable(ctx, actor, key);
+    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then activate again.");
     if (code && once && (await usedBefore(ctx, actor.userId, code))) throw CODE_USED(code);
     if (await pendingOf(ctx, report._id)) throw createError("CONFLICT", STILL_PAYING);
     const other = await waitingOther(ctx, actor.workspaceId, report._id);
@@ -750,12 +757,13 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     const code = codeOf(typed);
     const once = code ? await eventCode(code) : false;
     const first: Prepared = await ctx.runQuery(internal.reports.activation.prepare, { actor, key });
-    // A DOI its author chose is asked of doi.org again: registered elsewhere since, it is someone else's, and depositing
-    // it would take their record over (./ownDoi.ts).
-    if (first.chosenDoi) {
-      const at = await registeredAt(first.chosenDoi);
-      if (at === null) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.chosenDoi} is still free. Try again in a moment.`);
-      if (at !== false) throw createError("CONFLICT", `${first.chosenDoi} was registered elsewhere after it was chosen. Change the DOI, then activate.`, { reason: "doiTaken" });
+    // Its DOI is asked of doi.org before it goes live: one registered elsewhere is someone else's, and depositing it
+    // would take their record over. One its author chose (./ownDoi.ts) isn't activated unchecked; the one it was given
+    // goes live as before when doi.org doesn't answer.
+    if (first.doi) {
+      const at = await registeredAt(first.doi);
+      if (at === null && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`);
+      if (at) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken" });
     }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };
@@ -771,7 +779,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
         // Recorded only once the lock is held, so an activation that never got it leaves nothing behind. Refused when
         // another tab made the report live, a payment of the workspace's is still to be made, or the report's price
         // changed, while this one waited.
-        const activationId: Id<"reportActivations"> = await ctx.runMutation(internal.reports.activation.begin, { actor, key, payWith, price, ...(code && { code, once }) });
+        const activationId: Id<"reportActivations"> = await ctx.runMutation(internal.reports.activation.begin, { actor, key, payWith, price, doi: first.doi, ...(code && { code, once }) });
         // The page read the balance before this; what is refused here sends it to read again.
         const changed = async (message: string): Promise<never> => {
           await ctx.scheduler.runAfter(0, internal.billing.accounts.refresh, { workspaceId, card: true });

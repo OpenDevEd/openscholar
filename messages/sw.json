@@ -6907,6 +6907,7 @@
       "doiNumberBad": "Tumia herufi na tarakimu pekee.",
       "doiSuffixBad": "Tumia herufi, tarakimu na alama -._;()/: pekee.",
       "doiLong": "DOI hapa ina herufi {max} kwa zaidi.",
+      "doiKey": "DOI inayoishia na ufunguo wa ripoti ni ya ripoti hiyo.",
       "doiTaken": "DOI hii imesajiliwa tayari. Inafungua <link>{url}</link>.",
       "doiTakenNoUrl": "DOI hii imesajiliwa tayari.",
       "doiHeld": "Ripoti {key} ina DOI hii.",

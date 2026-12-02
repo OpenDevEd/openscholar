@@ -6907,6 +6907,7 @@
       "doiNumberBad": "Nur Buchstaben und Ziffern verwenden.",
       "doiSuffixBad": "Nur Buchstaben, Ziffern und die Zeichen -._;()/: verwenden.",
       "doiLong": "Ein DOI hat hier höchstens {max} Zeichen.",
+      "doiKey": "Ein DOI, der mit einem Berichtsschlüssel endet, gehört zu diesem Bericht.",
       "doiTaken": "Dieser DOI ist schon registriert. Er öffnet <link>{url}</link>.",
       "doiTakenNoUrl": "Dieser DOI ist schon registriert.",
       "doiHeld": "Bericht {key} hat diesen DOI.",

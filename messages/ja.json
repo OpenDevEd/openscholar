@@ -6906,6 +6906,7 @@
       "doiNumberBad": "英字と数字だけを使ってください。",
       "doiSuffixBad": "英字、数字、記号 -._;()/: だけを使ってください。",
       "doiLong": "ここで使える DOI は {max} 文字までです。",
+      "doiKey": "レポートキーで終わる DOI はそのレポート専用です。",
       "doiTaken": "この DOI はすでに登録されています。<link>{url}</link> が開きます。",
       "doiTakenNoUrl": "この DOI はすでに登録されています。",
       "doiHeld": "レポート {key} がこの DOI を使っています。",
