@@ -430,6 +430,8 @@ export const reportFields = {
   zenodoPublishedAt: v.optional(v.number()),
   /** The Zenodo record that holds its uploaded supplements (#1697), and what it was last sent. */
   supplementArchive: v.optional(supplementArchiveValidator),
+  /** That record's DOI as Crossref's record of the report last cited it: one it doesn't cite yet sends the report to Crossref again. */
+  supplementsCited: v.optional(v.string()),
   /** Each uploaded supplement DOCiD's record holds as a file of its own, where the report has DOCiD and no Zenodo (#1698). */
   docidSupplements: v.optional(docidSupplementsValidator),
   /** A picture of the PDF's first page, and when it was made. */

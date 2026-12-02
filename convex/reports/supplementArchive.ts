@@ -27,7 +27,8 @@ const filesOf = (m: Metadata) => liveSupplements(m).filter((supplement) => suppl
  * there is none. Each step is kept the moment Zenodo answers, so a try that fails part-way carries on, never twice.
  */
 export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"reports">; key: string; client: ZenodoApiClient; token: string; host: ZenodoHost; record: ReturnType<typeof registrationRecord>; metadata: Metadata; held: Archive | undefined }): Promise<string | undefined> {
-  const { reportId, key, client, token, host, held } = o;
+  const { reportId, key, client, token, host } = o;
+  let held = o.held;
   const files = filesOf(o.metadata);
   const cited = (archive: Archive | undefined) => archive?.conceptDoi ?? archive?.doi;
   if (!files.length && !held?.recordId) return undefined;
@@ -36,6 +37,16 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
   const sent = JSON.stringify([fileSet, metadata]);
   if (held?.recordId && held.sent === sent) return cited(held);
   const keep = (archive: Archive) => ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, supplementArchive: archive });
+  // A draft a try published without hearing back is a record now: carried on from as one, never prepared again.
+  if (!held?.recordId && held?.draftId) {
+    const published = await client.readPublishedRecord({ token, recordId: held.draftId });
+    if (published) {
+      held = { host, recordId: published.latestRecordId, ...(published.versionDoi && { doi: published.versionDoi }), ...(published.conceptDoi && { conceptDoi: published.conceptDoi }), publishedAt: published.publishedAt.getTime() };
+      await keep(held);
+    }
+  }
+  // ponytail: one action sends every file, so all of them must go in its 15 minutes: about 8 for Zenodo's 50 GB at the
+  // 100 MB/s measured to its sandbox. A per-file, resumable step if real transfers run slower.
   const uploads = await Promise.all(
     files.map(async (supplement) => {
       const source = await fileSource(ctx, supplement.file!.id);
@@ -100,7 +111,8 @@ export async function docidSupplements(ctx: ActionCtx, o: { reportId: Id<"report
     }
     const bytes = await fileBytes(ctx, supplement.file!.id as Id<"storedFiles">);
     if (!bytes) throw new Error(`The supplement "${supplement.title}" is missing, so DOCiD can't be sent it.`);
-    const added = await o.client.addFile({ token: o.token, publicationId: o.publicationId, file: buildDocidFile(o.record, { lists: await o.lists(), file: { filename: supplement.file!.name, contentType: supplement.file!.type, bytes }, title: supplement.title, description: supplement.description || "Supplement" }) });
+    const added = await o.client.addFile({ token: o.token, publicationId: o.publicationId, file: buildDocidFile(o.record, { lists: await o.lists(), // Named by the supplement too: DOCiD takes a file of a name it holds for that file, and two supplements may share a name.
+      file: { filename: `${supplement.id.slice(0, 8)}_${supplement.file!.name}`, contentType: supplement.file!.type, bytes }, title: supplement.title, description: supplement.description || "Supplement" }) });
     if (added.outcome === "too-large") {
       large.push(supplement.title);
       continue;

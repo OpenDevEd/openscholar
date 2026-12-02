@@ -179,7 +179,7 @@ export function zenodoRecord<R extends ReturnType<typeof registrationRecord>>(re
  * the report. Who may get its files is the report's.
  */
 export function supplementsRecord(record: ReturnType<typeof registrationRecord>, m: Metadata) {
-  const { title, landingUrl, doi, publicationDate, language, publisher, institution, creators, copyright, freeToRead, fileAccess, tags, subjects, locations, funding } = zenodoRecord(record, m);
+  const { title, landingUrl, doi, publicationDate, language, publisher, institution, creators, copyright, freeToRead, fileAccess, tags, subjects, locations, funding, withdrawnOn } = zenodoRecord(record, m);
   const licence = "license" in record ? { license: record.license } : { customLicense: record.customLicense };
   const files = liveSupplements(m).filter((supplement) => supplement.file);
   return {
@@ -192,7 +192,8 @@ export function supplementsRecord(record: ReturnType<typeof registrationRecord>,
     institution,
     ...licence,
     freeToRead,
-    ...(fileAccess && { fileAccess }),
+    // A withdrawn report's supplements are held back from everyone, as its PDF is, until it is reinstated.
+    ...(withdrawnOn ? { fileAccess: { restricted: true as const }, withdrawnOn } : fileAccess && { fileAccess }),
     copyright,
     creators,
     tags,

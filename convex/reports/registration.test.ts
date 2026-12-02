@@ -505,6 +505,11 @@ describe("registering a live report", () => {
       await registerNow();
       expect(version).toHaveBeenCalledOnce();
       expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700002" });
+      // Withdrawn, its supplements are held back from everyone on Zenodo too.
+      await world.t.run((ctx) => ctx.db.patch("reports", reportId, { withdrawnAt: Date.now() }));
+      metadata.mockClear();
+      await registerNow();
+      expect(metadata.mock.calls.find(([input]) => input.latestRecordId === "700002")![0].metadata).toMatchObject({ fileAccess: { restricted: true } });
       expect(await row(world.t, key)).not.toHaveProperty("registrationError");
     } finally {
       vi.unstubAllGlobals();
@@ -558,7 +563,7 @@ describe("registering a live report", () => {
       await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" } }]);
       await registerNow();
       expect(sent.filter((call) => call.includes("/files"))).toEqual(["POST /publications/4321/files"]);
-      expect([forms[0]!.get("title"), forms[0]!.get("description"), (forms[0]!.get("file") as File).name]).toEqual(["Survey data", "Household survey", "survey.csv"]);
+      expect([forms[0]!.get("title"), forms[0]!.get("description"), (forms[0]!.get("file") as File).name]).toEqual(["Survey data", "Household survey", "s1_survey.csv"]);
       expect((await row(world.t, (await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.key)).docidSupplements).toEqual([{ id: "s1", file, fileId: 88, handle: "20.500.14351/5u99" }]);
       // Sent again, it isn't added twice; taken off the report, it is taken off DOCiD's record.
       sent.length = 0;

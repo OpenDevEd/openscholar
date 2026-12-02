@@ -88,11 +88,10 @@ export const register = internalAction({
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
-    // The DOI of the Zenodo record of its uploaded supplements, which its records point at once there is one (#1697);
-    // and whether that record was first made after Crossref was sent this asking, which Crossref is then sent again for.
+    // The DOI of the Zenodo record of its uploaded supplements, which its records point at once there is one (#1697),
+    // and the one Crossref's record cites: a record made after Crossref was sent the report sends it to Crossref again.
     let supplementsDoi = job.supplementArchive?.conceptDoi ?? job.supplementArchive?.doi;
-    let crossrefSent = false;
-    let archivedAfterCrossref = false;
+    let crossrefCites = job.supplementsCited;
     let ids: RegistryIds | undefined;
     try {
       // A report Zenodo already holds is changed there first: a restriction on its file never waits on Crossref.
@@ -163,7 +162,10 @@ export const register = internalAction({
             // Its sandbox stops at "taken", and production may not show the record at once: it is looked for, now and on later tries.
             registered ||= await seen();
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
-            crossrefSent = true;
+            if (supplementsDoi && crossrefCites !== supplementsDoi) {
+              crossrefCites = supplementsDoi;
+              await ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, crossrefCites });
+            }
             if (!(await settle(provider, registered ? { outcome: "done" } : { outcome: "unreached", error: "Crossref took the deposit and doesn't show the record yet." }))) return null;
           } else if (provider === "zenodo") {
             // In its author's own Zenodo account (#1237), under their name: always zenodo.org, as sandbox.zenodo.org has
@@ -185,7 +187,6 @@ export const register = internalAction({
               const archived = await archiveSupplements(ctx, { reportId, key: job.key, client, token, host: new URL(endpoint).host as ZenodoHost, record, metadata: job.metadata, held: job.supplementArchive });
               if (archived && archived !== supplementsDoi) {
                 supplementsDoi = archived;
-                archivedAfterCrossref ||= crossrefSent;
                 record = recordNow();
               }
             }
@@ -385,8 +386,9 @@ export const register = internalAction({
           return null;
         }
       }
-      // Crossref took this asking before its supplements' record existed: it is sent the report again, pointing at it.
-      if (archivedAfterCrossref) await ctx.runMutation(internal.reports.registration.again, { reportId });
+      // Crossref's record doesn't cite its supplements' record yet (made after Crossref's turn, in this run or one that
+      // failed after it): it is sent the report again, pointing at it.
+      if (supplementsDoi && job.registration.crossref && crossrefCites !== supplementsDoi) await ctx.runMutation(internal.reports.registration.again, { reportId });
     } finally {
       await ctx.runMutation(internal.reports.registration.end, { reportId });
     }
