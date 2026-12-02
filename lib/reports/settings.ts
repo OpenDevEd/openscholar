@@ -5,7 +5,7 @@ import type { Effort } from "../ai/core/call-options";
 import { JEV_MODEL } from "../ai/decisions";
 import { DEFAULT_AGREEMENT } from "./agreement-text";
 import { DEFAULT_PRICES, type Licence } from "./report";
-import { DEFAULT_IDENTIFIERS, settingsProblem, withAccounts, type Identifiers } from "./identifiers";
+import { DEFAULT_IDENTIFIERS, citedOf, settingsProblem, withAccounts, type Identifiers, type ServiceId } from "./identifiers";
 import { INTAKE_OFF } from "./intake";
 
 /** A licence as the byline names it: a Creative Commons one by its short name, an author's own with its address too, since its name alone says nothing of what it allows. */
@@ -241,6 +241,8 @@ export const numberedDoi = (under: string, n: number, width: number) => `${under
 export const PENDING_DOI = "https://doi.org/…";
 /** The DOCiD in a byline whose report is still waiting for DOCiD to mint it. */
 export const PENDING_DOCID = "https://hdl.handle.net/…";
+/** The address a byline waits for with these services picked: its DOCiD where that is what it prints, as signing decides (flow.ts `cited`), else its DOI. */
+export const pendingAddress = (ids: Identifiers, picked: ServiceId[]) => (citedOf(ids, picked) === "docid" ? PENDING_DOCID : PENDING_DOI);
 /**
  * A signed byline with the address it waited for in every place it kept for one: its numbered DOI once reserved, or
  * its DOCiD once minted. The line stays as it was signed, whatever the series' wording has become since.
