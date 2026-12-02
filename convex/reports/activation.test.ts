@@ -748,8 +748,12 @@ describe("activating a report", () => {
     expect(await shown(first.key)).toMatchObject({ free: true, code: "FREEDOI", bill: { voucher: { code: "FREEDOI", off: 1 } } });
     expect((await shown(first.key)).due).toBeUndefined();
     await world.reviewer.mutation(api.reports.review.decide, { key: first.key, decision: "approve", seenPdfAt: (await row(world.t, first.key)).pdf!.at });
+    // Until it is live it reads as being published, to the reviewer and its author alike, never as ready to activate.
+    expect(await shown(first.key)).toMatchObject({ approved: true, publishing: true });
+    expect((await world.author.query(api.reports.flow.page, { workspaceId: world.own, page: 1 })).rows.find((listed) => listed.key === first.key)).toMatchObject({ publishing: true });
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await row(world.t, first.key)).toMatchObject({ status: "live" });
+    expect(await row(world.t, first.key)).not.toHaveProperty("publishing");
     expect(await activations(world)).toMatchObject([{ state: "live", code: "FREEDOI" }]);
     expect((await shown(first.key)).bill.paid).toMatchObject({ price: 10, byCard: 0, code: "FREEDOI" });
     await expect(world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: null })).rejects.toMatchObject(refused("CONFLICT"));

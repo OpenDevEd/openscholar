@@ -16,7 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "@/components/ui/button";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert, type AppIcon } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
@@ -40,7 +40,14 @@ export const STATUS: Record<Stage, { tone: "neutral" | "running" | "success" | "
 /** A stage's name; a declined report that was live is named withdrawn. */
 export function useStageLabel() {
   const t = useTranslations("publishReports.stages");
-  return (stage: Stage, withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
+  return (stage: Stage | "publishing", withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
+}
+
+/** A stage as its chip draws it. A ready report a reviewer's approval is putting live reads "Publishing" until it is (activation.ts `activateApproved`), never "Ready to activate". */
+export function useStageChip() {
+  const stageLabel = useStageLabel();
+  return (stage: Stage, { withdrawn, publishing = false }: { withdrawn?: boolean | undefined; publishing?: boolean | undefined }): { tone: (typeof STATUS)[Stage]["tone"]; icon: AppIcon | "tone"; label: string } =>
+    stage === "ready" && publishing ? { tone: "running", icon: "tone", label: stageLabel("publishing") } : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
 }
 
 export const SHOWS = ["all", "draft", "review", "ready", "live", "failed", "declined"] as const satisfies ReadonlyArray<"all" | Stage>;
@@ -150,8 +157,8 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
   const t = useTranslations("publishReports.list");
   const format = useFormatter();
   const stepWords = useStepWords();
-  const stageLabel = useStageLabel();
-  const status = STATUS[stage];
+  const stageChip = useStageChip();
+  const status = stageChip(stage, { withdrawn: r.withdrawn, publishing: r.publishing });
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";
   const title = r.title ?? t("untitled");
@@ -210,7 +217,7 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
           press, each above the row's own hit area: none waits for a pointer. */}
       <div className="flex shrink-0 items-center gap-3 max-sm:basis-full max-sm:justify-between max-sm:ps-12">
         <StatusChip tone={status.tone} icon={status.icon} className="shrink-0">
-          {stageLabel(stage, r.withdrawn)}
+          {status.label}
         </StatusChip>
         {/* Room for the two buttons a row can have, so every row's status ends on the same line. */}
         <div className="relative z-10 flex min-w-[4.25rem] items-center justify-end gap-1">
