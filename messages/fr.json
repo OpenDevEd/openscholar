@@ -6913,6 +6913,7 @@
       "doiUnchecked": "doi.org n'a pas pu être joint pour vérifier ce DOI. Réessayez.",
       "doiChangeFailed": "Le DOI n'a pas pu être changé.",
       "doiTakenSince": "{doi} a été enregistré ailleurs après avoir été choisi.",
+      "doiTakenGiven": "{doi} est déjà enregistré ailleurs, ce rapport ne peut donc pas être publié avec. Écrivez-nous et nous réglerons cela.",
       "reservedZenodo": "Réservé auprès de Zenodo",
       "copyDoi": "Copier le DOI",
       "doiCopied": "DOI copié",

@@ -53,6 +53,7 @@ describe("an author's own DOI", () => {
     expect(await read(world.author, world.own, key)).toMatchObject({ doiEdit: "suffix", reservedDoi: reservedFor(key) });
     // Back to the one reserved, even once the series lets authors change nothing: a chosen DOI is never one they're stuck with.
     await allow(world, "none");
+    expect(await read(world.author, world.own, key)).toMatchObject({ doiEdit: "none", doiBack: true });
     doiOrg({ [reservedFor(key)]: "https://elsewhere.test" });
     expect(await change(world, key, null)).toEqual({ problem: "registered", url: "https://elsewhere.test" });
     doiOrg();

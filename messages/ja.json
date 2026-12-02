@@ -6913,6 +6913,7 @@
       "doiUnchecked": "この DOI を確認するために doi.org に接続できませんでした。もう一度お試しください。",
       "doiChangeFailed": "DOI を変更できませんでした。",
       "doiTakenSince": "{doi} は選ばれた後に別の場所で登録されました。",
+      "doiTakenGiven": "{doi} はすでに別の場所で登録されているため、このレポートはこの DOI で公開できません。ご連絡いただければ対応します。",
       "reservedZenodo": "Zenodo で予約済み",
       "copyDoi": "DOI をコピー",
       "doiCopied": "DOI をコピーしました",

@@ -6913,6 +6913,7 @@
       "doiUnchecked": "Ayikwazanga ukufinyelela i-doi.org ukuze ihlole le DOI. Zama futhi.",
       "doiChangeFailed": "I-DOI ayikwazanga ukushintshwa.",
       "doiTakenSince": "{doi} ibhaliswe kwenye indawo ngemuva kokukhethwa.",
+      "doiTakenGiven": "{doi} isivele ibhaliswe kwenye indawo, ngakho lo mbiko awukwazi ukushicilelwa ngayo. Sibhalele sizokulungisa.",
       "reservedZenodo": "Igodliwe ku-Zenodo",
       "copyDoi": "Kopisha i-DOI",
       "doiCopied": "I-DOI ikopishiwe",

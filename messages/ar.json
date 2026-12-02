@@ -6914,6 +6914,7 @@
       "doiUnchecked": "تعذر الوصول إلى doi.org للتحقق من هذا المعرّف. حاول مرة أخرى.",
       "doiChangeFailed": "تعذر تغيير معرّف DOI.",
       "doiTakenSince": "سُجّل {doi} في مكان آخر بعد اختياره.",
+      "doiTakenGiven": "{doi} مسجل بالفعل في مكان آخر، لذا لا يمكن نشر هذا التقرير به. راسلنا وسنحل الأمر.",
       "reservedZenodo": "محجوز في Zenodo",
       "copyDoi": "نسخ DOI",
       "doiCopied": "تم نسخ DOI",

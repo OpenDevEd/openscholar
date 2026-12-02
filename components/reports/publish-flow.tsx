@@ -129,7 +129,7 @@ function placeOf(report: Report | null, preparing: boolean) {
 const said = (otherwise: string) => (error: unknown) => void toast.error(getErrorMessage(error, otherwise));
 
 /** Why a promotion code or a payment was refused, as the server names it, so the page says it in its own language. */
-const refusalOf = (error: unknown) => (error instanceof ConvexError ? (error.data as { code?: string; reason?: string; currency?: string } | undefined) : undefined);
+const refusalOf = (error: unknown) => (error instanceof ConvexError ? (error.data as { code?: string; reason?: string; currency?: string; doi?: string; chosen?: boolean } | undefined) : undefined);
 const PROMO_REASONS = ["unknownCode", "nothingOff", "codeTooLong", "codeUsed"] as const;
 const promoReason = (error: unknown) => PROMO_REASONS.find((reason) => reason === refusalOf(error)?.reason);
 /**
@@ -1790,8 +1790,8 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
                 <Pencil /> {t("changeDoi")}
               </Button>
             ) : null}
-            {/* Going back stays open whatever the series allows now, so a DOI chosen while it allowed more is never one they're stuck with. */}
-            {ownDoi && report.mayChange && report.status !== "live" && report.activatedAt === undefined ? (
+            {/* Going back stays open whatever the series allows now (convex/reports/flow.ts `doiBackOf`). */}
+            {report.doiBack ? (
               <Button size="sm" variant="ghost" className="h-7 rounded-full" disabled={reverting} onClick={revert}>
                 {reverting ? <Spinner className="size-4" /> : <RotateCcw />} {t("reservedAgain")}
               </Button>
@@ -2527,7 +2527,11 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
         else if (refusalOf(error)?.reason === "paused") say(t("activation.paused"));
         else if (refusalOf(error)?.reason === "currency") say(t("payment.currency", { currency: refusalOf(error)?.currency ?? "" }));
         // Registered elsewhere since the page last asked: it asks again, and Activate gives way to changing it.
-        else if (refusalOf(error)?.reason === "doiTaken" && report?.reservedDoi) void askDoiAgain();
+        // Its DOI, refused by doi.org (convex/reports/activation.ts): a chosen one registered since asks again, and Activate
+        // gives way to changing it; the one it was given is ours to sort out; and doi.org not answering is tried again.
+        else if (refusalOf(error)?.reason === "doiTaken" && refusalOf(error)?.chosen) void askDoiAgain();
+        else if (refusalOf(error)?.reason === "doiTaken") say(t("doiTakenGiven", { doi: refusalOf(error)?.doi ?? "" }));
+        else if (refusalOf(error)?.reason === "doiUnchecked") say(t("doiUnchecked"));
         else if (reason) say(t(`activation.promo.${reason}`, { code: code?.code ?? "" }));
         else failed(t("activateFailed"))(error);
       }
@@ -2704,7 +2708,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
-              ) : stage === "ready" && takenSince && onChangeDoi ? (
+              ) : stage === "ready" && takenSince && onChangeDoi && (report.doiEdit !== "none" || report.doiBack) ? (
                 // The DOI its author chose was registered elsewhere since: Activate gives way to changing it, with why beside it.
                 <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
                   <span className="flex min-w-0 max-w-sm items-start gap-2 text-sm text-destructive">
@@ -2712,7 +2716,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     <span className="min-w-0 [overflow-wrap:anywhere]">{takenSince}</span>
                   </span>
                   <Button size="lg" className="h-11 shrink-0 rounded-xl text-[15px] font-semibold" onClick={onChangeDoi}>
-                    <Pencil /> {t("changeDoi")}
+                    {report.doiEdit !== "none" ? <Pencil /> : <RotateCcw />} {t(report.doiEdit !== "none" ? "changeDoi" : "reservedAgain")}
                   </Button>
                 </span>
               ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (

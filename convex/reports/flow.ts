@@ -60,6 +60,13 @@ export function doiEditOf(report: Doc<"reports">, edit: DoiEdit): DoiEdit {
 }
 
 /**
+ * Whether its author can go back to the DOI a report was reserved, having chosen another: whatever its series allows
+ * now, so a DOI chosen while it allowed more is never one they're stuck with. The DOI page and Checks offer it by this,
+ * and changing the DOI (./ownDoi.ts) allows it by this.
+ */
+export const doiBackOf = (report: Doc<"reports">) => !!report.reservedDoi && doiEditOf(report, "suffix") !== "none";
+
+/**
  * The report other than `except` that holds a DOI: as its DOI, or as the DOI it was reserved while its author uses
  * another, which it can go back to. Signing, numbering and changing a DOI all ask here, so no DOI is two reports'.
  */
@@ -196,6 +203,22 @@ export async function forget(ctx: MutationCtx, ...files: Array<FileRef | undefin
     const stored = inConvex(ctx, file);
     if (stored && (await ctx.db.system.get(stored))) await ctx.storage.delete(stored);
   }
+}
+
+/** A report's PDF as it is kept before its reading: the file, and what is known of it before it is read. */
+type UnreadPdf = Pick<NonNullable<Doc<"reports">["pdf"]>, "file" | "name" | "bytes" | "by" | "bylineBy" | "stamped" | "original">;
+
+/**
+ * Reads a report's PDF again: `pdf`, as the caller keeps it, with what its reading found given up. Its text is let
+ * go, its moment moves on so a reading under way for it saves nothing, it no longer returns to checks it left, and
+ * its reading is booked. `patch` is the rest of what changes with it.
+ */
+export async function readPdfAgain(ctx: MutationCtx, report: Doc<"reports">, pdf: UnreadPdf, patch: Partial<Doc<"reports">> = {}) {
+  await forget(ctx, report.pdf?.text);
+  const at = Math.max(Date.now(), (report.pdf?.at ?? 0) + 1);
+  const { file, name, bytes, by, bylineBy, stamped, original } = pdf;
+  await touch(ctx, report, { ...patch, pdf: { file, name, bytes, at, by, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }), ...(original && { original }) }, reopened: undefined });
+  await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
 }
 
 /** Makes a file the report's, so it is kept: one in R2 is held by it; one in Convex storage, from before, is claimed. */
@@ -591,11 +614,7 @@ export const readAgain = workspaceMutation({
     await dropUnlisted(ctx, report._id);
     // Back to a PDF just attached, its reading to come: the reading stores its text afresh. It counts as attached now,
     // so a Details form left open in another tab on the kept details is refused when it saves or asks for the checks.
-    await forget(ctx, report.pdf.text);
-    const { file, name, bytes, bylineBy, stamped, original } = report.pdf;
-    const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }), ...(original && { original }) }, step: "upload", reopened: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+    await readPdfAgain(ctx, report, { ...report.pdf, by: actor.userId }, { step: "upload" });
     return null;
   },
 });
@@ -612,11 +631,8 @@ export const addByline = workspaceMutation({
     const report = await changing(ctx, actor, key);
     // Asked from the upload, which an author who went back to the DOI's page reaches again without the report moving.
     if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline || report.bylineOff) throw createError("CONFLICT", MOVED_ON);
-    await forget(ctx, report.pdf.text);
     const { file, name, bytes } = report.pdf;
-    const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, bylineBy: "added" }, step: "upload", reopened: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+    await readPdfAgain(ctx, report, { file, name, bytes, by: actor.userId, bylineBy: "added" }, { step: "upload" });
     return null;
   },
 });
@@ -918,6 +934,8 @@ const reportValidator = v.object({
   reservedDoi: v.optional(v.string()),
   /** What its author may change of its DOI now (`doiEditOf`). */
   doiEdit: doiEditValidator,
+  /** Its author can go back to the DOI it was reserved (`doiBackOf`). */
+  doiBack: v.boolean(),
   /** The line its PDF must carry, with its DOI and the series' ISSN as they are now. */
   byline: v.string(),
   asked: v.boolean(),
@@ -994,6 +1012,7 @@ export const getAction = defineUserQuery({
         doi: report.doi,
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
+        doiBack: mayChange(actor, report) && doiBackOf(report),
         ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
         bylineOff: report.bylineOff === true,

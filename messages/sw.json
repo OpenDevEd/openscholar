@@ -6914,6 +6914,7 @@
       "doiUnchecked": "Haikuwezekana kufikia doi.org kukagua DOI hii. Jaribu tena.",
       "doiChangeFailed": "DOI haikuweza kubadilishwa.",
       "doiTakenSince": "{doi} ilisajiliwa mahali pengine baada ya kuchaguliwa.",
+      "doiTakenGiven": "{doi} imesajiliwa tayari mahali pengine, kwa hivyo ripoti hii haiwezi kuchapishwa nayo. Tuandikie na tutalitatua.",
       "reservedZenodo": "Imehifadhiwa katika Zenodo",
       "copyDoi": "Nakili DOI",
       "doiCopied": "DOI imenakiliwa",

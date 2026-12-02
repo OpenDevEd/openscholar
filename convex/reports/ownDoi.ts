@@ -11,7 +11,7 @@ import { createError } from "../lib/errors";
 import { workspaceAction } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { typedDoi } from "../../lib/reports/settings";
-import { MOVED_ON, byKey, changing, doiEditOf, doiHolder, forget, paymentOf, touch } from "./flow";
+import { MOVED_ON, byKey, changing, doiBackOf, doiEditOf, doiHolder, forget, paymentOf, readPdfAgain, touch } from "./flow";
 import { registeredAt } from "./references";
 import { reportSettings } from "./settings";
 
@@ -39,7 +39,7 @@ async function changeable(ctx: QueryCtx, actor: Actor, key: string, back: boolea
   if (report.step !== "doi" || report.run) throw createError("CONFLICT", MOVED_ON);
   if (await paymentOf(ctx, report._id)) throw createError("CONFLICT", "Its payment is going through, so its DOI can't change now.");
   const edit = doiEditOf(report, (await reportSettings(ctx, report.workspaceId)).series.doiEdit);
-  if (edit === "none" && !(back && report.reservedDoi && doiEditOf(report, "suffix") !== "none")) throw createError("CONFLICT", "This report's DOI can't be changed.");
+  if (edit === "none" && !(back && doiBackOf(report))) throw createError("CONFLICT", "This report's DOI can't be changed.");
   return { report, edit };
 }
 
@@ -70,17 +70,8 @@ async function give(ctx: MutationCtx, report: Doc<"reports">, doi: string) {
   // A page Openscholar added prints the DOI it had: the PDF goes back to the one uploaded, and its reading adds the page
   // again with the new line. One stamped before the upload was kept is written again by its checks (./checks.ts `restamp`).
   const restamp = pdf.stamped && pdf.original ? pdf.original : null;
-  await forget(ctx, pdf.text, ...(restamp ? [pdf.file] : []));
-  const at = Math.max(Date.now(), pdf.at + 1);
-  const { file, name, bytes, by, bylineBy, stamped, original } = pdf;
-  await touch(ctx, report, {
-    doi,
-    reservedDoi: doi === reserved ? undefined : reserved,
-    byline,
-    reopened: undefined,
-    pdf: { file: restamp ?? file, name, bytes, at, by, ...(bylineBy && { bylineBy }), ...(!restamp && stamped && { stamped }), ...(!restamp && original && { original }) },
-  });
-  await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+  if (restamp) await forget(ctx, pdf.file);
+  await readPdfAgain(ctx, report, restamp ? { ...pdf, file: restamp, stamped: undefined, original: undefined } : pdf, { doi, reservedDoi: doi === reserved ? undefined : reserved, byline });
 }
 
 /** Gives the report the DOI asked, once doi.org said it doesn't know it: refused when another report took it meanwhile. */

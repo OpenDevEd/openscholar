@@ -6914,6 +6914,7 @@
       "doiUnchecked": "doi.org kon nie bereik word om hierdie DOI na te gaan nie. Probeer weer.",
       "doiChangeFailed": "Die DOI kon nie verander word nie.",
       "doiTakenSince": "{doi} is elders geregistreer nadat dit gekies is.",
+      "doiTakenGiven": "{doi} is reeds elders geregistreer, so hierdie verslag kan nie daarmee gepubliseer word nie. Skryf aan ons en ons sal dit regmaak.",
       "reservedZenodo": "By Zenodo gereserveer",
       "copyDoi": "Kopieer DOI",
       "doiCopied": "DOI gekopieer",

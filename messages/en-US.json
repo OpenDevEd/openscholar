@@ -6913,6 +6913,7 @@
       "doiUnchecked": "doi.org couldn't be reached to check this DOI. Try again.",
       "doiChangeFailed": "The DOI couldn't be changed.",
       "doiTakenSince": "{doi} was registered elsewhere after it was chosen.",
+      "doiTakenGiven": "{doi} is registered elsewhere already, so this report can't go live with it. Write to us and we'll sort it out.",
       "reservedZenodo": "Reserved with Zenodo",
       "copyDoi": "Copy the DOI",
       "doiCopied": "DOI copied",

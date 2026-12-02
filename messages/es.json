@@ -6914,6 +6914,7 @@
       "doiUnchecked": "No se pudo contactar con doi.org para comprobar este DOI. Inténtalo de nuevo.",
       "doiChangeFailed": "No se pudo cambiar el DOI.",
       "doiTakenSince": "{doi} se registró en otro lugar después de elegirlo.",
+      "doiTakenGiven": "{doi} ya está registrado en otro lugar, así que este informe no puede publicarse con él. Escríbenos y lo resolveremos.",
       "reservedZenodo": "Reservado en Zenodo",
       "copyDoi": "Copiar el DOI",
       "doiCopied": "DOI copiado",

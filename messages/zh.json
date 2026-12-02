@@ -6913,6 +6913,7 @@
       "doiUnchecked": "无法连接 doi.org 检查此 DOI。请重试。",
       "doiChangeFailed": "无法更改 DOI。",
       "doiTakenSince": "{doi} 在选定后已在别处注册。",
+      "doiTakenGiven": "{doi} 已在别处注册，因此此报告无法以它发布。请联系我们，我们会处理。",
       "reservedZenodo": "已在 Zenodo 预留",
       "copyDoi": "复制 DOI",
       "doiCopied": "DOI 已复制",

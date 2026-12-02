@@ -762,9 +762,10 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     // goes live as before when doi.org doesn't answer.
     if (first.doi) {
       const at = await registeredAt(first.doi);
-      if (at === null && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`);
+      // The page says these in its reader's language, from `reason`, `doi` and `chosen`.
+      if (at === null && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`, { reason: "doiUnchecked", doi: first.doi });
       // Known with no address is registered all the same.
-      if (at !== null && at !== false) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken" });
+      if (at !== null && at !== false) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken", doi: first.doi, chosen: first.chosen });
     }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };
