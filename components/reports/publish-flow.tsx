@@ -60,7 +60,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { UpgradeConfirmationDialog } from "@/components/billing/upgrade-confirmation-dialog";
-import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
+import { AiIcon, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, Copy, CreditCard, FileCheck2, FileText, FileUp, Hash, ListChecks, Lock, PenLine, Pencil, Plus, PublishIcon, ReviewQueueIcon, RotateCcw, ShieldCheck, Tag, Trash2, TriangleAlert, Wallet, X } from "@/components/icons";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
@@ -73,6 +73,7 @@ import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
 import { refusalOr } from "@/components/evidence-libraries/added-papers/add-papers-dialog";
 import { StripeIcon } from "@/components/icons/stripe-icon";
+import { NUMBER, SUFFIX, choose, onDoiOrg, unchoose, useChosen, useEditFor, withChosen } from "@/components/reports/doi-edit-mock";
 import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
 import { WayOnButton, WorkspaceChoice, type WayOn } from "@/components/reports/workspace-choice";
 import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/components/workspaces/parts";
@@ -436,7 +437,9 @@ export function PublishFlow() {
       if (value && "report" in value && value.report.key === key) store.setQuery(api.reports.flow.get, args, { ...value, report: { ...value.report, step: "done", reopened: false } });
     }
   });
-  const saved = found && "report" in found ? found.report : null;
+  // MOCK (mock/own-doi): the DOI an author chose over the reserved one, as the build keeps it on the report.
+  const chosenDoi = useChosen(found && "report" in found ? found.report.key : undefined);
+  const saved = found && "report" in found ? withChosen(found.report, chosenDoi) : null;
   // The details form open now: an edit it still holds is saved before the report moves, so the move never leaves it behind.
   const form = useRef<{ flush: () => void }>(null);
   // The place under the cover, beside the steps on a wide page, where a step shows what it is working out: the element
@@ -1662,6 +1665,11 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const minting = useId();
   const mintAgain = useMutation(api.reports.flow.mintAgain);
   const workspaceId = useWorkspace();
+  // MOCK (mock/own-doi): what the series lets the author change of the DOI, while the report is a draft.
+  const edit = useEditFor(workspaceId);
+  const ownDoi = useChosen(report.key);
+  const changes = edit !== "none" && printed?.kind === "DOI" && report.status !== "live" && report.activatedAt === undefined;
+  const [editing, setEditing] = useState(false);
   const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
@@ -1721,6 +1729,11 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             )}
           </div>
         )}
+        <AutoHeight>
+        {changes && editing ? (
+          <DoiEditor reported={report.key} doi={shown} reserved={ownDoi?.reserved ?? shown} edit={edit} onDone={() => setEditing(false)} />
+        ) : (
+        <>
         <p className="sr-only">{shown}</p>
         <p aria-hidden dir="ltr" className="flex flex-wrap justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
           {parts.map((part, group) => (
@@ -1733,6 +1746,13 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             </span>
           ))}
         </p>
+        {/* MOCK (mock/own-doi): the reserved DOI it replaces, struck through under it. */}
+        {ownDoi ? (
+          <p dir="ltr" className="mt-1.5 text-center font-mono text-sm text-muted-foreground">
+            <span className="sr-only">{t("doiReplaces", { reserved: ownDoi.reserved })}</span>
+            <s aria-hidden className="decoration-muted-foreground/60">{ownDoi.reserved}</s>
+          </p>
+        ) : null}
         {play ? (
           <motion.span
             aria-hidden
@@ -1744,12 +1764,32 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         ) : null}
         {/* Nothing is reserved until its number is, or DOCiD has minted it. */}
         {printed ? (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <StatusChip tone="neutral" icon={Hash}>
-              {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
-            </StatusChip>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {ownDoi ? (
+              <StatusChip tone="neutral" icon={Pencil}>
+                {t("doiChanged")}
+              </StatusChip>
+            ) : (
+              <StatusChip tone="neutral" icon={Hash}>
+                {t(printed.kind === "DOCiD" ? "reservedDocid" : report.registration.crossref ? "reservedCrossref" : "reservedZenodo")}
+              </StatusChip>
+            )}
+            {/* MOCK (mock/own-doi): change it, or go back to the one reserved. */}
+            {changes ? (
+              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => setEditing(true)}>
+                <Pencil /> {t("changeDoi")}
+              </Button>
+            ) : null}
+            {changes && ownDoi ? (
+              <Button size="sm" variant="ghost" className="h-7 rounded-full" onClick={() => unchoose(report.key)}>
+                <RotateCcw /> {t("reservedAgain")}
+              </Button>
+            ) : null}
           </div>
         ) : null}
+        </>
+        )}
+        </AutoHeight>
       </motion.div>
     </div>
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
@@ -1766,6 +1806,91 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         <StepNav next={<NextButton onClick={next}>{t("nextUpload")}</NextButton>} />
       </motion.div>
     </div>
+  );
+}
+
+/**
+ * MOCK (mock/own-doi): the DOI typed over the reserved one, in the DOI's own box. Only the part the series lets the
+ * author change is a field: the end after the namespace, or all after the prefix. Use checks it first: not held by
+ * another report here, and not registered on doi.org. The build checks again on the server, and at activation.
+ */
+function DoiEditor({ reported, doi, reserved, edit, onDone }: { reported: string; doi: string; reserved: string; edit: "number" | "suffix"; onDone: () => void }) {
+  const t = useTranslations("publishReports.flow");
+  const convex = useConvex();
+  const prefix = reserved.slice(0, reserved.indexOf("/") + 1);
+  // The number is all after the namespace: what follows the reserved DOI's last dot.
+  const fixed = edit === "suffix" ? prefix : reserved.slice(0, reserved.lastIndexOf(".") + 1);
+  const [typed, setTyped] = useState(doi.startsWith(fixed) ? doi.slice(fixed.length) : reserved.slice(fixed.length));
+  const [problem, setProblem] = useState<ReactNode>(null);
+  const [checking, setChecking] = useState(false);
+  const label = t(edit === "number" ? "doiEnd" : "doiSuffix");
+  const use = async () => {
+    const rest = typed.trim().toLowerCase();
+    if (!rest) return setProblem(t("doiEmpty"));
+    if (!(edit === "number" ? NUMBER : SUFFIX).test(rest)) return setProblem(t(edit === "number" ? "doiNumberBad" : "doiSuffixBad"));
+    const asked = fixed + rest;
+    if (asked === reserved) return (unchoose(reported), onDone());
+    if (asked === doi) return onDone();
+    setChecking(true);
+    setProblem(null);
+    const held = await convex.query(api.reports.paper.keyByDoi, { doi: asked }).catch(() => null);
+    const said = held ? null : await onDoiOrg(asked);
+    setChecking(false);
+    if (held) return setProblem(t("doiHeld", { key: held }));
+    if (!said) return setProblem(t("doiUnchecked"));
+    if (said.registered)
+      return setProblem(
+        said.url
+          ? t.rich("doiTaken", {
+              url: said.url,
+              link: (chunks) => (
+                <a href={said.url!} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">
+                  {chunks}
+                </a>
+              ),
+            })
+          : t("doiTakenNoUrl"),
+      );
+    choose(reported, asked, reserved);
+    onDone();
+  };
+  return (
+    <form
+      className="flex flex-col items-center gap-3"
+      onSubmit={(event) => (event.preventDefault(), void use())}
+      onKeyDown={(event) => event.key === "Escape" && (event.stopPropagation(), onDone())}
+    >
+      <label dir="ltr" className="flex max-w-full flex-wrap items-baseline justify-center font-mono text-xl font-semibold tracking-tight sm:text-[1.625rem]">
+        <span className="whitespace-nowrap text-muted-foreground">{fixed}</span>
+        <span className="sr-only">{label}</span>
+        <input
+          autoFocus
+          value={typed}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          aria-invalid={!!problem}
+          onChange={(event) => (setTyped(event.target.value), setProblem(null))}
+          className={cn(
+            "field-sizing-content min-w-[4ch] max-w-full rounded-lg border border-dashed bg-background px-1.5 text-foreground outline-none transition-colors focus-visible:border-solid focus-visible:ring-[3px]",
+            problem ? "border-destructive focus-visible:ring-destructive/20" : "border-primary/60 focus-visible:border-primary focus-visible:ring-primary/20",
+          )}
+        />
+      </label>
+      <AutoHeight className="w-full">
+        <p className={cn("mx-auto max-w-md text-sm text-pretty", problem ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+          {problem ?? t("changeDoiBody", { prefix: fixed.replace(/[/.]$/, "") })}
+        </p>
+      </AutoHeight>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="submit" size="sm" disabled={checking}>
+          {checking ? <Spinner className="size-4" /> : null} {t(checking ? "checkingDoi" : "useDoi")}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onDone}>
+          {t("cancelDoi")}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -2367,7 +2492,11 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   /** Why the report can't be paid for now, said on its button; null when it can. */
   // New reports closed: Activate waits for the next period, and says so.
   const intakeShut = useIntakeShut();
-  const shut = intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
+  // MOCK (mock/own-doi): a DOI the author chose is asked of doi.org again before it is registered: taken since, Activate waits for another.
+  const chosenDoi = useChosen(report?.key);
+  const { data: since } = useSWR(chosenDoi && stage === "ready" ? ["doi-org", chosenDoi.doi] : null, () => onDoiOrg(chosenDoi!.doi));
+  const takenSince = since?.registered ? t("doiTakenSince", { doi: chosenDoi!.doi }) : null;
+  const shut = takenSince ?? intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
   // A code typed and not applied is the code field's to say: Activate takes the person there (`useStepForm`).
   const codeField = useId();
   const { tried, go } = useStepForm();

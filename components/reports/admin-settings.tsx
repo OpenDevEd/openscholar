@@ -50,6 +50,7 @@ import { PriceInput, SavedInput } from "@/components/reports/saved-input";
 import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
+import { useDoiEdit } from "@/components/reports/doi-edit-mock";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { cn } from "@/lib/utils";
 
@@ -83,6 +84,50 @@ const NAV = SETTINGS_PLACE;
 const Tag = ({ children }: { children: React.ReactNode }) => <span className="shrink-0 rounded bg-background px-1.5 text-2xs tabular-nums text-muted-foreground">{children}</span>;
 
 /** A row of a settings list: a name and a short hint, with its control on the right. */
+/**
+ * MOCK (mock/own-doi): what an author may change of the DOI their report is given, so a paper with a DOI already
+ * printed on it can be published under that DOI. The sample shows the part they can type.
+ */
+function DoiEditRow({ under, sample }: { /** prefix/namespace; null with Crossref off, where there is no DOI to change. */ under: string | null; sample: string | null }) {
+  const t = useTranslations("publishReports.settings");
+  const scope = useSettingsScope();
+  // Following the series, the section shows the series' value.
+  const [edit, setEdit] = useDoiEdit(useOwns("series") ? scope?.workspace : undefined);
+  if (!under || !sample) return null;
+  const prefix = under.split("/")[0]!;
+  const fixed = edit === "suffix" ? `${prefix}/` : `${under}.`;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
+      <span className="min-w-0 flex-1 basis-56">
+        <span className="block text-sm font-medium">{t("doiEditRow")}</span>
+        <span className="block text-xs text-muted-foreground">{t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix")}</span>
+        <AnimatePresence initial={false}>
+          {edit === "none" ? null : (
+            <motion.span key="sample" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="block overflow-hidden">
+              <span dir="ltr" aria-label={t("doiEditSample")} className="mt-2 inline-flex items-baseline font-mono text-xs">
+                <span className="text-muted-foreground">{fixed}</span>
+                <motion.span layout="position" className="rounded-md border border-dashed border-primary/50 bg-primary/[0.07] px-1 py-px font-medium text-primary">
+                  {sample.slice(fixed.length)}
+                </motion.span>
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </span>
+      <Segmented
+        label={t("doiEditRow")}
+        value={edit}
+        onChange={setEdit}
+        options={[
+          { id: "none" as const, label: t("doiEditNone") },
+          { id: "number" as const, label: t("doiEditNumber") },
+          { id: "suffix" as const, label: t("doiEditSuffix") },
+        ]}
+      />
+    </li>
+  );
+}
+
 function Row({ label, hint, children, wide = false }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <li className={cn("flex gap-x-6 gap-y-2 px-4 py-3.5", wide ? "flex-col" : "flex-wrap items-center justify-between")}>
@@ -230,6 +275,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
               ]}
             />
           </Row>
+          <DoiEditRow under={under} sample={sampleDoi} />
           <Row label={t("publisher")} hint={t("publisherHint")}>
             <SavedInput value={publisher} onSave={(typed) => series({ publisher: typed }, t("publisherSaved"))} className="w-72 max-w-full" ariaLabel={t("publisher")} maxLength={SERIES_TEXT_MAX} />
           </Row>
