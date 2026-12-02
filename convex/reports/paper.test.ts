@@ -4,6 +4,7 @@ import { api, internal } from "../_generated/api";
 import { checked, live, passed, read, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
 import { trimPaperData } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
+import { keptAccess } from "../../lib/reports/report";
 
 const decide = async (world: World, key: string, decision: "withdraw" | "reinstate") =>
   world.reviewer.mutation(api.reports.review.decide, { key, decision, seenPdfAt: (await row(world.t, key)).pdf!.at });
@@ -87,11 +88,17 @@ describe("a report's page", () => {
     // Its funding and its authors' affiliations reach the community with the rest, so a corrected funder does too.
     const funding = [{ funder: { id: "https://ror.org/021nxhr62", name: "National Science Foundation" }, awards: ["QA-WAVE9-CORRECTED"] }];
     const author = { name: "Chikondi Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "University of Rwanda", country: "RW", ror: "https://ror.org/00286hs46" }], corresponding: true, roles: [] };
-    // A supplement reaches it as the supplement link it always took, until communities take supplements as files (#949).
-    const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }];
+    // Its supplements reach it (#949): a linked one where it is, an uploaded one with what its file is.
+    const liveId = (await row(world.t, key))._id;
+    const file = await world.t.run(async (ctx) => ctx.db.insert("storedFiles", { key: "kept/test/survey.csv", name: "survey.csv", contentType: "text/csv", bytes: 500, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${liveId}` }));
+    const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }, { id: "s2", title: "Questionnaire", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 500, type: "text/csv" } }];
     await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
     const [corrected] = await ask(doi);
-    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], relations: [{ kind: "supplement", target: "https://osf.io/abcd" }] });
+    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], supplements: [supplements[0], { id: "s2", title: "Questionnaire", description: "Household survey", file: { name: "survey.csv", type: "text/csv", bytes: 500 } }] });
+    // While its files are held back, its uploaded supplements are too; links stay.
+    await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "embargo", until: "2099-01-01" })));
+    expect((await ask(doi))[0]).toMatchObject({ supplements: [supplements[0]] });
+    await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "open" })));
     expect(corrected!.version).not.toBe(first!.version);
     await decide(world, key, "withdraw");
     const [withdrawn] = await ask(doi);

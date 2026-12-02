@@ -8,7 +8,6 @@ import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
 import { getCurrentUser, getIdentity } from "../lib/auth";
 import { appClientId } from "../lib/appCalls";
-import { requireAppUrl } from "../lib/env";
 import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
@@ -16,7 +15,7 @@ import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./se
 import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { liveSupplements, supplementAddress, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
+import { liveSupplements, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 
@@ -225,6 +224,8 @@ const communityReportValidator = v.union(
     countries: metadataValidator.fields.countries,
     funding: metadataValidator.fields.funding,
     relations: metadataValidator.fields.relations,
+    /** Its supplements still its own: a link, or a file the community gets as it gets the PDF (#949). */
+    supplements: v.array(v.object({ id: v.string(), title: v.string(), description: v.string(), url: v.optional(v.string()), file: v.optional(v.object({ name: v.string(), type: v.string(), bytes: v.number() })) })),
     series: v.string(),
     hasPdf: v.boolean(),
   }),
@@ -253,6 +254,8 @@ export const forCommunity = internalQuery({
         if (report.status !== "live") return report.withdrawnAt === undefined ? null : { state: "withdrawn" as const, key: report.key, doi: report.doi, ...docidOf(report), version: version(report.updatedAt) };
         const { metadata } = await detailsOf(ctx, report._id);
         if (!metadata) return null;
+        // Whether this community gets the report's files: its PDF, and its uploaded supplements with it.
+        const getsFile = communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false);
         return {
           state: "live" as const,
           key: report.key,
@@ -274,11 +277,12 @@ export const forCommunity = internalQuery({
           studyDesigns: metadata.studyDesigns,
           countries: metadata.countries,
           funding: metadata.funding,
-          // Its supplements as the links of their kind the answer has always carried, until it carries them as files (#949):
-          // a linked one where it is, an uploaded one at its address here.
-          relations: [...metadata.relations, ...liveSupplements(metadata).map((supplement) => ({ kind: "supplement" as const, target: supplement.url ?? `${requireAppUrl().replace(/\/+$/, "")}${supplementAddress(report.key, supplement.id)}` }))],
+          relations: metadata.relations,
+          // Its supplements still its own (#949): a linked one where it is; an uploaded one only where the community gets
+          // the report's files, which ./paperLinks.ts gives the address of.
+          supplements: liveSupplements(metadata).flatMap((supplement) => (supplement.file && !getsFile ? [] : [{ id: supplement.id, title: supplement.title, description: supplement.description, ...(supplement.url && { url: supplement.url }), ...(supplement.file && { file: { name: supplement.file.name, type: supplement.file.type, bytes: supplement.file.bytes } }) }])),
           series: namedOf(await seriesOf(report)),
-          hasPdf: report.pdf !== undefined && communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false),
+          hasPdf: report.pdf !== undefined && getsFile,
         };
       }),
     );
