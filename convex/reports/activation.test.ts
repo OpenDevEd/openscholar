@@ -69,10 +69,12 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
       if (init?.method === "POST") named = [new URLSearchParams(String(init.body)).get("invoice_settings[custom_fields][0][value]")].filter((value) => value !== null);
       return Response.json({ id: "cus_test", currency: stripeCurrency, balance: -Math.round(credit * 100), invoice_settings: { custom_fields: named.map((value) => ({ name: "Report", value })) } });
     }
+    // The promotion codes Stripe takes now: an old code ran out, so Stripe no longer takes it.
+    if (url.includes("api.stripe.com/v1/promotion_codes")) return Response.json({ data: [["FREEDOI", "activation_free"], ["AFEW26", "event_afew_2026"], ["HALFOFF", "activation_half"], ["PROMONTH", "pro_month"], ["OFF5", "five_off"]].map(([code, coupon]) => ({ code, coupon: { id: coupon }, max_redemptions: null as number | null, times_redeemed: 0, expires_at: null })).concat({ code: "SPENT", coupon: { id: "spent" }, max_redemptions: 5, times_redeemed: 5, expires_at: null }) });
     if (url.startsWith("https://api.stripe.com")) return Response.json({ id: "in_late", status: "paid", total: stripeTotal, amount_due: Math.max(0, stripeTotal - credit * 100), currency: "usd", payments: { data: [] } });
     const path = url.split("/v1/")[1]!;
     // AFEW26 is an event's code: its reward's id starts event_.
-    if (path === "rewards.list") return Response.json({ coupons: [{ id: "activation_free", promo_codes: [{ code: "FREEDOI" }] }, { id: "event_afew_2026", promo_codes: [{ code: "AFEW26" }] }], feature_grants: [] });
+    if (path === "rewards.list") return Response.json({ coupons: [{ id: "activation_free", name: "Free activation", type: "percentage_discount", value: 100, plan_ids: [TOP_UP], promo_codes: [{ code: "FREEDOI" }] }, { id: "event_afew_2026", name: "Africa Evidence Week", type: "percentage_discount", value: 100, plan_ids: [TOP_UP], promo_codes: [{ code: "AFEW26" }] }, { id: "activation_half", name: "Half price", type: "percentage_discount", value: 50, plan_ids: [TOP_UP], promo_codes: [{ code: "HALFOFF" }] }, { id: "pro_month", name: "A month of Pro", type: "percentage_discount", value: 100, plan_ids: ["pro"], promo_codes: [{ code: "PROMONTH" }] }, { id: "spent", name: "Spent", type: "percentage_discount", value: 100, plan_ids: null, promo_codes: [{ code: "SPENT" }] }, { id: "five_off", name: "Five off anything", type: "fixed_discount", value: 5, plan_ids: null, promo_codes: [{ code: "OFF5" }] }], feature_grants: [] });
     const key = (init?.headers as Record<string, string> | undefined)?.["Idempotency-Key"];
     const body = JSON.parse(String(init?.body ?? "{}")) as { customer_id?: string; email?: string; feature_id?: string; required_balance?: number; lock?: { lock_id: string }; lock_id?: string; action?: string; discounts?: Array<{ promotion_code: string }>; invoice_mode?: unknown; redirect_mode?: string; checkout_session_params?: { saved_payment_method_options?: unknown; invoice_creation?: { invoice_data: { custom_fields: Array<{ name: string; value: string }> } } }; customize?: { items?: Array<{ price?: { amount: number; billing_units: number } }> }; feature_quantities?: Array<{ feature_id: string; quantity: number }>; balance_id?: string; add_to_balance?: number };
     const quantity = body.feature_quantities?.[0]?.quantity ?? 0;
@@ -804,6 +806,55 @@ describe("activating a report", () => {
     await approve(second.key);
     vi.unstubAllGlobals();
     expect(await row(world.t, second.key)).toMatchObject({ status: "live" });
+  });
+
+  it("lets a reviewer pick the voucher a report is paid with, from Autumn's publishing codes, and one taking it all off makes approving put it live", async () => {
+    const world = await setup({ humanReview: true });
+    autumnStub({});
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fake");
+    const first = await checked(world, [passed("byline")]);
+    // The codes Stripe takes now on what a card buys for a report, or on anything, each with what it takes off; an
+    // event's are once per person. One for another plan, and one used up, aren't offered.
+    expect(await world.reviewer.action(api.reports.activation.codes, {})).toEqual([
+      { code: "AFEW26", name: "Africa Evidence Week", off: { share: 1 }, once: true },
+      { code: "FREEDOI", name: "Free activation", off: { share: 1 }, once: false },
+      { code: "HALFOFF", name: "Half price", off: { share: 0.5 }, once: false },
+      { code: "OFF5", name: "Five off anything", off: { dollars: 5 }, once: false },
+    ]);
+    await expect(world.author.action(api.reports.activation.codes, {})).rejects.toMatchObject(refused("FORBIDDEN"));
+    await expect(world.author.action(api.reports.activation.setCode, { key: first.key, code: "FREEDOI" })).rejects.toMatchObject(refused("FORBIDDEN"));
+    const shown = async (key: string) => (await world.reviewer.query(api.reports.review.get, { key }))!;
+    // Half off still leaves something to pay: approving waits for its author.
+    await world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: "HALFOFF" });
+    expect(await shown(first.key)).toMatchObject({ code: "HALFOFF", bill: { price: 10, payWith: "card", voucher: { code: "HALFOFF", off: 0.5 } } });
+    expect((await shown(first.key)).free).toBeUndefined();
+    // All of it off: the reviewer is told approving puts it live, and it does.
+    await world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: "FREEDOI" });
+    expect(await shown(first.key)).toMatchObject({ free: true, code: "FREEDOI", bill: { voucher: { code: "FREEDOI", off: 1 } } });
+    await world.reviewer.mutation(api.reports.review.decide, { key: first.key, decision: "approve", seenPdfAt: (await row(world.t, first.key)).pdf!.at });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await row(world.t, first.key)).toMatchObject({ status: "live" });
+    expect(await activations(world)).toMatchObject([{ state: "live", code: "FREEDOI" }]);
+    expect((await shown(first.key)).bill.paid).toMatchObject({ price: 10, byCard: 0, code: "FREEDOI" });
+    await expect(world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: null })).rejects.toMatchObject(refused("CONFLICT"));
+    // An event's code is quoted for the report's owner: one they used on an earlier report is refused for the next.
+    vi.setSystemTime(Date.now() + 86_400_000);
+    const used = await checked(world, [passed("byline")]);
+    await world.reviewer.mutation(api.reports.review.decide, { key: used.key, decision: "approve", seenPdfAt: (await row(world.t, used.key)).pdf!.at });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key: used.key, payWith: "card", price: 10, code: "AFEW26", expect: 0 })).toEqual({ live: true });
+    vi.setSystemTime(Date.now() + 86_400_000);
+    const second = await checked(world, [passed("byline")]);
+    await expect(world.reviewer.action(api.reports.activation.setCode, { key: second.key, code: "AFEW26" })).rejects.toMatchObject({ data: expect.objectContaining({ reason: "codeUsed" }) });
+    // Taken off, the report keeps the card the code made its way of paying.
+    await world.reviewer.action(api.reports.activation.setCode, { key: second.key, code: "FREEDOI" });
+    await world.reviewer.action(api.reports.activation.setCode, { key: second.key, code: null });
+    expect((await shown(second.key)).bill).toMatchObject({ voucher: null, payWith: "card" });
+    // While a payment for it waits on Stripe's page, what it charges is fixed: its voucher stays as it is.
+    const waiting = await row(world.t, second.key);
+    await world.t.run((ctx) => ctx.db.insert("reportActivations", { workspaceId: waiting.workspaceId, reportId: waiting._id, at: Date.now(), by: waiting.ownerId, state: "pending" }));
+    await expect(world.reviewer.action(api.reports.activation.setCode, { key: second.key, code: "FREEDOI" })).rejects.toMatchObject({ data: expect.objectContaining({ reason: "paying" }) });
+    vi.unstubAllGlobals();
   });
 
   it("leaves an organisation's member's report with nothing to pay for an admin to activate: publishing is theirs to decide", async () => {

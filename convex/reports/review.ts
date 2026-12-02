@@ -15,6 +15,7 @@ import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay
 import { applyChanges } from "./corrections";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
+import { billFor } from "./activation";
 import { register } from "./registering";
 import { humanReviewOf, inUse, reportSettings, reviewedIn, seriesFor, type ReportSettings } from "./settings";
 import { MAX_OWN_WORKSPACES } from "../../lib/reports/settings";
@@ -40,6 +41,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
     key, doi, step, status, registration, deposit, archive, updatedAt,
     stage: stageOf(report, humanReview),
     ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await activatingOwner(ctx, report)) && { free: true }),
+    ...(report.voucher && { code: report.voucher }),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
@@ -136,6 +138,7 @@ export const get = query({
     for (const review of reviews) if (!reviewers.has(review.by)) reviewers.set(review.by, await ctx.db.get("users", review.by).then((user) => (user && personName(user)) || "A reviewer"));
     return {
       ...(await row(ctx, report, humanReview, await reportSettings(ctx, report.workspaceId))),
+      bill: await billFor(ctx, report),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,

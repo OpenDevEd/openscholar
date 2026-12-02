@@ -229,7 +229,7 @@ export const autumn = {
 
   /** The coupons made in Autumn, each with its promotion codes. */
   coupons() {
-    return call<{ coupons: Array<{ id: string; promo_codes: Array<{ code: string }> }> }>("rewards.list", {});
+    return call<{ coupons: Array<{ id: string; name?: string; type: string; value: number; plan_ids: string[] | null; promo_codes: Array<{ code: string }> }> }>("rewards.list", {});
   },
 
   /** The customer, with its card only when `card` is set (Autumn asks Stripe for it), each subscription's plan when `plans` is, and its invoices when `invoices` is. */
