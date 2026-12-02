@@ -34,6 +34,7 @@ import { MOVED_ON, activatingOwner, byKey, changing, keptVoucher, mayChange, pay
 import { requireAdmin } from "../admins/access";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
+import { registeredAt } from "./references";
 import { accountsOf } from "./registration";
 import { humanReviewOf, limitsOf, reportSettings, seriesFor } from "./settings";
 import { refuseClosed } from "./intake";
@@ -236,6 +237,8 @@ const preparedValidator = v.object({
   pending: v.union(v.object({ url: v.union(v.string(), v.null()) }), v.null()),
   /** Who is activating, by their email: an organisation's customer has none until it is given one. */
   email: v.union(v.string(), v.null()),
+  /** The DOI its author chose in place of the one reserved (./ownDoi.ts), which doi.org is asked of before it goes live. */
+  chosenDoi: v.union(v.string(), v.null()),
 });
 type Prepared = Infer<typeof preparedValidator>;
 
@@ -267,6 +270,7 @@ export const prepare = internalQuery({
       prefix: (await placeOf(ctx, actor.workspaceId)).prefix,
       pending: pending ? { url: pending.payUrl ?? null } : null,
       email: (await ctx.db.get("users", actor.userId))?.email ?? null,
+      chosenDoi: report.reservedDoi ? report.doi : null,
     };
   },
 });
@@ -746,6 +750,13 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     const code = codeOf(typed);
     const once = code ? await eventCode(code) : false;
     const first: Prepared = await ctx.runQuery(internal.reports.activation.prepare, { actor, key });
+    // A DOI its author chose is asked of doi.org again: registered elsewhere since, it is someone else's, and depositing
+    // it would take their record over (./ownDoi.ts).
+    if (first.chosenDoi) {
+      const at = await registeredAt(first.chosenDoi);
+      if (at === null) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.chosenDoi} is still free. Try again in a moment.`);
+      if (at !== false) throw createError("CONFLICT", `${first.chosenDoi} was registered elsewhere after it was chosen. Change the DOI, then activate.`, { reason: "doiTaken" });
+    }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };
       throw createError("CONFLICT", STILL_PAYING);

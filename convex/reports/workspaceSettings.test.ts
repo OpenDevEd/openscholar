@@ -213,6 +213,20 @@ describe("DOIs a workspace numbers itself", () => {
     expect((await row(world.t, key)).doi).toBe(`${under}.0150`);
   });
 
+  it("skip a number a report holds already, which its author typed in and doi.org won't know until it is live", async () => {
+    const world = await numbered();
+    const typed = await sign(world.orgAdmin, world.lab);
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    // As ownDoi.ts leaves a report whose author chose the next number, printed on their PDF.
+    await world.t.run(async (ctx) => {
+      const report = (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", typed)).unique())!;
+      await ctx.db.patch("reports", report._id, { doi: `${under}.0149`, reservedDoi: report.doi });
+    });
+    const key = await sign(world.author, world.lab);
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect((await row(world.t, key)).doi).toBe(`${under}.0150`);
+  });
+
   it("keep saying why a number couldn't be reserved when DOCiD mints its DOCiD meanwhile", async () => {
     const world = await numbered();
     vi.stubGlobal("fetch", async () => new Response("busy", { status: 503 }));

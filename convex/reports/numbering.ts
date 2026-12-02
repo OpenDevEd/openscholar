@@ -92,6 +92,8 @@ export const take = internalMutation({
     const row = (await counter(ctx, under))!;
     if (row.next > n) return row.next;
     const doi = numberedDoi(under, n, row.width);
+    // A report whose author typed this DOI in holds it already, though doi.org won't know it until that report is live (./ownDoi.ts).
+    if (await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi)).first()) return n + 1;
     await ctx.db.patch("reportNumbers", row._id, { next: n + 1 });
     await touch(ctx, report, { doi, doiUnder: undefined, doiError: undefined, byline: bylineWith(report.byline, PENDING_DOI, `https://doi.org/${doi}`) });
     return null;
