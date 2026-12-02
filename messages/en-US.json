@@ -6480,6 +6480,7 @@
       "voucherFailed": "That voucher couldn't be applied. Try again.",
       "voucherPaying": "A payment for this report is under way, so its voucher stays as it is until that is answered.",
       "voucherAmountOff": "{amount} off",
+      "due": "{amount} due",
       "approveLabel": "Approve {key}",
       "openPage": "Open its page",
       "openPageLabel": "Open the page of {key}",

@@ -6481,6 +6481,7 @@
       "voucherFailed": "Vocha hiyo haikuweza kutumika. Jaribu tena.",
       "voucherPaying": "Malipo ya ripoti hii yanaendelea, kwa hiyo vocha yake inabaki ilivyo hadi yajibiwe.",
       "voucherAmountOff": "Punguzo la {amount}",
+      "due": "{amount} ya kulipa",
       "approveLabel": "Idhinisha {key}",
       "openPage": "Fungua ukurasa wake",
       "openPageLabel": "Fungua ukurasa wa {key}",

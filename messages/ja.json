@@ -6480,6 +6480,7 @@
       "voucherFailed": "このクーポンを適用できませんでした。もう一度お試しください。",
       "voucherPaying": "このレポートの支払いが処理中のため、完了するまでクーポンは変更できません。",
       "voucherAmountOff": "{amount} 割引",
+      "due": "{amount} の支払い",
       "approveLabel": "{key} を承認",
       "openPage": "ページを開く",
       "openPageLabel": "{key} のページを開く",
