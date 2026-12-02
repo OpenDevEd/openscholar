@@ -82,6 +82,14 @@ export async function withoutLastPage(pdf: Uint8Array): Promise<Uint8Array> {
   return await doc.save();
 }
 
+/** A PDF of only these pages of `pdf`, by their numbers from 1, in that order: what a scan's transcription is sent. */
+export async function onlyPages(pdf: Uint8Array, numbers: number[]): Promise<Uint8Array> {
+  const { doc } = await opened(pdf, true);
+  const cut = await PDFDocument.create();
+  for (const page of await cut.copyPages(doc, numbers.map((n) => n - 1))) cut.addPage(page);
+  return await cut.save();
+}
+
 /**
  * The PDF with one more page at its end, for an author who has Openscholar add the byline: the series, the report's
  * title, authors, date, licence and publisher, and the byline itself, as text. The page takes the last page's size and
