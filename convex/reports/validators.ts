@@ -398,6 +398,8 @@ export const reportFields = {
   status: statusValidator,
   /** A reviewer approved it, so its author can activate it whatever the settings say. */
   approved: v.optional(v.boolean()),
+  /** Approved with nothing to pay, so it is being put live at once (activation.ts `activateApproved`), until that answers. */
+  publishing: v.optional(v.boolean()),
   /** One of its checks didn't pass, so it waits for a reviewer whatever the settings say. */
   flagged: v.optional(v.boolean()),
   /** Its author asked a person to look at a report its checks failed. */
@@ -516,6 +518,8 @@ export const reportRowValidator = v.object({
   step: stepValidator,
   status: statusValidator,
   approved: v.optional(v.boolean()),
+  /** Being put live at once after an approval (activation.ts `activateApproved`). */
+  publishing: v.optional(v.boolean()),
   flagged: v.optional(v.boolean()),
   changes: v.optional(changeStageValidator),
   withdrawn: v.boolean(),

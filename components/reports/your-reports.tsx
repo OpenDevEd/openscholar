@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, Hourglass, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, Hourglass, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert, type AppIcon } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
@@ -43,19 +43,24 @@ export const STATUS: Record<Stage, { tone: "neutral" | "running" | "success" | "
 /** A stage's name; a declined report that was live is named withdrawn. */
 export function useStageLabel() {
   const t = useTranslations("publishReports.stages");
-  return (stage: Stage, withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
+  return (stage: Stage | "publishing", withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
 }
 
 /**
  * A report's status for the person looking at it, as a list's row and a report's own page both draw it: its stage,
  * except that one ready to activate reads "Waiting for an admin" to someone who can't activate it (an organization's
- * member, whose admins do), drawn as anything that waits on someone else is.
+ * member, whose admins do), drawn as anything that waits on someone else is. One a reviewer's approval is putting live
+ * reads "Publishing" until it is.
  */
 export function useStageChip() {
   const stageLabel = useStageLabel();
   const flow = useTranslations("publishReports.flow");
-  return (stage: Stage, { withdrawn, activates }: { withdrawn?: boolean | undefined; /** The person can activate it. */ activates: boolean }) =>
-    stage === "ready" && !activates ? { tone: STATUS.review.tone, icon: Hourglass, label: flow("activation.waitingAdmin") } : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
+  return (stage: Stage, { withdrawn, activates, publishing = false }: { withdrawn?: boolean | undefined; /** The person can activate it. */ activates: boolean; /** Being put live after an approval (activation.ts `activateApproved`). */ publishing?: boolean | undefined }): { tone: (typeof STATUS)[Stage]["tone"]; icon: AppIcon | "tone"; label: string } =>
+    stage === "ready" && publishing
+      ? { tone: "running", icon: "tone", label: stageLabel("publishing") }
+      : stage === "ready" && !activates
+        ? { tone: STATUS.review.tone, icon: Hourglass, label: flow("activation.waitingAdmin") }
+        : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
 }
 
 export const SHOWS = ["all", "draft", "review", "ready", "live", "failed", "declined"] as const satisfies ReadonlyArray<"all" | Stage>;
@@ -173,7 +178,7 @@ function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { repor
   const format = useFormatter();
   const stepWords = useStepWords();
   const stageChip = useStageChip();
-  const status = stageChip(listedStage(stage, r.asked), { withdrawn: r.withdrawn, activates: !!r.activates });
+  const status = stageChip(listedStage(stage, r.asked), { withdrawn: r.withdrawn, activates: !!r.activates, publishing: r.publishing });
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";
   const title = r.title ?? t("untitled");

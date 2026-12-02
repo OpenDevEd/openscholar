@@ -6344,6 +6344,7 @@
       "draft": "Draft",
       "review": "In review",
       "ready": "Ready to activate",
+      "publishing": "Publishing",
       "live": "Live",
       "failed": "Failed checks",
       "declined": "Declined",

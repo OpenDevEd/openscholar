@@ -779,6 +779,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanR
     ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
     series: await signedIn(report),
     ...(approved && { approved }),
+    ...(report.publishing && { publishing: true }),
     ...(flagged && { flagged }),
     ...(changes && { changes }),
     ...(note && { note }),
