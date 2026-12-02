@@ -65,15 +65,16 @@ export const get = query({
  * held by an app would otherwise open every report's.
  */
 export const keptFile = internalQuery({
-  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")) },
   returns: v.union(v.null(), fileRefValidator),
   handler: async (ctx, { key, part }) => {
     const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
     const report = user ? await byKey(ctx, key) : null;
-    const file = part === "pdf" ? report?.pdf?.file : report?.cover?.file;
+    const file = part === "pdf" ? report?.pdf?.file : part === "next" ? report?.nextPdf?.file : report?.cover?.file;
     if (!user || !report || !file) return null;
     const actor = await actorIn(ctx, user, report.workspaceId);
-    const sees = (actor && (mayChange(actor, report) || readersGetFile(report))) || (await isAdmin(ctx, user._id));
+    // A live report's new PDF is only its own people's and the reviewers' until its changes go live.
+    const sees = (actor && (mayChange(actor, report) || (part !== "next" && readersGetFile(report)))) || (await isAdmin(ctx, user._id));
     return sees ? file : null;
   },
 });

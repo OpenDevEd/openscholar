@@ -4,7 +4,7 @@
 // community's records with (@opendeved/doi-sync-core), so both make the same deposits. A report goes to its
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
-import { fileBlob } from "../files/read";
+import { fileBlob, fileBytes } from "../files/read";
 import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
@@ -83,7 +83,7 @@ export const register = internalAction({
       const said = error instanceof ProviderHttpError ? `${error.provider} answered ${error.status}: ${error.body.slice(0, 300)}` : String(error);
       return Object.values(secrets).reduce((text, secret) => (secret ? text.replaceAll(secret, "[hidden]") : text), said).slice(0, 500);
     };
-    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string }) =>
+    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string; zenodoPublishedAt?: number }) =>
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
@@ -188,11 +188,23 @@ export const register = internalAction({
                 },
               });
               console.info(JSON.stringify({ event: "report-zenodo-own-draft", reportId, key: job.key, draft: draft.depositionId }));
+              if (job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
               if (!(await settle(provider, { outcome: "done" }))) return null;
               continue;
             }
             // A record published by a try whose answer never arrived is found under the report's DOI, not made again.
             const found = job.zenodoRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
+            // A PDF that replaced the report's is sent in place of the one Zenodo holds, under the same DOI: Zenodo lets
+            // a record's files change for 30 days after it published it, which is when the page offers a new PDF.
+            // Its file first, kept the moment Zenodo has it so a later try never sends it again; then its details,
+            // which a file update leaves as they were.
+            if (found && job.filePending?.zenodo) {
+              const replacing = job.pdf && (await fileBytes(ctx, job.pdf.file));
+              if (!replacing) throw new Error("The report's new PDF is missing, so Zenodo can't be sent it.");
+              const replaced = await client.updateRecordFiles({ ...shared, latestRecordId: found, files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: replacing }] });
+              await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
+              console.info(JSON.stringify({ event: "report-zenodo-file-replaced", reportId, key: job.key, record: replaced.latestRecordId, bytes: replacing.length }));
+            }
             const identifiers = found
               ? await client.updateRecordMetadata({ ...shared, latestRecordId: found })
               : await (async () => {
@@ -207,6 +219,8 @@ export const register = internalAction({
                   });
                 })();
             console.info(JSON.stringify({ event: "report-zenodo-archive", reportId, key: job.key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null }));
+            // Made with it: a record Zenodo had no copy of takes the new PDF from the start.
+            if (!found && job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
             // Who may get the file, as Zenodo now shows it: a write it answered without taking is tried again, never
             // counted done while a file meant to be private is still public there.
             const wanted = record.fileAccess ? "restricted" : "public";
@@ -219,7 +233,7 @@ export const register = internalAction({
               return null;
             }
             zenodoDoi = identifiers.versionDoi ?? zenodoDoi;
-            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
+            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, zenodoPublishedAt: identifiers.publishedAt.getTime(), ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
           } else {
             // DOCiD (plans/identifier-services): the Africa PID Alliance's Handle. Minted, then deposited under it with
             // the DOI the report registered, each kept the moment DOCiD gives it, so a later try carries on and never
@@ -304,7 +318,26 @@ export const register = internalAction({
             // the PDF is added to the record, under a Handle of its own, and kept so it is never sent twice. DOCiD takes
             // no added file over 25 MB: the registration says so and is done without it.
             let fileNote: string | undefined;
-            if (!record.fileAccess && job.pdf && !held.fileHandle) {
+            // A PDF that replaced the report's takes the old one's place on the record, under its Handle. A record that
+            // holds none yet is given it as any other (below).
+            let replaced = false;
+            if (job.filePending?.docid && !record.fileAccess && job.pdf) {
+              const kept = (await client.files({ token, publicationId: held.publicationId })).find((file) => file.handle === held.fileHandle || file.filename === `${job.key}.pdf`);
+              if (kept) {
+                const bytes = await fileBytes(ctx, job.pdf.file);
+                if (!bytes) throw new Error("The report's new PDF is missing, so DOCiD can't be sent it.");
+                const answer = await client.replaceFile({ token, publicationId: held.publicationId, fileId: kept.fileId, file: { filename: `${job.key}.pdf`, contentType: "application/pdf", bytes } });
+                if (answer.outcome === "too-large") {
+                  fileNote = `DOCiD's record keeps the PDF before this one: DOCiD takes files up to ${DOCID_MAX_FILE_BYTES / 1024 / 1024} MB, and this one is ${(bytes.length / 1024 / 1024).toFixed(1)} MB.`;
+                  console.error(JSON.stringify({ event: "report-docid-file-too-large", reportId, key: job.key, handle, record: held.publicationId, bytes: bytes.length }));
+                } else {
+                  if (kept.handle !== held.fileHandle) await note({ docidFileHandle: kept.handle });
+                  console.info(JSON.stringify({ event: "report-docid-file-replaced", reportId, key: job.key, handle, record: held.publicationId, file: kept.fileId, fileHandle: kept.handle, bytes: bytes.length }));
+                }
+                replaced = true;
+              }
+            }
+            if (!replaced && !record.fileAccess && job.pdf && !held.fileHandle) {
               const pdf = await fileBlob(ctx, job.pdf.file);
               if (!pdf) throw new Error("The report's PDF is missing, so DOCiD can't have it.");
               console.info(JSON.stringify({ event: "report-docid-file-add", reportId, key: job.key, handle, record: held.publicationId, bytes: pdf.size }));
@@ -318,6 +351,7 @@ export const register = internalAction({
                 console.info(JSON.stringify({ event: "report-docid-file-added", reportId, key: job.key, handle, record: held.publicationId, outcome: added.outcome, file: added.fileId, fileHandle: added.handle }));
               }
             }
+            if (job.filePending?.docid) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "docid", at: job.filePending.at } });
             if (!(await settle(provider, { outcome: "done", ...(fileNote && { error: fileNote }) }))) return null;
           }
         } catch (error) {

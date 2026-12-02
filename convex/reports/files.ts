@@ -74,19 +74,19 @@ export const rotate = internalAction({
 });
 
 /**
- * `GET /reports/file?key=…&part=pdf|cover`, as the person whose token it carries: a report's file for its workspace and
+ * `GET /reports/file?key=…&part=pdf|cover|next`, as the person whose token it carries: a report's file for its workspace and
  * the reviewers before its readers may have it (convex/reports/paper.ts `keptFile`), as its bytes. Called by
  * app/api/reports/files, which reads who is signed in. Not found for anyone else.
  */
 export const kept = httpAction(async (ctx, request) => {
   const params = new URL(request.url).searchParams;
-  const part = params.get("part") === "cover" ? "cover" : "pdf";
+  const part = params.get("part") === "cover" ? "cover" : params.get("part") === "next" ? "next" : "pdf";
   // A token that no longer counts (an app since deleted or disconnected) is refused as anyone else is.
   const file = await ctx.runQuery(internal.reports.paper.keptFile, { key: params.get("key") ?? "", part }).catch((error: unknown) => {
     if (readConvexErrorData(error)?.code === "UNAUTHENTICATED") return null;
     throw error;
   });
-  return await answerWith(ctx, file, params.get("key") ?? "", part);
+  return await answerWith(ctx, file, params.get("key") ?? "", part === "next" ? "pdf" : part);
 });
 
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });

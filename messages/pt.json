@@ -7219,6 +7219,19 @@
       },
       "emailUs": "Escreva para nós",
       "status": "Estado",
+      "newPdf": {
+        "title": "Substituir o PDF",
+        "until": "Você pode substituí-lo até {date}, 30 dias após a publicação.",
+        "ended": "O PDF não pode mais ser substituído. Era possível até {date}, 30 dias após a publicação.",
+        "pages": "{pages, plural, one {# página} other {# páginas}}",
+        "useDetails": "Usar os dados lidos dele",
+        "remove": "Remover",
+        "removeFailed": "Não foi possível remover o novo PDF.",
+        "goesWith": "Ele vai com suas alterações e substitui o PDF quando elas forem publicadas.",
+        "chip": "Novo PDF",
+        "held": "As suas alterações aguardam um revisor. Descarte-as para adicionar um PDF novo.",
+        "heldWith": "As suas alterações aguardam um revisor com este PDF. Descarte-as para o alterar."
+      },
       "fileAccess": {
         "label": "Quem recebe o arquivo",
         "open": "Público",

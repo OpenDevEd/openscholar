@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
+import { ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
@@ -346,6 +346,86 @@ describe("registering a live report", () => {
       expect(report.registrationError).toContain("25 MB");
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("sends a PDF that replaced the report's to Zenodo under the same record and in place of DOCiD's file, once each (#1696)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response(new Blob(["%PDF-1.7 the corrected report"], { type: "application/pdf" }));
+      const path = new URL(url).pathname.replace("/api/v1", "");
+      sent.push(`${init.method ?? "GET"} ${path}`);
+      const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      // Zenodo, after its file update: the record as it now shows it.
+      if (path === "/api/records/638432") return answer({ access: { files: "public" } });
+      if (path === "/auth/login") return answer({ user_id: 203, token: "jwt", refresh_token: "refresh" });
+      if (path === "/publications/get-list-publication-types") return answer([{ id: 18, publication_type_name: "Report" }]);
+      if (path.startsWith("/publications/get-list-")) return answer([]);
+      if (path === "/publications/get-publication-for-edit/4321") return answer({ id: 4321, publications_files: [{ id: 77, file_name: "3fa85f6457b2_R100001.pdf", handle_identifier: "20.500.14351/c0ffee" }] });
+      if (path === "/publications/4321/files/77/replace") return answer({ message: "File replaced" });
+      if (path === "/publications/update-publication/4321") return answer({ message: "Publication updated" });
+      return answer({ results: [] });
+    });
+    const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), versionDoi: "10.5072/zenodo.638432", links: {} });
+    // A file update leaves Zenodo's details as they were: they are sent after it.
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), links: {} });
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      // Only the registration asked for now: running every timer would jump past its 12-minute hold while it runs and start more.
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, {
+          publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" }, docid: { mode: "custom", email: "docid@test.local", options: { resourceTypes: [], publicationTypes: [], funderTypes: [] } } },
+          encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen", docidPassword: "secret" }), KEY),
+        });
+        const report = (await ctx.db.get("reports", reportId))!;
+        // Archived and deposited before, and a new PDF since, which both are still to be sent.
+        await ctx.db.patch("reports", reportId, {
+          accountsId: undefined,
+          registration: { ...report.registration, crossref: false, zenodo: true, docid: true },
+          deposit: "none",
+          zenodoRecordId: "638432",
+          zenodoHost: "sandbox.zenodo.org",
+          registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321, fileHandle: "20.500.14351/c0ffee" } },
+          filePending: { at: (await ctx.db.get("reports", reportId))!.pdf!.at, zenodo: true, docid: true },
+        });
+      });
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledOnce();
+      expect(files.mock.invocationCallOrder[0]).toBeLessThan(metadata.mock.invocationCallOrder[0]!);
+      expect(new TextDecoder().decode(files.mock.calls[0]![0].files[0]!.bytes)).toBe("%PDF-1.7 the corrected report");
+      expect(files.mock.calls[0]![0]).toMatchObject({ latestRecordId: "638432", files: [{ filename: `${key}.pdf` }] });
+      expect(sent).toContain("POST /publications/4321/files/77/replace");
+      let report = await row(world.t, key);
+      expect(report).not.toHaveProperty("filePending");
+      expect(report).not.toHaveProperty("registrationError");
+      expect(report.zenodoPublishedAt).toBe(new Date("2026-11-20T10:00:00Z").getTime());
+      // Registered again, as the next correction does: the details only, the file isn't sent again.
+      sent.length = 0;
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledTimes(2);
+      expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
+      report = await row(world.t, key);
+      expect(report).not.toHaveProperty("registrationError");
+      // Word that a PDF since replaced was sent leaves the newer one still to send.
+      await world.t.run((ctx) => ctx.db.patch("reports", reportId, { filePending: { at: 2, zenodo: true } }));
+      await world.t.mutation(internal.reports.registration.noted, { reportId, rev: await revOf(world, reportId), fileSent: { to: "zenodo", at: 1 } });
+      expect((await row(world.t, key)).filePending).toEqual({ at: 2, zenodo: true });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
     }
   });
 

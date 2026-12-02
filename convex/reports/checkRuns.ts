@@ -8,7 +8,7 @@ import { createError } from "../lib/errors";
 import { slugPick } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
 import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow";
-import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
+import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
 import { checkNames, checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
@@ -42,7 +42,7 @@ export const start = internalMutation({
     /** The licence the report was signed under: its details are checked, kept and printed with it, whatever was sent. */
     licence: licenceValidator,
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
-    page: v.optional(v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(fileRefValidator) })),
+    page: v.optional(v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(fileRefValidator), /** A live report's new PDF (./nextPdf.ts), not its own. */ next: v.optional(v.boolean()) })),
   })),
   handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
     const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
@@ -76,7 +76,10 @@ export const start = internalMutation({
       // Details put back to exactly what the report already says are no changes, and nothing is done about them:
       // changes that are waiting are given up with Discard, never by this. Compared whole, so a change a reader of
       // the page can't see, such as an institution's catalogue ID, still counts as one.
-      if (JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
+      // A new PDF goes with them only once it has been read: its text is what the checks read.
+      if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Send your changes once it is.");
+      if (report.nextPdf && Date.now() > (pdfChangeableUntil(report) ?? 0)) throw createError("CONFLICT", "The new PDF can't replace the report's any more: Zenodo lets a record's file change only for 30 days after it is published. Remove it to send your other changes.");
+      if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
       // The changes are kept while they are checked, so a run that never ends loses none of them.
       await ctx.db.patch("reportDetails", details._id, { running: [], trying: checkedDetails(metadata, licenceOf(report)) });
       await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true, checks: named } });
@@ -95,12 +98,15 @@ export const start = internalMutation({
       doi: report.doi,
       printed: printedOf(report)?.url ?? "",
       byline: report.byline,
-      text: report.pdf?.text ?? null,
+      // Changes with a new PDF are checked against it.
+      text: (changes ? report.nextPdf?.text : undefined) ?? report.pdf?.text ?? null,
       version,
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
       ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),
+      // A new PDF sent with changes has its page written again with them, as it goes live with them.
+      ...(changes && report.nextPdf?.stamped && { page: { file: report.nextPdf.file, name: report.nextPdf.name, ...(report.nextPdf.original && { original: report.nextPdf.original }), at: report.nextPdf.at, line: report.byline, series: series.name, publisher: series.publisher, next: true } }),
     };
   },
 });

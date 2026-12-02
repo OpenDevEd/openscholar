@@ -13,7 +13,9 @@ import { readReport } from "@/lib/reports/paper-data";
  */
 export async function GET(request: Request, { params }: { params: Promise<{ key: string }> }) {
   const key = (await params).key.toUpperCase();
-  const part = new URL(request.url).searchParams.get("part") === "cover" ? "cover" : "pdf";
+  const asks = new URL(request.url).searchParams.get("part");
+  // `next` is a live report's new PDF, before its changes go live.
+  const part = asks === "cover" || asks === "next" ? asks : "pdf";
   const token = isReportKey(key) ? await (await auth()).getToken({ template: "convex" }) : null;
   const site = getConvexSiteUrl();
   // Said on a page of its own, by a relative address: behind the proxy, the request's own host isn't the site's.
@@ -25,6 +27,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     return new Response(null, { status: 303, headers: { Location: out ? `/papers/${key}/report.pdf` : `/files/private?file=${encodeURIComponent(asked.pathname + asked.search)}`, "Cache-Control": "no-store" } });
   };
   if (!token || !site) return refused();
-  const answer = await passFile(request, `${site}/reports/file?key=${key}&part=${part}`, { key, token, name: part === "pdf" ? `${key}.pdf` : `${key}-page-1.jpg` });
+  const answer = await passFile(request, `${site}/reports/file?key=${key}&part=${part}`, { key, token, name: part === "cover" ? `${key}-page-1.jpg` : `${key}.pdf` });
   return answer.status === 404 ? refused() : answer;
 }

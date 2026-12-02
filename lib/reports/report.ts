@@ -317,9 +317,21 @@ export const fileOut = (report: Parameters<typeof readersGetFile>[0] & { status:
  * address that asks who they are each time (app/api/reports/files). The file store's own address works for anyone it is
  * passed to, for good, so a private or embargoed PDF copied from its owner's page would be anyone's.
  */
+/** How long after Zenodo published a record its files can still change (help.zenodo.org/docs/deposit/manage-files). */
+export const ZENODO_FILE_DAYS = 30;
+/**
+ * Until when a live report's PDF can be replaced: 30 days after Zenodo published its record, which keeps the file
+ * under the report's DOI and lets it change only that long. A record from before its publication was kept counts from
+ * the report's going live, the earlier of the two. Null for a report that isn't live.
+ */
+export const pdfChangeableUntil = (report: { status: string; activatedAt?: number; zenodoPublishedAt?: number }) => {
+  const from = report.zenodoPublishedAt ?? report.activatedAt;
+  return report.status === "live" && from !== undefined ? from + ZENODO_FILE_DAYS * 24 * 60 * 60 * 1000 : null;
+};
 /** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
 export const openFilePath = (key: string, part: "pdf" | "cover") => `/reports/open?key=${encodeURIComponent(key)}&part=${part}`;
-export const keptFileAddress = (key: string, part: "pdf" | "cover", at: number) => `/api/reports/files/${key}?${part === "cover" ? "part=cover&" : ""}at=${at}`;
+/** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
+export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
 export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {
   if (access.mode === "open") return undefined;

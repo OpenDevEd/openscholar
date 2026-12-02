@@ -422,6 +422,7 @@ import type * as reports_limits from "../reports/limits.js";
 import type * as reports_mail from "../reports/mail.js";
 import type * as reports_mailer from "../reports/mailer.js";
 import type * as reports_matching from "../reports/matching.js";
+import type * as reports_nextPdf from "../reports/nextPdf.js";
 import type * as reports_numbering from "../reports/numbering.js";
 import type * as reports_ownReports from "../reports/ownReports.js";
 import type * as reports_paper from "../reports/paper.js";
@@ -991,6 +992,7 @@ declare const fullApi: ApiFromModules<{
   "reports/mail": typeof reports_mail;
   "reports/mailer": typeof reports_mailer;
   "reports/matching": typeof reports_matching;
+  "reports/nextPdf": typeof reports_nextPdf;
   "reports/numbering": typeof reports_numbering;
   "reports/ownReports": typeof reports_ownReports;
   "reports/paper": typeof reports_paper;

@@ -7219,6 +7219,19 @@
       },
       "emailUs": "Schreiben Sie uns",
       "status": "Status",
+      "newPdf": {
+        "title": "PDF ersetzen",
+        "until": "Sie können es bis zum {date} ersetzen, 30 Tage nach der Veröffentlichung.",
+        "ended": "Das PDF kann nicht mehr ersetzt werden. Das ging bis zum {date}, 30 Tage nach der Veröffentlichung.",
+        "pages": "{pages, plural, one {# Seite} other {# Seiten}}",
+        "useDetails": "Daraus gelesene Angaben übernehmen",
+        "remove": "Entfernen",
+        "removeFailed": "Das neue PDF konnte nicht entfernt werden.",
+        "goesWith": "Es geht mit Ihren Änderungen mit und ersetzt das PDF, sobald sie live sind.",
+        "chip": "Neues PDF",
+        "held": "Ihre Änderungen warten auf eine Prüfung. Verwerfen Sie sie, um ein neues PDF hinzuzufügen.",
+        "heldWith": "Ihre Änderungen warten mit diesem PDF auf eine Prüfung. Verwerfen Sie sie, um es zu ändern."
+      },
       "fileAccess": {
         "label": "Wer die Datei bekommt",
         "open": "Öffentlich",

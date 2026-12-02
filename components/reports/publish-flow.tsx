@@ -34,6 +34,7 @@ import { ListEmpty } from "@/components/evidence-libraries/list-controls";
 import { MarkdownContent } from "@/components/markdown-content";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
+import { NewPdf } from "@/components/reports/new-pdf";
 import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip } from "@/components/reports/your-reports";
@@ -165,7 +166,7 @@ const SECTION = "mb-3 flex items-center gap-1 text-sm font-semibold";
 
 /** Who puts the line on the PDF: its author, on the cover, or Openscholar, on a last page it adds. */
 const BYLINE_BY = ["self", "added"] as const;
-type BylineBy = (typeof BYLINE_BY)[number];
+export type BylineBy = (typeof BYLINE_BY)[number];
 
 /** A report's steps as the address names them, in order: the DOI is the address with no step. */
 const TRAIL = ["doi", "upload", "details", "checks"] as const;
@@ -829,6 +830,11 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
   // Changes to a live report as last sent to the checks, kept while they run so a run that breaks loses none of them:
   // with the version their form opened on, so sent again they are still held to it.
   const [attempt, setAttempt] = useState<{ metadata: Metadata; since: number } | null>(null);
+  // A live report's new PDF (#1696), and the form drawn again once the details read from it are put in it.
+  const startNextUpload = useMutation(api.reports.nextPdf.startNextUpload);
+  const attachNextPdf = useMutation(api.reports.nextPdf.attachNextPdf);
+  const dropNextPdf = useMutation(api.reports.nextPdf.dropNextPdfFor);
+  const [drawn, setDrawn] = useState(0);
   // The form of changes holds something typed here and not sent yet. It then stays open whatever else happens to
   // the report, such as its checks running on changes sent from another tab: what was typed is never thrown away.
   const [typing, setTyping] = useState(false);
@@ -956,12 +962,31 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             </>
           ) : live && correcting && report.metadata ? (
             // Changes already waiting are carried on from; so are ones a broken run never finished checking.
+            <>
+            <NewPdf
+              report={report}
+              start={() => startNextUpload({ ...here, key: report.key })}
+              attach={(upload) => attachNextPdf({ ...here, key: report.key, ...upload })}
+              remove={() => dropNextPdf({ ...here, key: report.key })}
+              held={!!report.correction}
+              onUseDetails={(metadata) => {
+                const since = attempt?.since ?? report.correction?.at ?? report.correctedAt ?? report.activatedAt;
+                if (since === undefined) return;
+                setAttempt(null);
+                void typeChanges({ ...here, key: report.key, since, changes: metadata })
+                  .then(() => setDrawn((n) => n + 1))
+                  .catch(said(t("saveFailed")));
+              }}
+            />
             <DetailsStep
-              writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
+              key={drawn}
+              // An abstract is written from the PDF the changes go live with.
+              writing={(report.nextPdf ?? report.pdf)?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
               registrars={report.registration}
               // Changes a broken run never finished checking come first: the ones typed here, or after a reload the ones the run was given.
               initial={attempt?.metadata ?? report.trying ?? report.correction?.metadata ?? report.metadata}
-              resend={!!attempt || !!report.trying || !!report.correction}
+              // A new PDF is a change of its own, with nothing typed.
+              resend={!!attempt || !!report.trying || !!report.correction || !!report.nextPdf}
               // What the form shows: the changes that wait, else the report's details as they were last set.
               version={attempt?.since ?? report.correction?.at ?? report.correctedAt ?? report.activatedAt}
               // Review is on, or a reviewer approved this report over a check: its changes wait for one too.
@@ -1000,6 +1025,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 onCorrected();
               }}
             />
+            </>
           ) : live && report.correction ? (
             <ChangesWaiting
               report={report}
@@ -1764,7 +1790,7 @@ const useBylineBy = () => useQueryState("byline", PLACE.byline);
 /** The ids a step takes the person to when the line's choice is missing: its first option. */
 const bylineField = (id: string) => `${id}-self`;
 
-function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /** From `useId`, so the step can take the person here (`bylineField`). */ id: string; byline: string; by: BylineBy | null; onPick: (by: BylineBy) => void; /** What is wrong, once Next was pressed. */ error?: string | null; disabled?: boolean }) {
+export function BylineChoice({ id, byline, by, onPick, error, disabled = false }: { /** From `useId`, so the step can take the person here (`bylineField`). */ id: string; byline: string; by: BylineBy | null; onPick: (by: BylineBy) => void; /** What is wrong, once Next was pressed. */ error?: string | null; disabled?: boolean }) {
   const t = useTranslations("publishReports.flow.bylineBy");
   return (
     <div className="mb-5">
@@ -3122,7 +3148,7 @@ function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview
         </StepHead>
       )}
       {note ? <Said label={t(stage === "declined" ? "reviewerNote" : "yourRequest")}>{note}</Said> : null}
-      {changed.length ? (
+      {changed.length || report.nextPdf ? (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
           <span className="me-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <PenLine className="size-3.5" /> {t("youChanged")}
@@ -3132,6 +3158,11 @@ function ChangesWaiting({ report, correction, onEdit, onDiscard, onRequestReview
               {changeLabel(c.label)}
             </StatusChip>
           ))}
+          {report.nextPdf ? (
+            <StatusChip tone="neutral" icon={FileText}>
+              {t("newPdf.chip")}
+            </StatusChip>
+          ) : null}
         </div>
       ) : null}
       <ul className="divide-y divide-border-subtle overflow-hidden rounded-2xl border border-border-subtle">
