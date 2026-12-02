@@ -72,7 +72,7 @@ import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
 import { refusalOr } from "@/components/evidence-libraries/added-papers/add-papers-dialog";
 import { StripeIcon } from "@/components/icons/stripe-icon";
-import { Bill, PaidBill, PayWithSwitch } from "@/components/reports/payment-choice";
+import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
 import { WayOnButton, WorkspaceChoice, type WayOn } from "@/components/reports/workspace-choice";
 import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/components/workspaces/parts";
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
@@ -149,7 +149,6 @@ function KeptBill({ report, terms, humanReview, beside }: { report: Report; term
 
 /** What pays for a report: as kept with it, else the balance while it holds something, else a card. */
 /** The bill's lines: the licence's price, and what each identifier service adds (plans/identifier-services). */
-const billOf = ({ price, addOns }: Pick<Terms, "price" | "addOns">) => ({ price: price - addOns.reduce((sum, line) => sum + line.price, 0), extras: addOns });
 const payWithOf = (terms: Pick<Terms, "payWith" | "balance">): PayWith => (terms.balance === 0 ? "card" : (terms.payWith ?? "balance"));
 
 /** A section's name inside a step: the step's own heading is above them all. */
