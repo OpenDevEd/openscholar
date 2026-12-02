@@ -17,7 +17,7 @@ import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
 import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
-import { billFor } from "./activation";
+import { PUBLISHING_MS, billFor } from "./activation";
 import { fundsOf, readAccount } from "../billing/accounts";
 import { register } from "./registering";
 import { humanReviewOf, inUse, reportSettings, reviewedIn, seriesFor, type ReportSettings } from "./settings";
@@ -59,6 +59,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, 
     ...(await dueOf(ctx, report, settings)),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
+    ...(report.publishing && { publishing: true }),
     ...(flagged && { flagged }),
     ...(asked && { asked }),
     ...(changes && { changes }),
@@ -254,10 +255,13 @@ export const decide = mutation({
     if (decision === "approve") {
       if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", "This report doesn't need approving any more. Its author can activate it.");
       // Approving lets the author activate it; the author decides when it goes live. One with nothing to pay goes live
-      // now, as if they pressed Activate, and they hear it is live (activation.ts `activateApproved`).
-      await touch(ctx, report, { approved: true, ...back });
+      // now, as if they pressed Activate, and they hear it is live (activation.ts `activateApproved`). Meanwhile it
+      // reads as being published, not as ready to activate, until that answers or never does.
+      const publishes = nothingToPay(report, costOf(report, await reportSettings(ctx, report.workspaceId))) && (await activatingOwner(ctx, report)) !== null;
+      await touch(ctx, report, { approved: true, ...(publishes && { publishing: true }), ...back });
       await record(ctx, report._id, reviewer._id, "approve");
       await ctx.scheduler.runAfter(0, internal.reports.activation.activateApproved, { reportId: report._id });
+      if (publishes) await ctx.scheduler.runAfter(PUBLISHING_MS, internal.reports.activation.stopPublishing, { reportId: report._id });
       return null;
     }
     // Declined, it is no longer approved, whoever approved it before.

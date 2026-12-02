@@ -200,10 +200,12 @@ const wantsOf = (report: Pick<Row, "changes" | "asked">, stage: Stage) => (repor
  * A submission's status, as its row and its dialog both draw it: where the report stands, or, for one that wants a
  * reviewer, what for, in the place of that. A row that read "Review asked" opened a dialog that read "Failed checks".
  */
-function SubmissionStatus({ report, stage }: { report: Pick<Row, "changes" | "asked" | "withdrawn">; stage: Exclude<Stage, "draft"> }) {
+function SubmissionStatus({ report, stage }: { report: Pick<Row, "changes" | "asked" | "withdrawn" | "publishing">; stage: Exclude<Stage, "draft"> }) {
   const t = useTranslations("publishReports.review");
   const stageLabel = useStageLabel();
   const wants = wantsOf(report, stage);
+  // Approved with nothing to pay, it is being put live: said so, never "Ready to activate" in the moment before it is live.
+  if (stage === "ready" && report.publishing) return <StatusChip tone="running" icon="tone" className="shrink-0">{stageLabel("publishing")}</StatusChip>;
   return (
     <StatusChip tone={wants ? "running" : STATUS[stage].tone} icon={wants ? ReviewQueueIcon : STATUS[stage].icon} className="shrink-0">
       {wants ? t(wants) : stageLabel(stage, report.withdrawn)}

@@ -804,8 +804,19 @@ describe("activating a report", () => {
     await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
     expect(await told(second.key)).toBe(true);
     await approve(second.key);
-    vi.unstubAllGlobals();
     expect(await row(world.t, second.key)).toMatchObject({ status: "live" });
+    // A third carries the event's code its author already used: the approval tries to put it live, is refused, and it
+    // reads ready to activate again, no longer as being published.
+    await world.reviewer.mutation(api.reports.settings.update, { prices: { standard: 10 } });
+    vi.setSystemTime(Date.now() + 86_400_000);
+    const third = await checked(world, [passed("byline")]);
+    await world.author.mutation(api.reports.flow.choosePayment, { workspaceId: world.own, key: third.key, payWith: "card", voucher: { code: "AFEW26", off: 1 } });
+    await world.reviewer.mutation(api.reports.review.decide, { key: third.key, decision: "approve", seenPdfAt: (await row(world.t, third.key)).pdf!.at });
+    expect(await row(world.t, third.key)).toMatchObject({ publishing: true });
+    await world.t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.unstubAllGlobals();
+    expect(await row(world.t, third.key)).toMatchObject({ status: "passed", approved: true });
+    expect(await row(world.t, third.key)).not.toHaveProperty("publishing");
   });
 
   it("lets a reviewer pick the voucher a report is paid with, from Autumn's publishing codes, and one taking it all off makes approving put it live", async () => {
@@ -835,8 +846,12 @@ describe("activating a report", () => {
     expect(await shown(first.key)).toMatchObject({ free: true, code: "FREEDOI", bill: { voucher: { code: "FREEDOI", off: 1 } } });
     expect((await shown(first.key)).due).toBeUndefined();
     await world.reviewer.mutation(api.reports.review.decide, { key: first.key, decision: "approve", seenPdfAt: (await row(world.t, first.key)).pdf!.at });
+    // Until it is live it reads as being published, to the reviewer and its author alike, never as ready to activate.
+    expect(await shown(first.key)).toMatchObject({ approved: true, publishing: true });
+    expect((await world.author.query(api.reports.flow.page, { workspaceId: world.own, page: 1 })).rows.find((listed) => listed.key === first.key)).toMatchObject({ publishing: true });
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await row(world.t, first.key)).toMatchObject({ status: "live" });
+    expect(await row(world.t, first.key)).not.toHaveProperty("publishing");
     expect(await activations(world)).toMatchObject([{ state: "live", code: "FREEDOI" }]);
     expect((await shown(first.key)).bill.paid).toMatchObject({ price: 10, byCard: 0, code: "FREEDOI" });
     await expect(world.reviewer.action(api.reports.activation.setCode, { key: first.key, code: null })).rejects.toMatchObject(refused("CONFLICT"));
@@ -868,6 +883,8 @@ describe("activating a report", () => {
     expect((await world.reviewer.query(api.reports.review.get, { key }))!.free).toBeUndefined();
     autumnStub({});
     await world.reviewer.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: (await row(world.t, key)).pdf!.at });
+    // Nothing puts it live, so it never reads as being published.
+    expect(await row(world.t, key)).not.toHaveProperty("publishing");
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await row(world.t, key)).toMatchObject({ status: "passed", approved: true });
     expect(await world.orgAdmin.action(api.reports.activation.activate, { workspaceId: world.lab, key, payWith: "balance", price: 0, expect: 0 })).toEqual({ live: true });

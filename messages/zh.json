@@ -6344,6 +6344,7 @@
       "draft": "草稿",
       "review": "审核中",
       "ready": "可以激活",
+      "publishing": "正在发布",
       "live": "已上线",
       "failed": "未通过检查",
       "declined": "已拒绝",

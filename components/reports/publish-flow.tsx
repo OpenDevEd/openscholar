@@ -2270,7 +2270,9 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const stage = report ? stageOf(report, humanReview) : null;
   /** A report a reviewer declined before it ever went live: its author changes it and runs the checks again. */
   const reopens = stage === "declined" && !!report && !report.withdrawn && report.activatedAt === undefined;
-  const [activating, start] = useTransition();
+  const [pressed, start] = useTransition();
+  // Activating here, or being put live by a reviewer's approval with nothing to pay (activation.ts `activateApproved`).
+  const activating = pressed || !!report?.publishing;
   // Only the workspace's admins activate (#1261). The report costs its licence's price. What pays is the person's to
   // choose until it is live: the workspace's publication balance, which pays what it can and leaves a card the rest, or
   // a card alone. A code lowers what the card pays. Nothing due activates at once; a charge is confirmed in a dialog
@@ -2847,7 +2849,7 @@ function ReportSeen({ report, humanReview }: { report: Report; humanReview: bool
   const stage = stageOf(report, humanReview);
   // As the list files and names it for someone who can't activate it, which nobody who only sees a report can: ready,
   // it waits for an admin, and says who that is as its owner's own page does.
-  const status = stageChip(listedStage(stage, report.asked), { withdrawn: report.withdrawn, activates: false });
+  const status = stageChip(listedStage(stage, report.asked), { withdrawn: report.withdrawn, activates: false, publishing: report.publishing });
   const here = useCurrentWorkspace();
   const organization = here?.kind === "organization" ? here.name : undefined;
   return (
