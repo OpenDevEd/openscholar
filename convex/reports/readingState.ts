@@ -82,9 +82,9 @@ function signerFilledIn(metadata: Metadata, signer: string, profile: Doc<"users"
 }
 
 export const finish = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(fileRefValidator), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which readers get in place of the one uploaded. */ withByline: v.optional(v.object({ file: fileRefValidator, bytes: v.number() })), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), /** The titles of the works its references without a DOI cite, which their lookup searches by. */ titles: v.optional(lookupTitlesValidator) },
+  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), /** The size of the file read, which a PDF put back to the one uploaded (reports/ownDoi.ts) takes. */ bytes: v.optional(v.number()), text: v.optional(fileRefValidator), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which readers get in place of the one uploaded. */ withByline: v.optional(v.object({ file: fileRefValidator, bytes: v.number() })), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), /** The titles of the works its references without a DOI cite, which their lookup searches by. */ titles: v.optional(lookupTitlesValidator) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, unread, withByline, bylineTrouble, titles }) => {
+  handler: async (ctx, { reportId, at, pages, bytes, text, metadata, trouble, lacksByline, unread, withByline, bylineTrouble, titles }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") {
       await forget(ctx, text, withByline?.file);
@@ -93,7 +93,7 @@ export const finish = internalMutation({
     // The PDF with the byline's page added is the one readers get; the one uploaded is kept as its original, which
     // the page is made from again when the details change.
     const original = report.pdf.original ?? report.pdf.file;
-    const pdf = withByline ? { ...report.pdf, ...withByline, stamped: true, original } : report.pdf;
+    const pdf = withByline ? { ...report.pdf, ...withByline, stamped: true, original } : { ...report.pdf, ...(bytes !== undefined && { bytes }) };
     if (withByline) {
       if (report.pdf.file !== original) await forget(ctx, report.pdf.file);
       await keepFor(ctx, reportId, withByline.file);

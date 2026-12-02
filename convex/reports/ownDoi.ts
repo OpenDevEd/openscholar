@@ -1,98 +1,102 @@
 // A DOI its author chose in place of the one their report was given: one already printed on their PDF, reserved
 // elsewhere under the series' prefix and never registered. The series says what they may change (lib/reports/settings.ts
-// `DoiEdit`). A DOI is taken only when no report here holds it and doi.org doesn't know it; activating asks doi.org
-// again (./activation.ts), since a DOI can't be taken back once registered.
+// `DoiEdit`). A DOI is taken only when no report holds it and doi.org doesn't know it. Before a report goes live
+// doi.org is asked again (./activation.ts), since a DOI can't be taken back once registered; what it says is kept on
+// the report (`doiTaken`), so going live refuses it however the report was paid for, and the page shows why.
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { ActionCtx } from "../_generated/server";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { workspaceAction } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { typedDoi } from "../../lib/reports/settings";
-import { MOVED_ON, byKey, changing, doiEditOf, doiHolder, forget, paymentOf, touch } from "./flow";
-import { registeredAt } from "./references";
+import { MOVED_ON, changing, doiBackOf, doiEditOf, doiHolder, forget, paymentOf, readPdfAgain, touch } from "./flow";
+import { doiStanding, type DoiStanding } from "./references";
 import { reportSettings } from "./settings";
 
-/** Why a DOI wasn't taken, said at the field: what was typed, another report's, doi.org's, or doi.org not answering. */
+/**
+ * Why a DOI wasn't taken, said at the field: what was typed; another report's (named only when it is the workspace's
+ * own); doi.org's; doi.org not answering; or the series changing what may be changed while it was asked.
+ */
 const problemValidator = v.union(
-  v.object({ problem: v.union(v.literal("empty"), v.literal("number"), v.literal("suffix"), v.literal("long"), v.literal("key")) }),
-  v.object({ problem: v.literal("held"), key: v.string() }),
+  v.object({ problem: v.union(v.literal("empty"), v.literal("number"), v.literal("suffix"), v.literal("long"), v.literal("key"), v.literal("unchecked"), v.literal("changed")) }),
+  v.object({ problem: v.literal("held"), key: v.optional(v.string()) }),
   v.object({ problem: v.literal("registered"), url: v.string() }),
-  v.object({ problem: v.literal("unchecked") }),
 );
-
 type Problem = Infer<typeof problemValidator>;
 const askedValidator = v.union(v.object({ doi: v.string(), same: v.boolean() }), problemValidator);
 
-/** The report whose DOI is still the reserved one, or the DOI it was reserved: the DOI its author can go back to. */
+/** The DOI a report was reserved: the one it has, or the one its author can go back to. */
 export const reservedOf = (report: Pick<Doc<"reports">, "doi" | "reservedDoi">) => report.reservedDoi ?? report.doi;
 
 /**
  * The report, while its DOI can be changed: on its DOI's page, with no checks running and no payment under way. Going
- * back to the DOI it was reserved stays open whatever its series allows now, so a DOI chosen while it allowed more is
- * never one its author is stuck with.
+ * back to the DOI it was reserved stays open whatever its series allows now (`doiBackOf`).
  */
 async function changeable(ctx: QueryCtx, actor: Actor, key: string, back: boolean) {
   const report = await changing(ctx, actor, key);
   if (report.step !== "doi" || report.run) throw createError("CONFLICT", MOVED_ON);
   if (await paymentOf(ctx, report._id)) throw createError("CONFLICT", "Its payment is going through, so its DOI can't change now.");
   const edit = doiEditOf(report, (await reportSettings(ctx, report.workspaceId)).series.doiEdit);
-  if (edit === "none" && !(back && report.reservedDoi && doiEditOf(report, "suffix") !== "none")) throw createError("CONFLICT", "This report's DOI can't be changed.");
+  if (edit === "none" && !(back && doiBackOf(report))) throw createError("CONFLICT", "This report's DOI can't be changed.");
   return { report, edit };
 }
 
-/** The DOI asked for, or why it can't be: typed wrong, or held by another report. Null for going back to the reserved one. */
+/**
+ * The DOI `rest` asks for under the series as it is now (null: back to the one reserved), or why it can't be: typed
+ * wrong, or another report's. Asked before doi.org is, and again when the report takes it.
+ */
+async function wantedOf(ctx: QueryCtx, actor: Actor, key: string, rest: string | null): Promise<Problem | { report: Doc<"reports">; doi: string; same: boolean }> {
+  const { report, edit } = await changeable(ctx, actor, key, rest === null);
+  let doi = reservedOf(report);
+  if (rest !== null && edit !== "none") {
+    const typed = typedDoi(reservedOf(report), edit, rest);
+    if ("problem" in typed) return typed;
+    doi = typed.doi;
+  }
+  if (doi === report.doi) return { report, doi, same: true };
+  const holder = await doiHolder(ctx, doi, report._id);
+  if (holder) return { problem: "held", ...(holder.workspaceId === report.workspaceId && { key: holder.key }) };
+  return { report, doi, same: false };
+}
+
 export const asked = internalQuery({
   args: { actor: actorValidator, key: v.string(), rest: v.union(v.string(), v.null()) },
   returns: askedValidator,
   handler: async (ctx, { actor, key, rest }) => {
-    const { report, edit } = await changeable(ctx, actor, key, rest === null);
-    let doi = reservedOf(report);
-    if (rest !== null && edit !== "none") {
-      const typed = typedDoi(reservedOf(report), edit, rest);
-      if ("problem" in typed) return typed;
-      doi = typed.doi;
-    }
-    if (doi === report.doi) return { doi, same: true };
-    const holder = await doiHolder(ctx, doi, report._id);
-    return holder ? { problem: "held" as const, key: holder.key } : { doi, same: false };
+    const wanted = await wantedOf(ctx, actor, key, rest);
+    return "problem" in wanted ? wanted : { doi: wanted.doi, same: wanted.same };
   },
 });
 
 /** A report given a DOI: its byline prints it, and a PDF already uploaded is read again, so its byline is looked for anew. */
 async function give(ctx: MutationCtx, report: Doc<"reports">, doi: string) {
   const reserved = reservedOf(report);
-  const byline = report.byline.replaceAll(`https://doi.org/${report.doi}`, `https://doi.org/${doi}`);
+  const patch = { doi, reservedDoi: doi === reserved ? undefined : reserved, doiTaken: undefined, byline: report.byline.replaceAll(`https://doi.org/${report.doi}`, `https://doi.org/${doi}`) };
   const { pdf } = report;
-  if (!pdf) return await touch(ctx, report, { doi, reservedDoi: doi === reserved ? undefined : reserved, byline, reopened: undefined });
+  if (!pdf) return await touch(ctx, report, { ...patch, reopened: undefined });
   // A page Openscholar added prints the DOI it had: the PDF goes back to the one uploaded, and its reading adds the page
   // again with the new line. One stamped before the upload was kept is written again by its checks (./checks.ts `restamp`).
   const restamp = pdf.stamped && pdf.original ? pdf.original : null;
-  await forget(ctx, pdf.text, ...(restamp ? [pdf.file] : []));
-  const at = Math.max(Date.now(), pdf.at + 1);
-  const { file, name, bytes, by, bylineBy, stamped, original } = pdf;
-  await touch(ctx, report, {
-    doi,
-    reservedDoi: doi === reserved ? undefined : reserved,
-    byline,
-    reopened: undefined,
-    pdf: { file: restamp ?? file, name, bytes, at, by, ...(bylineBy && { bylineBy }), ...(!restamp && stamped && { stamped }), ...(!restamp && original && { original }) },
-  });
-  await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+  if (restamp) await forget(ctx, pdf.file);
+  await readPdfAgain(ctx, report, restamp ? { ...pdf, file: restamp, stamped: undefined, original: undefined } : pdf, patch);
 }
 
-/** Gives the report the DOI asked, once doi.org said it doesn't know it: refused when another report took it meanwhile. */
+/**
+ * Gives the report the DOI asked, once doi.org said it doesn't know it: asked again under the series as it is now, so
+ * one another report took meanwhile, or one the series stopped allowing, is refused.
+ */
 export const take = internalMutation({
-  args: { actor: actorValidator, key: v.string(), doi: v.string(), /** Back to the DOI it was reserved. */ back: v.boolean() },
-  returns: v.union(v.null(), v.object({ problem: v.literal("held"), key: v.string() })),
-  handler: async (ctx, { actor, key, doi, back }) => {
-    const { report } = await changeable(ctx, actor, key, back);
-    if (doi === report.doi) return null;
-    const holder = await doiHolder(ctx, doi, report._id);
-    if (holder) return { problem: "held" as const, key: holder.key };
-    await give(ctx, report, doi);
+  args: { actor: actorValidator, key: v.string(), rest: v.union(v.string(), v.null()), /** The DOI doi.org was asked about. */ doi: v.string() },
+  returns: v.union(v.null(), problemValidator),
+  handler: async (ctx, { actor, key, rest, doi }) => {
+    const wanted = await wantedOf(ctx, actor, key, rest);
+    if ("problem" in wanted) return wanted;
+    if (wanted.doi !== doi) return { problem: "changed" as const };
+    if (!wanted.same) await give(ctx, wanted.report, doi);
     return null;
   },
 });
@@ -111,40 +115,58 @@ export const change = workspaceAction({
     if ("problem" in wanted) return wanted;
     if (wanted.same) return null;
     // The DOI it was reserved is asked about too: one registered elsewhere since is someone else's.
-    const at = await registeredAt(wanted.doi);
-    if (at === null) {
+    const standing = await doiStanding(wanted.doi);
+    if (standing.state === "unknown") {
       console.error(JSON.stringify({ event: "report-doi-unchecked", key, doi: wanted.doi }));
       return { problem: "unchecked" as const };
     }
-    if (at !== false) return { problem: "registered" as const, url: at };
-    const taken: Problem | null = await ctx.runMutation(internal.reports.ownDoi.take, { actor, key, doi: wanted.doi, back: rest === null });
+    if (standing.state === "taken") return { problem: "registered" as const, url: standing.url };
+    const taken: Problem | null = await ctx.runMutation(internal.reports.ownDoi.take, { actor, key, rest, doi: wanted.doi });
     if (!taken) console.info(JSON.stringify({ event: "report-doi-changed", key, doi: wanted.doi }));
     return taken;
   },
 });
 
-/** The DOI its author chose for a report: null for a report on the DOI it was given. */
-export const chosen = internalQuery({
+/** Keeps on a report that doi.org has its DOI registered elsewhere: it can't go live with it, and its page says why. */
+export const noteTaken = internalMutation({
+  args: { reportId: v.id("reports"), doi: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { reportId, doi }) => {
+    const report = await ctx.db.get("reports", reportId);
+    // Not a change its author made: the report's own moment stays as it was.
+    if (report && report.doi === doi && report.doiTaken !== doi) await ctx.db.patch("reports", reportId, { doiTaken: doi });
+    return null;
+  },
+});
+
+/** Asks doi.org about the DOI a report is about to go live with, and keeps on the report that it is taken when it is. */
+export async function standingFor(ctx: ActionCtx, reportId: Id<"reports">, doi: string): Promise<DoiStanding> {
+  const standing = await doiStanding(doi);
+  if (standing.state === "taken") await ctx.runMutation(internal.reports.ownDoi.noteTaken, { reportId, doi });
+  return standing;
+}
+
+/** The report and its Crossref DOI, for someone who may change it, before it has gone live; null for any other. */
+export const beforeLive = internalQuery({
   args: { actor: actorValidator, key: v.string() },
-  returns: v.union(v.string(), v.null()),
+  returns: v.union(v.null(), v.object({ reportId: v.id("reports"), doi: v.string() })),
   handler: async (ctx, { actor, key }) => {
-    const report = await byKey(ctx, key);
-    return report && report.workspaceId === actor.workspaceId && report.reservedDoi && report.activatedAt === undefined ? report.doi : null;
+    const report = await changing(ctx, actor, key).catch(() => null);
+    return report && report.registration.crossref && report.doi && report.activatedAt === undefined ? { reportId: report._id, doi: report.doi } : null;
   },
 });
 
 /**
- * Whether doi.org has registered, since it was chosen, the DOI a report's author chose: its Checks then offers to change
- * it in place of Activate, which would refuse it. Null for a DOI doi.org doesn't know, or that it didn't answer for.
+ * Asks doi.org whether a ready report's DOI was registered elsewhere since, so its Checks offers to change it in place
+ * of Activate, which would refuse it (the page reads `doiTaken`).
  */
-export const takenSince = workspaceAction({
+export const recheck = workspaceAction({
   args: { key: v.string() },
-  returns: v.union(v.null(), v.object({ doi: v.string() })),
-  handler: async (ctx, actor, { key }): Promise<{ doi: string } | null> => {
+  returns: v.null(),
+  handler: async (ctx, actor, { key }): Promise<null> => {
     await refuseApps(ctx);
-    const doi: string | null = await ctx.runQuery(internal.reports.ownDoi.chosen, { actor, key });
-    if (!doi) return null;
-    const at = await registeredAt(doi);
-    return at === null || at === false ? null : { doi };
+    const found: { reportId: Id<"reports">; doi: string } | null = await ctx.runQuery(internal.reports.ownDoi.beforeLive, { actor, key });
+    if (found) await standingFor(ctx, found.reportId, found.doi);
+    return null;
   },
 });

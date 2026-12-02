@@ -34,7 +34,7 @@ import { MOVED_ON, activatingOwner, byKey, changing, keptVoucher, mayChange, pay
 import { requireAdmin } from "../admins/access";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
-import { registeredAt } from "./references";
+import { standingFor } from "./ownDoi";
 import { accountsOf } from "./registration";
 import { humanReviewOf, limitsOf, reportSettings, seriesFor } from "./settings";
 import { refuseClosed } from "./intake";
@@ -66,6 +66,9 @@ async function readyToGoLive(ctx: QueryCtx, report: Doc<"reports">) {
   if (stage === "review") throw createError("CONFLICT", "A reviewer has to approve this report before you can activate it.");
   if (stage !== "ready") throw createError("CONFLICT", MOVED_ON);
   if (await paused(ctx, report)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
+  // doi.org has its DOI registered elsewhere (./ownDoi.ts): depositing it would take that record over. A payment that
+  // settles later finds it here too, and what it bought stays in the balance.
+  if (report.doiTaken && report.doiTaken === report.doi) throw createError("CONFLICT", `${report.doi} is registered elsewhere, so this report can't go live with it.`, { reason: "doiTaken", doi: report.doi });
 }
 
 const PAUSED = "Publishing is paused for now, so nothing can go live. Your report keeps its place.";
@@ -240,6 +243,7 @@ const preparedValidator = v.object({
   pending: v.union(v.object({ url: v.union(v.string(), v.null()) }), v.null()),
   /** Who is activating, by their email: an organisation's customer has none until it is given one. */
   email: v.union(v.string(), v.null()),
+  reportId: v.id("reports"),
   /** The Crossref DOI it goes live with, which doi.org is asked of first; null for a report with none. */
   doi: v.union(v.string(), v.null()),
   /** Its author chose that DOI in place of the one reserved (./ownDoi.ts). */
@@ -275,6 +279,7 @@ export const prepare = internalQuery({
       prefix: (await placeOf(ctx, actor.workspaceId)).prefix,
       pending: pending ? { url: pending.payUrl ?? null } : null,
       email: (await ctx.db.get("users", actor.userId))?.email ?? null,
+      reportId: report._id,
       doi: crossrefDoi(report),
       chosen: !!report.reservedDoi,
     };
@@ -316,7 +321,7 @@ export const begin = internalMutation({
   returns: v.id("reportActivations"),
   handler: async (ctx, { actor, key, payWith, price, code, once, doi }) => {
     const report = await activatable(ctx, actor, key);
-    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then activate again.");
+    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then activate again.", { reason: "doiChanged" });
     if (code && once && (await usedBefore(ctx, actor.userId, code))) throw CODE_USED(code);
     if (await pendingOf(ctx, report._id)) throw createError("CONFLICT", STILL_PAYING);
     const other = await waitingOther(ctx, actor.workspaceId, report._id);
@@ -640,6 +645,27 @@ async function spendBought(ctx: ActionCtx, activationId: Id<"reportActivations">
   return true;
 }
 
+/** The report a payment is for and its Crossref DOI, while it hasn't gone live. */
+export const activationDoi = internalQuery({
+  args: { activationId: v.id("reportActivations") },
+  returns: v.union(v.null(), v.object({ reportId: v.id("reports"), doi: v.string() })),
+  handler: async (ctx, { activationId }) => {
+    const activation = await ctx.db.get("reportActivations", activationId);
+    const report = activation && (await ctx.db.get("reports", activation.reportId));
+    const doi = report && report.activatedAt === undefined ? crossrefDoi(report) : null;
+    return report && doi ? { reportId: report._id, doi } : null;
+  },
+});
+
+/**
+ * Asks doi.org about a report's DOI before a payment that settled later puts it live: one registered elsewhere since is
+ * kept on the report, which then doesn't go live (`readyToGoLive`), and what was paid stays in the balance.
+ */
+async function askDoiFirst(ctx: ActionCtx, activationId: Id<"reportActivations">) {
+  const found: { reportId: Id<"reports">; doi: string } | null = await ctx.runQuery(internal.reports.activation.activationDoi, { activationId });
+  if (found) await standingFor(ctx, found.reportId, found.doi);
+}
+
 /** Spends what a card paid toward the record's report, as the record says it pays: through the balance, or the card's own dollars. */
 const spendPaid = (ctx: ActionCtx, customerId: string, activationId: Id<"reportActivations">, how: { payWith: PayWith; price: number }, charge: Infer<typeof chargeValidator>) =>
   how.payWith === "card" ? spendBought(ctx, activationId, charge) : spend(ctx, customerId, activationId, how.price, charge);
@@ -758,13 +784,14 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     const once = code ? await eventCode(code) : false;
     const first: Prepared = await ctx.runQuery(internal.reports.activation.prepare, { actor, key });
     // Its DOI is asked of doi.org before it goes live: one registered elsewhere is someone else's, and depositing it
-    // would take their record over. One its author chose (./ownDoi.ts) isn't activated unchecked; the one it was given
-    // goes live as before when doi.org doesn't answer.
+    // would take their record over. What doi.org says is kept on the report (./ownDoi.ts `standingFor`), which then
+    // refuses to go live. One its author chose isn't activated unchecked; the one it was given goes live as before
+    // when doi.org doesn't answer.
     if (first.doi) {
-      const at = await registeredAt(first.doi);
-      if (at === null && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`);
-      // Known with no address is registered all the same.
-      if (at !== null && at !== false) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken" });
+      const standing = await standingFor(ctx, first.reportId, first.doi);
+      // The page says these in its reader's language, from `reason`.
+      if (standing.state === "unknown" && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`, { reason: "doiUnchecked", doi: first.doi });
+      if (standing.state === "taken") throw createError("CONFLICT", `${first.doi} is registered elsewhere, so this report can't go live with it.`, { reason: "doiTaken", doi: first.doi });
     }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };
@@ -1012,8 +1039,10 @@ async function reconcile(ctx: ActionCtx, customerId: string, activationId: Id<"r
   if (!record?.charging) return;
   const invoice = await invoiceSince(ctx, customerId, activationId, record.at);
   console.log(JSON.stringify({ event: "report-activation-reconciled", activationId, invoice: invoice?.stripe_id ?? null, status: invoice?.status ?? null }));
-  if (invoice?.status === "paid") await spendPaid(ctx, customerId, activationId, record, { invoice: invoice.stripe_id!, total: invoice.total, currency: invoice.currency, ...(await creditOn(invoice.stripe_id!)) });
-  else if (invoice?.status === "open") await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: "pending", invoice: invoice.stripe_id!, url: invoice.hosted_invoice_url ?? null } });
+  if (invoice?.status === "paid") {
+    await askDoiFirst(ctx, activationId);
+    await spendPaid(ctx, customerId, activationId, record, { invoice: invoice.stripe_id!, total: invoice.total, currency: invoice.currency, ...(await creditOn(invoice.stripe_id!)) });
+  } else if (invoice?.status === "open") await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: "pending", invoice: invoice.stripe_id!, url: invoice.hosted_invoice_url ?? null } });
   else await ctx.runMutation(internal.reports.activation.forget, { activationId });
 }
 
@@ -1233,6 +1262,8 @@ async function settleOne(ctx: ActionCtx, wait: Wait): Promise<"open" | "settling
     // One settlement at a time: another under way finishes it.
     if (!(await ctx.runMutation(internal.reports.activation.claimSettle, { activationId }))) return "settling";
     const paid = { invoice, total: charge.total, currency: charge.currency, ...(charge.credit > 0 && { credit: charge.credit }) };
+    // Asked of doi.org again first: registered elsewhere meanwhile, the report doesn't go live and what was paid stays in the balance.
+    await askDoiFirst(ctx, activationId);
     await holdingPurchaseLock(ctx, wait.workspaceId, () => spendPaid(ctx, wait.customerId, activationId, wait, paid), LOCK_WAIT_MS);
   } else await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: charge.status === "open" ? "refused" : "none" } });
   return "settled";

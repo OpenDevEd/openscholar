@@ -82,7 +82,6 @@ const NAV = SETTINGS_PLACE;
 
 const Tag = ({ children }: { children: React.ReactNode }) => <span className="shrink-0 rounded bg-background px-1.5 text-2xs tabular-nums text-muted-foreground">{children}</span>;
 
-/** A row of a settings list: a name and a short hint, with its control on the right. */
 /**
  * What an author may change of the DOI their report is given, so a paper with a DOI already printed on it can be
  * published under that DOI (convex/reports/ownDoi.ts). The sample shows the part they can type.
@@ -92,10 +91,10 @@ function DoiEditRow({ under, sample, edit, onChange }: { /** prefix/namespace; n
   if (!under || !sample) return null;
   const fixed = edit === "none" ? "" : fixedOfDoi(sample, edit);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
-      <span className="min-w-0 flex-1 basis-56">
-        <span className="block text-sm font-medium">{t("doiEditRow")}</span>
-        <span className="block text-xs text-muted-foreground">{t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix")}</span>
+    <Row
+      label={t("doiEditRow")}
+      hint={t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix")}
+      below={
         <AnimatePresence initial={false}>
           {edit === "none" ? null : (
             <motion.span key="sample" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE }} className="block overflow-hidden">
@@ -108,7 +107,8 @@ function DoiEditRow({ under, sample, edit, onChange }: { /** prefix/namespace; n
             </motion.span>
           )}
         </AnimatePresence>
-      </span>
+      }
+    >
       <Segmented
         label={t("doiEditRow")}
         value={edit}
@@ -119,16 +119,18 @@ function DoiEditRow({ under, sample, edit, onChange }: { /** prefix/namespace; n
           { id: "suffix" as const, label: t("doiEditSuffix") },
         ]}
       />
-    </li>
+    </Row>
   );
 }
 
-function Row({ label, hint, children, wide = false }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
+/** A row of a settings list: a name and a short hint, with its control on the right. */
+function Row({ label, hint, below, children, wide = false }: { label: string; hint?: string; /** Shown under the hint, such as a sample of what the setting does. */ below?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
   return (
     <li className={cn("flex gap-x-6 gap-y-2 px-4 py-3.5", wide ? "flex-col" : "flex-wrap items-center justify-between")}>
       <span className={cn("min-w-0", !wide && "flex-1 basis-56")}>
         <span className="block text-sm font-medium">{label}</span>
         {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
+        {below}
       </span>
       {children}
     </li>

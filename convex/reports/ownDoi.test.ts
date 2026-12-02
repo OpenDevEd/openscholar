@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { actorFor } from "../workspaces/actor";
 import type { DoiEdit } from "../../lib/reports/settings";
-import { atDetails, checked, live, passed, read, refused, row, setup, sign, uploaded, type World } from "./reports.test-support";
+import { activate, atDetails, checked, live, passed, read, refused, row, setup, sign, uploaded, type World } from "./reports.test-support";
 
 // On fake timers: changing the DOI of a report with a PDF books its reading again, which must not fire after the file ends.
 beforeEach(() => {
@@ -53,6 +53,7 @@ describe("an author's own DOI", () => {
     expect(await read(world.author, world.own, key)).toMatchObject({ doiEdit: "suffix", reservedDoi: reservedFor(key) });
     // Back to the one reserved, even once the series lets authors change nothing: a chosen DOI is never one they're stuck with.
     await allow(world, "none");
+    expect(await read(world.author, world.own, key)).toMatchObject({ doiEdit: "none", doiBack: true });
     doiOrg({ [reservedFor(key)]: "https://elsewhere.test" });
     expect(await change(world, key, null)).toEqual({ problem: "registered", url: "https://elsewhere.test" });
     doiOrg();
@@ -68,7 +69,7 @@ describe("an author's own DOI", () => {
     await allow(world, "number");
     doiOrg({ "10.53832/openscholar-r.0999": "https://edtechhub.test/paper" });
     const key = await sign(world.author, world.own);
-    // Another report on a DOI its author chose, still holding the one it was reserved to go back to.
+    // Another workspace's report on a DOI its author chose, still holding the one it was reserved to go back to.
     const other = await sign(world.orgAdmin, world.lab);
     await world.t.run(async (ctx) => {
       const report = (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", other)).unique())!;
@@ -77,8 +78,12 @@ describe("an author's own DOI", () => {
     // Only the end after the namespace is the author's: a dot is not part of a number.
     expect(await change(world, key, "")).toEqual({ problem: "empty" });
     expect(await change(world, key, "edtechhub.0999")).toEqual({ problem: "number" });
-    expect(await change(world, key, "0700")).toEqual({ problem: "held", key: other });
-    expect(await change(world, key, "0500")).toEqual({ problem: "held", key: other });
+    // Another workspace's report isn't named: it is nothing its author can open.
+    expect(await change(world, key, "0700")).toEqual({ problem: "held" });
+    expect(await change(world, key, "0500")).toEqual({ problem: "held" });
+    // One of the same workspace's is.
+    const mine = await sign(world.author, world.lab);
+    expect(await world.author.action(api.reports.ownDoi.change, { workspaceId: world.lab, key: mine, rest: "0700" })).toEqual({ problem: "held", key: other });
     // A report signed later is given the DOI with its key.
     expect(await change(world, key, "r100099")).toEqual({ problem: "key" });
     expect(await change(world, key, "0999")).toEqual({ problem: "registered", url: "https://edtechhub.test/paper" });
@@ -135,16 +140,46 @@ describe("an author's own DOI", () => {
       const report = (await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique())!;
       await ctx.db.patch("reports", report._id, { doi: "10.53832/edtechhub.0999", reservedDoi: report.doi });
     });
+    // Asked while doi.org doesn't know it, the report stays as it is.
+    doiOrg();
+    expect(await world.author.action(api.reports.ownDoi.recheck, { workspaceId: world.own, key })).toBeNull();
+    expect((await read(world.author, world.own, key)).doiTaken).toBe(false);
+    // Registered since: kept on the report, which its page shows, and every way of going live refuses it.
     doiOrg({ "10.53832/edtechhub.0999": "https://edtechhub.test/paper" });
-    expect(await world.author.action(api.reports.ownDoi.takenSince, { workspaceId: world.own, key })).toEqual({ doi: "10.53832/edtechhub.0999" });
+    await world.author.action(api.reports.ownDoi.recheck, { workspaceId: world.own, key });
+    expect(await read(world.author, world.own, key)).toMatchObject({ doiTaken: true, doiBack: true });
     await expect(world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 10 })).rejects.toMatchObject({ data: expect.objectContaining({ code: "CONFLICT", reason: "doiTaken" }) });
+    // A payment that settles later goes through the same refusal, so what it bought stays in the balance.
+    doiOrg();
+    await expect(activate(world, key)).rejects.toMatchObject({ data: expect.objectContaining({ reason: "doiTaken" }) });
     const kept = await row(world.t, key);
     expect([kept.status, kept.activatedAt]).toEqual(["passed", undefined]);
     // One changed in another tab after doi.org was asked is asked about again, not activated on the old answer.
     const actor = await world.t.run(async (ctx) => actorFor(ctx, (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "author")).unique())!, world.own));
     await expect(world.t.mutation(internal.reports.activation.begin, { actor, key, payWith: "balance", price: 10, doi: "10.53832/edtechhub.0998" })).rejects.toMatchObject(refused("CONFLICT"));
-    // One doi.org still doesn't know leaves Activate as it is.
+    // Going back to the DOI it was reserved clears it.
+    await toDoiStep(world, key);
+    expect(await change(world, key, null)).toBeNull();
+    expect((await read(world.author, world.own, key)).doiTaken).toBe(false);
+  });
+
+  it("makes a report its author typed a DOI into one they did something with: signing again starts another", async () => {
+    const world = await setup();
+    await allow(world, "suffix");
     doiOrg();
-    expect(await world.author.action(api.reports.ownDoi.takenSince, { workspaceId: world.own, key })).toBeNull();
+    const key = await sign(world.orgAdmin, world.lab);
+    expect(await world.orgAdmin.action(api.reports.ownDoi.change, { workspaceId: world.lab, key, rest: "edtechhub.0999" })).toBeNull();
+    expect(await sign(world.orgAdmin, world.lab)).not.toBe(key);
+  });
+
+  it("is refused when the series changed what may be changed while doi.org was asked", async () => {
+    const world = await setup();
+    await allow(world, "suffix");
+    const key = await sign(world.author, world.own);
+    const actor = await world.t.run(async (ctx) => actorFor(ctx, (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "author")).unique())!, world.own));
+    // Asked as the whole suffix, taken once the series allows only the number: the same typing asks for another DOI now.
+    await allow(world, "number");
+    expect(await world.t.mutation(internal.reports.ownDoi.take, { actor, key, rest: "edtechhub.0999", doi: "10.53832/edtechhub.0999" })).toEqual({ problem: "number" });
+    expect((await row(world.t, key)).doi).toBe(reservedFor(key));
   });
 });
