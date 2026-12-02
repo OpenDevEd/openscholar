@@ -122,7 +122,8 @@ describe("an author's own DOI", () => {
   it("is asked of doi.org before activating, the DOI a report was given too", async () => {
     const world = await setup();
     const { key } = await checked(world, [passed("byline")]);
-    doiOrg({ [reservedFor(key)]: "https://elsewhere.test" });
+    // Known to doi.org with no address to open is registered all the same.
+    doiOrg({ [reservedFor(key)]: "" });
     await expect(world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 10 })).rejects.toMatchObject({ data: expect.objectContaining({ code: "CONFLICT", reason: "doiTaken" }) });
   });
 

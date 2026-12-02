@@ -763,7 +763,8 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     if (first.doi) {
       const at = await registeredAt(first.doi);
       if (at === null && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`);
-      if (at) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken" });
+      // Known with no address is registered all the same.
+      if (at !== null && at !== false) throw createError("CONFLICT", first.chosen ? `${first.doi} was registered elsewhere after it was chosen. Change the DOI, then activate.` : `${first.doi} is registered elsewhere already, so it can't go live with this report. Write to us and we'll sort it out.`, { reason: "doiTaken" });
     }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };

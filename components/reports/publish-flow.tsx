@@ -1670,7 +1670,16 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const [editing, setEditing] = useChangingDoi();
   const changeDoi = useAction(api.reports.ownDoi.change);
   const [reverting, startReverting] = useTransition();
-  const revert = () => startReverting(async () => void (workspaceId && (await changeDoi({ workspaceId, key: report.key, rest: null }).catch(said(t("doiChangeFailed"))))));
+  // Going back is refused like a typed DOI when doi.org has the reserved one registered since, or doesn't answer: said under the DOI.
+  const refusal = useDoiRefusal();
+  const [backRefused, setBackRefused] = useState<ReactNode>(null);
+  const revert = () =>
+    startReverting(async () => {
+      if (!workspaceId) return;
+      setBackRefused(null);
+      const refused = await changeDoi({ workspaceId, key: report.key, rest: null }).catch((error: unknown) => (setBackRefused(getErrorMessage(error, t("doiChangeFailed"))), null));
+      if (refused) setBackRefused(refusal(refused));
+    });
   const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
@@ -1777,7 +1786,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             )}
             {/* Change it, or go back to the one reserved. */}
             {edit !== "none" ? (
-              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => void setEditing(true)}>
+              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => (setBackRefused(null), void setEditing(true))}>
                 <Pencil /> {t("changeDoi")}
               </Button>
             ) : null}
@@ -1788,6 +1797,11 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
               </Button>
             ) : null}
           </div>
+        ) : null}
+        {backRefused && ownDoi ? (
+          <p className="mx-auto mt-3 max-w-md text-sm text-pretty text-destructive" aria-live="polite">
+            {backRefused}
+          </p>
         ) : null}
         </>
         )}
@@ -1824,35 +1838,7 @@ function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: stri
   const [typed, setTyped] = useState(doi.startsWith(fixed) ? doi.slice(fixed.length) : reserved.slice(fixed.length));
   const [problem, setProblem] = useState<ReactNode>(null);
   const [checking, setChecking] = useState(false);
-  const said = (refused: DoiRefusal): ReactNode => {
-    switch (refused.problem) {
-      case "empty":
-        return t("doiEmpty");
-      case "number":
-        return t("doiNumberBad");
-      case "suffix":
-        return t("doiSuffixBad");
-      case "long":
-        return t("doiLong", { max: DOI_MAX });
-      case "key":
-        return t("doiKey");
-      case "held":
-        return t("doiHeld", { key: refused.key });
-      case "unchecked":
-        return t("doiUnchecked");
-      case "registered":
-        return refused.url
-          ? t.rich("doiTaken", {
-              url: refused.url,
-              link: (chunks) => (
-                <a href={refused.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">
-                  {chunks}
-                </a>
-              ),
-            })
-          : t("doiTakenNoUrl");
-    }
-  };
+  const said = useDoiRefusal();
   const use = async () => {
     // What is typed wrong is said at once; the rest is the server's to say.
     const asked = typedDoi(reserved, edit, typed);
@@ -1910,6 +1896,40 @@ function DoiEditor({ reportKey, doi, reserved, edit, onDone }: { reportKey: stri
       </div>
     </form>
   );
+}
+
+/** Why a DOI wasn't taken, in words, at the field or under the DOI it would have replaced. */
+function useDoiRefusal() {
+  const t = useTranslations("publishReports.flow");
+  return (refused: DoiRefusal): ReactNode => {
+    switch (refused.problem) {
+      case "empty":
+        return t("doiEmpty");
+      case "number":
+        return t("doiNumberBad");
+      case "suffix":
+        return t("doiSuffixBad");
+      case "long":
+        return t("doiLong", { max: DOI_MAX });
+      case "key":
+        return t("doiKey");
+      case "held":
+        return t("doiHeld", { key: refused.key });
+      case "unchecked":
+        return t("doiUnchecked");
+      case "registered":
+        return refused.url
+          ? t.rich("doiTaken", {
+              url: refused.url,
+              link: (chunks) => (
+                <a href={refused.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 [overflow-wrap:anywhere]">
+                  {chunks}
+                </a>
+              ),
+            })
+          : t("doiTakenNoUrl");
+    }
+  };
 }
 
 /** Why a typed DOI wasn't taken: as typed (lib/reports/settings.ts `typedDoi`), or as the server found (convex/reports/ownDoi.ts). */
@@ -2507,7 +2527,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
         else if (refusalOf(error)?.reason === "paused") say(t("activation.paused"));
         else if (refusalOf(error)?.reason === "currency") say(t("payment.currency", { currency: refusalOf(error)?.currency ?? "" }));
         // Registered elsewhere since the page last asked: it asks again, and Activate gives way to changing it.
-        else if (refusalOf(error)?.reason === "doiTaken") void askDoiAgain();
+        else if (refusalOf(error)?.reason === "doiTaken" && report?.reservedDoi) void askDoiAgain();
         else if (reason) say(t(`activation.promo.${reason}`, { code: code?.code ?? "" }));
         else failed(t("activateFailed"))(error);
       }
