@@ -7486,7 +7486,7 @@
         "linkPlaceholder": "https://… o un DOI",
         "wrongLink": "Eso no es una dirección web ni un DOI.",
         "upload": "Subir archivos",
-        "addLink": "Añadir un enlace",
+        "addLink": "Enlazar un archivo",
         "full": "Un informe lleva como máximo {max} materiales complementarios.",
         "empty": "{name} está vacío.",
         "tooBig": "{name} supera {max}.",

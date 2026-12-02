@@ -7486,7 +7486,7 @@
         "linkPlaceholder": "https://… of 'n DOI",
         "wrongLink": "Dit is nie 'n webadres of 'n DOI nie.",
         "upload": "Laai lêers op",
-        "addLink": "Voeg 'n skakel by",
+        "addLink": "Koppel 'n lêer",
         "full": "'n Verslag dra tot {max} aanvullings.",
         "empty": "{name} is leeg.",
         "tooBig": "{name} is groter as {max}.",

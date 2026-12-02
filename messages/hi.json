@@ -7485,7 +7485,7 @@
         "linkPlaceholder": "https://… या एक DOI",
         "wrongLink": "यह न वेब पता है न DOI।",
         "upload": "फ़ाइलें अपलोड करें",
-        "addLink": "लिंक जोड़ें",
+        "addLink": "फ़ाइल लिंक करें",
         "full": "एक रिपोर्ट में अधिकतम {max} पूरक सामग्री होती हैं।",
         "empty": "{name} ख़ाली है।",
         "tooBig": "{name} {max} से बड़ी है।",

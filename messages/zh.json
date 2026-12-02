@@ -7485,7 +7485,7 @@
         "linkPlaceholder": "https://… 或 DOI",
         "wrongLink": "这不是网址，也不是 DOI。",
         "upload": "上传文件",
-        "addLink": "添加链接",
+        "addLink": "链接文件",
         "full": "一份报告最多附带 {max} 个补充材料。",
         "empty": "{name} 是空的。",
         "tooBig": "{name} 超过 {max}。",

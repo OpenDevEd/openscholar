@@ -7485,7 +7485,7 @@
         "linkPlaceholder": "https://… または DOI",
         "wrongLink": "ウェブアドレスでも DOI でもありません。",
         "upload": "ファイルをアップロード",
-        "addLink": "リンクを追加",
+        "addLink": "ファイルをリンク",
         "full": "レポートに付けられる補足資料は最大 {max} 件です。",
         "empty": "{name} は空です。",
         "tooBig": "{name} は {max} を超えています。",
