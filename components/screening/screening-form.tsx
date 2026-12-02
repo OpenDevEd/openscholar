@@ -1881,7 +1881,7 @@ export function ScreeningForm({ id }: { id?: string }) {
       {/* The page's one action, at the foot of the window: what starting does, and why it can't yet. */}
       {fresh ? (
         <ActionBar>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem] max-lg:in-data-scrolls:pe-4">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-0.5">
               <span className="text-sm">{t.rich("bar.toScreen", { count: papers, soFar, n: () => <span className="text-lg font-semibold tabular-nums"><AnimatedNumber value={papers} /></span>, m: (chunks) => <span className="text-muted-foreground">{chunks}</span> })}</span>
               <span className="text-sm">{models.length && !cost ? <span className="text-muted-foreground">{t("cost.total")} <span className="font-semibold text-foreground">{t("cost.free")}</span></span> : models.length ? t.rich("bar.cost", { still: String(Boolean(handedPdfs && lookCredits)), soFar, credits: words.creditsOf(cost), m: (chunks) => <span className="text-muted-foreground">{chunks}</span>, b: (chunks) => <span className="font-semibold tabular-nums">{chunks}</span> }) : <span className="text-muted-foreground">{t("bar.peopleOnly", { handed: String(Boolean(handedPdfs && lookCredits)) })}</span>}</span>
@@ -1898,7 +1898,7 @@ export function ScreeningForm({ id }: { id?: string }) {
       ) : dirty ? (
         // While anything is unsaved: how much, what stops the save, and the three things to do about it. It rises in from the window's foot.
         <ActionBar className="animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem] max-lg:in-data-scrolls:pe-4">
             <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
               <PenLine aria-hidden className="size-4 shrink-0 ink-warning" />{unsaved}
               {/* Papers that saving moves to another result are said here, where Save is: the summary that lists them can be far from it. */}
@@ -1906,7 +1906,8 @@ export function ScreeningForm({ id }: { id?: string }) {
               <Button asChild variant="ghost" size="sm" className="h-8"><JumpLink to="changes" find={() => document.getElementById("summary")}>{t("bar.review")}</JumpLink></Button>
             </span>
             {tried && holdUp ? <Blocker block={{ ...holdUp, text: t("bar.toFix", { count: lacking.length, saving: "true" }) }} /> : null}
-            <div className="ms-auto flex items-center gap-2">
+            {/* On a phone at large text the two take a line each, and a label wraps between its words. */}
+            <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-sm:*:data-[slot=button]:h-auto max-sm:*:data-[slot=button]:min-h-9 max-sm:*:data-[slot=button]:max-w-full max-sm:*:data-[slot=button]:shrink max-sm:*:data-[slot=button]:py-1 max-sm:*:data-[slot=button]:whitespace-normal">
               <Button variant="ghost" onClick={() => { setDiscarding(edits); setAsksDiscard("edits"); }}>{t("bar.discard")}</Button>
               {/* What stops the save is said whatever the count is doing: the server refuses to count a change it would refuse to save. */}
               <Button disabled={!holdUp && (counting || countFailed)} onClick={() => (holdUp ? showProblems(holdUp) : void save())}><Check />{t("bar.save")}</Button>
