@@ -65,6 +65,9 @@ export function PayWithSwitch({ funds: balance, payWith, onPayWith, className }:
   );
 }
 
+/** A bill's lines from a price and what its identifier services add of it: the licence's own price, then each service's (plans/identifier-services). */
+export const billOf = ({ price, addOns }: { price: number; addOns: Array<{ label: string; price: number }> }) => ({ price: price - addOns.reduce((sum, line) => sum + line.price, 0), extras: addOns });
+
 /**
  * What a report's price comes to, as a bill reads: the price, what the balance and a code take off it, and what is
  * left to pay. `boxed` draws it as a slip of its own; without, it is lines under whatever it sits beside.

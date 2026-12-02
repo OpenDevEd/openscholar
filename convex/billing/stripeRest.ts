@@ -116,3 +116,15 @@ export async function chargeOf(invoice: string): Promise<{ status: "paid"; total
   if (read.status === "void" || read.status === "uncollectible") return { status: "void" };
   return { status: "open", refused: read.intent?.status === "requires_payment_method" };
 }
+
+/**
+ * The promotion codes Stripe takes now, each as `CODE coupon`: active, not past its end, and not used up. Autumn lists
+ * every code it made, and leaves one Stripe switched off or that ran out among them. Throws when Stripe refuses or
+ * can't be reached.
+ */
+export async function usablePromotionCodes(): Promise<Set<string>> {
+  // ponytail: one page of 100 active codes; page on with `starting_after` once there are more.
+  const { data } = (await stripe("promotion_codes?active=true&limit=100")) as { data?: Array<{ code: string; coupon?: { id: string }; promotion?: { coupon?: string }; max_redemptions: number | null; times_redeemed: number; expires_at: number | null }> };
+  const now = Date.now() / 1000;
+  return new Set((data ?? []).filter((promo) => (promo.max_redemptions === null || promo.times_redeemed < promo.max_redemptions) && (promo.expires_at === null || promo.expires_at > now)).map((promo) => `${promo.code.toUpperCase()} ${promo.coupon?.id ?? promo.promotion?.coupon ?? ""}`));
+}

@@ -15,6 +15,7 @@ import { applyChanges } from "./corrections";
 import { swapPage } from "./readingState";
 import { changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
 import { becameReady, notify } from "./mail";
+import { approvalPublishes, billFor } from "./activation";
 import { register } from "./registering";
 import { reportSettings } from "./settings";
 import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
@@ -37,6 +38,8 @@ async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof 
   const first = (await detailsOf(ctx, report._id)).metadata?.authors.find(isAuthor);
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
+    ...((await approvalPublishes(ctx, report)) && { free: true }),
+    ...(report.voucher && { code: report.voucher }),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(flagged && { flagged }),
@@ -124,6 +127,7 @@ export const get = query({
     for (const review of reviews) if (!reviewers.has(review.by)) reviewers.set(review.by, await ctx.db.get("users", review.by).then((user) => (user && personName(user)) || "A reviewer"));
     return {
       ...(await row(ctx, report)),
+      bill: await billFor(ctx, report),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,

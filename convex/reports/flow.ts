@@ -27,7 +27,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings, settingsRow } from "./settings";
-import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator } from "./validators";
+import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
 
 /** What someone who sees a workspace's report but may not change it is told. */
 export const OWNERS_ONLY = "Only this report's owner and the workspace's admins can change it.";
@@ -50,10 +50,8 @@ export async function changing(ctx: QueryCtx, actor: Actor, key: string) {
   return report;
 }
 
-/** A promotion code applied on a page, with the share of what a card pays that Autumn quoted it takes off, 0 to 1. */
-export const voucherValidator = v.object({ code: v.string(), off: v.number() });
 /** A code as a report keeps it: trimmed and cut to length, its share between nothing and all; none clears both. */
-const keptVoucher = (applied: { code: string; off: number } | null | undefined) => {
+export const keptVoucher = (applied: { code: string; off: number } | null | undefined) => {
   const code = applied?.code.trim().slice(0, CODE_MAX);
   return code ? { voucher: code, voucherOff: Math.min(Math.max(applied!.off, 0), 1) } : { voucher: undefined, voucherOff: undefined };
 };

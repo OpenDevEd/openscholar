@@ -25,17 +25,18 @@ import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
-import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, voidDeclined, voidInvoice } from "../billing/stripeRest";
+import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, usablePromotionCodes, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
 import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, licenceOf, payment, priceOf, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
-import { MOVED_ON, byKey, changing, mayChange, paymentOf, touch, voucherValidator } from "./flow";
+import { MOVED_ON, byKey, changing, keptVoucher, mayChange, paymentOf, touch } from "./flow";
+import { requireAdmin } from "../admins/access";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings } from "./settings";
 import { refuseClosed } from "./intake";
-import { payWithValidator } from "./validators";
+import { REPORT_CODES_MAX, paidValidator, payWithValidator, reportBillValidator, reportCodesValidator, voucherValidator } from "./validators";
 
 
 /** Where a workspace's report is on Publish: an organisation's pages are under its slug. */
@@ -46,6 +47,16 @@ async function placeOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
 }
 
 /** What putting the report live costs, in US dollars, by its licence. */
+/** What each identifier service the report is signed for adds to its price, a bill's line each. */
+const addOnsOf = (identifiers: Awaited<ReturnType<typeof reportSettings>>["identifiers"], report: Doc<"reports">) =>
+  chosenOf(report.registration).flatMap((id) => (identifiers.services[id].price > 0 ? [{ label: SERVICES[id].name, price: identifiers.services[id].price }] : []));
+
+/** A code kept with the report takes all of what a card pays off, and a card pays. */
+const coded = (report: Doc<"reports">) => report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
+
+/** Approving the report puts it live at once (`activateApproved`): it isn't live yet, and nothing is left to pay for it. */
+export const approvalPublishes = async (ctx: QueryCtx, report: Doc<"reports">) => report.status !== "live" && ((await priceFor(ctx, report)) === 0 || coded(report));
+
 const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => {
   const settings = await reportSettings(ctx);
   return priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
@@ -119,6 +130,28 @@ function paidWith(record: Doc<"reportActivations">) {
   };
 }
 
+/** The last activation of a report that came to something: one still under way, or left behind by an action that died, says nothing yet. */
+const lastActivation = (ctx: QueryCtx, reportId: Id<"reports">) =>
+  ctx.db.query("reportActivations").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).order("desc").filter((q) => q.neq(q.field("state"), "charging")).first();
+
+/**
+ * A report's bill as a reviewer reads it: what it costs by its settings now, what pays it and with which code, what its
+ * workspace has to pay with, and once live what it was paid with.
+ */
+export async function billFor(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof reportBillValidator>> {
+  const settings = await reportSettings(ctx);
+  // Withdrawn since, it was still paid for.
+  const last = report.activatedAt !== undefined ? await lastActivation(ctx, report._id) : null;
+  return {
+    price: await priceFor(ctx, report),
+    addOns: addOnsOf(settings.identifiers, report),
+    payWith: report.payWith ?? null,
+    voucher: report.voucher ? { code: report.voucher, off: report.voucherOff ?? 0 } : null,
+    ...fundsOf(await readAccount(ctx, report.workspaceId)),
+    paid: last?.state === "live" ? paidWith(last) : null,
+  };
+}
+
 /**
  * What activating the report takes, for the page that shows its bill: whether the person may pay (an admin of its
  * workspace), what the report costs, the workspace's publication balance, the way of paying and the code kept with the
@@ -167,7 +200,7 @@ export const terms = workspaceQuery({
        * that lowered what was bought, and what the balance holds since. Null until it is live, for anyone else, and for
        * a report made live before this was kept.
        */
-      paid: v.union(v.object({ price: v.number(), fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() }), v.null()),
+      paid: v.union(paidValidator, v.null()),
       /** Publishing is switched off where this report's DOI is registered: it can't go live for now. */
       paused: v.boolean(),
     }),
@@ -178,8 +211,7 @@ export const terms = workspaceQuery({
     const report = await byKey(ctx, key);
     if (!report || report.workspaceId !== actor.workspaceId) return null;
     const pending = await pendingOf(ctx, report._id);
-    // The last one that came to something: one still under way, or left behind by an action that died, says nothing yet.
-    const last = await ctx.db.query("reportActivations").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).order("desc").filter((q) => q.neq(q.field("state"), "charging")).first();
+    const last = await lastActivation(ctx, report._id);
     const account = await readAccount(ctx, actor.workspaceId);
     const settings = await reportSettings(ctx);
     return {
@@ -187,7 +219,7 @@ export const terms = workspaceQuery({
       organization: (await placeOf(ctx, actor.workspaceId)).organization,
       card: account?.card ?? null,
       price: priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration),
-      addOns: chosenOf(report.registration).flatMap((id) => (settings.identifiers.services[id].price > 0 ? [{ label: SERVICES[id].name, price: settings.identifiers.services[id].price }] : [])),
+      addOns: addOnsOf(settings.identifiers, report),
       ...fundsOf(account),
       payWith: report.payWith ?? null,
       voucher: report.voucher ? { code: report.voucher, off: report.voucherOff ?? 0 } : null,
@@ -837,12 +869,11 @@ export const freeActivation = internalQuery({
     const report = await ctx.db.get("reports", reportId);
     if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
     const price = await priceFor(ctx, report);
-    const coded = report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
-    if (price > 0 && !coded) return null;
+    if (price > 0 && !coded(report)) return null;
     // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
     // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
     const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
-    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded && { code: report.voucher }) } };
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded(report) && { code: report.voucher }) } };
   },
 });
 
@@ -950,20 +981,111 @@ export const reconcileLater = internalAction({
 export const quoteCode = action({
   args: { workspaceId: v.id("workspaces"), code: v.string(), /** What a card would buy now, in US dollars. */ amount: v.number() },
   returns: v.object({ off: v.number() }),
-  handler: async (ctx, { workspaceId, code: typed, amount }): Promise<{ off: number }> => {
+  handler: async (ctx, { workspaceId, code, amount }): Promise<{ off: number }> => {
     await refuseApps(ctx);
     const actor = await actorIn(ctx, workspaceId);
-    const code = codeOf(typed);
-    if (!code) throw createError("VALIDATION_ERROR", "Type a code first.");
-    if ((await eventCode(code)) && (await ctx.runQuery(internal.reports.activation.usedCode, { userId: actor.userId, code }))) throw CODE_USED(code);
-    const customerId: string = await ctx.runQuery(internal.billing.accounts.customerFor, { workspaceId: actor.workspaceId });
-    const bought = dollars(Math.min(Math.max(cents(amount), BOUGHT_MIN), PRICE_MAX));
-    const [plain, discounted] = await Promise.all([autumn.previewAttach(customerId, PUBLICATION_TOP_UP_PLAN, false, undefined, undefined, bought), autumn.previewAttach(customerId, PUBLICATION_TOP_UP_PLAN, false, undefined, code, bought).catch(refusedCode<never>(code))]);
-    // Read from the quote's lines: its total is what's due after any credit on the account, which a code doesn't change.
-    const price = linesOf(plain);
-    const total = linesOf(discounted);
-    if (price <= 0 || total >= price) throw createError("VALIDATION_ERROR", `${code} doesn't take anything off publishing a report.`, { reason: "nothingOff", code });
-    return { off: (price - total) / price };
+    return { off: await offFor(ctx, { workspaceId: actor.workspaceId, userId: actor.userId, code, amount }) };
+  },
+});
+
+/**
+ * The share `typed` takes off `amount` dollars a card would buy for the workspace, as Autumn quotes it, 0 to 1. An
+ * event's code `userId` already used is refused. Refused too: a code Autumn doesn't know, or one that takes nothing off.
+ */
+async function offFor(ctx: ActionCtx, { workspaceId, userId, code: typed, amount }: { workspaceId: Id<"workspaces">; userId: Id<"users">; code: string; amount: number }) {
+  const code = codeOf(typed);
+  if (!code) throw createError("VALIDATION_ERROR", "Type a code first.");
+  if ((await eventCode(code)) && (await ctx.runQuery(internal.reports.activation.usedCode, { userId, code }))) throw CODE_USED(code);
+  const customerId: string = await ctx.runQuery(internal.billing.accounts.customerFor, { workspaceId });
+  const bought = dollars(Math.min(Math.max(cents(amount), BOUGHT_MIN), PRICE_MAX));
+  const [plain, discounted] = await Promise.all([autumn.previewAttach(customerId, PUBLICATION_TOP_UP_PLAN, false, undefined, undefined, bought), autumn.previewAttach(customerId, PUBLICATION_TOP_UP_PLAN, false, undefined, code, bought).catch(refusedCode<never>(code))]);
+  // Read from the quote's lines: its total is what's due after any credit on the account, which a code doesn't change.
+  const price = linesOf(plain);
+  const total = linesOf(discounted);
+  if (price <= 0 || total >= price) throw createError("VALIDATION_ERROR", `${code} doesn't take anything off publishing a report.`, { reason: "nothingOff", code });
+  return (price - total) / price;
+}
+
+
+/**
+ * The promotion codes for what a card buys for a report that Stripe takes now, with what each takes off: what a
+ * reviewer picks a report's voucher from. A coupon for no plan in particular is for this one too.
+ */
+export const codes = action({
+  args: {},
+  returns: reportCodesValidator,
+  handler: async (ctx): Promise<Infer<typeof reportCodesValidator>> => {
+    await refuseApps(ctx);
+    await ctx.runQuery(internal.reports.activation.reviewer, {});
+    const [{ coupons }, usable] = await Promise.all([autumn.coupons(), usablePromotionCodes()]);
+    return coupons
+      .filter((coupon) => !coupon.plan_ids?.length || coupon.plan_ids.includes(PUBLICATION_TOP_UP_PLAN))
+      .flatMap((coupon) =>
+        coupon.promo_codes.filter((promo) => usable.has(`${promo.code.toUpperCase()} ${coupon.id}`)).map((promo) => ({
+          code: promo.code,
+          name: coupon.name ?? coupon.id,
+          off: coupon.type === "percentage_discount" ? { share: Math.min(coupon.value, 100) / 100 } : { dollars: coupon.value },
+          once: coupon.id.startsWith(EVENT_REWARD),
+        })),
+      )
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .slice(0, REPORT_CODES_MAX);
+  },
+});
+
+/** Refuses anyone but a reviewer, for an action. */
+export const reviewer = internalQuery({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    return null;
+  },
+});
+
+/**
+ * A reviewer sets the promotion code a report not yet live is paid with, as its author would on its bill, or takes it
+ * off (null). The code is quoted for the report's own workspace and owner, and is for what a card pays, so a code
+ * applied makes the card what pays: one taking all of it off leaves nothing to pay, and approving the report then puts
+ * it live (`activateApproved`).
+ */
+export const setCode = action({
+  args: { key: v.string(), code: v.union(v.string(), v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { key, code }) => {
+    await refuseApps(ctx);
+    const report = await ctx.runQuery(internal.reports.activation.codeFor, { key });
+    const voucher = code === null ? null : { code: code.trim(), off: await offFor(ctx, { workspaceId: report.workspaceId, userId: report.ownerId, code, amount: report.price }) };
+    await ctx.runMutation(internal.reports.activation.keepCode, { key, voucher });
+    return null;
+  },
+});
+
+/** A report whose code a reviewer sets, as `setCode` quotes it: refused for anyone but a reviewer, and for one already live. */
+export const codeFor = internalQuery({
+  args: { key: v.string() },
+  returns: v.object({ workspaceId: v.id("workspaces"), ownerId: v.id("users"), price: v.number() }),
+  handler: async (ctx, { key }) => {
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    if (!report) throw createError("NOT_FOUND", "This report was discarded.");
+    if (report.status === "live") throw createError("CONFLICT", MOVED_ON);
+    return { workspaceId: report.workspaceId, ownerId: report.ownerId, price: await priceFor(ctx, report) };
+  },
+});
+
+export const keepCode = internalMutation({
+  args: { key: v.string(), voucher: v.union(voucherValidator, v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { key, voucher }) => {
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    if (!report) throw createError("NOT_FOUND", "This report was discarded.");
+    if (report.status === "live") throw createError("CONFLICT", MOVED_ON);
+    // What a payment under way charges was fixed when it began: a voucher changed now would make the bill say otherwise.
+    if (await paymentOf(ctx, report._id)) throw createError("CONFLICT", "A payment for this report is under way, so its voucher stays as it is until that is answered.", { reason: "paying" });
+    await ctx.db.patch("reports", report._id, { ...keptVoucher(voucher), ...(voucher && { payWith: "card" as const }) });
+    return null;
   },
 });
 

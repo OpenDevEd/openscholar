@@ -3,6 +3,7 @@ import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validat
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import { FUNDER_TYPES } from "@opendeved/doi-sync-core/docid";
 import { capped } from "../lib/listCaps";
+import { balancePartsValidator } from "../billing/validators";
 import { affiliationValidator } from "../lib/validators";
 import { MAX_CHECKS } from "../../lib/reports/settings";
 import { INTAKE_MODES, LIMITS_MAX, PERIODS, RESETS } from "../../lib/reports/intake";
@@ -36,6 +37,8 @@ export const seriesValidator = v.object({ name: v.string(), issn: v.string(), by
 /** A closed own licence's price, missing from settings saved before it existed, is its default until set. */
 /** Identifier services (plans/identifier-services, lib/reports/identifiers.ts). */
 export const serviceIdValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+/** What a live report was paid with (activation.ts `paidWith`), in US dollars: what the balance, Stripe credit and a card paid, what was bought past the price, and the code that lowered what was bought. */
+export const paidValidator = v.object({ price: v.number(), fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() });
 const serviceValidator = v.object({ mode: v.union(v.literal("required"), v.literal("optional"), v.literal("off")), price: v.number() });
 export const identifiersValidator = v.object({
   services: v.object({ crossref: serviceValidator, zenodo: serviceValidator, docid: serviceValidator }),
@@ -101,6 +104,24 @@ const literals = <T extends string>(values: readonly T[]) => v.union(...values.m
 
 /** What pays for a report: the workspace's publication balance, with a card for the rest, or a card alone. */
 export const payWithValidator = literals(PAY_WITH);
+/** A promotion code applied on a page, with the share of what a card pays that Autumn quoted it takes off, 0 to 1. */
+export const voucherValidator = v.object({ code: v.string(), off: v.number() });
+/** What a workspace has to pay for a report with (billing/accounts.ts `fundsOf`): its publication balance in US dollars, null for no limit, and its parts, its credit at Stripe, whether a card is saved, and its Stripe currency where that isn't dollars. */
+const fundsValidator = { balance: v.union(v.number(), v.null()), parts: balancePartsValidator, credit: v.number(), cardSaved: v.boolean(), currency: v.union(v.string(), v.null()) };
+/** A report's bill as a reviewer reads it (activation.ts `billFor`): what it costs, what pays and with which code, the workspace's funds, and once live what it was paid with. */
+export const reportBillValidator = v.object({ price: v.number(), addOns: capped(v.array(v.object({ label: v.string(), price: v.number() })), 3), payWith: v.union(payWithValidator, v.null()), voucher: v.union(voucherValidator, v.null()), ...fundsValidator, paid: v.union(paidValidator, v.null()) });
+const reportCodeValidator = v.object({
+  code: v.string(),
+  /** The coupon's name in Autumn. */
+  name: v.string(),
+  /** What it takes off: a share of the price, 0 to 1, or so many US dollars. */
+  off: v.union(v.object({ share: v.number() }), v.object({ dollars: v.number() })),
+  /** An event's code, which each person uses once. */
+  once: v.boolean(),
+});
+/** How many promotion codes a reviewer picks a report's voucher from: far more than Autumn holds. */
+export const REPORT_CODES_MAX = 50;
+export const reportCodesValidator = capped(v.array(reportCodeValidator), REPORT_CODES_MAX);
 /** A report's licence: one of the Creative Commons ones by name, or the author's own (`ownLicence`). */
 export const licenceValidator = v.union(literals(LICENCE_NAMES), v.object({ name: v.string(), url: v.string(), open: v.optional(v.boolean()) }));
 /** The most communities a report's PDF is agreed for: more is written to us about. */
@@ -390,12 +411,14 @@ export const reportFileFields = { file: v.id("_storage"), reportId: v.id("report
 export const runFromValidator = v.union(v.object({ pdfAt: v.number() }), v.object({ changesSince: v.number() }));
 
 /** A report as the reviewers' list shows it: a list row without whether it is the reader's, with its DOI and whether its author asked for a person. */
-export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
+export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (activation.ts `approvalPublishes`). */ free: v.optional(v.boolean()), /** The promotion code it is paid with. */ code: v.optional(v.string()), doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
 /** The reviewers' list holds 8 to a page (convex/reports/review.ts `REVIEW_PER_PAGE`). */
 export const adminRowsValidator = capped(v.array(adminRowValidator), 8);
 /** One report as a reviewer reads it. */
 export const adminReportValidator = v.object({
   ...adminRowValidator.fields,
+  /** What it costs and what pays it, with the code, and once live what it was paid with. */
+  bill: reportBillValidator,
   byline: v.string(),
   /** Who started it, with the address only a reviewer sees. */
   owner: v.object({ name: v.string(), email: v.string() }),
