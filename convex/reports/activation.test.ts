@@ -70,7 +70,7 @@ function autumnStub({ monthly = 0, kept = 0, card = false, dropFirstQuote = fals
       return Response.json({ id: "cus_test", currency: stripeCurrency, balance: -Math.round(credit * 100), invoice_settings: { custom_fields: named.map((value) => ({ name: "Report", value })) } });
     }
     // The promotion codes Stripe takes now: an old code ran out, so Stripe no longer takes it.
-    if (url.includes("api.stripe.com/v1/promotion_codes")) return Response.json({ data: [["FREEDOI", "activation_free"], ["AFEW26", "event_afew_2026"], ["HALFOFF", "activation_half"], ["PROMONTH", "pro_month"], ["OFF5", "five_off"]].map(([code, coupon]) => ({ code, coupon: { id: coupon }, max_redemptions: null, times_redeemed: 0, expires_at: null })).concat({ code: "SPENT", coupon: { id: "spent" }, max_redemptions: 5, times_redeemed: 5, expires_at: null }) });
+    if (url.includes("api.stripe.com/v1/promotion_codes")) return Response.json({ data: [["FREEDOI", "activation_free"], ["AFEW26", "event_afew_2026"], ["HALFOFF", "activation_half"], ["PROMONTH", "pro_month"], ["OFF5", "five_off"]].map(([code, coupon]) => ({ code, coupon: { id: coupon }, max_redemptions: null as number | null, times_redeemed: 0, expires_at: null })).concat({ code: "SPENT", coupon: { id: "spent" }, max_redemptions: 5, times_redeemed: 5, expires_at: null }) });
     if (url.startsWith("https://api.stripe.com")) return Response.json({ id: "in_late", status: "paid", total: stripeTotal, amount_due: Math.max(0, stripeTotal - credit * 100), currency: "usd", payments: { data: [] } });
     const path = url.split("/v1/")[1]!;
     // AFEW26 is an event's code: its reward's id starts event_.
