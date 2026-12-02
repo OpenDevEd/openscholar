@@ -87,9 +87,11 @@ describe("a report's page", () => {
     // Its funding and its authors' affiliations reach the community with the rest, so a corrected funder does too.
     const funding = [{ funder: { id: "https://ror.org/021nxhr62", name: "National Science Foundation" }, awards: ["QA-WAVE9-CORRECTED"] }];
     const author = { name: "Chikondi Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "University of Rwanda", country: "RW", ror: "https://ror.org/00286hs46" }], corresponding: true, roles: [] };
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"] } });
+    // A supplement reaches it as the supplement link it always took, until communities take supplements as files (#949).
+    const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }];
+    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
     const [corrected] = await ask(doi);
-    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }] });
+    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], relations: [{ kind: "supplement", target: "https://osf.io/abcd" }] });
     expect(corrected!.version).not.toBe(first!.version);
     await decide(world, key, "withdraw");
     const [withdrawn] = await ask(doi);

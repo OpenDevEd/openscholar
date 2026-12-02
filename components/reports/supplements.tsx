@@ -4,7 +4,7 @@
 // elsewhere, each with what it is. They are saved with the rest of the details, so they are corrected and reviewed as
 // those are. One a live report already carries is marked removed rather than taken out: it stays listed as removed
 // once the changes go live.
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ExternalLink, FileText, Link2, Plus, Trash2, Undo2, Upload } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,14 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
     onChange(next);
   };
   const pending = useRef(0);
+  // Uploads still going when the form closes (Cancel, or the page left) are stopped, and one that finishes anyway
+  // changes nothing: the form it would add to is gone, with what was typed in it.
+  const closed = useRef(new AbortController());
+  useEffect(() => {
+    const uploads = new AbortController();
+    closed.current = uploads;
+    return () => uploads.abort();
+  }, []);
   const room = SUPPLEMENTS_MAX - liveSupplements({ supplements: value }).length - sending.length;
   const wasPublished = (supplement: Supplement) => published.some((one) => one.id === supplement.id && one.removedAt === undefined);
   const put = (id: string, patch: Partial<Supplement>) => commit(latest.current.map((one) => (one.id === id ? { ...one, ...patch } : one)));
@@ -68,10 +76,11 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
         const at = crypto.randomUUID();
         setSending((was) => [...was, { id: at, name: file.name, sent: 0, total: file.size }]);
         try {
-          const stored = await upload(file, "report-supplement", { name: file.name, onProgress: (sent, total) => setSending((was) => was.map((one) => (one.id === at ? { ...one, sent, total } : one))) });
+          const stored = await upload(file, "report-supplement", { name: file.name, signal: closed.current.signal, onProgress: (sent, total) => setSending((was) => was.map((one) => (one.id === at ? { ...one, sent, total } : one))) });
+          if (closed.current.signal.aborted) return;
           commit([...latest.current, { id: at, title: file.name.replace(/\.[^.]+$/, ""), description: "", file: { id: stored, name: file.name, bytes: file.size, type: file.type || "application/octet-stream" } }]);
         } catch {
-          setTrouble(t("failed", { name: file.name }));
+          if (!closed.current.signal.aborted) setTrouble(t("failed", { name: file.name }));
         } finally {
           setSending((was) => was.filter((one) => one.id !== at));
           pending.current--;
