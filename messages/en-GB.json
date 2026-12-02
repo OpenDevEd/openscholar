@@ -6910,7 +6910,7 @@
       "doiHeld": "Report {key} has this DOI.",
       "doiUnchecked": "doi.org couldn't be reached to check this DOI. Try again.",
       "doiSame": "This is the DOI reserved for your report.",
-      "doiTakenSince": "{doi} was registered elsewhere after it was chosen. Change the DOI before activating.",
+      "doiTakenSince": "{doi} was registered elsewhere after it was chosen.",
       "doiFreeChip": "Not registered yet",
       "reservedZenodo": "Reserved with Zenodo",
       "copyDoi": "Copy the DOI",

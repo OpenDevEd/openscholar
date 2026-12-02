@@ -799,6 +799,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
   const t = useTranslations("publishReports.flow");
   const locale = useLocale() as Locale;
   const picked = usePicked(into, workspaceId);
+  const [, changeDoi] = useChangingDoi();
   // A report open here keeps its person in its room, so a reading that finishes after they left emails whoever uploaded
   // its PDF. The page beats again as soon as it sees the reading finish, which tells the server they saw the details.
   const heartbeat = useMutation(api.presence.heartbeat);
@@ -1076,6 +1077,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               onCancelPayment={() => cancelPayment({ ...here, key: report.key }).then(() => undefined)}
               onFix={() => onStep("upload")}
               onDetails={() => onStep("details")}
+              onChangeDoi={() => (void changeDoi(true), onStep("doi"))}
               onRequestReview={(comment) => requestReview({ ...here, key: report.key, comment }).then(() => undefined)}
               onAnother={basics.open ? onAnother : undefined}
             />
@@ -1669,7 +1671,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const edit = useEditFor(workspaceId);
   const ownDoi = useChosen(report.key);
   const changes = edit !== "none" && printed?.kind === "DOI" && report.status !== "live" && report.activatedAt === undefined;
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useChangingDoi();
   const next = () => go([!printed && minting, !bylineOff && !by && bylineField(choice)], onNext);
   const play = fresh && !reduce;
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
@@ -1731,7 +1733,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         )}
         <AutoHeight>
         {changes && editing ? (
-          <DoiEditor reported={report.key} doi={shown} reserved={ownDoi?.reserved ?? shown} edit={edit} onDone={() => setEditing(false)} />
+          <DoiEditor reported={report.key} doi={shown} reserved={ownDoi?.reserved ?? shown} edit={edit} onDone={() => void setEditing(null)} />
         ) : (
         <>
         <p className="sr-only">{shown}</p>
@@ -1776,7 +1778,7 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
             )}
             {/* MOCK (mock/own-doi): change it, or go back to the one reserved. */}
             {changes ? (
-              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => setEditing(true)}>
+              <Button size="sm" variant="outline" className="h-7 rounded-full" onClick={() => void setEditing(true)}>
                 <Pencil /> {t("changeDoi")}
               </Button>
             ) : null}
@@ -1913,6 +1915,8 @@ function BylineBox({ byline, className }: { byline: string; className?: string }
 /** Back and on, at the foot of a step: back to the step before, and on to the next one where it is open. */
 // Held in the page's address from the DOI's page to the upload, where it is saved with the PDF.
 const useBylineBy = () => useQueryState("byline", PLACE.byline);
+// MOCK (mock/own-doi): the DOI step opens with its DOI being changed, as Checks' Change the DOI asks.
+const useChangingDoi = () => useQueryState("changeDoi", parseAsBoolean.withDefault(false));
 
 /**
  * The line, and the choice of who adds it. Neither is chosen for the author: the DOI's page and the upload's both
@@ -2386,7 +2390,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
 }
 
 /** The checks, running or answered, under a head that says where the report stands, and what to do next. */
-function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onRequestReview, onAnother }: { /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
+function Checks({ beside = null, rows, report, humanReview, terms, onActivate, onChoose, onQuote, onCancelPayment, onFix, onDetails, onChangeDoi, onRequestReview, onAnother }: { /** MOCK (mock/own-doi): to the DOI step with the DOI being changed. */ onChangeDoi?: () => void; /** The place under the cover, on a wide page: the bill stays there until the report is live. */ beside?: HTMLDivElement | null; rows: Array<{ id: string; name: string; result?: CheckResult }>; /** None while the checks run. */ report: Report | null; humanReview: boolean; /** What the report costs and what pays for it; null where there is nothing to activate. */ terms?: Terms | null; /** Activates it, paid as chosen, with the code applied to a card's part, and the price and what is due as they were shown, in US dollars. */ onActivate?: (payWith: PayWith, code: string | undefined, price: number, expect: number, /** Paid this once on Stripe's page, with a card other than the saved one. */ otherCard?: boolean) => Promise<void>; /** Keeps with the report what pays, or the code applied (null takes it off). Whether it was kept. */ onChoose?: (choice: { payWith?: PayWith; voucher?: Quote | null }) => Promise<boolean>; /** The share a code takes off `amount` dollars a card would buy. */ onQuote?: (code: string, amount: number) => Promise<Quote>; /** Gives up a payment still to be made. */ onCancelPayment?: () => Promise<void>; onFix?: () => void; onDetails?: () => void; onRequestReview?: (comment: string) => Promise<void>; onAnother?: () => void }) {
   const [asking, setAsking] = useAsking();
   const t = useTranslations("publishReports.flow");
   const called = useIdName();
@@ -2496,7 +2500,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
   const chosenDoi = useChosen(report?.key);
   const { data: since } = useSWR(chosenDoi && stage === "ready" ? ["doi-org", chosenDoi.doi] : null, () => onDoiOrg(chosenDoi!.doi));
   const takenSince = since?.registered ? t("doiTakenSince", { doi: chosenDoi!.doi }) : null;
-  const shut = takenSince ?? intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
+  const shut = intakeShut ?? (terms?.paused ? t("activation.paused") : due > 0 && !terms?.sells ? t("activation.notForSale") : sum.bought > 0 && terms?.currency ? t("payment.currency", { currency: terms.currency }) : null);
   // A code typed and not applied is the code field's to say: Activate takes the person there (`useStepForm`).
   const codeField = useId();
   const { tried, go } = useStepForm();
@@ -2657,6 +2661,17 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                 <Button onClick={onDetails}>
                   <PenLine /> {t("changeDetails")}
                 </Button>
+              ) : stage === "ready" && takenSince && onChangeDoi ? (
+                // MOCK (mock/own-doi): the DOI chosen was registered elsewhere since: Activate gives way to changing it, with why beside it.
+                <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2">
+                  <span className="flex min-w-0 max-w-sm items-start gap-2 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{takenSince}</span>
+                  </span>
+                  <Button size="lg" className="h-11 shrink-0 rounded-xl text-[15px] font-semibold" onClick={onChangeDoi}>
+                    <Pencil /> {t("changeDoi")}
+                  </Button>
+                </span>
               ) : onAnother && (stage === "declined" || stage === "review" || (stage === "failed" && report.asked) || (stage === "ready" && !admin)) ? (
                 // Where nothing more is the author's to do with this report: declined for good, waiting for a
                 // reviewer, or waiting for an admin of its organization to activate it, which the step's heading
