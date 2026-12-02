@@ -6402,6 +6402,7 @@
       "title": "Titel",
       "subtitle": "Untertitel",
       "type": "Typ",
+      "degree": "Abschluss",
       "language": "Sprache",
       "date": "Datum",
       "authors": "Autorinnen und Autoren",
@@ -7451,6 +7452,7 @@
       "subtitle": "Untertitel",
       "none": "Keiner",
       "type": "Typ",
+      "degree": "Abschluss",
       "language": "Sprache",
       "date": "Veröffentlichungsdatum",
       "dateYear": "Jahr",
@@ -7594,6 +7596,7 @@
       "editor": "Herausgabe",
       "chair": "Vorsitz",
       "translator": "Übersetzung",
+      "supervisor": "Betreuung",
       "reviewer": "Begutachtung",
       "review-assistant": "Begutachtungsassistenz",
       "reviewer-external": "Begutachtung (extern)",
@@ -7759,7 +7762,12 @@
         "type": {
           "title": "Typ",
           "about": "Die Art von Werk, um die es sich handelt.",
-          "note": "Crossref führt jeden Bericht hier als Bericht. Zenodo und Openscholar verwenden den hier gewählten Typ."
+          "note": "Crossref erfasst einen Bericht als Bericht und eine Abschlussarbeit als Abschlussarbeit, wenn die Reihe keine ISSN hat. Zenodo und Openscholar verwenden den hier gewählten Typ."
+        },
+        "degree": {
+          "title": "Abschluss",
+          "about": "Der Abschluss, für den diese Arbeit eingereicht wurde, wie er auf dem Titelblatt steht.",
+          "note": "Crossref und Zenodo erhalten ihn mit der Universität, der ersten Zugehörigkeit der ersten Autorin oder des ersten Autors."
         },
         "language": {
           "title": "Sprache",

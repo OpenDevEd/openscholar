@@ -6402,6 +6402,7 @@
       "title": "Titel",
       "subtitle": "Subtitel",
       "type": "Tipe",
+      "degree": "Graad",
       "language": "Taal",
       "date": "Datum",
       "authors": "Skrywers",
@@ -7451,6 +7452,7 @@
       "subtitle": "Subtitel",
       "none": "Geen",
       "type": "Tipe",
+      "degree": "Graad",
       "language": "Taal",
       "date": "Publikasiedatum",
       "dateYear": "Jaar",
@@ -7594,6 +7596,7 @@
       "editor": "Redakteur",
       "chair": "Voorsitter",
       "translator": "Vertaler",
+      "supervisor": "Studieleier",
       "reviewer": "Beoordelaar",
       "review-assistant": "Beoordelingsassistent",
       "reviewer-external": "Beoordelaar (ekstern)",
@@ -7759,7 +7762,12 @@
         "type": {
           "title": "Soort",
           "about": "Watter soort werk dit is.",
-          "note": "Crossref teken elke verslag hier as ’n verslag op. Zenodo en Openscholar gebruik die soort wat hier gekies is."
+          "note": "Crossref teken ’n verslag as ’n verslag aan, en ’n tesis as ’n tesis waar die reeks geen ISSN het nie. Zenodo en Openscholar gebruik die tipe wat hier gekies is."
+        },
+        "degree": {
+          "title": "Graad",
+          "about": "Die graad waarvoor hierdie tesis ingedien is, soos die voorblad dit druk.",
+          "note": "Crossref en Zenodo ontvang dit saam met die universiteit, die eerste outeur se eerste affiliasie."
         },
         "language": {
           "title": "Taal",

@@ -6401,6 +6401,7 @@
       "title": "Title",
       "subtitle": "Subtitle",
       "type": "Type",
+      "degree": "Degree",
       "language": "Language",
       "date": "Date",
       "authors": "Authors",
@@ -7450,6 +7451,7 @@
       "subtitle": "Subtitle",
       "none": "None",
       "type": "Type",
+      "degree": "Degree",
       "language": "Language",
       "date": "Date published",
       "dateYear": "Year",
@@ -7593,6 +7595,7 @@
       "editor": "Editor",
       "chair": "Chair",
       "translator": "Translator",
+      "supervisor": "Supervisor",
       "reviewer": "Reviewer",
       "review-assistant": "Review assistant",
       "reviewer-external": "Reviewer (external)",
@@ -7758,7 +7761,12 @@
         "type": {
           "title": "Type",
           "about": "The kind of work this is.",
-          "note": "Crossref files every report here as a report. Zenodo and Openscholar use the type chosen here."
+          "note": "Crossref files a report as a report, and a thesis as a thesis where the series has no ISSN. Zenodo and Openscholar use the type chosen here."
+        },
+        "degree": {
+          "title": "Degree",
+          "about": "The degree this thesis was submitted for, as the cover prints it.",
+          "note": "Crossref and Zenodo take it with the university, the first author's first affiliation."
         },
         "language": {
           "title": "Language",

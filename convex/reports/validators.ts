@@ -253,6 +253,7 @@ export const metadataValidator = v.object({
   title: v.string(),
   subtitle: v.string(),
   type: v.string(),
+  degree: v.optional(v.string()),
   language: v.string(),
   date: v.string(),
   licence: licenceValidator,

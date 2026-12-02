@@ -164,7 +164,7 @@ describe("a report's record for its registrars", () => {
     });
   });
 
-  it("goes to Zenodo as the kind of work its author chose, while Crossref still takes it as a report in the series", () => {
+  it("goes to Zenodo as the kind of work its author chose", () => {
     const zenodoType = (type: string) => {
       const record = registrationRecord(report, { ...m, type }, series, "https://openscholar.ai");
       const { landingUrl, doi, ...metadata } = zenodoRecord(record, { ...m, type });
@@ -186,6 +186,22 @@ describe("a report's record for its registrars", () => {
     expect(thesis(m.authors)).toMatchObject({ type: { id: "publication-dissertation" }, thesis: { university: "LUANAR" } });
     // Its first author has no institution: no university to name, so it stays a report.
     expect(thesis([m.authors[1]!, m.authors[0]!])).toEqual({ type: { id: "publication-report" }, thesis: undefined });
+  });
+
+  it("goes to Crossref as a thesis awarded by its university with its degree where its series has no ISSN, and as a report paper in one that has", () => {
+    const thesis = { ...m, type: "dissertation", degree: "Licence en Psychologie" };
+    const crossref = (issn: string) => {
+      const record = registrationRecord(report, thesis, { ...series, issn }, "https://openscholar.ai");
+      const mapped = mapCrossrefRecord(record, record.doi);
+      if (!mapped.ok) throw new Error(JSON.stringify(mapped.issues));
+      return mapped.record;
+    };
+    expect(crossref("")).toMatchObject({ kind: "dissertation", institution: "LUANAR", degree: "Licence en Psychologie" });
+    expect(crossref("2049-3630")).toMatchObject({ kind: "report" });
+    // Zenodo names the degree as the thesis's type.
+    const record = registrationRecord(report, thesis, series, "https://openscholar.ai");
+    const { landingUrl, doi, ...metadata } = zenodoRecord(record, thesis);
+    expect(buildZenodoRecordPayload({ doiPolicy: "external-crossref", metadata: { ...metadata, doi }, resourceUrl: landingUrl }).custom_fields["thesis:thesis"]).toEqual({ university: "LUANAR", type: "Licence en Psychologie" });
   });
 
   it("says so in its title once the report is withdrawn, with the day, and no longer points at its file", () => {

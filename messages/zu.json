@@ -6401,6 +6401,7 @@
       "title": "Isihloko",
       "subtitle": "Isihlokwana",
       "type": "Uhlobo",
+      "degree": "Iziqu",
       "language": "Ulimi",
       "date": "Usuku",
       "authors": "Ababhali",
@@ -7450,6 +7451,7 @@
       "subtitle": "Isihlokwana",
       "none": "Akukho",
       "type": "Uhlobo",
+      "degree": "Iziqu",
       "language": "Ulimi",
       "date": "Usuku lokushicilelwa",
       "dateYear": "Unyaka",
@@ -7593,6 +7595,7 @@
       "editor": "Umhleli",
       "chair": "Usihlalo",
       "translator": "Umhumushi",
+      "supervisor": "Umeluleki",
       "reviewer": "Umbuyekezi",
       "review-assistant": "Umsizi wokubuyekeza",
       "reviewer-external": "Umbuyekezi (wangaphandle)",
@@ -7758,7 +7761,12 @@
         "type": {
           "title": "Uhlobo",
           "about": "Uhlobo lomsebenzi lona.",
-          "note": "I-Crossref ifaka yonke imibiko yalapha njengombiko. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
+          "note": "I-Crossref ifaka umbiko njengombiko, ne-thesis njenge-thesis lapho uchungechunge lungenayo i-ISSN. I-Zenodo ne-Openscholar zisebenzisa uhlobo olukhethwe lapha."
+        },
+        "degree": {
+          "title": "Iziqu",
+          "about": "Iziqu le thesis eyethulwa ngazo, njengoba ikhava izibhala.",
+          "note": "I-Crossref ne-Zenodo ziyithola kanye nenyuvesi, inhlangano yokuqala yombhali wokuqala."
         },
         "language": {
           "title": "Ulimi",
