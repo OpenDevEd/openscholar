@@ -7161,7 +7161,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Pata DOCiD yako} other {Pata DOI yako}}",
-          "body": "Huhifadhiwa mara tu unapotia saini. Huanza kutumika pamoja na ripoti."
+          "body": "Huhifadhiwa mara tu unapotia saini. Huanza kutumika pamoja na ripoti.",
+          "bodyPrinted": "Huhifadhiwa mara tu unapotia saini. Huanza kutumika pamoja na ripoti. Ikiwa PDF yako tayari ina mojawapo ya yetu iliyochapishwa, unaweza kuitumia badala yake."
         },
         "pdf": {
           "title": "Pakia PDF yako",
