@@ -102,7 +102,9 @@ const HELP = {
   funderType: { note: true, entry: "list", sent: { crossref: false, zenodo: false, docid: true } },
   references: { note: true, filled: "pdf", entry: "pasted", sources: ["doi", "crossrefReferences"], sent: BOTH },
   links: { note: true, filled: "pdf", entry: "either", sources: ["crossrefRelations"], sent: BOTH },
-  supplements: { note: true, filled: "author", entry: "either", sources: ["crossrefRelations"], sent: ALL },
+  // A supplement link the PDF names is read into them (convex/reports/reader.ts `linksRead`); the rest are pasted links
+  // or uploaded files.
+  supplements: { note: true, filled: "pdf", entry: "pasted", sources: ["crossrefRelations"], sent: ALL },
   // Each supplement's own boxes. Crossref and Zenodo take every one's link, Crossref its title with it; an uploaded
   // one's title and description go with its file, to Zenodo's record of the supplements or to DOCiD.
   supplementTitle: { note: true, entry: "typed", sent: ALL },
