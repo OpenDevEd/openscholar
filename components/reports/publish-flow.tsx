@@ -68,6 +68,8 @@ import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
 import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
+import { LeadChange, LeadChoice, useLeadPick } from "@/components/reports/doi-lead";
+import { leastLead, needsUrl, offeredOf, useLeadsFor } from "@/components/reports/doi-lead-mock";
 import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers, type ServiceId } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
@@ -1352,6 +1354,8 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const [leaving, setLeaving] = useState(false);
   const signedFor = (key: string) => {
     if (chosen) setLeaving(true);
+    // MOCK (mock/doi-landing): the build signs it with the report.
+    leadPick.keep(key, workspaceId);
     onSigned(key, chosen);
   };
   // Today, kept for as long as the step is open, so the text doesn't change under the reader at midnight.
@@ -1415,11 +1419,18 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // What signing reserves, as the texts call it: a DOCiD where the identifiers picked give no DOI.
   const called = identifierName(route);
   const licencePrice = lines.licence;
-  const extras = lines.addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price }));
+  // MOCK (mock/doi-landing): where its Crossref DOI leads, as the workspace picked offers it, and what that adds.
+  const tLead = useTranslations("publishReports.lead");
+  const leads = useLeadsFor(workspaceId);
+  const leadPick = useLeadPick(leads);
+  const leadOffered = offeredOf(leads);
+  const leadShown = route.crossref && (leadOffered.length > 1 || needsUrl(leadOffered[0]!) || leads.prices[leadOffered[0]!] > 0);
+  const leadPrice = route.crossref ? leadPick.price : 0;
+  const extras = [...lines.addOns.map((line) => ({ label: SERVICES[line.id].name, price: line.price })), ...(leadPrice > 0 ? [{ label: tLead(`bill_${leadPick.value.lead}`), price: leadPrice }] : [])];
   const priceNow = licencePrice + extras.reduce((sum, line) => sum + line.price, 0);
   const sum = starts ? payment({ price: priceNow, balance: starts.balance, payWith, off: voucher?.off ?? 0, credit: starts.credit, cardSaved: starts.cardSaved }) : null;
   const bought = sum?.bought ?? 0;
-  const costless = nothingCosts({ prices: basics.prices, identifiers: ids });
+  const costless = nothingCosts({ prices: basics.prices, identifiers: ids }) && leadOffered.every((lead) => leads.prices[lead] === 0);
   // What is wrong with the code, under the whole payment row, while its field is there.
   const [codeWrong, setCodeWrong] = useState<string | null>(null);
   const codeMessageId = useId();
@@ -1452,7 +1463,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   // says nothing more.
   const form = useId();
   const { tried, go } = useStepForm();
-  const fields = { ...licenceFields(`${form}-licence`), until: `${form}-until`, archive: `${form}-archive`, identifiers: `${form}-identifiers`, signer: `${form}-signer`, agree: `${form}-agree`, blocked: `${form}-blocked` };
+  const fields = { ...licenceFields(`${form}-licence`), until: `${form}-until`, archive: `${form}-archive`, identifiers: `${form}-identifiers`, lead: `${form}-lead`, signer: `${form}-signer`, agree: `${form}-agree`, blocked: `${form}-blocked` };
   const own = choosing && typeof pick !== "string" ? pick : null;
   const ownWrong = own ? ownLicenceProblems(own.name, own.url) : {};
   const untilWrong = embargoProblem(fileAccessOf(named, access));
@@ -1464,11 +1475,12 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
     until: untilWrong ? fields.until : undefined,
     archive: zenodoNeeded,
     identifiers: showsIdentifiers(ids) && !!pickProblem(ids, picks),
+    lead: leadShown && leadPick.wrong,
     signer: !name.trim() ? t("signedByMissing") : undefined,
     agree: !agreed ? t("agreeMissing") : undefined,
     blocked: !!blocked,
   };
-  const firstWrong = ([["which", fields.which], ["name", fields.name], ["url", fields.url], ["open", fields.open], ["until", fields.until], ["archive", fields.archive], ["identifiers", fields.identifiers], ["blocked", fields.blocked], ["signer", fields.signer], ["agree", fields.agree]] as const).filter(([key]) => wrong[key]).map(([, field]) => field);
+  const firstWrong = ([["which", fields.which], ["name", fields.name], ["url", fields.url], ["open", fields.open], ["until", fields.until], ["archive", fields.archive], ["identifiers", fields.identifiers], ["lead", fields.lead], ["blocked", fields.blocked], ["signer", fields.signer], ["agree", fields.agree]] as const).filter(([key]) => wrong[key]).map(([, field]) => field);
   const shown: Partial<typeof wrong> = tried ? wrong : {};
   return (
     <div className="flex flex-1 flex-col">
@@ -1525,6 +1537,14 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           <IdentifierChoice ids={ids} picked={picks} onChange={(next) => void setPickedIds(next)} id={fields.identifiers} invalid={!!shown.identifiers} bylineOff={bylineOff} costless={costless} />
         </section>
       ) : null}
+      {/* MOCK (mock/doi-landing): where its DOI leads, where the series offers a choice, an official page or a price for it. */}
+      <AutoHeight>
+        {leadShown ? (
+          <section className="pb-7" inert={busy || !!signed || leaving || undefined}>
+            <LeadChoice settings={leads} value={leadPick.value} onChange={leadPick.onChange} urlId={fields.lead} invalid={!!shown.lead} />
+          </section>
+        ) : null}
+      </AutoHeight>
       {/* For the workspace that would pay: signed out, the licences show their prices and no more. A pick that costs
           nothing has no way of paying, no code and no bill. One with a price keeps them all, even where a code or the
           balance covers that price. The section opens and closes as the pick starts or stops costing, with the space
@@ -2047,7 +2067,10 @@ function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, b
   // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report
   // gets add to it. One that costs nothing isn't priced, and with none that does the step says nothing of paying.
   const route = routeOf(identifiers, firstPick(identifiers), false);
-  const added = routeAddOns(identifiers, route);
+  // MOCK (mock/doi-landing): the least its DOI's destination adds, which every report with a Crossref DOI pays.
+  const pageWorkspace = useWorkspace();
+  const leads = useLeadsFor(workspace?.value ?? pageWorkspace);
+  const added = routeAddOns(identifiers, route) + (route.crossref ? leastLead(leads) : 0);
   // What its texts call the identifier a report gets here: a DOCiD where the workspace gives no DOI.
   const called = identifierName(route);
   const priced = OFFERED_TIERS.filter((tier) => prices[tier] + added > 0);
@@ -2074,7 +2097,7 @@ function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, b
         <section className="mb-6">
           {/* Its "?" speaks of what pays unless nothing here can cost anything: an identifier an author may add counts,
               though this screen prices only what every report gets. */}
-          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} blocked={workspace.blocked} free={nothingCosts({ prices, identifiers })} />
+          <WorkspaceChoice heading={SECTION} workspaces={workspace.list} value={workspace.value} onChange={workspace.onChange} blocked={workspace.blocked} free={nothingCosts({ prices, identifiers }) && !(route.crossref && leastLead(leads) > 0)} />
         </section>
       ) : null}
       {/* Another workspace's steps can read a line longer or shorter: the list takes its new height as a slide. */}
@@ -3340,6 +3363,12 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
       {report.mayChange ? (
         <motion.div className="mt-6" {...rise(0.75)}>
           <LiveFileAccess report={report} />
+        </motion.div>
+      ) : null}
+      {/* MOCK (mock/doi-landing): where its DOI leads, changed here as its file access is: Crossref is sent the new address. */}
+      {report.mayChange && report.registration.crossref ? (
+        <motion.div className="mt-6" {...rise(0.78)}>
+          <LeadChange reportKey={report.key} doi={report.doi} />
         </motion.div>
       ) : null}
       {/* On a phone the three are even rows, in place of a ragged wrap; at large text, one column. A label wider than its button wraps and the button grows. */}

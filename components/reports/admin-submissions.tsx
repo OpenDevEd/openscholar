@@ -12,6 +12,7 @@ import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
+import { LeadChange } from "@/components/reports/doi-lead";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -555,6 +556,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. Not
                   for a withdrawn report, whose file nobody gets: "Anyone can read and download the PDF" was untrue of it. */}
               {s.withdrawn ? null : <FileAccessChange licence={s.licence} registers={s.registration} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
+              {/* MOCK (mock/doi-landing): where its DOI leads, which a reviewer may change as its author may. */}
+              {s.withdrawn || !s.registration.crossref ? null : <LeadChange reportKey={s.key} doi={s.doi} />}
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (

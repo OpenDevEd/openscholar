@@ -21,6 +21,7 @@ import { StatusChip } from "@/components/evidence-libraries/configuration/status
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
 import { PublicationForm } from "@/components/evidence-libraries/configuration/sections/publication-section";
 import { IdentifierSettings } from "@/components/reports/identifier-settings";
+import { LeadSettingsZone } from "@/components/reports/doi-lead";
 import { firstPick } from "@/components/reports/identifier-choice";
 import { NewReportSettings, useIntakeAdmin } from "@/components/reports/new-report-settings";
 import { chosenOf, connectedOf, routeOf, withAccounts, type ServiceId } from "@/lib/reports/identifiers";
@@ -358,6 +359,9 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
       <Scoped section="identifiers">
         <IdentifierSettings identifiers={settings.identifiers} connected={connectedOf(settings.publication)} bylineOff={bylineOff} />
       </Scoped>
+
+      {/* MOCK (mock/doi-landing): where a report's Crossref DOI leads, its own section. */}
+      <LeadSettingsZone crossrefOn={connectedOf(settings.publication).crossref && settings.identifiers.services.crossref.mode !== "off"} />
 
       <Scoped section="metadata">
       <Zone label={t("metadata")}>

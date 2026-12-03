@@ -11,6 +11,8 @@ import { PaperPage } from "@/components/papers/paper-page";
 import { CorrectReport, ReportFileNote, ReportMain, ReportSide } from "@/components/reports/report-extras";
 import { WithdrawnReport } from "@/components/reports/withdrawn-report";
 import { DocidLine } from "@/components/reports/docid-line";
+// MOCK (mock/doi-landing): the official page a report's DOI leads on to, and the notice that takes readers there.
+import { LeadNotice, OfficialLine } from "@/components/reports/doi-lead";
 import { handleUrl } from "@/lib/reports/report";
 import { readReport } from "@/lib/reports/paper-data";
 import { fileHidden, licenceName, licenceUrl } from "@/lib/reports/report";
@@ -89,14 +91,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Params) {
+export default async function Page({ params, searchParams }: Params & { searchParams: Promise<{ via?: string | string[] }> }) {
   const { id: asked, slug } = await params;
+  // A report's DOI that leads on to its official page arrives marked, and keeps the mark through the move to its one address.
+  const via = (await searchParams).via === "doi" ? "?via=doi" : "";
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
   const { paper, id, work, detail } = await paperOf(asked);
   const title = paper.title ?? paper.display_name ?? "";
   // One address per paper: an OpenAlex ID, our bare ID or an old title all lead to it.
-  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(paperPath(id, title));
+  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(`${paperPath(id, title)}${via}`);
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.
   const live = report?.state === "live" ? report : null;
@@ -162,7 +166,7 @@ export default async function Page({ params }: Params) {
       {detail.copies.find((copy) => copy.pdf) && <link rel="item" type="application/pdf" href={detail.copies.find((copy) => copy.pdf)!.url} />}
       {detail.authors.flatMap((author) => author.orcid ? [<link key={author.orcid} rel="author" href={author.orcid} />] : [])}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...(live.docid && { identifiers: <DocidLine handle={live.docid} /> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
+      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}<OfficialLine reportKey={live.key} /><LeadNotice reportKey={live.key} /></>, side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
     </PageWrapper>
   );
 }
