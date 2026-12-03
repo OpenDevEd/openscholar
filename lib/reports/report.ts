@@ -728,13 +728,14 @@ export function givenOf(name: string, family: string) {
 
 /**
  * A person's name as the report prints it, from the given and family names the details form takes: given names first,
- * unless it printed the family name first ("Zhang Wei"), which a change keeps.
+ * unless it printed the family name first ("Zhang Wei", "张伟"), which a change keeps, with or without a space.
  */
 export function printedName(before: Pick<Author, "name" | "given" | "family">, given: string, family: string) {
   const [g, f] = [given.trim(), family.trim()];
-  const [bg, bf] = [before.given?.trim() ?? "", before.family?.trim() ?? ""];
-  const familyFirst = !!bg && !!bf && before.name.trim() === `${bf} ${bg}`;
-  return (familyFirst ? [f, g] : [g, f]).filter(Boolean).join(" ");
+  const bare = (text = "") => text.replace(/\s+/g, "");
+  const [name, bg, bf] = [bare(before.name), bare(before.given), bare(before.family)];
+  const familyFirst = !!bg && !!bf && name === bf + bg && name !== bg + bf;
+  return (familyFirst ? [f, g] : [g, f]).filter(Boolean).join(familyFirst && !/\s/.test(before.name.trim()) ? "" : " ");
 }
 
 /**

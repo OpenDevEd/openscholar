@@ -130,7 +130,8 @@ export const redoPage = internalAction({
     try {
       if (redo) {
         const next = await pageWith(ctx, redo.page, redo.details);
-        await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next });
+        // Given up for details changed again meanwhile: their own redo sends the registrars the PDF that says them.
+        if (!(await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next }))) return null;
         console.info(JSON.stringify({ event: "report-byline-page-redone", reportId }));
       }
     } catch (error) {

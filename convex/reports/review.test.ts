@@ -471,6 +471,25 @@ describe("a reviewer's own edit", () => {
     expect(text).toContain("Fixed by a reviewer");
   });
 
+  it("has a live report's Zenodo record sent the PDF its page was written again on", async () => {
+    const world = await setup();
+    const { key } = await live(world);
+    const report = await row(world.t, key);
+    // Archived on Zenodo, which takes a new file for 30 days.
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
+    const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
+    await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" }, registration: { ...report.registration, zenodo: true } }));
+    stubUploads();
+    vi.stubGlobal("fetch", async (request: Request) => new Response(null, { status: request.method === "PUT" ? 200 : 404 }));
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    const after = await row(world.t, key);
+    expect(after.pdf!.file).not.toBe(original);
+    expect(after.filePending).toEqual({ at: after.pdf!.at, zenodo: true });
+  });
+
   it("reaches a report that isn't live without making it so", async () => {
     const world = await setup({ humanReview: true });
     const { key } = await checked(world, [passed("byline")]);

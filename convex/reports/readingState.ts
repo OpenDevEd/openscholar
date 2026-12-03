@@ -19,7 +19,7 @@ import { register } from "./registering";
 import { bylineTroubleValidator, licenceValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { FileRef } from "../files/validators";
-import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
+import { licenceOf, pdfChangeableUntil, type Licence, type Metadata } from "../../lib/reports/report";
 
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
@@ -163,16 +163,24 @@ export const restamped = internalMutation({
       await forget(ctx, file);
       return null;
     }
-    await swapPage(ctx, reportId, pdf, file, bytes, next ? "nextPdf" : "pdf");
+    await swapPage(ctx, report, file, bytes, next ? "nextPdf" : "pdf");
     return null;
   },
 });
 
-/** The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own moment stays as it was. */
-export async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: FileRef, bytes: number, which: "pdf" | "nextPdf" = "pdf") {
+/**
+ * The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own
+ * moment stays as it was. A published report's registrars that hold its file are sent the new one with its next
+ * registration (./registrar.ts), Zenodo only while it still lets the record's file change.
+ */
+export async function swapPage(ctx: MutationCtx, report: Doc<"reports">, file: FileRef, bytes: number, which: "pdf" | "nextPdf" = "pdf") {
+  const pdf = report[which]!;
   await forget(ctx, pdf.file);
-  await keepFor(ctx, reportId, file);
-  await ctx.db.patch("reports", reportId, { [which]: { ...pdf, file, bytes } });
+  await keepFor(ctx, report._id, file);
+  const zenodo = report.registration.zenodo && Date.now() <= (pdfChangeableUntil(report) ?? 0);
+  const docid = report.registration.docid;
+  const sent = which === "pdf" && report.activatedAt !== undefined && (zenodo || docid);
+  await ctx.db.patch("reports", report._id, { [which]: { ...pdf, file, bytes }, ...(sent && { filePending: { ...(report.filePending?.at === pdf.at && report.filePending), at: pdf.at, ...(zenodo && { zenodo: true as const }), ...(docid && { docid: true as const }) } }) });
 }
 
 /** What a report's added page says of its details (lib/reports/byline-page.ts), to tell a page made from details that have changed since. */
@@ -209,24 +217,28 @@ export const pageForEdit = internalQuery({
   handler: async (ctx, { key }) => {
     await requireAdmin(ctx);
     const report = await byKey(ctx, key);
-    const page = report && (await addedPage(ctx, report));
+    // A new PDF the edit puts live has its own page (./nextPdf.ts `reviewerPage`): the one it replaces isn't written.
+    const page = report && !report.nextPdf && (await addedPage(ctx, report));
     return report && page ? { page, licence: licenceOf(report) } : null;
   },
 });
 
-/** The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again, meanwhile. */
+/**
+ * The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again,
+ * meanwhile, which answers false: what changed them has the registrars sent it.
+ */
 export const pageRedone = internalMutation({
   args: { reportId: v.id("reports"), at: v.number(), says: v.string(), file: fileRefValidator, bytes: v.number() },
-  returns: v.null(),
+  returns: v.boolean(),
   handler: async (ctx, { reportId, at, says, file, bytes }) => {
     const report = await ctx.db.get("reports", reportId);
     const details = report ? await detailsOf(ctx, reportId) : null;
     if (!report?.pdf?.stamped || report.pdf.at !== at || !details?.metadata || pageSays(details.metadata, licenceOf(report)) !== says) {
       await forget(ctx, file);
-      return null;
+      return false;
     }
-    await swapPage(ctx, reportId, report.pdf, file, bytes);
-    return null;
+    await swapPage(ctx, report, file, bytes);
+    return true;
   },
 });
 

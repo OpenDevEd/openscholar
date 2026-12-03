@@ -333,7 +333,7 @@ export const saveEdit = internalMutation({
     if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
     const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
     // The page written with the edit takes the last one's place, unless the PDF was replaced meanwhile.
-    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report._id, report.pdf, page.file, page.bytes);
+    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report, page.file, page.bytes);
     else if (page) await forget(ctx, page.file);
     if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion }, { pageWritten: true });
     else {
