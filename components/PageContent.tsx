@@ -10,6 +10,11 @@ import { submitNewSearch } from "@/lib/search";
 import { paperOfQuery } from "@/lib/search/source";
 import { cn } from "@/lib/utils";
 import { Search, Loader2 } from "@/components/icons";
+import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
+import { SidebarLayout } from "@/components/shared/sidebar-layout";
+import { SearchFilterSidebar, SearchFilterChips } from "@/components/search-filter-sidebar";
+import { PageWrapper } from "@/components/PageWrapper";
+import { createClosedFilterSidebarStore, useFilterSidebarStore } from "@/lib/store";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
@@ -30,7 +35,30 @@ import { useTranslations, useLocale } from "next-intl";
 import { localeToLanguageCode } from "@/lib/i18n/locale-map";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 
-function PageContent() {
+/**
+ * The home page in the results page's frame: the filter sidebar starts closed, its filters held here for the search
+ * not made yet, and a search opens it, here and on the results page it leads to.
+ */
+function Home() {
+  const tc = useTranslations("common");
+  const [params, setParams] = React.useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
+  const [useSidebar] = React.useState(createClosedFilterSidebarStore);
+  const openFilters = () => {
+    useSidebar.getState().setCollapsed(false);
+    useFilterSidebarStore.getState().setCollapsed(false);
+  };
+  return (
+    <SearchProvider local={{ searchId: "", params, onParamsChange: (updates) => setParams((value) => ({ ...value, ...updates })), idle: true }}>
+      <SidebarLayout sidebar={<SearchFilterSidebar store={useSidebar} />} contentTabLabel={tc("search")}>
+        <PageWrapper>
+          <PageContent onSearch={openFilters} />
+        </PageWrapper>
+      </SidebarLayout>
+    </SearchProvider>
+  );
+}
+
+function PageContent({ onSearch }: { onSearch: () => void }) {
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
@@ -73,6 +101,7 @@ function PageContent() {
     }
 
     setLoadingResultIndex(null);
+    onSearch();
 
     let searchQuery = text;
     let originalQuery = text;
@@ -133,6 +162,7 @@ function PageContent() {
             disabled={isFormDisabled}
             // Only someone who hasn't searched yet needs telling about research mode.
             hints={searched === false}
+            filterChips={<SearchFilterChips />}
             className="w-full"
           />
           <AutoHeight>
@@ -163,4 +193,4 @@ function FirstResponse() {
   );
 }
 
-export default dynamic(() => Promise.resolve(PageContent), { ssr: false, loading: FirstResponse });
+export default dynamic(() => Promise.resolve(Home), { ssr: false, loading: FirstResponse });

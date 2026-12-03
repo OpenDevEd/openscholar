@@ -4,7 +4,7 @@ import { FilterCountControl } from "@/components/shared/filter-count-control";
 import React from "react";
 import { SEMANTIC_FIELD } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import { FilterSidebar } from "@/components/shared/filter-sidebar";
+import { FilterSidebar, type FilterSidebarProps } from "@/components/shared/filter-sidebar";
 import { useFilterSidebarStore, getFilterSidebarDimensions } from "@/lib/store";
 import {
   useIsMobile,
@@ -16,18 +16,48 @@ import {
   isCitedByFilterActive,
   isRelatedToFilterActive,
   clearedFilterUpdates,
+  clearedFilterUpdate,
+  cn,
 } from "@/lib/utils";
-import { countActiveFilters } from "@/lib/filters";
+import { countActiveFilters, type FilterParams } from "@/lib/filters";
+import { FilterChips } from "@/components/ui/filter-display";
 import { DEFAULT_FILTERS } from "@/lib/utils";
 import { SidebarContent } from "./search-sidebar";
 
-export function SearchFilterSidebar() {
-  const isMobile = useIsMobile();
+/** The search's filters as its chips and the sidebar's count read them. */
+function useActiveFilterParams(): FilterParams {
   const source = useSearchSource();
+  const formState = useCurrentSearchFormState();
+  return { ...formState, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
+}
+
+/**
+ * The search's filters as a header band across the top of its box: each chip takes its filter off, and the sidebar's
+ * count and Clear all close the row. Nothing while none is on.
+ */
+export function SearchFilterChips({ className }: { className?: string }) {
+  const params = useActiveFilterParams();
+  const updateFilter = useUpdateSearchFilter();
+  const count = countActiveFilters(params);
+  if (!count) return null;
+  return (
+    <div className={cn("flex items-center gap-2 border-b border-border-subtle bg-inset/60 py-1.5 ps-2 pe-1.5", className)}>
+      <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] mask-r-from-[calc(100%-2rem)]">
+        <FilterChips filters={params} singleLine onRemove={(item) => updateFilter(clearedFilterUpdate(item.type))} />
+      </div>
+      <FilterCountControl count={count} onClearAll={() => updateFilter(clearedFilterUpdates())} orientation="row" />
+    </div>
+  );
+}
+
+/** `store` holds whether it is open: the results page's own by default. */
+export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?: FilterSidebarProps["useStore"] } = {}) {
+  const isMobile = useIsMobile();
 
   const formState = useCurrentSearchFormState();
   const { citesItemId, citedByItemId, relatedToItemId } = formState;
   const updateFilter = useUpdateSearchFilter();
+  const params = useActiveFilterParams();
 
   // Compute active filter states for conditional rendering
   const isCitesActive = isCitesFilterActive(citesItemId);
@@ -40,7 +70,7 @@ export function SearchFilterSidebar() {
   }, [updateFilter]);
 
   // Active filter count
-  const activeFiltersCount = countActiveFilters({ ...formState, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField });
+  const activeFiltersCount = countActiveFilters(params);
 
   // The filter content rendered by both desktop and mobile paths
   const filterContent = (
@@ -76,7 +106,7 @@ export function SearchFilterSidebar() {
   // Desktop: wrap in FilterSidebar for glassmorphic chrome + collapse animation
   return (
     <FilterSidebar
-      useStore={useFilterSidebarStore}
+      useStore={store}
       getDimensions={getFilterSidebarDimensions}
       activeFilterCount={activeFiltersCount}
       onClearAll={handleClearAllFilters}

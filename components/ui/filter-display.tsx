@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Star } from "@/components/icons";
+import { Star, X } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { getAllFilterItems, type FilterItem, type FilterParams, type FilterT } from "@/lib/filters";
@@ -22,6 +22,7 @@ export function FilterChips({
   size = "default",
   singleLine = false,
   valuesOnly = false,
+  onRemove,
   className,
 }: {
   filters: FilterParams;
@@ -30,6 +31,8 @@ export function FilterChips({
   singleLine?: boolean;
   /** Each chip's value beside its icon, its name said only to screen readers: for a line read at a glance, where the full card is a hover away. */
   valuesOnly?: boolean;
+  /** Gives each chip a button that takes its filter off, for chips beside a search that can still change. */
+  onRemove?: (item: FilterItem) => void;
   className?: string;
 }) {
   const tc = useTranslations("common");
@@ -43,7 +46,7 @@ export function FilterChips({
     >
       {items.map((item) => (
         <li key={item.key} className={singleLine ? "shrink-0" : "min-w-0 max-w-full"}>
-          <FilterChip item={item} compact={size === "compact"} singleLine={singleLine} valuesOnly={valuesOnly} />
+          <FilterChip item={item} compact={size === "compact"} singleLine={singleLine} valuesOnly={valuesOnly} onRemove={onRemove} />
         </li>
       ))}
     </ul>
@@ -90,7 +93,8 @@ function useFilterItems(filters: FilterParams) {
 /** Filters whose value is a paper's ID. The ID alone says nothing, so these keep their name beside it. */
 const NAMED_BY_ID = new Set<FilterItem["type"]>(["cites", "citedBy", "relatedTo", "similarTo"]);
 
-function FilterChip({ item, compact, singleLine, valuesOnly }: { item: FilterItem; compact: boolean; singleLine: boolean; valuesOnly: boolean }) {
+function FilterChip({ item, compact, singleLine, valuesOnly, onRemove }: { item: FilterItem; compact: boolean; singleLine: boolean; valuesOnly: boolean; onRemove?: (item: FilterItem) => void }) {
+  const t = useTranslations("searchFilters");
   const Icon = item.icon;
   return (
     <Badge
@@ -99,6 +103,7 @@ function FilterChip({ item, compact, singleLine, valuesOnly }: { item: FilterIte
         "items-start gap-1.5 rounded-md font-normal",
         singleLine ? "whitespace-nowrap" : "max-w-full whitespace-normal",
         compact ? "px-1.5 py-0.5 text-3xs [&>svg]:size-2.5" : "py-1",
+        onRemove && "pe-1",
       )}
     >
       <Icon className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -114,6 +119,16 @@ function FilterChip({ item, compact, singleLine, valuesOnly }: { item: FilterIte
           ))
         ) : item.displayValue}
       </span>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(item)}
+          aria-label={t("removeFilter", { name: item.label })}
+          className="-my-0.5 grid size-4 shrink-0 place-items-center self-center rounded-sm text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <X className="size-3" aria-hidden />
+        </button>
+      )}
     </Badge>
   );
 }

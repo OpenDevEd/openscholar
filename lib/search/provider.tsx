@@ -63,6 +63,8 @@ interface LocalSearchState {
   searchId: string;
   params: SearchParams;
   onParamsChange: (updates: Partial<SearchParams>) => void;
+  /** Filters for a search not made yet, as on the home page: nothing is fetched. */
+  idle?: boolean;
 }
 
 interface SearchProviderProps {
@@ -334,11 +336,12 @@ export function SearchProvider({ children, local }: SearchProviderProps) {
   ]);
   
   // Build SWR key - null means don't fetch
+  const idle = local?.idle === true;
   const swrKey = useMemo(() => {
-    if (!paramsKey) return null;
+    if (!paramsKey || idle) return null;
     
     return ['search', paramsKey, source] as const;
-  }, [paramsKey, source]);
+  }, [paramsKey, source, idle]);
   
   // Single SWR fetcher - all data comes from the key
   const fetcher = useCallback(async ([, paramsJson, searched]: readonly [string, string, SearchSource]) => {

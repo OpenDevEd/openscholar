@@ -805,6 +805,7 @@
     "threeColumnGrid": "3-kolomrooster"
   },
   "searchFilters": {
+    "removeFilter": "Verwyder {name}",
     "searching": "Soek",
     "writtenIn": "Geskryf in",
     "anyLanguage": "Enige taal",

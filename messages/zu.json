@@ -804,6 +804,7 @@
     "threeColumnGrid": "Igridi yamakholomu amathathu"
   },
   "searchFilters": {
+    "removeFilter": "Susa {name}",
     "searching": "Iyasesha",
     "writtenIn": "Ibhalwe ngolimi",
     "anyLanguage": "Noma iliphi ulimi",
