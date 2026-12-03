@@ -7422,8 +7422,6 @@
           "emailedAny": "Depois da inscrição, você recebe o link para entrar."
         }
       },
-      "asItIs": "O seu PDF tal como está",
-      "asItIsBody": "Não é pedida nenhuma menção no seu PDF. Carregue-o a seguir, tal como está.",
       "uploadIntroAsIs": "Carregue o seu relatório em PDF, tal como está. Não é preciso acrescentar nada."
     },
     "meta": {

@@ -7421,8 +7421,6 @@
           "emailedAny": "Once you sign up, you get the link to join."
         }
       },
-      "asItIs": "Your PDF as it is",
-      "asItIsBody": "No byline is asked for in your PDF. Upload it next, just as it is.",
       "uploadIntroAsIs": "Upload your report as a PDF, just as it is. Nothing needs adding to it."
     },
     "meta": {
