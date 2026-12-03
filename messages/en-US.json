@@ -7518,14 +7518,12 @@
         "title": "Supplements",
         "intro": "Data, appendices, questionnaires or other files that go with the report, uploaded or linked. Up to {max}.",
         "titleLabel": "Title",
-        "titlePlaceholder": "What to call it",
-        "descriptionLabel": "What it holds",
-        "descriptionPlaceholder": "What it holds, in a line or two",
-        "linkLabel": "Address",
+        "descriptionLabel": "Description",
+        "linkLabel": "Link or DOI",
         "linkPlaceholder": "https://… or a DOI",
         "wrongLink": "That isn't a web address or a DOI.",
         "upload": "Upload files",
-        "addLink": "Link a file",
+        "addLink": "Add a link",
         "full": "A report carries up to {max} supplements.",
         "empty": "{name} is empty.",
         "tooBig": "{name} is over {max}.",
@@ -7871,6 +7869,20 @@
           "title": "Supplements",
           "about": "Files that go with the report, such as data, appendices, questionnaires or code. Each is uploaded here or linked to where it lives.",
           "note": "Readers get them when they get the PDF. One taken off a published report stays listed as removed."
+        },
+        "supplementTitle": {
+          "title": "Title",
+          "about": "The name readers see for this file or link on the report's page. An uploaded file starts with its filename.",
+          "note": "Crossref takes it as the name of the link to the file. An uploaded file's title also goes with it to Zenodo or DOCiD."
+        },
+        "supplementLink": {
+          "title": "Link or DOI",
+          "about": "Where the file lives, as a web address (https://…) or a DOI. Readers open it from the report's page."
+        },
+        "supplementDescription": {
+          "title": "Description",
+          "about": "What the file contains, in a line or two. Readers see it under the title.",
+          "note": "It can be left empty. Only an uploaded file's description is sent, with the file, to Zenodo or DOCiD."
         },
         "workspace": {
           "title": "Workspace",

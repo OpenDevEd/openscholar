@@ -180,7 +180,7 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   if (own.length > SUPPLEMENTS_MAX) throw createError("VALIDATION_ERROR", `A report carries at most ${SUPPLEMENTS_MAX} supplements.`);
   if ((metadata.supplements?.length ?? 0) > SUPPLEMENTS_KEPT_MAX) throw createError("VALIDATION_ERROR", "This report has had too many supplements to keep another.");
   if (new Set(metadata.supplements?.map((supplement) => supplement.id)).size !== (metadata.supplements?.length ?? 0)) throw createError("VALIDATION_ERROR", "Two supplements share one id.");
-  if (own.some((supplement) => supplement.title.length > DETAIL_TEXT.title || supplement.description.length > DETAIL_TEXT.supplement || (supplement.url?.length ?? 0) > DETAIL_TEXT.link)) throw createError("VALIDATION_ERROR", `Keep a supplement's title to ${DETAIL_TEXT.title} characters and what it holds to ${DETAIL_TEXT.supplement.toLocaleString("en")}.`);
+  if (own.some((supplement) => supplement.title.length > DETAIL_TEXT.title || supplement.description.length > DETAIL_TEXT.supplement || (supplement.url?.length ?? 0) > DETAIL_TEXT.link)) throw createError("VALIDATION_ERROR", `Keep a supplement's title to ${DETAIL_TEXT.title} characters and its description to ${DETAIL_TEXT.supplement.toLocaleString("en")}.`);
   const wrong = metadata.authors.find((author) => author.orcid && !isOrcid(author.orcid));
   if (wrong) throw createError("VALIDATION_ERROR", `${wrong.orcid} isn't an ORCID iD. One looks like 0000-0002-1825-0097.`);
   // Today as the calendar furthest ahead has it (UTC+14): a date past that is in the future everywhere.

@@ -7518,14 +7518,12 @@
         "title": "Compléments",
         "intro": "Données, annexes, questionnaires ou autres fichiers qui accompagnent le rapport, téléversés ou liés. Jusqu'à {max}.",
         "titleLabel": "Titre",
-        "titlePlaceholder": "Son nom",
-        "descriptionLabel": "Ce qu'il contient",
-        "descriptionPlaceholder": "Ce qu'il contient, en une ou deux lignes",
-        "linkLabel": "Adresse",
+        "descriptionLabel": "Description",
+        "linkLabel": "Lien ou DOI",
         "linkPlaceholder": "https://… ou un DOI",
         "wrongLink": "Ce n'est ni une adresse web ni un DOI.",
         "upload": "Téléverser des fichiers",
-        "addLink": "Lier un fichier",
+        "addLink": "Ajouter un lien",
         "full": "Un rapport porte au plus {max} compléments.",
         "empty": "{name} est vide.",
         "tooBig": "{name} dépasse {max}.",
@@ -7871,6 +7869,20 @@
           "title": "Compléments",
           "about": "Fichiers qui accompagnent le rapport, comme des données, des annexes, des questionnaires ou du code. Chacun est téléversé ici ou lié là où il se trouve.",
           "note": "Les lecteurs les obtiennent quand ils obtiennent le PDF. Un complément retiré d'un rapport publié reste listé comme retiré."
+        },
+        "supplementTitle": {
+          "title": "Titre",
+          "about": "Le nom que les lecteurs voient pour ce fichier ou ce lien sur la page du rapport. Un fichier téléversé prend d'abord son nom de fichier.",
+          "note": "Crossref le prend comme nom du lien vers le fichier. Le titre d'un fichier téléversé l'accompagne aussi vers Zenodo ou DOCiD."
+        },
+        "supplementLink": {
+          "title": "Lien ou DOI",
+          "about": "Où se trouve le fichier, sous forme d'adresse web (https://…) ou de DOI. Les lecteurs l'ouvrent depuis la page du rapport."
+        },
+        "supplementDescription": {
+          "title": "Description",
+          "about": "Ce que contient le fichier, en une ou deux lignes. Les lecteurs la voient sous le titre.",
+          "note": "Elle peut rester vide. Seule la description d'un fichier téléversé est envoyée, avec le fichier, à Zenodo ou DOCiD."
         },
         "workspace": {
           "title": "Espace de travail",

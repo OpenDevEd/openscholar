@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
+import { FieldLabel } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
 import { UPLOAD_MAX_BYTES } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
@@ -116,19 +117,28 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
             const wrongLink = !supplement.file && !!supplement.url?.trim() && !linkHref(supplement.url);
             return (
               <li key={supplement.id} className={cn("flex items-start gap-3 px-3 py-3", gone && "bg-muted/40")}>
-                {supplement.file ? <FileText className="mt-2 size-4 shrink-0 self-start text-muted-foreground" /> : <Link2 className="mt-2 size-4 shrink-0 self-start text-muted-foreground" />}
+                {supplement.file ? <FileText className="mt-0.5 size-4 shrink-0 self-start text-muted-foreground" /> : <Link2 className="mt-0.5 size-4 shrink-0 self-start text-muted-foreground" />}
                 <div className="min-w-0 flex-1 space-y-2">
                   {gone ? (
-                    <p className="pt-1.5 text-sm font-medium text-muted-foreground line-through decoration-muted-foreground/50">{supplement.title || supplement.file?.name || supplement.url}</p>
+                    <p className="text-sm font-medium text-muted-foreground line-through decoration-muted-foreground/50">{supplement.title || supplement.file?.name || supplement.url}</p>
                   ) : (
-                    <Input aria-label={t("titleLabel")} placeholder={t("titlePlaceholder")} maxLength={DETAIL_TEXT.title} value={supplement.title} onChange={(e) => put(supplement.id, { title: e.target.value })} className="h-8 text-sm font-medium" />
+                    <div className="space-y-1.5">
+                      <FieldLabel label={t("titleLabel")} help="supplementTitle" htmlFor={`${id}-${supplement.id}-title`} />
+                      <Input id={`${id}-${supplement.id}-title`} maxLength={DETAIL_TEXT.title} value={supplement.title} onChange={(e) => put(supplement.id, { title: e.target.value })} className="h-8 text-sm font-medium" />
+                    </div>
                   )}
                   {gone ? null : supplement.file ? null : (
-                    <Input aria-label={t("linkLabel")} aria-invalid={wrongLink || undefined} aria-describedby={wrongLink ? `${id}-${supplement.id}-link` : undefined} placeholder={t("linkPlaceholder")} maxLength={DETAIL_TEXT.link} value={supplement.url ?? ""} onChange={(e) => put(supplement.id, { url: e.target.value })} className="h-8 font-mono text-xs" />
+                    <div className="space-y-1.5">
+                      <FieldLabel label={t("linkLabel")} help="supplementLink" htmlFor={`${id}-${supplement.id}-url`} />
+                      <Input id={`${id}-${supplement.id}-url`} aria-invalid={wrongLink || undefined} aria-describedby={wrongLink ? `${id}-${supplement.id}-link` : undefined} placeholder={t("linkPlaceholder")} maxLength={DETAIL_TEXT.link} value={supplement.url ?? ""} onChange={(e) => put(supplement.id, { url: e.target.value })} className="h-8 font-mono text-xs" />
+                    </div>
                   )}
                   {wrongLink ? <FieldMessage id={`${id}-${supplement.id}-link`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}
                   {gone ? null : (
-                    <Textarea aria-label={t("descriptionLabel")} placeholder={t("descriptionPlaceholder")} maxLength={DETAIL_TEXT.supplement} value={supplement.description} onChange={(e) => put(supplement.id, { description: e.target.value })} rows={2} className="min-h-0 resize-none text-sm" />
+                    <div className="space-y-1.5">
+                      <FieldLabel label={t("descriptionLabel")} help="supplementDescription" htmlFor={`${id}-${supplement.id}-description`} />
+                      <Textarea id={`${id}-${supplement.id}-description`} maxLength={DETAIL_TEXT.supplement} value={supplement.description} onChange={(e) => put(supplement.id, { description: e.target.value })} rows={2} className="min-h-0 resize-none text-sm" />
+                    </div>
                   )}
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {supplement.file ? (
@@ -179,10 +189,16 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
           {sending.map((one) => (
             // The shape the supplement takes once it is up, so its row keeps its height when it arrives.
             <li key={one.id} className="flex items-start gap-3 px-3 py-3">
-              <Spinner className="mt-2 size-4 shrink-0 self-start text-primary" />
+              <Spinner className="mt-0.5 size-4 shrink-0 self-start text-primary" />
               <div className="min-w-0 flex-1 space-y-2" aria-busy="true">
-                <Input aria-label={t("titleLabel")} value={one.name.replace(/\.[^.]+$/, "")} disabled readOnly className="h-8 text-sm font-medium" />
-                <Textarea aria-label={t("descriptionLabel")} placeholder={t("descriptionPlaceholder")} value="" disabled readOnly rows={2} className="min-h-0 resize-none text-sm" />
+                <div className="space-y-1.5">
+                  <FieldLabel label={t("titleLabel")} help="supplementTitle" htmlFor={`${id}-${one.id}-title`} />
+                  <Input id={`${id}-${one.id}-title`} value={one.name.replace(/\.[^.]+$/, "")} disabled readOnly className="h-8 text-sm font-medium" />
+                </div>
+                <div className="space-y-1.5">
+                  <FieldLabel label={t("descriptionLabel")} help="supplementDescription" htmlFor={`${id}-${one.id}-description`} />
+                  <Textarea id={`${id}-${one.id}-description`} value="" disabled readOnly rows={2} className="min-h-0 resize-none text-sm" />
+                </div>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="min-w-0 truncate">{t("uploading", { name: one.name })}</span>
                   <span className="tabular-nums">{format.number(one.total ? one.sent / one.total : 0, { style: "percent" })}</span>

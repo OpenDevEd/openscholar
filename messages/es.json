@@ -7519,14 +7519,12 @@
         "title": "Materiales complementarios",
         "intro": "Datos, anexos, cuestionarios u otros archivos que acompañan al informe, subidos o enlazados. Hasta {max}.",
         "titleLabel": "Título",
-        "titlePlaceholder": "Cómo llamarlo",
-        "descriptionLabel": "Qué contiene",
-        "descriptionPlaceholder": "Qué contiene, en una o dos líneas",
-        "linkLabel": "Dirección",
+        "descriptionLabel": "Descripción",
+        "linkLabel": "Enlace o DOI",
         "linkPlaceholder": "https://… o un DOI",
         "wrongLink": "Eso no es una dirección web ni un DOI.",
         "upload": "Subir archivos",
-        "addLink": "Enlazar un archivo",
+        "addLink": "Añadir un enlace",
         "full": "Un informe lleva como máximo {max} materiales complementarios.",
         "empty": "{name} está vacío.",
         "tooBig": "{name} supera {max}.",
@@ -7872,6 +7870,20 @@
           "title": "Materiales complementarios",
           "about": "Archivos que acompañan al informe, como datos, anexos, cuestionarios o código. Cada uno se sube aquí o se enlaza donde está.",
           "note": "Los lectores los obtienen cuando obtienen el PDF. Uno que se quita de un informe publicado sigue en la lista como quitado."
+        },
+        "supplementTitle": {
+          "title": "Título",
+          "about": "El nombre que los lectores ven para este archivo o enlace en la página del informe. Un archivo subido empieza con su nombre de archivo.",
+          "note": "Crossref lo toma como nombre del enlace al archivo. El título de un archivo subido también va con él a Zenodo o DOCiD."
+        },
+        "supplementLink": {
+          "title": "Enlace o DOI",
+          "about": "Dónde está el archivo, como dirección web (https://…) o DOI. Los lectores lo abren desde la página del informe."
+        },
+        "supplementDescription": {
+          "title": "Descripción",
+          "about": "Lo que contiene el archivo, en una o dos líneas. Los lectores la ven bajo el título.",
+          "note": "Puede quedar vacía. Solo se envía la descripción de un archivo subido, con el archivo, a Zenodo o DOCiD."
         },
         "workspace": {
           "title": "Espacio de trabajo",

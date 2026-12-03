@@ -7519,14 +7519,12 @@
         "title": "Materiais suplementares",
         "intro": "Dados, anexos, questionários ou outros ficheiros que acompanham o relatório, carregados ou ligados. Até {max}.",
         "titleLabel": "Título",
-        "titlePlaceholder": "Como se chama",
-        "descriptionLabel": "O que contém",
-        "descriptionPlaceholder": "O que contém, numa ou duas linhas",
-        "linkLabel": "Endereço",
+        "descriptionLabel": "Descrição",
+        "linkLabel": "Ligação ou DOI",
         "linkPlaceholder": "https://… ou um DOI",
         "wrongLink": "Isso não é um endereço web nem um DOI.",
         "upload": "Carregar ficheiros",
-        "addLink": "Ligar um ficheiro",
+        "addLink": "Adicionar uma ligação",
         "full": "Um relatório leva no máximo {max} materiais suplementares.",
         "empty": "{name} está vazio.",
         "tooBig": "{name} ultrapassa {max}.",
@@ -7872,6 +7870,20 @@
           "title": "Materiais suplementares",
           "about": "Ficheiros que acompanham o relatório, como dados, anexos, questionários ou código. Cada um é carregado aqui ou ligado ao sítio onde está.",
           "note": "Os leitores recebem-nos quando recebem o PDF. Um retirado de um relatório publicado continua na lista como removido."
+        },
+        "supplementTitle": {
+          "title": "Título",
+          "about": "O nome que os leitores veem para este ficheiro ou ligação na página do relatório. Um ficheiro carregado começa com o nome do ficheiro.",
+          "note": "O Crossref usa-o como nome da ligação para o ficheiro. O título de um ficheiro carregado também vai com ele para o Zenodo ou o DOCiD."
+        },
+        "supplementLink": {
+          "title": "Ligação ou DOI",
+          "about": "Onde está o ficheiro, como endereço web (https://…) ou DOI. Os leitores abrem-no a partir da página do relatório."
+        },
+        "supplementDescription": {
+          "title": "Descrição",
+          "about": "O que o ficheiro contém, numa ou duas linhas. Os leitores veem-na por baixo do título.",
+          "note": "Pode ficar vazia. Só a descrição de um ficheiro carregado é enviada, com o ficheiro, para o Zenodo ou o DOCiD."
         },
         "workspace": {
           "title": "Espaço de trabalho",
