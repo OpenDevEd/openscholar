@@ -169,7 +169,8 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const [held, setHeld] = useState(false);
   if (liveExtracts !== undefined && liveExtracts !== held) setHeld(liveExtracts);
   const extracts = liveExtracts ?? (cached.look ? cached.look.extract === true : held);
-  // Publish, which Openscholar's admins switch on for everyone signed in. Until that is read, it shows as it did last time.
+  // Publish, which Openscholar's admins switch on for everyone: its page is open signed out too, and asks to sign in at
+  // its start. Until that is read, it shows as it did last time.
   // A workspace with its own Publishing section shows it as its own switch says.
   const livePublishes = useQuery(api.reports.settings.open, useWorkspaceScope());
   const publishes = livePublishes ?? cached.look?.publish === true;
@@ -257,7 +258,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
               {item({ href: "/library", icon: LibraryIcon, label: tc("library"), active: is("/library") })}
               {/* Publish (plans/publish-reports), drawn from the first frame when it showed last time; switched on since, it opens its place. */}
               <AnimatePresence initial={false}>
-                {publishes && signedIn ? <Opening key="publish" className="-mt-0.5"><div className="pt-0.5">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined, badgeSays: { title: t("badge.publish", { count: toActivate }), detail: t("badge.publishWhy", { count: toActivate }) } })}</div></Opening> : null}
+                {publishes ? <Opening key="publish" className="-mt-0.5"><div className="pt-0.5">{item({ href: "/publish", icon: PublishIcon, label: t("publish"), active: is("/publish"), badge: toActivate || undefined, badgeSays: { title: t("badge.publish", { count: toActivate }), detail: t("badge.publishWhy", { count: toActivate }) } })}</div></Opening> : null}
               </AnimatePresence>
               {item({ href: "/history", icon: HistoryIcon, label: tc("history"), active: is("/history") })}
               {item({

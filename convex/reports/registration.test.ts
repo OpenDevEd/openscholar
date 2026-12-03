@@ -254,7 +254,7 @@ describe("registering a live report", () => {
     await settled(world);
     const before = await revOf(world, reportId);
     // Corrected while an action for the record as it was is still out: that action's answer registers nothing.
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
     expect(await revOf(world, reportId)).toBe(before + 1);
     expect(await settle(world, reportId, "crossref", "done", undefined, before)).toBe(false);
     expect(await row(world.t, key)).toMatchObject({ deposit: "queued" });
@@ -276,7 +276,7 @@ describe("registering a live report", () => {
     const { key, reportId } = await live(world);
     await settled(world);
     await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { registrationLease: undefined }));
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: await revOf(world, reportId) })).toMatchObject({ series: { issn: "" } });
     // One that goes live from then on carries it. In the organisation, as a plan starts one report a day.

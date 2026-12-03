@@ -5,7 +5,6 @@
 // Commons licence means and what every one of them allows.
 
 import { useId, type ReactNode } from "react";
-import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Input } from "@/components/ui/input";
@@ -16,7 +15,7 @@ import { ExternalLink } from "@/components/icons";
 import { useMoney } from "@/lib/hooks/use-money";
 import { ALL_RIGHTS_RESERVED, DETAIL_TEXT, isAllRightsReserved, LICENCE_NAME_MAX, LICENCES, LICENCE_NAMES, MORE_REPORT_CHOICES, pickedLicence, priceOf, type LicenceName, type Prices } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
-import { LICENCE_SENT, SentTo } from "@/components/reports/field-help";
+import { LICENCE_SENT, preloadRegistrarMarks, SentTo } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
 import { HELP_POPOVER, HelpButton } from "@/components/ui/help";
 
@@ -173,9 +172,7 @@ function OwnOpen({ id, value, onChange, prices, error, disabled }: { id: string;
 /** What the parts of a Creative Commons licence mean, what every one of them allows, and who is sent the licence chosen. */
 function LicenceHelp() {
   const t = useTranslations("publishReports.flow.licence.help");
-  // The registrars' logos are fetched with the page, so they are there when the "?" opens.
-  preload("/brands/crossref.svg", { as: "image" });
-  preload("/brands/zenodo.svg", { as: "image" });
+  preloadRegistrarMarks();
   return (
     <Popover>
       <PopoverTrigger asChild>

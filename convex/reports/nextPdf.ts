@@ -162,7 +162,7 @@ export const dropNextPdfAsReviewer = mutation({
 
 /**
  * The page Openscholar added to a reviewer's new PDF, to be written again with the details of their edit before it
- * goes live (./checks.ts `editWithNewPdf`); null when it has none.
+ * goes live (./checks.ts `editDetails`); null when it has none.
  */
 export const reviewerPage = internalQuery({
   args: { key: v.string() },

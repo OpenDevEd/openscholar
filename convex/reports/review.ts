@@ -15,7 +15,9 @@ import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay
 import { applyChanges } from "./corrections";
 import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
-import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
+import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, forget, signedAgreement, touch } from "./flow";
+import { swapPage } from "./readingState";
+import { fileRefValidator } from "../files/validators";
 import { becameReady, notify } from "./mail";
 import { PUBLISHING_MS, billFor } from "./activation";
 import { fundsOf, readAccount } from "../billing/accounts";
@@ -305,14 +307,15 @@ export const decideChanges = mutation({
 
 /**
  * A reviewer edits a checked report's details themselves, to fix what isn't worth sending back to its author. The
- * edit is the report's at once: a live report registers again, so Crossref and Zenodo hold it too. Who edited, and
- * when, stays with the report. Not while the author's own changes are waiting: those are approved or declined
- * first, so neither set overwrites the other. Answers what changed, field by field.
+ * edit is the report's at once: a live report registers again, so Crossref and Zenodo hold it too, and the page
+ * Openscholar added to its PDF says it (./checks.ts `editDetails`). Who edited, and when, stays with the report. Not
+ * while the author's own changes are waiting: those are approved or declined first, so neither set overwrites the
+ * other. Answers what changed, field by field.
  */
-export const editDetails = mutation({
-  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
+export const saveEdit = internalMutation({
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit, for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: fileRefValidator, bytes: v.number() })) },
   returns: v.string(),
-  handler: async (ctx, { key, seenAt, metadata }) => {
+  handler: async (ctx, { key, seenAt, metadata, page }) => {
     await refuseApps(ctx);
     const reviewer = await requireAdmin(ctx);
     const report = await byKey(ctx, key);
@@ -329,7 +332,10 @@ export const editDetails = mutation({
     if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");
     if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
     const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
-    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion });
+    // The page written with the edit takes the last one's place, unless the PDF was replaced meanwhile.
+    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report, page.file, page.bytes);
+    else if (page) await forget(ctx, page.file);
+    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion }, { pageWritten: true });
     else {
       // A withdrawn report was published: a supplement taken off it stays listed, removed, as on a live one.
       const metadata = report.activatedAt !== undefined && (details.metadata?.supplements || kept.supplements) ? { ...kept, supplements: supplementsOver(details.metadata?.supplements, kept.supplements, Date.now()) } : kept;

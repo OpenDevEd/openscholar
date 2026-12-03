@@ -38,7 +38,7 @@ describe("the search index's feed of reports", () => {
       funding: [{ funder: { id: "https://openalex.org/F4320306076", name: "Wellcome Trust" }, awards: [] }, { funder: { id: null, name: "A local trust", ror: "https://ror.org/00x0x0x00" }, awards: [] }],
       authors: [{ name: "Chikondi Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "https://openalex.org/I4210087849", name: "University of Rwanda", country: "RW" }, { id: null, name: "Field station", country: "USA" }], corresponding: true, roles: [] }],
     };
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata });
 
     // Read a report at a time, as far as the feed goes: the draft is read past, and never given.
     const read: Item[] = [];

@@ -7434,6 +7434,7 @@
       "affiliations": "Afiliações",
       "asTyped": "Tal como foi escrito",
       "name": "Nome",
+      "given": "Prenomes",
       "moveUp": "Subir",
       "moveDown": "Descer",
       "removeAuthor": "Remover a pessoa",
@@ -7776,7 +7777,7 @@
         "date": {
           "title": "Data de publicação",
           "about": "Quando o relatório foi publicado. Um ano, um mês ou um dia, com a precisão com que o PDF o indica, e o mais tardar hoje.",
-          "note": "A Crossref guarda-a com a precisão que tem. O Zenodo usa uma data completa, por isso um ano ou um mês vai como o seu primeiro dia. Num PDF sem data, cabe a si indicá-la."
+          "note": "A Crossref e o DOCiD guardam-na com a precisão que tem. O Zenodo usa uma data completa, por isso um ano ou um mês vai como o seu primeiro dia. Num PDF sem data, cabe a si indicá-la."
         },
         "licence": {
           "title": "Licença",
@@ -7789,8 +7790,13 @@
         },
         "name": {
           "title": "Nome",
-          "about": "O nome tal como o relatório o imprime. O nome completo de uma organização também serve.",
-          "note": "O nome de uma pessoa chega à Crossref e ao Zenodo como sobrenome e prenomes. Veja Sobrenome. O nome de uma organização é enviado inteiro."
+          "about": "O nome completo da organização, tal como o relatório o imprime.",
+          "note": "É enviado inteiro e citado como está."
+        },
+        "given": {
+          "title": "Prenomes",
+          "about": "Os prenomes ou as iniciais desta pessoa, tal como o relatório os imprime.",
+          "note": "Quem é conhecido por um só nome deixa isto vazio e põe esse nome em Sobrenome. É preenchido a partir do PDF ou do registro ORCID da pessoa."
         },
         "kind": {
           "title": "Função",
@@ -7805,7 +7811,7 @@
         "affiliations": {
           "title": "Afiliações",
           "about": "Onde esta pessoa trabalhava quando o relatório foi escrito.",
-          "note": "Uma instituição com identificador ROR é enviada com ele, para que a Crossref e o Zenodo saibam qual é. Uma escrita à mão vai só com o nome."
+          "note": "Uma instituição com identificador ROR é enviada com ele, para que a Crossref, o Zenodo e o DOCiD saibam qual é. Uma escrita à mão vai só com o nome."
         },
         "contributions": {
           "title": "Contribuições",
@@ -7927,13 +7933,13 @@
         },
         "family": {
           "title": "Sobrenome",
-          "about": "O nome pelo qual esta pessoa é citada, conforme sua língua. Os dois sobrenomes em espanhol (Medina Vera), o último em português (Barros).",
-          "note": "Crossref, Zenodo, DOCiD e as citações o usam como sobrenome, e o resto como prenomes. É preenchido a partir do PDF ou do registro ORCID da pessoa."
+          "about": "O nome pelo qual esta pessoa é citada, conforme sua língua. São os dois sobrenomes em espanhol (Medina Vera) e o último em português (Barros).",
+          "note": "Crossref, Zenodo, DOCiD e as citações o usam como sobrenome. É preenchido a partir do PDF ou do registro ORCID da pessoa."
         },
         "authorType": {
           "title": "Pessoa ou organização",
           "about": "Se o relatório foi escrito por uma pessoa ou por uma organização, como um ministério ou um grupo de pesquisa.",
-          "note": "O nome de uma organização é enviado inteiro, sem sobrenome nem iD ORCID."
+          "note": "Uma pessoa tem prenomes, sobrenome e iD ORCID. Uma organização tem um só nome, enviado inteiro."
         }
       }
     },

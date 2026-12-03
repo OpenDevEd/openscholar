@@ -727,11 +727,24 @@ export function givenOf(name: string, family: string) {
 }
 
 /**
- * A person with no cited names yet (typed in, picked from ORCID, or the signer of a PDF that couldn't be read) is cited
- * by the last word of their name, as the details form shows them until their family name is changed.
+ * A person's name as the report prints it, from the given and family names the details form takes: given names first,
+ * unless it printed the family name first ("Zhang Wei", "张伟"), which a change keeps, with or without a space.
+ */
+export function printedName(before: Pick<Author, "name" | "given" | "family">, given: string, family: string) {
+  const [g, f] = [given.trim(), family.trim()];
+  const bare = (text = "") => text.replace(/\s+/g, "");
+  const [name, bg, bf] = [bare(before.name), bare(before.given), bare(before.family)];
+  const familyFirst = !!bg && !!bf && name === bf + bg && name !== bg + bf;
+  return (familyFirst ? [f, g] : [g, f]).filter(Boolean).join(familyFirst && !/\s/.test(before.name.trim()) ? "" : " ");
+}
+
+/**
+ * A person with no cited names yet (picked from ORCID, the signer of a PDF that couldn't be read, or an organisation
+ * made a person) is cited by the last word of their name, as the details form then shows them. Names typed in the form
+ * stay as they are, an empty one too.
  */
 export function withNames(author: Author): Author {
-  if (author.organisation || author.family?.trim() || !author.name.trim()) return author;
+  if (author.organisation || author.family !== undefined || !author.name.trim()) return author;
   const family = author.name.trim().split(/\s+/).at(-1)!;
   return { ...author, family, given: givenOf(author.name, family) };
 }

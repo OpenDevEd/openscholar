@@ -92,7 +92,7 @@ describe("a report's page", () => {
     const liveId = (await row(world.t, key))._id;
     const file = await world.t.run(async (ctx) => ctx.db.insert("storedFiles", { key: "kept/test/survey.csv", name: "survey.csv", contentType: "text/csv", bytes: 500, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${liveId}` }));
     const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }, { id: "s2", title: "Questionnaire", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 500, type: "text/csv" } }];
-    await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
     const [corrected] = await ask(doi);
     expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], supplements: [supplements[0], { id: "s2", title: "Questionnaire", description: "Household survey", file: { name: "survey.csv", type: "text/csv", bytes: 500 } }] });
     // While its files are held back, its uploaded supplements are too; links stay.
@@ -166,7 +166,7 @@ describe("a report's page", () => {
       const copies = () => world.t.run((ctx) => ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", `report:${key}`)).collect());
       expect((await copies()).map((copy) => copy.title)).toEqual(["Shade trees and maize yields", "Shade trees and maize yields"]);
 
-      await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
+      await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       for (const copy of await copies()) {
         expect(copy).toMatchObject({ title: "Shade trees, corrected", pdfUrl: `/papers/${key}/report.pdf` });
@@ -243,7 +243,7 @@ describe("a report's page", () => {
       await decide(world, key, "withdraw");
       // The series got its ISSN since the report went live.
       await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
-      await world.reviewer.mutation(api.reports.review.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
+      await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect((await copy()).title).toBe("Withdrawn: Shade trees, retitled");
       expect(JSON.parse((await copy()).paperData!)).toMatchObject({ primary_location: { source: { issn_l: null } } });
