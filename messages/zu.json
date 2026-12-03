@@ -7160,7 +7160,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Thola i-DOCiD yakho} other {Thola i-DOI yakho}}",
-          "body": "Igcinelwa wena ngesikhathi usayina. Iqala ukusebenza kanye nombiko."
+          "body": "Igcinelwa wena ngesikhathi usayina. Iqala ukusebenza kanye nombiko.",
+          "bodyPrinted": "Igcinelwa wena ngesikhathi usayina. Iqala ukusebenza kanye nombiko. Uma i-PDF yakho isivele inyathelisa eyodwa yethu, ungasebenzisa leyo esikhundleni salokho."
         },
         "pdf": {
           "title": "Layisha i-PDF yakho",

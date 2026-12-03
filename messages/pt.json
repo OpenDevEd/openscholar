@@ -7161,7 +7161,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Obter o seu DOCiD} other {Obter o seu DOI}}",
-          "body": "Reservado no momento em que assina. Fica ativo com o relatório."
+          "body": "Reservado no momento em que assina. Fica ativo com o relatório.",
+          "bodyPrinted": "Reservado no momento em que assina. Fica ativo com o relatório. Se o seu PDF já imprime um dos nossos, pode usar esse em vez deste."
         },
         "pdf": {
           "title": "Carregar o seu PDF",

@@ -80,7 +80,7 @@ import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
-import { DOI_MAX, bylineOf, fixedOfDoi, issnOf, namedOf, pendingAddress, typedDoi, type DoiProblem } from "@/lib/reports/settings";
+import { DOI_MAX, bylineOf, fixedOfDoi, issnOf, namedOf, pendingAddress, typedDoi, type DoiEdit, type DoiProblem } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
@@ -1290,6 +1290,7 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
     <Overview
       series={namedOf(basics.series)}
       bylineOff={basics.series.bylineOff}
+      doiEdit={basics.series.doiEdit}
       reviewed={basics.humanReview}
       prices={basics.prices}
       identifiers={basics.identifiers}
@@ -2035,11 +2036,13 @@ export function BylineChoice({ id, byline, by, onPick, error, disabled = false }
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What of its DOI the series lets an author change (convex/reports/ownDoi.ts): with anything, a DOI already printed on the PDF can be used. */ doiEdit: DoiEdit; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
   const money = useMoney();
-  const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`, { id: called }));
+  // A DOI already printed on the PDF can be used where the series lets its author change the one reserved, which only a
+  // Crossref DOI can be: said before signing, since the DOI is reserved the moment they sign.
+  const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : id === "doi" && doiEdit !== "none" && route.crossref ? t("doi.bodyPrinted") : t(`${id}.body`, { id: called }));
   /** The balance has something to pay the last step with. */
   const spendable = balance !== 0;
   // Each kind of licence that costs something, with its price: the licence's own and what the identifiers every report

@@ -7160,7 +7160,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Obtenir votre DOCiD} other {Obtenir votre DOI}}",
-          "body": "Réservé dès que vous signez. Il devient actif avec le rapport."
+          "body": "Réservé dès que vous signez. Il devient actif avec le rapport.",
+          "bodyPrinted": "Réservé dès que vous signez. Il devient actif avec le rapport. Si votre PDF en imprime déjà un des nôtres, vous pouvez l'utiliser à la place."
         },
         "pdf": {
           "title": "Téléverser votre PDF",

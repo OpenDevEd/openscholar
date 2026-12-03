@@ -7160,7 +7160,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Get your DOCiD} other {Get your DOI}}",
-          "body": "Reserved the moment you sign. It goes live with the report."
+          "body": "Reserved the moment you sign. It goes live with the report.",
+          "bodyPrinted": "Reserved the moment you sign. It goes live with the report. If your PDF already prints one of ours, you can use that one instead."
         },
         "pdf": {
           "title": "Upload your PDF",

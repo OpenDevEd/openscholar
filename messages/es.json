@@ -7161,7 +7161,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Obtener tu DOCiD} other {Obtener tu DOI}}",
-          "body": "Reservado en cuanto firmas. Se activa con el informe."
+          "body": "Reservado en cuanto firmas. Se activa con el informe.",
+          "bodyPrinted": "Reservado en cuanto firmas. Se activa con el informe. Si tu PDF ya lleva impreso uno nuestro, puedes usar ese en su lugar."
         },
         "pdf": {
           "title": "Subir tu PDF",

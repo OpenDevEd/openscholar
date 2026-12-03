@@ -7161,7 +7161,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Ihre DOCiD erhalten} other {Ihre DOI erhalten}}",
-          "body": "Reserviert, sobald Sie unterzeichnen. Sie wird mit dem Bericht aktiv."
+          "body": "Reserviert, sobald Sie unterzeichnen. Sie wird mit dem Bericht aktiv.",
+          "bodyPrinted": "Reserviert, sobald Sie unterzeichnen. Sie wird mit dem Bericht aktiv. Steht in Ihrem PDF bereits eine DOI von uns, können Sie stattdessen diese verwenden."
         },
         "pdf": {
           "title": "Ihr PDF hochladen",

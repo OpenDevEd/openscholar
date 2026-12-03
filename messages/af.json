@@ -7161,7 +7161,8 @@
         },
         "doi": {
           "title": "{id, select, docid {Kry jou DOCiD} other {Kry jou DOI}}",
-          "body": "Gereserveer die oomblik wat jy teken. Dit word saam met die verslag aktief."
+          "body": "Gereserveer die oomblik wat jy teken. Dit word saam met die verslag aktief.",
+          "bodyPrinted": "Gereserveer die oomblik wat jy teken. Dit word saam met die verslag aktief. As jou PDF reeds een van ons s'n druk, kan jy eerder daardie een gebruik."
         },
         "pdf": {
           "title": "Laai jou PDF op",

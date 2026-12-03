@@ -7160,7 +7160,8 @@
         },
         "doi": {
           "title": "{id, select, docid {获取您的 DOCiD} other {获取您的 DOI}}",
-          "body": "签署时即预留，随报告一同生效。"
+          "body": "签署时即预留，随报告一同生效。",
+          "bodyPrinted": "签署时即预留，随报告一同生效。如果你的 PDF 上已印有我们的 DOI，可以改用那个。"
         },
         "pdf": {
           "title": "上传您的 PDF",
