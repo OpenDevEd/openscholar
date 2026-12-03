@@ -47,6 +47,7 @@ import { loadPaperCitations } from "@/lib/citations/client";
 import { paperToCitationData } from "@/lib/citations/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { PriceInput, SavedInput } from "@/components/reports/saved-input";
+import { breakable } from "@/components/reports/breakable";
 import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
 import { EASE } from "@/components/ui/opening";
@@ -82,6 +83,9 @@ const NAV = SETTINGS_PLACE;
 
 const Tag = ({ children }: { children: React.ReactNode }) => <span className="shrink-0 rounded bg-background px-1.5 text-2xs tabular-nums text-muted-foreground">{children}</span>;
 
+/** What a series may let its authors change of their DOI, in the order its switch shows them. */
+const DOI_EDITS = ["none", "number", "suffix"] as const satisfies readonly DoiEdit[];
+
 /**
  * What an author may change of the DOI their report is given, so a paper with a DOI already printed on it can be
  * published under that DOI (convex/reports/ownDoi.ts). The sample shows the part they can type.
@@ -91,25 +95,44 @@ function DoiEditRow({ under, edit, onChange }: { /** prefix/namespace; null with
   if (!under) return null;
   // A DOI as one printed on a PDF might be, ending with a number: a report key is never one an author may type.
   const sample = `${under}.1234`;
-  const fixed = edit === "none" ? sample : fixedOfDoi(sample, edit);
   const prefix = under.slice(0, under.indexOf("/"));
+  const hintOf = (one: DoiEdit) => t(one === "none" ? "doiEditHintNone" : one === "number" ? "doiEditHintNumber" : "doiEditHintSuffix", { prefix });
+  // The sample, its typed part boxed. On a phone at large text it wraps after a "/" or a ".", the box under the rest.
+  const sampleOf = (one: DoiEdit, live: boolean) => {
+    const fixed = one === "none" ? sample : fixedOfDoi(sample, one);
+    const Box = live ? motion.span : "span";
+    return (
+      <span dir="ltr" className="mt-1 inline-flex max-w-full items-baseline font-mono text-xs max-sm:flex-wrap">
+        <span className="text-muted-foreground">{breakable(fixed)}</span>
+        {one === "none" ? null : (
+          <Box {...(live ? { layout: "position" as const } : {})} className="rounded-md border border-dashed border-primary/50 bg-primary/[0.07] px-1 py-px font-medium text-primary">
+            {breakable(sample.slice(fixed.length))}
+          </Box>
+        )}
+      </span>
+    );
+  };
+  // Every choice's hint and sample stand in one cell, the others unseen, so the row is as tall as the tallest whatever is
+  // picked and at any width: the rows below never move. Two lines kept for the hint, as before.
+  const others = DOI_EDITS.filter((one) => one !== edit);
   return (
     <Row
       label={t("doiEditRow")}
-      // Two lines kept for the hint and one for the sample whatever is picked, so the rows below don't move.
-      hint={<span className="block min-h-[2lh]">{t(edit === "none" ? "doiEditHintNone" : edit === "number" ? "doiEditHintNumber" : "doiEditHintSuffix", { prefix })}</span>}
+      hint={
+        <span className="grid min-h-[2lh] *:[grid-area:1/1]">
+          <span>{hintOf(edit)}</span>
+          {others.map((one) => <span key={one} aria-hidden className="invisible">{hintOf(one)}</span>)}
+        </span>
+      }
       below={
-        <span dir="ltr" aria-label={t("doiEditSample")} className="mt-1 inline-flex items-baseline font-mono text-xs">
-          <span className="text-muted-foreground">{fixed}</span>
-          {edit === "none" ? null : (
-            <motion.span layout="position" className="rounded-md border border-dashed border-primary/50 bg-primary/[0.07] px-1 py-px font-medium text-primary">
-              {sample.slice(fixed.length)}
-            </motion.span>
-          )}
+        <span className="grid *:[grid-area:1/1]">
+          <span aria-label={t("doiEditSample")}>{sampleOf(edit, true)}</span>
+          {others.map((one) => <span key={one} aria-hidden className="invisible">{sampleOf(one, false)}</span>)}
         </span>
       }
     >
       <Segmented
+        wraps
         label={t("doiEditRow")}
         value={edit}
         onChange={onChange}

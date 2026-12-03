@@ -46,6 +46,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { SaveControl } from "@/components/library/save-control";
 import { Button } from "@/components/ui/button";
 import { NextButton } from "@/components/reports/next-button";
+import { breakPoints, breakable } from "@/components/reports/breakable";
 import { IntakeClock, IntakeClosedPage, IntakeMeeting, IntakeNotice, IntakeOpen, IntakeShut, MeetingBar, useIntakeShut, useNow } from "@/components/reports/intake-notice";
 import { intakeAt, type IntakeState } from "@/lib/reports/intake";
 import { forgetLinkedCode } from "@/lib/reports/linked-code";
@@ -1968,11 +1969,6 @@ function DoiSigns() {
 
 /** Why a typed DOI wasn't taken: as typed (lib/reports/settings.ts `typedDoi`), or as the server found (convex/reports/ownDoi.ts). */
 type DoiRefusal = { problem: DoiProblem } | NonNullable<FunctionReturnType<typeof api.reports.ownDoi.change>>;
-
-/** An identifier in pieces that each end with a "/" or a ".": a line breaks between them, never inside a name or a number, nor inside "://". */
-const breakPoints = (text: string) => text.split(/(?<=[/.])(?!\/)/);
-/** Text with a line break allowed after each "/" and ".", so a DOI or an address wraps at its own seams before anywhere else. */
-const breakable = (text: string) => breakPoints(text).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
 
 /** The line a report's PDF carries on its cover, to copy. Its DOI is one long word: it breaks anywhere, so on a phone it wraps inside the box and the copy button stays in reach. */
 function BylineBox({ byline, className }: { byline: string; className?: string }) {
