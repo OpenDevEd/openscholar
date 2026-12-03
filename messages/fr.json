@@ -804,6 +804,7 @@
     "threeColumnGrid": "Grille à 3 colonnes"
   },
   "searchFilters": {
+    "removeFilter": "Retirer {name}",
     "searching": "Recherche…",
     "writtenIn": "Langue",
     "anyLanguage": "Toutes les langues",

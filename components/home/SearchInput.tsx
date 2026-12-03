@@ -28,6 +28,8 @@ interface SearchInputProps {
   disabled: boolean;
   /** Shows the line under the box: the switch to research mode, or what research mode does. */
   hints: boolean;
+  /** The search's filters as chips, a header band across the top of the box. */
+  filterChips?: React.ReactNode;
   className?: string;
 }
 
@@ -38,6 +40,7 @@ export function SearchInput({
   isEnhancing,
   disabled,
   hints,
+  filterChips,
   className,
 }: SearchInputProps) {
   const t = useTranslations("home");
@@ -120,6 +123,8 @@ export function SearchInput({
           )}
         >
           <div className="relative overflow-hidden rounded-xl bg-field transition-shadow group focus-within:ring-1 focus-within:ring-primary/30">
+            {/* The search's filters, a header band that slides open with the first one. */}
+            <AutoHeight>{filterChips}</AutoHeight>
             {/* A flex box, so rich-textarea's inline wrapper adds no line gap below the field. It holds the field's
                 minimum height itself: rich-textarea draws its first frame at zero size until it has measured, and the
                 box's layout animation stretched that jump into a grow. */}
