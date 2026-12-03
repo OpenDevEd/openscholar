@@ -1,7 +1,7 @@
 // What ./reading.ts, the action that reads an uploaded PDF, reads before it starts and saves when it's done.
 import { v } from "convex/values";
 import { fileRefValidator } from "../files/validators";
-import { internalMutation, internalQuery } from "../lib/functions";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { byKey, changing, detailsOf, forget, keepFor, keptDetails, touch } from "./flow";
@@ -15,9 +15,11 @@ import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
 import { reportSettings, seriesFor } from "./settings";
 import { BYLINE_CHECK } from "../../lib/reports/settings";
-import { bylineTroubleValidator, lookupTitlesValidator, metadataValidator } from "./validators";
-import type { Doc } from "../_generated/dataModel";
-import { licenceOf, type Metadata } from "../../lib/reports/report";
+import { register } from "./registering";
+import { bylineTroubleValidator, licenceValidator, lookupTitlesValidator, metadataValidator } from "./validators";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { FileRef } from "../files/validators";
+import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
 
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
@@ -161,10 +163,90 @@ export const restamped = internalMutation({
       await forget(ctx, file);
       return null;
     }
-    await forget(ctx, pdf.file);
-    await keepFor(ctx, reportId, file);
-    // Not a change its author made: the report's own moment stays as it was.
-    await ctx.db.patch("reports", reportId, next ? { nextPdf: { ...pdf, file, bytes } } : { pdf: { ...pdf, file, bytes } });
+    await swapPage(ctx, reportId, pdf, file, bytes, next ? "nextPdf" : "pdf");
+    return null;
+  },
+});
+
+/** The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own moment stays as it was. */
+export async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: FileRef, bytes: number, which: "pdf" | "nextPdf" = "pdf") {
+  await forget(ctx, pdf.file);
+  await keepFor(ctx, reportId, file);
+  await ctx.db.patch("reports", reportId, { [which]: { ...pdf, file, bytes } });
+}
+
+/** What a report's added page says of its details (lib/reports/byline-page.ts), to tell a page made from details that have changed since. */
+const pageSays = (details: Metadata, licence: Licence) => JSON.stringify([details.title, details.subtitle, details.date, licence, details.authors.map((author) => [author.name, author.kind ?? null])]);
+
+/** The page Openscholar added to a report's PDF, as ./checks.ts writes it again. */
+const addedPageValidator = v.object({ file: fileRefValidator, original: v.optional(fileRefValidator), name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string() });
+
+/** The page Openscholar added to a report's PDF, to write again; null for a report without one. */
+async function addedPage(ctx: QueryCtx, report: Doc<"reports">) {
+  if (!report.pdf?.stamped) return null;
+  const series = await seriesFor(ctx, report);
+  return { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), name: report.pdf.name, at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher };
+}
+
+/** A live report whose corrections just went live, with the page Openscholar added to its PDF, to make that page again with them. */
+export const pageToRedo = internalQuery({
+  args: { reportId: v.id("reports") },
+  returns: v.union(v.null(), v.object({ page: addedPageValidator, details: metadataValidator, says: v.string() })),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const details = report ? await detailsOf(ctx, reportId) : null;
+    const page = report && (await addedPage(ctx, report));
+    if (!report || !page || !details?.metadata) return null;
+    const licence = licenceOf(report);
+    return { page, details: { ...details.metadata, licence }, says: pageSays(details.metadata, licence) };
+  },
+});
+
+/** For a reviewer's edit: the page Openscholar added to the report's PDF, to write with the edit before it is saved, and its licence. */
+export const pageForEdit = internalQuery({
+  args: { key: v.string() },
+  returns: v.union(v.null(), v.object({ page: addedPageValidator, licence: licenceValidator })),
+  handler: async (ctx, { key }) => {
+    await requireAdmin(ctx);
+    const report = await byKey(ctx, key);
+    const page = report && (await addedPage(ctx, report));
+    return report && page ? { page, licence: licenceOf(report) } : null;
+  },
+});
+
+/** The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again, meanwhile. */
+export const pageRedone = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), says: v.string(), file: fileRefValidator, bytes: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { reportId, at, says, file, bytes }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const details = report ? await detailsOf(ctx, reportId) : null;
+    if (!report?.pdf?.stamped || report.pdf.at !== at || !details?.metadata || pageSays(details.metadata, licenceOf(report)) !== says) {
+      await forget(ctx, file);
+      return null;
+    }
+    await swapPage(ctx, reportId, report.pdf, file, bytes);
+    return null;
+  },
+});
+
+/** A page written for an edit that was then refused: nothing holds it. */
+export const pageUnused = internalMutation({
+  args: { file: fileRefValidator },
+  returns: v.null(),
+  handler: async (ctx, { file }) => {
+    await forget(ctx, file);
+    return null;
+  },
+});
+
+/** A live report's registrars take it again, once the page Openscholar added to its PDF says its corrected details. */
+export const registerAgain = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (report?.status === "live") await register(ctx, report);
     return null;
   },
 });

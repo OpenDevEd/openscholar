@@ -44,9 +44,8 @@ export function AdminPublishing() {
   };
   const { data: waiting } = useProtectedQuery(api.reports.review.page, { page: 1, show: "review" });
   const { data: editing } = useProtectedQuery(api.reports.review.get, nav.edit && nav.report ? { key: nav.report } : "skip");
-  const editDetails = useMutation(api.reports.review.editDetails);
-  // With a new PDF whose added page says the details, written again with the edit's before it is saved.
-  const editWithNewPdf = useAction(api.reports.checks.editWithNewPdf);
+  // The edit, with the page Openscholar added to the PDF written again with it first (convex/reports/checks.ts).
+  const editDetails = useAction(api.reports.checks.editDetails);
   // A new PDF the reviewer puts live with their edit (#1696), and the details read from it once taken into the form.
   const attachNextPdf = useMutation(api.reports.nextPdf.attachNextPdfAsReviewer);
   const dropNextPdf = useMutation(api.reports.nextPdf.dropNextPdfAsReviewer);
@@ -117,7 +116,7 @@ export function AdminPublishing() {
               }}
               onRun={async (metadata, seenAt) => {
                 try {
-                  await (editable.nextPdf ? editWithNewPdf : editDetails)({ key: editable.key, seenAt: seenAt!, metadata });
+                  await editDetails({ key: editable.key, seenAt: seenAt!, metadata });
                   // Back to the report's dialog, which now shows the edit.
                   up("edit");
                 } catch (error) {

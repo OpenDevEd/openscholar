@@ -7,6 +7,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../lib/functions";
 import { changesOf, pdfChangeableUntil, supplementsOver, type CheckResult, type Metadata } from "../../lib/reports/report";
 import { register } from "./registering";
+import { internal } from "../_generated/api";
 
 type Kept = CheckResult & { model: string };
 
@@ -14,7 +15,7 @@ type Kept = CheckResult & { model: string };
  * Makes checked changes a live report's details, and queues its registrations again, in the order it first
  * registered in, so Crossref and Zenodo come to hold them too.
  */
-export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, details: Doc<"reportDetails">, changes: { metadata: Metadata; results: Kept[]; checksVersion: number }) {
+export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, details: Doc<"reportDetails">, changes: { metadata: Metadata; results: Kept[]; checksVersion: number }, { pageWritten = false }: { /** The page Openscholar added to its PDF says these changes already (a reviewer's edit). */ pageWritten?: boolean } = {}) {
   // A new PDF sent with them replaces the report's only while Zenodo still lets the record's file change: decided
   // after that, the changes go live without it and it goes.
   const next = report.nextPdf && Date.now() <= (pdfChangeableUntil(report) ?? 0) ? report.nextPdf : undefined;
@@ -45,8 +46,11 @@ export async function applyChanges(ctx: MutationCtx, report: Doc<"reports">, det
     correctedAt: now,
     updatedAt: now,
   });
-  // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its record.
-  await register(ctx, report);
+  // Its registrars take the record again: Crossref the corrected deposit under the same DOI, Zenodo an edit of its
+  // record. A page Openscholar added to its PDF says the details too: they wait for it to be written again, so none is
+  // sent the old PDF. A new PDF going live with them was given its page by their checks.
+  if (report.pdf?.stamped && !next && !pageWritten) await ctx.scheduler.runAfter(0, internal.reports.checks.redoPage, { reportId: report._id });
+  else await register(ctx, report);
   return changed;
 }
 
