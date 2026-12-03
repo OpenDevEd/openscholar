@@ -7875,7 +7875,7 @@
         "supplementTitle": {
           "title": "Isihloko",
           "about": "Igama abafundi abalibonayo kuleli fayela noma kulesi sixhumanisi ekhasini lombiko. Ifayela elilayishiwe liqala ngegama lalo lefayela.",
-          "note": "Isihloko sefayela elilayishiwe sihamba nalo siye ku-Zenodo noma ku-DOCiD. Esesixhumanisi sihlala ekhasini lombiko."
+          "note": "I-Crossref isithatha njengegama lesixhumanisi sefayela. Isihloko sefayela elilayishiwe naso sihamba nalo siye ku-Zenodo noma ku-DOCiD."
         },
         "supplementLink": {
           "title": "Isixhumanisi noma i-DOI",
@@ -7884,7 +7884,7 @@
         "supplementDescription": {
           "title": "Incazelo",
           "about": "Lokho okuqukethwe yifayela, ngomugqa owodwa noma emibili. Abafundi bayibona ngaphansi kwesihloko.",
-          "note": "Ingashiywa ingenalutho. Incazelo yefayela elilayishiwe ihamba nalo iye ku-Zenodo noma ku-DOCiD."
+          "note": "Ingashiywa ingenalutho. Kuthunyelwa incazelo yefayela elilayishiwe kuphela, kanye nefayela, ku-Zenodo noma ku-DOCiD."
         },
         "workspace": {
           "title": "Isikhala sokusebenzela",

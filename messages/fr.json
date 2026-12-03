@@ -7875,7 +7875,7 @@
         "supplementTitle": {
           "title": "Titre",
           "about": "Le nom que les lecteurs voient pour ce fichier ou ce lien sur la page du rapport. Un fichier téléversé prend d'abord son nom de fichier.",
-          "note": "Le titre d'un fichier téléversé l'accompagne vers Zenodo ou DOCiD. Celui d'un lien reste sur la page du rapport."
+          "note": "Crossref le prend comme nom du lien vers le fichier. Le titre d'un fichier téléversé l'accompagne aussi vers Zenodo ou DOCiD."
         },
         "supplementLink": {
           "title": "Lien ou DOI",
@@ -7884,7 +7884,7 @@
         "supplementDescription": {
           "title": "Description",
           "about": "Ce que contient le fichier, en une ou deux lignes. Les lecteurs la voient sous le titre.",
-          "note": "Elle peut rester vide. La description d'un fichier téléversé l'accompagne vers Zenodo ou DOCiD."
+          "note": "Elle peut rester vide. Seule la description d'un fichier téléversé est envoyée, avec le fichier, à Zenodo ou DOCiD."
         },
         "workspace": {
           "title": "Espace de travail",

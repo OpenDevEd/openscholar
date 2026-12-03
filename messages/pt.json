@@ -7876,7 +7876,7 @@
         "supplementTitle": {
           "title": "Título",
           "about": "O nome que os leitores veem para este ficheiro ou ligação na página do relatório. Um ficheiro carregado começa com o nome do ficheiro.",
-          "note": "O título de um ficheiro carregado vai com ele para o Zenodo ou o DOCiD. O de uma ligação fica na página do relatório."
+          "note": "O Crossref usa-o como nome da ligação para o ficheiro. O título de um ficheiro carregado também vai com ele para o Zenodo ou o DOCiD."
         },
         "supplementLink": {
           "title": "Ligação ou DOI",
@@ -7885,7 +7885,7 @@
         "supplementDescription": {
           "title": "Descrição",
           "about": "O que o ficheiro contém, numa ou duas linhas. Os leitores veem-na por baixo do título.",
-          "note": "Pode ficar vazia. A descrição de um ficheiro carregado vai com ele para o Zenodo ou o DOCiD."
+          "note": "Pode ficar vazia. Só a descrição de um ficheiro carregado é enviada, com o ficheiro, para o Zenodo ou o DOCiD."
         },
         "workspace": {
           "title": "Espaço de trabalho",

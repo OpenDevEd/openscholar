@@ -7876,7 +7876,7 @@
         "supplementTitle": {
           "title": "Título",
           "about": "El nombre que los lectores ven para este archivo o enlace en la página del informe. Un archivo subido empieza con su nombre de archivo.",
-          "note": "El título de un archivo subido va con él a Zenodo o DOCiD. El de un enlace se queda en la página del informe."
+          "note": "Crossref lo toma como nombre del enlace al archivo. El título de un archivo subido también va con él a Zenodo o DOCiD."
         },
         "supplementLink": {
           "title": "Enlace o DOI",
@@ -7885,7 +7885,7 @@
         "supplementDescription": {
           "title": "Descripción",
           "about": "Lo que contiene el archivo, en una o dos líneas. Los lectores la ven bajo el título.",
-          "note": "Puede quedar vacía. La descripción de un archivo subido va con él a Zenodo o DOCiD."
+          "note": "Puede quedar vacía. Solo se envía la descripción de un archivo subido, con el archivo, a Zenodo o DOCiD."
         },
         "workspace": {
           "title": "Espacio de trabajo",

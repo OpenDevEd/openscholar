@@ -7876,7 +7876,7 @@
         "supplementTitle": {
           "title": "Titel",
           "about": "Der Name, den Leser für diese Datei oder diesen Link auf der Seite des Berichts sehen. Eine hochgeladene Datei beginnt mit ihrem Dateinamen.",
-          "note": "Der Titel einer hochgeladenen Datei geht mit ihr an Zenodo oder DOCiD. Der eines Links bleibt auf der Seite des Berichts."
+          "note": "Crossref übernimmt ihn als Namen des Links zur Datei. Der Titel einer hochgeladenen Datei geht außerdem mit ihr an Zenodo oder DOCiD."
         },
         "supplementLink": {
           "title": "Link oder DOI",
@@ -7885,7 +7885,7 @@
         "supplementDescription": {
           "title": "Beschreibung",
           "about": "Was die Datei enthält, in ein, zwei Zeilen. Leser sehen sie unter dem Titel.",
-          "note": "Sie kann leer bleiben. Die Beschreibung einer hochgeladenen Datei geht mit ihr an Zenodo oder DOCiD."
+          "note": "Sie kann leer bleiben. Nur die Beschreibung einer hochgeladenen Datei wird mit der Datei an Zenodo oder DOCiD gesendet."
         },
         "workspace": {
           "title": "Arbeitsbereich",

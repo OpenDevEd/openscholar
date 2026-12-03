@@ -7875,7 +7875,7 @@
         "supplementTitle": {
           "title": "标题",
           "about": "读者在报告页面上看到的此文件或链接的名称。上传的文件起初使用其文件名。",
-          "note": "上传文件的标题会随文件发送到 Zenodo 或 DOCiD。链接的标题只显示在报告页面上。"
+          "note": "Crossref 将其作为指向文件的链接名称。上传文件的标题也会随文件发送到 Zenodo 或 DOCiD。"
         },
         "supplementLink": {
           "title": "链接或 DOI",
@@ -7884,7 +7884,7 @@
         "supplementDescription": {
           "title": "描述",
           "about": "用一两行说明文件的内容。读者会在标题下方看到它。",
-          "note": "可以留空。上传文件的描述会随文件发送到 Zenodo 或 DOCiD。"
+          "note": "可以留空。只有上传文件的描述会随文件发送到 Zenodo 或 DOCiD。"
         },
         "workspace": {
           "title": "工作区",

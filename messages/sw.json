@@ -7876,7 +7876,7 @@
         "supplementTitle": {
           "title": "Kichwa",
           "about": "Jina wasomaji wanaloona kwa faili au kiungo hiki kwenye ukurasa wa ripoti. Faili iliyopakiwa huanza na jina lake la faili.",
-          "note": "Kichwa cha faili iliyopakiwa huenda nayo Zenodo au DOCiD. Cha kiungo hubaki kwenye ukurasa wa ripoti."
+          "note": "Crossref hukichukua kama jina la kiungo cha faili. Kichwa cha faili iliyopakiwa pia huenda nayo Zenodo au DOCiD."
         },
         "supplementLink": {
           "title": "Kiungo au DOI",
@@ -7885,7 +7885,7 @@
         "supplementDescription": {
           "title": "Maelezo",
           "about": "Kilichomo kwenye faili, kwa mstari mmoja au miwili. Wasomaji huyaona chini ya kichwa.",
-          "note": "Yanaweza kuachwa wazi. Maelezo ya faili iliyopakiwa huenda nayo Zenodo au DOCiD."
+          "note": "Yanaweza kuachwa wazi. Ni maelezo ya faili iliyopakiwa tu yanayotumwa, pamoja na faili, Zenodo au DOCiD."
         },
         "workspace": {
           "title": "Nafasi kazi",
