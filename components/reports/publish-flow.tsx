@@ -506,7 +506,8 @@ export function PublishFlow() {
   const meeting = basics?.open ? (basics.intake.meeting ?? null) : null;
   const signedOut = isLoaded && !isSignedIn;
   // A link to a report or to the list is its workspace's to open: signing in comes back to it.
-  if (signedOut && (view === "reports" || (asked !== null && asked !== "new"))) return <RedirectToSignIn />;
+  // The agreement is signed by someone too. Prepare stays open to anyone, and its Start brings a signed-out visitor here.
+  if (signedOut && (view === "reports" || (asked !== null && asked !== "new") || at === "agreement")) return <RedirectToSignIn />;
   const ready = basics !== undefined && isLoaded && (signedOut || (counts !== undefined && waiting !== undefined && starts !== undefined && workspaceId !== undefined && (workspaces.list !== undefined || shownKey !== "new") && (listed ? (list ?? lastList) !== undefined : shownKey === "new" || (found !== undefined && (!found || !("report" in found) || terms !== undefined)) || arriving || opening)));
   // The page's own shell while it loads, as the app's loading frame draws it: its bar is there from the first frame
   // and names nothing until the page knows whether its title sits beside a back arrow, so the title never moves
@@ -1296,13 +1297,13 @@ function Prepare({ basics: ours, starts: here, workspaceId: pageWorkspace, into,
       balance={starts ? starts.balance : 0}
       settling={settling}
       onStart={onStart}
+      signedOut={here === null}
       workspace={here && workspaceId && list && list.length > 1 ? { list, value: workspaceId, onChange: onInto, blocked: startShut ? { why: startShut.shut, way: startShut.way } : null } : null}
     />
   );
 }
 
 function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace, into, onInto: setInto, signed, onSigned, onBack, beside, picked: read }: { /** What the workspace picked publishes under and what its day holds, as Prepare read them (`usePicked`). */ picked: Picked; /** The place under the cover, on a wide page: the bill goes there. */ beside: HTMLDivElement | null; /** Back to Prepare. */ onBack?: () => void; /** The workspace picked here for the report to belong to, kept by the page, whose cover names its series; null is the page's. */ into: Id<"workspaces"> | null; onInto: (workspaceId: Id<"workspaces">) => void; basics: Basics; /** The page's workspace's day; null signed out. */ starts: Starts | null; workspaceId: Id<"workspaces"> | undefined; /** The report this signing just made, until its screen opens: the step waits for it as it waited for the signing. */ signed: string | null; /** `into` is the workspace it was signed for, when that isn't the page's. */ onSigned: (key: string, into?: WorkspaceRow) => void }) {
-  const { openSignIn } = useClerk();
   const { user } = useUser();
   const t = useTranslations("publishReports.flow");
   const { problem, say, failed } = useProblem();
@@ -1507,8 +1508,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           connectId={fields.archive}
           invalid={!!shown.archive}
           onConnect={() => {
-            // Signed out, there is no one to connect Zenodo for yet: signing in comes first, back on this step.
-            if (!user) return openSignIn();
             // A window of its own, so everything picked on this step stays as it is while Zenodo is connected.
             setConnecting(true);
             void connectZenodo(window.location.pathname + window.location.search, { window: true })
@@ -1608,7 +1607,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <StepNav
         onBack={onBack}
         next={
-          starts ? (
           <NextButton
             busy={busy || !!signed || leaving}
             disabled={busy || !!signed || leaving || settling || !workspaceId}
@@ -1630,11 +1628,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
           >
             {t("sign", { id: called })}
           </NextButton>
-          ) : (
-            <Button onClick={() => openSignIn()}>
-              <PenLine /> {t("signIn")}
-            </Button>
-          )
         }
       />
     </div>
@@ -2036,9 +2029,19 @@ export function BylineChoice({ id, byline, by, onPick, error, disabled = false }
 
 
 /** What publishing a report takes, before anything is signed: the steps, and what the author brings to them. */
-function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling }: { /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
+function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, onStart, workspace, settling, signedOut }: { /** Start then signs the visitor in, and brings them back to the agreement. */ signedOut: boolean; /** The workspaces to pick the report's from, for someone in more than one. */ workspace: { list: WorkspaceRow[]; value: Id<"workspaces">; onChange: (workspaceId: Id<"workspaces">) => void; /** Why the one picked can't start a report now, and where to go about it. */ blocked: { why: string; way?: WayOn | undefined } | null } | null; /** The picked workspace's settings are still being read: the steps wait, dimmed. */ settling: boolean; /** What its identifiers add to every licence's price: said with it, so the step never calls a report free that the next one bills. */ identifiers: Identifiers; series: string; /** No byline is asked for: the PDF goes up as it is, and no check looks for a line in it. */ bylineOff: boolean; /** What a report costs under each kind of licence, in US dollars, said here so it is no surprise at the last step. */ prices: Prices; /** What the workspace's publication balance holds, which pays for the last step before a card does; null for no limit, 0 signed out. */ balance: number | null; /** A reviewer approves each report before it can go live, which takes longer than the steps do. */ reviewed: boolean; onStart: () => void }) {
   const t = useTranslations("publishReports.flow.overview");
   const flow = useTranslations("publishReports.flow");
+  const { redirectToSignIn } = useClerk();
+  // Signed out, Start signs the visitor in and brings them back on the new report's agreement, after signing up too: an
+  // address that names no report opens the list for someone who has reports already.
+  const signIn = () => {
+    const back = new URL(window.location.href);
+    back.searchParams.set("report", "new");
+    back.searchParams.set("step", "agreement");
+    const agreement = back.pathname + back.search;
+    void redirectToSignIn({ signInForceRedirectUrl: agreement, signUpForceRedirectUrl: agreement });
+  };
   const money = useMoney();
   const bodyOf = (id: "agreement" | "doi" | "pdf" | "details" | "checks") => (bylineOff && id === "pdf" ? t("pdf.bodyAsIs") : bylineOff && id === "checks" ? t("checks.bodyAsIs") : t(`${id}.body`, { id: called }));
   /** The balance has something to pay the last step with. */
@@ -2097,7 +2100,7 @@ function Overview({ series, bylineOff, reviewed, prices, identifiers, balance, o
       </AutoHeight>
       {/* It waits for the picked workspace's settings, as the steps above do: pressed while they were being read, it
           opened the agreement on the page's own terms. */}
-      <StepNav next={<NextButton disabled={settling} onClick={onStart}>{t("start")}</NextButton>} />
+      <StepNav next={<NextButton disabled={settling} onClick={signedOut ? signIn : onStart}>{signedOut ? flow("signIn") : t("start")}</NextButton>} />
     </div>
   );
 }
