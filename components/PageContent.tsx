@@ -11,11 +11,9 @@ import { paperOfQuery } from "@/lib/search/source";
 import { OQL_FIELD } from "@/lib/openalex/oql";
 import { cn } from "@/lib/utils";
 import { Search, Loader2 } from "@/components/icons";
-import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
-import { SidebarLayout } from "@/components/shared/sidebar-layout";
-import { SearchFilterSidebar, SearchFilterChips } from "@/components/search-filter-sidebar";
+import { SearchFilterChips } from "@/components/search-filter-sidebar";
+import { useSearchFrame } from "@/components/search-frame";
 import { PageWrapper } from "@/components/PageWrapper";
-import { createClosedFilterSidebarStore, useFilterSidebarStore } from "@/lib/store";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
@@ -36,51 +34,24 @@ import { useTranslations, useLocale } from "next-intl";
 import { localeToLanguageCode } from "@/lib/i18n/locale-map";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 
-/**
- * The home page in the results page's frame: the filter sidebar starts closed, its filters held here for the search
- * not made yet, and a search opens it, here and on the results page it leads to.
- */
+/** The home page, in the search frame with the results pages (components/search-frame.tsx). */
 function Home() {
-  const tc = useTranslations("common");
-  const [params, setParams] = React.useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
-  const [useSidebar] = React.useState(createClosedFilterSidebarStore);
-  // What the box holds above a phone's tabs, whose Filters tab unmounts it: the mode the person picked, and a search
-  // on its way, so coming back mid-conversion still shows it working and can't start a second one.
-  const [manualMode, setManualMode] = React.useState<SearchMode>();
-  // Leaving for the results: a second click before the page changes would save the search again.
-  const [leaving, startLeaving] = React.useTransition();
-  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
-  const openFilters = () => {
-    useSidebar.getState().setCollapsed(false);
-    useFilterSidebarStore.getState().setCollapsed(false);
-  };
   return (
-    <SearchProvider local={{ searchId: "", params, onParamsChange: (updates) => setParams((value) => ({ ...value, ...updates })), idle: true }}>
-      <SidebarLayout sidebar={<SearchFilterSidebar store={useSidebar} />} contentTabLabel={tc("search")}>
-        <PageWrapper>
-          <PageContent onSearch={openFilters} held={{ manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion }} />
-        </PageWrapper>
-      </SidebarLayout>
-    </SearchProvider>
+    <PageWrapper>
+      <PageContent />
+    </PageWrapper>
   );
 }
 
-type Held = {
-  manualMode: SearchMode | undefined;
-  setManualMode: (mode: SearchMode | undefined) => void;
-  leaving: boolean;
-  startLeaving: React.TransitionStartFunction;
-  isEnhancingQuestion: boolean;
-  setIsEnhancingQuestion: (working: boolean) => void;
-};
-
-function PageContent({ onSearch, held }: { onSearch: () => void; held: Held }) {
-  const { manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion } = held;
+function PageContent() {
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
   const toast = useAppToast();
   const router = useWorkspaceRouter();
+  // A search made here opens the frame's filter sidebar, here and on its results.
+  // Leaving for the results: a second click before the page changes would save the search again. Both held by the frame.
+  const { openFilters: onSearch, converting: isEnhancingQuestion, setConverting: setIsEnhancingQuestion, leaving, startLeaving } = useSearchFrame();
 
   const { loadingResultIndex, setLoadingResultIndex } = useUIStore();
 
@@ -174,8 +145,6 @@ function PageContent({ onSearch, held }: { onSearch: () => void; held: Held }) {
             // Only someone who hasn't searched yet needs telling about research mode.
             hints={searched === false}
             filterChips={<SearchFilterChips />}
-            manualMode={manualMode}
-            setManualMode={setManualMode}
             className="w-full"
           />
           <AutoHeight>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageSpinner } from "@/components/ui/page-spinner";
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { useConvex, type ConvexReactClient } from "convex/react";
 import { useAuth } from "@clerk/nextjs";
@@ -73,5 +74,5 @@ export function useResearchStatus() {
 export function ResearchLoading({ children }: { children: ReactNode }) {
   const { ready, error, retry } = useResearchStatus();
   if (error && !ready) return <AuthStatePanel variant="sync_error_retry" onRetry={retry} />;
-  return ready ? children : <div className="flex min-h-screen items-center justify-center" aria-busy="true"><div className="h-8 w-8 animate-spin rounded-full border-b-2 border-foreground" /></div>;
+  return ready ? children : <PageSpinner />;
 }

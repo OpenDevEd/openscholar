@@ -69,6 +69,8 @@ interface LocalSearchState {
 
 interface SearchProviderProps {
   local?: LocalSearchState;
+  /** Fetches nothing while true: a results page that hasn't yet learned which search it shows (search-frame.tsx). */
+  idle?: boolean;
   children: ReactNode;
 }
 
@@ -129,7 +131,7 @@ function cloneSearchParams(params: SearchParams): SearchParams {
 /**
  * SearchProvider - Wrap your results pages with this
  */
-export function SearchProvider({ children, local }: SearchProviderProps) {
+export function SearchProvider({ children, local, idle: waiting = false }: SearchProviderProps) {
   const toast = useAppToast();
   const tValidation = useTranslations("validation");
   const source = useSearchSource();
@@ -193,11 +195,15 @@ export function SearchProvider({ children, local }: SearchProviderProps) {
         if (leaving && !storage.getItem(newestKey)) storage.setItem(newestKey, JSON.stringify(leaving));
         return JSON.parse(storage.getItem(newestKey) ?? 'null') as KeptSearch | null;
       });
-      const kept = (event.state as { [ENTRY_SEARCH]?: KeptSearch } | null)?.[ENTRY_SEARCH] ?? newest;
+      const entry = (event.state as { [ENTRY_SEARCH]?: KeptSearch } | null)?.[ENTRY_SEARCH];
+      const kept = entry ?? newest;
       if (!kept) return;
       const { count, ...params } = kept;
       // The count goes back too: results still in the cache are not fetched again, so nothing else would set it.
       useSearchHistoryStore.getState().updateSearchResult(searchId, { ...paramsToSearchResult({ ...DEFAULT_SEARCH_PARAMS, ...params }), count });
+      // Back on the newest entry, its kept copy is spent: what changes it from here without a new entry (the assistant,
+      // another tab) is kept afresh when Back next leaves it, instead of the next Forward putting back this older copy.
+      if (!entry) tabStorage((storage) => storage.removeItem(newestKey));
     };
     window.addEventListener('popstate', takeEntry);
     return () => window.removeEventListener('popstate', takeEntry);
@@ -336,7 +342,7 @@ export function SearchProvider({ children, local }: SearchProviderProps) {
   ]);
   
   // Build SWR key - null means don't fetch
-  const idle = local?.idle === true;
+  const idle = local?.idle === true || waiting;
   const swrKey = useMemo(() => {
     if (!paramsKey || idle) return null;
     

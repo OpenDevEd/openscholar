@@ -893,6 +893,9 @@ export const useAIConfigStore = create<AIConfigState>()(
 interface CurrentQueryState {
   currentQuery: string
   setCurrentQuery: (query: string) => void
+  /** The home box's mode the person picked, undefined while the box guesses it. Here, not in the box, so it lasts while the box is remounted (a resize across the phone width). */
+  pickedMode: 'search' | 'research' | undefined
+  setPickedMode: (mode: 'search' | 'research' | undefined) => void
 }
 
 interface CurrentQuestionState {
@@ -916,7 +919,10 @@ interface KeywordExpansionDialogState {
 
 export const useCurrentQueryStore = create<CurrentQueryState>((set) => ({
   currentQuery: '',
-  setCurrentQuery: (query) => set({ currentQuery: query }),
+  // Clearing the words starts afresh: the box guesses the mode again.
+  setCurrentQuery: (query) => set(query.trim() ? { currentQuery: query } : { currentQuery: query, pickedMode: undefined }),
+  pickedMode: undefined,
+  setPickedMode: (mode) => set({ pickedMode: mode }),
 }))
 
 export const useCurrentQuestionStore = create<CurrentQuestionState>((set) => ({
@@ -1065,10 +1071,7 @@ export const useSidebarStore = create<{ isOpen: boolean; setOpen: (open: boolean
   setOpen: (open) => set({ isOpen: open }),
 }));
 
-// Filter Sidebar Store - Search filters sidebar
-const FILTER_SIDEBAR_WIDTH_EXPANDED = 320;
-const FILTER_SIDEBAR_WIDTH_COLLAPSED = 48;
-
+// The filter sidebars' open or folded state, each remembered in its own key: the search pages' and the library's.
 interface FilterSidebarState {
   isCollapsed: boolean;
   _hasHydrated: boolean;
@@ -1077,48 +1080,6 @@ interface FilterSidebarState {
   setHasHydrated: (state: boolean) => void;
 }
 
-export const useFilterSidebarStore = create<FilterSidebarState>()(
-  persist(
-    (set) => ({
-      isCollapsed: false,
-      _hasHydrated: false,
-      setCollapsed: (collapsed) => set({ isCollapsed: collapsed }),
-      toggle: () => set((state) => ({ isCollapsed: !state.isCollapsed })),
-      setHasHydrated: (state) => set({ _hasHydrated: state }),
-    }),
-    {
-      name: 'openalex-filter-sidebar',
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ isCollapsed: state.isCollapsed }),
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
-      },
-    }
-  )
-);
-
-/** A filter sidebar that starts closed and isn't remembered: the home page's, which a search opens. */
-export const createClosedFilterSidebarStore = () =>
-  create<FilterSidebarState>()((set) => ({
-    isCollapsed: true,
-    _hasHydrated: true,
-    setCollapsed: (collapsed) => set({ isCollapsed: collapsed }),
-    toggle: () => set((state) => ({ isCollapsed: !state.isCollapsed })),
-    setHasHydrated: (state) => set({ _hasHydrated: state }),
-  }));
-
-// Derived values for filter sidebar dimensions
-export const getFilterSidebarDimensions = (isCollapsed: boolean) => ({
-  expandedWidth: FILTER_SIDEBAR_WIDTH_EXPANDED,
-  collapsedWidth: FILTER_SIDEBAR_WIDTH_COLLAPSED,
-  currentWidth: isCollapsed ? FILTER_SIDEBAR_WIDTH_COLLAPSED : FILTER_SIDEBAR_WIDTH_EXPANDED,
-});
-
-/**
- * Factory for creating independent sidebar collapse stores.
- * Each page gets its own store instance with separate localStorage persistence.
- * Usage: const useMyStore = createSidebarStore('my-persist-key');
- */
 function createSidebarStore(persistKey: string) {
   return create<FilterSidebarState>()(
     persist(
@@ -1141,21 +1102,8 @@ function createSidebarStore(persistKey: string) {
   );
 }
 
-/**
- * Factory for creating sidebar dimension calculators.
- * Returns a function that computes current dimensions based on collapse state.
- */
-function createSidebarDimensions(expandedWidth: number, collapsedWidth: number) {
-  return (isCollapsed: boolean) => ({
-    expandedWidth,
-    collapsedWidth,
-    currentWidth: isCollapsed ? collapsedWidth : expandedWidth,
-  });
-}
-
-// Library filter sidebar store (independent collapse state from search sidebar)
+export const useFilterSidebarStore = createSidebarStore('openalex-filter-sidebar');
 export const useLibrarySidebarStore = createSidebarStore('openalex-library-sidebar');
-export const getLibrarySidebarDimensions = createSidebarDimensions(320, 48);
 
 // Extraction citation panel store
 const EXTRACTION_CITATION_PANEL_WIDTH_EXPANDED = 460;

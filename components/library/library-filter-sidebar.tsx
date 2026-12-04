@@ -5,7 +5,6 @@ import type { DateRange } from "react-day-picker";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import {
   useLibrarySidebarStore,
-  getLibrarySidebarDimensions,
 } from "@/lib/store";
 import { useIsMobile } from "@/lib/hooks";
 import type { LibrarySortCombined } from "@/lib/library/search-params";
@@ -37,6 +36,7 @@ interface LibraryFilterSidebarProps {
 
 export function LibraryFilterSidebar(props: LibraryFilterSidebarProps) {
   const isMobile = useIsMobile();
+  const { isCollapsed, _hasHydrated, toggle } = useLibrarySidebarStore();
 
   const filterContent = (
     <LibraryFilterContent
@@ -75,8 +75,9 @@ export function LibraryFilterSidebar(props: LibraryFilterSidebarProps) {
   // Desktop: wrap in FilterSidebar for glassmorphic chrome + collapse animation
   return (
     <FilterSidebar
-      useStore={useLibrarySidebarStore}
-      getDimensions={getLibrarySidebarDimensions}
+      collapsed={isCollapsed}
+      hydrated={_hasHydrated}
+      onToggle={toggle}
       activeFilterCount={props.activeFilterCount}
       onClearAll={props.onClearAll}
     >

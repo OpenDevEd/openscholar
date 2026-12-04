@@ -4,8 +4,7 @@ import { FilterCountControl } from "@/components/shared/filter-count-control";
 import React from "react";
 import { SEMANTIC_FIELD } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import { FilterSidebar, type FilterSidebarProps } from "@/components/shared/filter-sidebar";
-import { useFilterSidebarStore, getFilterSidebarDimensions } from "@/lib/store";
+import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import {
   useIsMobile,
   useCurrentSearchFormState,
@@ -52,8 +51,13 @@ export function SearchFilterChips({ className }: { className?: string }) {
   );
 }
 
-/** `store` holds whether it is open: the results page's own by default. */
-export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?: FilterSidebarProps["useStore"] } = {}) {
+/**
+ * The search's filters beside its page, kept by the search frame across the home page and results (search-frame.tsx).
+ * `waiting`: the filters shown aren't yet the search's own (its saved copy hasn't arrived), so they're dimmed and can't
+ * be changed until it has. `away`: the page has no search to filter, so the sidebar steps aside (on a phone, the frame
+ * drops its tab).
+ */
+export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting, away }: { collapsed: boolean; hydrated: boolean; onToggle: () => void; waiting: boolean; away: boolean }) {
   const isMobile = useIsMobile();
 
   const formState = useCurrentSearchFormState();
@@ -91,7 +95,7 @@ export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?:
   // FilterSidebar returns null on mobile, so we must bypass it
   if (isMobile) {
     return (
-      <div className="w-full max-w-2xl mx-auto">
+      <div inert={waiting} aria-busy={waiting} className={cn("w-full max-w-2xl mx-auto transition-opacity duration-200", waiting && "opacity-50")}>
         {/* The sidebar's count and Clear all, which the filters' own tab has no corner for. */}
         {activeFiltersCount > 0 && (
           <div className="sticky top-0 z-10 mb-3 flex justify-end">
@@ -108,8 +112,11 @@ export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?:
   // Desktop: wrap in FilterSidebar for glassmorphic chrome + collapse animation
   return (
     <FilterSidebar
-      useStore={store}
-      getDimensions={getFilterSidebarDimensions}
+      collapsed={collapsed}
+      hydrated={hydrated}
+      onToggle={onToggle}
+      away={away}
+      still={waiting}
       activeFilterCount={activeFiltersCount}
       onClearAll={handleClearAllFilters}
     >
