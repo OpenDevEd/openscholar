@@ -2,6 +2,7 @@
 import { z } from "zod";
 import client from "@/lib/openalex";
 import { lookupRequests, readOpenAlexAuthor, readOpenAlexAuthorTopics, searchOpenAlex, topicNames } from "@/lib/openalex/lookup";
+import { readPairedRecords } from "@/lib/openalex/author-record";
 import { fetchOwnWorks } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
 import { isOwnId, sourceForId, type SearchSource } from "@/lib/search/source";
@@ -80,8 +81,13 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
     })
     : null;
   // Our index finds an OpenAlex author's papers only through the records it pairs with them. Papers of one it pairs none
-  // with are read from OpenAlex, whose ID it is.
-  const response = indexed && (indexed.meta.count || ids.some(isOwnId))
+  // with are read from OpenAlex, whose ID it is. Pairing is asked only when the index found nothing.
+  const unpaired = indexed && !indexed.meta.count && !ids.some(isOwnId) && (await Promise.all(ids.map((one) => readPairedRecords(one)))).every((records) => !records.length);
+  if (unpaired) {
+    const over = await spendOpenAlexRequests();
+    if (over) return over;
+  }
+  const response = indexed && !unpaired
     ? indexed
     : await client.works({filter: {authorships: {author: {id: authorIds}}}, page, perPage: 10, AbstractArrayToString: true, sortBy});
   return {...response, results: response.results.map(({sustainable_development_goals, ...work}) => ({...work, sustainable_development_goals: goals.parse(sustainable_development_goals)}))};
