@@ -6,7 +6,7 @@
  */
 import { NoSuchToolError, tool, type ToolCallRepairFunction, type ToolSet } from "ai";
 import { z } from "zod";
-import { v, type PropertyValidators, type Validator, type VArray, type VLiteral, type VObject, type VUnion } from "convex/values";
+import { v, type PropertyValidators, type Validator, type VArray, type VObject, type VUnion } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -134,7 +134,10 @@ export function servedBy(entry: UserAction, source: SearchSource): UserAction {
   return { ...entry, args, description } as UserAction;
 }
 
-/** A validator without `names` anywhere in it: as an object's field, or as a literal one of a union's choices (a change's `setting`). */
+/**
+ * A validator without `names` as an object's field, at any depth. A change's `setting` keeps naming them, so a filter a
+ * saved search already holds can still be taken off (unservedIn lets a change to null or nothing through).
+ */
 function without(validator: Validator<unknown, "required" | "optional", string>, names: readonly string[]): Validator<unknown, "required" | "optional", string> {
   const kept = (() => {
     switch (validator.kind) {
@@ -143,7 +146,7 @@ function without(validator: Validator<unknown, "required" | "optional", string>,
       case "array":
         return v.array(without((validator as VArray<unknown[], Validator<unknown, "required", string>>).element, names) as Validator<unknown, "required", string>);
       case "union":
-        return v.union(...(validator as VUnion<unknown, Validator<unknown, "required", string>[]>).members.filter((member) => !(member.kind === "literal" && names.includes(String((member as VLiteral<string>).value)))).map((member) => without(member, names) as Validator<unknown, "required", string>));
+        return v.union(...(validator as VUnion<unknown, Validator<unknown, "required", string>[]>).members.map((member) => without(member, names) as Validator<unknown, "required", string>));
       default:
         return validator;
     }
@@ -154,12 +157,15 @@ function without(validator: Validator<unknown, "required" | "optional", string>,
 /** The first setting a call asks for that the active index can't serve, anywhere in its arguments: as a key, or as a change's `setting`. */
 export function unservedIn(input: unknown, source: SearchSource): { setting: string; name: string } | undefined {
   const unserved = UNSERVED_FILTERS[source];
+  // Taking one off asks for nothing the index can't do: a setting, or a change's value, of null or nothing.
+  const off = (value: unknown) => value === null || value === undefined || (Array.isArray(value) && !value.length);
   const visit = (value: unknown): { setting: string; name: string } | undefined => {
     if (Array.isArray(value)) return value.map(visit).find(Boolean);
     if (!value || typeof value !== "object") return undefined;
+    const change = value as Record<string, unknown>;
     for (const [key, inner] of Object.entries(value)) {
       const named = unserved.find((filter) => filter.setting === key || (key === "setting" && inner === filter.setting));
-      if (named && !(key !== "setting" && (inner === null || (Array.isArray(inner) && !inner.length)))) return named;
+      if (named && !off(key === "setting" ? change.value : inner)) return named;
       const deeper = visit(inner);
       if (deeper) return deeper;
     }
