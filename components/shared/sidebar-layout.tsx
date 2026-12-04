@@ -5,7 +5,6 @@ import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/lib/hooks";
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
 import { subtleSpring } from "@/lib/animation-config";
 import { FileText, ListFilter } from "@/components/icons";
 import { useTranslations } from "next-intl";
@@ -15,6 +14,8 @@ interface SidebarLayoutProps {
   children: React.ReactNode;
   sidebarTabLabel?: string;
   contentTabLabel?: string;
+  /** On a phone, no tabs: the page has nothing for the sidebar to do. On a wider screen the sidebar hides itself. */
+  sidebarHidden?: boolean;
 }
 
 export function SidebarLayout({
@@ -22,11 +23,13 @@ export function SidebarLayout({
   children,
   sidebarTabLabel,
   contentTabLabel,
+  sidebarHidden = false,
 }: SidebarLayoutProps) {
   const tc = useTranslations("common");
   const isMobile = useIsMobile();
 
-  const [activeTab, setActiveTab] = useState<"content" | "sidebar">("content");
+  const [chosenTab, setActiveTab] = useState<"content" | "sidebar">("content");
+  const activeTab = sidebarHidden ? "content" : chosenTab;
 
   if (isMobile) {
     return (
@@ -39,7 +42,7 @@ export function SidebarLayout({
           className="flex flex-col flex-1 h-full gap-0"
         >
           {/* The app's segmented switch, not a filled bar. */}
-          <div className="border-b bg-background p-2">
+          <div className="border-b bg-background p-2" hidden={sidebarHidden}>
             <TabsList className="h-10 w-full">
               <TabsTrigger value="content">
                 <FileText />
@@ -65,8 +68,7 @@ export function SidebarLayout({
                   animate={{ x: shown ? 0 : aside, opacity: shown ? 1 : 0 }}
                   transition={subtleSpring}
                   inert={!shown}
-                  aria-hidden={!shown}
-                  className={cn("absolute inset-0 overflow-auto", !shown && "pointer-events-none")}
+                  className="absolute inset-0 overflow-auto"
                 >
                   {tab === "content" ? children : sidebar}
                 </motion.div>

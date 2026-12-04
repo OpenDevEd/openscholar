@@ -15,9 +15,12 @@ import { cn } from "@/lib/utils";
 import { sidebarSpring, hoverSpring } from "@/lib/ui/sidebar-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
-import { useIsMobile } from "@/lib/hooks";
 
-export interface FilterSidebarProps {
+/** Its width open, and folded to the strip that holds its button. */
+const EXPANDED_WIDTH = 320;
+const COLLAPSED_WIDTH = 48;
+
+interface FilterSidebarProps {
   /** Page-specific filter content rendered in the scrollable area */
   children: React.ReactNode;
   /** Number of active filters -- drives badge display */
@@ -32,12 +35,8 @@ export interface FilterSidebarProps {
   onToggle: () => void;
   /** Slides it shut to nothing, buttons and all: for a page with nothing for it to filter. */
   away?: boolean;
-  /** Dimension calculator (from createSidebarDimensions or getFilterSidebarDimensions) */
-  getDimensions: (isCollapsed: boolean) => {
-    expandedWidth: number;
-    collapsedWidth: number;
-    currentWidth: number;
-  };
+  /** Dimmed and still, buttons and all: what it shows isn't the page's own yet. */
+  still?: boolean;
 }
 
 /**
@@ -56,12 +55,10 @@ export function FilterSidebar({
   hydrated,
   onToggle: toggle,
   away = false,
-  getDimensions,
+  still = false,
 }: FilterSidebarProps) {
-  const { expandedWidth, collapsedWidth } = getDimensions(isCollapsed);
   const t = useTranslations("sidebarLayout");
   const locale = useLocale();
-  const isMobileView = useIsMobile();
 
   // Keyboard shortcut: Ctrl+Shift+F (or Cmd+Shift+F) to toggle sidebar
   useEffect(() => {
@@ -75,23 +72,24 @@ export function FilterSidebar({
         toggle();
       }
     };
+    // Gone or still, it isn't there to open: the shortcut would only flip the remembered state behind it.
+    if (away || still) return;
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggle]);
+  }, [toggle, away, still]);
 
-  // Don't render until hydrated or on mobile
-  if (!hydrated || isMobileView) return null;
+  // Not drawn until its remembered state is read. On a phone its callers show the filters in a tab instead.
+  if (!hydrated) return null;
 
-  // When collapsed it slides towards the page's edge, so only collapsedWidth is visible.
-  const shownWidth = away ? 0 : isCollapsed ? collapsedWidth : expandedWidth;
-  const offset = expandedWidth - shownWidth;
+  // When collapsed it slides towards the page's edge, so only the strip is visible.
+  const shownWidth = away ? 0 : isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH;
+  const offset = EXPANDED_WIDTH - shownWidth;
   const translateX = away || isCollapsed ? (isRightToLeft(locale) ? offset : -offset) : 0;
 
   return (
     <div
       className="h-full relative"
-      inert={away}
-      aria-hidden={away}
+      inert={away || still}
       style={{
         width: shownWidth,
         transition: `width ${sidebarSpring.stiffness}ms ease-out`,
@@ -102,12 +100,14 @@ export function FilterSidebar({
         className={cn(
           "h-full flex flex-col overflow-hidden absolute end-0 top-0 bottom-0",
           "bg-background",
-          "border-s border-border-subtle"
+          "border-s border-border-subtle",
+          "transition-opacity duration-200",
+          still && "opacity-50"
         )}
         initial={false}
         animate={{ x: translateX }}
         transition={sidebarSpring}
-        style={{ width: expandedWidth }}
+        style={{ width: EXPANDED_WIDTH }}
       >
         {/* Subtle gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.02] via-transparent to-transparent pointer-events-none" />

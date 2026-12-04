@@ -53,10 +53,12 @@ export function SearchInput({
   const detectedMode = detectSearchMode(query, locale);
   const effectiveMode = manualMode ?? detectedMode;
 
-  // Reset manual override when input is cleared (fresh start)
-  useEffect(() => {
+  // Clearing the box starts afresh: the box guesses the mode again. Set while rendering, when the words change.
+  const [wordsBefore, setWordsBefore] = useState(query);
+  if (query !== wordsBefore) {
+    setWordsBefore(query);
     if (!query.trim()) setManualMode(undefined);
-  }, [query]);
+  }
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fieldStyle = useQueryFieldStyle();
   // A question reads as prose, so only a keyword search shows its logic.

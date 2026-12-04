@@ -5,7 +5,6 @@ import type { DateRange } from "react-day-picker";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import {
   useLibrarySidebarStore,
-  getLibrarySidebarDimensions,
 } from "@/lib/store";
 import { useIsMobile } from "@/lib/hooks";
 import type { LibrarySortCombined } from "@/lib/library/search-params";
@@ -79,7 +78,6 @@ export function LibraryFilterSidebar(props: LibraryFilterSidebarProps) {
       collapsed={isCollapsed}
       hydrated={_hasHydrated}
       onToggle={toggle}
-      getDimensions={getLibrarySidebarDimensions}
       activeFilterCount={props.activeFilterCount}
       onClearAll={props.onClearAll}
     >

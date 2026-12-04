@@ -10,6 +10,7 @@ import { AuthStatePanel } from "@/components/auth/auth-state-panel";
 import { Gone } from "@/components/workspaces/shared";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { useResultsGateOf } from "@/components/search-frame";
+import { PageSpinner } from "@/components/ui/page-spinner";
 
 /** What the results page shows for its address, worked out once by the search frame, which also hides its sidebar on a page with no search. */
 function InitializeResults({ children }: { children: React.ReactNode }) {
@@ -19,18 +20,11 @@ function InitializeResults({ children }: { children: React.ReactNode }) {
   const slug = useWorkspaceSlug();
   if (gate.page === "leave") redirect(workspaceHref(slug, "/"));
   if (gate.page === "failed") return <AuthStatePanel variant="sync_error_retry" onRetry={retry} />;
-  if (gate.page === "waiting") return <ResultsLoading />;
+  if (gate.page === "waiting") return <PageSpinner />;
   if (gate.page === "lost") return <Gone title={t("lost")} />;
   return gate.page === "ready" ? children : <SearchInitializer onMade={gate.made}>{children}</SearchInitializer>;
 }
 
-function ResultsLoading() {
-  return (
-    <div className="bg-background min-h-screen flex items-center justify-center" aria-busy="true">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground" />
-    </div>
-  );
-}
 
 export function ResultsClientLayout({
   children,

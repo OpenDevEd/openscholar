@@ -20,6 +20,7 @@
  * id is minted by the client-side history store (localStorage).
  */
 
+import { PageSpinner } from "@/components/ui/page-spinner";
 import { useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useSearchParams, usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -216,8 +217,7 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
   // Show loading while pending or redirecting.
   if (status !== 'ready') {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-foreground" />
+      <PageSpinner>
         {status === 'writing' && unwritten?.address === address && (
           <QuestionSearch
             question={unwritten.question}
@@ -228,7 +228,7 @@ export function SearchInitializer({ children, onMade }: SearchInitializerProps) 
             }}
           />
         )}
-      </div>
+      </PageSpinner>
     );
   }
 

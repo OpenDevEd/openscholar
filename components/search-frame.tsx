@@ -28,9 +28,14 @@ export const useSearchFrame = () => useContext(SearchFrameContext);
  * account couldn't be read; `lost` when it's in none of the person's workspaces and the address carries nothing to make
  * one from; `leave` when one this tab showed is gone.
  */
-type ResultsGate = { page: "ready" | "waiting" | "start" | "failed" | "lost" | "leave"; made: (id: string) => void };
+type ResultsGate = {
+  page: "ready" | "waiting" | "start" | "failed" | "lost" | "leave";
+  made: (id: string) => void;
+  /** Whether this browser holds the search's saved copy yet: until a signed-in person's arrives, the address's filters show. */
+  held: boolean;
+};
 
-const ResultsGateContext = createContext<ResultsGate>({ page: "start", made: () => {} });
+const ResultsGateContext = createContext<ResultsGate>({ page: "start", made: () => {}, held: false });
 
 /** The results page's gate, as the search frame worked it out (app/(search)/results/results-client-layout.tsx). */
 export const useResultsGateOf = () => useContext(ResultsGateContext);
@@ -67,7 +72,7 @@ function useResultsGate(searchId: string | undefined): ResultsGate {
     : unknown && home === null && !carried ? "lost"
     : account && saved ? "ready"
     : "start";
-  return { page, made };
+  return { page, made, held: account === null || saved };
 }
 
 /**
@@ -76,7 +81,7 @@ function useResultsGate(searchId: string | undefined): ResultsGate {
  *
  * On the home page the search isn't made yet: its filters are held here, nothing is fetched, the sidebar starts folded
  * each time the page is arrived at, and making a search opens it, there and on its results. A results page reads its
- * search from the address and the saved copy, as before.
+ * search from its saved copy, or from the address until that has arrived.
  */
 export function SearchFrame({ children }: { children: ReactNode }) {
   const tc = useTranslations("common");
@@ -94,15 +99,14 @@ export function SearchFrame({ children }: { children: ReactNode }) {
     }
   }
   const remembered = useFilterSidebarStore();
-  const account = useContext(ResearchContext);
-  const { ready } = useResearchStatus();
+  const { ready, error } = useResearchStatus();
   const searchId = onHome ? undefined : getEffectiveSearchId(pathname);
   const gate = useResultsGate(searchId);
-  const saved = useSearchHistoryStore((state) => searchId !== undefined && state.getSearchResult(searchId) !== undefined);
   // A results page opened from its address waits for its saved copy, whose filters win over the address's: until then
-  // the sidebar shows the address's, dimmed and still. A page with no search to filter has no sidebar.
-  const waiting = !onHome && (!ready || (account !== null && searchId !== undefined && !saved));
-  const away = !onHome && (gate.page === "failed" || gate.page === "lost");
+  // the sidebar shows the address's, dimmed and still. A page with no search to filter (the account couldn't be read, or
+  // the search is gone) has no sidebar.
+  const away = !onHome && ((error !== null && !ready) || gate.page === "failed" || gate.page === "lost");
+  const waiting = !onHome && !away && (!ready || (searchId !== undefined && !gate.held));
   const openFilters = () => {
     setHomeOpen(true);
     remembered.setCollapsed(false);
@@ -122,6 +126,7 @@ export function SearchFrame({ children }: { children: ReactNode }) {
               />
             }
             contentTabLabel={onHome ? tc("search") : undefined}
+            sidebarHidden={away}
           >
             {children}
           </SidebarLayout>
