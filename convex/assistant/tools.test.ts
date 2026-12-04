@@ -1901,13 +1901,15 @@ describe("search filters the active index serves", () => {
     expect("studyDesigns" in servedBy(search, "openscholar").args).toBe(false);
     expect(servedBy(search, "openscholar").description).not.toContain("studyDesigns");
     expect(servedBy(search, "openalex")).toBe(search);
-    expect(JSON.stringify(found("change saved search filters", "openscholar"))).not.toContain("studyDesigns");
+    expect(definition(servedBy(search, "openscholar")).does).not.toContain("studyDesigns");
   });
 
   it("finds study design asked for anyway, as a setting or a change, but not one being taken off", () => {
     expect(unservedIn({ query: "x", studyDesigns: ["randomized-controlled-trial"] }, "openscholar")?.setting).toBe("studyDesigns");
     expect(unservedIn({ changes: [{ setting: "studyDesigns", value: ["meta-analysis"] }] }, "openscholar")?.name).toBe("study design");
     expect(unservedIn({ studyDesigns: null }, "openscholar")).toBeUndefined();
+    // A saved search's study design can still be taken off.
+    expect(unservedIn({ changes: [{ setting: "studyDesigns", value: null }] }, "openscholar")).toBeUndefined();
     expect(unservedIn({ studyDesigns: ["meta-analysis"] }, "openalex")).toBeUndefined();
   });
 });
