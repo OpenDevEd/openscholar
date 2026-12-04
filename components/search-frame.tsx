@@ -13,7 +13,7 @@ import { getEffectiveSearchId } from "@/lib/utils";
 import { useResearchStatus } from "@/lib/research/provider";
 import { useWatchedSearch } from "@/lib/research/reads";
 import { useItemHome } from "@/components/workspaces/item-home";
-import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
+import { parseSearchParamsFromUrl, readUrlQuestion, searchResultToParams } from "@/lib/search-params";
 import { carriesSearch } from "@/lib/search/resolve-search-init";
 import { useWorkspaceSlug } from "@/lib/workspaces/href";
 
@@ -79,8 +79,9 @@ function useResultsGate(searchId: string | undefined): ResultsGate {
  * The home page and the results pages in one frame (app/(search)/layout.tsx): one search state and one filter sidebar,
  * kept on screen from the home page to the results a search opens and back, with their scroll and anything opened in them.
  *
- * On the home page the search isn't made yet: its filters are held here, nothing is fetched, the sidebar starts folded
- * each time the page is arrived at, and making a search opens it, there and on its results. A results page reads its
+ * On the home page the search isn't made yet: its filters are held here (those of the search last shown, or none), nothing
+ * is fetched, the sidebar starts folded each time the page is arrived at, and making a search opens it, there and on its
+ * results. A results page reads its
  * search from its saved copy, or from the address until that has arrived.
  */
 export function SearchFrame({ children }: { children: ReactNode }) {
@@ -89,18 +90,24 @@ export function SearchFrame({ children }: { children: ReactNode }) {
   const onHome = bareWorkspacePath(pathname) === "/";
   const [homeParams, setHomeParams] = useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
   const [homeOpen, setHomeOpen] = useState(false);
-  // Arriving at the home page starts a new search: its filters cleared and the sidebar folded.
+  // The search a results page last showed, whose filters the home page starts its next search with.
+  const shownId = onHome ? undefined : getEffectiveSearchId(pathname);
+  const [lastShown, setLastShown] = useState(shownId);
+  if (shownId !== undefined && shownId !== lastShown) setLastShown(shownId);
+  // Arriving at the home page starts a new search with the sidebar folded, keeping the filters of the search left (as the
+  // box keeps its words), so a related search needs no filters set again. They show as chips in the box.
   const [wasHome, setWasHome] = useState(onHome);
   if (wasHome !== onHome) {
     setWasHome(onHome);
     if (onHome) {
-      setHomeParams(DEFAULT_SEARCH_PARAMS);
+      const left = lastShown === undefined ? undefined : useSearchHistoryStore.getState().getSearchResult(lastShown);
+      setHomeParams(left ? { ...DEFAULT_SEARCH_PARAMS, ...searchResultToParams(left), page: DEFAULT_SEARCH_PARAMS.page } : DEFAULT_SEARCH_PARAMS);
       setHomeOpen(false);
     }
   }
   const remembered = useFilterSidebarStore();
   const { ready, error } = useResearchStatus();
-  const searchId = onHome ? undefined : getEffectiveSearchId(pathname);
+  const searchId = shownId;
   const gate = useResultsGate(searchId);
   // A results page opened from its address waits for its saved copy, whose filters win over the address's: until then
   // the sidebar shows the address's, dimmed and still. A page with no search to filter (the account couldn't be read, or
