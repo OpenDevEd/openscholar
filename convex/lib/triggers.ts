@@ -25,6 +25,7 @@ import { ADMIN_LIST, countList, libraryVersionList, personWaitingApplicationsOf,
 import { followShared, itemGuestsOf, sharedWithOf } from "../sharing/items";
 import { refreshOnSearch } from "../research/suggestionRefresh";
 import { recountOnGrant, recountOnMembership, recountOnOrganizationGrant } from "../evidenceLibraries/peopleCount";
+import { lookUpAuthorIds } from "../reports/authorIdChanges";
 
 export const triggers = new Triggers<DataModel>();
 
@@ -86,6 +87,8 @@ triggers.register("organizationMemberships", async (ctx, change) => {
   await ctx.scheduler.runAfter(0, makeFunctionReference<"mutation", { organizationId: Id<"organizations">; clerkUserId: string }, null>("screening/reviewers:memberLeft"), { organizationId: row.organizationId, clerkUserId: row.clerkUserId });
 });
 triggers.register("libraryOrganizationGrants", recountOnOrganizationGrant);
+// A report author's OpenAlex ID follows their ORCID iD, whichever function changes the authors (../reports/authorIds.ts).
+triggers.register("reportDetails", lookUpAuthorIds);
 triggers.register("itemAccess", countList((grant) => itemGuestsOf(grant.item)));
 triggers.register("itemInvitations", countList((invitation) => (invitation.state === "pending" ? itemGuestsOf(invitation.item) : null)));
 triggers.register("itemAccess", countList((grant) => (grant.kind === "library" ? null : sharedWithOf(grant.userId))));
