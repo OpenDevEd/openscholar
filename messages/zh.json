@@ -804,7 +804,7 @@
     "threeColumnGrid": "3 列网格"
   },
   "searchFilters": {
-    "removeFilter": "ç§»é¤{name}",
+    "removeFilter": "移除{name}",
     "searching": "搜索中",
     "writtenIn": "语言",
     "anyLanguage": "任意语言",
