@@ -12,8 +12,6 @@ import { useAppToast } from "@/lib/toast";
 import { useSearch } from "@/lib/search";
 import { PageWrapper } from "./PageWrapper";
 import { useTranslations } from "next-intl";
-import { SidebarLayout } from "@/components/shared/sidebar-layout";
-import { SearchFilterSidebar } from "./search-filter-sidebar";
 
 interface ResultsPageContentProps {
   searchId?: string;
@@ -63,7 +61,6 @@ export default function ResultsPageContent({
   };
 
   return (
-    <SidebarLayout sidebar={<SearchFilterSidebar />}>
       <PageWrapper>
         <div className="container mx-auto p-4 sm:p-6 max-w-6xl">
           <main className="w-full">
@@ -94,6 +91,5 @@ export default function ResultsPageContent({
           </main>
         </div>
       </PageWrapper>
-    </SidebarLayout>
   );
 }

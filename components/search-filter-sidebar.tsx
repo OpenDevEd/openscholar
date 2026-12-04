@@ -4,8 +4,8 @@ import { FilterCountControl } from "@/components/shared/filter-count-control";
 import React from "react";
 import { SEMANTIC_FIELD } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import { FilterSidebar, type FilterSidebarProps } from "@/components/shared/filter-sidebar";
-import { useFilterSidebarStore, getFilterSidebarDimensions } from "@/lib/store";
+import { FilterSidebar } from "@/components/shared/filter-sidebar";
+import { getFilterSidebarDimensions } from "@/lib/store";
 import {
   useIsMobile,
   useCurrentSearchFormState,
@@ -52,8 +52,12 @@ export function SearchFilterChips({ className }: { className?: string }) {
   );
 }
 
-/** `store` holds whether it is open: the results page's own by default. */
-export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?: FilterSidebarProps["useStore"] } = {}) {
+/**
+ * The search's filters beside its page, kept by the search frame across the home page and results (search-frame.tsx).
+ * `waiting`: the filters shown aren't yet the search's own (its saved copy hasn't arrived), so they're dimmed and can't
+ * be changed until it has.
+ */
+export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting }: { collapsed: boolean; hydrated: boolean; onToggle: () => void; waiting: boolean }) {
   const isMobile = useIsMobile();
 
   const formState = useCurrentSearchFormState();
@@ -76,15 +80,17 @@ export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?:
 
   // The filter content rendered by both desktop and mobile paths
   const filterContent = (
-    <SidebarContent
-      hideHeader
-      isMobileSheet={isMobile}
-      activeFiltersCount={activeFiltersCount}
-      isCitesActive={isCitesActive}
-      isCitedByActive={isCitedByActive}
-      isRelatedToActive={isRelatedToActive}
-      onClearAllFilters={handleClearAllFilters}
-    />
+    <div inert={waiting} aria-busy={waiting} className={cn("transition-opacity duration-200", waiting && "opacity-50")}>
+      <SidebarContent
+        hideHeader
+        isMobileSheet={isMobile}
+        activeFiltersCount={activeFiltersCount}
+        isCitesActive={isCitesActive}
+        isCitedByActive={isCitedByActive}
+        isRelatedToActive={isRelatedToActive}
+        onClearAllFilters={handleClearAllFilters}
+      />
+    </div>
   );
 
   // Mobile: render raw filter content (SidebarLayout handles the tab chrome)
@@ -108,7 +114,9 @@ export function SearchFilterSidebar({ store = useFilterSidebarStore }: { store?:
   // Desktop: wrap in FilterSidebar for glassmorphic chrome + collapse animation
   return (
     <FilterSidebar
-      useStore={store}
+      collapsed={collapsed}
+      hydrated={hydrated}
+      onToggle={onToggle}
       getDimensions={getFilterSidebarDimensions}
       activeFilterCount={activeFiltersCount}
       onClearAll={handleClearAllFilters}

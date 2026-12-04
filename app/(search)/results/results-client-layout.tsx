@@ -3,7 +3,6 @@
 import React, { Suspense, useCallback, useContext, useState } from "react";
 import { redirect, usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { SearchProvider } from "@/lib/search";
 import { SearchInitializer } from "@/lib/search/initializer";
 import { ResearchLoading, useResearchStatus } from "@/lib/research/provider";
 import { QuestionStage } from "./question-stage";
@@ -45,7 +44,8 @@ function InitializeResults({ children }: { children: React.ReactNode }) {
   // An existing account record owns its state. A stale URL must not overwrite it, so the
   // page waits to learn whether the account has this search.
   if (account && watched === "failed") return <AuthStatePanel variant="sync_error_retry" onRetry={retry} />;
-  if (account && watched === "loading") return <ResultsLoading />;
+  // A search this browser already holds, such as one just made on the home page, shows at once: its copy is the account's.
+  if (account && watched === "loading" && !saved) return <ResultsLoading />;
   if (elsewhere || gone) return <ResultsLoading />;
   // A search in none of the person's workspaces and not shared with them, as one a chat they were given names: its
   // address alone carries nothing to make their own copy from, so the page says so in place of an empty search.
@@ -71,9 +71,7 @@ export function ResultsClientLayout({
     <Suspense fallback={null}><QuestionStage /></Suspense>
     <Suspense fallback={<ResultsLoading />}>
       <ResearchLoading><InitializeResults>
-        <SearchProvider>
-          {children}
-        </SearchProvider>
+        {children}
       </InitializeResults></ResearchLoading>
     </Suspense>
     </>
