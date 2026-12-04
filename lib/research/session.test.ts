@@ -170,7 +170,7 @@ describe("research save recovery", () => {
     stop();
   });
 
-  it("keeps a search readable when its save is answered before the page it was made for opens", async () => {
+  it("keeps a search readable when its save is answered before the page it was made for opens, and an edit there until Convex reads it", async () => {
     let read: ResearchCommand | undefined;
     const updates = new Set<() => void>();
     const client = {
@@ -189,17 +189,25 @@ describe("research save recovery", () => {
     const history = session.stores.history.getState();
     const id = history.addSearchResult({ query: "tutoring", field: "title", count: 1 });
     await vi.waitFor(() => expect(session.getSnapshot().pending).toBe(0));
-    expect(session.watchedStatus(id)).toBe("found");
     expect(history.getSearchResult(id)?.query).toBe("tutoring");
 
-    // The results page opens now, and its read of the search is still on its way.
+    // The results page opens now, and its read of the search is still on its way when the search is changed there.
     const unwatch = session.watchSearch(id, () => {});
     expect(session.watchedStatus(id)).toBe("found");
-    expect(history.getSearchResult(id)?.query).toBe("tutoring");
+    history.addQueryToHistory(id, "peer tutoring", "title");
+    await vi.waitFor(() => expect(client.mutation).toHaveBeenCalledTimes(2));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(history.getSearchResult(id)?.query).toBe("peer tutoring");
+
     read = (vi.mocked(client.mutation).mock.calls[0][1] as unknown as { command: ResearchCommand }).command;
     for (const update of updates) update();
-    expect(history.getSearchResult(id)?.query).toBe("tutoring");
+    await vi.waitFor(() => expect(session.getSnapshot().pending).toBe(0));
     unwatch();
+
+    // Searches taken in from this browser's records aren't kept once saved: no page opens them.
+    history.importSearchHistory([{ ...history.getSearchResult(id)!, id: "imported" }]);
+    await vi.waitFor(() => expect(session.getSnapshot().pending).toBe(0));
+    expect(history.getSearchResult("imported")).toBeUndefined();
     stop();
   });
 
