@@ -8,9 +8,9 @@ import type { MutationCtx } from "../_generated/server";
 import { openAlexFetch, OPENALEX_TIMEOUT_MS } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
 import type { Author } from "../../lib/reports/report";
-import type { authorIdsValidator } from "./validators";
+import type { authorIdValidator } from "./validators";
 
-export type AuthorIds = Infer<typeof authorIdsValidator>;
+export type AuthorIds = Array<Infer<typeof authorIdValidator>>;
 
 /** The OpenAlex author with this ORCID iD, by their bare ID (A5023888391); null when OpenAlex has none. */
 export async function openalexAuthorOf(orcid: string): Promise<string | null> {
