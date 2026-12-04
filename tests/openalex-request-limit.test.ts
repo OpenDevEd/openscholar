@@ -33,4 +33,13 @@ describe("OpenAlex search limits", () => {
     caller.userId = "user_signed_in";
     expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: true });
   });
+
+  // An account's search runs while it's counted (spendWhile), so past its limit the limit still takes the results' place.
+  it("answers a signed-in account past its minute's searches with the limit, not results", async () => {
+    caller.userId = "user_busy";
+    const { getSearchResults } = await import("@/app/actions/openalex");
+    const burst = OPENALEX_REQUEST_LIMITS.account.perMinute;
+    for (let i = 0; i < burst; i++) expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: true });
+    expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: false, status: 429 });
+  });
 });

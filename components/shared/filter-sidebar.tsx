@@ -30,6 +30,8 @@ export interface FilterSidebarProps {
   hydrated: boolean;
   /** Opens or folds it. */
   onToggle: () => void;
+  /** Slides it shut to nothing, buttons and all: for a page with nothing for it to filter. */
+  away?: boolean;
   /** Dimension calculator (from createSidebarDimensions or getFilterSidebarDimensions) */
   getDimensions: (isCollapsed: boolean) => {
     expandedWidth: number;
@@ -53,6 +55,7 @@ export function FilterSidebar({
   collapsed: isCollapsed,
   hydrated,
   onToggle: toggle,
+  away = false,
   getDimensions,
 }: FilterSidebarProps) {
   const { expandedWidth, collapsedWidth } = getDimensions(isCollapsed);
@@ -80,14 +83,17 @@ export function FilterSidebar({
   if (!hydrated || isMobileView) return null;
 
   // When collapsed it slides towards the page's edge, so only collapsedWidth is visible.
-  const offset = expandedWidth - collapsedWidth;
-  const translateX = isCollapsed ? (isRightToLeft(locale) ? offset : -offset) : 0;
+  const shownWidth = away ? 0 : isCollapsed ? collapsedWidth : expandedWidth;
+  const offset = expandedWidth - shownWidth;
+  const translateX = away || isCollapsed ? (isRightToLeft(locale) ? offset : -offset) : 0;
 
   return (
     <div
       className="h-full relative"
+      inert={away}
+      aria-hidden={away}
       style={{
-        width: isCollapsed ? collapsedWidth : expandedWidth,
+        width: shownWidth,
         transition: `width ${sidebarSpring.stiffness}ms ease-out`,
       }}
     >
@@ -155,7 +161,7 @@ export function FilterSidebar({
 
       {/* Fixed controls that stay visible when collapsed */}
       <AnimatePresence>
-        {isCollapsed && (
+        {isCollapsed && !away && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

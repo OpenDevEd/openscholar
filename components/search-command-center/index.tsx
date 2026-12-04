@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { subtleSpring } from "@/lib/animation-config";
 import { useSearchHistoryStore, useUIStore } from "@/lib/store";
 import { SearchCommandHeader } from "./search-command-header";
 import { SearchCommandBody } from "./search-command-body";
@@ -62,10 +60,8 @@ export function SearchCommandCenter({
   );
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={subtleSpring}
+    // No fade on arrival: a search from the home page lands on its results at once.
+    <div
       className={cn(
         "command-center relative rounded-2xl overflow-hidden",
         "bg-card",
@@ -126,6 +122,6 @@ export function SearchCommandCenter({
           panelId={screeningPanelId}
         />
       )}
-    </motion.div>
+    </div>
   );
 }

@@ -61,3 +61,14 @@ export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited 
   if (isVerifiedCrawler(list)) return null;
   return limiter.take(`visitor:${clientAddress(list)}`, OPENALEX_REQUEST_LIMITS.visitor, count) ? null : OPENALEX_LIMITED;
 }
+
+/**
+ * Runs `run` while its request is counted. An account is counted in Convex, a round trip that would otherwise come
+ * before every search, so its search starts at once and the limit answer replaces its result when it had none left. A
+ * visitor is counted here at no cost, and before asking, so one past its limit never reaches the source.
+ */
+export async function spendWhile<T>(run: () => Promise<T>, count = 1): Promise<OpenAlexLimited | T> {
+  if (!(await auth()).userId) return (await spendOpenAlexRequests(count)) ?? run();
+  const [limited, result] = await Promise.all([spendOpenAlexRequests(count), run()]);
+  return limited ?? result;
+}
