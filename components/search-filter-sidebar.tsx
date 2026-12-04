@@ -21,6 +21,7 @@ import {
 } from "@/lib/utils";
 import { countActiveFilters, type FilterParams } from "@/lib/filters";
 import { FilterChips } from "@/components/ui/filter-display";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { DEFAULT_FILTERS } from "@/lib/utils";
 import { SidebarContent } from "./search-sidebar";
 
@@ -41,10 +42,11 @@ export function SearchFilterChips({ className }: { className?: string }) {
   const count = countActiveFilters(params);
   if (!count) return null;
   return (
-    <div className={cn("flex items-center gap-2 border-b border-border-subtle bg-inset/60 py-1.5 ps-2 pe-1.5", className)}>
-      <div className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] mask-r-from-[calc(100%-2rem)]">
-        <FilterChips filters={params} singleLine onRemove={(item) => updateFilter(clearedFilterUpdate(item.type))} />
-      </div>
+    <div className={cn("flex items-center gap-2 border-b border-border-subtle bg-inset/60 ps-2 pe-1.5", className)}>
+      {/* Sideways like the sidebar scrolls down: the edge with more fades, the bar shows under the chips on hover. */}
+      <ScrollArea shades axis="x" type="hover" className="min-w-0 flex-1">
+        <FilterChips filters={params} singleLine onRemove={(item) => updateFilter(clearedFilterUpdate(item.type))} className="pt-2 pb-2.5" />
+      </ScrollArea>
       <FilterCountControl count={count} onClearAll={() => updateFilter(clearedFilterUpdates())} orientation="row" />
     </div>
   );
