@@ -92,7 +92,9 @@ export function FilterSidebar({
       inert={away || still}
       style={{
         width: shownWidth,
-        transition: `width ${sidebarSpring.stiffness}ms ease-out`,
+        // Dimmed here, not on the sliding aside: one element doesn't both slide and fade.
+        opacity: still ? 0.5 : 1,
+        transition: `width ${sidebarSpring.stiffness}ms ease-out, opacity 200ms ease-out`,
       }}
     >
       {/* Sidebar that translates */}
@@ -100,9 +102,7 @@ export function FilterSidebar({
         className={cn(
           "h-full flex flex-col overflow-hidden absolute end-0 top-0 bottom-0",
           "bg-background",
-          "border-s border-border-subtle",
-          "transition-opacity duration-200",
-          still && "opacity-50"
+          "border-s border-border-subtle"
         )}
         initial={false}
         animate={{ x: translateX }}
