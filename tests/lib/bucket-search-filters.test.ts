@@ -22,10 +22,11 @@ describe("paramsToBucketSearchFilters", () => {
       query: "education",
       openAlexQuery: { ...buildOpenAlexWorksQuery(params, { expand: noShortcuts }), sort: "cited_by_count:desc" },
     });
-    // Country focus and reviews become search terms and institution location a
-    // countries filter, as on the results page; OpenAlex rejects the old
+    // Country focus becomes search terms, reviews the review type and institution
+    // location a countries filter, as on the results page; OpenAlex rejects the old
     // `countries:` and `regions:` clauses the server used to build.
-    expect(stored?.openAlexQuery.filter).toContain('("Kenya")) AND (review OR synthesis OR "meta-analysis")');
+    expect(stored?.openAlexQuery.filter).toContain('("Kenya")');
+    expect(stored?.openAlexQuery.filter).toContain("type:review");
     expect(stored?.openAlexQuery.filter).toContain("authorships.countries:KE");
   });
 

@@ -104,7 +104,7 @@ export function prepareOpenAlexSearch(
     return { validation, countryNames, finalApiQuery: null, effectiveFilters };
   }
 
-  // Country focus and the review filter add terms to the query itself, in the
+  // Country focus adds terms to the query itself, in the
   // query's own language: OQL clauses or a classic search string.
   const oql = filters.searchField === OQL_FIELD;
   const appendTerms = (query: string, terms: string) => {
@@ -118,12 +118,6 @@ export function prepareOpenAlexSearch(
     finalApiQuery = appendTerms(finalApiQuery, `(${countryTerms})`);
   }
 
-  if (filters.reviewFilter) {
-    finalApiQuery = appendTerms(
-      finalApiQuery,
-      oql ? '(review or synthesis or stemmed "meta-analysis")' : '(review OR synthesis OR "meta-analysis")',
-    );
-  }
 
   // Said here in words about the search box: past this, the API refuses it in terms of its own fields. Checked on what's sent, shortcuts expanded and terms added.
   if (!oql && finalApiQuery.length > MAX_QUERY_LENGTH) {
