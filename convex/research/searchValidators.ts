@@ -80,13 +80,18 @@ export const changesValidator = v.array(
 );
 
 /** What the settings mean, for the description of each tool that takes them. A value one doesn't take is refused with the ones it does. */
+/** What a setting the active index may not serve means, a sentence of SETTINGS each, left out where it isn't served (UNSERVED_FILTERS). */
+export const SETTING_TEXT: Readonly<Record<string, string>> = {
+  studyDesigns: "`studyDesigns` are such as systematic-review or randomized-controlled-trial ; few papers have one. ",
+};
+
 export const SETTINGS =
   "`field`: where the query's words are looked for, title_and_abstract by default, or oql for OpenAlex Query Language. " +
   "A time span is in years (`fromYear`, `toYear`) or days (`fromDate`, `toDate`). " +
   "`authorsIn` is where the authors work and `about` where the paper is about: two-letter country codes, regions such as africa or latin_america, or income groups such as low_income. " +
   "`types` and `institutionTypes` are such as article or education. `languages` are ISO 639 codes, `sdgs` goal numbers. " +
   "`authors` are IDs or printed names. `funders`, `journals`, `institutions` and `researchAreas` are IDs from research/lookup:find. " +
-  "`studyDesigns` are such as systematic-review or randomized-controlled-trial ; few papers have one. " +
+  SETTING_TEXT.studyDesigns +
   "`topCitedOnly` keeps a field and year's top 10% by citations, `venuesOnly` journals, conferences and book series. " +
   "`citationsOf`, `referencesOf` and `relatedTo` take one paper's ID: papers citing it, its references, papers like it. " +
   "`similarTo` (papers' IDs) and `field` semantic (a question) find the closest in meaning on our index. " +

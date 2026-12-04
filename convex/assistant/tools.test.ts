@@ -25,7 +25,7 @@ import { allowAlways, carriedOn, pausedAt } from "./spending";
 import { MAX_ASKS, MODEL_READS, STEPS_SHOWN, forModel } from "./steps";
 import { notePart } from "../../lib/assistant/view";
 import { misfit } from "./failures";
-import { BULK_FIRST, DEFINITION_MAX, MAX_FAILED_ROUNDS, batched, circling, core, definition, found, kindOf, written } from "./tools";
+import { BULK_FIRST, DEFINITION_MAX, MAX_FAILED_ROUNDS, batched, circling, core, definition, found, kindOf, servedBy, unservedIn, written } from "./tools";
 import { callingDoStream as calling, finishingDoStream, hangingDoStream, waitFor } from "./turn.test-support";
 import { personalWorkspaceOf } from "../workspaces/actor";
 import { ensureWorkspace } from "../workspaces/create";
@@ -1889,5 +1889,25 @@ describe("a call of an action by its own name", () => {
   it("leaves a name that is no action, or arguments that aren't JSON, to the AI SDK's answer", async () => {
     expect(await repair("summarize_results", "{}")).toBeNull();
     expect(await repair("extraction/queries:summarizeJobResults", "{jobId: j1")).toBeNull();
+  });
+});
+
+// The assistant is offered only the filters the index searches run on can serve: a filter the search would drop is
+// neither in a tool's arguments nor in what it says it takes, and asking for it anyway is refused with why.
+describe("search filters the active index serves", () => {
+  const search = core().find((entry) => entry.path === "research/papers:search")!;
+
+  it("leaves study design out of the search tools on our index, and keeps it on OpenAlex", () => {
+    expect("studyDesigns" in servedBy(search, "openscholar").args).toBe(false);
+    expect(servedBy(search, "openscholar").description).not.toContain("studyDesigns");
+    expect(servedBy(search, "openalex")).toBe(search);
+    expect(JSON.stringify(found("change saved search filters", "openscholar"))).not.toContain("studyDesigns");
+  });
+
+  it("finds study design asked for anyway, as a setting or a change, but not one being taken off", () => {
+    expect(unservedIn({ query: "x", studyDesigns: ["randomized-controlled-trial"] }, "openscholar")?.setting).toBe("studyDesigns");
+    expect(unservedIn({ changes: [{ setting: "studyDesigns", value: ["meta-analysis"] }] }, "openscholar")?.name).toBe("study design");
+    expect(unservedIn({ studyDesigns: null }, "openscholar")).toBeUndefined();
+    expect(unservedIn({ studyDesigns: ["meta-analysis"] }, "openalex")).toBeUndefined();
   });
 });

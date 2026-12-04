@@ -6,6 +6,7 @@
  */
 import { NoSuchToolError, tool, type ToolCallRepairFunction, type ToolSet } from "ai";
 import { z } from "zod";
+import { v, type PropertyValidators, type Validator, type VArray, type VLiteral, type VObject, type VUnion } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx } from "../_generated/server";
@@ -21,6 +22,8 @@ import { linked, pointed } from "./links";
 import { partsOf } from "./bulkPapers";
 import { BULK, DONE, MAX_ASKS, MODEL_READS, STEP_TEXT_MAX, UNDO_BULK, forModel } from "./steps";
 import { ASKED_EACH_MAX } from "./validators";
+import { UNSERVED_FILTERS, type SearchSource } from "../../lib/search/source";
+import { SETTING_TEXT } from "../research/searchValidators";
 
 /**
  * Requests in a row whose actions all failed, after which a reply's next request is its
@@ -116,6 +119,55 @@ export function definition(entry: UserAction) {
   const { $schema: _dialect, ...args } = z.toJSONSchema(inputSchema(entry));
   return { does: entry.description, arguments: args };
 }
+/**
+ * An action as the active index serves it: the search settings it can't serve (UNSERVED_FILTERS) left out of its
+ * arguments and of what it says it takes, so the assistant isn't offered a filter the search would drop.
+ */
+export function servedBy(entry: UserAction, source: SearchSource): UserAction {
+  const unserved = UNSERVED_FILTERS[source].map((filter) => filter.setting);
+  if (!unserved.length) return entry;
+  const description = unserved.reduce((text, setting) => text.replace(SETTING_TEXT[setting] ?? "", ""), entry.description);
+  // A validator written out names its fields and literals in quotes: an action that names none of these takes none of them.
+  const named = unserved.some((setting) => JSON.stringify(entry.args).includes(`"${setting}"`));
+  if (!named && description === entry.description) return entry;
+  const args = (without(v.object(entry.args as PropertyValidators), unserved) as VObject<unknown, PropertyValidators>).fields;
+  return { ...entry, args, description } as UserAction;
+}
+
+/** A validator without `names` anywhere in it: as an object's field, or as a literal one of a union's choices (a change's `setting`). */
+function without(validator: Validator<unknown, "required" | "optional", string>, names: readonly string[]): Validator<unknown, "required" | "optional", string> {
+  const kept = (() => {
+    switch (validator.kind) {
+      case "object":
+        return v.object(Object.fromEntries(Object.entries((validator as VObject<unknown, PropertyValidators>).fields).filter(([name]) => !names.includes(name)).map(([name, field]) => [name, without(field, names)])));
+      case "array":
+        return v.array(without((validator as VArray<unknown[], Validator<unknown, "required", string>>).element, names) as Validator<unknown, "required", string>);
+      case "union":
+        return v.union(...(validator as VUnion<unknown, Validator<unknown, "required", string>[]>).members.filter((member) => !(member.kind === "literal" && names.includes(String((member as VLiteral<string>).value)))).map((member) => without(member, names) as Validator<unknown, "required", string>));
+      default:
+        return validator;
+    }
+  })();
+  return validator.isOptional === "optional" && kept !== validator ? v.optional(kept as Validator<unknown, "required", string>) : kept;
+}
+
+/** The first setting a call asks for that the active index can't serve, anywhere in its arguments: as a key, or as a change's `setting`. */
+export function unservedIn(input: unknown, source: SearchSource): { setting: string; name: string } | undefined {
+  const unserved = UNSERVED_FILTERS[source];
+  const visit = (value: unknown): { setting: string; name: string } | undefined => {
+    if (Array.isArray(value)) return value.map(visit).find(Boolean);
+    if (!value || typeof value !== "object") return undefined;
+    for (const [key, inner] of Object.entries(value)) {
+      const named = unserved.find((filter) => filter.setting === key || (key === "setting" && inner === filter.setting));
+      if (named && !(key !== "setting" && (inner === null || (Array.isArray(inner) && !inner.length)))) return named;
+      const deeper = visit(inner);
+      if (deeper) return deeper;
+    }
+    return undefined;
+  };
+  return visit(input);
+}
+
 /**
  * The actions the assistant can reach: every registered one, however long its description, except one that spends
  * credits and can't say how many (#328). With no figure to ask the person with, a chat could never run it, and
@@ -317,7 +369,7 @@ function subjectOf(input: Record<string, unknown>) {
  * named outright comes first. As many are returned whole as the model can read at once, and
  * the rest by name alone, to be searched for by that name.
  */
-export function found(keywords: string) {
+export function found(keywords: string, source: SearchSource = "openalex") {
   const asked = keywords.toLowerCase();
   const words = asked.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
   const matches = REACHABLE
@@ -331,7 +383,7 @@ export function found(keywords: string) {
   const actions: Array<{ name: string; does?: string; arguments?: unknown; asksFirst?: true }> = [];
   let size = 0;
   for (const { entry } of matches) {
-    const whole = { name: entry.path, ...definition(entry), ...(runsWithoutAsking(entry) ? {} : { asksFirst: true as const }) };
+    const whole = { name: entry.path, ...definition(servedBy(entry, source)), ...(runsWithoutAsking(entry) ? {} : { asksFirst: true as const }) };
     const length = JSON.stringify(whole).length;
     if (size + length <= MODEL_READS) {
       actions.push(whole);
@@ -366,6 +418,7 @@ export function toolsFor(
     halted = async () => false,
     made = 0,
     changed = {},
+    source = "openalex",
   }: {
     userId: Id<"users">;
     /** The workspace its actions run in: the sender's own until chats belong to one (#650). */
@@ -377,6 +430,8 @@ export function toolsFor(
     halted?: () => Promise<boolean>;
     made?: number;
     changed?: Record<string, number>;
+    /** The index searches run on, whose unserved filters the tools leave out and refuse (servedBy, unservedIn). */
+    source?: SearchSource;
   },
 ) {
   let calls = made;
@@ -418,7 +473,9 @@ export function toolsFor(
     if (!approved) {
       // One that asks first only gets here allowed. The rest is refused: an action that spends credits past what the person allowed, or a call nothing asked about.
       // An estimate that says why the call's arguments won't do is told as it said it, so the model can make the call again.
-      let why = stopped() ?? (read && "refused" in read ? read.refused : runsWithoutAsking(entry) || within?.covered ? null : ASKS_FIRST);
+      // A filter the active index can't serve is refused with why, not dropped by the search behind the model's back.
+      const unserved = unservedIn(input, source);
+      let why = stopped() ?? (unserved ? `Search here can't filter by ${unserved.name}: the index papers are searched on doesn't record it. Make the call without \`${unserved.setting}\`, and tell the person it can't be used.` : null) ?? (read && "refused" in read ? read.refused : runsWithoutAsking(entry) || within?.covered ? null : ASKS_FIRST);
       if (!why && changesSomething(entry)) {
         const kind = kindOf(entry, input);
         const nth = (changes.get(kind) ?? 0) + 1;
@@ -723,7 +780,7 @@ export function toolsFor(
     return true;
   };
   const tools: ToolSet = {
-    ...assistantTools(ctx, { userId, workspaceId }, core(), ({ entry, input, toolCallId }) => call(entry, input, toolCallId)),
+    ...assistantTools(ctx, { userId, workspaceId }, core().map((entry) => servedBy(entry, source)), ({ entry, input, toolCallId }) => call(entry, input, toolCallId)),
     find_action: tool({
       description:
         "Finds what else you can do in the person's account: every action that has no tool of its own, by keywords from what you want to do, such as \"rename collection\" or \"extraction results\". " +
@@ -731,7 +788,7 @@ export function toolsFor(
       inputSchema: z.object({ keywords: z.string() }),
       // Looking for more to do is refused with the rest once the reply's actions have stopped, or it could go on asking.
       execute: async ({ keywords }) => {
-        const result = stopped() ? { error: stopped() } : found(keywords);
+        const result = stopped() ? { error: stopped() } : found(keywords, source);
         note("find_action", keywords, result);
         return forModel(result);
       },
