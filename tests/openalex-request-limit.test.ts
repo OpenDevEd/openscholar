@@ -37,6 +37,8 @@ describe("OpenAlex search limits", () => {
   // An account's search runs while it's counted (spendWhile), so past its limit the limit still takes the results' place.
   it("answers a signed-in account past its minute's searches with the limit, not results", async () => {
     caller.userId = "user_busy";
+    // The limiter refills as time passes, so the clock stands still: a slow machine mustn't earn the 301st search.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const { getSearchResults } = await import("@/app/actions/openalex");
     const burst = OPENALEX_REQUEST_LIMITS.account.perMinute;
     for (let i = 0; i < burst; i++) expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: true });
@@ -45,5 +47,6 @@ describe("OpenAlex search limits", () => {
     const asked = works.mock.calls.length;
     expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: false, status: 429 });
     expect(works).toHaveBeenCalledTimes(asked);
+    vi.useRealTimers();
   });
 });

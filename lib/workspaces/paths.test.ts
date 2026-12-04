@@ -1,7 +1,7 @@
 // The workspace address rules against the app's own pages, read from disk: a page added to one
 // side only, or a rule that sends a switch to a page that isn't there, fails here and not in
 // someone's browser.
-import { existsSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { addressWorkspace, bareWorkspacePath, outsiderTarget, SECTIONS, startIn, switchTarget } from "./paths";
@@ -9,12 +9,21 @@ import { addressWorkspace, bareWorkspacePath, outsiderTarget, SECTIONS, startIn,
 const APP = path.resolve(__dirname, "../../app");
 const ORGANIZATION = path.join(APP, "o/[slug]");
 
-/** Every route under `root` that has a page, as its folders: "" for the root's own page. */
+/** A route group, (name): a folder that's left out of the address. */
+const isGroup = (name: string) => /^\(.*\)$/.test(name);
+/** The address a route's folders make: its route groups left out. */
+const addressOf = (folders: string) => folders.split("/").filter((part) => !isGroup(part)).join("/");
+
+/** Every route under `root` that has a page, as its address's folders: "" for the root's own page. */
 function routes(root: string, at = ""): string[] {
   const entries = readdirSync(path.join(root, at), { withFileTypes: true });
-  const here = entries.some((entry) => entry.isFile() && entry.name === "page.tsx") ? [at] : [];
+  const here = entries.some((entry) => entry.isFile() && entry.name === "page.tsx") ? [addressOf(at)] : [];
   return [...here, ...entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith("_")).flatMap((entry) => routes(root, path.posix.join(at, entry.name)))];
 }
+
+/** The folders directly under `dir` as the address sees them: a route group's own folders in its place. */
+const sectionFolders = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap((entry) => (isGroup(entry.name) ? sectionFolders(path.join(dir, entry.name)) : [entry.name]));
 /** A route's pattern: `[id]` is one segment, `[[...rest]]` any number, none included. */
 const pattern = (route: string) => new RegExp(`^${route.split("/").filter(Boolean).map((part) => (part.startsWith("[[...") ? "(?:/.*)?" : part.startsWith("[...") ? "/.+" : part.startsWith("[") ? "/[^/]+" : `/${part}`)).join("") || "/"}$`);
 /** An address a route answers to: each `[id]` filled in, an optional rest left out. */
@@ -25,9 +34,10 @@ const organization = routes(ORGANIZATION);
 const answers = (routesOf: string[], address: string) => routesOf.some((route) => pattern(route).test(address.split(/[?#]/)[0]!));
 
 it("names as a workspace's sections exactly the folders an organization has pages in, each of which a person's own workspace has too", () => {
-  const folders = readdirSync(ORGANIZATION, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `/${entry.name}`);
+  const folders = sectionFolders(ORGANIZATION).map((name) => `/${name}`);
   expect([...SECTIONS].sort()).toEqual(folders.sort());
-  for (const section of SECTIONS) expect(existsSync(path.join(APP, section)), `${section} in a person's own workspace`).toBe(true);
+  const own = new Set(sectionFolders(APP).map((name) => `/${name}`));
+  for (const section of SECTIONS) expect(own.has(section), `${section} in a person's own workspace`).toBe(true);
 });
 
 it("lands a switch into an organization in that organization, on a page it has, from every page of the app", () => {
