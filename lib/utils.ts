@@ -455,6 +455,9 @@ export function createSearchParameters(
   }
   if (filters.openAccessOnly) apiFilters.open_access = { is_oa: true };
   if (filters.workTypes.length) apiFilters.type = filters.workTypes.join('|');
+  // Reviews only: the papers the index types as reviews (systematic reviews and meta-analyses among them), on either index.
+  // It takes the place of a publication type picked beside it, since a review is the only type it keeps.
+  if (filters.reviewFilter) apiFilters.type = 'review';
   if (filters.workLanguages.length) apiFilters.language = filters.workLanguages.join('|');
   if (filters.institutionTypes.length) {
     apiFilters.authorships = {
