@@ -5,6 +5,7 @@ import { OQL_FIELD } from "@/lib/openalex/oql";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { FilterChips } from "@/components/ui/filter-display";
+import { PinSearchSource } from "@/lib/search/use-search-source";
 import { QueryText } from "@/components/ui/query-text";
 import { getFieldLabel, type FilterT } from "@/lib/filters";
 import { paramsToSearchResult } from "@/lib/search-params";
@@ -55,16 +56,18 @@ export function OpenAlexQuerySummary({ source }: { source: OpenAlexSourceEntry }
     <div className="space-y-2.5">
       {/* Keyed by the query, so an edited query starts collapsed. */}
       <QueryLine key={params.q} query={params.q} oql={params.field === OQL_FIELD} scope={params.q ? getFieldLabel(params.field, t) : null} />
-      {/* The scope sits beside the query; sort and ratings do not change what is imported. */}
-      <FilterChips
-        filters={{
-          ...paramsToSearchResult(params),
-          field: undefined,
-          sortBy: undefined,
-          ratingRange: undefined,
-          onlyRatedPapers: undefined,
-        }}
-      />
+      {/* The scope sits beside the query; sort and ratings do not change what is imported. A community's source asks OpenAlex, whichever index the site searches. */}
+      <PinSearchSource value="openalex">
+        <FilterChips
+          filters={{
+            ...paramsToSearchResult(params),
+            field: undefined,
+            sortBy: undefined,
+            ratingRange: undefined,
+            onlyRatedPapers: undefined,
+          }}
+        />
+      </PinSearchSource>
     </div>
   );
 }
