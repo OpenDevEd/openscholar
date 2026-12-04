@@ -97,7 +97,8 @@ function ScrollBar({
       data-slot="scroll-area-scrollbar"
       orientation={orientation}
       className={cn(
-        "flex touch-none p-px transition-colors select-none",
+        // A bar that comes and goes (on hover, while scrolling) fades; Radix waits for the fade before removing it.
+        "flex touch-none p-px transition-colors select-none duration-200 data-[state=visible]:animate-in data-[state=visible]:fade-in-0 data-[state=hidden]:animate-out data-[state=hidden]:fade-out-0",
         orientation === "vertical" &&
           "h-full w-2.5 border-s border-s-transparent",
         orientation === "horizontal" &&
