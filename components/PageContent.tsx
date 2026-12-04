@@ -43,6 +43,7 @@ function Home() {
   const tc = useTranslations("common");
   const [params, setParams] = React.useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
   const [useSidebar] = React.useState(createClosedFilterSidebarStore);
+  const [manualMode, setManualMode] = React.useState<SearchMode>();
   const openFilters = () => {
     useSidebar.getState().setCollapsed(false);
     useFilterSidebarStore.getState().setCollapsed(false);
@@ -51,14 +52,14 @@ function Home() {
     <SearchProvider local={{ searchId: "", params, onParamsChange: (updates) => setParams((value) => ({ ...value, ...updates })), idle: true }}>
       <SidebarLayout sidebar={<SearchFilterSidebar store={useSidebar} />} contentTabLabel={tc("search")}>
         <PageWrapper>
-          <PageContent onSearch={openFilters} />
+          <PageContent onSearch={openFilters} manualMode={manualMode} setManualMode={setManualMode} />
         </PageWrapper>
       </SidebarLayout>
     </SearchProvider>
   );
 }
 
-function PageContent({ onSearch }: { onSearch: () => void }) {
+function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => void; manualMode: SearchMode | undefined; setManualMode: (mode: SearchMode | undefined) => void }) {
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
@@ -163,6 +164,8 @@ function PageContent({ onSearch }: { onSearch: () => void }) {
             // Only someone who hasn't searched yet needs telling about research mode.
             hints={searched === false}
             filterChips={<SearchFilterChips />}
+            manualMode={manualMode}
+            setManualMode={setManualMode}
             className="w-full"
           />
           <AutoHeight>

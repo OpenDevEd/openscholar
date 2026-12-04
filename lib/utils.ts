@@ -64,6 +64,7 @@ export function clearedFilterUpdates() {
     citesItemId: DEFAULT_FILTERS.citesItemId,
     citedByItemId: DEFAULT_FILTERS.citedByItemId,
     relatedToItemId: DEFAULT_FILTERS.relatedToItemId,
+    similarTo: [] as string[],
     reviewFilter: DEFAULT_FILTERS.reviewFilter,
     researchAreas: [],
     sdgs: [],
@@ -98,7 +99,7 @@ const FILTER_KEYS: Record<FilterType, string[]> = {
 
 /** One filter back to its default, as Clear all does for every filter: what a chip's remove button sends. */
 export function clearedFilterUpdate(type: FilterType) {
-  const cleared: Record<string, unknown> = { ...clearedFilterUpdates(), similarTo: [], language: null };
+  const cleared: Record<string, unknown> = { ...clearedFilterUpdates(), language: null };
   return Object.fromEntries(FILTER_KEYS[type].map((key) => [key, cleared[key]]));
 }
 
