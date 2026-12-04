@@ -52,6 +52,9 @@ export class ResearchSession {
   private rated: ReadsById<Rating> = { reads: new Map(), by: new Map() };
   private named: ReadsById<Shortcut> = { reads: new Map(), by: new Map() };
   private pending: Array<{ requestId: string; command: ResearchCommand }> = [];
+  // Searches this browser made whose save is answered and that no page has opened yet: the page a search is made for can
+  // open after the answer, and shows it at once from here instead of waiting for Convex to read it back.
+  private made = new Map<string, SavedSearch>();
   private listeners = new Set<() => void>();
   private stops: Array<() => void> = [];
   private epoch = 0;
@@ -274,8 +277,10 @@ export class ResearchSession {
    * apart, for the papers a page shows (`watchAnswers`).
    */
   watchSearch = (id: string, reader: () => void, known?: ListedSearch) => {
+    const made = this.made.get(id);
+    this.made.delete(id);
     const open = () => this.client.watchQuery(api.research.records.getSearch, { ...this.scope!, id });
-    return this.hold(this.watched, id, open, reader, known, () => { this.drafts.delete(id); });
+    return this.hold(this.watched, id, open, reader, known ?? made, () => { this.drafts.delete(id); });
   };
   private answersOf(searchId: string) {
     let reads = this.answered.get(searchId);
@@ -393,7 +398,7 @@ export class ResearchSession {
   /** Search `id` as its read gave it, for who ran it and how it's shared; undefined while it's read, or when there's none. */
   watchedSearch = (id: string) => this.watched.get(id)?.value ?? undefined;
   watchedStatus = (id: string): WatchedStatus => {
-    if (this.pending.some(({ command }) => command.kind === "createSearch" && command.search.id === id)) return "found";
+    if (this.made.has(id) || this.pending.some(({ command }) => command.kind === "createSearch" && command.search.id === id)) return "found";
     const watched = this.watched.get(id);
     if (watched?.value === undefined) return watched?.failed ? "failed" : "loading";
     return watched.value === null ? "missing" : "found";
@@ -440,6 +445,10 @@ export class ResearchSession {
           // search, ratings or shortcuts may still be reading them. Keep optimism until
           // they arrive.
           if (this.epoch === epoch && this.reading()) await new Promise<void>(resolve => this.settledListeners.add(resolve));
+          const done = next.command;
+          if (done.kind === "createSearch" && !this.watched.has(done.search.id)) this.made.set(done.search.id, done.search);
+          if (done.kind === "deleteSearch") this.made.delete(done.id);
+          if (done.kind === "clearSearches") this.made.clear();
           this.pending.shift();
         } catch (error) {
           if (this.epoch !== epoch) break;
@@ -464,6 +473,7 @@ export class ResearchSession {
     const ratings = Object.fromEntries([...this.rated.reads.values()].flatMap(({ value }) => value?.page ?? []).map(row => [row.paperId, row.rating]));
     // A Viewer's drafts, while they're still one: made an Editor, their page shows the search as it is, and what they save.
     for (const [id] of this.drafts) if (this.watched.get(id)?.value?.guest?.role !== "viewer") this.drafts.delete(id);
+    for (const search of this.made.values()) if (!searches.some(row => row.id === search.id)) searches = [search, ...searches];
     for (const command of [...[...this.drafts.values()].flat(), ...this.pending.map(({ command }) => command)]) {
       switch (command.kind) {
         case "createSearch": if (!searches.some(row => row.id === command.search.id)) searches = [command.search, ...searches]; break;

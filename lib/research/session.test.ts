@@ -170,6 +170,39 @@ describe("research save recovery", () => {
     stop();
   });
 
+  it("keeps a search readable when its save is answered before the page it was made for opens", async () => {
+    let read: ResearchCommand | undefined;
+    const updates = new Set<() => void>();
+    const client = {
+      watchQuery(query: Parameters<typeof getFunctionName>[0]) {
+        return {
+          localQueryResult: () => (getFunctionName(query).endsWith(":getSearch") ? (read?.kind === "createSearch" ? read.search : undefined) : { page: [], isDone: true, continueCursor: "" }),
+          onUpdate: (update: () => void) => { updates.add(update); return () => { updates.delete(update); }; },
+        };
+      },
+      mutation: vi.fn(async () => null),
+    } as unknown as ConvexReactClient;
+    const session = new ResearchSession(client, "alice", { workspaceId: WORKSPACE, own: true });
+    const stop = session.subscribe(() => {}, true, undefined);
+    await vi.waitFor(() => expect(session.getSnapshot().ready).toBe(true));
+
+    const history = session.stores.history.getState();
+    const id = history.addSearchResult({ query: "tutoring", field: "title", count: 1 });
+    await vi.waitFor(() => expect(session.getSnapshot().pending).toBe(0));
+    expect(session.watchedStatus(id)).toBe("found");
+    expect(history.getSearchResult(id)?.query).toBe("tutoring");
+
+    // The results page opens now, and its read of the search is still on its way.
+    const unwatch = session.watchSearch(id, () => {});
+    expect(session.watchedStatus(id)).toBe("found");
+    expect(history.getSearchResult(id)?.query).toBe("tutoring");
+    read = (vi.mocked(client.mutation).mock.calls[0][1] as unknown as { command: ResearchCommand }).command;
+    for (const update of updates) update();
+    expect(history.getSearchResult(id)?.query).toBe("tutoring");
+    unwatch();
+    stop();
+  });
+
   it("shows a search a list handed over at once, then what Convex has of it", async () => {
     let read: unknown;
     const updates = new Set<() => void>();
