@@ -8,7 +8,7 @@ import { buildOpenAlexSourceQuery, openAlexSourceSearchUrl, readOpenAlexSourceSe
 
 const params = {
   ...DEFAULT_SEARCH_PARAMS, q: "education", ft: "date", df: "2020-03-15", dt: "2025-06-30", reg: ["GB"], focus: ["KE"],
-  review: true, cites: "W123", citedBy: "W456", rel: "W789",
+  review: false, cites: "W123", citedBy: "W456", rel: "W789",
   area: ["subfields/3304", "T10001"], sdg: ["4"], oa: true, type: ["article"],
   wlang: ["en"], itype: ["government"], funder: ["F4320311904"], author: ["A5023888391", "Open Development & Education"], mincite: 5, abs: true,
 };
@@ -16,7 +16,7 @@ const params = {
 describe("saved source search", () => {
   it("approves every filter the search page has", () => {
     const query = buildOpenAlexSourceQuery(params);
-    expect(query?.filter).toContain('title_and_abstract.search:((education) AND ("Kenya")) AND (review OR synthesis OR "meta-analysis")');
+    expect(query?.filter).toContain('title_and_abstract.search:(education) AND ("Kenya")');
     expect(query?.filter).toContain("from_publication_date:2020-03-15,to_publication_date:2025-06-30");
     expect(query?.filter).toContain("authorships.countries:GB");
     expect(query?.filter).toContain("cites:https://openalex.org/W123,cited_by:https://openalex.org/W456,related_to:https://openalex.org/W789");
@@ -32,6 +32,11 @@ describe("saved source search", () => {
     expect(query?.filter).toContain("cited_by_count:>4");
     expect(query?.filter).toContain("has_abstract:true");
     expect(query?.filter).toContain("is_retracted:false");
+  });
+
+  // Reviews only is the review type, which a publication type picked beside it gives way to.
+  it("asks for the review type for reviews only", () => {
+    expect(buildOpenAlexSourceQuery({ ...params, review: true })?.filter).toMatch(/(^|,)type:review(,|$)/);
   });
 
   it("reopens with every control after the configuration is saved", () => {
