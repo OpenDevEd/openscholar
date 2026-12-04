@@ -156,8 +156,8 @@ export function FilterSidebar({
           </Tooltip>
         </div>
 
-        {/* The bar lies over the cards and the edge with more fades, so a long list shows it scrolls without a gutter. */}
-        <ScrollArea shades className="min-h-0 flex-1">
+        {/* At rest the edge with more fades to say the list scrolls; the bar shows only while the pointer is over it. */}
+        <ScrollArea shades type="hover" className="min-h-0 flex-1">
           {children}
         </ScrollArea>
       </motion.aside>
