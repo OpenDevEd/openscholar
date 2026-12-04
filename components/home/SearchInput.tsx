@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from "motion/react";
 import { Search, AiIcon } from "@/components/icons";
 import { TEXTAREA_CLASS } from "@/components/ui/textarea";
 import { RichTextarea } from "rich-textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useCurrentQueryStore } from "@/lib/store";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { ModeToggle, SearchMode } from "./ModeToggle";
 import { detectSearchMode } from "@/lib/search/detect-mode";
@@ -48,17 +49,10 @@ export function SearchInput({
   const locale = useLocale();
   const shouldReduceMotion = useReducedMotion();
 
-  // Manual override: undefined = let auto-detect drive, defined = user's explicit choice
-  const [manualMode, setManualMode] = useState<SearchMode | undefined>(undefined);
+  // The person's pick, undefined while the box guesses the mode from the words (useCurrentQueryStore).
+  const { pickedMode: manualMode, setPickedMode: setManualMode } = useCurrentQueryStore();
   const detectedMode = detectSearchMode(query, locale);
   const effectiveMode = manualMode ?? detectedMode;
-
-  // Clearing the box starts afresh: the box guesses the mode again. Set while rendering, when the words change.
-  const [wordsBefore, setWordsBefore] = useState(query);
-  if (query !== wordsBefore) {
-    setWordsBefore(query);
-    if (!query.trim()) setManualMode(undefined);
-  }
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fieldStyle = useQueryFieldStyle();
   // A question reads as prose, so only a keyword search shows its logic.

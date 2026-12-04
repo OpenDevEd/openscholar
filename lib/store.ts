@@ -893,6 +893,9 @@ export const useAIConfigStore = create<AIConfigState>()(
 interface CurrentQueryState {
   currentQuery: string
   setCurrentQuery: (query: string) => void
+  /** The home box's mode the person picked, undefined while the box guesses it. Here, not in the box, so it lasts while the box is remounted (a resize across the phone width). */
+  pickedMode: 'search' | 'research' | undefined
+  setPickedMode: (mode: 'search' | 'research' | undefined) => void
 }
 
 interface CurrentQuestionState {
@@ -916,7 +919,10 @@ interface KeywordExpansionDialogState {
 
 export const useCurrentQueryStore = create<CurrentQueryState>((set) => ({
   currentQuery: '',
-  setCurrentQuery: (query) => set({ currentQuery: query }),
+  // Clearing the words starts afresh: the box guesses the mode again.
+  setCurrentQuery: (query) => set(query.trim() ? { currentQuery: query } : { currentQuery: query, pickedMode: undefined }),
+  pickedMode: undefined,
+  setPickedMode: (mode) => set({ pickedMode: mode }),
 }))
 
 export const useCurrentQuestionStore = create<CurrentQuestionState>((set) => ({
