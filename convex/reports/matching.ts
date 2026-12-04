@@ -8,6 +8,7 @@ import { decideChoices, decideYesNo, fitText, JEV_MODEL, type ChoiceQuestion } f
 import { autocompleteOptions, autocompleteParameters } from "../../lib/openalex/autocomplete";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
+import { openalexAuthorOf } from "./authorIdChanges";
 import { findOrcidPeople, findRorOrganisations, orcidProfile, rorAffiliationMatches, rorProfile, type OrcidPerson } from "../../lib/people/identifiers";
 import { countryOfPlace } from "../../lib/reports/places";
 import type { Affiliation, Funding } from "../../lib/reports/report";
@@ -145,12 +146,8 @@ async function onOpenAlexAuthors(name: string): Promise<Candidate[]> {
 
 /** The people this person has published with on OpenAlex, the most frequent first: Jev compares them with the document's other authors. */
 async function coauthorsOf(person: Candidate): Promise<string> {
-  let id = person.openalexId;
-  if (!id) {
-    const response = await openAlexFetch(openAlexUrl(`authors/orcid:${person.orcid}`, { select: "id" }), { timeoutMs: 12_000 });
-    if (!response.ok) return "";
-    id = ((await response.json()) as { id: string }).id.split("/").at(-1);
-  }
+  const id = person.openalexId ?? (await openalexAuthorOf(person.orcid));
+  if (!id) return "";
   const response = await openAlexFetch(openAlexUrl("works", { filter: `author.id:${id}`, "per-page": "100", select: "authorships" }), { timeoutMs: 12_000 });
   if (!response.ok) return "";
   const works = ((await response.json()) as { results: Array<{ authorships: Array<{ author: { id: string | null; display_name: string } }> }> }).results;

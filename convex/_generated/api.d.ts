@@ -364,6 +364,7 @@ import type * as migrations_pagedLibraryVersions from "../migrations/pagedLibrar
 import type * as migrations_placeRatings from "../migrations/placeRatings.js";
 import type * as migrations_publicationBalance from "../migrations/publicationBalance.js";
 import type * as migrations_recordApprovedQueries from "../migrations/recordApprovedQueries.js";
+import type * as migrations_reportAuthorIds from "../migrations/reportAuthorIds.js";
 import type * as migrations_reportAuthorNames from "../migrations/reportAuthorNames.js";
 import type * as migrations_reportIntake from "../migrations/reportIntake.js";
 import type * as migrations_revokeDeletedOrganizationMemberships from "../migrations/revokeDeletedOrganizationMemberships.js";
@@ -401,6 +402,8 @@ import type * as presence from "../presence.js";
 import type * as ratings from "../ratings.js";
 import type * as reports_abstract from "../reports/abstract.js";
 import type * as reports_activation from "../reports/activation.js";
+import type * as reports_authorIdChanges from "../reports/authorIdChanges.js";
+import type * as reports_authorIds from "../reports/authorIds.js";
 import type * as reports_checkRuns from "../reports/checkRuns.js";
 import type * as reports_checks from "../reports/checks.js";
 import type * as reports_communityPdf from "../reports/communityPdf.js";
@@ -922,6 +925,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/placeRatings": typeof migrations_placeRatings;
   "migrations/publicationBalance": typeof migrations_publicationBalance;
   "migrations/recordApprovedQueries": typeof migrations_recordApprovedQueries;
+  "migrations/reportAuthorIds": typeof migrations_reportAuthorIds;
   "migrations/reportAuthorNames": typeof migrations_reportAuthorNames;
   "migrations/reportIntake": typeof migrations_reportIntake;
   "migrations/revokeDeletedOrganizationMemberships": typeof migrations_revokeDeletedOrganizationMemberships;
@@ -959,6 +963,8 @@ declare const fullApi: ApiFromModules<{
   ratings: typeof ratings;
   "reports/abstract": typeof reports_abstract;
   "reports/activation": typeof reports_activation;
+  "reports/authorIdChanges": typeof reports_authorIdChanges;
+  "reports/authorIds": typeof reports_authorIds;
   "reports/checkRuns": typeof reports_checkRuns;
   "reports/checks": typeof reports_checks;
   "reports/communityPdf": typeof reports_communityPdf;
