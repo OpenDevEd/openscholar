@@ -11,6 +11,8 @@ import { useFunderNames, useInstitutionNames, useJournalNames } from "@/lib/open
 import { useAuthorNames } from "@/lib/openalex/use-author-names";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { topicName } from "@/lib/topics/search";
+import { servedFilters } from "@/lib/search/source";
+import { useSearchSource } from "@/lib/search/use-search-source";
 import { cn } from "@/lib/utils";
 
 /**
@@ -58,8 +60,12 @@ export function useFilterLabels(filters: FilterParams) {
   return useFilterItems(filters).map((item) => (item.label !== item.displayValue ? `${item.label} ${item.displayValue}` : item.displayValue));
 }
 
-/** A search's active filters, each named in the reader's language with its real value. */
-function useFilterItems(filters: FilterParams) {
+/**
+ * A search's active filters, each named in the reader's language with its real value. A filter the active index can't
+ * serve isn't one: the search keeps it, but nothing runs it (UNSERVED_FILTERS).
+ */
+function useFilterItems(given: FilterParams) {
+  const filters = servedFilters(given, useSearchSource());
   const t = useTranslations("searchFilters");
   const format = useFormatter();
   const locale = useLocale();
