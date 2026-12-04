@@ -8,6 +8,7 @@ import { useAppToast } from "@/lib/toast";
 import { useQueryChangeHandler, useCreateSearchFilters } from "@/lib/hooks";
 import { submitNewSearch } from "@/lib/search";
 import { paperOfQuery } from "@/lib/search/source";
+import { OQL_FIELD } from "@/lib/openalex/oql";
 import { cn } from "@/lib/utils";
 import { Search, Loader2 } from "@/components/icons";
 import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
@@ -43,7 +44,12 @@ function Home() {
   const tc = useTranslations("common");
   const [params, setParams] = React.useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
   const [useSidebar] = React.useState(createClosedFilterSidebarStore);
+  // What the box holds above a phone's tabs, whose Filters tab unmounts it: the mode the person picked, and a search
+  // on its way, so coming back mid-conversion still shows it working and can't start a second one.
   const [manualMode, setManualMode] = React.useState<SearchMode>();
+  // Leaving for the results: a second click before the page changes would save the search again.
+  const [leaving, startLeaving] = React.useTransition();
+  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
   const openFilters = () => {
     useSidebar.getState().setCollapsed(false);
     useFilterSidebarStore.getState().setCollapsed(false);
@@ -52,14 +58,24 @@ function Home() {
     <SearchProvider local={{ searchId: "", params, onParamsChange: (updates) => setParams((value) => ({ ...value, ...updates })), idle: true }}>
       <SidebarLayout sidebar={<SearchFilterSidebar store={useSidebar} />} contentTabLabel={tc("search")}>
         <PageWrapper>
-          <PageContent onSearch={openFilters} manualMode={manualMode} setManualMode={setManualMode} />
+          <PageContent onSearch={openFilters} held={{ manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion }} />
         </PageWrapper>
       </SidebarLayout>
     </SearchProvider>
   );
 }
 
-function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => void; manualMode: SearchMode | undefined; setManualMode: (mode: SearchMode | undefined) => void }) {
+type Held = {
+  manualMode: SearchMode | undefined;
+  setManualMode: (mode: SearchMode | undefined) => void;
+  leaving: boolean;
+  startLeaving: React.TransitionStartFunction;
+  isEnhancingQuestion: boolean;
+  setIsEnhancingQuestion: (working: boolean) => void;
+};
+
+function PageContent({ onSearch, held }: { onSearch: () => void; held: Held }) {
+  const { manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion } = held;
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
@@ -67,11 +83,6 @@ function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => 
   const router = useWorkspaceRouter();
 
   const { loadingResultIndex, setLoadingResultIndex } = useUIStore();
-  // Leaving for the results: a second click before the page changes would save the search again.
-  const [leaving, startLeaving] = React.useTransition();
-
-  // Loading state for AI enhancement
-  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
 
   // Home page doesn't need SWR loading states - just local state
   const isFormDisabled = loadingResultIndex !== null || isEnhancingQuestion;
@@ -111,6 +122,8 @@ function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => 
     // (SearchInput). Picking Keywords searches the words as typed, even ones that read like a question.
     // A blank submission has no question to convert, so it lists every work.
     const isResearchMode = text.trim() !== "" && mode === "research";
+    // The filters as the sidebar has them now; its scope decides the query language the question is written in.
+    const filters = createSearchFilters();
 
     if (isResearchMode) {
       try {
@@ -118,7 +131,7 @@ function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => 
         setIsEnhancingQuestion(true);
 
         // Convert research question to search query using AI
-        searchQuery = await writeQuery({ question: originalQuery, language: localeToLanguageCode(locale) });
+        searchQuery = await writeQuery({ question: originalQuery, language: localeToLanguageCode(locale), syntax: filters.searchField === OQL_FIELD ? "oql" : undefined });
       } catch (error) {
         console.error("Failed to convert research question:", error);
         toast.ai.failed(tToast("questionConversion"), error);
@@ -128,9 +141,6 @@ function PageContent({ onSearch, manualMode, setManualMode }: { onSearch: () => 
         setIsEnhancingQuestion(false);
       }
     }
-
-    // Create filters object from current state
-    const filters = createSearchFilters();
 
     // Submit new search and get the URL to navigate to
     const researchQuestion = isResearchMode ? originalQuery : undefined;
