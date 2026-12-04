@@ -16,6 +16,8 @@ interface SidebarLayoutProps {
   contentTabLabel?: string;
   /** On a phone, no tabs: the page has nothing for the sidebar to do. On a wider screen the sidebar hides itself. */
   sidebarHidden?: boolean;
+  /** On a phone, a change of this shows the page's own tab again: a layout kept across pages arriving at another one. */
+  page?: string;
 }
 
 export function SidebarLayout({
@@ -24,11 +26,17 @@ export function SidebarLayout({
   sidebarTabLabel,
   contentTabLabel,
   sidebarHidden = false,
+  page,
 }: SidebarLayoutProps) {
   const tc = useTranslations("common");
   const isMobile = useIsMobile();
 
   const [chosenTab, setActiveTab] = useState<"content" | "sidebar">("content");
+  const [pageShown, setPageShown] = useState(page);
+  if (page !== pageShown) {
+    setPageShown(page);
+    setActiveTab("content");
+  }
   const activeTab = sidebarHidden ? "content" : chosenTab;
 
   if (isMobile) {

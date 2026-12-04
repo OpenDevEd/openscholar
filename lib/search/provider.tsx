@@ -69,6 +69,8 @@ interface LocalSearchState {
 
 interface SearchProviderProps {
   local?: LocalSearchState;
+  /** Fetches nothing while true: a results page that hasn't yet learned which search it shows (search-frame.tsx). */
+  idle?: boolean;
   children: ReactNode;
 }
 
@@ -129,7 +131,7 @@ function cloneSearchParams(params: SearchParams): SearchParams {
 /**
  * SearchProvider - Wrap your results pages with this
  */
-export function SearchProvider({ children, local }: SearchProviderProps) {
+export function SearchProvider({ children, local, idle: waiting = false }: SearchProviderProps) {
   const toast = useAppToast();
   const tValidation = useTranslations("validation");
   const source = useSearchSource();
@@ -340,7 +342,7 @@ export function SearchProvider({ children, local }: SearchProviderProps) {
   ]);
   
   // Build SWR key - null means don't fetch
-  const idle = local?.idle === true;
+  const idle = local?.idle === true || waiting;
   const swrKey = useMemo(() => {
     if (!paramsKey || idle) return null;
     

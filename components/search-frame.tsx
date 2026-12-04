@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, useTransition, type ReactNode, type TransitionStartFunction } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
@@ -17,9 +17,22 @@ import { parseSearchParamsFromUrl, readUrlQuestion, searchResultToParams } from 
 import { carriesSearch } from "@/lib/search/resolve-search-init";
 import { useWorkspaceSlug } from "@/lib/workspaces/href";
 
-const SearchFrameContext = createContext<{ openFilters: () => void }>({ openFilters: () => {} });
+type SearchFrameActions = {
+  /** Opens the filter sidebar, as a search made on the home page does. */
+  openFilters: () => void;
+  /**
+   * A search on its way from the home page: its question being written into a search, and the move to its results. Held
+   * here, above the layout that swaps the page's content between a phone's and a wider one, so a resize mid-search keeps
+   * the box waiting and a second search can't start.
+   */
+  converting: boolean;
+  setConverting: (converting: boolean) => void;
+  leaving: boolean;
+  startLeaving: TransitionStartFunction;
+};
 
-/** Opens the filter sidebar, as a search made on the home page does. */
+const SearchFrameContext = createContext<SearchFrameActions>({ openFilters: () => {}, converting: false, setConverting: () => {}, leaving: false, startLeaving: (run) => run() });
+
 export const useSearchFrame = () => useContext(SearchFrameContext);
 
 /**
@@ -118,10 +131,12 @@ export function SearchFrame({ children }: { children: ReactNode }) {
     setHomeOpen(true);
     remembered.setCollapsed(false);
   };
+  const [converting, setConverting] = useState(false);
+  const [leaving, startLeaving] = useTransition();
   return (
-    <SearchFrameContext value={{ openFilters }}>
+    <SearchFrameContext value={{ openFilters, converting, setConverting, leaving, startLeaving }}>
       <ResultsGateContext value={gate}>
-        <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined}>
+        <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined} idle={!onHome && (!ready || (gate.page !== "ready" && gate.page !== "start"))}>
           <SidebarLayout
             sidebar={
               <SearchFilterSidebar
@@ -134,6 +149,7 @@ export function SearchFrame({ children }: { children: ReactNode }) {
             }
             contentTabLabel={onHome ? tc("search") : undefined}
             sidebarHidden={away}
+            page={onHome ? "home" : "results"}
           >
             {children}
           </SidebarLayout>
