@@ -42,16 +42,19 @@ export async function readAuthorCard(id: string, given?: SearchSource) {
   const source = sourceForId(id, await chosenSource(given));
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const records = source === "openscholar" && id.startsWith("A") ? await readPairedRecords(id) : null;
-  const response = records ? null : await openAlexFetch(searchUrl(source, `authors/${id}`, {}), { timeoutMs: 10_000 } as RequestInit & { timeoutMs: number });
+  const indexed = source === "openscholar" && id.startsWith("A") ? await readPairedRecords(id) : null;
+  // Our index holds an OpenAlex author only through the records it pairs with them. One it pairs none with is read from
+  // OpenAlex, whose ID it is.
+  const records = indexed?.length ? indexed : null;
+  const response = records ? null : await openAlexFetch(searchUrl(indexed ? "openalex" : source, `authors/${id}`, {}), { timeoutMs: 10_000 } as RequestInit & { timeoutMs: number });
   // The source doesn't know them, which a page says differently from a read that failed.
-  if (records?.length === 0 || response?.status === 404) return null;
+  if (response?.status === 404) return null;
   if (response && !response.ok) throw new Error(`Author ${id} returned ${response.status}`);
   const record = records ? wholePerson(records) : authorRecordSchema.parse(await response!.json());
   const paired = record.ids?.openalex ? lastPart(record.ids.openalex) : null;
   // The others split from this person, whichever of them this page opened from, and whichever source is on: a profile may hold any of them. The card stands without them.
   const pairedId = id.startsWith("A") ? id : paired;
-  const split = records ?? (pairedId && !(await spendOpenAlexRequests()) ? await readPairedRecords(pairedId).catch((error) => {
+  const split = records ?? indexed ?? (pairedId && !(await spendOpenAlexRequests()) ? await readPairedRecords(pairedId).catch((error) => {
     console.error("[authors] couldn't read an author's paired records", id, error);
     return [];
   }) : []);

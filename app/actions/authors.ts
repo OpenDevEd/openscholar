@@ -73,11 +73,16 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
   if (limited) return limited;
   const sortBy = {field: "publication_date", order: "desc"} as const;
   const goals = z.array(z.object({id: z.string(), display_name: z.string(), score: z.number()})).optional();
-  const response = source === "openscholar"
+  const indexed = source === "openscholar"
     ? await fetchOwnWorks({filter: {authorships: {author: {id: authorIds}}}, sortBy}, {page, perPage: 10}).then((read) => {
       if (!read.ok) throw new Error(read.message);
       return read.data;
     })
+    : null;
+  // Our index finds an OpenAlex author's papers only through the records it pairs with them. Papers of one it pairs none
+  // with are read from OpenAlex, whose ID it is.
+  const response = indexed && (indexed.meta.count || ids.some(isOwnId))
+    ? indexed
     : await client.works({filter: {authorships: {author: {id: authorIds}}}, page, perPage: 10, AbstractArrayToString: true, sortBy});
   return {...response, results: response.results.map(({sustainable_development_goals, ...work}) => ({...work, sustainable_development_goals: goals.parse(sustainable_development_goals)}))};
 }
