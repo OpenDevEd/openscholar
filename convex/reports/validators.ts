@@ -350,6 +350,8 @@ export const LOOKUP_CHUNK = 9;
 /** A lookup of a reference list's DOIs: when it started and must end (sooner once it's done), how many references it has gone through of how many, how many DOIs it found, and the references it is looking up now: one chunk searched on Crossref while the one before is picked from. */
 export const referenceLookupValidator = v.object({ at: v.number(), until: v.number(), total: v.number(), checked: v.number(), found: v.number(), checking: capped(v.array(v.string()), 2 * LOOKUP_CHUNK), /** A registration is waiting for it to end. */ held: v.optional(v.literal(true)) });
 
+export const authorIdsValidator = capped(v.array(v.object({ orcid: v.string(), openalexId: v.union(v.string(), v.null()) })), DETAIL_CAPS.authors);
+
 export const reportDetailFields = {
   reportId: v.id("reports"),
   metadata: v.optional(metadataValidator),
@@ -365,6 +367,8 @@ export const reportDetailFields = {
   correction: v.optional(changesValidator),
   /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
   lookup: v.optional(referenceLookupValidator),
+  /** Each author's OpenAlex ID by their ORCID iD, as OpenAlex answered (./authorIds.ts): null where it has none. */
+  authorIds: v.optional(authorIdsValidator),
 };
 
 /** A chunk of a lookup's references still to be searched on Crossref, the `n`th of the lookup that started `at` (./referenceLookup.ts). */
