@@ -1097,16 +1097,6 @@ export const useFilterSidebarStore = create<FilterSidebarState>()(
   )
 );
 
-/** A filter sidebar that starts closed and isn't remembered: the home page's, which a search opens. */
-export const createClosedFilterSidebarStore = () =>
-  create<FilterSidebarState>()((set) => ({
-    isCollapsed: true,
-    _hasHydrated: true,
-    setCollapsed: (collapsed) => set({ isCollapsed: collapsed }),
-    toggle: () => set((state) => ({ isCollapsed: !state.isCollapsed })),
-    setHasHydrated: (state) => set({ _hasHydrated: state }),
-  }));
-
 // Derived values for filter sidebar dimensions
 export const getFilterSidebarDimensions = (isCollapsed: boolean) => ({
   expandedWidth: FILTER_SIDEBAR_WIDTH_EXPANDED,

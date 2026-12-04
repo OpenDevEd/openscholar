@@ -4,27 +4,11 @@ import React, { useState } from "react";
 import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/lib/hooks";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
+import { cn } from "@/lib/utils";
 import { subtleSpring } from "@/lib/animation-config";
 import { FileText, ListFilter } from "@/components/icons";
 import { useTranslations } from "next-intl";
-
-type Direction = 1 | -1;
-
-const slideVariants = {
-  enter: (direction: Direction) => ({
-    x: direction > 0 ? 40 : -40,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: Direction) => ({
-    x: direction > 0 ? -40 : 40,
-    opacity: 0,
-  }),
-};
 
 interface SidebarLayoutProps {
   sidebar: React.ReactNode;
@@ -43,7 +27,6 @@ export function SidebarLayout({
   const isMobile = useIsMobile();
 
   const [activeTab, setActiveTab] = useState<"content" | "sidebar">("content");
-  const direction: Direction = activeTab === "sidebar" ? 1 : -1;
 
   if (isMobile) {
     return (
@@ -69,40 +52,26 @@ export function SidebarLayout({
             </TabsList>
           </div>
 
+          {/* Both tabs stay mounted, the hidden one inert: a switch keeps each one's scroll, typing and anything on its way. */}
           <div className="flex-1 relative overflow-hidden">
-            <AnimatePresence
-              initial={false}
-              mode="popLayout"
-              custom={direction}
-            >
-              {activeTab === "content" ? (
+            {(["content", "sidebar"] as const).map((tab) => {
+              const shown = activeTab === tab;
+              // The hidden one waits off to its own side: the results to the left, the filters to the right.
+              const aside = tab === "content" ? -40 : 40;
+              return (
                 <motion.div
-                  key="content"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
+                  key={tab}
+                  initial={false}
+                  animate={{ x: shown ? 0 : aside, opacity: shown ? 1 : 0 }}
                   transition={subtleSpring}
-                  className="absolute inset-0 overflow-auto"
+                  inert={!shown}
+                  aria-hidden={!shown}
+                  className={cn("absolute inset-0 overflow-auto", !shown && "pointer-events-none")}
                 >
-                  {children}
+                  {tab === "content" ? children : sidebar}
                 </motion.div>
-              ) : (
-                <motion.div
-                  key="sidebar"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={subtleSpring}
-                  className="absolute inset-0 overflow-auto"
-                >
-                  {sidebar}
-                </motion.div>
-              )}
-            </AnimatePresence>
+              );
+            })}
           </div>
         </Tabs>
       </div>

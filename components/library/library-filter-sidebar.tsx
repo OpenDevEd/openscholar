@@ -37,6 +37,7 @@ interface LibraryFilterSidebarProps {
 
 export function LibraryFilterSidebar(props: LibraryFilterSidebarProps) {
   const isMobile = useIsMobile();
+  const { isCollapsed, _hasHydrated, toggle } = useLibrarySidebarStore();
 
   const filterContent = (
     <LibraryFilterContent
@@ -75,7 +76,9 @@ export function LibraryFilterSidebar(props: LibraryFilterSidebarProps) {
   // Desktop: wrap in FilterSidebar for glassmorphic chrome + collapse animation
   return (
     <FilterSidebar
-      useStore={useLibrarySidebarStore}
+      collapsed={isCollapsed}
+      hydrated={_hasHydrated}
+      onToggle={toggle}
       getDimensions={getLibrarySidebarDimensions}
       activeFilterCount={props.activeFilterCount}
       onClearAll={props.onClearAll}

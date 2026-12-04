@@ -16,20 +16,6 @@ import { sidebarSpring, hoverSpring } from "@/lib/ui/sidebar-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
 import { useIsMobile } from "@/lib/hooks";
-import type { StoreApi } from "zustand";
-import type { UseBoundStore } from "zustand";
-
-/**
- * State shape for sidebar collapse stores.
- * Matches the FilterSidebarState interface in lib/store.ts.
- */
-interface FilterSidebarState {
-  isCollapsed: boolean;
-  _hasHydrated: boolean;
-  setCollapsed: (collapsed: boolean) => void;
-  toggle: () => void;
-  setHasHydrated: (state: boolean) => void;
-}
 
 export interface FilterSidebarProps {
   /** Page-specific filter content rendered in the scrollable area */
@@ -38,8 +24,12 @@ export interface FilterSidebarProps {
   activeFilterCount: number;
   /** Called when user clicks the clear button */
   onClearAll: () => void;
-  /** Zustand store hook for collapse state (from createSidebarStore) */
-  useStore: UseBoundStore<StoreApi<FilterSidebarState>>;
+  /** Whether it is folded to its strip. */
+  collapsed: boolean;
+  /** False until a remembered state is read: nothing is drawn before, so it doesn't open and then fold. */
+  hydrated: boolean;
+  /** Opens or folds it. */
+  onToggle: () => void;
   /** Dimension calculator (from createSidebarDimensions or getFilterSidebarDimensions) */
   getDimensions: (isCollapsed: boolean) => {
     expandedWidth: number;
@@ -60,10 +50,11 @@ export function FilterSidebar({
   children,
   activeFilterCount,
   onClearAll,
-  useStore,
+  collapsed: isCollapsed,
+  hydrated,
+  onToggle: toggle,
   getDimensions,
 }: FilterSidebarProps) {
-  const { isCollapsed, _hasHydrated, toggle } = useStore();
   const { expandedWidth, collapsedWidth } = getDimensions(isCollapsed);
   const t = useTranslations("sidebarLayout");
   const locale = useLocale();
@@ -86,7 +77,7 @@ export function FilterSidebar({
   }, [toggle]);
 
   // Don't render until hydrated or on mobile
-  if (!_hasHydrated || isMobileView) return null;
+  if (!hydrated || isMobileView) return null;
 
   // When collapsed it slides towards the page's edge, so only collapsedWidth is visible.
   const offset = expandedWidth - collapsedWidth;
