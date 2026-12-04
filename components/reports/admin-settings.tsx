@@ -286,6 +286,7 @@ function SettingsView({ settings, autumn, intake }: { settings: Settings; /** Au
           </Row>
           <Row label={t("numberingRow")} hint={t("numberingHint")}>
             <Segmented
+              wraps
               label={t("numberingRow")}
               value={numbering}
               onChange={(next) => void put({ series: { numbering: next } }).catch(failed)}
