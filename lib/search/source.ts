@@ -42,14 +42,15 @@ export const paramsAsRun = <Params extends { field: string; q: string }>(params:
   source === "openalex" && params.field === SEMANTIC_FIELD ? { ...params, field: "title_and_abstract", q: questionAsWords(params.q) } : params;
 
 /**
- * Filters a source can't serve: their panel in the search sidebar, not offered while it's active, and their key in a
- * works request, left out of it, since our index answers a filter it doesn't know with 400. The search keeps them, in
- * its address and when saved, so they apply again once search runs where they're served.
+ * Filters a source can't serve: their panel in the search sidebar and their chip, not offered while it's active; their
+ * key in a works request, left out of it, since our index answers a filter it doesn't know with 400; and their setting,
+ * as the assistant's search tools and a search's filters name it, which the assistant isn't offered while it's active.
+ * The search keeps them, in its address and when saved, so they apply again once search runs where they're served.
  */
-export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; key: string }[]> = {
+export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; key: string; setting: string; name: string }[]> = {
   openalex: [],
   // study_designs.id, refused as of 2026-11-30.
-  openscholar: [{ panel: "studyDesign", key: "study_designs" }],
+  openscholar: [{ panel: "studyDesign", key: "study_designs", setting: "studyDesigns", name: "study design" }],
 };
 const unservedKeys = (source: SearchSource) => UNSERVED_FILTERS[source].map((unserved) => unserved.key);
 

@@ -49,8 +49,9 @@ export function SidebarLayout({
           }
           className="flex flex-col flex-1 h-full gap-0"
         >
-          {/* The app's segmented switch, not a filled bar. */}
-          <div className="border-b bg-background p-2" hidden={sidebarHidden}>
+          {/* The app's segmented switch, not a filled bar. It sticks under the app's own top bars when the page itself
+              scrolls (a short page under a swipe), as they do, so it never slides under them. */}
+          <div className="sticky top-[var(--app-navbar-height)] z-20 shrink-0 border-b bg-background p-2" hidden={sidebarHidden}>
             <TabsList className="h-10 w-full">
               <TabsTrigger value="content">
                 <FileText />
@@ -63,8 +64,9 @@ export function SidebarLayout({
             </TabsList>
           </div>
 
-          {/* Both tabs stay mounted, the hidden one inert: a switch keeps each one's scroll, typing and anything on its way. */}
-          <div className="flex-1 relative overflow-hidden">
+          {/* Both tabs stay mounted, the hidden one inert: a switch keeps each one's scroll, typing and anything on its way.
+              Their own layer, so nothing raised inside a tab (the home page's sign-in card) draws over the switch as it sticks. */}
+          <div className="flex-1 relative isolate overflow-hidden">
             {(["content", "sidebar"] as const).map((tab) => {
               const shown = activeTab === tab;
               // The hidden one waits off to its own side: the results to the left, the filters to the right.

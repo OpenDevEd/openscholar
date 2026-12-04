@@ -499,8 +499,7 @@ function SwitchRow({
 
 const OnlyShowFilterPanel = React.memo(function OnlyShowFilterPanel() {
   const tf = useTranslations("searchFilters");
-  const { openAccessOnly, hasAbstract, includeRetracted, reviewFilter, topCitedOnly, venuesOnly, currentSearchField } = useCurrentSearchFormState();
-  const byMeaning = currentSearchField === SEMANTIC_FIELD && useSearchSource() === "openscholar";
+  const { openAccessOnly, hasAbstract, includeRetracted, reviewFilter, topCitedOnly, venuesOnly } = useCurrentSearchFormState();
   const updateFilter = useUpdateSearchFilter();
   const isActive = openAccessOnly || hasAbstract || includeRetracted || isReviewFilterActive(reviewFilter) || topCitedOnly || venuesOnly;
   return (
@@ -529,14 +528,13 @@ const OnlyShowFilterPanel = React.memo(function OnlyShowFilterPanel() {
           checked={hasAbstract}
           onCheckedChange={(checked) => updateFilter({ hasAbstract: checked })}
         />
-        {/* Reviews adds words to the query, which a question asked by meaning sends as written. */}
-        {!byMeaning && <SwitchRow
+        <SwitchRow
           id="review-filter"
           label={tf("reviews")}
           hint={tf("reviewFilterDescription")}
           checked={reviewFilter}
           onCheckedChange={(checked) => updateFilter({ reviewFilter: checked })}
-        />}
+        />
         <SwitchRow
           id="top-cited-filter"
           label={tf("topCited")}

@@ -2,7 +2,7 @@
 
 import { FilterCountControl } from "@/components/shared/filter-count-control";
 import React from "react";
-import { SEMANTIC_FIELD } from "@/lib/search/source";
+import { SEMANTIC_FIELD, UNSERVED_FILTERS } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import {
@@ -28,7 +28,9 @@ import { SidebarContent } from "./search-sidebar";
 function useActiveFilterParams(): FilterParams {
   const source = useSearchSource();
   const formState = useCurrentSearchFormState();
-  return { ...formState, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
+  // A filter the active index can't serve is kept in the search but neither shown nor counted, as its panel isn't (UNSERVED_FILTERS).
+  const unserved = Object.fromEntries(UNSERVED_FILTERS[source].map((filter) => [filter.setting, []]));
+  return { ...formState, ...unserved, field: formState.currentSearchField === SEMANTIC_FIELD && source === "openalex" ? DEFAULT_FILTERS.field : formState.currentSearchField };
 }
 
 /**
