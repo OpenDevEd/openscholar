@@ -129,6 +129,8 @@ function appRoutes() {
   const walk = (dir: string, route: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
+        // A route group, (name), is left out of the address.
+        if (/^\(.*\)$/.test(entry.name)) { walk(join(dir, entry.name), route); continue; }
         const part = /^\[+\.*(.*?)\]+$/.test(entry.name) ? "x" : entry.name;
         walk(join(dir, entry.name), `${route}/${part}`);
       } else if (/^(page|route)\.tsx?$/.test(entry.name)) found.push({ kind: entry.name.startsWith("page") ? "page" : "route", path: route || "/" });
