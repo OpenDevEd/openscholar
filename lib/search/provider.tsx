@@ -193,11 +193,15 @@ export function SearchProvider({ children, local }: SearchProviderProps) {
         if (leaving && !storage.getItem(newestKey)) storage.setItem(newestKey, JSON.stringify(leaving));
         return JSON.parse(storage.getItem(newestKey) ?? 'null') as KeptSearch | null;
       });
-      const kept = (event.state as { [ENTRY_SEARCH]?: KeptSearch } | null)?.[ENTRY_SEARCH] ?? newest;
+      const entry = (event.state as { [ENTRY_SEARCH]?: KeptSearch } | null)?.[ENTRY_SEARCH];
+      const kept = entry ?? newest;
       if (!kept) return;
       const { count, ...params } = kept;
       // The count goes back too: results still in the cache are not fetched again, so nothing else would set it.
       useSearchHistoryStore.getState().updateSearchResult(searchId, { ...paramsToSearchResult({ ...DEFAULT_SEARCH_PARAMS, ...params }), count });
+      // Back on the newest entry, its kept copy is spent: what changes it from here without a new entry (the assistant,
+      // another tab) is kept afresh when Back next leaves it, instead of the next Forward putting back this older copy.
+      if (!entry) tabStorage((storage) => storage.removeItem(newestKey));
     };
     window.addEventListener('popstate', takeEntry);
     return () => window.removeEventListener('popstate', takeEntry);
