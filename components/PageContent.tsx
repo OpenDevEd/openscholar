@@ -50,14 +50,10 @@ function PageContent() {
   const toast = useAppToast();
   const router = useWorkspaceRouter();
   // A search made here opens the frame's filter sidebar, here and on its results.
-  const { openFilters: onSearch } = useSearchFrame();
+  // Leaving for the results: a second click before the page changes would save the search again. Both held by the frame.
+  const { openFilters: onSearch, converting: isEnhancingQuestion, setConverting: setIsEnhancingQuestion, leaving, startLeaving } = useSearchFrame();
 
   const { loadingResultIndex, setLoadingResultIndex } = useUIStore();
-  // Leaving for the results: a second click before the page changes would save the search again.
-  const [leaving, startLeaving] = React.useTransition();
-
-  // Loading state for AI enhancement
-  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
 
   // Home page doesn't need SWR loading states - just local state
   const isFormDisabled = loadingResultIndex !== null || isEnhancingQuestion;
