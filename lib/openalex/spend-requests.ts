@@ -49,7 +49,10 @@ async function spendInConvex(session: Awaited<ReturnType<typeof auth>>, count: n
  * return instead of asking OpenAlex.
  */
 export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited | null> {
-  const session = await auth();
+  return spendAs(await auth(), count);
+}
+
+async function spendAs(session: Awaited<ReturnType<typeof auth>>, count: number): Promise<OpenAlexLimited | null> {
   if (session.userId) {
     const counted = await spendInConvex(session, count);
     if (counted !== null) return counted ? null : OPENALEX_LIMITED;
@@ -68,7 +71,8 @@ export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited 
  * visitor is counted here at no cost, and before asking, so one past its limit never reaches the source.
  */
 export async function spendWhile<T>(run: () => Promise<T>, count = 1): Promise<OpenAlexLimited | T> {
-  if (!(await auth()).userId) return (await spendOpenAlexRequests(count)) ?? run();
-  const [limited, result] = await Promise.all([spendOpenAlexRequests(count), run()]);
+  const session = await auth();
+  if (!session.userId) return (await spendAs(session, count)) ?? run();
+  const [limited, result] = await Promise.all([spendAs(session, count), run()]);
   return limited ?? result;
 }
