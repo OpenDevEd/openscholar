@@ -8,6 +8,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryState } from "nuqs";
+import { Portal } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
@@ -309,42 +310,45 @@ export function LeadNotice({ reportKey }: { reportKey: string }) {
     return () => window.clearInterval(tick);
   }, [open, url, setVia]);
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : "";
+  // On the body: the paper's header makes its own stacking context, and parts of the page drew over the banner.
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.section
-          aria-label={t("noticeTitle")}
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
-          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-            <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
-              <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
-                <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
-                  {t("noticeCount", { seconds: left })}
+    <Portal.Root>
+      <AnimatePresence>
+        {open ? (
+          <motion.section
+            aria-label={t("noticeTitle")}
+            className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
+                <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
+                  <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
+                    {t("noticeCount", { seconds: left })}
+                  </span>
                 </span>
               </span>
-            </span>
-            <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
-              <Button variant="ghost" size="sm" onClick={() => void setVia(null)}>
-                {t("stay")}
-              </Button>
-              <Button size="sm" onClick={() => void go()}>
-                {t("goNow", { host })}
-                <ArrowUpRight />
-              </Button>
-            </span>
-          </div>
-          <div className="h-1 bg-inset">
-            <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
-          </div>
-        </motion.section>
-      ) : null}
-    </AnimatePresence>
+              <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
+                <Button variant="ghost" size="sm" onClick={() => void setVia(null)}>
+                  {t("stay")}
+                </Button>
+                <Button size="sm" onClick={() => void go()}>
+                  {t("goNow", { host })}
+                  <ArrowUpRight />
+                </Button>
+              </span>
+            </div>
+            <div className="h-1 bg-inset">
+              <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
+            </div>
+          </motion.section>
+        ) : null}
+      </AnimatePresence>
+    </Portal.Root>
   );
 }
