@@ -22,7 +22,8 @@ type ReadsById<T> = { reads: Map<string, Watch<Page<T>>>; by: Map<string, string
 const ENSURE_MS = 10_000;
 type Subscription<T> = { localQueryResult: () => T | undefined; onUpdate: (callback: () => void) => () => void };
 /** A read a page holds open: who wants it, how it's opened, whether it has been (`live`), what Convex has (undefined while loading), and whether it failed. */
-type Watch<T> = { readers: Set<() => void>; open: () => Subscription<T>; live: boolean; stop: () => void; closed: () => void; value: T | undefined; failed: boolean };
+// `heard`: Convex has answered. A read handed a value it already knew (`known`) shows it meanwhile, but is still on its way.
+type Watch<T> = { readers: Set<() => void>; open: () => Subscription<T>; live: boolean; stop: () => void; closed: () => void; value: T | undefined; heard: boolean; failed: boolean };
 export type WatchedStatus = "loading" | "found" | "missing" | "failed";
 
 function newSearch(input: Parameters<SearchHistoryState["addSearchResult"]>[0]): SearchResult {
@@ -52,6 +53,10 @@ export class ResearchSession {
   private rated: ReadsById<Rating> = { reads: new Map(), by: new Map() };
   private named: ReadsById<Shortcut> = { reads: new Map(), by: new Map() };
   private pending: Array<{ requestId: string; command: ResearchCommand }> = [];
+  // The search a page made last (`addSearchResult`), from its save's answer until a page opens it: the page it was made
+  // for can open after the answer, and shows it at once from here instead of waiting for Convex to read it back.
+  private toOpen: string | undefined;
+  private opening: SavedSearch | undefined;
   private listeners = new Set<() => void>();
   private stops: Array<() => void> = [];
   private epoch = 0;
@@ -91,7 +96,7 @@ export class ResearchSession {
     };
     const history = createStore<SearchHistoryState>(() => ({
       searchHistory: [],
-      addSearchResult: input => { const search = newSearch(input); this.dispatch(createSearch(search)); return search.id; },
+      addSearchResult: input => { const search = newSearch(input); this.toOpen = search.id; this.dispatch(createSearch(search)); return search.id; },
       updateSearchResult: (id, updates) => edit(id, serializeSearchPatch(updates)),
       addQueryToHistory: (id, query, field) => edit(id, { kind: "query", query, field }),
       addQuestionToHistory: (id, question) => edit(id, { kind: "question", question }),
@@ -226,7 +231,7 @@ export class ResearchSession {
     return [...this.watched.values(), ...this.rated.reads.values(), ...this.named.reads.values(), ...[...this.answered.values()].flatMap(({ reads }) => [...reads.values()])];
   }
   /** Whether a read is still on its way: a search, answers, ratings or shortcuts a page just asked for. */
-  private reading() { return this.watches().some(({ value, failed }) => value === undefined && !failed); }
+  private reading() { return this.watches().some(({ heard, failed }) => !heard && !failed); }
   private settle() { if (!this.reading()) this.releaseSettled(); }
   retry = () => {
     this.snapshot = { ...this.snapshot, error: null };
@@ -274,8 +279,10 @@ export class ResearchSession {
    * apart, for the papers a page shows (`watchAnswers`).
    */
   watchSearch = (id: string, reader: () => void, known?: ListedSearch) => {
+    const made = this.opening?.id === id ? this.opening : undefined;
+    if (id === this.toOpen) this.toOpen = this.opening = undefined;
     const open = () => this.client.watchQuery(api.research.records.getSearch, { ...this.scope!, id });
-    return this.hold(this.watched, id, open, reader, known, () => { this.drafts.delete(id); });
+    return this.hold(this.watched, id, open, reader, known ?? made, () => { this.drafts.delete(id); });
   };
   private answersOf(searchId: string) {
     let reads = this.answered.get(searchId);
@@ -344,7 +351,7 @@ export class ResearchSession {
   private hold<T>(reads: Map<string, Watch<T>>, key: string, open: () => Subscription<T>, reader: () => void, known?: T, closed: () => void = () => {}) {
     let entry = reads.get(key);
     if (!entry) {
-      const opened: Watch<T> = { readers: new Set(), open, live: false, stop: () => {}, closed, value: known, failed: false };
+      const opened: Watch<T> = { readers: new Set(), open, live: false, stop: () => {}, closed, value: known, heard: false, failed: false };
       reads.set(key, (entry = opened));
       this.read(opened);
       if (known !== undefined && opened.value === known) this.render();
@@ -373,8 +380,9 @@ export class ResearchSession {
     const update = () => {
       try {
         const value = subscription.localQueryResult();
-        if (value === undefined || (value === entry.value && !entry.failed)) return;
+        if (value === undefined || (value === entry.value && entry.heard && !entry.failed)) return;
         entry.value = value;
+        entry.heard = true;
         entry.failed = false;
         this.render();
       } catch (error) {
@@ -440,6 +448,9 @@ export class ResearchSession {
           // search, ratings or shortcuts may still be reading them. Keep optimism until
           // they arrive.
           if (this.epoch === epoch && this.reading()) await new Promise<void>(resolve => this.settledListeners.add(resolve));
+          const done = next.command;
+          if (done.kind === "createSearch" && done.search.id === this.toOpen && !this.watched.has(done.search.id)) this.opening = done.search;
+          if ((done.kind === "deleteSearch" && done.id === this.opening?.id) || done.kind === "clearSearches") this.opening = undefined;
           this.pending.shift();
         } catch (error) {
           if (this.epoch !== epoch) break;
@@ -464,6 +475,7 @@ export class ResearchSession {
     const ratings = Object.fromEntries([...this.rated.reads.values()].flatMap(({ value }) => value?.page ?? []).map(row => [row.paperId, row.rating]));
     // A Viewer's drafts, while they're still one: made an Editor, their page shows the search as it is, and what they save.
     for (const [id] of this.drafts) if (this.watched.get(id)?.value?.guest?.role !== "viewer") this.drafts.delete(id);
+    if (this.opening && !searches.some(row => row.id === this.opening!.id)) searches = [this.opening, ...searches];
     for (const command of [...[...this.drafts.values()].flat(), ...this.pending.map(({ command }) => command)]) {
       switch (command.kind) {
         case "createSearch": if (!searches.some(row => row.id === command.search.id)) searches = [command.search, ...searches]; break;
