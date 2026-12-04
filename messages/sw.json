@@ -805,6 +805,7 @@
     "threeColumnGrid": "Gridi ya safu 3"
   },
   "searchFilters": {
+    "removeFilter": "Ondoa {name}",
     "searching": "Inatafuta",
     "writtenIn": "Imeandikwa kwa",
     "anyLanguage": "Lugha yoyote",

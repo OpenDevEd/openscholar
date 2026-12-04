@@ -805,6 +805,7 @@
     "threeColumnGrid": "Raster mit 3 Spalten"
   },
   "searchFilters": {
+    "removeFilter": "{name} entfernen",
     "searching": "Suche läuft",
     "writtenIn": "Verfasst in",
     "anyLanguage": "Alle Sprachen",

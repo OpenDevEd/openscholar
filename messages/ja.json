@@ -804,6 +804,7 @@
     "threeColumnGrid": "3列グリッド"
   },
   "searchFilters": {
+    "removeFilter": "{name}を削除",
     "searching": "検索中",
     "writtenIn": "言語",
     "anyLanguage": "すべての言語",

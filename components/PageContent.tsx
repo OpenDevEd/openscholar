@@ -8,8 +8,14 @@ import { useAppToast } from "@/lib/toast";
 import { useQueryChangeHandler, useCreateSearchFilters } from "@/lib/hooks";
 import { submitNewSearch } from "@/lib/search";
 import { paperOfQuery } from "@/lib/search/source";
+import { OQL_FIELD } from "@/lib/openalex/oql";
 import { cn } from "@/lib/utils";
 import { Search, Loader2 } from "@/components/icons";
+import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
+import { SidebarLayout } from "@/components/shared/sidebar-layout";
+import { SearchFilterSidebar, SearchFilterChips } from "@/components/search-filter-sidebar";
+import { PageWrapper } from "@/components/PageWrapper";
+import { createClosedFilterSidebarStore, useFilterSidebarStore } from "@/lib/store";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AmbientBackground } from "@/components/home/AmbientBackground";
@@ -30,7 +36,46 @@ import { useTranslations, useLocale } from "next-intl";
 import { localeToLanguageCode } from "@/lib/i18n/locale-map";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 
-function PageContent() {
+/**
+ * The home page in the results page's frame: the filter sidebar starts closed, its filters held here for the search
+ * not made yet, and a search opens it, here and on the results page it leads to.
+ */
+function Home() {
+  const tc = useTranslations("common");
+  const [params, setParams] = React.useState<SearchParams>(DEFAULT_SEARCH_PARAMS);
+  const [useSidebar] = React.useState(createClosedFilterSidebarStore);
+  // What the box holds above a phone's tabs, whose Filters tab unmounts it: the mode the person picked, and a search
+  // on its way, so coming back mid-conversion still shows it working and can't start a second one.
+  const [manualMode, setManualMode] = React.useState<SearchMode>();
+  // Leaving for the results: a second click before the page changes would save the search again.
+  const [leaving, startLeaving] = React.useTransition();
+  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
+  const openFilters = () => {
+    useSidebar.getState().setCollapsed(false);
+    useFilterSidebarStore.getState().setCollapsed(false);
+  };
+  return (
+    <SearchProvider local={{ searchId: "", params, onParamsChange: (updates) => setParams((value) => ({ ...value, ...updates })), idle: true }}>
+      <SidebarLayout sidebar={<SearchFilterSidebar store={useSidebar} />} contentTabLabel={tc("search")}>
+        <PageWrapper>
+          <PageContent onSearch={openFilters} held={{ manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion }} />
+        </PageWrapper>
+      </SidebarLayout>
+    </SearchProvider>
+  );
+}
+
+type Held = {
+  manualMode: SearchMode | undefined;
+  setManualMode: (mode: SearchMode | undefined) => void;
+  leaving: boolean;
+  startLeaving: React.TransitionStartFunction;
+  isEnhancingQuestion: boolean;
+  setIsEnhancingQuestion: (working: boolean) => void;
+};
+
+function PageContent({ onSearch, held }: { onSearch: () => void; held: Held }) {
+  const { manualMode, setManualMode, leaving, startLeaving, isEnhancingQuestion, setIsEnhancingQuestion } = held;
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
@@ -38,11 +83,6 @@ function PageContent() {
   const router = useWorkspaceRouter();
 
   const { loadingResultIndex, setLoadingResultIndex } = useUIStore();
-  // Leaving for the results: a second click before the page changes would save the search again.
-  const [leaving, startLeaving] = React.useTransition();
-
-  // Loading state for AI enhancement
-  const [isEnhancingQuestion, setIsEnhancingQuestion] = React.useState(false);
 
   // Home page doesn't need SWR loading states - just local state
   const isFormDisabled = loadingResultIndex !== null || isEnhancingQuestion;
@@ -73,6 +113,7 @@ function PageContent() {
     }
 
     setLoadingResultIndex(null);
+    onSearch();
 
     let searchQuery = text;
     let originalQuery = text;
@@ -81,6 +122,8 @@ function PageContent() {
     // (SearchInput). Picking Keywords searches the words as typed, even ones that read like a question.
     // A blank submission has no question to convert, so it lists every work.
     const isResearchMode = text.trim() !== "" && mode === "research";
+    // The filters as the sidebar has them now; its scope decides the query language the question is written in.
+    const filters = createSearchFilters();
 
     if (isResearchMode) {
       try {
@@ -88,7 +131,7 @@ function PageContent() {
         setIsEnhancingQuestion(true);
 
         // Convert research question to search query using AI
-        searchQuery = await writeQuery({ question: originalQuery, language: localeToLanguageCode(locale) });
+        searchQuery = await writeQuery({ question: originalQuery, language: localeToLanguageCode(locale), syntax: filters.searchField === OQL_FIELD ? "oql" : undefined });
       } catch (error) {
         console.error("Failed to convert research question:", error);
         toast.ai.failed(tToast("questionConversion"), error);
@@ -98,9 +141,6 @@ function PageContent() {
         setIsEnhancingQuestion(false);
       }
     }
-
-    // Create filters object from current state
-    const filters = createSearchFilters();
 
     // Submit new search and get the URL to navigate to
     const researchQuestion = isResearchMode ? originalQuery : undefined;
@@ -133,6 +173,9 @@ function PageContent() {
             disabled={isFormDisabled}
             // Only someone who hasn't searched yet needs telling about research mode.
             hints={searched === false}
+            filterChips={<SearchFilterChips />}
+            manualMode={manualMode}
+            setManualMode={setManualMode}
             className="w-full"
           />
           <AutoHeight>
@@ -163,4 +206,4 @@ function FirstResponse() {
   );
 }
 
-export default dynamic(() => Promise.resolve(PageContent), { ssr: false, loading: FirstResponse });
+export default dynamic(() => Promise.resolve(Home), { ssr: false, loading: FirstResponse });

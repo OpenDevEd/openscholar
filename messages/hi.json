@@ -804,6 +804,7 @@
     "threeColumnGrid": "3 कॉलम ग्रिड"
   },
   "searchFilters": {
+    "removeFilter": "{name} हटाएँ",
     "searching": "खोज रहे हैं",
     "writtenIn": "भाषा",
     "anyLanguage": "कोई भी भाषा",

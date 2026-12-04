@@ -9,6 +9,8 @@ import { SearchCommandHeader } from "./search-command-header";
 import { SearchCommandBody } from "./search-command-body";
 import { SearchCommandFooter } from "./search-command-footer";
 import { ScreeningExpansion } from "./screening-expansion";
+import { AutoHeight } from "@/components/ui/auto-height";
+import { SearchFilterChips } from "@/components/search-filter-sidebar";
 
 export type { CommandCenterMode } from "./types";
 import type { CommandCenterMode } from "./types";
@@ -89,6 +91,9 @@ export function SearchCommandCenter({
         isLoading={isLoading || isValidating}
         queryOnly={queryOnly}
       />
+
+      {/* The search's filters, a band over its fields that slides open with the first one. */}
+      <AutoHeight><SearchFilterChips className="ps-4 pe-3" /></AutoHeight>
 
       {/* Body - switches between search and adjust modes */}
       <SearchCommandBody

@@ -35,8 +35,11 @@ export function submitNewSearch(
     timestamp: new Date().toISOString(),
   } as QuestionHistoryEntry] : undefined;
   
-  // Build the entry directly with all required fields
+  // Every filter the search starts with, as the home page's sidebar can set any of them.
+  const { searchField: _field, ...rest } = filters;
   const entry = {
+    ...rest,
+    minCitations: rest.minCitations ?? undefined,
     query,
     field: filters.searchField,
     count: 0,
