@@ -81,12 +81,14 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
     })
     : null;
   // Our index finds an OpenAlex author's papers only through the records it pairs with them. Papers of one it pairs none
-  // with are read from OpenAlex, whose ID it is. Pairing is asked only when the index found nothing.
-  const unpaired = indexed && !indexed.meta.count && !ids.some(isOwnId) && (await Promise.all(ids.map((one) => readPairedRecords(one)))).every((records) => !records.length);
-  if (unpaired) {
-    const over = await spendOpenAlexRequests();
+  // with are read from OpenAlex, whose ID it is. Pairing is asked only when the index found nothing, and paid for with
+  // the OpenAlex read it may lead to.
+  const asking = Boolean(indexed && !indexed.meta.count && !ids.some(isOwnId));
+  if (asking) {
+    const over = await spendOpenAlexRequests(ids.length + 1);
     if (over) return over;
   }
+  const unpaired = asking && (await Promise.all(ids.map((one) => readPairedRecords(one)))).every((records) => !records.length);
   const response = indexed && !unpaired
     ? indexed
     : await client.works({filter: {authorships: {author: {id: authorIds}}}, page, perPage: 10, AbstractArrayToString: true, sortBy});
