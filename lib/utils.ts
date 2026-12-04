@@ -7,6 +7,7 @@ import type { SortByWork } from "@sickrin/openalex-sdk/dist/src/types/work";
 import { format } from "date-fns";
 import { DateRange } from "react-day-picker";
 import type { SearchResult, SearchField, SearchFilters } from './types'
+import type { FilterType } from './filters/filter-types'
 import { getCountryCodesForRegions, MIN_YEAR } from './constants'
 import { buildSearchSubfilter } from './search/search-field'
 import { researchAreaFilter, sdgFilterValue, studyDesignFilterValue, VENUE_TYPES } from './openalex/vocabulary'
@@ -63,6 +64,7 @@ export function clearedFilterUpdates() {
     citesItemId: DEFAULT_FILTERS.citesItemId,
     citedByItemId: DEFAULT_FILTERS.citedByItemId,
     relatedToItemId: DEFAULT_FILTERS.relatedToItemId,
+    similarTo: [] as string[],
     reviewFilter: DEFAULT_FILTERS.reviewFilter,
     researchAreas: [],
     sdgs: [],
@@ -81,6 +83,24 @@ export function clearedFilterUpdates() {
     hasAbstract: DEFAULT_FILTERS.hasAbstract,
     includeRetracted: DEFAULT_FILTERS.includeRetracted,
   };
+}
+
+/** The keys each filter chip's filter is kept in, in useUpdateSearchFilter's terms. */
+const FILTER_KEYS: Record<FilterType, string[]> = {
+  field: ["currentSearchField"], sort: ["sortBy"], year: ["yearRange", "isYearRangeEnabled"], date: ["dateRange"],
+  regions: ["selectedRegions"], countryFocus: ["selectedCountryFocus"], language: ["language"], review: ["reviewFilter"],
+  rating: ["ratingRange"], onlyRated: ["onlyRatedPapers"], cites: ["citesItemId"], citedBy: ["citedByItemId"],
+  relatedTo: ["relatedToItemId"], similarTo: ["similarTo"], workType: ["workTypes"], researchArea: ["researchAreas"],
+  sdg: ["sdgs"], openAccess: ["openAccessOnly"], workLanguage: ["workLanguages"], institutionType: ["institutionTypes"],
+  funder: ["funders"], author: ["authors"], journal: ["journals"], institution: ["institutions"], studyDesign: ["studyDesigns"],
+  topCited: ["topCitedOnly"], venuesOnly: ["venuesOnly"], minCitations: ["minCitations"], hasAbstract: ["hasAbstract"],
+  includeRetracted: ["includeRetracted"],
+};
+
+/** One filter back to its default, as Clear all does for every filter: what a chip's remove button sends. */
+export function clearedFilterUpdate(type: FilterType) {
+  const cleared: Record<string, unknown> = { ...clearedFilterUpdates(), language: null };
+  return Object.fromEntries(FILTER_KEYS[type].map((key) => [key, cleared[key]]));
 }
 
 /**

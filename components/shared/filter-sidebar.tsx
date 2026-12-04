@@ -5,6 +5,7 @@ import { FilterCountControl } from "./filter-count-control";
 import { motion, AnimatePresence } from "motion/react";
 import { Filter, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Tooltip,
   TooltipContent,
@@ -155,9 +156,10 @@ export function FilterSidebar({
           </Tooltip>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        {/* At rest the edge with more fades to say the list scrolls; the bar shows only while the pointer is over it. */}
+        <ScrollArea shades type="hover" className="min-h-0 flex-1">
           {children}
-        </div>
+        </ScrollArea>
       </motion.aside>
 
       {/* Fixed controls that stay visible when collapsed */}

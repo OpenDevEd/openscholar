@@ -804,6 +804,7 @@
     "threeColumnGrid": "3-column grid"
   },
   "searchFilters": {
+    "removeFilter": "Remove {name}",
     "searching": "Searching",
     "writtenIn": "Written in",
     "anyLanguage": "Any language",

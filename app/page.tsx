@@ -1,5 +1,4 @@
 import PageContent from '@/components/PageContent';
-import { PageWrapper } from '@/components/PageWrapper';
 import { getTranslations } from 'next-intl/server';
 import { Metadata } from 'next';
 import { indexedPage, SITE_URL } from '@/lib/seo/page-metadata';
@@ -20,12 +19,12 @@ export default async function Home() {
   ];
 
   return (
-    <PageWrapper>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <PageContent />
-    </PageWrapper>
+    </>
   );
 }

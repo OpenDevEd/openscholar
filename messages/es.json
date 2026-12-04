@@ -805,6 +805,7 @@
     "threeColumnGrid": "Cuadrícula de 3 columnas"
   },
   "searchFilters": {
+    "removeFilter": "Quitar {name}",
     "searching": "Buscando",
     "writtenIn": "Escrito en",
     "anyLanguage": "Cualquier idioma",

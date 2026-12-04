@@ -805,6 +805,7 @@
     "threeColumnGrid": "شبكة من ثلاثة أعمدة"
   },
   "searchFilters": {
+    "removeFilter": "إزالة {name}",
     "searching": "جارٍ البحث",
     "writtenIn": "مكتوبة باللغة",
     "anyLanguage": "أي لغة",
