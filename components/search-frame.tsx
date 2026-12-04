@@ -46,9 +46,11 @@ type ResultsGate = {
   made: (id: string) => void;
   /** Whether this browser holds the search's saved copy yet: until a signed-in person's arrives, the address's filters show. */
   held: boolean;
+  /** A question in the address is still being written into a search: there's nothing to fetch until it has been. */
+  writing: boolean;
 };
 
-const ResultsGateContext = createContext<ResultsGate>({ page: "start", made: () => {}, held: false });
+const ResultsGateContext = createContext<ResultsGate>({ page: "start", made: () => {}, held: false, writing: false });
 
 /** The results page's gate, as the search frame worked it out (app/(search)/results/results-client-layout.tsx). */
 export const useResultsGateOf = () => useContext(ResultsGateContext);
@@ -56,7 +58,9 @@ export const useResultsGateOf = () => useContext(ResultsGateContext);
 function useResultsGate(searchId: string | undefined): ResultsGate {
   const account = useContext(ResearchContext);
   const params = useSearchParams();
-  const carried = carriesSearch(parseSearchParamsFromUrl(params)) || readUrlQuestion(params) !== "";
+  const parsed = parseSearchParamsFromUrl(params);
+  const question = readUrlQuestion(params) !== "";
+  const carried = carriesSearch(parsed) || question;
   const watched = useWatchedSearch(account ? searchId : undefined);
   const saved = useSearchHistoryStore((state) => searchId !== undefined && state.getSearchResult(searchId) !== undefined);
   // A search this workspace doesn't have may be in another of the person's, where ItemHome opens it:
@@ -85,7 +89,7 @@ function useResultsGate(searchId: string | undefined): ResultsGate {
     : unknown && home === null && !carried ? "lost"
     : account && saved ? "ready"
     : "start";
-  return { page, made, held: account === null || saved };
+  return { page, made, held: account === null || saved, writing: question && !parsed.q?.trim() };
 }
 
 /**
@@ -136,7 +140,7 @@ export function SearchFrame({ children }: { children: ReactNode }) {
   return (
     <SearchFrameContext value={{ openFilters, converting, setConverting, leaving, startLeaving }}>
       <ResultsGateContext value={gate}>
-        <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined} idle={!onHome && (!ready || (gate.page !== "ready" && gate.page !== "start"))}>
+        <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined} idle={!onHome && (!ready || searchId === undefined || gate.writing || (gate.page !== "ready" && gate.page !== "start"))}>
           <SidebarLayout
             sidebar={
               <SearchFilterSidebar

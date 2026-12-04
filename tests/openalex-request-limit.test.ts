@@ -41,5 +41,9 @@ describe("OpenAlex search limits", () => {
     const burst = OPENALEX_REQUEST_LIMITS.account.perMinute;
     for (let i = 0; i < burst; i++) expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: true });
     expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: false, status: 429 });
+    // Once refused, it's refused before asking: the source isn't reached again within the minute.
+    const asked = works.mock.calls.length;
+    expect(await getSearchResults("tutoring", filters)).toMatchObject({ ok: false, status: 429 });
+    expect(works).toHaveBeenCalledTimes(asked);
   });
 });
