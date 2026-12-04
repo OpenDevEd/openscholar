@@ -4,33 +4,20 @@ import React, { useState } from "react";
 import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/lib/hooks";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { subtleSpring } from "@/lib/animation-config";
 import { FileText, ListFilter } from "@/components/icons";
 import { useTranslations } from "next-intl";
-
-type Direction = 1 | -1;
-
-const slideVariants = {
-  enter: (direction: Direction) => ({
-    x: direction > 0 ? 40 : -40,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: Direction) => ({
-    x: direction > 0 ? -40 : 40,
-    opacity: 0,
-  }),
-};
 
 interface SidebarLayoutProps {
   sidebar: React.ReactNode;
   children: React.ReactNode;
   sidebarTabLabel?: string;
   contentTabLabel?: string;
+  /** On a phone, no tabs: the page has nothing for the sidebar to do. On a wider screen the sidebar hides itself. */
+  sidebarHidden?: boolean;
+  /** On a phone, a change of this shows the page's own tab again: a layout kept across pages arriving at another one. */
+  page?: string;
 }
 
 export function SidebarLayout({
@@ -38,12 +25,19 @@ export function SidebarLayout({
   children,
   sidebarTabLabel,
   contentTabLabel,
+  sidebarHidden = false,
+  page,
 }: SidebarLayoutProps) {
   const tc = useTranslations("common");
   const isMobile = useIsMobile();
 
-  const [activeTab, setActiveTab] = useState<"content" | "sidebar">("content");
-  const direction: Direction = activeTab === "sidebar" ? 1 : -1;
+  const [chosenTab, setActiveTab] = useState<"content" | "sidebar">("content");
+  const [pageShown, setPageShown] = useState(page);
+  if (page !== pageShown) {
+    setPageShown(page);
+    setActiveTab("content");
+  }
+  const activeTab = sidebarHidden ? "content" : chosenTab;
 
   if (isMobile) {
     return (
@@ -56,7 +50,7 @@ export function SidebarLayout({
           className="flex flex-col flex-1 h-full gap-0"
         >
           {/* The app's segmented switch, not a filled bar. */}
-          <div className="border-b bg-background p-2">
+          <div className="border-b bg-background p-2" hidden={sidebarHidden}>
             <TabsList className="h-10 w-full">
               <TabsTrigger value="content">
                 <FileText />
@@ -69,40 +63,25 @@ export function SidebarLayout({
             </TabsList>
           </div>
 
+          {/* Both tabs stay mounted, the hidden one inert: a switch keeps each one's scroll, typing and anything on its way. */}
           <div className="flex-1 relative overflow-hidden">
-            <AnimatePresence
-              initial={false}
-              mode="popLayout"
-              custom={direction}
-            >
-              {activeTab === "content" ? (
+            {(["content", "sidebar"] as const).map((tab) => {
+              const shown = activeTab === tab;
+              // The hidden one waits off to its own side: the results to the left, the filters to the right.
+              const aside = tab === "content" ? -40 : 40;
+              return (
                 <motion.div
-                  key="content"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
+                  key={tab}
+                  initial={false}
+                  animate={{ x: shown ? 0 : aside, opacity: shown ? 1 : 0 }}
                   transition={subtleSpring}
+                  inert={!shown}
                   className="absolute inset-0 overflow-auto"
                 >
-                  {children}
+                  {tab === "content" ? children : sidebar}
                 </motion.div>
-              ) : (
-                <motion.div
-                  key="sidebar"
-                  custom={direction}
-                  variants={slideVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  transition={subtleSpring}
-                  className="absolute inset-0 overflow-auto"
-                >
-                  {sidebar}
-                </motion.div>
-              )}
-            </AnimatePresence>
+              );
+            })}
           </div>
         </Tabs>
       </div>

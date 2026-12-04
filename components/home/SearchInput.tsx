@@ -7,6 +7,7 @@ import { TEXTAREA_CLASS } from "@/components/ui/textarea";
 import { RichTextarea } from "rich-textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useCurrentQueryStore } from "@/lib/store";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { ModeToggle, SearchMode } from "./ModeToggle";
 import { detectSearchMode } from "@/lib/search/detect-mode";
@@ -30,9 +31,6 @@ interface SearchInputProps {
   hints: boolean;
   /** The search's filters as chips, a header band across the top of the box. */
   filterChips?: React.ReactNode;
-  /** The mode the person picked, undefined while the box guesses it. Held above the box, so a phone's Filters tab, which unmounts it, keeps the pick. */
-  manualMode: SearchMode | undefined;
-  setManualMode: (mode: SearchMode | undefined) => void;
   className?: string;
 }
 
@@ -44,8 +42,6 @@ export function SearchInput({
   disabled,
   hints,
   filterChips,
-  manualMode,
-  setManualMode,
   className,
 }: SearchInputProps) {
   const t = useTranslations("home");
@@ -53,14 +49,10 @@ export function SearchInput({
   const locale = useLocale();
   const shouldReduceMotion = useReducedMotion();
 
-  // Manual override: undefined = let auto-detect drive, defined = user's explicit choice
+  // The person's pick, undefined while the box guesses the mode from the words (useCurrentQueryStore).
+  const { pickedMode: manualMode, setPickedMode: setManualMode } = useCurrentQueryStore();
   const detectedMode = detectSearchMode(query, locale);
   const effectiveMode = manualMode ?? detectedMode;
-
-  // Reset manual override when input is cleared (fresh start)
-  useEffect(() => {
-    if (!query.trim()) setManualMode(undefined);
-  }, [query, setManualMode]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fieldStyle = useQueryFieldStyle();
   // A question reads as prose, so only a keyword search shows its logic.

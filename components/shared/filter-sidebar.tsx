@@ -15,37 +15,28 @@ import { cn } from "@/lib/utils";
 import { sidebarSpring, hoverSpring } from "@/lib/ui/sidebar-motion";
 import { useLocale, useTranslations } from "next-intl";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
-import { useIsMobile } from "@/lib/hooks";
-import type { StoreApi } from "zustand";
-import type { UseBoundStore } from "zustand";
 
-/**
- * State shape for sidebar collapse stores.
- * Matches the FilterSidebarState interface in lib/store.ts.
- */
-interface FilterSidebarState {
-  isCollapsed: boolean;
-  _hasHydrated: boolean;
-  setCollapsed: (collapsed: boolean) => void;
-  toggle: () => void;
-  setHasHydrated: (state: boolean) => void;
-}
+/** Its width open, and folded to the strip that holds its button. */
+const EXPANDED_WIDTH = 320;
+const COLLAPSED_WIDTH = 48;
 
-export interface FilterSidebarProps {
+interface FilterSidebarProps {
   /** Page-specific filter content rendered in the scrollable area */
   children: React.ReactNode;
   /** Number of active filters -- drives badge display */
   activeFilterCount: number;
   /** Called when user clicks the clear button */
   onClearAll: () => void;
-  /** Zustand store hook for collapse state (from createSidebarStore) */
-  useStore: UseBoundStore<StoreApi<FilterSidebarState>>;
-  /** Dimension calculator (from createSidebarDimensions or getFilterSidebarDimensions) */
-  getDimensions: (isCollapsed: boolean) => {
-    expandedWidth: number;
-    collapsedWidth: number;
-    currentWidth: number;
-  };
+  /** Whether it is folded to its strip. */
+  collapsed: boolean;
+  /** False until a remembered state is read: nothing is drawn before, so it doesn't open and then fold. */
+  hydrated: boolean;
+  /** Opens or folds it. */
+  onToggle: () => void;
+  /** Slides it shut to nothing, buttons and all: for a page with nothing for it to filter. */
+  away?: boolean;
+  /** Dimmed and still, buttons and all: what it shows isn't the page's own yet. */
+  still?: boolean;
 }
 
 /**
@@ -60,14 +51,14 @@ export function FilterSidebar({
   children,
   activeFilterCount,
   onClearAll,
-  useStore,
-  getDimensions,
+  collapsed: isCollapsed,
+  hydrated,
+  onToggle: toggle,
+  away = false,
+  still = false,
 }: FilterSidebarProps) {
-  const { isCollapsed, _hasHydrated, toggle } = useStore();
-  const { expandedWidth, collapsedWidth } = getDimensions(isCollapsed);
   const t = useTranslations("sidebarLayout");
   const locale = useLocale();
-  const isMobileView = useIsMobile();
 
   // Keyboard shortcut: Ctrl+Shift+F (or Cmd+Shift+F) to toggle sidebar
   useEffect(() => {
@@ -81,23 +72,29 @@ export function FilterSidebar({
         toggle();
       }
     };
+    // Gone or still, it isn't there to open: the shortcut would only flip the remembered state behind it.
+    if (away || still) return;
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggle]);
+  }, [toggle, away, still]);
 
-  // Don't render until hydrated or on mobile
-  if (!_hasHydrated || isMobileView) return null;
+  // Not drawn until its remembered state is read. On a phone its callers show the filters in a tab instead.
+  if (!hydrated) return null;
 
-  // When collapsed it slides towards the page's edge, so only collapsedWidth is visible.
-  const offset = expandedWidth - collapsedWidth;
-  const translateX = isCollapsed ? (isRightToLeft(locale) ? offset : -offset) : 0;
+  // When collapsed it slides towards the page's edge, so only the strip is visible.
+  const shownWidth = away ? 0 : isCollapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH;
+  const offset = EXPANDED_WIDTH - shownWidth;
+  const translateX = away || isCollapsed ? (isRightToLeft(locale) ? offset : -offset) : 0;
 
   return (
     <div
       className="h-full relative"
+      inert={away || still}
       style={{
-        width: isCollapsed ? collapsedWidth : expandedWidth,
-        transition: `width ${sidebarSpring.stiffness}ms ease-out`,
+        width: shownWidth,
+        // Dimmed here, not on the sliding aside: one element doesn't both slide and fade.
+        opacity: still ? 0.5 : 1,
+        transition: `width ${sidebarSpring.stiffness}ms ease-out, opacity 200ms ease-out`,
       }}
     >
       {/* Sidebar that translates */}
@@ -110,7 +107,7 @@ export function FilterSidebar({
         initial={false}
         animate={{ x: translateX }}
         transition={sidebarSpring}
-        style={{ width: expandedWidth }}
+        style={{ width: EXPANDED_WIDTH }}
       >
         {/* Subtle gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.02] via-transparent to-transparent pointer-events-none" />
@@ -164,7 +161,7 @@ export function FilterSidebar({
 
       {/* Fixed controls that stay visible when collapsed */}
       <AnimatePresence>
-        {isCollapsed && (
+        {isCollapsed && !away && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

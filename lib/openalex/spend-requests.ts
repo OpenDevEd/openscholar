@@ -49,7 +49,10 @@ async function spendInConvex(session: Awaited<ReturnType<typeof auth>>, count: n
  * return instead of asking OpenAlex.
  */
 export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited | null> {
-  const session = await auth();
+  return spendAs(await auth(), count);
+}
+
+async function spendAs(session: Awaited<ReturnType<typeof auth>>, count: number): Promise<OpenAlexLimited | null> {
   if (session.userId) {
     const counted = await spendInConvex(session, count);
     if (counted !== null) return counted ? null : OPENALEX_LIMITED;
@@ -60,4 +63,30 @@ export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited 
   // (Googlebot on author pages, 19 November 2026). Its own crawl rate holds it back, as on paper pages.
   if (isVerifiedCrawler(list)) return null;
   return limiter.take(`visitor:${clientAddress(list)}`, OPENALEX_REQUEST_LIMITS.visitor, count) ? null : OPENALEX_LIMITED;
+}
+
+/** How long an account found out of requests is refused here, before asking the source, without asking Convex again. */
+const REFUSED_FOR_MS = 60_000;
+
+/** Accounts Convex last found out of requests, until when, on this server. */
+const refusedUntil = new Map<string, number>();
+
+/**
+ * Runs `run` while its request is counted. An account is counted in Convex, a round trip that would otherwise come
+ * before every search, so its search starts at once and the limit answer replaces its result when it had none left.
+ * Once refused, it is refused here before asking for a minute, so an account past its limit reaches the source at most
+ * once a minute on each server. A visitor is counted here at no cost, and before asking, so one past its limit never
+ * reaches the source.
+ */
+export async function spendWhile<T>(run: () => Promise<T>, count = 1): Promise<OpenAlexLimited | T> {
+  const session = await auth();
+  if (!session.userId) return (await spendAs(session, count)) ?? run();
+  const now = Date.now();
+  if ((refusedUntil.get(session.userId) ?? 0) > now) return OPENALEX_LIMITED;
+  const [limited, result] = await Promise.all([spendAs(session, count), run()]);
+  if (limited) {
+    for (const [id, until] of refusedUntil) if (until <= now) refusedUntil.delete(id);
+    refusedUntil.set(session.userId, now + REFUSED_FOR_MS);
+  }
+  return limited ?? result;
 }

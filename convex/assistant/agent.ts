@@ -46,6 +46,7 @@ export const INSTRUCTIONS =
   "/results/ID is the results of the saved search with that ID, 20 papers a page, and `page` is the page of them they're on. " +
   "/history is their saved searches and /bookmarks their query shortcuts. " +
   "A search needs no query: asked for filters alone, such as the last 5 years, search with those filters and no query rather than asking what to search for. " +
+  "The person changes their searches between messages too, and an Undo takes yours back: say what a search holds only from what your latest read or change of it returned, never from earlier in the chat. " +
   "/library is their saved papers, narrowed by what follows: `col` is the collection shown, `q` what they searched it for, `rmin` and `rmax` the ratings kept, `yf` and `yt` the years published, `sf` and `st` the dates saved. " +
   "/screening is their screenings and /screening/ID one of them: /screening/ID/screen is where they vote, /screening/ID/papers its papers, where `paper` is the one open, and /screening/ID/settings its settings. /extraction is their extraction jobs and /extraction/ID one of them. " +
   "/evidence-communities is their Evidence Communities, /evidence-communities/ID one of them, and /evidence-communities/ID/configuration its settings, at the `section` named. " +
