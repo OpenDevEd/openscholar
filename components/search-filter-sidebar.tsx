@@ -55,9 +55,10 @@ export function SearchFilterChips({ className }: { className?: string }) {
 /**
  * The search's filters beside its page, kept by the search frame across the home page and results (search-frame.tsx).
  * `waiting`: the filters shown aren't yet the search's own (its saved copy hasn't arrived), so they're dimmed and can't
- * be changed until it has.
+ * be changed until it has. `away`: the page has no search to filter, so the sidebar steps aside (on a phone, its tab
+ * shows the filters dimmed).
  */
-export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting }: { collapsed: boolean; hydrated: boolean; onToggle: () => void; waiting: boolean }) {
+export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting, away }: { collapsed: boolean; hydrated: boolean; onToggle: () => void; waiting: boolean; away: boolean }) {
   const isMobile = useIsMobile();
 
   const formState = useCurrentSearchFormState();
@@ -80,7 +81,7 @@ export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting }: 
 
   // The filter content rendered by both desktop and mobile paths
   const filterContent = (
-    <div inert={waiting} aria-busy={waiting} className={cn("transition-opacity duration-200", waiting && "opacity-50")}>
+    <div inert={waiting || away} aria-busy={waiting} className={cn("transition-opacity duration-200", (waiting || away) && "opacity-50")}>
       <SidebarContent
         hideHeader
         isMobileSheet={isMobile}
@@ -117,6 +118,7 @@ export function SearchFilterSidebar({ collapsed, hydrated, onToggle, waiting }: 
       collapsed={collapsed}
       hydrated={hydrated}
       onToggle={onToggle}
+      away={away}
       getDimensions={getFilterSidebarDimensions}
       activeFilterCount={activeFiltersCount}
       onClearAll={handleClearAllFilters}

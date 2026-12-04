@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
 import { ResearchContext } from "@/lib/research/binding";
@@ -10,11 +10,65 @@ import { SearchFilterSidebar } from "@/components/search-filter-sidebar";
 import { useFilterSidebarStore, useSearchHistoryStore } from "@/lib/store";
 import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { getEffectiveSearchId } from "@/lib/utils";
+import { useResearchStatus } from "@/lib/research/provider";
+import { useWatchedSearch } from "@/lib/research/reads";
+import { useItemHome } from "@/components/workspaces/item-home";
+import { parseSearchParamsFromUrl, readUrlQuestion } from "@/lib/search-params";
+import { carriesSearch } from "@/lib/search/resolve-search-init";
+import { useWorkspaceSlug } from "@/lib/workspaces/href";
 
 const SearchFrameContext = createContext<{ openFilters: () => void }>({ openFilters: () => {} });
 
 /** Opens the filter sidebar, as a search made on the home page does. */
 export const useSearchFrame = () => useContext(SearchFrameContext);
+
+/**
+ * What a results page shows for its address: `ready` its saved search; `waiting` while it learns whether the account
+ * has it or where it lives; `start` a search to make from the address (signed out, or not saved yet); `failed` when the
+ * account couldn't be read; `lost` when it's in none of the person's workspaces and the address carries nothing to make
+ * one from; `leave` when one this tab showed is gone.
+ */
+type ResultsGate = { page: "ready" | "waiting" | "start" | "failed" | "lost" | "leave"; made: (id: string) => void };
+
+const ResultsGateContext = createContext<ResultsGate>({ page: "start", made: () => {} });
+
+/** The results page's gate, as the search frame worked it out (app/(search)/results/results-client-layout.tsx). */
+export const useResultsGateOf = () => useContext(ResultsGateContext);
+
+function useResultsGate(searchId: string | undefined): ResultsGate {
+  const account = useContext(ResearchContext);
+  const params = useSearchParams();
+  const carried = carriesSearch(parseSearchParamsFromUrl(params)) || readUrlQuestion(params) !== "";
+  const watched = useWatchedSearch(account ? searchId : undefined);
+  const saved = useSearchHistoryStore((state) => searchId !== undefined && state.getSearchResult(searchId) !== undefined);
+  // A search this workspace doesn't have may be in another of the person's, where ItemHome opens it:
+  // nothing is made here until that's known (#651).
+  const unknown = account !== null && searchId !== undefined && !saved && watched === "missing";
+  const home = useItemHome(unknown ? { kind: "search", id: searchId } : null);
+  const slug = useWorkspaceSlug();
+  // It also opens under another ID where a link to a shared search carries the one its own workspace knows it by (#653).
+  const elsewhere = unknown && (home === undefined || (home !== null && (home.slug !== slug || home.id !== undefined)));
+  // The searches this tab has shown or made. Once one is gone, deleted in another tab, moved where the
+  // person can't follow, or refused by the server before its page arrived, the tab leaves for search, at
+  // once or when Back returns to it: a new one is made only at an address never opened here.
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  if (saved && searchId !== undefined && !shown.has(searchId)) setShown(new Set(shown).add(searchId));
+  const made = useCallback((id: string) => setShown((ids) => new Set(ids).add(id)), []);
+  const gone = account !== null && searchId !== undefined && !saved && shown.has(searchId);
+  const page: ResultsGate["page"] =
+    gone && unknown && home === null ? "leave"
+    // An existing account record owns its state. A stale URL must not overwrite it, so the
+    // page waits to learn whether the account has this search.
+    : account && watched === "failed" ? "failed"
+    // A search this browser already holds, such as one just made on the home page, shows at once: its copy is the account's.
+    : (account && watched === "loading" && !saved) || elsewhere || gone ? "waiting"
+    // A search in none of the person's workspaces and not shared with them, as one a chat they were given names: its
+    // address alone carries nothing to make their own copy from, so the page says so in place of an empty search.
+    : unknown && home === null && !carried ? "lost"
+    : account && saved ? "ready"
+    : "start";
+  return { page, made };
+}
 
 /**
  * The home page and the results pages in one frame (app/(search)/layout.tsx): one search state and one filter sidebar,
@@ -40,33 +94,39 @@ export function SearchFrame({ children }: { children: ReactNode }) {
     }
   }
   const remembered = useFilterSidebarStore();
-  // A results page opened from its address waits for its saved copy, whose filters win over the address's: until then
-  // the sidebar shows the address's, dimmed and still.
   const account = useContext(ResearchContext);
+  const { ready } = useResearchStatus();
   const searchId = onHome ? undefined : getEffectiveSearchId(pathname);
+  const gate = useResultsGate(searchId);
   const saved = useSearchHistoryStore((state) => searchId !== undefined && state.getSearchResult(searchId) !== undefined);
-  const waiting = account !== null && searchId !== undefined && !saved;
+  // A results page opened from its address waits for its saved copy, whose filters win over the address's: until then
+  // the sidebar shows the address's, dimmed and still. A page with no search to filter has no sidebar.
+  const waiting = !onHome && (!ready || (account !== null && searchId !== undefined && !saved));
+  const away = !onHome && (gate.page === "failed" || gate.page === "lost");
   const openFilters = () => {
     setHomeOpen(true);
     remembered.setCollapsed(false);
   };
   return (
     <SearchFrameContext value={{ openFilters }}>
-      <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined}>
-        <SidebarLayout
-          sidebar={
-            <SearchFilterSidebar
-              collapsed={onHome ? !homeOpen : remembered.isCollapsed}
-              hydrated={onHome || remembered._hasHydrated}
-              onToggle={onHome ? () => setHomeOpen((open) => !open) : remembered.toggle}
-              waiting={waiting}
-            />
-          }
-          contentTabLabel={onHome ? tc("search") : undefined}
-        >
-          {children}
-        </SidebarLayout>
-      </SearchProvider>
+      <ResultsGateContext value={gate}>
+        <SearchProvider local={onHome ? { searchId: "", params: homeParams, onParamsChange: (updates) => setHomeParams((value) => ({ ...value, ...updates })), idle: true } : undefined}>
+          <SidebarLayout
+            sidebar={
+              <SearchFilterSidebar
+                collapsed={onHome ? !homeOpen : remembered.isCollapsed}
+                hydrated={onHome || remembered._hasHydrated}
+                onToggle={onHome ? () => setHomeOpen((open) => !open) : remembered.toggle}
+                waiting={waiting}
+                away={away}
+              />
+            }
+            contentTabLabel={onHome ? tc("search") : undefined}
+          >
+            {children}
+          </SidebarLayout>
+        </SearchProvider>
+      </ResultsGateContext>
     </SearchFrameContext>
   );
 }

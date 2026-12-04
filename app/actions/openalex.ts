@@ -7,7 +7,7 @@ import type { QueryErrorDetail } from "@/lib/search/search-error";
 import { OQL_FIELD, worksOql } from "@/lib/openalex/oql";
 import { fetchOqlWorks } from "@/lib/openalex/oql-works";
 import { worksUrl } from "@/lib/openalex/works-url";
-import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
+import { spendOpenAlexRequests, spendWhile } from "@/lib/openalex/spend-requests";
 import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { fetchOwnWorks } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
@@ -51,9 +51,18 @@ async function probeOpenAlexError(
   }
 }
 
+/** The 429 the search page shows when the caller's requests ran out. */
+const LIMITED_RESULT = () => ({ ok: false, status: 429, message: new OpenAlexLimitedError().message }) as const;
+
 /** Counts one OpenAlex request against the caller, or the limit as the 429 the search page shows. */
 async function spendOne(): Promise<{ ok: false; status: number; message: string } | null> {
-  return (await spendOpenAlexRequests()) ? { ok: false, status: 429, message: new OpenAlexLimitedError().message } : null;
+  return (await spendOpenAlexRequests()) ? LIMITED_RESULT() : null;
+}
+
+/** Runs one search while its request is counted (spendWhile), and answers the 429 in its place when none were left. */
+async function counted(run: () => Promise<SearchActionResult>): Promise<SearchActionResult> {
+  const result = await spendWhile(run);
+  return "openAlexLimited" in result ? LIMITED_RESULT() : result;
 }
 
 async function callOpenAlexSDK(
@@ -63,18 +72,15 @@ async function callOpenAlexSDK(
   if (given.similarTo?.length) return { ok: false, status: 400, message: SIMILAR_NEEDS_OWN_INDEX };
   const filters = asKeywords(given);
   const query = given.searchField === SEMANTIC_FIELD ? questionAsWords(asked) : asked;
-  const limited = await spendOne();
-  if (limited) return limited;
   const searchParams = createSearchParameters(query, filters);
   if (filters.searchField === OQL_FIELD) {
-    return fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), {
+    return counted(() => fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), {
       perPage: searchParams.perPage,
       sort: filters.sortBy,
-    });
+    }));
   }
   try {
-    const data = (await client.works(searchParams)) as Works;
-    return { ok: true, data };
+    return await counted(async () => ({ ok: true, data: (await client.works(searchParams)) as Works }));
   } catch (error) {
     console.error("OpenAlex SDK Error:", error);
     // The probe asks OpenAlex again, so it's counted too.
@@ -87,17 +93,15 @@ async function callOpenAlexSDK(
 
 /** The same search on our index, which the SDK can't reach. */
 async function searchOwnIndex(query: string, filters: SearchFilters): Promise<SearchActionResult> {
-  const limited = await spendOne();
-  if (limited) return limited;
   const searchParams = createSearchParameters(query, filters);
   if (filters.searchField === OQL_FIELD) {
-    return fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), { perPage: searchParams.perPage, sort: filters.sortBy }, "openscholar");
+    return counted(() => fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), { perPage: searchParams.perPage, sort: filters.sortBy }, "openscholar"));
   }
   const parameters = { search: searchParams.search, filter: searchParams.filter as never };
   const extra = { "search.semantic": searchParams.semantic, similar_to: searchParams.similar };
-  if (!searchParams.semantic && !searchParams.similar) return fetchOwnWorks({ ...parameters, sortBy: searchParams.sortBy }, { perPage: searchParams.perPage }, extra);
+  if (!searchParams.semantic && !searchParams.similar) return counted(() => fetchOwnWorks({ ...parameters, sortBy: searchParams.sortBy }, { perPage: searchParams.perPage }, extra));
   // These find at most 300, more than a page holds, so all of them are read: they're the whole of what the search found.
-  const first = await fetchOwnWorks(parameters, { page: 1, perPage: searchParams.perPage }, extra);
+  const first = await counted(() => fetchOwnWorks(parameters, { page: 1, perPage: searchParams.perPage }, extra));
   if (!first.ok || first.data.meta.count <= searchParams.perPage) return first;
   if (await spendOne()) return first;
   const second = await fetchOwnWorks(parameters, { page: 2, perPage: searchParams.perPage }, extra);
