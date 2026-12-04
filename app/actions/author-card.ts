@@ -46,6 +46,10 @@ export async function readAuthorCard(id: string, given?: SearchSource) {
   // Our index holds an OpenAlex author only through the records it pairs with them. One it pairs none with is read from
   // OpenAlex, whose ID it is.
   const records = indexed?.length ? indexed : null;
+  if (indexed && !records) {
+    const over = await spendOpenAlexRequests();
+    if (over) return over;
+  }
   const response = records ? null : await openAlexFetch(searchUrl(indexed ? "openalex" : source, `authors/${id}`, {}), { timeoutMs: 10_000 } as RequestInit & { timeoutMs: number });
   // The source doesn't know them, which a page says differently from a read that failed.
   if (response?.status === 404) return null;
