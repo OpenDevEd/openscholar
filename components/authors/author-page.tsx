@@ -678,10 +678,12 @@ export default function AuthorPage({
               {/* A phone at large text (a page under 18.5rem, so under 14rem of card; 15.5rem or more at normal text on a 320px phone) puts the photo above the name
                   and lets the counts wrap: beside a 144 to 192px photo, the name had a few pixels and ran out of the card, and the
                   column it set pushed the counts and topics past the card's edge. Stacked, the name is a size smaller: at 360px and 200%
-                  "Piwowar" broke inside the word; under 6rem of card (320px at 200%) it is one size smaller again. */}
+                  "Piwowar" broke inside the word; under 6rem of card (320px at 200%) it is one size smaller again. The grid
+                  has one column as wide as the card at every size under lg: left to size itself, its column took the width of the
+                  longest topic, which never wraps, and the name beside the photo ran out of the card ("Rebecca Merkley" at 390px). */}
               <header className="relative isolate overflow-hidden p-5 sm:p-6">
                 <IntroGlow />
-                <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.85fr)] lg:gap-14 max-sm:@max-[18.5rem]:grid-cols-1">
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.85fr)] lg:gap-14">
                   <div>
                     <div className="flex items-center gap-5 max-sm:@max-[18.5rem]:flex-col max-sm:@max-[18.5rem]:items-start max-sm:@max-[18.5rem]:gap-4">
                       <AuthorAvatar photo={profile.photo} className="size-24 self-start border border-border-subtle sm:size-28 max-sm:@max-[18.5rem]:aspect-square max-sm:@max-[18.5rem]:h-auto max-sm:@max-[18.5rem]:max-w-full" />
