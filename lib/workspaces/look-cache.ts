@@ -16,8 +16,12 @@ export const WORKSPACE_HEADER = "x-workspace-slug";
 export type CachedLook = { kind: "personal" | "organization"; workspaceId: string; name: string; imageUrl?: string; colour?: string; extract?: true; author?: true; publish?: true };
 /** The signed-in person, as the rail's account button shows them. */
 export type CachedMe = { name: string; imageUrl?: string };
-/** `last`: the organization a tab was in last, none when that was the person's own workspace. */
-export type LookCache = { me?: CachedMe; looks: Record<string, CachedLook>; last?: string };
+/**
+ * `last`: the organization a tab was in last, none when that was the person's own workspace. `saved`: what the
+ * person's account was last told of it (convex/workspaces/lastUsed.ts), OWN for their own workspace: the proxy tells
+ * it again when the two differ, so a new browser opens where they last worked.
+ */
+export type LookCache = { me?: CachedMe; looks: Record<string, CachedLook>; last?: string; saved?: string };
 
 /** What the server knew when it drew the page: the address's workspace, who's signed in, and how the rail looked last time. */
 export type FirstWorkspace = { slug: string | null; user?: string; me?: CachedMe; look?: CachedLook };
@@ -41,7 +45,7 @@ const photo = (value: unknown) => (typeof value === "string" && value.startsWith
 export function readCache(raw: string | undefined, user: string | null | undefined): LookCache {
   if (!raw || !user) return { looks: {} };
   try {
-    const parsed = JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { user?: unknown; me?: Partial<CachedMe>; looks?: unknown; last?: unknown } | null;
+    const parsed = JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { user?: unknown; me?: Partial<CachedMe>; looks?: unknown; last?: unknown; saved?: unknown } | null;
     if (parsed?.user !== user) return { looks: {} };
     const looks: Record<string, CachedLook> = {};
     for (const [key, value] of Object.entries((parsed.looks ?? {}) as Record<string, Partial<CachedLook>>)) {
@@ -59,7 +63,8 @@ export function readCache(raw: string | undefined, user: string | null | undefin
     }
     const me = typeof parsed.me?.name === "string" ? { name: parsed.me.name, ...photo(parsed.me.imageUrl) } : undefined;
     const last = lastIn(parsed);
-    return { ...(me ? { me } : {}), looks, ...(last ? { last } : {}) };
+    const saved = typeof parsed.saved === "string" && parsed.saved ? parsed.saved : undefined;
+    return { ...(me ? { me } : {}), looks, ...(last ? { last } : {}), ...(saved ? { saved } : {}) };
   } catch {
     return { looks: {} };
   }
@@ -87,7 +92,7 @@ export function writeCache(cache: LookCache, user: string, key: string, look: Ca
   const keptMe = me ?? cache.me;
   const oldest = Object.keys(rest).filter((other) => other !== OWN);
   for (const old of oldest.splice(0, Math.max(0, oldest.length - (KEPT - 1)))) delete rest[old];
-  const encode = () => encodeURIComponent(JSON.stringify({ user, ...(keptMe ? { me: keptMe } : {}), looks: { ...rest, ...(kept ? { [key]: kept } : {}) }, ...(cache.last ? { last: cache.last } : {}) }));
+  const encode = () => encodeURIComponent(JSON.stringify({ user, ...(keptMe ? { me: keptMe } : {}), looks: { ...rest, ...(kept ? { [key]: kept } : {}) }, ...(cache.last ? { last: cache.last } : {}), ...(cache.saved ? { saved: cache.saved } : {}) }));
   let value = encode();
   while (value.length > MAX_VALUE && oldest.length) {
     delete rest[oldest.shift()!];
@@ -95,6 +100,12 @@ export function writeCache(cache: LookCache, user: string, key: string, look: Ca
   }
   return value.length > MAX_VALUE ? null : value;
 }
+
+/** What the person's account should be told is the workspace they last worked in, when it hasn't been yet: an organization's slug, or null for their own. Undefined when it already knows. */
+export const unsaved = (cache: LookCache): string | null | undefined => ((cache.last ?? OWN) === cache.saved ? undefined : (cache.last ?? null));
+
+/** The cookie's value once the account has been told what `cache` remembers (`unsaved`). */
+export const savedValue = (cache: LookCache, user: string) => writeCache({ ...cache, saved: cache.last ?? OWN }, user, OWN, undefined, undefined);
 
 /** `cache` with the workspace under `key` as the one used last. */
 export function usedLast(cache: LookCache, key: string): LookCache {

@@ -3,11 +3,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { redirect, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { KeptWorkspace, useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
-import { cookieIsTheirs, lookCookieIn, lookCookieOut, lookKey, readCache, usedLast, writeCache } from "@/lib/workspaces/look-cache";
+import { lookCookieIn, lookCookieOut, lookKey, readCache, usedLast, writeCache } from "@/lib/workspaces/look-cache";
 import { addressWorkspace, bareWorkspacePath, outsiderTarget, pageItem } from "@/lib/workspaces/paths";
 import { useWorkspace } from "@/lib/workspaces/url";
 
@@ -66,18 +65,14 @@ export function LastWorkspace() {
   const named = addressWorkspace(pathname);
   const query = useSearchParams().toString();
   const { userId } = useAuth();
-  const remember = useMutation(api.workspaces.lastUsed.remember);
-  // The browser's cookies are the outside system: the proxy and the server read them on the next page load. A change
-  // of workspace is kept on the account too, for a browser that remembers nothing (proxy.ts): only when the cookie's
-  // memory changes, so a page opened in the same workspace again sends nothing.
+  // The browser's cookies are the outside system: the proxy and the server read them on the next page load, and the
+  // proxy tells the person's account of a change (proxy.ts `keepOnAccount`).
   useEffect(() => {
     if (!userId || named === undefined) return;
     const raw = lookCookieIn(document.cookie);
-    const was = cookieIsTheirs(raw, userId) ? (readCache(raw, userId).last ?? null) : undefined;
     const next = writeCache(usedLast(readCache(raw, userId), lookKey(named)), userId, lookKey(named), undefined, undefined);
     if (next && next !== raw) document.cookie = lookCookieOut(next);
-    if (was !== (named ?? null)) void remember({ slug: named ?? null }).catch(() => undefined);
-  }, [userId, named, pathname, query, remember]);
+  }, [userId, named, pathname, query]);
   return null;
 }
 

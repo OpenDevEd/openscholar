@@ -775,17 +775,20 @@ function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: strin
   if (!waiting.length) return null;
   return (
     <div className={cn("space-y-2", className)}>
-      {waiting.map(({ name, slug, ready, unfinished }) => (
-        <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
+      {/* A line for each workspace's ready reports, which wait on the person, and one for their own that aren't live yet,
+          which they may have lost: each opens that workspace's reports, the ready ones for the first. */}
+      {waiting.flatMap(({ name, slug, ready, unfinished }) => [
+        ...(ready ? [{ id: `${slug ?? ""}-ready`, words: slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`, count: ready }] : []),
+        ...(unfinished ? [{ id: `${slug ?? ""}-unfinished`, words: slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports`, count: unfinished }] : []),
+      ]).map(({ id, words, href, count }) => (
+        <p key={id} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="flex min-w-0 items-start gap-2.5">
             <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-            {/* Ready ones first, which wait on the person; else their own that aren't live yet, which they may have lost. */}
-            {ready ? (slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })) : slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished })}
+            {words}
           </span>
           <Button size="sm" variant="outline" asChild>
-            {/* A plain address: the other workspace's own reports, the ready ones where there are any. */}
-            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports${ready ? "&show=ready" : ""}`}>
-              {t("waitingOpen", { count: ready || unfinished })} <ArrowRight />
+            <a href={href}>
+              {t("waitingOpen", { count })} <ArrowRight />
             </a>
           </Button>
         </p>

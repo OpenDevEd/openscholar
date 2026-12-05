@@ -933,15 +933,20 @@ export const waitingElsewhereAction = defineUserQuery({
     const reviewed = await reviewedIn(ctx);
     // Only reports that never went live can be ready, and a workspace holds few of those: its newest are looked at,
     // since a ready report was worked on lately and old drafts weren't.
+    // The person's own reports that never went live, wherever they are, read once: a workspace's newest reports by others never hide them.
+    const mineUnlive = await ctx.db.query("reports").withIndex("by_ownerId_and_activatedAt", (q) => q.eq("ownerId", userId).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS);
     // Ready ones are the person's to activate only where they can: their own workspace, or an organization they run.
     const waitingIn = async (id: Id<"workspaces">, activates: boolean) => {
-      const reports = await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS);
       const ready = (report: Doc<"reports">) => activates && stageOf(report, reviewed(id)) === "ready";
-      return { ready: reports.filter(ready).length, unfinished: reports.filter((report) => report.ownerId === userId && !ready(report)).length };
+      const others = activates ? await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS) : [];
+      return { ready: others.filter(ready).length, unfinished: mineUnlive.filter((report) => report.workspaceId === id && !ready(report)).length };
     };
     const own = await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
-    // ponytail: the first organizations a person is in are asked about; someone in more than these opens the rest to see.
-    const memberships = (await ctx.db.query("organizationMemberships").withIndex("by_clerkUserId_and_state", (q) => q.eq("clerkUserId", user.clerkId).eq("state", "active")).take(MAX_ORGANIZATIONS_PER_PERSON)).slice(0, ELSEWHERE_WORKSPACES);
+    // ponytail: the first organizations a person is in are asked about, those they run first, whose ready reports the
+    // sidebar counts; someone in more than these opens the rest to see.
+    const memberships = (await ctx.db.query("organizationMemberships").withIndex("by_clerkUserId_and_state", (q) => q.eq("clerkUserId", user.clerkId).eq("state", "active")).take(MAX_ORGANIZATIONS_PER_PERSON))
+      .sort((a, b) => Number(b.role === "org:admin") - Number(a.role === "org:admin"))
+      .slice(0, ELSEWHERE_WORKSPACES);
     const organizations = await Promise.all(
       memberships.map(async (membership) => {
         const organization = await ctx.db.get("organizations", membership.organizationId);
