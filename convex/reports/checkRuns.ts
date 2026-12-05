@@ -7,7 +7,7 @@ import { requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { slugPick } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
-import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow";
+import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, requireLanding, touch } from "./flow";
 import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
@@ -55,6 +55,8 @@ export const start = internalMutation({
     const settings = await reportSettings(ctx, workspaceId);
     const details = await detailsOf(ctx, report._id);
     const changes = "changesSince" in from;
+    // Where its DOI leads: a place its series allows, or where the live report's DOI already leads.
+    requireLanding(metadata, report, settings.landing, changes ? details.metadata : undefined);
     // Changes to a live report are checked as it was published: by the checks of that version and against the line
     // its PDF carries, so new checks or a new byline never fail a report published before them.
     const run = await checksOf(ctx, report, changes, settings);

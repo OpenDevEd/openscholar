@@ -51,6 +51,7 @@ const SOURCES = {
   crossrefReferences: { mark: "web", href: `${CROSSREF}/references/` },
   crossrefRelations: { mark: "web", href: `${CROSSREF}/relationships/` },
   issn: { mark: "web", href: "https://www.issn.org/understanding-the-issn/what-is-an-issn/" },
+  crossrefLanding: { mark: "web", href: "https://www.crossref.org/documentation/member-setup/creating-a-landing-page/" },
 } as const satisfies Record<string, { mark: Mark; href: string }>;
 type SourceKey = keyof typeof SOURCES;
 
@@ -119,6 +120,9 @@ const HELP = {
   checks: { note: true },
   issn: { sources: ["issn"] },
   activation: { note: true, free: "none" },
+  // Where a report's DOI leads, and the official page it leads on to (components/reports/doi-landing.tsx).
+  officialPage: { note: true, entry: "typed", sources: ["crossrefLanding"] },
+  doiLeads: { note: true, entry: "chosen", sources: ["crossrefLanding"] },
 } as const satisfies Record<string, Help>;
 export type HelpKey = keyof typeof HELP;
 

@@ -22,9 +22,10 @@ import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder, type DoiEdit } from "../../lib/reports/settings";
+import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder, type DoiEdit, type Landings } from "../../lib/reports/settings";
+import { requireAppUrl } from "../lib/env";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor, landingPlaceOf, landingProblem } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
 import { refuseClosed } from "./intake";
@@ -151,7 +152,33 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
   const supplements = metadata.supplements?.filter((supplement) => supplement.file || supplement.removedAt !== undefined || supplement.url?.trim()).map((supplement) => ({ ...supplement, title: supplement.title.trim() || supplement.file?.name || supplement.url!.trim(), description: supplement.description.trim(), ...(supplement.url !== undefined && { url: supplement.url.trim() }) }));
   const unlinked = supplements?.find((supplement) => supplement.removedAt === undefined && (supplement.file ? supplement.url !== undefined : !linkHref(supplement.url!)));
   if (unlinked) throw createError("VALIDATION_ERROR", unlinked.file ? "A supplement is a file or a link, not both." : `"${unlinked.url!.slice(0, 80)}" isn't a web address or a DOI. Put the supplement's link right, or remove it.`);
-  return keptDetails({ ...metadata, relations, ...(supplements && { supplements }) }, licence);
+  // The official page a DOI leads on to: a page of its own on the web, never back to Openscholar or doi.org. Its page
+  // here is kept as none, with any address typed for another place.
+  const { landing: picked, ...rest } = metadata;
+  const landing = picked && picked.place !== "page" ? { ...picked, url: picked.url.trim() } : undefined;
+  const wrongPage = landing && landingProblem(landing.url, new URL(requireAppUrl()).hostname);
+  if (wrongPage) throw createError("VALIDATION_ERROR", LANDING_PROBLEM[wrongPage]);
+  return keptDetails({ ...rest, relations, ...(supplements && { supplements }), ...(landing && { landing }) }, licence);
+}
+
+const LANDING_PROBLEM = {
+  missing: "Give the official page's address.",
+  invalid: "The official page's address isn't a web address. It starts with https://.",
+  ours: "Give an official page outside Openscholar and doi.org, or the DOI would lead back to itself.",
+} as const;
+
+/**
+ * Refuses a place for a report's DOI that it can't have: anything past its page without a Crossref DOI, or a place its
+ * series doesn't allow, unless it is where the live report's DOI already leads, which it keeps until changed.
+ */
+export function requireLanding(sent: Pick<Metadata, "landing">, report: Pick<Doc<"reports">, "registration">, landings: Landings, live: Pick<Metadata, "landing"> | undefined) {
+  const place = landingPlaceOf(sent);
+  if (!report.registration.crossref) {
+    if (place !== "page") throw createError("VALIDATION_ERROR", "Only a Crossref DOI can lead past the report's page here.");
+    return;
+  }
+  if (landings[place] || (live && landingPlaceOf(live) === place)) return;
+  throw createError("VALIDATION_ERROR", place === "page" ? "This report's DOI leads to its official page. Give the page's address." : "That place for the DOI to lead isn't allowed here any more. Choose another.");
 }
 
 /**
@@ -170,6 +197,7 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   for (const text of ["title", "subtitle", "abstract"] as const) if (metadata[text].length > DETAIL_TEXT[text]) throw createError("VALIDATION_ERROR", `Keep the ${text} to ${DETAIL_TEXT[text].toLocaleString("en")} characters.`);
   const long = [...metadata.keywords, ...metadata.funding.flatMap((funding) => funding.awards)].find((word) => word.length > DETAIL_TEXT.keyword);
   if (long) throw createError("VALIDATION_ERROR", `Keep each keyword and grant number to ${DETAIL_TEXT.keyword} characters.`);
+  if ((metadata.landing?.url.length ?? 0) > DETAIL_TEXT.link) throw createError("VALIDATION_ERROR", `Keep the official page's address to ${DETAIL_TEXT.link} characters.`);
   if ((metadata.citations?.length ?? 0) > DETAIL_CAPS.references) throw createError("VALIDATION_ERROR", `A report holds at most ${DETAIL_CAPS.references.toLocaleString("en")} references.`);
   if (metadata.citations?.some((c) => c.text.length > DETAIL_TEXT.citation)) throw createError("VALIDATION_ERROR", `Keep each reference to ${DETAIL_TEXT.citation.toLocaleString("en")} characters.`);
   if (metadata.citations?.some((c) => !c.text.trim() && !c.doi)) throw createError("VALIDATION_ERROR", "A reference needs its words or its DOI.");

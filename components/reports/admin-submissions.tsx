@@ -12,6 +12,7 @@ import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
+import { landingFact } from "@/components/reports/doi-landing";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -39,7 +40,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Globe, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
@@ -353,6 +354,9 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   /** The reviewer's word on changes to a live report: the ones open here, by when they were checked. */
   const decideChanges = (decision: "approve" | "decline") =>
     s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }));
+  const tLead = useTranslations("publishReports.lead");
+  // The official page its DOI leads on to, where it leads past its page here.
+  const official = landingFact(s?.metadata?.landing);
   const changed = s?.metadata && changes ? changesOf(s.metadata, changes.correction.metadata) : [];
   // Why the changes stand where they do, for a reviewer who arrives from an email.
   const approvedOver = new Set((s?.results ?? []).filter((r) => !r.pass).map((r) => r.checkId));
@@ -515,6 +519,15 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 {s.docid ? (
                   <Fact icon={Hash} label="DOCiD" wide>
                     <span className="font-mono text-xs">{s.docid}</span>
+                  </Fact>
+                ) : null}
+                {official ? (
+                  <Fact icon={Globe} label={tLead("officialShort")} wide>
+                    <a href={official.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+                      <span className="truncate">{official.short}</span>
+                      <ArrowUpRight className="size-3 shrink-0" />
+                    </a>
+                    <Tag>{tLead(`short_${official.place}`)}</Tag>
                   </Fact>
                 ) : null}
                 <Fact icon={FileText} label={t("pdf")} wide>

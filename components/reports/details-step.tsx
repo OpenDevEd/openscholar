@@ -39,6 +39,7 @@ import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, p
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
 import { Supplements } from "@/components/reports/supplements";
+import { LandingSection, landingWrong, offersLanding, type LandingOptions } from "@/components/reports/doi-landing";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
@@ -458,7 +459,10 @@ export function DetailsStep({
   registrars,
   lookup,
   supplements: supplementsFor,
+  landing,
 }: {
+  /** Where the report's DOI may lead, which the form offers where there is a choice or an official page to give. */
+  landing?: LandingOptions;
   /** The report its supplements are uploaded for, and those its live version carries, which are marked removed rather than taken out. Without it the form has none. */
   supplements?: { key: string; published?: Supplement[]; /** As the report has them saved, which an uploaded one opens from. */ saved?: Supplement[] };
   /** How far the lookup of the DOIs of the references read from the PDF has got (convex/reports/referenceLookup.ts): `running` until it's over. */
@@ -512,6 +516,7 @@ export function DetailsStep({
   const [opened] = useState(version);
   const id = useId();
   const [touched, setTouched] = useState(false);
+  const tLead = useTranslations("publishReports.lead");
   // Corrections are saved a moment after the last change, by the change itself: each one restarts the wait. The wait
   // runs out whether or not the step is still open, so leaving it loses nothing, and a save that arrives once the
   // report has moved on changes nothing (saveDetails).
@@ -656,7 +661,7 @@ export function DetailsStep({
   const firstWrongLink = m.relations.findIndex((r) => r.target.trim() !== "" && !linkHref(r.target));
   // A correction with nothing changed yet has nothing to send: said beside the button once it is pressed.
   const unchanged = !!onCancel && !resend && !touched;
-  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, unchanged && `${id}-unchanged`];
+  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && `${id}-official`, unchanged && `${id}-unchanged`];
   // Busy: a person being added, or a summary being written.
   // Supplements still uploading hold the form back too: sent without them, they would never reach the report.
   const [uploading, setUploading] = useState(false);
@@ -1053,6 +1058,12 @@ export function DetailsStep({
           ) : null}
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
+
+        {landing && offersLanding(landing) ? (
+          <Section title={tLead("title")} help="doiLeads">
+            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
+          </Section>
+        ) : null}
 
         <Section title={t("links")} help="links">
           {wrongLinks ? <FieldMessage id={`${id}-links-error`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}

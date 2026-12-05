@@ -21,9 +21,9 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
-import { checkSummariesValidator, identifiersValidator, intakeValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
+import { checkSummariesValidator, identifiersValidator, intakeValidator, landingsValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
 import { nthsOf, type Intake } from "../../lib/reports/intake";
 
@@ -43,6 +43,7 @@ export type Sections = {
   series: Series;
   registration: NonNullable<OwnRow["registration"]>;
   identifiers: Identifiers;
+  landing: Landings;
   metadata: { modelId: string; effort?: Effort };
   checks: { checks: Check[]; version: number };
   agreement: { version: number; text: string; updatedAt?: number };
@@ -68,6 +69,7 @@ function sectionsOf(row: SiteRow | null): Sections {
       ...(row?.zenodoOwner && { zenodoOwner: row.zenodoOwner }),
     },
     identifiers: kept.identifiers,
+    landing: kept.landing,
     metadata: { modelId: kept.metadataModelId, ...(effort && { effort }) },
     checks: { checks: kept.checks, version: kept.checksVersion },
     agreement: kept.agreement,
@@ -82,6 +84,7 @@ const ROW: { [S in Section]: (value: Sections[S]) => Partial<Omit<SiteRow, "_id"
   series: (series) => ({ series }),
   registration: ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, savedAt, accountsId, zenodoOwner }) => ({ publication, encryptedCredentials, customAccounts, encryptedCustomCredentials, publicationSavedAt: savedAt, accountsId, zenodoOwner }),
   identifiers: (identifiers) => ({ identifiers }),
+  landing: (landing) => ({ landing }),
   metadata: ({ modelId, effort }) => ({ metadataModelId: modelId, metadataEffort: effort }),
   checks: ({ checks, version }) => ({ checks, checksVersion: version }),
   agreement: (agreement) => ({ agreement }),
@@ -123,7 +126,7 @@ async function ownSections(ctx: QueryCtx, kept: OwnRow | null, sections: Section
   return own;
 }
 
-const flat = ({ publishing, intake, prices, series, registration, identifiers, metadata, checks, agreement }: Sections) => ({
+const flat = ({ publishing, intake, prices, series, registration, identifiers, landing, metadata, checks, agreement }: Sections) => ({
   ...publishing,
   intake,
   prices,
@@ -131,6 +134,7 @@ const flat = ({ publishing, intake, prices, series, registration, identifiers, m
   registration,
   publication: registration.publication,
   identifiers,
+  landing,
   metadataModelId: metadata.modelId,
   metadataEffort: metadata.effort,
   checks: checks.checks,
@@ -380,6 +384,8 @@ export const admin = query({
     /** What publishing a report costs, in whole US dollars, by its licence's tier. */
     prices: pricesValidator,
     identifiers: identifiersValidator,
+    /** Which places a report's Crossref DOI may lead to. */
+    landing: landingsValidator,
     publication: publicationSettingsValidator,
     publicationSavedAt: v.union(v.number(), v.null()),
     publicationCustom: keptCustomValidator,
@@ -407,6 +413,7 @@ export const admin = query({
       series: settings.series,
       prices: settings.prices,
       identifiers: settings.identifiers,
+      landing: settings.landing,
       publication: settings.publication,
       publicationSavedAt: settings.registration.savedAt ?? null,
       publicationCustom: keptCustomOf(settings.publication, settings.registration.customAccounts),
@@ -464,6 +471,8 @@ export const forAuthors = query({
     prices: pricesValidator,
     /** Which identifier services a report gets, and what each adds to its price (lib/reports/identifiers.ts). */
     identifiers: identifiersValidator,
+    /** Which places a report's Crossref DOI may lead to: its details step offers them. */
+    landing: landingsValidator,
     agreement: v.object({ version: v.number(), text: v.string() }),
     /** Whether new reports are open, and for each limit when the activation that fills it was made (lib/reports/intake.ts `nthsOf`): the page works out from these and its clock whether a new report or a draft waits. */
     intake: intakeValidator,
@@ -476,6 +485,7 @@ export const forAuthors = query({
       humanReview: settings.humanReview,
       series: settings.series,
       ...offeredOf(settings),
+      landing: settings.landing,
       agreement: { version: settings.agreement.version, text: settings.agreement.text },
       intake: settings.intake,
       nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake, limitsOf(settings, limits))),
@@ -516,9 +526,11 @@ export const update = mutation({
     prices: v.optional(pricesValidator.partial()),
     /** The whole of it at once: its parts depend on each other (lib/reports/identifiers.ts `settingsProblem`). */
     identifiers: v.optional(identifiersValidator),
+    /** Places switched on or off; at least one stays on, since a DOI leads somewhere. */
+    landing: v.optional(landingsValidator.partial()),
   },
   returns: v.null(),
-  handler: async (ctx, { workspace: workspaceId, enabled, humanReview, series, prices, identifiers }) => {
+  handler: async (ctx, { workspace: workspaceId, enabled, humanReview, series, prices, identifiers, landing }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
     await settingsRow(ctx);
@@ -562,6 +574,12 @@ export const update = mutation({
     if (identifiers) {
       const kept = await editing(ctx, workspaceId, "identifiers");
       await kept.save(keptIdentifiers(identifiers, before.publication));
+    }
+    if (landing) {
+      const kept = await editing(ctx, workspaceId, "landing");
+      const next = { ...kept.now, ...landing };
+      if (!allowedPlaces(next).length) throw createError("VALIDATION_ERROR", "A DOI has to lead somewhere. Switch another place on first.");
+      await kept.save(next);
     }
     await settled(ctx, workspaceId, before);
     return null;

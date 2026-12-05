@@ -18,7 +18,7 @@ import { decrypt } from "../lib/crypto";
 import { requireAppUrl } from "../lib/env";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
-import type { Metadata } from "../../lib/reports/report";
+import { crossrefLanding, type Metadata } from "../../lib/reports/report";
 import { openAlexKey, registrationRecord, rorKey, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
 import { rorFacts } from "../../lib/people/identifiers";
 import { withdrawalNote } from "../../lib/reports/settings";
@@ -106,7 +106,8 @@ export const register = internalAction({
           let record = recordNow();
           if (provider === "crossref") {
             if (crossref.mode === "off" || !secrets.crossrefLoginId || !secrets.crossrefPassword) throw new Error("Crossref isn't connected in the publishing settings.");
-            const mapped = mapCrossrefRecord(record, job.doi);
+            // Its DOI leads where its details say: its page, its page with the banner, or its official page. Zenodo keeps the page here.
+            const mapped = mapCrossrefRecord({ ...record, landingUrl: crossrefLanding(record.landingUrl, job.metadata) }, job.doi);
             if (!mapped.ok) throw new Error(`Crossref can't take this record: ${mapped.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
             const environment = crossref.mode === "sandbox" ? ("test" as const) : ("production" as const);
             const [loginId, password] = [secrets.crossrefLoginId, secrets.crossrefPassword];
