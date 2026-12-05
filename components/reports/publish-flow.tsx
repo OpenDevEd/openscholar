@@ -770,21 +770,22 @@ export function PublishFlow() {
  * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
  * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number }>; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
   if (!waiting.length) return null;
   return (
     <div className={cn("space-y-2", className)}>
-      {waiting.map(({ name, slug, ready }) => (
+      {waiting.map(({ name, slug, ready, unfinished }) => (
         <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="flex min-w-0 items-start gap-2.5">
             <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-            {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
+            {/* Ready ones first, which wait on the person; else their own that aren't live yet, which they may have lost. */}
+            {ready ? (slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })) : slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished })}
           </span>
           <Button size="sm" variant="outline" asChild>
-            {/* A plain address: the other workspace's own reports, the ready ones. */}
-            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-              {t("waitingOpen", { count: ready })} <ArrowRight />
+            {/* A plain address: the other workspace's own reports, the ready ones where there are any. */}
+            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports${ready ? "&show=ready" : ""}`}>
+              {t("waitingOpen", { count: ready || unfinished })} <ArrowRight />
             </a>
           </Button>
         </p>

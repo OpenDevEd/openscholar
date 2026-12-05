@@ -9,7 +9,7 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { LOOK_COOKIE, readCache, slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { LOOK_COOKIE, cookieIsTheirs, readCache, slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
@@ -94,14 +94,19 @@ function fromSignIn(request: NextRequest) {
 async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
   if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
   const raw = request.cookies.get(LOOK_COOKIE)?.value;
-  if (!raw) return null;
   const { userId, getToken } = await auth();
-  const last = readCache(raw, userId).last;
-  const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
-  if (!last || !target) return null;
+  if (!userId) return null;
+  // A browser that remembers this person: its own memory, even of their own workspace. One that doesn't (a new
+  // device, cleared cookies, another person's cookie) asks the account, so they start where they last worked.
+  const known = cookieIsTheirs(raw, userId);
+  if (known && !readCache(raw, userId).last) return null;
   try {
     const token = await getToken({ template: "convex" });
-    return token && (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
+    if (!token) return null;
+    const last = known ? readCache(raw, userId).last! : await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
+    const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
+    if (!last || !target) return null;
+    return !known || (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
   } catch (error) {
     console.error(JSON.stringify({ event: "last-workspace-start-failed", error: String(error).slice(0, 300) }));
     return null;

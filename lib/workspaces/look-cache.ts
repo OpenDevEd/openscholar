@@ -65,6 +65,16 @@ export function readCache(raw: string | undefined, user: string | null | undefin
   }
 }
 
+/** Whether the cookie is this person's: one that isn't remembers nothing of where they last worked, and the account is asked (proxy.ts). */
+export function cookieIsTheirs(raw: string | undefined, user: string | null | undefined) {
+  if (!raw || !user) return false;
+  try {
+    return (JSON.parse(raw.startsWith("%") ? decodeURIComponent(raw) : raw) as { user?: unknown } | null)?.user === user;
+  } catch {
+    return false;
+  }
+}
+
 const lastIn = (parsed: { last?: unknown } | null) => (typeof parsed?.last === "string" && parsed.last && parsed.last !== OWN ? parsed.last : undefined);
 
 /**
