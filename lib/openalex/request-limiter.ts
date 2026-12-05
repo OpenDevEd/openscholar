@@ -27,13 +27,10 @@ function refill(bucket: Bucket, capacity: number, period: number, now: number) {
 }
 
 /**
- * A minute's token bucket and a day's fixed count per key, held in this server's memory.
- * Visitors are counted here. Accounts are counted in Convex (`convex/lib/rateLimit.ts`),
- * which Convex actions spend from too, and here only when Convex can't answer in time.
- *
- * ponytail: per process. dev.openscholar.ai runs as one container, so this is every
- * visitor request; with several instances each would allow the full limit, and visitors
- * would move to Convex's rateLimits table too. A restart forgets the counts.
+ * A minute's token bucket and a day's fixed count per key, held in this server process's memory. Accounts and
+ * visitors are counted in Convex (`convex/lib/rateLimit.ts`), which every process and Convex's own actions share.
+ * This counts them only when Convex can't answer in time, so each process then allows the full limit, and a restart
+ * forgets the counts.
  */
 export class RequestLimiter {
   private readonly buckets = new Map<string, Buckets>();
