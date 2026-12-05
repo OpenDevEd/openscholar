@@ -22,7 +22,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { ConsentAwareGoogleAnalytics } from "@/components/google-analytics";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { LocaleMessages } from "@/components/i18n/locale-messages";
 import { preloadQuery } from "convex/nextjs";
 import { cookies, headers } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
@@ -32,7 +33,7 @@ import { ResearchStateProvider } from "@/lib/research/provider";
 import { SETUP_HEADER } from "@/lib/profile/setup";
 import { LOOK_COOKIE, lookKey, readCache, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER, addressWorkspace } from "@/lib/workspaces/paths";
-import { AssistantPanel } from "@/components/assistant/panel";
+import { AssistantPanel } from "@/components/assistant/lazy-panel";
 import { ItemHome, LastWorkspace, TabWorkspace, WorkspaceGone } from "@/components/workspaces/item-home";
 import { WorkspacesProvider } from "@/components/workspaces/parts";
 import { QueryHighlightProvider } from "@/components/query-highlight";
@@ -71,9 +72,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, messages, preloadedFlags, preloadedCatalog, { userId }, requestHeaders, requestCookies] = await Promise.all([
+  const [locale, preloadedFlags, preloadedCatalog, { userId }, requestHeaders, requestCookies] = await Promise.all([
     getLocale(),
-    getMessages(),
     preloadQuery(api.featureFlags.queries.list),
     preloadQuery(api.billing.catalog.get),
     auth(),
@@ -105,7 +105,9 @@ export default async function RootLayout({
       </head>
       <body>
         <DirectionProvider dir={direction}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        {/* The locale, clock and time zone come from here; the translations are a script of their own (LocaleMessages). */}
+        <NextIntlClientProvider locale={locale} messages={{}}>
+        <LocaleMessages>
           <ThemeProvider>
             <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkLocalization={clerkLocalization}>
               <ConfigProvider>
@@ -142,7 +144,7 @@ export default async function RootLayout({
                             <WorkspaceGone />
                             <LastWorkspace />
                           </Suspense>
-                          <AssistantPanel />
+                          <AssistantPanel signedIn={!!userId} />
                           <CookieConsentBanner />
                           <ConsentAwareGoogleAnalytics />
                         </QueryHighlightProvider>
@@ -157,6 +159,7 @@ export default async function RootLayout({
               </ConfigProvider>
             </ConvexClientProvider>
           </ThemeProvider>
+        </LocaleMessages>
         </NextIntlClientProvider>
         </DirectionProvider>
       </body>
