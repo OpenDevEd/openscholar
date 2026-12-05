@@ -1674,6 +1674,17 @@ function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: b
     };
     keeping.current = { send, timer: setTimeout(() => ((keeping.current = null), send()), 400) };
   };
+  // The page closing or reloading: a pick still waiting to be kept is sent first, as the details form does.
+  useEffect(() => {
+    const leave = () => {
+      if (!keeping.current) return;
+      clearTimeout(keeping.current.timer);
+      keeping.current.send();
+      keeping.current = null;
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, []);
   // Next, pressed with the line's choice not made, says so at the choice and goes there.
   const choice = useId();
   const { tried, go } = useStepForm();
