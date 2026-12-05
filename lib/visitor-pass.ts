@@ -11,6 +11,11 @@ import { loadTurnstile } from "@/lib/turnstile-script";
 // (developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response). Turnstile then
 // earns the pass out of sight, and the request goes again. For a browser that doesn't earn it the request fails with
 // `PassNotEarned`, which a page can tell from any other failure.
+//
+// That first search waited 4.9 seconds at the median for the pass (PostHog `pass_earned`, to 4 December 2026). So a
+// page drawn for a browser without one (the root layout marks it) earns the pass as soon as it has loaded, while the
+// visitor reads or types, and the search isn't challenged. Nothing shows for that attempt: if Cloudflare wants a
+// click it is dropped, and the checkbox waits for a search as before.
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -29,9 +34,10 @@ export type PassEvents = {
   pass_challenged: { request: number; asks: boolean };
   /** Turnstile wanted a click and showed its checkbox. */
   pass_asked: Record<string, never>;
-  pass_earned: { ms: number };
+  /** `early` is whether the attempt began as the page loaded, with no request waiting on it. */
+  pass_earned: { ms: number; early: boolean };
   /** `error_code` is Turnstile's (developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes), 0 when it gave none. */
-  pass_not_earned: { ms: number; dismissed: boolean; script_failed: boolean; error_code: number };
+  pass_not_earned: { ms: number; early: boolean; dismissed: boolean; script_failed: boolean; error_code: number };
   /** The request is going again, the pass earned: `ms` since its challenge. */
   pass_retry_sent: { request: number; ms: number };
   /** What it got back: its status, 0 when no answer came, and whether Cloudflare challenged it again. */
@@ -88,17 +94,47 @@ export function withPass(plain: Fetch, earn: () => Promise<void>, report: Report
 }
 
 /**
+ * The attempts a page makes with `earn`: one begun as it loads, with nothing waiting (`start`), and one for each
+ * request Cloudflare challenges (`whenChallenged`, which is `withPass`'s `earn`). A request challenged while the early
+ * attempt runs waits for it, and asks in sight only if it didn't earn the pass. Once the early attempt has ended, a
+ * challenge means its pass didn't hold, so the request asks afresh.
+ */
+export function passAttempts(earn: (early: boolean) => Promise<void>) {
+  // The early attempt while it runs: whether it earned the pass.
+  let ahead: Promise<boolean> | null = null;
+  let asked = false;
+  return {
+    /** Begins the early attempt, unless a challenged request has asked already. */
+    start() {
+      if (asked) return;
+      asked = true;
+      const running = earn(true).then(() => true, () => false);
+      ahead = running;
+      void running.then(() => {
+        ahead = null;
+      });
+    },
+    async whenChallenged() {
+      asked = true;
+      if (ahead && (await ahead)) return;
+      await earn(false);
+    },
+  };
+}
+
+/**
  * Earns the pass. Turnstile's widget stays out of sight unless Cloudflare wants a click: then its checkbox takes the
  * middle of the window, over the page dimmed as a dialog dims it, until it's ticked. A click on the dimmed page or
- * Escape sends it away without the pass, and whatever asked for it fails as it would offline.
+ * Escape sends it away without the pass, and whatever asked for it fails as it would offline. An `early` attempt,
+ * begun as the page loaded, never shows the checkbox: it ends without the pass.
  *
  * ponytail: the checkbox isn't inside a dialog that's open, so a click on it closes that dialog. A pass is earned
  * as a page loads, before anything opens; give it a place inside the dialog if a search in one ever needs the click.
  */
-async function earnPass() {
+async function earnPass(early: boolean) {
   const started = performance.now();
   const ms = () => Math.round(performance.now() - started);
-  const failed = (properties: Omit<PassEvents["pass_not_earned"], "ms">) => reportPass("pass_not_earned", { ms: ms(), ...properties });
+  const failed = (properties: Omit<PassEvents["pass_not_earned"], "ms" | "early">) => reportPass("pass_not_earned", { ms: ms(), early, ...properties });
   const unloaded = (error: Error) => {
     failed({ dismissed: false, script_failed: true, error_code: 0 });
     return error;
@@ -130,6 +166,7 @@ async function earnPass() {
         },
         // Called again each time an unticked checkbox is renewed, every two minutes, so it sets up once.
         "before-interactive-callback": () => {
+          if (early) return reject(new Error("The check wants a click, and nobody has searched yet"));
           if (asked) return;
           asked = true;
           reportPass("pass_asked", {});
@@ -147,7 +184,7 @@ async function earnPass() {
         },
       });
     });
-    reportPass("pass_earned", { ms: ms() });
+    reportPass("pass_earned", { ms: ms(), early });
   } catch (error) {
     failed({ dismissed, script_failed: false, error_code: errorCode });
     throw error;
@@ -174,5 +211,13 @@ declare global {
 // through `window.fetch` as it stands at the time (next/dist/client/components/segment-cache/fetch.js).
 if (typeof window !== "undefined" && !window.earnsPass) {
   window.earnsPass = true;
-  window.fetch = withPass(window.fetch.bind(window), earnPass, reportPass);
+  const attempts = passAttempts(earnPass);
+  window.fetch = withPass(window.fetch.bind(window), attempts.whenChallenged, reportPass);
+  // After the page has loaded and the browser has a moment, so the check never competes with drawing the page.
+  if (SITE_KEY && document.documentElement.dataset.pass === "wanted") {
+    const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1));
+    const begin = () => whenIdle(() => attempts.start());
+    if (document.readyState === "complete") begin();
+    else window.addEventListener("load", begin, { once: true });
+  }
 }
