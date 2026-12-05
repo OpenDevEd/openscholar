@@ -1656,7 +1656,9 @@ function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: b
   // as the report's until its details are read, then as theirs (convex/reports/flow.ts `chooseLanding`).
   const tLead = useTranslations("publishReports.lead");
   const chooseLanding = useMutation(api.reports.flow.chooseLanding);
-  const [landing, setLanding] = useState(report.metadata?.landing ?? report.landing);
+  // Once the details are read they hold it, and none there is the report's page: the pick kept on the report is only
+  // for before then.
+  const [landing, setLanding] = useState(report.metadata ? report.metadata.landing : report.landing);
   const keeping = useRef<{ timer: ReturnType<typeof setTimeout>; send: () => void } | null>(null);
   const keepNow = () => {
     if (!keeping.current) return;

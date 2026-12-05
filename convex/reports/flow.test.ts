@@ -742,6 +742,10 @@ describe("where the DOI leads, picked on the DOI step", () => {
     const page = { place: "page" as const, url: official.url };
     await author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: page });
     expect((await read(author, own, key)).metadata?.landing).toEqual(page);
+    // A pick made on a report reopened from its checks sends it through them again.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { reopened: true }));
+    await author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: official });
+    expect(await row(world.t, key)).not.toHaveProperty("reopened");
     await author.mutation(internal.reports.checkRuns.start, { workspaceId: own, key, metadata: details(), runId: "run-1", from: { pdfAt: pdf!.at } });
     await expect(author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: official })).rejects.toMatchObject(refused("CONFLICT"));
   });

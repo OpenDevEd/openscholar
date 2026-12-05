@@ -557,7 +557,9 @@ export const chooseLanding = workspaceMutation({
     if (landing.url.length > DETAIL_TEXT.link) throw createError("VALIDATION_ERROR", `Keep the official page's address to ${DETAIL_TEXT.link} characters.`);
     const details = await detailsOf(ctx, report._id);
     if (details.metadata) await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata, landing } });
-    await touch(ctx, report, { landing });
+    // Changed, its checks run again before it goes on, as a change to any other detail: one reopened from its checks
+    // can't go back to the results they gave before.
+    await touch(ctx, report, { landing, ...(details.metadata && { reopened: undefined }) });
     return null;
   },
 });
