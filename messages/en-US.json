@@ -6438,11 +6438,11 @@
       "untitled": "Untitled report",
       "action": {
         "openPage": "Open its page",
-        "open": "Open",
+        "open": "See where it stands",
         "activate": "Pay",
         "carryOn": "Carry on",
         "seeFailed": "See what failed",
-        "manage": "Open in Publish"
+        "manage": "Manage its DOI, file and details"
       },
       "seeChanges": "See your changes",
       "correct": "Correct the details",
@@ -6920,6 +6920,8 @@
       "saveFailed": "Your changes couldn't be saved",
       "agreementTitle": "Publishing agreement for {series}",
       "version": "Version {version}",
+      "agreementVersionWhy": "The wording of the agreement you signed. If the series changes its agreement later, yours stays this one.",
+      "checksVersionWhy": "The set of checks your report was checked with. Changes to the series' checks later never re-check it.",
       "agreementIntro": "{id, select, docid {You keep the copyright and choose the license, which can't change once you sign. Signing reserves your DOCiD.} other {You keep the copyright and choose the license, which can't change once you sign. Signing reserves your DOI.}}",
       "signedBy": "Signed by",
       "agree": "I agree to this agreement for the report's authors, who have all agreed. I am one of them, or they asked me to sign",
@@ -7017,6 +7019,8 @@
         "flagged": "Flagged",
         "unclear": "Unclear",
         "sure": "{percent}",
+        "sureWhy": "How sure the check is that your report passes. It passes at {need} or more, the line on the bar.",
+        "unclearWhy": "The check couldn't tell from your report whether it passes. A reviewer looks at it.",
         "foundIn": "Found in {where}",
         "foundAs": "Found as",
         "said": {
@@ -7306,7 +7310,7 @@
         "currency": "This workspace’s Stripe account is in {currency}, and reports are paid in US dollars, so a card can’t pay here until we change it.",
         "emailUs": "Email us",
         "saveCard": "Save a card",
-        "codeOff": "{off} off the {amount} a card pays",
+        "codeOff": "{off} off {amount}",
         "charged": "Charged to a card",
         "voucher": "Voucher"
       },
