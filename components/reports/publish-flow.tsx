@@ -2448,9 +2448,12 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
                     <motion.div className={cn("absolute inset-y-0 start-0 rounded-full", result.pass ? "bg-success" : result.blocking ? "bg-destructive" : "bg-warning")} initial={{ width: "0%" }} animate={{ width: `${Math.max(sure, 2)}%` }} transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE }} />
                     <span aria-hidden className="absolute inset-y-0 w-0.5 bg-foreground/50" style={{ insetInlineStart: `${need}%` }} />
                   </div>
-                  <span className="min-w-12 shrink-0 text-end text-xs tabular-nums">
-                    <span className="font-medium text-foreground/80">{result.answer === "unclear" ? t("check.unclear") : t("check.sure", { percent: format.number(sure / 100, { style: "percent" }) })}</span>
-                  </span>
+                  {/* What the number is, on hover or focus: walkers read 99% as progress or a grade. */}
+                  <TooltipHint label={t(result.answer === "unclear" ? "check.unclearWhy" : "check.sureWhy", { need: format.number(need / 100, { style: "percent" }) })}>
+                    <span tabIndex={0} className="min-w-12 shrink-0 cursor-help rounded-sm text-end text-xs tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+                      <span className="font-medium text-foreground/80">{result.answer === "unclear" ? t("check.unclear") : t("check.sure", { percent: format.number(sure / 100, { style: "percent" }) })}</span>
+                    </span>
+                  </TooltipHint>
                 </div>
               ) : result.evidence ? null : (
                 <p className="ms-8 mt-1.5 text-xs/5 text-muted-foreground">{inWords(result.detail)}</p>
@@ -3490,12 +3493,12 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     };
   }, []);
   // The report's facts, as rows of a label and its value, as the bill under them reads.
-  const facts: Array<{ id: string; label: string; value: ReactNode; href?: string }> = [
+  const facts: Array<{ id: string; label: string; value: ReactNode; href?: string; /** What the value means, on hover or focus. */ why?: string }> = [
     ...(live ? [{ id: "status", label: t("status"), value: <span className="inline-flex items-center gap-1 font-medium ink-success"><BadgeCheck className="size-3.5" />{t("live")}</span> }] : []),
     ...(landing && landingHost ? [{ id: "landing", label: tLead("leadsTo"), value: landing.place === "notice" ? tLead("leadsToAfter", { host: landingHost, seconds: NOTICE_SECONDS }) : landingHost, href: landing.url.trim() }] : []),
     ...(report?.pdf?.pages !== undefined ? [{ id: "pdf", label: t("steps.upload"), value: t("pages", { count: report.pdf.pages }) }] : []),
-    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}` }] : []),
-    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }) }] : []),
+    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}`, why: t("agreementVersionWhy") }] : []),
+    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
     // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
     // screen shows both itself: who gets the file, and the archive's chip.
     ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: format.dateTime(new Date(`${report.fileAccess.until}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
@@ -3541,11 +3544,17 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
                 {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">
-                  {fact.href ? (
+                  {fact.why && !fact.href ? (
+                    <TooltipHint label={fact.why}>
+                      <span tabIndex={0} className="cursor-help rounded-sm underline decoration-border decoration-dotted underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{fact.value}</span>
+                    </TooltipHint>
+                  ) : fact.href ? (
                     // The agreement as signed, in a tab of its own to read, save or print.
-                    <Link href={fact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 rounded-sm underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-                      {fact.value} <ArrowUpRight className="size-3" />
-                    </Link>
+                    <TooltipHint label={fact.why}>
+                      <Link href={fact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 rounded-sm underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                        {fact.value} <ArrowUpRight className="size-3" />
+                      </Link>
+                    </TooltipHint>
                   ) : (
                     fact.value
                   )}
