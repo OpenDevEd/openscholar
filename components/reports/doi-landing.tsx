@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { ArrowRight, ArrowUpRight, FileText, Globe, Hash, Hourglass, Lock } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, Check, CircleCheck, Copy, FileText, Globe, Hash, Hourglass, Info, Lock } from "@/components/icons";
 import { FieldLabel } from "@/components/reports/field-help";
 import { LogoMark } from "@/components/logo";
 import { LIST, LOCKED_LOOK, Locked, Shut, Zone } from "@/components/settings/parts";
@@ -92,6 +92,8 @@ export function LandingSettings({ landings, crossrefOn }: { landings: Landings; 
         })}
         <li className={cn("px-4 py-3 text-xs text-pretty text-muted-foreground transition-[opacity,filter] duration-200", !crossrefOn && LOCKED_LOOK)}>
           {allowed.length > 1 ? t("pickNote") : t(needsUrl(allowed[0]!) ? "fixedUrlNote" : "fixedNote", { to: t(`to_${allowed[0]!}`) })}
+          {/* MOCK (mock/doi-place-early): what a place past the report's page asks of its authors, said to the admin who allows it. */}
+          {landings.notice || landings.official ? ` ${t("adminWhy")}` : null}
         </li>
       </ul>
     </Zone>
@@ -229,9 +231,58 @@ export function LandingSection({ value, options, onChange, id, invalid }: { valu
         ) : null}
       </AutoHeight>
       <LandingPath place={place} url={away ? url : undefined} />
-      <AutoHeight className="!mt-0">
-        {host ? <p className="pt-3 text-xs text-pretty text-muted-foreground">{t("mustShow", { host, doi: options.doi })}</p> : null}
-      </AutoHeight>
+      {/* MOCK (mock/doi-place-early): the place picked leads into what the author has to do about it, and why. */}
+      <WhatToDo place={place} host={host || null} doi={options.doi} />
+    </div>
+  );
+}
+
+/**
+ * MOCK (mock/doi-place-early): under the place picked, what its author has to do and why. Its page: nothing. A place
+ * past it: put the DOI on the official page, which readers from the DOI reach; with the DOI to copy once it is
+ * reserved, or word that it comes when they sign.
+ */
+function WhatToDo({ place, host, doi }: { place: LandingPlace; /** The official page's host, once its address is right. */ host: string | null; /** The report's DOI; empty before it is reserved. */ doi: string }) {
+  const t = useTranslations("publishReports.lead");
+  const [copied, setCopied] = useState(false);
+  if (place === "page") {
+    return (
+      <p className="flex items-start gap-2.5 rounded-xl bg-inset px-3.5 py-3 text-sm text-pretty">
+        <CircleCheck className="mt-0.5 size-4 shrink-0 ink-success" />
+        <span className="min-w-0">{t("todoPage")}</span>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-inset px-3.5 py-3 text-sm">
+      <p className="flex items-start gap-2.5 font-medium text-pretty">
+        <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+        <span className="min-w-0">{host ? t("todoTitle", { host }) : t("todoTitleNoHost")}</span>
+      </p>
+      <div className="space-y-2 ps-6.5 text-pretty text-muted-foreground">
+        {doi ? (
+          <>
+            <p>{t("todoDoi")}</p>
+            <p className="flex w-fit max-w-full items-center gap-1 rounded-lg border border-border bg-background py-0.5 ps-2.5 pe-1">
+              <span dir="ltr" className="truncate font-mono text-xs text-foreground">{`https://doi.org/${doi}`}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t(copied ? "copied" : "copyDoi")}
+                className="shrink-0 text-muted-foreground"
+                onClick={() => void navigator.clipboard.writeText(`https://doi.org/${doi}`).then(() => setCopied(true))}
+              >
+                {copied ? <Check /> : <Copy />}
+              </Button>
+            </p>
+          </>
+        ) : (
+          <p>{t("todoDoiLater")}</p>
+        )}
+        <p>{t(place === "notice" ? "todoWhy_notice" : "todoWhy_official", { seconds: NOTICE_SECONDS })}</p>
+        <p className="text-xs">{t("todoUnchecked")}</p>
+      </div>
     </div>
   );
 }

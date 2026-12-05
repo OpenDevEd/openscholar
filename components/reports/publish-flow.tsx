@@ -36,6 +36,9 @@ import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
+// MOCK (mock/doi-place-early): where the DOI leads, picked with the other choices before signing.
+import { LandingSection, offersLanding } from "@/components/reports/doi-landing";
+import { setEarlyPick, useEarlyPick } from "@/components/reports/doi-place-early-mock";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
@@ -798,6 +801,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
   const t = useTranslations("publishReports.flow");
   const locale = useLocale() as Locale;
   const picked = usePicked(into, workspaceId);
+  // MOCK (mock/doi-place-early): where the DOI leads, as picked before signing.
+  const earlyPickNow = useEarlyPick();
   const [, changeDoi] = useChangingDoi();
   // A report open here keeps its person in its room, so a reading that finishes after they left emails whoever uploaded
   // its PDF. The page beats again as soon as it sees the reading finish, which tells the server they saw the details.
@@ -947,7 +952,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
-                initial={report.metadata}
+                // MOCK (mock/doi-place-early): the place picked before signing is the form's first value.
+                initial={report.metadata.landing || !earlyPickNow ? report.metadata : { ...report.metadata, landing: earlyPickNow }}
                 lookup={report.lookup && { ...report.lookup, running: !lookupOver && report.lookup.checked < report.lookup.total }}
                 onRun={async (metadata: Metadata) => {
                   toTop();
@@ -1394,6 +1400,10 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const picks = picksOf(ids, pickedIds);
   // An own Zenodo account keeps a copy under the report's Crossref DOI (#1237): offered only while it gets one.
   const crossrefChosen = routeOf(ids, picks, false).crossref;
+  // MOCK (mock/doi-place-early): where the DOI leads, picked here with the rest.
+  const earlyPick = useEarlyPick();
+  const tLead = useTranslations("publishReports.lead");
+  const landingOptions = { landings: basics.landing, crossref: crossrefChosen, doi: "" };
   // Their own account is held back for now (MORE_REPORT_CHOICES): every report's copy goes to Openscholar's.
   const archive = crossrefChosen && MORE_REPORT_CHOICES ? archivePicked : "openscholar";
   const zenodo = useZenodoAccount();
@@ -1501,6 +1511,16 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <section className="mb-7">
         <FileAccessChoice licence={named} registers={route} value={access} onChange={setAccess} disabled={busy || !!signed} dateId={fields.until} />
       </section>
+      {/* MOCK (mock/doi-place-early): where the DOI leads, and what that asks of the author, before they sign. */}
+      {offersLanding(landingOptions, earlyPick) ? (
+        <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
+          <h3 className={SECTION}>
+            {tLead("title")}
+            <FieldHelp field="doiLeads" />
+          </h3>
+          <LandingSection value={earlyPick} options={landingOptions} id={`${form}-landing`} invalid={false} onChange={setEarlyPick} />
+        </section>
+      ) : null}
       {/* Where the permanent copy goes, said before the agreement that promises one: a copy kept under its Crossref DOI,
           so only while it gets one. */}
       {crossrefChosen && MORE_REPORT_CHOICES ? (
