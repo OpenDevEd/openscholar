@@ -1,8 +1,8 @@
 "use client";
 
 // MOCK (mock/doi-landing): where a report's Crossref DOI leads. The series, or a workspace with its own settings,
-// allows any of three places. A report's official page is one of its details, and so is where its DOI leads once it has
-// one: typed in the details step, reviewed with them, and changed later as a correction, which waits for a
+// allows any of three places. Where a report's DOI leads is one of its details, with the
+// official page's address for a place past its page: picked in the details step, reviewed with them, and changed later as a correction, which waits for a
 // reviewer where review is on. Crossref is sent the new address once a change stands. The settings and each report's
 // choice are kept in this browser (doi-lead-mock.ts) until the build keeps them.
 
@@ -19,7 +19,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { ArrowRight, ArrowUpRight, FileText, Globe, Hash, Hourglass, Layers, Lock } from "@/components/icons";
-import { FieldHelp } from "@/components/reports/field-help";
+import { FieldLabel } from "@/components/reports/field-help";
 import { LogoMark } from "@/components/logo";
 import { LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, ZoneScope } from "@/components/settings/parts";
 import { KIND_ICON } from "@/components/settings/workspace-directory";
@@ -173,89 +173,73 @@ function LeadChoice({ settings, value, onChange, from }: { settings: LeadSetting
   );
 }
 
-/** Where the DOI leads for what is typed: its page without an official page; else the place picked, if allowed, or the first allowed. */
-const leadOf = (settings: LeadSettings, value: ReportLead, from: Lead): Lead => {
-  if (!value.url?.trim() || urlProblem(value.url)) return "page";
-  return settings.offered[value.lead] || value.lead === from ? value.lead : offeredOf(settings)[0]!;
-};
-
 /**
- * The official page and where the DOI leads, as a report's details form holds them: what is typed is kept as a draft,
- * sent with the details, and given up with them.
+ * Where a report's DOI leads, and the official page where it leads on to one, as a report's details form holds them:
+ * what is picked and typed is kept as a draft, sent with the details, and given up with them.
  */
 export function useOfficialForm({ reportKey, doi, workspace, crossref }: { reportKey: string; /** The report's DOI, which a page it leads to has to show. */ doi: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
   const settings = useLeadsFor(workspace);
   const now = useReportLead(reportKey);
   const draft = useLeadDraft(reportKey);
-  const value = { ...draft, lead: crossref ? leadOf(settings, draft, now.lead) : "page" } satisfies ReportLead;
-  const typed = draft.url?.trim() ?? "";
-  const problem = typed ? urlProblem(typed) : null;
+  const offered = offeredOf(settings);
+  // The place picked, if still allowed or already the report's; else the first allowed.
+  const lead: Lead = !crossref ? "page" : settings.offered[draft.lead] || draft.lead === now.lead ? draft.lead : offered[0]!;
+  // With its page as the place, the report has no official page but this one: an address typed is kept in the draft, not sent.
+  const typed = needsUrl(lead) ? (draft.url?.trim() ?? "") : "";
   return {
     reportKey,
     settings,
-    crossref,
     now,
-    value,
-    problem,
+    value: { ...draft, lead } satisfies ReportLead,
     doi,
+    /** There is a choice to make, or a place other than the report's page to give an address for. */
+    shown: crossref && (offered.length > 1 || offered[0] !== "page" || now.lead !== "page"),
+    problem: needsUrl(lead) ? urlProblem(typed) : null,
     set: (next: ReportLead) => setLeadDraft(reportKey, next),
     /** With the details: stands at once, or waits for a reviewer with the rest of the changes. */
-    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }) }, waits),
+    send: (waits: boolean) => sendLeadDraft(reportKey, { lead, ...(typed && { url: typed }) }, waits),
     drop: () => dropLeadDraft(reportKey),
   };
 }
 
 /**
- * In a report's details: its official page, where it has one, and where its DOI leads once it does. The DOI's place is
- * offered only where the series allows more than its page; one place allowed is shown locked. A page the DOI leads on to
- * has to show the DOI, which is said under the way the reader takes. It isn't checked: many sites turn automated visits away.
+ * In a report's details: where its DOI leads, and the official page's address where that is past the report's page. With
+ * its page as the place, the report's page is its official page. One place allowed is shown locked. A page the DOI leads
+ * on to has to show the DOI, which is said under the way the reader takes. It isn't checked: many sites turn automated
+ * visits away.
  */
 export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnType<typeof useOfficialForm>; /** Given what is typed or picked: the form keeps it as a draft, and counts it as a change. */ onChange: (next: ReportLead) => void; /** The address box, for the step's way on to take the person to. */ id: string; /** The way on was pressed with something here that stops it. */ invalid: boolean }) {
   const t = useTranslations("publishReports.lead");
-  const { settings, value, now, problem, crossref } = form;
-  const typed = value.url?.trim() ?? "";
-  const given = !!typed && !problem;
-  const offered = offeredOf(settings);
-  const places = crossref && given && (offered.length > 1 || offered[0] !== "page");
-  const host = given ? new URL(typed).hostname.replace(/^www\./, "") : "";
+  const { settings, value, now, problem } = form;
+  const away = needsUrl(value.lead);
+  const host = away && !problem ? new URL(value.url!.trim()).hostname.replace(/^www\./, "") : "";
   return (
     <div className="space-y-3">
-      <div>
-        <Input
-          id={id}
-          type="url"
-          dir="ltr"
-          inputMode="url"
-          autoComplete="url"
-          placeholder="https://"
-          aria-label={t("officialLine")}
-          aria-invalid={invalid && problem ? true : undefined}
-          aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
-          value={value.url ?? ""}
-          onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
-        />
-        {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="pt-1.5 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
-      </div>
-      {/* Where the DOI leads, once there is an official page to lead on to; its top space is inside it. */}
+      <LeadChoice settings={settings} value={value.lead} from={now.lead} onChange={(lead) => onChange({ ...value, lead })} />
+      {/* The official page's address, for a place past the report's page; its top space is inside it. */}
       <AutoHeight className="!mt-0">
-        {places ? (
-          <div className="space-y-3 pt-3">
-            <span className="flex items-center gap-0.5">
-              <span className="text-sm font-medium">{t("title")}</span>
-              <FieldHelp field="doiLeads" />
-            </span>
-            <LeadChoice
-              settings={settings}
-              value={value.lead}
-              from={now.lead}
-              onChange={(lead) => onChange({ ...value, lead })}
+        {away ? (
+          <div className="space-y-1.5 pt-3">
+            <FieldLabel label={t("officialLine")} help="officialPage" htmlFor={id} />
+            <Input
+              id={id}
+              type="url"
+              dir="ltr"
+              inputMode="url"
+              autoComplete="url"
+              placeholder="https://"
+              aria-invalid={invalid && problem ? true : undefined}
+              aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
+              value={value.url ?? ""}
+              onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
             />
-            <LeadPath lead={value.lead} url={value.url} />
-            <AutoHeight className="!mt-0">
-              {needsUrl(value.lead) ? <p className="pt-3 text-xs text-pretty text-muted-foreground">{t("mustShow", { host, doi: form.doi })}</p> : null}
-            </AutoHeight>
+            {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="ps-1 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
           </div>
         ) : null}
+      </AutoHeight>
+      <LeadPath lead={value.lead} url={away ? value.url : undefined} />
+      <AutoHeight className="!mt-0">
+        {host ? <p className="pt-3 text-xs text-pretty text-muted-foreground">{t("mustShow", { host, doi: form.doi })}</p> : null}
       </AutoHeight>
     </div>
   );
@@ -273,13 +257,13 @@ export function useLeadChanges(reportKey: string | undefined) {
   ];
 }
 
-/** Under a report's DOI on its page: its official page, where it has one. */
+/** Under a report's DOI on its page: its official page, where its DOI leads on to one. */
 export function OfficialLine({ reportKey }: { reportKey: string }) {
   const t = useTranslations("publishReports.lead");
   const chosen = useReportLead(reportKey);
   return (
     <AutoHeight>
-      {chosen.url ? (
+      {chosen.url && needsUrl(chosen.lead) ? (
         <p className="mt-1 flex items-center gap-2 text-sm">
           <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded bg-inset px-1.5 text-[11px] font-semibold text-muted-foreground">
             <Globe className="size-3" />

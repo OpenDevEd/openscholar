@@ -6260,9 +6260,9 @@
       "lastOn": "A DOI has to lead somewhere. Switch another place on first.",
       "authorsPick": "Authors pick",
       "crossrefOff": "Only a Crossref DOI can lead to another page, and Crossref is off under Identifiers.",
-      "pickNote": "A report's DOI leads to its page until its details give an official page. Then the author picks one of the places switched on here, and can change it later as a correction.",
+      "pickNote": "The author picks one of the places switched on here in the report's details, and can change it later as a correction.",
       "fixedNote": "Every report's DOI leads to {to}.",
-      "fixedUrlNote": "Every report with an official page in its details has its DOI lead to {to}. Without one, it leads to the report's page.",
+      "fixedUrlNote": "Every report's DOI leads to {to}. The author gives its address in the report's details.",
       "to_page": "the report's page on Openscholar",
       "to_notice": "the report's page, then the official page",
       "to_official": "the official page",
@@ -6283,7 +6283,7 @@
       "stay": "Stay on Openscholar",
       "goNow": "Go to {host}",
       "officialShort": "Official",
-      "officialHint2": "Where the report is officially published, if not here. The report's page here links to it.",
+      "officialHint2": "Where the report is officially published. The report's page here links to it.",
       "mustShow": "{host} has to show {doi}, so readers can tell they reached the right report."
     },
     "privateFile": {
@@ -7991,12 +7991,12 @@
         },
         "officialPage": {
           "title": "Official page",
-          "about": "The page where the report is officially published, if that isn't Openscholar, such as your organisation's own site. The report's page here links to it.",
-          "note": "If the DOI leads to it, the page has to show the report's DOI. Openscholar can't check it for you, as many sites turn automated visits away."
+          "about": "Where the report is officially published, such as your organisation's own site. It's asked for only when the DOI leads there. Otherwise the report's page here is its official page.",
+          "note": "The page has to show the report's DOI. Openscholar can't check it for you, as many sites turn automated visits away."
         },
         "doiLeads": {
           "title": "Where the DOI leads",
-          "about": "Where readers go when they follow the report's DOI. Crossref is sent this address.",
+          "about": "Where readers go when they follow the report's DOI. Crossref is sent the address of the place picked. Picking the report's page here makes it the official page.",
           "note": "Every page a DOI leads to has to show that DOI, so readers can tell they reached the right report. Crossref asks this of every DOI it registers. If the official page stops showing the DOI or goes offline, change this back to the report's page."
         }
       }

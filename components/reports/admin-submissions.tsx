@@ -14,7 +14,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
 // MOCK (mock/doi-landing): the official page and where the DOI leads, as facts and as changes.
 import { useLeadChanges } from "@/components/reports/doi-lead";
-import { decidePendingLead, shortUrl, useReportLead } from "@/components/reports/doi-lead-mock";
+import { decidePendingLead, needsUrl, shortUrl, useReportLead } from "@/components/reports/doi-lead-mock";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -525,7 +525,7 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   </Fact>
                 ) : null}
                 {/* MOCK (mock/doi-landing): its official page, and where its DOI leads, which the reviewer approves with the rest. */}
-                {official.url ? (
+                {official.url && needsUrl(official.lead) ? (
                   <Fact icon={Globe} label={tLead("officialShort")} wide>
                     <a href={official.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
                       <span className="truncate">{shortUrl(official.url)}</span>

@@ -39,7 +39,7 @@ import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, p
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
 import { Supplements } from "@/components/reports/supplements";
-// MOCK (mock/doi-landing): the official page, and where the DOI leads once there is one.
+// MOCK (mock/doi-landing): where the DOI leads, and the official page where it leads on to one.
 import { OfficialSection, useOfficialForm } from "@/components/reports/doi-lead";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
@@ -663,7 +663,7 @@ export function DetailsStep({
   const firstWrongLink = m.relations.findIndex((r) => r.target.trim() !== "" && !linkHref(r.target));
   // A correction with nothing changed yet has nothing to send: said beside the button once it is pressed.
   const unchanged = !!onCancel && !resend && !touched;
-  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!official && !!officialForm.problem && `${id}-official`, unchanged && `${id}-unchanged`];
+  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!official && officialForm.shown && !!officialForm.problem && `${id}-official`, unchanged && `${id}-unchanged`];
   // Busy: a person being added, or a summary being written.
   // Supplements still uploading hold the form back too: sent without them, they would never reach the report.
   const [uploading, setUploading] = useState(false);
@@ -679,7 +679,7 @@ export function DetailsStep({
     clearTimeout(held.current.timer);
     held.current.send = undefined;
     held.current.closed = true;
-    if (official) officialForm.send(official.waits);
+    if (official && officialForm.shown) officialForm.send(official.waits);
     void onRun(m, opened);
   };
 
@@ -1062,8 +1062,8 @@ export function DetailsStep({
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
 
-        {official ? (
-          <Section title={tLead("officialLine")} help="officialPage">
+        {official && officialForm.shown ? (
+          <Section title={tLead("title")} help="doiLeads">
             <OfficialSection
               form={officialForm}
               id={`${id}-official`}
