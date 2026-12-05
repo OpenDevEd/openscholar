@@ -136,11 +136,12 @@ function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choi
     return (
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-2 text-sm font-medium">
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">{t(place)}</span>
+          {/* At large text on a narrow phone the radio goes above the words and the icon goes: "Openscholar" was cut at 200%. */}
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground max-sm:@max-[22rem]:hidden" />
+          <span className="min-w-0 flex-1 break-words">{t(place)}</span>
           {(place === from || !landings[place]) && !fixed ? <span className="mt-0.5 shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t(landings[place] ? "now" : "noLonger")}</span> : null}
         </span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
+        <span className="mt-0.5 block text-sm break-words text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
       </span>
     );
   };
@@ -157,7 +158,7 @@ function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choi
         // One no longer allowed can be kept, but not picked again once left.
         const off = !landings[place] && place !== from;
         return (
-          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
+          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors max-sm:@max-[22rem]:flex-col max-sm:@max-[22rem]:gap-2", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
             <RadioGroupItem id={`${id}-${place}`} value={place} disabled={off} className="mt-0.5" />
             {card(place)}
           </label>
