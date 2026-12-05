@@ -277,7 +277,7 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   const go = () => window.location.assign(url);
   // The address bar, a timer and the page's own input: the mark leaves the address as the count starts, so a reload,
   // Back or a copied link never counts again; the count goes down each second and takes the reader on at nought; a
-  // key, a press or a scroll stops it, and Escape closes the banner.
+  // key, a press or a scroll stops it.
   useEffect(() => {
     if (phase !== "counting") return;
     void setVia(null);
@@ -289,7 +289,9 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
       window.clearInterval(tick);
       window.location.assign(url);
     }, 250);
-    const stop = (event: Event) => setPhase(event instanceof KeyboardEvent && event.key === "Escape" ? "closed" : "stopped");
+    const stop = (event: Event) => {
+      if (!(event instanceof KeyboardEvent && event.key === "Escape")) setPhase("stopped");
+    };
     const events = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
     for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
     return () => {
@@ -298,6 +300,15 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
     };
   }, [phase, url, setVia]);
   const open = phase === "counting" || phase === "stopped";
+  // The keyboard: Escape closes the banner whenever it is up, stopped or not.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhase("closed");
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
   return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={phase === "counting" ? left : null} reduce={!!reduce} onStay={() => setPhase("closed")} onGo={go} /> : null}</AnimatePresence>;
 }
 
