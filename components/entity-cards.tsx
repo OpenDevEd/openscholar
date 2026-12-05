@@ -50,19 +50,24 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
   const openedFrom = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Whether the card is still wanted once `load` is done: the pointer may have left by then.
+  // Whether the card is still wanted once `load` is done: by then the pointer may have left, a second tap or Escape
+  // may have called it off, or focus may have moved on from the name a keyboard asked from.
   const wanted = useRef(false);
   const show = (next: boolean) => {
     wanted.current = next;
-    if (next && load) void load().then(() => wanted.current && setOpen(true));
-    else setOpen(next);
+    if (!next || !load) return setOpen(next);
+    const from = fromKeyboard.current ? openedFrom.current : null;
+    void load().then(() => {
+      if (wanted.current && (!from || document.activeElement === from)) setOpen(true);
+      else if (from) fromKeyboard.current = false;
+    });
   };
   const after = (ms: number, next: boolean) => {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => show(next), ms);
   };
   const name = cloneElement(trigger as ReactElement<NameProps>, touch
-    ? { onToggle: () => {}, onClick: () => show(!open), "aria-expanded": open, "aria-haspopup": "dialog" }
+    ? { onToggle: () => {}, onClick: () => show(!(open || wanted.current)), "aria-expanded": open, "aria-haspopup": "dialog" }
     : {
         onPointerEnter: () => {
           void load?.();
@@ -70,6 +75,8 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
         },
         onPointerLeave: () => after(CLOSE_MS, false),
         onKeyDown: (event) => {
+          // Escape calls off a card that is still on its way. It goes on up, to whatever else it closes.
+          if (event.key === "Escape" && !open) wanted.current = false;
           if (event.key !== "ArrowDown") return;
           event.preventDefault();
           openedFrom.current = event.currentTarget as HTMLElement;
