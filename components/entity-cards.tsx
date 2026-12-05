@@ -23,9 +23,13 @@ import { TooltipHint } from "@/components/ui/tooltip";
 import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { isAuthorId } from "@/lib/openalex/author-filter";
 import { unlessLimited } from "@/lib/openalex/limited";
-import { catalogNode } from "@/lib/topics/search";
 import { topicHref } from "@/lib/topics/links";
 import { cn } from "@/lib/utils";
+
+// Every research area's name and place, 86 KB of script: fetched when a topic's card is first wanted, not with every
+// page. A catalog that can't be fetched leaves the card with the name it was given.
+let topics: typeof import("@/lib/topics/search") | undefined;
+const loadTopics = () => import("@/lib/topics/search").then((catalog) => { topics = catalog; }, () => {});
 
 /** How long the pointer rests before a card opens, and how long it may be away before it closes, so it can reach the card. */
 const OPEN_MS = 250;
@@ -35,9 +39,10 @@ const CLOSE_MS = 80;
  * A card that opens over a name after a short hover, holding what the name is and what can be done with it. It's a popover so
  * that its links take Tab: Down opens it from the name, and moves into it. A screen that can't hover opens it on a tap, in
  * place of what the name does on a click, which the card holds too. Its clicks stay inside it: React carries a portal's
- * events up to the paper card the name sits in, which would open focus mode.
+ * events up to the paper card the name sits in, which would open focus mode. `load` is what its body needs before it
+ * opens: asked for as the pointer arrives, and the card waits for it, so it never opens and then fills in.
  */
-function EntityHoverCard({ trigger, label, children }: { trigger: ReactElement; label: string; children: ReactNode }) {
+function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactElement; label: string; children: ReactNode; load?: () => Promise<unknown> }) {
   const touch = useNoHover();
   const [open, setOpen] = useState(false);
   const fromKeyboard = useRef(false);
@@ -45,14 +50,24 @@ function EntityHoverCard({ trigger, label, children }: { trigger: ReactElement; 
   const openedFrom = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Whether the card is still wanted once `load` is done: the pointer may have left by then.
+  const wanted = useRef(false);
+  const show = (next: boolean) => {
+    wanted.current = next;
+    if (next && load) void load().then(() => wanted.current && setOpen(true));
+    else setOpen(next);
+  };
   const after = (ms: number, next: boolean) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(next), ms);
+    timer.current = setTimeout(() => show(next), ms);
   };
   const name = cloneElement(trigger as ReactElement<NameProps>, touch
-    ? { onToggle: () => {}, onClick: () => setOpen((shown) => !shown), "aria-expanded": open, "aria-haspopup": "dialog" }
+    ? { onToggle: () => {}, onClick: () => show(!open), "aria-expanded": open, "aria-haspopup": "dialog" }
     : {
-        onPointerEnter: () => after(OPEN_MS, true),
+        onPointerEnter: () => {
+          void load?.();
+          after(OPEN_MS, true);
+        },
         onPointerLeave: () => after(CLOSE_MS, false),
         onKeyDown: (event) => {
           if (event.key !== "ArrowDown") return;
@@ -63,14 +78,14 @@ function EntityHoverCard({ trigger, label, children }: { trigger: ReactElement; 
           if (open) card.current?.querySelector<HTMLElement>("a, button")?.focus();
           else {
             fromKeyboard.current = true;
-            setOpen(true);
+            show(true);
           }
         },
         "aria-expanded": open,
         "aria-haspopup": "dialog",
       });
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={show}>
       <PopoverAnchor asChild>{name}</PopoverAnchor>
       <PopoverContent
         ref={card}
@@ -310,7 +325,7 @@ function TopicCardBody({ id, name }: { id: string; name: string }) {
   const t = useTranslations("entityCards");
   const filter = useTopicFilter();
   const source = useSearchSource();
-  const node = catalogNode(id);
+  const node = topics?.catalogNode(id);
   const isTopic = node?.level === "topic";
   // A topic's description and count are read; an area's place and size are in the bundled catalog.
   const detail = useSWR(isTopic ? ["topic", id] : null, ([, topic]) => readTopic(topic), { revalidateOnFocus: false });
@@ -411,7 +426,7 @@ export function InstitutionHoverCard({ id, name, children }: { id: string; name:
 /** A topic's (or a research area's) name with its card, by catalog id: T10017 or subfields/3304. */
 export function TopicHoverCard({ id, name, children }: { id: string; name: string; children: ReactElement }) {
   return (
-    <EntityHoverCard trigger={children} label={name}>
+    <EntityHoverCard trigger={children} label={name} load={loadTopics}>
       <TopicCardBody id={id} name={name} />
     </EntityHoverCard>
   );
