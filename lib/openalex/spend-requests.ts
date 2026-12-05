@@ -83,27 +83,33 @@ export async function spendOpenAlexRequests(count = 1): Promise<OpenAlexLimited 
   return who ? spendAs(who, count) : null;
 }
 
-/** How long someone found out of requests is refused here, before asking the source, without asking Convex again. */
+/** How long an account found out of requests is refused here, before asking the source, without asking Convex again. */
 const REFUSED_FOR_MS = 60_000;
 
-/** Accounts and visitors Convex last found out of requests, until when, in this process. */
+/** Accounts Convex last found out of requests, until when, in this process. */
 const refusedUntil = new Map<string, number>();
 
 /**
- * Runs `run` while its request is counted. Counting is a round trip to Convex that would otherwise come before every
- * search, so the search starts at once and the limit answer replaces its result when the caller had none left. Once
- * refused, they are refused here before asking for a minute, so someone past their limit reaches the source at most
- * once a minute from each server process.
+ * Runs `run` with its request counted. A visitor is counted first, a round trip to Convex before the search, so one
+ * past its limit never reaches the source however many requests it sends at once. An account's search starts while
+ * it is counted, and the limit answer replaces its result when it had none left; once refused, it is refused here
+ * for a minute without asking, so an account past its limit reaches the source at most once a minute from each
+ * server process.
  */
 export async function spendWhile<T>(run: () => Promise<T>, count = 1): Promise<OpenAlexLimited | T> {
   const who = await spender();
   if (!who) return run();
+  if (who.limit === OPENALEX_REQUEST_LIMITS.visitor) return (await spendAs(who, count)) ?? run();
   const now = Date.now();
   if ((refusedUntil.get(who.key) ?? 0) > now) return OPENALEX_LIMITED;
-  const [limited, result] = await Promise.all([spendAs(who, count), run()]);
-  if (limited) {
-    for (const [key, until] of refusedUntil) if (until <= now) refusedUntil.delete(key);
-    refusedUntil.set(who.key, now + REFUSED_FOR_MS);
-  }
+  // Noted as soon as Convex answers, not when the search ends: the search may take seconds, or fail.
+  const counting = spendAs(who, count).then((limited) => {
+    if (limited) {
+      for (const [key, until] of refusedUntil) if (until <= now) refusedUntil.delete(key);
+      refusedUntil.set(who.key, now + REFUSED_FOR_MS);
+    }
+    return limited;
+  });
+  const [limited, result] = await Promise.all([counting, run()]);
   return limited ?? result;
 }
