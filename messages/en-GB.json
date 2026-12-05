@@ -6284,13 +6284,7 @@
       "goNow": "Go to {host}",
       "officialShort": "Official",
       "officialHint2": "Where the report is officially published, if not here. The report's page here links to it.",
-      "check_checking": "Looking for the DOI on {host}",
-      "check_found": "{host} shows the DOI.",
-      "check_missing": "{host} doesn't show {doi}. Add the DOI to that page, then check again.",
-      "check_failed": "{host} couldn't be opened. Check the address, then try again.",
-      "check_needed": "{host} has to show the DOI before the details can be sent.",
-      "checkAgain": "Check again",
-      "checkNow": "Check the page"
+      "mustShow": "{host} has to show {doi}, so readers can tell they reached the right report."
     },
     "privateFile": {
       "title": "This PDF is private",
@@ -7998,7 +7992,7 @@
         "officialPage": {
           "title": "Official page",
           "about": "The page where the report is officially published, if that isn't Openscholar, such as your organisation's own site. The report's page here links to it.",
-          "note": "If the DOI leads to it, the page has to show the report's DOI. It's checked before the details are sent."
+          "note": "If the DOI leads to it, the page has to show the report's DOI. Openscholar can't check it for you, as many sites turn automated visits away."
         },
         "doiLeads": {
           "title": "Where the DOI leads",

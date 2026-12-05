@@ -2,7 +2,7 @@
 
 // MOCK (mock/doi-landing): where a report's Crossref DOI leads. The series, or a workspace with its own settings,
 // allows any of three places. A report's official page is one of its details, and so is where its DOI leads once it has
-// one: typed in the details step, checked and reviewed with them, and changed later as a correction, which waits for a
+// one: typed in the details step, reviewed with them, and changed later as a correction, which waits for a
 // reviewer where review is on. Crossref is sent the new address once a change stands. The settings and each report's
 // choice are kept in this browser (doi-lead-mock.ts) until the build keeps them.
 
@@ -18,8 +18,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Globe, Hash, Hourglass, Layers, Lock, RefreshCw } from "@/components/icons";
-import { Spinner } from "@/components/ui/spinner";
+import { ArrowRight, ArrowUpRight, FileText, Globe, Hash, Hourglass, Layers, Lock } from "@/components/icons";
 import { FieldHelp } from "@/components/reports/field-help";
 import { LogoMark } from "@/components/logo";
 import { LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, ZoneScope } from "@/components/settings/parts";
@@ -191,17 +190,6 @@ export function useOfficialForm({ reportKey, doi, workspace, crossref }: { repor
   const value = { ...draft, lead: crossref ? leadOf(settings, draft, now.lead) : "page" } satisfies ReportLead;
   const typed = draft.url?.trim() ?? "";
   const problem = typed ? urlProblem(typed) : null;
-  // Whether the official page shows the report's DOI, asked of the page itself: what the last answer was, for which address.
-  const [check, setCheck] = useState<{ url: string; result: "checking" | "found" | "missing" | "failed" } | null>(null);
-  const needsCheck = crossref && needsUrl(value.lead) && !!typed && !problem;
-  const shown = needsCheck ? (draft.seen === typed ? "found" : check?.url === typed ? check.result : null) : null;
-  const run = async (url: string, at: ReportLead) => {
-    if (!doi || !url || urlProblem(url)) return;
-    setCheck({ url, result: "checking" });
-    const answer = await fetch(`/api/reports/doi-on-page?${new URLSearchParams({ url, doi })}`).then((response) => response.json() as Promise<{ result: "found" | "missing" | "failed" }>, () => ({ result: "failed" as const }));
-    setCheck({ url, result: answer.result });
-    if (answer.result === "found") setLeadDraft(reportKey, { ...at, url, seen: url });
-  };
   return {
     reportKey,
     settings,
@@ -210,15 +198,9 @@ export function useOfficialForm({ reportKey, doi, workspace, crossref }: { repor
     value,
     problem,
     doi,
-    /** Whether the page the DOI leads on to shows it: null where none is needed, or it wasn't asked yet. */
-    check: shown,
-    /** Why the details can't be sent as they are, at the address box. */
-    wrong: problem ?? (needsCheck && shown !== "found" ? ("unseen" as const) : null),
-    /** Asks the page whether it shows the DOI, for the address and place given, or as typed. */
-    checkPage: (at: ReportLead = value) => void run(at.url?.trim() ?? "", at),
     set: (next: ReportLead) => setLeadDraft(reportKey, next),
     /** With the details: stands at once, or waits for a reviewer with the rest of the changes. */
-    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }), ...(draft.seen === typed && { seen: typed }) }, waits),
+    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }) }, waits),
     drop: () => dropLeadDraft(reportKey),
   };
 }
@@ -226,28 +208,16 @@ export function useOfficialForm({ reportKey, doi, workspace, crossref }: { repor
 /**
  * In a report's details: its official page, where it has one, and where its DOI leads once it does. The DOI's place is
  * offered only where the series allows more than its page; one place allowed is shown locked. A page the DOI leads on to
- * has to show the DOI: it is asked when the address is left, when such a place is picked, or again on request.
+ * has to show the DOI, which is said under the way the reader takes. It isn't checked: many sites turn automated visits away.
  */
 export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnType<typeof useOfficialForm>; /** Given what is typed or picked: the form keeps it as a draft, and counts it as a change. */ onChange: (next: ReportLead) => void; /** The address box, for the step's way on to take the person to. */ id: string; /** The way on was pressed with something here that stops it. */ invalid: boolean }) {
   const t = useTranslations("publishReports.lead");
-  const { settings, value, now, problem, crossref, check, wrong } = form;
+  const { settings, value, now, problem, crossref } = form;
   const typed = value.url?.trim() ?? "";
   const given = !!typed && !problem;
   const offered = offeredOf(settings);
   const places = crossref && given && (offered.length > 1 || offered[0] !== "page");
   const host = given ? new URL(typed).hostname.replace(/^www\./, "") : "";
-  // What the check says, for a place that leads on to the official page: under the way the reader takes.
-  const said = check === "checking"
-    ? { icon: <Spinner className="size-3.5" />, words: t("check_checking", { host }), tone: "text-muted-foreground" }
-    : check === "found"
-      ? { icon: <CircleCheck className="size-3.5" />, words: t("check_found", { host }), tone: "ink-success" }
-      : check === "missing"
-        ? { icon: <CircleX className="size-3.5" />, words: t("check_missing", { host, doi: form.doi }), tone: invalid ? "text-destructive" : "text-foreground" }
-        : check === "failed"
-          ? { icon: <CircleX className="size-3.5" />, words: t("check_failed", { host }), tone: invalid ? "text-destructive" : "text-foreground" }
-          : wrong === "unseen"
-            ? { icon: <Globe className="size-3.5" />, words: t("check_needed", { host }), tone: invalid ? "text-destructive" : "text-muted-foreground" }
-            : null;
   return (
     <div className="space-y-3">
       <div>
@@ -263,8 +233,6 @@ export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnT
           aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
           value={value.url ?? ""}
           onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
-          // Left with an address the DOI leads on to: asked at once whether it shows the DOI.
-          onBlur={() => (needsUrl(value.lead) && crossref ? form.checkPage() : undefined)}
         />
         {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="pt-1.5 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
       </div>
@@ -280,28 +248,11 @@ export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnT
               settings={settings}
               value={value.lead}
               from={now.lead}
-              onChange={(lead) => {
-                const next = { ...value, lead };
-                onChange(next);
-                if (needsUrl(lead)) form.checkPage(next);
-              }}
+              onChange={(lead) => onChange({ ...value, lead })}
             />
             <LeadPath lead={value.lead} url={value.url} />
-            <AutoHeight>
-              {said ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5" aria-live="polite">
-                  <p className={cn("flex min-w-0 flex-1 basis-64 items-start gap-2 text-sm text-pretty", said.tone)}>
-                    <span className="mt-[3px] shrink-0">{said.icon}</span>
-                    <span className="min-w-0">{said.words}</span>
-                  </p>
-                  {check !== "checking" && check !== "found" ? (
-                    <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => form.checkPage()}>
-                      <RefreshCw />
-                      {t(check ? "checkAgain" : "checkNow")}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
+            <AutoHeight className="!mt-0">
+              {needsUrl(value.lead) ? <p className="pt-3 text-xs text-pretty text-muted-foreground">{t("mustShow", { host, doi: form.doi })}</p> : null}
             </AutoHeight>
           </div>
         ) : null}
