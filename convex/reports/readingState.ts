@@ -112,7 +112,8 @@ export const finish = internalMutation({
     }
     if (text) await keepFor(ctx, reportId, text);
     const profile = (await ctx.db.get("users", report.ownerId))?.profile;
-    const kept = held ?? keptDetails(signerFilledIn(metadata!, report.signedBy.name, profile), licenceOf(report));
+    // Where its DOI leads, if its author picked it on the DOI step, goes into the details made now.
+    const kept = held ?? keptDetails({ ...signerFilledIn(metadata!, report.signedBy.name, profile), ...(report.landing && { landing: report.landing }) }, licenceOf(report));
     if (!held) {
       await ctx.db.patch("reportDetails", details._id, { metadata: kept });
       await startLookup(ctx, details._id, reportId, kept.citations ?? [], titles ?? []);

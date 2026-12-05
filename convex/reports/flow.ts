@@ -34,7 +34,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { accountsFor, checkNames, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
-import { ELSEWHERE_WORKSPACES, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
+import { ELSEWHERE_WORKSPACES, landingValidator, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
 const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
@@ -542,6 +542,26 @@ export const saveDetails = workspaceMutation({
   },
 });
 
+/**
+ * Where a report's DOI leads, picked on its DOI step: its details' own once they are read (./readingState.ts), and
+ * until then the report's. Checked like the rest of its details when its checks run (`requireLanding`): an address is
+ * kept as it is typed here.
+ */
+export const chooseLanding = workspaceMutation({
+  args: { key: v.string(), landing: landingValidator },
+  returns: v.null(),
+  handler: async (ctx, actor, { key, landing }) => {
+    await refuseApps(ctx);
+    const report = await changing(ctx, actor, key);
+    if (report.step === "done" || report.run) throw createError("CONFLICT", "This report's checks have started: change where its DOI leads in its details.");
+    if (landing.url.length > DETAIL_TEXT.link) throw createError("VALIDATION_ERROR", `Keep the official page's address to ${DETAIL_TEXT.link} characters.`);
+    const details = await detailsOf(ctx, report._id);
+    if (details.metadata) await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata, landing } });
+    await touch(ctx, report, { landing });
+    return null;
+  },
+});
+
 /** Gives up a report that never went live and no reviewer approved: it, its PDF and its reserved DOI are gone. The
  * day's start it used stays used. */
 export const discard = workspaceMutation({
@@ -965,6 +985,8 @@ const reportValidator = v.object({
   doi: v.string(),
   /** The DOI it was reserved, where its author chose another (./ownDoi.ts). */
   reservedDoi: v.optional(v.string()),
+  /** Where its DOI leads, picked on its DOI step: its details' once they are read. */
+  landing: v.optional(landingValidator),
   /** What its author may change of its DOI now (`doiEditOf`). */
   doiEdit: doiEditValidator,
   /** Its author can go back to the DOI it was reserved (`doiBackOf`). */
@@ -1046,6 +1068,7 @@ export const getAction = defineUserQuery({
         ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
+        ...(report.landing && { landing: report.landing }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         doiBack: mayChange(actor, report) && doiBackOf(report),
         doiTaken: !!report.doiTaken && report.doiTaken === report.doi,

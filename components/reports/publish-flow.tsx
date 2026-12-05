@@ -36,6 +36,7 @@ import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
+import { LandingSection, offersLanding } from "@/components/reports/doi-landing";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
@@ -929,7 +930,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             // Until the run is there, a moment after Submit, the list is what the same rule says a run of it would run.
             <Checks rows={(report.run?.checks ?? report.checks).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
-            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
+            <DoiStep report={report} landings={basics.landing} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
             <UploadStep report={report} workspaceId={workspaceId!} onAttached={() => onMoved("details")} onBack={() => onStep("doi")} onNext={report.pdf?.pages !== undefined && report.metadata ? () => onStep("details") : undefined} />
           ) : report.step === "details" && report.metadata && report.pdf ? (
@@ -1643,7 +1644,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
  * The DOI, and nothing else: its mark, then the DOI itself set large and arriving letter by letter, with one sweep of
  * light across it. Plays only right after signing; opened any other way it is already settled.
  */
-function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; onNext: () => void }) {
+function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: boolean; onNext: () => void; /** The places the report's series allows its DOI to lead. */ landings: Basics["landing"] }) {
   // A report signed where no byline is asked for has no line to make and no choice of who adds it.
   const { bylineOff } = report;
   // The choice made here, or the one a PDF already attached was uploaded with.
@@ -1651,6 +1652,26 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const by = chosen ?? report.pdf?.bylineBy ?? null;
   const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
+  // Where the DOI leads, picked here where the DOI is first shown: kept as it is picked, a moment after the last change,
+  // as the report's until its details are read, then as theirs (convex/reports/flow.ts `chooseLanding`).
+  const tLead = useTranslations("publishReports.lead");
+  const chooseLanding = useMutation(api.reports.flow.chooseLanding);
+  const [landing, setLanding] = useState(report.metadata?.landing ?? report.landing);
+  const keeping = useRef<{ timer: ReturnType<typeof setTimeout>; send: () => void } | null>(null);
+  const keepNow = () => {
+    if (!keeping.current) return;
+    clearTimeout(keeping.current.timer);
+    keeping.current.send();
+    keeping.current = null;
+  };
+  const pickLanding = (next: NonNullable<typeof landing>) => {
+    setLanding(next);
+    if (keeping.current) clearTimeout(keeping.current.timer);
+    const send = () => {
+      if (workspaceId) void chooseLanding({ workspaceId, key: report.key, landing: next }).catch((error: unknown) => void toast.error(getErrorMessage(error, t("saveFailed"))));
+    };
+    keeping.current = { send, timer: setTimeout(() => ((keeping.current = null), send()), 400) };
+  };
   // Next, pressed with the line's choice not made, says so at the choice and goes there.
   const choice = useId();
   const { tried, go } = useStepForm();
@@ -1682,6 +1703,8 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const editor = useId();
   const [nudged, setNudged] = useState(0);
   const next = () => {
+    // A place picked a moment ago is kept before the step moves on.
+    keepNow();
     if (edit !== "none" && editing) setNudged((n) => n + 1);
     go([!printed && minting, edit !== "none" && editing && editor, !bylineOff && !by && bylineField(choice)], onNext);
   };
@@ -1815,6 +1838,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         </AutoHeight>
       </motion.div>
     </div>
+      {/* Where the DOI leads, chosen where the DOI is first shown, so the box under the place picked can give it to copy.
+          Without an address yet the report's page can stay, and the place changes later. */}
+      {offersLanding({ landings, crossref: report.registration.crossref, doi: report.doi }, landing) ? (
+        <motion.div className="mt-8 border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
+          <StepHead title={tLead("title")} help="doiLeads">{tLead(landings.page ? "doiStepIntro" : "doiStepIntroNeeded")}</StepHead>
+          <LandingSection value={landing} options={{ landings, crossref: report.registration.crossref, doi: report.doi }} id={`${choice}-landing`} invalid={false} onChange={pickLanding} />
+        </motion.div>
+      ) : null}
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
           out as the upload's page is, which comes next. */}
       {bylineOff ? (

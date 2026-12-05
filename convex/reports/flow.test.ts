@@ -721,3 +721,28 @@ describe("a workspace's list of reports", () => {
     await expect(world.t.query(internal.reports.flow.pageForAssistant, { userId: world.strangerId, workspaceId: world.lab, page: 1 })).rejects.toThrow();
   });
 });
+
+describe("where the DOI leads, picked on the DOI step", () => {
+  it("goes into the details once the PDF is read, follows the details after, and can't change once the checks start", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://openscholar.test");
+    onTestFinished(() => void vi.unstubAllEnvs());
+    const world = await setup();
+    const { author, own } = world;
+    const key = await sign(author, own);
+    const official = { place: "official" as const, url: "https://www.example.org/reports/shade-trees" };
+    await author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: official });
+    expect((await read(author, own, key)).landing).toEqual(official);
+    // Read from the PDF, the details take it: the reading itself knows nothing of it.
+    const file = await uploaded(world, { by: author, bytes: 17 });
+    await author.mutation(api.reports.flow.attachPdf, { workspaceId: own, key, file, name: "report.pdf" });
+    const { _id: reportId, pdf } = await row(world.t, key);
+    await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 12, metadata: details() });
+    expect((await read(author, own, key)).metadata?.landing).toEqual(official);
+    // Back on the DOI step, a new pick changes the details too.
+    const page = { place: "page" as const, url: official.url };
+    await author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: page });
+    expect((await read(author, own, key)).metadata?.landing).toEqual(page);
+    await author.mutation(internal.reports.checkRuns.start, { workspaceId: own, key, metadata: details(), runId: "run-1", from: { pdfAt: pdf!.at } });
+    await expect(author.mutation(api.reports.flow.chooseLanding, { workspaceId: own, key, landing: official })).rejects.toMatchObject(refused("CONFLICT"));
+  });
+});

@@ -389,6 +389,8 @@ export const reportFields = {
   doiUnder: v.optional(v.string()),
   /** The DOI it was reserved, once its author chose another for it (reports/ownDoi.ts): theirs to go back to. */
   reservedDoi: v.optional(v.string()),
+  /** Where its DOI leads, picked on its DOI step before its details are read: its details take it when they are made. */
+  landing: v.optional(landingValidator),
   /** Its DOI, which doi.org said was registered elsewhere when asked before it went live (reports/ownDoi.ts): it can't go live with it. */
   doiTaken: v.optional(v.string()),
   /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
