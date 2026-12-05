@@ -103,7 +103,7 @@ export function AdminPublishing() {
               writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
               // MOCK (mock/doi-landing): a reviewer's edit of its official page stands at once.
-              official={{ reportKey: editable.key, doi: editable.doi, waits: false }}
+              official={{ reportKey: editable.key, doi: editable.doi, waits: false, live: true }}
               // A report that was ever published keeps one taken off it, listed as removed, withdrawn or not.
               supplements={{ key: editable.key, saved: editable.metadata!.supplements, ...(editable.activatedAt !== undefined && { published: editable.metadata!.supplements }) }}
               initial={fromPdf?.metadata ?? editable.metadata!}

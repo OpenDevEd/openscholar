@@ -68,9 +68,9 @@ export function useLeadsFor(workspace?: string) {
 
 const NONE: ReportLead = { lead: "page" };
 /** A report's official page and where its DOI leads, as they stand: its page until its details say otherwise. */
-export function useReportLead(key: string | undefined): ReportLead {
+export function useReportLead(key: string | undefined, /** For a report with none yet. */ fallback: ReportLead = NONE): ReportLead {
   const store = useStore();
-  return (key && store.reports[key]) || NONE;
+  return (key && store.reports[key]) || fallback;
 }
 /** Changes to them waiting for a reviewer, if any. */
 export function usePendingLead(key: string | undefined): ReportLead | null {

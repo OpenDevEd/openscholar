@@ -177,11 +177,11 @@ function LeadChoice({ settings, value, onChange, from }: { settings: LeadSetting
  * Where a report's DOI leads, and the official page where it leads on to one, as a report's details form holds them:
  * what is picked and typed is kept as a draft, sent with the details, and given up with them.
  */
-export function useOfficialForm({ reportKey, doi, workspace, crossref }: { reportKey: string; /** The report's DOI, which a page it leads to has to show. */ doi: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
+export function useOfficialForm({ reportKey, doi, workspace, crossref, live }: { reportKey: string; /** The report is live: its DOI already leads somewhere, which it keeps until changed. A new one starts at the first place allowed. */ live: boolean; /** The report's DOI, which a page it leads to has to show. */ doi: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
   const settings = useLeadsFor(workspace);
-  const now = useReportLead(reportKey);
-  const draft = useLeadDraft(reportKey);
   const offered = offeredOf(settings);
+  const now = useReportLead(reportKey, live ? undefined : { lead: offered[0]! });
+  const draft = useLeadDraft(reportKey);
   // The place picked, if still allowed or already the report's; else the first allowed.
   const lead: Lead = !crossref ? "page" : settings.offered[draft.lead] || draft.lead === now.lead ? draft.lead : offered[0]!;
   // With its page as the place, the report has no official page but this one: an address typed is kept in the draft, not sent.
