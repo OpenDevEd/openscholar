@@ -125,7 +125,7 @@ function LandingPath({ place, url }: { place: LandingPlace; url: string | undefi
  * The places a report's DOI may lead, as cards. A place no longer allowed shows while the live report still leads
  * there; one place allowed is shown locked.
  */
-function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; value: LandingPlace; onChange: (place: LandingPlace) => void; /** Where a live report's DOI leads now. */ from: LandingPlace | undefined }) {
+function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choice, for a step's way on to take the person to. */ id: string; landings: Landings; value: LandingPlace; onChange: (place: LandingPlace) => void; /** Where a live report's DOI leads now. */ from: LandingPlace | undefined }) {
   const t = useTranslations("publishReports.lead");
   const id = useId();
   // A place picked that is no longer allowed stays shown, so it can be left.
@@ -151,7 +151,7 @@ function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; 
     </Locked>
   ) : (
     // One a row: beside each other, the titles wrapped unevenly.
-    <RadioGroup aria-label={t("title")} value={value} onValueChange={(place) => onChange(place as LandingPlace)} className="grid-cols-1 gap-2">
+    <RadioGroup id={at} aria-label={t("title")} value={value} onValueChange={(place) => onChange(place as LandingPlace)} className="grid-cols-1 gap-2">
       {shown.map((place) => {
         const on = value === place;
         // One no longer allowed can be kept, but not picked again once left.
@@ -175,14 +175,17 @@ export type LandingOptions = { landings: Landings; crossref: boolean; /** Where 
  * of. A place picked that is no longer allowed is offered too, so it can be changed: sent, it would be refused.
  */
 export const offersLanding = ({ landings, crossref, from }: LandingOptions, picked: Landing | undefined) =>
-  (picked !== undefined && picked.place !== "page" && !landings[picked.place]) || (crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page")));
+  (picked !== undefined && picked.place !== "page" && (!crossref || !landings[picked.place])) || (crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page")));
 
 /** The place shown picked: the one picked, else the report's page where it may lead there, else the first allowed. */
 const shownPlace = (landing: Landing | undefined, { landings, from }: LandingOptions): LandingPlace => (landing ? landing.place : landings.page || from === "page" ? "page" : allowedPlaces(landings)[0]!);
 
-/** What keeps the details from being sent with this place: the official page's address, where the place needs one. */
+/** What keeps the details from being sent with this place: a place no longer allowed, or the official page's address where the place needs one. */
 export function landingWrong(landing: Landing | undefined, options: LandingOptions) {
-  if (!offersLanding(options, landing) || !needsUrl(shownPlace(landing, options))) return null;
+  if (!offersLanding(options, landing)) return null;
+  const place = shownPlace(landing, options);
+  if ((!options.landings[place] || !options.crossref) && place !== options.from) return "gone" as const;
+  if (!needsUrl(place)) return null;
   return landingProblem(landing?.url ?? "", typeof window === "undefined" ? "" : window.location.hostname);
 }
 
@@ -201,7 +204,8 @@ export function LandingSection({ value, options, onChange, id, invalid }: { valu
   const host = away && !problem ? hostOf(url.trim()) : "";
   return (
     <div className="space-y-3">
-      <PlaceChoice landings={options.landings} value={place} from={options.from} onChange={(next) => onChange({ place: next, url })} />
+      <PlaceChoice id={`${id}-places`} landings={options.landings} value={place} from={options.from} onChange={(next) => onChange({ place: next, url })} />
+      {invalid && problem === "gone" ? <FieldMessage id={`${id}-gone`} className="pt-0">{t("url_gone")}</FieldMessage> : null}
       {/* The official page's address, for a place past the report's page; its top space is inside it. */}
       <AutoHeight className="!mt-0">
         {away ? (
@@ -214,12 +218,12 @@ export function LandingSection({ value, options, onChange, id, invalid }: { valu
               inputMode="url"
               autoComplete="url"
               placeholder="https://"
-              aria-invalid={invalid && problem ? true : undefined}
-              aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
+              aria-invalid={invalid && problem && problem !== "gone" ? true : undefined}
+              aria-describedby={invalid && problem && problem !== "gone" ? `${id}-error` : `${id}-hint`}
               value={url}
               onChange={(event) => onChange({ place, url: event.currentTarget.value })}
             />
-            {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="ps-1 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
+            {invalid && problem && problem !== "gone" ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="ps-1 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
           </div>
         ) : null}
       </AutoHeight>
