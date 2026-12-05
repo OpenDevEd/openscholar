@@ -934,7 +934,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             // Until the run is there, a moment after Submit, the list is what the same rule says a run of it would run.
             <Checks rows={(report.run?.checks ?? report.checks).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
-            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
+            <DoiStep report={report} landings={basics.landing} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
             <UploadStep report={report} workspaceId={workspaceId!} onAttached={() => onMoved("details")} onBack={() => onStep("doi")} onNext={report.pdf?.pages !== undefined && report.metadata ? () => onStep("details") : undefined} />
           ) : report.step === "details" && report.metadata && report.pdf ? (
@@ -1400,10 +1400,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
   const picks = picksOf(ids, pickedIds);
   // An own Zenodo account keeps a copy under the report's Crossref DOI (#1237): offered only while it gets one.
   const crossrefChosen = routeOf(ids, picks, false).crossref;
-  // MOCK (mock/doi-place-early): where the DOI leads, picked here with the rest.
-  const earlyPick = useEarlyPick();
-  const tLead = useTranslations("publishReports.lead");
-  const landingOptions = { landings: basics.landing, crossref: crossrefChosen, doi: "" };
   // Their own account is held back for now (MORE_REPORT_CHOICES): every report's copy goes to Openscholar's.
   const archive = crossrefChosen && MORE_REPORT_CHOICES ? archivePicked : "openscholar";
   const zenodo = useZenodoAccount();
@@ -1511,16 +1507,6 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
       <section className="mb-7">
         <FileAccessChoice licence={named} registers={route} value={access} onChange={setAccess} disabled={busy || !!signed} dateId={fields.until} />
       </section>
-      {/* MOCK (mock/doi-place-early): where the DOI leads, and what that asks of the author, before they sign. */}
-      {offersLanding(landingOptions, earlyPick) ? (
-        <section className="mb-7" inert={busy || !!signed || leaving || undefined}>
-          <h3 className={SECTION}>
-            {tLead("title")}
-            <FieldHelp field="doiLeads" />
-          </h3>
-          <LandingSection value={earlyPick} options={landingOptions} id={`${form}-landing`} invalid={false} onChange={setEarlyPick} />
-        </section>
-      ) : null}
       {/* Where the permanent copy goes, said before the agreement that promises one: a copy kept under its Crossref DOI,
           so only while it gets one. */}
       {crossrefChosen && MORE_REPORT_CHOICES ? (
@@ -1663,7 +1649,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
  * The DOI, and nothing else: its mark, then the DOI itself set large and arriving letter by letter, with one sweep of
  * light across it. Plays only right after signing; opened any other way it is already settled.
  */
-function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; onNext: () => void }) {
+function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: boolean; onNext: () => void; /** MOCK (mock/doi-place-early): the places the report's series allows its DOI to lead. */ landings: Basics["landing"] }) {
   // A report signed where no byline is asked for has no line to make and no choice of who adds it.
   const { bylineOff } = report;
   // The choice made here, or the one a PDF already attached was uploaded with.
@@ -1671,6 +1657,9 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const by = chosen ?? report.pdf?.bylineBy ?? null;
   const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
+  // MOCK (mock/doi-place-early): where the DOI leads, as picked on this step.
+  const tLead = useTranslations("publishReports.lead");
+  const earlyPick = useEarlyPick();
   // Next, pressed with the line's choice not made, says so at the choice and goes there.
   const choice = useId();
   const { tried, go } = useStepForm();
@@ -1835,6 +1824,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         </AutoHeight>
       </motion.div>
     </div>
+      {/* MOCK (mock/doi-place-early): where the DOI leads, chosen where the DOI is first shown, so the box under the place
+          picked can give it to copy. Without an address yet the report's page can stay, and the place changes later. */}
+      {offersLanding({ landings, crossref: report.registration.crossref, doi: report.doi }, earlyPick) ? (
+        <motion.div className="mt-8 border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
+          <StepHead title={tLead("title")} help="doiLeads">{tLead(landings.page ? "doiStepIntro" : "doiStepIntroNeeded")}</StepHead>
+          <LandingSection value={earlyPick} options={{ landings, crossref: report.registration.crossref, doi: report.doi }} id={`${choice}-landing`} invalid={false} onChange={setEarlyPick} />
+        </motion.div>
+      ) : null}
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
           out as the upload's page is, which comes next. */}
       {bylineOff ? (
