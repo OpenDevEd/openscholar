@@ -6273,6 +6273,7 @@
       "noLonger": "No longer allowed",
       "url_missing": "Give the official page's address.",
       "url_invalid": "That isn't a web address. It starts with https://.",
+      "url_gone": "This place isn't allowed for this report any more. Choose another.",
       "url_ours": "Give a page outside Openscholar and doi.org, or the DOI would lead back to itself.",
       "doi": "DOI",
       "ourPage": "Openscholar",

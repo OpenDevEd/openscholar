@@ -661,7 +661,7 @@ export function DetailsStep({
   const firstWrongLink = m.relations.findIndex((r) => r.target.trim() !== "" && !linkHref(r.target));
   // A correction with nothing changed yet has nothing to send: said beside the button once it is pressed.
   const unchanged = !!onCancel && !resend && !touched;
-  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && `${id}-official`, unchanged && `${id}-unchanged`];
+  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && (landingWrong(m.landing, landing) === "gone" ? `${id}-official-places` : `${id}-official`), unchanged && `${id}-unchanged`];
   // Busy: a person being added, or a summary being written.
   // Supplements still uploading hold the form back too: sent without them, they would never reach the report.
   const [uploading, setUploading] = useState(false);
