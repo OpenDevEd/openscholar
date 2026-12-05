@@ -11,8 +11,8 @@ export type Lead = "page" | "notice" | "official";
 export const LEADS: Lead[] = ["page", "notice", "official"];
 export type LeadSettings = { offered: Record<Lead, boolean> };
 export const DEFAULT_LEADS: LeadSettings = { offered: { page: true, notice: false, official: false } };
-/** A report's official page, where it has one, and where its DOI leads. */
-export type ReportLead = { lead: Lead; url?: string };
+/** A report's official page, where it has one, where its DOI leads, and the address last found to show the report's DOI. */
+export type ReportLead = { lead: Lead; url?: string; seen?: string };
 type Store = { settings: Record<string, LeadSettings>; own: Record<string, boolean>; reports: Record<string, ReportLead>; drafts: Record<string, ReportLead>; pending: Record<string, ReportLead> };
 
 const KEY = "mock-doi-lead";

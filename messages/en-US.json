@@ -6283,7 +6283,14 @@
       "stay": "Stay on Openscholar",
       "goNow": "Go to {host}",
       "officialShort": "Official",
-      "officialHint2": "Where the report is officially published, if not here. The report's page here links to it."
+      "officialHint2": "Where the report is officially published, if not here. The report's page here links to it.",
+      "check_checking": "Looking for the DOI on {host}",
+      "check_found": "{host} shows the DOI.",
+      "check_missing": "{host} doesn't show {doi}. Add the DOI to that page, then check again.",
+      "check_failed": "{host} couldn't be opened. Check the address, then try again.",
+      "check_needed": "{host} has to show the DOI before the details can be sent.",
+      "checkAgain": "Check again",
+      "checkNow": "Check the page"
     },
     "privateFile": {
       "title": "This PDF is private",
@@ -7791,6 +7798,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "What an ISSN is"
+        },
+        "crossrefLanding": {
+          "name": "Crossref landing pages",
+          "detail": "What a page a DOI leads to has to show"
         }
       },
       "parts": {
@@ -7983,6 +7994,16 @@
           "title": "Person or organization",
           "about": "Whether a person, or an organization such as a ministry or a research group, wrote the report.",
           "note": "A person has given names, a family name and an ORCID iD. An organization has one name, sent whole."
+        },
+        "officialPage": {
+          "title": "Official page",
+          "about": "The page where the report is officially published, if that isn't Openscholar, such as your organisation's own site. The report's page here links to it.",
+          "note": "If the DOI leads to it, the page has to show the report's DOI. It's checked before the details are sent."
+        },
+        "doiLeads": {
+          "title": "Where the DOI leads",
+          "about": "Where readers go when they follow the report's DOI. Crossref is sent this address.",
+          "note": "Every page a DOI leads to has to show that DOI, so readers can tell they reached the right report. Crossref asks this of every DOI it registers. If the official page stops showing the DOI or goes offline, change this back to the report's page."
         }
       }
     },

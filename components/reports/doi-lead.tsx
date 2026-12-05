@@ -18,7 +18,9 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { ArrowRight, ArrowUpRight, FileText, Globe, Hash, Hourglass, Layers, Lock } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, CircleCheck, CircleX, FileText, Globe, Hash, Hourglass, Layers, Lock, RefreshCw } from "@/components/icons";
+import { Spinner } from "@/components/ui/spinner";
+import { FieldHelp } from "@/components/reports/field-help";
 import { LogoMark } from "@/components/logo";
 import { LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, ZoneScope } from "@/components/settings/parts";
 import { KIND_ICON } from "@/components/settings/workspace-directory";
@@ -155,13 +157,14 @@ function LeadChoice({ settings, value, onChange, from }: { settings: LeadSetting
       {card(shown[0]!)}
     </Locked>
   ) : (
-    <RadioGroup aria-label={t("title")} value={value} onValueChange={(lead) => onChange(lead as Lead)} className={cn("grid-cols-1 gap-3", shown.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+    // One a row: beside each other, the three titles wrapped unevenly.
+    <RadioGroup aria-label={t("title")} value={value} onValueChange={(lead) => onChange(lead as Lead)} className="grid-cols-1 gap-2">
       {shown.map((lead) => {
         const on = value === lead;
         // One no longer allowed can be kept, but not picked again once left.
         const off = !settings.offered[lead] && lead !== from;
         return (
-          <label key={lead} htmlFor={`${id}-${lead}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
+          <label key={lead} htmlFor={`${id}-${lead}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
             <RadioGroupItem id={`${id}-${lead}`} value={lead} disabled={off} className="mt-0.5" />
             {card(lead)}
           </label>
@@ -181,13 +184,24 @@ const leadOf = (settings: LeadSettings, value: ReportLead, from: Lead): Lead => 
  * The official page and where the DOI leads, as a report's details form holds them: what is typed is kept as a draft,
  * sent with the details, and given up with them.
  */
-export function useOfficialForm({ reportKey, workspace, crossref }: { reportKey: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
+export function useOfficialForm({ reportKey, doi, workspace, crossref }: { reportKey: string; /** The report's DOI, which a page it leads to has to show. */ doi: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
   const settings = useLeadsFor(workspace);
   const now = useReportLead(reportKey);
   const draft = useLeadDraft(reportKey);
   const value = { ...draft, lead: crossref ? leadOf(settings, draft, now.lead) : "page" } satisfies ReportLead;
   const typed = draft.url?.trim() ?? "";
   const problem = typed ? urlProblem(typed) : null;
+  // Whether the official page shows the report's DOI, asked of the page itself: what the last answer was, for which address.
+  const [check, setCheck] = useState<{ url: string; result: "checking" | "found" | "missing" | "failed" } | null>(null);
+  const needsCheck = crossref && needsUrl(value.lead) && !!typed && !problem;
+  const shown = needsCheck ? (draft.seen === typed ? "found" : check?.url === typed ? check.result : null) : null;
+  const run = async (url: string, at: ReportLead) => {
+    if (!doi || !url || urlProblem(url)) return;
+    setCheck({ url, result: "checking" });
+    const answer = await fetch(`/api/reports/doi-on-page?${new URLSearchParams({ url, doi })}`).then((response) => response.json() as Promise<{ result: "found" | "missing" | "failed" }>, () => ({ result: "failed" as const }));
+    setCheck({ url, result: answer.result });
+    if (answer.result === "found") setLeadDraft(reportKey, { ...at, url, seen: url });
+  };
   return {
     reportKey,
     settings,
@@ -195,23 +209,45 @@ export function useOfficialForm({ reportKey, workspace, crossref }: { reportKey:
     now,
     value,
     problem,
+    doi,
+    /** Whether the page the DOI leads on to shows it: null where none is needed, or it wasn't asked yet. */
+    check: shown,
+    /** Why the details can't be sent as they are, at the address box. */
+    wrong: problem ?? (needsCheck && shown !== "found" ? ("unseen" as const) : null),
+    /** Asks the page whether it shows the DOI, for the address and place given, or as typed. */
+    checkPage: (at: ReportLead = value) => void run(at.url?.trim() ?? "", at),
     set: (next: ReportLead) => setLeadDraft(reportKey, next),
     /** With the details: stands at once, or waits for a reviewer with the rest of the changes. */
-    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }) }, waits),
+    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }), ...(draft.seen === typed && { seen: typed }) }, waits),
     drop: () => dropLeadDraft(reportKey),
   };
 }
 
 /**
  * In a report's details: its official page, where it has one, and where its DOI leads once it does. The DOI's place is
- * offered only where the series allows more than its page; one place allowed is shown locked.
+ * offered only where the series allows more than its page; one place allowed is shown locked. A page the DOI leads on to
+ * has to show the DOI: it is asked when the address is left, when such a place is picked, or again on request.
  */
-export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnType<typeof useOfficialForm>; /** Given what is typed or picked: the form keeps it as a draft, and counts it as a change. */ onChange: (next: ReportLead) => void; /** The address box, for the step's way on to take the person to. */ id: string; /** The way on was pressed with an address that can't be used. */ invalid: boolean }) {
+export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnType<typeof useOfficialForm>; /** Given what is typed or picked: the form keeps it as a draft, and counts it as a change. */ onChange: (next: ReportLead) => void; /** The address box, for the step's way on to take the person to. */ id: string; /** The way on was pressed with something here that stops it. */ invalid: boolean }) {
   const t = useTranslations("publishReports.lead");
-  const { settings, value, now, problem, crossref } = form;
-  const given = !!value.url?.trim() && !problem;
+  const { settings, value, now, problem, crossref, check, wrong } = form;
+  const typed = value.url?.trim() ?? "";
+  const given = !!typed && !problem;
   const offered = offeredOf(settings);
   const places = crossref && given && (offered.length > 1 || offered[0] !== "page");
+  const host = given ? new URL(typed).hostname.replace(/^www\./, "") : "";
+  // What the check says, for a place that leads on to the official page: under the way the reader takes.
+  const said = check === "checking"
+    ? { icon: <Spinner className="size-3.5" />, words: t("check_checking", { host }), tone: "text-muted-foreground" }
+    : check === "found"
+      ? { icon: <CircleCheck className="size-3.5" />, words: t("check_found", { host }), tone: "ink-success" }
+      : check === "missing"
+        ? { icon: <CircleX className="size-3.5" />, words: t("check_missing", { host, doi: form.doi }), tone: invalid ? "text-destructive" : "text-foreground" }
+        : check === "failed"
+          ? { icon: <CircleX className="size-3.5" />, words: t("check_failed", { host }), tone: invalid ? "text-destructive" : "text-foreground" }
+          : wrong === "unseen"
+            ? { icon: <Globe className="size-3.5" />, words: t("check_needed", { host }), tone: invalid ? "text-destructive" : "text-muted-foreground" }
+            : null;
   return (
     <div className="space-y-3">
       <div>
@@ -227,6 +263,8 @@ export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnT
           aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
           value={value.url ?? ""}
           onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
+          // Left with an address the DOI leads on to: asked at once whether it shows the DOI.
+          onBlur={() => (needsUrl(value.lead) && crossref ? form.checkPage() : undefined)}
         />
         {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="pt-1.5 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
       </div>
@@ -234,9 +272,37 @@ export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnT
       <AutoHeight className="!mt-0">
         {places ? (
           <div className="space-y-3 pt-3">
-            <p className="text-sm font-medium">{t("title")}</p>
-            <LeadChoice settings={settings} value={value.lead} from={now.lead} onChange={(lead) => onChange({ ...value, lead })} />
+            <span className="flex items-center gap-0.5">
+              <span className="text-sm font-medium">{t("title")}</span>
+              <FieldHelp field="doiLeads" />
+            </span>
+            <LeadChoice
+              settings={settings}
+              value={value.lead}
+              from={now.lead}
+              onChange={(lead) => {
+                const next = { ...value, lead };
+                onChange(next);
+                if (needsUrl(lead)) form.checkPage(next);
+              }}
+            />
             <LeadPath lead={value.lead} url={value.url} />
+            <AutoHeight>
+              {said ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5" aria-live="polite">
+                  <p className={cn("flex min-w-0 flex-1 basis-64 items-start gap-2 text-sm text-pretty", said.tone)}>
+                    <span className="mt-[3px] shrink-0">{said.icon}</span>
+                    <span className="min-w-0">{said.words}</span>
+                  </p>
+                  {check !== "checking" && check !== "found" ? (
+                    <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => form.checkPage()}>
+                      <RefreshCw />
+                      {t(check ? "checkAgain" : "checkNow")}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </AutoHeight>
           </div>
         ) : null}
       </AutoHeight>

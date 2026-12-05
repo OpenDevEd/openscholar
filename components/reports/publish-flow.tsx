@@ -944,7 +944,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 registrars={report.registration}
                 supplements={{ key: report.key, saved: report.metadata?.supplements }}
                 // MOCK (mock/doi-landing): its official page, reviewed with the rest of its details.
-                official={{ reportKey: report.key, workspace: workspaceId, waits: false }}
+                official={{ reportKey: report.key, doi: report.doi, workspace: workspaceId, waits: false }}
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
@@ -1004,7 +1004,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               // As the server decides (convex/reports/checkRuns.ts `finish`): with review off, changes that pass every check go live.
               waits={basics.humanReview}
               // MOCK (mock/doi-landing): a change to its official page waits for a reviewer with the rest where review is on.
-              official={{ reportKey: report.key, workspace: workspaceId, waits: basics.humanReview }}
+              official={{ reportKey: report.key, doi: report.doi, workspace: workspaceId, waits: basics.humanReview }}
               onTouched={() => setTyping(true)}
               // Kept as they are typed, so Back, Forward or a reload brings them back. Typed over a report that has
               // changed since, they are not kept, and sending them is refused in words.
