@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
+import { CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
@@ -269,6 +269,49 @@ describe("registering a live report", () => {
     await world.t.mutation(internal.reports.registration.end, { reportId });
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev })).not.toBeNull();
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: before })).toBeNull();
+  });
+
+  it("sends Crossref the address of the place its DOI leads, only once its series allows that place, and never one leading back here", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    // Crossref takes every deposit: what it is sent is the record the registrar sends.
+    const asked = vi.spyOn(CrossrefApiClient.prototype, "submitPublication").mockResolvedValue({ status: "succeeded" } as never);
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { encryptedCredentials: encrypt(JSON.stringify({ crossrefLoginId: "login", crossrefPassword: "secret" }), KEY) });
+        await ctx.db.patch("reports", reportId, { accountsId: undefined });
+      });
+      const edit = async (landing: { place: "page" | "notice" | "official"; url: string }) =>
+        world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...details(), landing } });
+      const sentTo = async () => {
+        asked.mockClear();
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        await settled(world);
+        return (asked.mock.calls.at(-1)![0].record as { landingUrl: string }).landingUrl;
+      };
+      const official = "https://www.example.org/reports/shade-trees";
+      // The series lets its DOIs lead only to their page until an admin allows more.
+      await expect(edit({ place: "official", url: official })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await world.reviewer.mutation(api.reports.settings.update, { landing: { official: true, notice: true } });
+      await expect(edit({ place: "official", url: "https://doi.org/10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await expect(edit({ place: "official", url: "https://doi.org./10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await edit({ place: "official", url: official });
+      expect(await sentTo()).toBe(official);
+      await edit({ place: "notice", url: official });
+      expect(await sentTo()).toBe(`https://openscholar.test/papers/${key}?via=doi`);
+      // Its page again: the address typed for another place stays with the form, not the report.
+      await edit({ place: "page", url: official });
+      expect((await world.t.run((ctx) => ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique()))!.metadata).not.toHaveProperty("landing");
+      expect(await sentTo()).toBe(`https://openscholar.test/papers/${key}`);
+      // A DOI always leads somewhere.
+      await expect(world.reviewer.mutation(api.reports.settings.update, { landing: { page: false, notice: false, official: false } })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("sends a correction with the ISSN the report went live with, never one its series got since", async () => {

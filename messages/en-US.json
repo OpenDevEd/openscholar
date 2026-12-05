@@ -3308,6 +3308,7 @@
         "series": "Series",
         "registration": "DOI registration",
         "identifiers": "Identifiers",
+        "landing": "Where the DOI leads",
         "metadata": "Metadata",
         "checks": "Checks",
         "agreement": "Agreement"
@@ -6243,6 +6244,50 @@
     "sayMore": "Say more about your work in the message below, then send it again."
   },
   "publishReports": {
+    "lead": {
+      "title": "Where the DOI leads",
+      "page": "The report's page on Openscholar",
+      "pageHint": "The DOI opens the report's page here.",
+      "pageBody": "Readers who follow the DOI land on the report's page here.",
+      "notice": "The report's page, then the official page",
+      "noticeHint": "The DOI opens the report's page with a banner, which takes readers on to the official page after {seconds} seconds.",
+      "noticeBody": "Readers land here first and are taken on to the official page after {seconds} seconds.",
+      "official": "The official page",
+      "officialHint": "The DOI opens the official page the author gives.",
+      "officialBody": "Readers who follow the DOI go straight to the official page.",
+      "short_page": "Openscholar page",
+      "short_notice": "Openscholar, then official",
+      "short_official": "Official page",
+      "offer": "Allow {choice}",
+      "lastOn": "A DOI has to lead somewhere. Switch another place on first.",
+      "authorsPick": "Authors pick",
+      "crossrefOff": "Only a Crossref DOI can lead to another page, and Crossref is off under Identifiers.",
+      "pickNote": "The author picks one of the places switched on here in the report's details, and can change it later as a correction.",
+      "fixedNote": "Every report's DOI leads to {to}.",
+      "fixedUrlNote": "Every report's DOI leads to {to}. The author gives its address in the report's details.",
+      "to_page": "the report's page on Openscholar",
+      "to_notice": "the report's page, then the official page",
+      "to_official": "the official page",
+      "fixedWhy": "The only place allowed here.",
+      "now": "Now",
+      "noLonger": "No longer allowed",
+      "url_missing": "Give the official page's address.",
+      "url_invalid": "That isn't a web address. It starts with https://.",
+      "url_ours": "Give a page outside Openscholar and doi.org, or the DOI would lead back to itself.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Official page",
+      "officialLine": "Official page",
+      "noticeTitle": "Taking you to the official page",
+      "noticeSays": "The official page for this report is on {host}.",
+      "noticeCount": "{seconds, plural, =0 {Opening it now} one {Opening it in # second} other {Opening it in # seconds}}",
+      "stay": "Stay on Openscholar",
+      "goNow": "Go to {host}",
+      "officialShort": "Official",
+      "officialHint2": "Where the report is officially published. The report's page here links to it.",
+      "mustShow": "{host} has to show {doi}, so readers can tell they reached the right report."
+    },
     "privateFile": {
       "title": "This PDF is private",
       "signedOut": "Only the people publishing this report can open its PDF for now. If it's yours, sign in to open it.",
@@ -6415,7 +6460,8 @@
       "funding": "Funding",
       "references": "References",
       "links": "Links",
-      "supplements": "Supplements"
+      "supplements": "Supplements",
+      "landing": "Where the DOI leads"
     },
     "review": {
       "show": {
@@ -7749,6 +7795,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "What an ISSN is"
+        },
+        "crossrefLanding": {
+          "name": "Crossref landing pages",
+          "detail": "What a page a DOI leads to has to show"
         }
       },
       "parts": {
@@ -7941,6 +7991,16 @@
           "title": "Person or organization",
           "about": "Whether a person, or an organization such as a ministry or a research group, wrote the report.",
           "note": "A person has given names, a family name and an ORCID iD. An organization has one name, sent whole."
+        },
+        "officialPage": {
+          "title": "Official page",
+          "about": "Where the report is officially published, such as your organisation's own site. It's asked for only when the DOI leads there. Otherwise the report's page here is its official page.",
+          "note": "The page has to show the report's DOI. Openscholar can't check it for you, as many sites turn automated visits away."
+        },
+        "doiLeads": {
+          "title": "Where the DOI leads",
+          "about": "Where readers go when they follow the report's DOI. Crossref is sent the address of the place picked. Picking the report's page here makes it the official page.",
+          "note": "Every page a DOI leads to has to show that DOI, so readers can tell they reached the right report. Crossref asks this of every DOI it registers. If the official page stops showing the DOI or goes offline, change this back to the report's page."
         }
       }
     },

@@ -11,9 +11,10 @@ import { PaperPage } from "@/components/papers/paper-page";
 import { CorrectReport, ReportFileNote, ReportMain, ReportSide } from "@/components/reports/report-extras";
 import { WithdrawnReport } from "@/components/reports/withdrawn-report";
 import { DocidLine } from "@/components/reports/docid-line";
+import { LandingNotice, OfficialLine } from "@/components/reports/doi-landing";
 import { handleUrl } from "@/lib/reports/report";
 import { readReport } from "@/lib/reports/paper-data";
-import { fileHidden, licenceName, licenceUrl } from "@/lib/reports/report";
+import { VIA_DOI, fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
 import { citeFilePath, paperPageId, paperPath, paperSlug } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
@@ -89,17 +90,21 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Params) {
+export default async function Page({ params, searchParams }: Params & { searchParams: Promise<{ via?: string | string[] }> }) {
   const { id: asked, slug } = await params;
+  // A report's DOI that leads on to its official page arrives marked, and keeps the mark through the move to its one address.
+  const via = (await searchParams).via === VIA_DOI ? `?via=${VIA_DOI}` : "";
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
   const { paper, id, work, detail } = await paperOf(asked);
   const title = paper.title ?? paper.display_name ?? "";
   // One address per paper: an OpenAlex ID, our bare ID or an old title all lead to it.
-  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(paperPath(id, title));
+  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(`${paperPath(id, title)}${via}`);
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.
   const live = report?.state === "live" ? report : null;
+  // The official page its DOI leads on to, where it leads past this page.
+  const official = live?.metadata.landing && landingPlaceOf(live.metadata) !== "page" ? live.metadata.landing : null;
   const token = live ? ((await (await auth()).getToken({ template: "convex" })) ?? undefined) : undefined;
   const [lists, communities, mine] = await Promise.all([
     // The lists are searches, run here only for a visitor we know; anyone else's browser reads them once it holds its pass.
@@ -162,7 +167,7 @@ export default async function Page({ params }: Params) {
       {detail.copies.find((copy) => copy.pdf) && <link rel="item" type="application/pdf" href={detail.copies.find((copy) => copy.pdf)!.url} />}
       {detail.authors.flatMap((author) => author.orcid ? [<link key={author.orcid} rel="author" href={author.orcid} />] : [])}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...(live.docid && { identifiers: <DocidLine handle={live.docid} /> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
+      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...((live.docid || official) && { identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}{official ? <OfficialLine landing={official} /> : null}{official?.place === "notice" ? <LandingNotice url={official.url} /> : null}</> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
     </PageWrapper>
   );
 }

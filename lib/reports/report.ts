@@ -172,7 +172,49 @@ export type Metadata = {
   relations: Relation[];
   /** Files that go with the report, uploaded or linked to (#1697). A report from before these has none. */
   supplements?: Supplement[];
+  /**
+   * Where its Crossref DOI leads, and the official page it leads on to. None, or its page: to its page here, which is
+   * then its official page. A form keeps its page as a choice, with an address typed for another place, so picking its
+   * page undoes an earlier pick; its checked details keep none.
+   */
+  landing?: Landing;
 };
+
+/** Where a report's Crossref DOI may lead: its page here; its page with a banner that moves the reader on to the official page; or the official page. */
+export const LANDING_PLACES = ["page", "notice", "official"] as const;
+export type LandingPlace = (typeof LANDING_PLACES)[number];
+export type Landing = { place: LandingPlace; url: string };
+/** Where a report's DOI leads. */
+export const landingPlaceOf = (m: Pick<Metadata, "landing">): LandingPlace => m.landing?.place ?? "page";
+/** How long the banner on a report's page waits before moving a reader from its DOI on to the official page, in seconds. */
+export const NOTICE_SECONDS = 5;
+/** What marks a visit to a report's page that came through its DOI (`?via=doi`): only that visit counts down to the official page. */
+export const VIA_DOI = "doi";
+/**
+ * What is wrong with an official page's address, or null. `home` is Openscholar's own host: a DOI that leads back to
+ * Openscholar, or to doi.org, goes round in a circle.
+ */
+export function landingProblem(url: string, home: string): "missing" | "invalid" | "ours" | null {
+  const text = url.trim();
+  if (!text) return "missing";
+  if (text.length > DETAIL_TEXT.link) return "invalid";
+  let parsed: URL;
+  try {
+    parsed = new URL(text);
+  } catch {
+    return "invalid";
+  }
+  // A host with a closing dot is the same host: `doi.org.` is doi.org.
+  const host = parsed.hostname.replace(/\.$/, "");
+  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !host.includes(".")) return "invalid";
+  if (/(^|\.)doi\.org$/i.test(host) || /(^|\.)openscholar\.ai$/i.test(host) || host === home) return "ours";
+  return null;
+}
+/**
+ * The address Crossref is sent for a report's DOI: its page, its page marked as a visit from the DOI, or its official
+ * page. `page` is the report's page here.
+ */
+export const crossrefLanding = (page: string, m: Pick<Metadata, "landing">) => (landingPlaceOf(m) === "page" ? page : m.landing!.place === "notice" ? `${page}?via=${VIA_DOI}` : m.landing!.url);
 
 /**
  * A file that goes with a report: uploaded to Openscholar, or a link to one elsewhere, with what it is. Its `id` is its
@@ -652,6 +694,7 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Links", (m) => m.relations.map((r) => `${r.kind}: ${r.target}`).join("\n")],
   // Each by what it is, its file or address, and what it holds; a removed one says so.
   ["Supplements", (m) => (m.supplements ?? []).map((s) => [s.title, s.file?.name ?? s.url, s.description, s.removedAt !== undefined ? "removed" : ""].filter(Boolean).join(", ")).join("\n")],
+  ["Where the DOI leads", (m) => (landingPlaceOf(m) === "page" ? "Openscholar page" : m.landing!.place === "notice" ? `Openscholar page, then ${m.landing!.url}` : m.landing!.url)],
 ];
 /** What a correction changes, field by field, as text: what it was and what it would be. */
 export function changesOf(before: Metadata, after: Metadata) {

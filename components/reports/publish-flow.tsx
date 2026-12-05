@@ -80,7 +80,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { landingPlaceOf, printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { DOI_MAX, bylineOf, fixedOfDoi, issnOf, namedOf, pendingAddress, typedDoi, type DoiEdit, type DoiProblem } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -943,6 +943,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
                 registrars={report.registration}
                 supplements={{ key: report.key, saved: report.metadata?.supplements }}
+                landing={{ landings: basics.landing, crossref: report.registration.crossref, doi: report.doi }}
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
@@ -1001,6 +1002,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               // Review is on, or a reviewer approved this report over a check: its changes wait for one too.
               // As the server decides (convex/reports/checkRuns.ts `finish`): with review off, changes that pass every check go live.
               waits={basics.humanReview}
+              // A live report keeps where its DOI leads now, even once its series no longer allows it.
+              landing={{ landings: basics.landing, crossref: report.registration.crossref, from: landingPlaceOf(report.metadata), doi: report.doi }}
               onTouched={() => setTyping(true)}
               // Kept as they are typed, so Back, Forward or a reload brings them back. Typed over a report that has
               // changed since, they are not kept, and sending them is refused in words.

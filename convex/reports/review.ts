@@ -15,7 +15,7 @@ import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay
 import { applyChanges } from "./corrections";
 import { dropUnlisted, takeSupplements } from "./supplements";
 import { nextPdfOut } from "./nextPdf";
-import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, forget, signedAgreement, touch } from "./flow";
+import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, forget, requireLanding, signedAgreement, touch } from "./flow";
 import { swapPage } from "./readingState";
 import { fileRefValidator } from "../files/validators";
 import { becameReady, notify } from "./mail";
@@ -154,8 +154,10 @@ export const get = query({
     ]);
     const reviewers = new Map<Id<"users">, string>();
     for (const review of reviews) if (!reviewers.has(review.by)) reviewers.set(review.by, await ctx.db.get("users", review.by).then((user) => (user && personName(user)) || "A reviewer"));
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
-      ...(await row(ctx, report, humanReview, await reportSettings(ctx, report.workspaceId))),
+      ...(await row(ctx, report, humanReview, settings)),
+      landings: settings.landing,
       bill: await billFor(ctx, report),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
@@ -327,6 +329,7 @@ export const saveEdit = internalMutation({
     // is never overwritten by it.
     if (report.run) throw createError("CONFLICT", "This report's checks are running on a change right now. Try again in a moment.");
     if (report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it. Open it again to edit it as it stands.");
+    requireLanding(metadata, report, (await reportSettings(ctx, report.workspaceId)).landing, report.activatedAt !== undefined ? details.metadata : undefined);
     const kept = await takeSupplements(ctx, report, reviewer._id, checkedDetails(metadata, licenceOf(report)));
     // A new PDF the reviewer uploaded is a change of its own, once it has been read.
     if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");

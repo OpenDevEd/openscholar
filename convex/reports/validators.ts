@@ -70,6 +70,10 @@ export const identifiersValidator = v.object({
   docidAtSigning: v.boolean(),
 });
 
+/** Which places a report's Crossref DOI may lead to (lib/reports/settings.ts `Landings`). */
+export const landingsValidator = v.object({ page: v.boolean(), notice: v.boolean(), official: v.boolean() });
+/** Where a report's Crossref DOI leads past its page, and the official page (lib/reports/report.ts `Landing`). */
+export const landingValidator = v.object({ place: v.union(v.literal("page"), v.literal("notice"), v.literal("official")), url: v.string() });
 export const pricesValidator = v.object({ standard: v.number(), other: v.number(), closed: v.optional(v.number()) });
 /** Whether new reports are open, as an admin saves it (lib/reports/intake.ts says what each part means). */
 export const intakeFields = {
@@ -114,6 +118,8 @@ export const reportSettingsFields = {
   identifiers: v.optional(identifiersValidator),
   /** Whether new reports are open; none saved is off (`REPORT_DEFAULTS`). */
   intake: v.optional(intakeValidator),
+  /** Which places a report's Crossref DOI may lead to; none saved is its page alone (`DEFAULT_LANDINGS`). */
+  landing: v.optional(landingsValidator),
   // Free activations a day, from before a workspace had a balance in Autumn: cleared by migrations/publicationBalance, then dropped.
   perDay: v.optional(v.number()),
   orgPerDay: v.optional(v.number()),
@@ -161,6 +167,7 @@ export const workspaceSettingsFields = {
   series: v.optional(ownSeriesValidator),
   registration: v.optional(registrationSectionValidator),
   identifiers: v.optional(identifiersValidator),
+  landing: v.optional(landingsValidator),
   metadata: v.optional(v.object({ modelId: v.string(), effort: v.optional(effortValidator) })),
   /** Its checks and its agreement by version alone: their words are the version's (`reportCheckVersions`, `reportAgreementVersions`), which keeps this row small enough for a list to read every workspace's. */
   checks: v.optional(v.object({ version: v.number() })),
@@ -269,6 +276,7 @@ export const metadataValidator = v.object({
   citations: capped(v.optional(v.array(v.object({ text: v.string(), doi: v.optional(v.string()) }))), DETAIL_CAPS.references),
   relations: capped(v.array(v.object({ kind: literals(RELATION_KINDS.map((kind) => kind.id)), target: v.string() })), DETAIL_CAPS.relations),
   supplements: capped(v.optional(v.array(supplementValidator)), SUPPLEMENTS_KEPT_MAX),
+  landing: v.optional(landingValidator),
 });
 
 export const stepValidator = literals(STEPS);
@@ -591,6 +599,8 @@ export const adminReportValidator = v.object({
   bill: reportBillValidator,
   byline: v.string(),
   bylineOff: v.optional(v.boolean()),
+  /** Which places its workspace lets a report's Crossref DOI lead to, for a reviewer's edit of its details. */
+  landings: landingsValidator,
   /** A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), and the details read from it. */
   nextPdf: v.optional(nextPdfOutValidator),
   nextRead: v.optional(metadataValidator),

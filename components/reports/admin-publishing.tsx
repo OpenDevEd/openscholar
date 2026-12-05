@@ -2,7 +2,7 @@
 
 // Settings > Admin > Publishing (plans/publish-reports): the reports reviewers work on, and the series' settings.
 
-import { readOver, type Metadata } from "@/lib/reports/report";
+import { landingPlaceOf, readOver, type Metadata } from "@/lib/reports/report";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { useState } from "react";
 import { useAction, useMutation } from "convex/react";
@@ -102,6 +102,8 @@ export function AdminPublishing() {
               key={`${editable.key}-${fromPdf?.n ?? 0}`}
               writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
+              // Where its DOI leads now stays on offer, even once its series no longer allows it.
+              landing={{ landings: editable.landings, crossref: editable.registration.crossref, from: editable.activatedAt !== undefined ? landingPlaceOf(editable.metadata!) : undefined, doi: editable.doi }}
               // A report that was ever published keeps one taken off it, listed as removed, withdrawn or not.
               supplements={{ key: editable.key, saved: editable.metadata!.supplements, ...(editable.activatedAt !== undefined && { published: editable.metadata!.supplements }) }}
               initial={fromPdf?.metadata ?? editable.metadata!}

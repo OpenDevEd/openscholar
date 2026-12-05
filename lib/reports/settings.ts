@@ -4,7 +4,7 @@ import type { PublicationSettings } from "../../convex/evidenceLibraries/publica
 import type { Effort } from "../ai/core/call-options";
 import { JEV_MODEL } from "../ai/decisions";
 import { DEFAULT_AGREEMENT } from "./agreement-text";
-import { DEFAULT_PRICES, isReportKey, type Licence } from "./report";
+import { DEFAULT_PRICES, LANDING_PLACES, isReportKey, type LandingPlace, type Licence } from "./report";
 import { DEFAULT_IDENTIFIERS, citedOf, settingsProblem, withAccounts, type Identifiers, type ServiceId } from "./identifiers";
 import { INTAKE_OFF } from "./intake";
 
@@ -53,7 +53,7 @@ export type DoiEdit = "none" | "number" | "suffix";
 export type Series = { name: string; issn: string; byline: string; publisher: string; bylineOff: boolean; namespace: string; numbering: Numbering; doiEdit: DoiEdit };
 
 /** The Publishing page's sections, each of which a workspace follows the series in or sets for itself. */
-export const SECTIONS = ["publishing", "intake", "prices", "series", "registration", "identifiers", "metadata", "checks", "agreement"] as const;
+export const SECTIONS = ["publishing", "intake", "prices", "series", "registration", "identifiers", "landing", "metadata", "checks", "agreement"] as const;
 export type Section = (typeof SECTIONS)[number];
 /** The most workspaces that hold publishing settings of their own: the reviewers' list reads them all. */
 export const MAX_OWN_WORKSPACES = 500;
@@ -157,6 +157,13 @@ export const OLD_FIXES: Record<string, string> = {
   "Openscholar Reports publishes research. If yours is, ask for a review and say what the check missed.": adviceOf("research"),
 };
 
+/** Which places a report's Crossref DOI may lead to (lib/reports/report.ts `LANDING_PLACES`). At least one is on. */
+export type Landings = Record<LandingPlace, boolean>;
+/** Every report's DOI leads to its page until an admin allows another place. */
+export const DEFAULT_LANDINGS: Landings = { page: true, notice: false, official: false };
+/** The places allowed, in the order they're offered. */
+export const allowedPlaces = (landings: Landings) => LANDING_PLACES.filter((place) => landings[place]);
+
 /** Registration off on both sides, which keeps Publish closed until an admin connects one. */
 export const NO_PUBLICATION: PublicationSettings = {
   zenodo: { mode: "off", license: "cc-by-4.0", defaultIdentifierPolicy: "reuse-crossref" },
@@ -171,6 +178,7 @@ export const REPORT_DEFAULTS = {
   publication: NO_PUBLICATION,
   prices: DEFAULT_PRICES,
   identifiers: DEFAULT_IDENTIFIERS,
+  landing: DEFAULT_LANDINGS,
   intake: INTAKE_OFF,
   metadataModelId: DEFAULT_TEXT_MODEL,
   metadataEffort: DEFAULT_TEXT_EFFORT as Effort | undefined,
