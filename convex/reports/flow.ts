@@ -163,6 +163,7 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
 
 const LANDING_PROBLEM = {
   missing: "Give the official page's address.",
+  long: "The official page's address is too long. Keep it to 500 characters.",
   invalid: "The official page's address isn't a web address. It starts with https://.",
   ours: "Give an official page outside Openscholar and doi.org, or the DOI would lead back to itself.",
 } as const;
