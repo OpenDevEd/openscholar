@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PassNotEarned, withPass } from "@/lib/visitor-pass";
+import { passAttempts, PassNotEarned, withPass } from "@/lib/visitor-pass";
 
 const challenged = () => new Response("<html>challenge</html>", { status: 403, headers: { "cf-mitigated": "challenge" } });
 const answered = () => new Response("ok");
@@ -93,4 +93,49 @@ it("a request Cloudflare answers is passed through untouched", async () => {
   expect(await response.text()).toBe("ok");
   expect(plain).toHaveBeenCalledTimes(1);
   expect(earn).not.toHaveBeenCalled();
+});
+
+describe("an attempt begun as the page loads", () => {
+  /** An `earn` whose early attempt ends when the test says, and whose attempt in sight earns the pass at once. */
+  const attempts = () => {
+    let end: (earned: boolean) => void = () => {};
+    const earn = vi.fn().mockImplementation((early: boolean) =>
+      early ? new Promise<void>((resolve, reject) => { end = (earned) => (earned ? resolve() : reject(new Error("wants a click"))); }) : Promise.resolve());
+    return { earn, end: (earned: boolean) => end(earned), pass: passAttempts(earn) };
+  };
+
+  it("is the one a request challenged meanwhile waits for", async () => {
+    const { earn, end, pass } = attempts();
+    pass.start();
+    const waiting = pass.whenChallenged();
+    end(true);
+    await waiting;
+    expect(earn.mock.calls).toEqual([[true]]);
+  });
+
+  it("gives way to a check in sight when it doesn't earn the pass", async () => {
+    const { earn, end, pass } = attempts();
+    pass.start();
+    const waiting = pass.whenChallenged();
+    end(false);
+    await waiting;
+    expect(earn.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("isn't counted once it has ended: a request challenged after it asks afresh", async () => {
+    const { earn, end, pass } = attempts();
+    pass.start();
+    end(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    await pass.whenChallenged();
+    expect(earn.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("doesn't begin once a challenged request has asked", async () => {
+    const { earn, pass } = attempts();
+    await pass.whenChallenged();
+    pass.start();
+    expect(earn.mock.calls).toEqual([[false]]);
+  });
 });
