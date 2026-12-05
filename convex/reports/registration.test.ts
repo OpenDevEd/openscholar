@@ -298,6 +298,7 @@ describe("registering a live report", () => {
       await expect(edit({ place: "official", url: official })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
       await world.reviewer.mutation(api.reports.settings.update, { landing: { official: true, notice: true } });
       await expect(edit({ place: "official", url: "https://doi.org/10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await expect(edit({ place: "official", url: "https://doi.org./10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
       await edit({ place: "official", url: official });
       expect(await sentTo()).toBe(official);
       await edit({ place: "notice", url: official });

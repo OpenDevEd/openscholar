@@ -1059,7 +1059,7 @@ export function DetailsStep({
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
 
-        {landing && offersLanding(landing) ? (
+        {landing && offersLanding(landing, m.landing) ? (
           <Section title={tLead("title")} help="doiLeads">
             <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
           </Section>

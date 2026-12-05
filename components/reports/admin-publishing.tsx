@@ -103,7 +103,7 @@ export function AdminPublishing() {
               writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
               // Where its DOI leads now stays on offer, even once its series no longer allows it.
-              landing={{ landings: editable.landings, crossref: editable.registration.crossref, from: landingPlaceOf(editable.metadata!), doi: editable.doi }}
+              landing={{ landings: editable.landings, crossref: editable.registration.crossref, from: editable.activatedAt !== undefined ? landingPlaceOf(editable.metadata!) : undefined, doi: editable.doi }}
               // A report that was ever published keeps one taken off it, listed as removed, withdrawn or not.
               supplements={{ key: editable.key, saved: editable.metadata!.supplements, ...(editable.activatedAt !== undefined && { published: editable.metadata!.supplements }) }}
               initial={fromPdf?.metadata ?? editable.metadata!}

@@ -329,7 +329,7 @@ export const saveEdit = internalMutation({
     // is never overwritten by it.
     if (report.run) throw createError("CONFLICT", "This report's checks are running on a change right now. Try again in a moment.");
     if (report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it. Open it again to edit it as it stands.");
-    requireLanding(metadata, report, (await reportSettings(ctx, report.workspaceId)).landing, details.metadata);
+    requireLanding(metadata, report, (await reportSettings(ctx, report.workspaceId)).landing, report.activatedAt !== undefined ? details.metadata : undefined);
     const kept = await takeSupplements(ctx, report, reviewer._id, checkedDetails(metadata, licenceOf(report)));
     // A new PDF the reviewer uploaded is a change of its own, once it has been read.
     if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");

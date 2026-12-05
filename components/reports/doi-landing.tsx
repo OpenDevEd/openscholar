@@ -128,7 +128,8 @@ function LandingPath({ place, url }: { place: LandingPlace; url: string | undefi
 function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; value: LandingPlace; onChange: (place: LandingPlace) => void; /** Where a live report's DOI leads now. */ from: LandingPlace | undefined }) {
   const t = useTranslations("publishReports.lead");
   const id = useId();
-  const shown = LANDING_PLACES.filter((place) => landings[place] || place === from);
+  // A place picked that is no longer allowed stays shown, so it can be left.
+  const shown = LANDING_PLACES.filter((place) => landings[place] || place === from || place === value);
   const fixed = shown.length === 1;
   const card = (place: LandingPlace) => {
     const Icon = ICON[place];
@@ -137,7 +138,7 @@ function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; 
         <span className="flex items-start gap-2 text-sm font-medium">
           <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1">{t(place)}</span>
-          {place === from && !fixed ? <span className="mt-0.5 shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t(landings[place] ? "now" : "noLonger")}</span> : null}
+          {(place === from || !landings[place]) && !fixed ? <span className="mt-0.5 shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t(landings[place] ? "now" : "noLonger")}</span> : null}
         </span>
         <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
       </span>
@@ -169,15 +170,19 @@ function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; 
 /** What the details form knows of where a report's DOI may lead: the places allowed, whether it has a Crossref DOI, and where a live one's leads now. */
 export type LandingOptions = { landings: Landings; crossref: boolean; /** Where the live report's DOI leads; none for a new report. */ from?: LandingPlace | undefined; /** The report's DOI, which the official page has to show. */ doi: string };
 
-/** Whether a report's details offer where its DOI leads: there is a choice, or a place past its page to give the address of. */
-export const offersLanding = ({ landings, crossref, from }: LandingOptions) => crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page"));
+/**
+ * Whether a report's details offer where its DOI leads: there is a choice, or a place past its page to give the address
+ * of. A place picked that is no longer allowed is offered too, so it can be changed: sent, it would be refused.
+ */
+export const offersLanding = ({ landings, crossref, from }: LandingOptions, picked: Landing | undefined) =>
+  (picked !== undefined && picked.place !== "page" && !landings[picked.place]) || (crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page")));
 
 /** The place shown picked: the one picked, else the report's page where it may lead there, else the first allowed. */
 const shownPlace = (landing: Landing | undefined, { landings, from }: LandingOptions): LandingPlace => (landing ? landing.place : landings.page || from === "page" ? "page" : allowedPlaces(landings)[0]!);
 
 /** What keeps the details from being sent with this place: the official page's address, where the place needs one. */
 export function landingWrong(landing: Landing | undefined, options: LandingOptions) {
-  if (!offersLanding(options) || !needsUrl(shownPlace(landing, options))) return null;
+  if (!offersLanding(options, landing) || !needsUrl(shownPlace(landing, options))) return null;
   return landingProblem(landing?.url ?? "", typeof window === "undefined" ? "" : window.location.hostname);
 }
 

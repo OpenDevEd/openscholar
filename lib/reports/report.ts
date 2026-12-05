@@ -204,8 +204,10 @@ export function landingProblem(url: string, home: string): "missing" | "invalid"
   } catch {
     return "invalid";
   }
-  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !parsed.hostname.includes(".")) return "invalid";
-  if (/(^|\.)doi\.org$/i.test(parsed.hostname) || /(^|\.)openscholar\.ai$/i.test(parsed.hostname) || parsed.hostname === home) return "ours";
+  // A host with a closing dot is the same host: `doi.org.` is doi.org.
+  const host = parsed.hostname.replace(/\.$/, "");
+  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !host.includes(".")) return "invalid";
+  if (/(^|\.)doi\.org$/i.test(host) || /(^|\.)openscholar\.ai$/i.test(host) || host === home) return "ours";
   return null;
 }
 /**
