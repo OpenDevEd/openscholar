@@ -5,7 +5,7 @@
 // allows any of them. Where it leads is one of a report's details: picked in the details step, checked and reviewed
 // with the rest, and changed later as a correction. Crossref is sent the address once the details stand.
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { useQueryState } from "nuqs";
@@ -257,7 +257,9 @@ export function OfficialLine({ landing }: { landing: Landing }) {
 export function LandingNotice({ url }: { /** The official page. */ url: string }) {
   const [via, setVia] = useQueryState("via");
   const reduce = useReducedMotion();
-  const open = via === VIA_DOI;
+  // In the browser only: the banner is drawn on the page's body, which the server has none of.
+  const browser = useSyncExternalStore(noChange, () => true, () => false);
+  const open = browser && via === VIA_DOI;
   const [left, setLeft] = useState(NOTICE_SECONDS);
   // A timer: the count goes down each second while the banner is up, and the reader is taken on at nought.
   useEffect(() => {
@@ -275,7 +277,9 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={left} reduce={!!reduce} onStay={() => void setVia(null)} onGo={() => void setVia(null).then(() => window.location.assign(url))} /> : null}</AnimatePresence>;
 }
 
-/** The banner itself, on the body and only while open, so never on the server: the paper's header makes its own stacking context, and parts of the page drew over it. */
+const noChange = () => () => {};
+
+/** The banner itself, on the body and only while open in the browser: the paper's header makes its own stacking context, and parts of the page drew over it. */
 function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on. */ left: number; reduce: boolean; onStay: () => void; onGo: () => void }) {
   const t = useTranslations("publishReports.lead");
   return createPortal(
