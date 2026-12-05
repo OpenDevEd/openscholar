@@ -40,6 +40,7 @@ import { QueryHighlightProvider } from "@/components/query-highlight";
 import { QUERY_HIGHLIGHT_COOKIE } from "@/lib/search/boolean-query";
 import { api } from "@/convex/_generated/api";
 import { previewDefaults, SITE_URL } from "@/lib/seo/page-metadata";
+import { isVerifiedCrawler } from "@/lib/verified-crawler";
 
 // The brand typeface. To change it, swap the family here; --font-app feeds
 // --font-sans in globals.css.
@@ -91,11 +92,15 @@ export default async function RootLayout({
   const setupUser = setupFirst ? await currentUser() : null;
   const setupPerson = setupUser ? { name: setupUser.fullName ?? "", imageUrl: setupUser.imageUrl } : null;
 
+  // A signed-out browser that came through Cloudflare without its pass: the page earns one once it has loaded, so
+  // the visitor's first search isn't held for the check (lib/visitor-pass.ts). A crawler never searches.
+  const passWanted = !userId && requestHeaders.has("cf-ray") && !requestCookies.has("cf_clearance") && !isVerifiedCrawler(requestHeaders);
+
   const clerkLocalization = await clerkLocalizationFor(locale);
   const direction = isRightToLeft(locale) ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={direction} suppressHydrationWarning className={cn(appFont.variable, "antialiased")}>
+    <html lang={locale} dir={direction} suppressHydrationWarning className={cn(appFont.variable, "antialiased")} data-pass={passWanted ? "wanted" : undefined}>
       <head>
         {/* In the head: a browser only lets a script hold back the first paint while the body hasn't started. */}
         {/* eslint-disable-next-line react/no-danger -- has to run before the first paint */}
