@@ -68,8 +68,6 @@ import { choosesLicence, fillAgreement } from "@/lib/reports/agreement";
 import { ANOTHER, LicenceChoice, licenceFields, type LicencePick } from "@/components/reports/licence-choice";
 import { ArchiveChoice, OwnArchiveRefused } from "@/components/reports/archive-choice";
 import { IdentifierChoice, firstPick, showsIdentifiers } from "@/components/reports/identifier-choice";
-// MOCK (mock/doi-landing): where a live report's DOI leads, next to its DOI.
-import { LeadChange } from "@/components/reports/doi-lead";
 import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddOns, routeOf, type Identifiers, type ServiceId } from "@/lib/reports/identifiers";
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
@@ -945,6 +943,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
                 writing={report.pdf?.trouble === "textless" ? undefined : { key: report.key, workspaceId: workspaceId! }}
                 registrars={report.registration}
                 supplements={{ key: report.key, saved: report.metadata?.supplements }}
+                // MOCK (mock/doi-landing): its official page, reviewed with the rest of its details.
+                official={{ reportKey: report.key, workspace: workspaceId, waits: false }}
                 unread={report.pdf.trouble !== undefined}
                 // The details of another PDF are another form.
                 key={report.pdf.at}
@@ -1003,6 +1003,8 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
               // Review is on, or a reviewer approved this report over a check: its changes wait for one too.
               // As the server decides (convex/reports/checkRuns.ts `finish`): with review off, changes that pass every check go live.
               waits={basics.humanReview}
+              // MOCK (mock/doi-landing): a change to its official page waits for a reviewer with the rest where review is on.
+              official={{ reportKey: report.key, workspace: workspaceId, waits: basics.humanReview }}
               onTouched={() => setTyping(true)}
               // Kept as they are typed, so Back, Forward or a reload brings them back. Typed over a report that has
               // changed since, they are not kept, and sending them is refused in words.
@@ -3284,7 +3286,6 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
   const rise = (delay: number) => (play ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.4, ease: EASE } } : {});
   const printed = printedOf(report);
   const url = printed?.url ?? `https://doi.org/${report.doi}`;
-  const workspaceId = useWorkspace() ?? undefined;
   const passed = report.results?.filter((r) => r.pass).length ?? 0;
   // The DOI works once Crossref has it: an archive copy still on its way doesn't hold it back.
   const registering = stepsOf(report).some((step) => step.provider === "crossref" && (step.state === "working" || step.state === "waiting"));
@@ -3338,12 +3339,6 @@ function LiveReport({ report, series, fresh }: { report: Report; /** The series 
         </AutoHeight>
         {/* Its copy refused in the author's own Zenodo account: "Zenodo refused it" alone left them with nothing to do. */}
         <AutoHeight>{report.archiveIn === "mine" && report.archive === "failed" ? <OwnArchiveRefused /> : null}</AutoHeight>
-        {/* MOCK (mock/doi-landing): where its DOI leads, changed here by those who may change the report. */}
-        {report.mayChange && report.registration.crossref ? (
-          <div className="mt-3">
-            <LeadChange reportKey={report.key} workspace={workspaceId} />
-          </div>
-        ) : null}
       </motion.div>
       {/* Who gets its PDF, which those who may change the report change here as on its agreement: its registrars take it again. */}
       {report.mayChange ? (

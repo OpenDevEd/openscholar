@@ -1,14 +1,15 @@
 "use client";
 
 // MOCK (mock/doi-landing): where a report's Crossref DOI leads. The series, or a workspace with its own settings,
-// allows any of three places. Every report starts at its page; on the live report, next to its DOI, those who may change
-// the report pick another place allowed, at no cost, and Crossref is sent the new address. The settings and each
-// report's place are kept in this browser (doi-lead-mock.ts) until the build keeps them.
+// allows any of three places. A report's official page is one of its details, and so is where its DOI leads once it has
+// one: typed in the details step, checked and reviewed with them, and changed later as a correction, which waits for a
+// reviewer where review is on. Crossref is sent the new address once a change stands. The settings and each report's
+// choice are kept in this browser (doi-lead-mock.ts) until the build keeps them.
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryState } from "nuqs";
-import { Portal } from "radix-ui";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ import { KIND_ICON } from "@/components/settings/workspace-directory";
 import { FieldMessage } from "@/components/reports/form";
 import { useSettingsScope } from "@/components/reports/settings-scope";
 import { cn } from "@/lib/utils";
-import { LEADS, NOTICE_SECONDS, needsUrl, offeredOf, setReportLead, shortUrl, urlProblem, useLeadOwn, useLeadSettings, useLeadsFor, useReportLead, type Lead, type LeadSettings } from "@/components/reports/doi-lead-mock";
+import { LEADS, NOTICE_SECONDS, dropLeadDraft, needsUrl, offeredOf, sendLeadDraft, setLeadDraft, shortUrl, urlProblem, useLeadDraft, useLeadOwn, useLeadSettings, useLeadsFor, usePendingLead, useReportLead, type Lead, type LeadSettings, type ReportLead } from "@/components/reports/doi-lead-mock";
 
 const ICON = { page: FileText, notice: Hourglass, official: Globe } as const;
 
@@ -109,9 +110,9 @@ export function LeadPath({ lead, url }: { lead: Lead; url: string | undefined })
   const host = url && !urlProblem(url) ? new URL(url).hostname.replace(/^www\./, "") : null;
   const PILL = "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs";
   const steps: Array<{ key: string; node: React.ReactNode }> = [
-    { key: "doi", node: <span className={cn(PILL, "bg-background text-muted-foreground")}><Hash className="size-3.5" />{t("doi")}</span> },
-    ...(lead === "official" ? [] : [{ key: "page", node: <span className={cn(PILL, "bg-background text-foreground")}><LogoMark className="size-3.5" />{t("ourPage")}</span> }]),
-    ...(lead === "notice" ? [{ key: "wait", node: <span className={cn(PILL, "bg-background text-muted-foreground")}><Hourglass className="size-3.5" />{t("seconds", { seconds: NOTICE_SECONDS })}</span> }] : []),
+    { key: "doi", node: <span className={cn(PILL, "bg-inset text-muted-foreground")}><Hash className="size-3.5" />{t("doi")}</span> },
+    ...(lead === "official" ? [] : [{ key: "page", node: <span className={cn(PILL, "bg-inset text-foreground")}><LogoMark className="size-3.5" />{t("ourPage")}</span> }]),
+    ...(lead === "notice" ? [{ key: "wait", node: <span className={cn(PILL, "bg-inset text-muted-foreground")}><Hourglass className="size-3.5" />{t("seconds", { seconds: NOTICE_SECONDS })}</span> }] : []),
     ...(lead === "page" ? [] : [{ key: "official", node: <span className={cn(PILL, host ? "bg-primary/10 text-primary" : "border border-dashed border-border text-muted-foreground")} dir="ltr"><Globe className="size-3.5" />{host ?? t("officialPending")}</span> }]),
   ];
   return (
@@ -127,15 +128,14 @@ export function LeadPath({ lead, url }: { lead: Lead; url: string | undefined })
 }
 
 /**
- * The places a report's DOI may lead, as cards, with the official page's address where the place needs one. A place no
- * longer allowed shows while the report still has it; one place allowed is shown locked.
+ * The places a report's DOI may lead, as cards. A place no longer allowed shows while the report still has it; one place
+ * allowed is shown locked.
  */
-function LeadChoice({ settings, value, onChange, from, urlId, invalid }: { settings: LeadSettings; value: { lead: Lead; url?: string }; onChange: (next: { lead: Lead; url?: string }) => void; /** Where the DOI leads now. */ from: Lead; /** The address box, for Save to take the person to. */ urlId: string; /** Save was pressed with an address that can't be used. */ invalid: boolean }) {
+function LeadChoice({ settings, value, onChange, from }: { settings: LeadSettings; value: Lead; onChange: (lead: Lead) => void; /** Where the DOI leads now. */ from: Lead }) {
   const t = useTranslations("publishReports.lead");
   const id = useId();
   const shown = LEADS.filter((lead) => settings.offered[lead] || lead === from);
   const fixed = shown.length === 1;
-  const problem = needsUrl(value.lead) ? urlProblem(value.url) : null;
   const card = (lead: Lead) => {
     const Icon = ICON[lead];
     return (
@@ -149,106 +149,94 @@ function LeadChoice({ settings, value, onChange, from, urlId, invalid }: { setti
       </span>
     );
   };
-  return (
-    <div>
-      {fixed ? (
-        // The one place this series allows: a lock where its radio would be, with why on hover.
-        <Locked reads why={t("fixedWhy")} className="items-start gap-3 rounded-xl border border-border bg-background px-3.5 py-3" lock="mt-0.5 size-4" inner="min-w-0 flex-1">
-          {card(shown[0]!)}
-        </Locked>
-      ) : (
-        <RadioGroup aria-label={t("title")} value={value.lead} onValueChange={(lead) => onChange({ ...value, lead: lead as Lead })} className={cn("grid-cols-1 gap-3", shown.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-          {shown.map((lead) => {
-            const on = value.lead === lead;
-            // One no longer allowed can be kept, but not picked again once left.
-            const off = !settings.offered[lead] && lead !== from;
-            return (
-              <label key={lead} htmlFor={`${id}-${lead}`} className={cn("flex items-start gap-3 rounded-xl border bg-background px-3.5 py-3 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25"))}>
-                <RadioGroupItem id={`${id}-${lead}`} value={lead} disabled={off} className="mt-0.5" />
-                {card(lead)}
-              </label>
-            );
-          })}
-        </RadioGroup>
-      )}
-      {/* The official page's address, under the cards while the place needs one; its top space is inside it. */}
-      <AutoHeight>
-        {needsUrl(value.lead) ? (
-          <div className="pt-3">
-            <label htmlFor={urlId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-              <span className="text-muted-foreground">{t("urlLabel")}</span>
-              <Input
-                id={urlId}
-                type="url"
-                dir="ltr"
-                inputMode="url"
-                autoComplete="url"
-                placeholder="https://"
-                className="min-w-0 flex-1 basis-64 bg-background"
-                value={value.url ?? ""}
-                aria-invalid={invalid && problem ? true : undefined}
-                aria-describedby={invalid && problem ? `${urlId}-error` : undefined}
-                onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
-              />
-            </label>
-            {invalid && problem ? <FieldMessage id={`${urlId}-error`}>{t(`url_${problem}`)}</FieldMessage> : null}
-          </div>
-        ) : null}
-      </AutoHeight>
-    </div>
+  return fixed ? (
+    // The one place this series allows: a lock where its radio would be, with why on hover.
+    <Locked reads why={t("fixedWhy")} className="items-start gap-3 rounded-xl border border-border px-3.5 py-3" lock="mt-0.5 size-4" inner="min-w-0 flex-1">
+      {card(shown[0]!)}
+    </Locked>
+  ) : (
+    <RadioGroup aria-label={t("title")} value={value} onValueChange={(lead) => onChange(lead as Lead)} className={cn("grid-cols-1 gap-3", shown.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      {shown.map((lead) => {
+        const on = value === lead;
+        // One no longer allowed can be kept, but not picked again once left.
+        const off = !settings.offered[lead] && lead !== from;
+        return (
+          <label key={lead} htmlFor={`${id}-${lead}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
+            <RadioGroupItem id={`${id}-${lead}`} value={lead} disabled={off} className="mt-0.5" />
+            {card(lead)}
+          </label>
+        );
+      })}
+    </RadioGroup>
   );
+}
+
+/** Where the DOI leads for what is typed: its page without an official page; else the place picked, if allowed, or the first allowed. */
+const leadOf = (settings: LeadSettings, value: ReportLead, from: Lead): Lead => {
+  if (!value.url?.trim() || urlProblem(value.url)) return "page";
+  return settings.offered[value.lead] || value.lead === from ? value.lead : offeredOf(settings)[0]!;
+};
+
+/**
+ * The official page and where the DOI leads, as a report's details form holds them: what is typed is kept as a draft,
+ * sent with the details, and given up with them.
+ */
+export function useOfficialForm({ reportKey, workspace, crossref }: { reportKey: string; /** Whose settings say where the DOI may lead. */ workspace?: string; /** Crossref registers the report: only its DOI can lead elsewhere. */ crossref: boolean }) {
+  const settings = useLeadsFor(workspace);
+  const now = useReportLead(reportKey);
+  const draft = useLeadDraft(reportKey);
+  const value = { ...draft, lead: crossref ? leadOf(settings, draft, now.lead) : "page" } satisfies ReportLead;
+  const typed = draft.url?.trim() ?? "";
+  const problem = typed ? urlProblem(typed) : null;
+  return {
+    reportKey,
+    settings,
+    crossref,
+    now,
+    value,
+    problem,
+    set: (next: ReportLead) => setLeadDraft(reportKey, next),
+    /** With the details: stands at once, or waits for a reviewer with the rest of the changes. */
+    send: (waits: boolean) => sendLeadDraft(reportKey, { lead: value.lead, ...(typed && { url: typed }) }, waits),
+    drop: () => dropLeadDraft(reportKey),
+  };
 }
 
 /**
- * Next to a live report's DOI: where it leads, as a row of pills, and a way for those who may change the report to send
- * it elsewhere among the places allowed. Saving sends Crossref the new address; it costs nothing.
+ * In a report's details: its official page, where it has one, and where its DOI leads once it does. The DOI's place is
+ * offered only where the series allows more than its page; one place allowed is shown locked.
  */
-export function LeadChange({ reportKey, workspace }: { reportKey: string; /** Whose settings say where it may lead: its workspace's own, else the series'. */ workspace?: string }) {
+export function OfficialSection({ form, id, invalid, onChange }: { form: ReturnType<typeof useOfficialForm>; /** Given what is typed or picked: the form keeps it as a draft, and counts it as a change. */ onChange: (next: ReportLead) => void; /** The address box, for the step's way on to take the person to. */ id: string; /** The way on was pressed with an address that can't be used. */ invalid: boolean }) {
   const t = useTranslations("publishReports.lead");
-  const saved = useReportLead(reportKey);
-  const settings = useLeadsFor(workspace);
+  const { settings, value, now, problem, crossref } = form;
+  const given = !!value.url?.trim() && !problem;
   const offered = offeredOf(settings);
-  const [picked, setPicked] = useState<{ lead: Lead; url?: string } | null>(null);
-  const [tried, setTried] = useState(false);
-  const id = useId();
-  // Nothing to change where its page is the one place allowed, and the DOI leads there.
-  if (offered.length === 1 && offered[0] === "page" && saved.lead === "page") return null;
-  const value = picked ?? saved;
-  const changed = picked !== null && (picked.lead !== saved.lead || (needsUrl(picked.lead) && picked.url?.trim() !== saved.url));
-  const wrong = needsUrl(value.lead) && !!urlProblem(value.url);
-  // Where the one place allowed needs an official page not given yet, the DOI leads to its page until it is.
-  const waiting = offered.length === 1 && needsUrl(offered[0]!) && !saved.url;
-  const close = () => (setPicked(null), setTried(false));
-  const save = () => {
-    if (wrong) return (setTried(true), document.getElementById(`${id}-url`)?.focus());
-    setReportLead(reportKey, { lead: value.lead, ...(needsUrl(value.lead) && { url: value.url!.trim() }) });
-    close();
-  };
+  const places = crossref && given && (offered.length > 1 || offered[0] !== "page");
   return (
-    <div>
-      <div className="flex min-h-8 min-w-0 items-center gap-3">
-        <LeadPath lead={value.lead} url={value.url} />
-        {picked ? null : (
-          <Button type="button" variant="ghost" size="sm" className="ms-auto shrink-0" onClick={() => setPicked(settings.offered[saved.lead] || !waiting ? { ...saved } : { lead: offered[0]!, url: saved.url })}>
-            {t(waiting ? "addOfficial" : "change")}
-          </Button>
-        )}
+    <div className="space-y-3">
+      <div>
+        <Input
+          id={id}
+          type="url"
+          dir="ltr"
+          inputMode="url"
+          autoComplete="url"
+          placeholder="https://"
+          aria-label={t("officialLine")}
+          aria-invalid={invalid && problem ? true : undefined}
+          aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
+          value={value.url ?? ""}
+          onChange={(event) => onChange({ ...value, url: event.currentTarget.value })}
+        />
+        {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="pt-1.5 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
       </div>
-      <AutoHeight>
-        {picked ? (
+      {/* Where the DOI leads, once there is an official page to lead on to; its top space is inside it. */}
+      <AutoHeight className="!mt-0">
+        {places ? (
           <div className="space-y-3 pt-3">
-            <LeadChoice settings={settings} value={value} onChange={setPicked} from={saved.lead} urlId={`${id}-url`} invalid={tried} />
-            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-              <p className="me-auto min-w-0 basis-56 text-xs text-pretty text-muted-foreground">{t("sendNote")}</p>
-              <div className="flex shrink-0 gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={close}>
-                  {t("cancel")}
-                </Button>
-                <Button type="button" size="sm" disabled={!changed} onClick={save}>
-                  {t("save")}
-                </Button>
-              </div>
-            </div>
+            <p className="text-sm font-medium">{t("title")}</p>
+            <LeadChoice settings={settings} value={value.lead} from={now.lead} onChange={(lead) => onChange({ ...value, lead })} />
+            <LeadPath lead={value.lead} url={value.url} />
           </div>
         ) : null}
       </AutoHeight>
@@ -256,13 +244,25 @@ export function LeadChange({ reportKey, workspace }: { reportKey: string; /** Wh
   );
 }
 
-/** Under a report's DOI on its page: the official page it leads on to, where one was given. */
+/** For a reviewer: the official page and where the DOI leads, as changed by changes waiting, each as the report's other changes are listed. */
+export function useLeadChanges(reportKey: string | undefined) {
+  const t = useTranslations("publishReports.lead");
+  const now = useReportLead(reportKey);
+  const pending = usePendingLead(reportKey);
+  if (!pending) return [];
+  return [
+    ...((pending.url ?? "") !== (now.url ?? "") ? [{ label: t("officialLine"), from: now.url ? shortUrl(now.url) : "", to: pending.url ? shortUrl(pending.url) : "" }] : []),
+    ...(pending.lead !== now.lead ? [{ label: t("title"), from: t(`short_${now.lead}`), to: t(`short_${pending.lead}`) }] : []),
+  ];
+}
+
+/** Under a report's DOI on its page: its official page, where it has one. */
 export function OfficialLine({ reportKey }: { reportKey: string }) {
   const t = useTranslations("publishReports.lead");
   const chosen = useReportLead(reportKey);
   return (
     <AutoHeight>
-      {needsUrl(chosen.lead) && chosen.url ? (
+      {chosen.url ? (
         <p className="mt-1 flex items-center gap-2 text-sm">
           <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded bg-inset px-1.5 text-[11px] font-semibold text-muted-foreground">
             <Globe className="size-3" />
@@ -310,45 +310,45 @@ export function LeadNotice({ reportKey }: { reportKey: string }) {
     return () => window.clearInterval(tick);
   }, [open, url, setVia]);
   const host = url ? new URL(url).hostname.replace(/^www\./, "") : "";
-  // On the body: the paper's header makes its own stacking context, and parts of the page drew over the banner.
-  return (
-    <Portal.Root>
-      <AnimatePresence>
-        {open ? (
-          <motion.section
-            aria-label={t("noticeTitle")}
-            className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
-              <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
-                <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
-                  <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
-                    {t("noticeCount", { seconds: left })}
-                  </span>
-                </span>
-              </span>
-              <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
-                <Button variant="ghost" size="sm" onClick={() => void setVia(null)}>
-                  {t("stay")}
-                </Button>
-                <Button size="sm" onClick={() => void go()}>
-                  {t("goNow", { host })}
-                  <ArrowUpRight />
-                </Button>
-              </span>
-            </div>
-            <div className="h-1 bg-inset">
-              <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
-            </div>
-          </motion.section>
-        ) : null}
-      </AnimatePresence>
-    </Portal.Root>
+  return <AnimatePresence>{open ? <Banner key="banner" host={host} left={left} reduce={!!reduce} onStay={() => void setVia(null)} onGo={() => void go()} /> : null}</AnimatePresence>;
+}
+
+/** The banner itself, on the body and only while open, so never on the server: the paper's header makes its own stacking context, and parts of the page drew over it. */
+function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on. */ left: number; reduce: boolean; onStay: () => void; onGo: () => void }) {
+  const t = useTranslations("publishReports.lead");
+  return createPortal(
+    <motion.section
+      aria-label={t("noticeTitle")}
+      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+        <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
+          <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
+            <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
+              {t("noticeCount", { seconds: left })}
+            </span>
+          </span>
+        </span>
+        <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
+          <Button variant="ghost" size="sm" onClick={onStay}>
+            {t("stay")}
+          </Button>
+          <Button size="sm" onClick={onGo}>
+            {t("goNow", { host })}
+            <ArrowUpRight />
+          </Button>
+        </span>
+      </div>
+      <div className="h-1 bg-inset">
+        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
+      </div>
+    </motion.section>,
+    document.body,
   );
 }

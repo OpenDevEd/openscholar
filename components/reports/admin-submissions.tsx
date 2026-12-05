@@ -12,7 +12,9 @@ import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
-import { LeadChange } from "@/components/reports/doi-lead";
+// MOCK (mock/doi-landing): the official page and where the DOI leads, as facts and as changes.
+import { useLeadChanges } from "@/components/reports/doi-lead";
+import { decidePendingLead, shortUrl, useReportLead } from "@/components/reports/doi-lead-mock";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -40,7 +42,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Globe, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
@@ -353,8 +355,12 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const changes = s && correction ? { correction, stage: s.changes ?? "review" } : null;
   /** The reviewer's word on changes to a live report: the ones open here, by when they were checked. */
   const decideChanges = (decision: "approve" | "decline") =>
-    s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }));
-  const changed = s?.metadata && changes ? changesOf(s.metadata, changes.correction.metadata) : [];
+    // MOCK (mock/doi-landing): the build decides the official page with the rest of the changes.
+    s && changes && (decidePendingLead(s.key, decision === "approve"), send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) })));
+  const tLead = useTranslations("publishReports.lead");
+  const official = useReportLead(s?.key);
+  const leadChanged = useLeadChanges(s?.key);
+  const changed = s?.metadata && changes ? [...changesOf(s.metadata, changes.correction.metadata), ...leadChanged] : [];
   // Why the changes stand where they do, for a reviewer who arrives from an email.
   const approvedOver = new Set((s?.results ?? []).filter((r) => !r.pass).map((r) => r.checkId));
   const short = changes?.correction.results.filter((r) => !r.pass) ?? [];
@@ -518,6 +524,16 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                     <span className="font-mono text-xs">{s.docid}</span>
                   </Fact>
                 ) : null}
+                {/* MOCK (mock/doi-landing): its official page, and where its DOI leads, which the reviewer approves with the rest. */}
+                {official.url ? (
+                  <Fact icon={Globe} label={tLead("officialShort")} wide>
+                    <a href={official.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+                      <span className="truncate">{shortUrl(official.url)}</span>
+                      <ArrowUpRight className="size-3 shrink-0" />
+                    </a>
+                    {s.registration.crossref ? <Tag>{tLead(`short_${official.lead}`)}</Tag> : null}
+                  </Fact>
+                ) : null}
                 <Fact icon={FileText} label={t("pdf")} wide>
                   {s.pdf?.url ? (
                     <a href={s.pdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
@@ -556,8 +572,6 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. Not
                   for a withdrawn report, whose file nobody gets: "Anyone can read and download the PDF" was untrue of it. */}
               {s.withdrawn ? null : <FileAccessChange licence={s.licence} registers={s.registration} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
-              {/* MOCK (mock/doi-landing): where its DOI leads, which a reviewer may change as its author may. */}
-              {s.withdrawn || !s.registration.crossref ? null : <LeadChange reportKey={s.key} />}
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (

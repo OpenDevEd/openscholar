@@ -1,6 +1,9 @@
 "use client";
 // MOCK (mock/doi-landing): what the build keeps in Convex, kept in this browser. Where a report's Crossref DOI may lead,
-// as the series or a workspace's own settings allow it, and where each report's leads, by report key.
+// as the series or a workspace's own settings allow it, and each report's official page and where its DOI leads, by
+// report key: as it stands, as typed in its details, and as changes waiting for a reviewer. The build keeps the
+// official page and the DOI's place in the report's details, so they go through checks, review and corrections with
+// the rest.
 import { useSyncExternalStore } from "react";
 
 /** Where a report's DOI leads: its page here, its page with a notice that moves on to the official page, or the official page. */
@@ -8,12 +11,12 @@ export type Lead = "page" | "notice" | "official";
 export const LEADS: Lead[] = ["page", "notice", "official"];
 export type LeadSettings = { offered: Record<Lead, boolean> };
 export const DEFAULT_LEADS: LeadSettings = { offered: { page: true, notice: false, official: false } };
-/** Where a report's DOI leads, and the official page it leads on to. */
+/** A report's official page, where it has one, and where its DOI leads. */
 export type ReportLead = { lead: Lead; url?: string };
-type Store = { settings: Record<string, LeadSettings>; own: Record<string, boolean>; reports: Record<string, ReportLead> };
+type Store = { settings: Record<string, LeadSettings>; own: Record<string, boolean>; reports: Record<string, ReportLead>; drafts: Record<string, ReportLead>; pending: Record<string, ReportLead> };
 
 const KEY = "mock-doi-lead";
-const EMPTY: Store = { settings: {}, own: {}, reports: {} };
+const EMPTY: Store = { settings: {}, own: {}, reports: {}, drafts: {}, pending: {} };
 let cache: { raw: string | null; value: Store } = { raw: null, value: EMPTY };
 const listeners = new Set<() => void>();
 
@@ -63,12 +66,31 @@ export function useLeadsFor(workspace?: string) {
   return settingsAt(store, workspace && store.own[workspace] ? workspace : "series");
 }
 
-/** Where a report's DOI leads: its page until someone with the report picks another place. */
+const NONE: ReportLead = { lead: "page" };
+/** A report's official page and where its DOI leads, as they stand: its page until its details say otherwise. */
 export function useReportLead(key: string | undefined): ReportLead {
   const store = useStore();
-  return (key && store.reports[key]) || { lead: "page" };
+  return (key && store.reports[key]) || NONE;
 }
-export const setReportLead = (key: string, lead: ReportLead) => write((s) => ({ ...s, reports: { ...s.reports, [key]: lead } }));
+/** Changes to them waiting for a reviewer, if any. */
+export function usePendingLead(key: string | undefined): ReportLead | null {
+  const store = useStore();
+  return (key && store.pending[key]) || null;
+}
+/** As the details form shows them: typed, else waiting, else as they stand. */
+export function useLeadDraft(key: string) {
+  const store = useStore();
+  return store.drafts[key] ?? store.pending[key] ?? store.reports[key] ?? NONE;
+}
+const without = (record: Record<string, ReportLead>, key: string) => Object.fromEntries(Object.entries(record).filter(([at]) => at !== key));
+export const setLeadDraft = (key: string, lead: ReportLead) => write((s) => ({ ...s, drafts: { ...s.drafts, [key]: lead } }));
+export const dropLeadDraft = (key: string) => write((s) => ({ ...s, drafts: without(s.drafts, key) }));
+/** The details are sent: what was typed stands at once, or waits for a reviewer. */
+export const sendLeadDraft = (key: string, lead: ReportLead, waits: boolean) =>
+  write((s) => ({ ...s, drafts: without(s.drafts, key), ...(waits ? { pending: { ...s.pending, [key]: lead } } : { reports: { ...s.reports, [key]: lead }, pending: without(s.pending, key) }) }));
+/** A reviewer's word on changes waiting: approved, they stand and Crossref is sent the new address. */
+export const decidePendingLead = (key: string, approve: boolean) =>
+  write((s) => (s.pending[key] ? { ...s, pending: without(s.pending, key), ...(approve && { reports: { ...s.reports, [key]: s.pending[key] } }) } : s));
 
 export const offeredOf = (settings: LeadSettings) => LEADS.filter((lead) => settings.offered[lead]);
 export const needsUrl = (lead: Lead) => lead !== "page";
