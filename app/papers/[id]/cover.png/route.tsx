@@ -1,8 +1,13 @@
+import { createHash } from "node:crypto";
 import { ImageResponse } from "next/og";
 import { readPaperPage } from "@/lib/papers/paper-page-data";
 
 /** The shapes Google asks an article's images in (16:9, 4:3 and 1:1), and the one link previews use. */
 const SIZES = { "16x9": [1200, 675], "4x3": [1200, 900], "1x1": [1200, 1200], share: [1200, 630] } as const;
+
+/** Part of every picture's `ETag`. Raise it when the drawing below changes, so kept copies are fetched again. */
+const LOOK = 1;
+const DAY = 86_400;
 
 /**
  * A paper's picture: its title, journal and year on the site's night blue, for link previews and for search engines,
@@ -17,6 +22,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { paper, detail } = read;
   const title = paper.title ?? paper.display_name ?? "";
   const meta = [detail.journal?.name, paper.publication_year].filter(Boolean).join(", ");
+  const headers = {
+    // A report can be corrected or withdrawn at any time, so nothing keeps its picture; any other paper's is kept 30 days.
+    "Cache-Control": read.id.startsWith("R") ? "no-store" : `public, max-age=${30 * DAY}`,
+    // Google's image crawler came back for 2 in 3 pictures within 15 days, and a day's `max-age` meant each was drawn
+    // again. It asks with the tag it holds (developers.google.com/crawling/docs/crawlers-fetchers/overview-google-crawlers,
+    // "HTTP Caching"), as Cloudflare does once its copy is old, and a picture that would come out the same isn't drawn.
+    ETag: `"${createHash("sha256").update(JSON.stringify([LOOK, title, meta, width, height])).digest("base64url").slice(0, 27)}"`,
+  };
+  // Cloudflare marks a tag weak (`W/`) when it changes a body's encoding, and a request can name several.
+  if (request.headers.get("if-none-match")?.includes(headers.ETag)) return new Response(null, { status: 304, headers });
   return new ImageResponse(
     (
       <div style={{ width, height, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "linear-gradient(160deg, #0b1530, #091026 60%, #2a1406)", color: "#fff", fontFamily: "sans-serif" }}>
@@ -25,7 +40,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         <div style={{ display: "flex", fontSize: 30, color: "rgba(255,255,255,0.72)" }}>{meta}</div>
       </div>
     ),
-    // A report can be corrected or withdrawn at any time, so its picture is drawn each time; any other paper's is kept a day.
-    { width, height, headers: { "Cache-Control": read.id.startsWith("R") ? "no-store" : "public, max-age=86400" } },
+    { width, height, headers },
   );
 }
