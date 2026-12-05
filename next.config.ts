@@ -17,9 +17,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["citeproc-ts"],
   devIndicators: false,
   poweredByHeader: false,
-  // The proxy in front compresses, with brotli where a browser takes it. Next only knows gzip, and Cloudflare passes
-  // on whatever encoding it is given: scripts went out gzipped to browsers that asked for brotli.
-  compress: false,
   typescript: {
     // CI type-checks once in its unit job, so its e2e build skips the check.
     ignoreBuildErrors: process.env.NEXT_BUILD_SKIP_VERIFIED_TYPES === "1",
