@@ -5,7 +5,7 @@
 // allows any of them. Where it leads is one of a report's details: picked in the details step, checked and reviewed
 // with the rest, and changed later as a correction. Crossref is sent the address once the details stand.
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { useQueryState } from "nuqs";
@@ -275,12 +275,19 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   if (browser && via === VIA_DOI && phase === "none") setPhase("counting");
   const [left, setLeft] = useState(NOTICE_SECONDS);
   const go = () => window.location.assign(url);
-  // The address bar, a timer and the page's own input: the mark leaves the address as the count starts, so a reload,
-  // Back or a copied link never counts again; the count goes down each second and takes the reader on at nought; a
-  // key, a press or a scroll stops it.
+  // The address bar: the mark leaves it before the banner is first drawn, so a reload, Back or a copied link never
+  // counts again, even one made on the banner's first frame (Firefox reloaded before a later removal).
+  useLayoutEffect(() => {
+    if (phase !== "counting") return;
+    const address = new URL(window.location.href);
+    address.searchParams.delete("via");
+    window.history.replaceState(window.history.state, "", address);
+    void setVia(null);
+  }, [phase, setVia]);
+  // A timer and the page's own input: the count goes down each second and takes the reader on at nought; a key, a
+  // press or a scroll stops it.
   useEffect(() => {
     if (phase !== "counting") return;
-    void setVia(null);
     const started = Date.now();
     const tick = window.setInterval(() => {
       const now = NOTICE_SECONDS - Math.floor((Date.now() - started) / 1000);
