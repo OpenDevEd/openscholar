@@ -4,6 +4,7 @@
  */
 
 import { createError } from "../lib/errors";
+import { reportField } from "./stripeRest";
 
 export type AutumnBalance = {
   next_reset_at?: number | null;
@@ -353,7 +354,11 @@ export const autumn = {
     quantity?: { feature: string; amount: number };
     /** A promotion code of an Autumn reward, taken off the charge. */
     code?: string;
-    /** The report a purchase pays for, kept on Stripe's invoice (metadata `report`): Stripe's receipt can't name it, and a finalized invoice takes no memo. */
+    /**
+     * The report a purchase pays for, named on Stripe's invoice: in its metadata (`report`), and in a field at its head
+     * (`reportField`). An invoice made on Stripe's checkout takes the field here; one Autumn makes itself takes the
+     * customer's default (billing/stripeRest.ts `invoicesName`), since a finalized invoice takes no text.
+     */
     report?: string;
     /**
      * Billed by invoice and given at once, for a purchase quoted at nothing to a customer with no card, after a code or
@@ -384,7 +389,11 @@ export const autumn = {
         // Used only when Autumn sends the person to Stripe's checkout: a customer with no card on file. No checkout has
         // Stripe's own promotion code box: a code goes through the Publish page's voucher field, which takes an event's
         // code once a person; typed on Stripe's page it would skip that check, and nothing would record its use.
-        checkout_session_params: { ...(args.checkout ? checkoutParams(args.checkout) : {}), allow_promotion_codes: false },
+        checkout_session_params: {
+          ...(args.checkout ? checkoutParams(args.checkout) : {}),
+          allow_promotion_codes: false,
+          ...(args.report && { invoice_creation: { enabled: true, invoice_data: { custom_fields: [reportField(args.report)], metadata: { report: args.report } } } }),
+        },
         ...promotion(args.code),
         ...(args.report ? { metadata: { report: args.report } } : {}),
       },

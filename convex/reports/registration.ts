@@ -2,9 +2,10 @@
 // (./registrar.ts) is given and how what it did is kept. A report is registered again whenever what its registrars
 // hold has to change (./registering.ts): its details were corrected, or it was withdrawn or reinstated.
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, internalQuery, mutation, type MutationCtx } from "../lib/functions";
+import { internalMutation, internalQuery, mutation, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -12,11 +13,22 @@ import { publicationSettingsValidator } from "../evidenceLibraries/publicationVa
 import { providersOf } from "../../lib/reports/report";
 import { detailsOf, touch } from "./flow";
 import { notify } from "./mail";
-import { reportSettings } from "./settings";
-import { bylineOf, seriesOf } from "../../lib/reports/settings";
-import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator } from "./validators";
+import { register } from "./registering";
+import { reportSettings, seriesFor } from "./settings";
+import { PENDING_DOCID, bylineWith, docidPlaceholder } from "../../lib/reports/settings";
+import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+
+/**
+ * The registrar accounts a report registers with: the ones it was signed under, for good. One signed before they were
+ * kept registers with the series' as they are now.
+ */
+export async function accountsOf(ctx: QueryCtx, report: Doc<"reports">) {
+  const signedUnder = report.accountsId ? await ctx.db.get("reportAccounts", report.accountsId) : null;
+  const { publication, encryptedCredentials } = signedUnder ?? (await reportSettings(ctx)).registration;
+  return { publication, encryptedCredentials: encryptedCredentials ?? null };
+}
 /** Where one registration of a report stands, in its own words: "queued" while it is to be done. */
 export const stateOf = (report: Pick<Doc<"reports">, "deposit" | "archive" | "registrations">, provider: "crossref" | "zenodo" | "docid") =>
   provider === "crossref" ? report.deposit : provider === "zenodo" ? report.archive : (report.registrations?.docid?.state ?? "none");
@@ -24,8 +36,8 @@ export const stateOf = (report: Pick<Doc<"reports">, "deposit" | "archive" | "re
 /** Times a registration is tried again by itself when its registrar couldn't be reached, a few minutes apart. */
 export const REGISTRATION_TRIES = 5;
 const RETRY_AFTER_MS = 3 * 60 * 1000;
-/** How long one registering action may hold a report: longer than the action can run, so one that died lets go. */
-const LEASE_MS = 12 * 60 * 1000;
+/** How long one registering action may hold a report: longer than an action can run (15 minutes), so one that died lets go and none overlaps another. */
+const LEASE_MS = 16 * 60 * 1000;
 /** How soon an action that found the report held looks again. */
 const HELD_RETRY_MS = 30 * 1000;
 const ERROR_MAX = 500;
@@ -44,7 +56,7 @@ export const begin = internalMutation({
       doi: v.string(),
       withdrawnAt: v.optional(v.number()),
       metadata: metadataValidator,
-      series: v.object({ name: v.string(), issn: v.string() }),
+      series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
       registration: registrationValidator,
       waiting: v.array(providerValidator),
       zenodoRecordId: v.optional(v.string()),
@@ -58,11 +70,16 @@ export const begin = internalMutation({
       archiveOwnerId: v.optional(v.id("users")),
       /** Who may get its file, which Zenodo keeps private, or private until a day, when not anyone. */
       fileAccess: v.optional(fileAccessValidator),
-      pdf: v.union(v.null(), v.object({ file: v.id("_storage"), name: v.string(), pages: v.optional(v.number()) })),
+      pdf: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), pages: v.optional(v.number()) })),
+      /** A PDF that replaced the report's, which these registrars are still to be sent. */
+      filePending: v.optional(filePendingValidator),
       /** Its cover, which DOCiD shows as the record's poster. */
-      cover: v.optional(v.id("_storage")),
+      cover: v.optional(fileRefValidator),
       /** Where its DOCiD stands: its Handle and DOCiD's record of it, once each exists. */
       docid: v.optional(docidRegistrationValidator),
+      supplementArchive: v.optional(supplementArchiveValidator),
+      supplementsCited: v.optional(v.string()),
+      docidSupplements: v.optional(docidSupplementsValidator),
       publication: publicationSettingsValidator,
       encryptedCredentials: v.union(v.string(), v.null()),
     }),
@@ -84,13 +101,12 @@ export const begin = internalMutation({
     // An action that dies holding the report leaves nothing behind to try again: one more is asked for when its hold
     // runs out, which finds nothing to do if this one finished.
     await ctx.scheduler.runAfter(LEASE_MS + HELD_RETRY_MS, internal.reports.registrar.register, { reportId, rev });
-    const settings = await reportSettings(ctx);
     return {
       key: report.key,
       doi: report.doi,
       ...(report.withdrawnAt !== undefined && { withdrawnAt: report.withdrawnAt }),
       metadata,
-      series: seriesOf(report, settings.series),
+      series: await seriesFor(ctx, report),
       registration: report.registration,
       waiting,
       ...(report.zenodoRecordId && { zenodoRecordId: report.zenodoRecordId }),
@@ -101,9 +117,12 @@ export const begin = internalMutation({
       ...(report.archiveOwnerId && { archiveOwnerId: report.archiveOwnerId }),
       pdf: report.pdf ? { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }) } : null,
       ...(report.cover && { cover: report.cover.file }),
+      ...(report.filePending && { filePending: report.filePending }),
       ...(report.registrations?.docid && { docid: report.registrations.docid }),
-      publication: settings.publication,
-      encryptedCredentials: settings.row?.encryptedCredentials ?? null,
+      ...(report.supplementArchive && { supplementArchive: report.supplementArchive }),
+      ...(report.supplementsCited && { supplementsCited: report.supplementsCited }),
+      ...(report.docidSupplements && { docidSupplements: report.docidSupplements }),
+      ...(await accountsOf(ctx, report)),
     };
   },
 });
@@ -119,15 +138,49 @@ export const end = internalMutation({
 });
 
 /**
+ * What the registrars now hold of a report's uploaded supplements (#1697, #1698): the Zenodo record that holds them, or
+ * each file DOCiD's record holds. Kept whichever asking it came from, as the record is the report's.
+ */
+export const supplementsNoted = internalMutation({
+  args: { reportId: v.id("reports"), supplementArchive: v.optional(supplementArchiveValidator), docidSupplements: v.optional(docidSupplementsValidator), /** The supplements' DOI Crossref's record of the report now cites. */ crossrefCites: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { reportId, supplementArchive, docidSupplements, crossrefCites }) => {
+    if (!(await ctx.db.get("reports", reportId))) return null;
+    await ctx.db.patch("reports", reportId, { ...(supplementArchive && { supplementArchive }), ...(docidSupplements && { docidSupplements }), ...(crossrefCites && { supplementsCited: crossrefCites }) });
+    return null;
+  },
+});
+
+/**
+ * Sends a report to its registrars once more: the Zenodo record of its supplements was made after Crossref took this
+ * asking, and Crossref's record is to point at it.
+ */
+export const again = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }) => {
+    const report = await ctx.db.get("reports", reportId);
+    if (report && report.activatedAt !== undefined) await register(ctx, report);
+    return null;
+  },
+});
+
+/**
  * What a registrar did part-way, kept the moment it happens so a later failure never makes it happen twice:
  * Crossref took the deposit (it is then looked for, not sent again), or Zenodo made a draft (it is carried on from).
  */
 export const noted = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()), docidFileHandle: v.optional(v.string()) },
+  args: { reportId: v.id("reports"), rev: v.number(), depositSent: v.optional(v.boolean()), zenodoDraftId: v.optional(v.string()), docidHandle: v.optional(v.string()), docidSandbox: v.optional(v.boolean()), docidPublicationId: v.optional(v.number()), docidRetired: v.optional(v.boolean()), docidDepositTried: v.optional(v.boolean()), docidFileHandle: v.optional(v.string()), /** The PDF that replaced the report's (its `at`) reached this registrar. */ fileSent: v.optional(v.object({ to: v.union(v.literal("zenodo"), v.literal("docid")), at: v.number() })) },
   returns: v.null(),
-  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried, docidFileHandle }) => {
+  handler: async (ctx, { reportId, rev, depositSent, zenodoDraftId, docidHandle, docidSandbox, docidPublicationId, docidRetired, docidDepositTried, docidFileHandle, fileSent }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return null;
+    // A registrar has the PDF that replaced the report's: it isn't sent again. One sent before another replaced it
+    // leaves the newer one still to send.
+    if (fileSent && report.filePending?.at === fileSent.at && report.filePending[fileSent.to]) {
+      const { [fileSent.to]: _, at, ...left } = report.filePending;
+      await ctx.db.patch("reports", reportId, { filePending: Object.keys(left).length ? { at, ...left } : undefined });
+    }
     // A draft is the report's whichever asking made it; a deposit is of the record as that asking had it.
     await ctx.db.patch("reports", reportId, { ...(zenodoDraftId && { zenodoDraftId }), ...(depositSent && report.registrationRev === rev && { depositSent: true }) });
     // A DOCiD and its record are the report's whichever asking made them: kept at once, never made twice. A Handle
@@ -149,11 +202,13 @@ export const noted = internalMutation({
  * carry a note, kept as the registration's error: a part the registrar couldn't take, which doesn't stop the rest.
  */
 export const settle = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()) },
+  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()), /** When Zenodo published its record, which its files can change for 30 days after. */ zenodoPublishedAt: v.optional(v.number()) },
   returns: v.boolean(),
-  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi }) => {
+  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi, zenodoPublishedAt }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return false;
+    // Its first publication, which a later edit's answer repeats: kept once.
+    if (zenodoPublishedAt !== undefined && report.zenodoPublishedAt === undefined) await ctx.db.patch("reports", reportId, { zenodoPublishedAt });
     // Zenodo's record is the report's whichever asking made it: kept even when a newer asking has replaced this one.
     if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost)) {
       const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };
@@ -222,12 +277,12 @@ export async function registerAgain(ctx: MutationCtx, report: Doc<"reports">) {
  */
 export const toMint = internalQuery({
   args: { reportId: v.id("reports") },
-  returns: v.union(v.null(), v.object({ key: v.string(), publication: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()) })),
+  returns: v.union(v.null(), v.object({ key: v.string(), /** What DOCiD holds of it until its details are read: its series, or its publisher where the series has no name. */ title: v.string(), description: v.string(), publication: publicationSettingsValidator, encryptedCredentials: v.union(v.string(), v.null()) })),
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.registration.docid || report.registrations?.docid?.handle) return null;
-    const settings = await reportSettings(ctx);
-    return { key: report.key, publication: settings.publication, encryptedCredentials: settings.row?.encryptedCredentials ?? null };
+    const series = await seriesFor(ctx, report);
+    return { key: report.key, ...docidPlaceholder(series, report.key), ...(await accountsOf(ctx, report)) };
   },
 });
 
@@ -238,12 +293,12 @@ export const mintedAtSigning = internalMutation({
   handler: async (ctx, { reportId, handle, sandbox }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report || report.registrations?.docid?.handle) return null;
-    const settings = await reportSettings(ctx);
-    const cites = report.registration.cited === "docid" || !report.doi;
+    // The line stays as it was signed: only the place kept for the DOCiD is filled, as a numbered DOI fills its own
+    // (./numbering.ts), whatever the series' wording has become since.
     await touch(ctx, report, {
       registrations: { ...report.registrations, docid: { state: report.registrations?.docid?.state ?? "none", handle, sandbox } },
       registrationError: undefined,
-      ...(cites && report.licence && { byline: bylineOf({ ...settings.series, ...seriesOf(report, settings.series) }, `https://hdl.handle.net/${handle}`, report.licence) }),
+      byline: bylineWith(report.byline, PENDING_DOCID, `https://hdl.handle.net/${handle}`),
     });
     return null;
   },

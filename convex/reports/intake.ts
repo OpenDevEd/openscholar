@@ -2,29 +2,27 @@
 // a week, a month or the whole time open. Admins set it at Settings > Admin > Publishing. Signing a new report and
 // activating one refuse while it is closed; the Publish page works out the same from what `forAuthors` sends.
 import { v } from "convex/values";
+import type { Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { intakeAt, intakeProblem, nthsOf, usedAt, type Intake, type IntakeState } from "../../lib/reports/intake";
-import { REPORT_DEFAULTS } from "../../lib/reports/settings";
-import { intakeFields, intakeValidator, limitUsesValidator } from "./validators";
-import { reportSettings, saveSettings, settingsRow } from "./settings";
+import { intakeFields, intakeValidator, limitUsesValidator, scopeValidator } from "./validators";
+import { editing, limitsOf, reportSettings } from "./settings";
 
 /** The activations a limit counts: one under way, one waiting on its payment, and one that went live. */
 const COUNTED = ["charging", "pending", "live"] as const;
 
-/** Intake as saved, or off when none is: new reports stay closed until an admin opens them. */
-export const intakeOf = (row: { intake?: Intake } | null) => row?.intake ?? REPORT_DEFAULTS.intake;
-
 /**
- * The times of the latest activations that count, newest first: as many as the largest limit, which is all any limit
- * needs (`nthsOf`). None without a limit.
+ * The times of the latest activations that count against these limits, newest first: as many as the largest limit,
+ * which is all any limit needs (`nthsOf`). None without a limit. `limits` is the workspace whose own limits they
+ * are; without, the series', which count the activations of every workspace that follows them.
  */
-export async function latestActivations(ctx: QueryCtx, intake: Intake): Promise<number[]> {
+export async function latestActivations(ctx: QueryCtx, intake: Intake, limits: Id<"workspaces"> | undefined): Promise<number[]> {
   const most = Math.max(0, ...intake.limits.map((limit) => limit.count));
   if (intake.mode === "off" || most === 0) return [];
-  const lists = await Promise.all(COUNTED.map((state) => ctx.db.query("reportActivations").withIndex("by_state_and_at", (q) => q.eq("state", state)).order("desc").take(most)));
+  const lists = await Promise.all(COUNTED.map((state) => ctx.db.query("reportActivations").withIndex("by_limits_and_state_and_at", (q) => q.eq("limits", limits).eq("state", state)).order("desc").take(most)));
   return lists
     .flat()
     .map((row) => row.at)
@@ -44,8 +42,8 @@ const CLOSED: Record<Exclude<IntakeState, { open: true }>["why"], string> = {
  * Refuses a new report, or an activation, while new reports are closed. Read in the mutation that starts it, so two
  * people taking the last place at once can't both have it: the second is run again and refused.
  */
-export async function refuseClosed(ctx: QueryCtx, intake: Intake) {
-  const state = intakeAt(intake, nthsOf(intake.limits, await latestActivations(ctx, intake)), Date.now());
+export async function refuseClosed(ctx: QueryCtx, intake: Intake, limits: Id<"workspaces"> | undefined) {
+  const state = intakeAt(intake, nthsOf(intake.limits, await latestActivations(ctx, intake, limits)), Date.now());
   if (!state.open) throw createError("FEATURE_DISABLED", CLOSED[state.why], { reason: "intake" });
 }
 
@@ -54,13 +52,14 @@ export async function refuseClosed(ctx: QueryCtx, intake: Intake) {
  * at `now`, which the page gives to the minute, and its `nth`.
  */
 export const admin = query({
-  args: { now: v.number() },
+  args: { now: v.number(), workspace: scopeValidator },
   returns: v.object({ intake: intakeValidator, uses: limitUsesValidator }),
-  handler: async (ctx, { now }) => {
+  handler: async (ctx, { now, workspace: workspaceId }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const { intake } = await reportSettings(ctx);
-    const latest = await latestActivations(ctx, intake);
+    const settings = await reportSettings(ctx, workspaceId);
+    const { intake } = settings;
+    const latest = await latestActivations(ctx, intake, limitsOf(settings, workspaceId));
     return { intake, uses: intake.limits.map((limit) => ({ id: limit.id, used: usedAt(limit, intake, latest, now), nth: latest[limit.count - 1] ?? null })) };
   },
 });
@@ -71,6 +70,7 @@ export const admin = query({
  */
 export const save = mutation({
   args: {
+    workspace: scopeValidator,
     mode: v.optional(intakeFields.mode),
     opensAt: v.optional(intakeFields.opensAt),
     closesAt: v.optional(intakeFields.closesAt),
@@ -80,11 +80,11 @@ export const save = mutation({
     meeting: intakeFields.meeting,
   },
   returns: v.null(),
-  handler: async (ctx, asked) => {
+  handler: async (ctx, { workspace: workspaceId, ...asked }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const row = await settingsRow(ctx);
-    const saved = intakeOf(row);
+    const kept = await editing(ctx, workspaceId, "intake");
+    const saved = kept.now;
     const now = Date.now();
     const merged = { ...saved, ...asked };
     // Each limit counts from when it was first saved, kept through every change to it or to the rest. One saved before
@@ -94,7 +94,7 @@ export const save = mutation({
     const intake: Intake = { ...merged, limits, openedAt: merged.mode !== "off" && merged.mode !== saved.mode ? now : saved.openedAt };
     const problem = intakeProblem(intake, now, saved);
     if (problem) throw createError("VALIDATION_ERROR", problem);
-    await saveSettings(ctx, row._id, { intake });
+    await kept.save(intake);
     return null;
   },
 });

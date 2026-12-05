@@ -4,6 +4,8 @@
 // community's records with (@opendeved/doi-sync-core), so both make the same deposits. A report goes to its
 // registrars in the order its route fixed when its DOI was reserved, and each answer is kept as it comes
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
+import { fileBlob, fileBytes } from "../files/read";
+import { archiveSupplements, docidSupplements } from "./supplementArchive";
 import type { ZenodoHost } from "./validators";
 import { v } from "convex/values";
 import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
@@ -16,9 +18,10 @@ import { decrypt } from "../lib/crypto";
 import { requireAppUrl } from "../lib/env";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl } from "../../lib/openalex/request-url";
-import type { Metadata } from "../../lib/reports/report";
+import { crossrefLanding, type Metadata } from "../../lib/reports/report";
 import { openAlexKey, registrationRecord, rorKey, zenodoRecord, type RegistryIds } from "../../lib/reports/registration-record";
 import { rorFacts } from "../../lib/people/identifiers";
+import { withdrawalNote } from "../../lib/reports/settings";
 
 /**
  * The key DOCiD knows a report's mint by: its key on this Openscholar, whose address names it, since shared dev and
@@ -81,10 +84,15 @@ export const register = internalAction({
       const said = error instanceof ProviderHttpError ? `${error.provider} answered ${error.status}: ${error.body.slice(0, 300)}` : String(error);
       return Object.values(secrets).reduce((text, secret) => (secret ? text.replaceAll(secret, "[hidden]") : text), said).slice(0, 500);
     };
-    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string }) =>
+    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string; zenodoPublishedAt?: number }) =>
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
+    // The DOI of the Zenodo record of its uploaded supplements, which its records point at once there is one (#1697),
+    // and the one Crossref's record cites: a record made after Crossref was sent the report sends it to Crossref again.
+    let supplementsDoi = job.supplementArchive?.conceptDoi ?? job.supplementArchive?.doi;
+    let crossrefCites = job.supplementsCited;
+    let ids: RegistryIds | undefined;
     try {
       // A report Zenodo already holds is changed there first: a restriction on its file never waits on Crossref.
       for (const provider of job.zenodoRecordId ? [...job.waiting].sort((a, b) => (a === "zenodo" ? -1 : b === "zenodo" ? 1 : 0)) : job.waiting) {
@@ -93,10 +101,13 @@ export const register = internalAction({
           const key = process.env.ENCRYPTION_KEY;
           secrets = job.encryptedCredentials && key ? JSON.parse(decrypt(job.encryptedCredentials, key)) : {};
           const { crossref, zenodo } = job.publication;
-          const record = registrationRecord({ ...job, pages: job.pdf?.pages, hasPdf: job.pdf !== null, fileAccess: job.fileAccess }, job.metadata, job.series, requireAppUrl(), await registryIds(job.metadata));
+          ids ??= await registryIds(job.metadata);
+          const recordNow = () => registrationRecord({ ...job, pages: job.pdf?.pages, hasPdf: job.pdf !== null, fileAccess: job.fileAccess, supplementsDoi }, job.metadata, job.series, requireAppUrl(), ids);
+          let record = recordNow();
           if (provider === "crossref") {
             if (crossref.mode === "off" || !secrets.crossrefLoginId || !secrets.crossrefPassword) throw new Error("Crossref isn't connected in the publishing settings.");
-            const mapped = mapCrossrefRecord(record, job.doi);
+            // Its DOI leads where its details say: its page, its page with the banner, or its official page. Zenodo keeps the page here.
+            const mapped = mapCrossrefRecord({ ...record, landingUrl: crossrefLanding(record.landingUrl, job.metadata) }, job.doi);
             if (!mapped.ok) throw new Error(`Crossref can't take this record: ${mapped.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
             const environment = crossref.mode === "sandbox" ? ("test" as const) : ("production" as const);
             const [loginId, password] = [secrets.crossrefLoginId, secrets.crossrefPassword];
@@ -123,6 +134,8 @@ export const register = internalAction({
             };
             let registered = false;
             let taken = job.depositSent;
+            // Sent by this action, so with the record as it now stands: one sent by an earlier try may predate the supplements' DOI.
+            let sentNow = false;
             if (!taken && mapped.record.relations?.length) {
               // Crossref can't replace a record's links by a redeposit: the ones it holds go first, in a deposit of their own.
               // Asked once, since a corrected record never matches the one Crossref holds until it is sent.
@@ -148,10 +161,15 @@ export const register = internalAction({
               if (outcome.status === "failed") throw new Error(`Crossref refused the deposit: ${said(outcome.diagnostic)}`);
               registered = outcome.status === "succeeded";
               taken = true;
+              sentNow = true;
             }
             // Its sandbox stops at "taken", and production may not show the record at once: it is looked for, now and on later tries.
             registered ||= await seen();
             console.info(JSON.stringify({ event: "report-crossref-verify", reportId, key: job.key, registered }));
+            if (sentNow && supplementsDoi && crossrefCites !== supplementsDoi) {
+              crossrefCites = supplementsDoi;
+              await ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, crossrefCites });
+            }
             if (!(await settle(provider, registered ? { outcome: "done" } : { outcome: "unreached", error: "Crossref took the deposit and doesn't show the record yet." }))) return null;
           } else if (provider === "zenodo") {
             // In its author's own Zenodo account (#1237), under their name: always zenodo.org, as sandbox.zenodo.org has
@@ -168,12 +186,20 @@ export const register = internalAction({
               // zenodo.org answers 403 to an unknown User-Agent, so every call says who is asking.
               fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, "User-Agent": userAgent } }),
             });
+            // Its supplements' record first, so the report's own record points at it from the start (a draft-only copy has none).
+            if (!draftOnly) {
+              const archived = await archiveSupplements(ctx, { reportId, key: job.key, client, token, host: new URL(endpoint).host as ZenodoHost, record, metadata: job.metadata, held: job.supplementArchive });
+              if (archived && archived !== supplementsDoi) {
+                supplementsDoi = archived;
+                record = recordNow();
+              }
+            }
             // Reusing the Crossref DOI, Zenodo archives the file under it; otherwise it gives the copy a DOI of its own.
             const doiPolicy = own || (job.registration.crossref && job.registration.policy === "reuse-crossref") ? ("external-crossref" as const) : ("dual" as const);
             const { landingUrl, doi, ...metadata } = zenodoRecord(record, job.metadata);
             const shared = { token, doiPolicy, metadata: { ...metadata, ...(doiPolicy === "external-crossref" && { doi }) }, resourceUrl: landingUrl };
             if (draftOnly) {
-              const blob = job.pdf && (await ctx.storage.get(job.pdf.file));
+              const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
               if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
               // The draft already there takes the report as it now stands (its file and details), one gone is made again,
               // and a new draft's id is kept the moment Zenodo gives it, so a try that fails after never makes another.
@@ -186,15 +212,27 @@ export const register = internalAction({
                 },
               });
               console.info(JSON.stringify({ event: "report-zenodo-own-draft", reportId, key: job.key, draft: draft.depositionId }));
+              if (job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
               if (!(await settle(provider, { outcome: "done" }))) return null;
               continue;
             }
             // A record published by a try whose answer never arrived is found under the report's DOI, not made again.
             const found = job.zenodoRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
+            // A PDF that replaced the report's is sent in place of the one Zenodo holds, under the same DOI: Zenodo lets
+            // a record's files change for 30 days after it published it, which is when the page offers a new PDF.
+            // Its file first, kept the moment Zenodo has it so a later try never sends it again; then its details,
+            // which a file update leaves as they were.
+            if (found && job.filePending?.zenodo) {
+              const replacing = job.pdf && (await fileBytes(ctx, job.pdf.file));
+              if (!replacing) throw new Error("The report's new PDF is missing, so Zenodo can't be sent it.");
+              const replaced = await client.updateRecordFiles({ ...shared, latestRecordId: found, files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: replacing }] });
+              await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
+              console.info(JSON.stringify({ event: "report-zenodo-file-replaced", reportId, key: job.key, record: replaced.latestRecordId, bytes: replacing.length }));
+            }
             const identifiers = found
               ? await client.updateRecordMetadata({ ...shared, latestRecordId: found })
               : await (async () => {
-                  const blob = job.pdf && (await ctx.storage.get(job.pdf.file));
+                  const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
                   if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
                   return client.createRecord({
                     ...shared,
@@ -205,6 +243,8 @@ export const register = internalAction({
                   });
                 })();
             console.info(JSON.stringify({ event: "report-zenodo-archive", reportId, key: job.key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null }));
+            // Made with it: a record Zenodo had no copy of takes the new PDF from the start.
+            if (!found && job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
             // Who may get the file, as Zenodo now shows it: a write it answered without taking is tried again, never
             // counted done while a file meant to be private is still public there.
             const wanted = record.fileAccess ? "restricted" : "public";
@@ -217,7 +257,7 @@ export const register = internalAction({
               return null;
             }
             zenodoDoi = identifiers.versionDoi ?? zenodoDoi;
-            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
+            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, zenodoPublishedAt: identifiers.publishedAt.getTime(), ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
           } else {
             // DOCiD (plans/identifier-services): the Africa PID Alliance's Handle. Minted, then deposited under it with
             // the DOI the report registered, each kept the moment DOCiD gives it, so a later try carries on and never
@@ -246,7 +286,7 @@ export const register = internalAction({
             if (job.withdrawnAt !== undefined) {
               // Its Handle can't be deleted: its record is retired, and a Handle never deposited has no record to retire.
               if (held.publicationId !== undefined && !held.retired) {
-                await client.withdraw({ token, publicationId: held.publicationId, reason: "Withdrawn from Openscholar Reports." });
+                await client.withdraw({ token, publicationId: held.publicationId, reason: withdrawalNote(job.series) });
                 await note({ docidRetired: true });
               }
               console.info(JSON.stringify({ event: "report-docid-retire", reportId, key: job.key, handle: held.handle ?? null, record: held.publicationId ?? null }));
@@ -269,8 +309,8 @@ export const register = internalAction({
             const pdfFile = async (blob: Blob) => ({ filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await blob.arrayBuffer()) });
             if (held.publicationId === undefined) {
               await note({ docidDepositTried: true });
-              const openFile = !record.fileAccess && job.pdf ? await ctx.storage.get(job.pdf.file) : null;
-              const poster = job.cover ? await ctx.storage.get(job.cover) : null;
+              const openFile = !record.fileAccess && job.pdf ? await fileBlob(ctx, job.pdf.file) : null;
+              const poster = job.cover ? await fileBlob(ctx, job.cover) : null;
               // DOCiD keeps each organisation's type, as ROR gives it; one ROR can't say goes without.
               const rors = [...new Set(record.creators.flatMap((creator) => (creator.type === "personal" ? (creator.affiliations?.flatMap((affiliation) => affiliation.ror ?? []) ?? []) : [])))];
               const organizationTypes = Object.fromEntries((await Promise.all(rors.map(async (ror) => [ror, (await rorFacts(ror).catch(() => null))?.type] as const))).flatMap(([ror, type]) => (type ? [[ror, type]] : [])));
@@ -302,8 +342,27 @@ export const register = internalAction({
             // the PDF is added to the record, under a Handle of its own, and kept so it is never sent twice. DOCiD takes
             // no added file over 25 MB: the registration says so and is done without it.
             let fileNote: string | undefined;
-            if (!record.fileAccess && job.pdf && !held.fileHandle) {
-              const pdf = await ctx.storage.get(job.pdf.file);
+            // A PDF that replaced the report's takes the old one's place on the record, under its Handle. A record that
+            // holds none yet is given it as any other (below).
+            let replaced = false;
+            if (job.filePending?.docid && !record.fileAccess && job.pdf) {
+              const kept = (await client.files({ token, publicationId: held.publicationId })).find((file) => file.handle === held.fileHandle || file.filename === `${job.key}.pdf`);
+              if (kept) {
+                const bytes = await fileBytes(ctx, job.pdf.file);
+                if (!bytes) throw new Error("The report's new PDF is missing, so DOCiD can't be sent it.");
+                const answer = await client.replaceFile({ token, publicationId: held.publicationId, fileId: kept.fileId, file: { filename: `${job.key}.pdf`, contentType: "application/pdf", bytes } });
+                if (answer.outcome === "too-large") {
+                  fileNote = `DOCiD's record keeps the PDF before this one: DOCiD takes files up to ${DOCID_MAX_FILE_BYTES / 1024 / 1024} MB, and this one is ${(bytes.length / 1024 / 1024).toFixed(1)} MB.`;
+                  console.error(JSON.stringify({ event: "report-docid-file-too-large", reportId, key: job.key, handle, record: held.publicationId, bytes: bytes.length }));
+                } else {
+                  if (kept.handle !== held.fileHandle) await note({ docidFileHandle: kept.handle });
+                  console.info(JSON.stringify({ event: "report-docid-file-replaced", reportId, key: job.key, handle, record: held.publicationId, file: kept.fileId, fileHandle: kept.handle, bytes: bytes.length }));
+                }
+                replaced = true;
+              }
+            }
+            if (!replaced && !record.fileAccess && job.pdf && !held.fileHandle) {
+              const pdf = await fileBlob(ctx, job.pdf.file);
               if (!pdf) throw new Error("The report's PDF is missing, so DOCiD can't have it.");
               console.info(JSON.stringify({ event: "report-docid-file-add", reportId, key: job.key, handle, record: held.publicationId, bytes: pdf.size }));
               // `held` when DOCiD already has it, from a try whose answer never came or from the deposit.
@@ -316,6 +375,12 @@ export const register = internalAction({
                 console.info(JSON.stringify({ event: "report-docid-file-added", reportId, key: job.key, handle, record: held.publicationId, outcome: added.outcome, file: added.fileId, fileHandle: added.handle }));
               }
             }
+            // Its uploaded supplements, as files of the record, where there is no Zenodo record to hold them (#1698).
+            if (!job.registration.zenodo && !record.fileAccess && held.publicationId !== undefined) {
+              const left = await docidSupplements(ctx, { reportId, client, token, publicationId: held.publicationId, record: docidRecord, lists, metadata: job.metadata, held: job.docidSupplements ?? [] });
+              if (left) fileNote = fileNote ? `${fileNote} ${left}` : left;
+            }
+            if (job.filePending?.docid) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "docid", at: job.filePending.at } });
             if (!(await settle(provider, { outcome: "done", ...(fileNote && { error: fileNote }) }))) return null;
           }
         } catch (error) {
@@ -325,6 +390,9 @@ export const register = internalAction({
           return null;
         }
       }
+      // Crossref's record doesn't cite its supplements' record yet (made after Crossref's turn, in this run or one that
+      // failed after it): it is sent the report again, pointing at it.
+      if (supplementsDoi && job.registration.crossref && crossrefCites !== supplementsDoi) await ctx.runMutation(internal.reports.registration.again, { reportId });
     } finally {
       await ctx.runMutation(internal.reports.registration.end, { reportId });
     }
@@ -353,7 +421,7 @@ export const mintAtSigning = internalAction({
       const sandbox = docid.mode === "sandbox";
       const client = docidClient(sandbox);
       const { token } = await client.signIn({ email: docid.email, password });
-      const handle = await client.mint({ token, title: `Openscholar Reports ${job.key}`, description: `A report in Openscholar Reports, ${job.key}.`, idempotencyKey: mintKey(job.key) });
+      const handle = await client.mint({ token, title: job.title, description: job.description, idempotencyKey: mintKey(job.key) });
       console.info(JSON.stringify({ event: "report-docid-mint-at-signing", reportId, key: job.key, handle }));
       await ctx.runMutation(internal.reports.registration.mintedAtSigning, { reportId, handle, sandbox });
     } catch (error) {

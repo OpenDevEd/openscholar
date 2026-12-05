@@ -2,6 +2,7 @@
 // reads from the feed (convex/reports/searchIndex.ts) and writes into the index, where its API serves it as a work with
 // its R… id. The engine refuses a record that breaks its rules, so every list keeps only values in the form it takes.
 import { fullTitle, isAuthor, isOrcid, type Metadata } from "./report";
+import { issnOf, namedOf } from "./settings";
 
 export type IndexRecord = {
   title: string;
@@ -33,7 +34,7 @@ const formed = (value: string, form: RegExp) => (form.test(value) ? value : null
  * Its authors are the people its citation names; a topic a person picked above the topics (a field, a subfield) and a
  * funder OpenAlex doesn't know have no ID the index takes, so they stay on the report's page alone.
  */
-export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadata, series: { name: string; issn: string }, site: string): IndexRecord {
+export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadata, series: { name: string; issn: string; publisher: string }, site: string): IndexRecord {
   return {
     title: fullTitle(m),
     abstract: m.abstract,
@@ -51,7 +52,8 @@ export function indexRecord(report: { key: string; hasPdf: boolean }, m: Metadat
     sdgs: m.sdgs,
     funders: [...new Set(m.funding.flatMap((f) => openalexId(f.funder.id, "F") ?? []))],
     licence: typeof m.licence === "string" ? m.licence : null,
-    series: { name: series.name, issn: series.issn || null },
+    // The index takes no record without a series' name: a report with none is filed under its publisher.
+    series: { name: namedOf(series), issn: issnOf(series) || null },
     pageUrl: `${site}/papers/${report.key}`,
     pdfUrl: report.hasPdf ? `${site}/papers/${report.key}/report.pdf` : null,
   };

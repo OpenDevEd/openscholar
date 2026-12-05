@@ -3,9 +3,9 @@
 import { register as registerPresence } from "@convex-dev/presence/test";
 import { register as registerWorkpool } from "@convex-dev/workpool/test";
 import { convexTest } from "convex-test";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { REPORT_DEFAULTS } from "../../lib/reports/settings";
 import { blankDetails, type Metadata } from "../../lib/reports/report";
@@ -39,9 +39,10 @@ export async function setup({ humanReview = false } = {}) {
       ...REPORT_DEFAULTS,
       enabled: true,
       humanReview,
+      series: { ...REPORT_DEFAULTS.series, namespace: "openscholar-r" },
       // New reports open with no limit, as most tests need; a test of the limits sets its own.
       intake: { ...REPORT_DEFAULTS.intake, mode: "on", openedAt: 0 },
-      publication: { zenodo: { mode: "off", license: "cc-by-4.0", defaultIdentifierPolicy: "mint-zenodo" }, crossref: { mode: "sandbox", prefix: "10.53832", suffixNamespace: "openscholar-r", depositorName: "d", email: "d@test.local", registrant: "r" } },
+      publication: { zenodo: { mode: "off", license: "cc-by-4.0", defaultIdentifierPolicy: "mint-zenodo" }, crossref: { mode: "sandbox", prefix: "10.53832", suffixNamespace: "", depositorName: "d", email: "d@test.local", registrant: "r" } },
       updatedAt: 1,
     });
     // Autumn's catalog as synced: a person's own workspace starts a report a day on Free, an organisation's five.
@@ -73,7 +74,7 @@ export const row = (t: World["t"], key: string) => t.run(async (ctx) => (await c
 /** A report with a PDF attached and read, waiting at its details. */
 export async function atDetails(world: World, who = world.author, workspaceId = world.own) {
   const key = await sign(who, workspaceId);
-  const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+  const file = await uploaded(world, { by: who, bytes: 17 });
   expect(await who.mutation(api.reports.flow.attachPdf, { workspaceId, key, file, name: "report.pdf" })).toBeNull();
   const { _id: reportId, pdf } = await row(world.t, key);
   await world.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 12, metadata: details() });
@@ -109,3 +110,32 @@ export async function live(world: World, who = world.author, workspaceId = world
 
 /** Whether review is on, set as an admin sets it. */
 export const setReview = (world: World, humanReview: boolean) => world.reviewer.mutation(api.reports.settings.update, { humanReview });
+
+/**
+ * A file the person `clerkId` has just uploaded to R2 (convex/files/uploads.ts), as `finish` leaves it: kept, and
+ * nothing holding it yet. Only its row: R2 isn't reached in these tests.
+ */
+export const uploaded = (world: Pick<World, "t">, { by, bytes = 1000, purpose = "report-pdf", contentType }: { /** Who sent it: the author when none is named. */ by?: World["author"]; bytes?: number; purpose?: Doc<"storedFiles">["purpose"]; contentType?: string } = {}) =>
+  (by ?? world.t.withIdentity({ subject: "author" })).run(async (ctx) => {
+    const clerkId = (await ctx.auth.getUserIdentity())!.subject;
+    const user = (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId)).unique())!;
+    return await ctx.db.insert("storedFiles", { key: `test/${crypto.randomUUID()}`, name: "file", contentType: contentType ?? (purpose === "report-cover" ? "image/jpeg" : "application/pdf"), bytes, purpose, by: user._id, state: "kept", keptAt: Date.now() });
+  });
+
+/** A report's file as its store holds it: its R2 row, or a file in Convex storage from before; null once it is deleted (an R2 row waiting for R2 to let its bytes go counts). */
+export const fileRow = (world: Pick<World, "t">, file: Id<"storedFiles"> | Id<"_storage">) =>
+  world.t.run(async (ctx) => {
+    const kept = ctx.db.normalizeId("storedFiles", file);
+    if (!kept) return await ctx.db.system.get(file as Id<"_storage">);
+    const row = await ctx.db.get("storedFiles", kept);
+    return row?.state === "dropping" ? null : row;
+  });
+
+/** R2's address in these tests (convex/files/r2.ts): a fetch stub answers it, and signing needs only these settings. */
+export const R2_TEST = "https://r2.test";
+export function stubUploads() {
+  vi.stubEnv("UPLOADS_ENDPOINT", R2_TEST);
+  vi.stubEnv("UPLOADS_BUCKET", "uploads");
+  vi.stubEnv("UPLOADS_ACCESS_KEY_ID", "test-key");
+  vi.stubEnv("UPLOADS_SECRET_ACCESS_KEY", "test-secret");
+}

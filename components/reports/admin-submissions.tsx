@@ -11,8 +11,8 @@ import useSWR from "swr";
 import type { FunctionReturnType } from "convex/server";
 import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useFormatter, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { FileAccessChange } from "@/components/reports/file-access-choice";
+import { landingFact } from "@/components/reports/doi-landing";
 import { api } from "@/convex/_generated/api";
 import { ENTRY_OPEN, Entry } from "@/components/command-center/entry";
 import { Field } from "@/components/evidence-libraries/configuration/section-card";
@@ -27,24 +27,26 @@ import { useMoney } from "@/lib/hooks/use-money";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { PROVIDER_NAME, RegistrationChips, standingOf, stepTone, useStepWords } from "@/components/reports/registration";
 import { useChangeLabel, useFailed } from "@/components/reports/words";
-import { useStageChip, useStageLabel } from "@/components/reports/your-reports";
-import { Enter, LIST, Paged, Segmented, Working, Zone, pagerOf } from "@/components/settings/parts";
+import { STATUS, useStageLabel } from "@/components/reports/your-reports";
+import { Enter, LIST, Paged, Segmented, Working, pagerOf } from "@/components/settings/parts";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { usePlaceName } from "@/components/reports/report-extras";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
-import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Hash, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
+import { ArrowUpRight, BadgeCheck, Building2, Check, CircleCheck, CircleX, FileText, Globe, Hash, Layers, Mail, PenLine, RefreshCw, ReviewQueueIcon, RotateCcw, Search, SearchX, ShieldCheck, CreditCard, Tag as VoucherIcon } from "@/components/icons";
 import { CONTACT_EMAIL } from "@/lib/billing/contact";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
-import { REVIEW_TEXT_MAX, changesOf, licenceName, stageOf, type Metadata, type Stage } from "@/lib/reports/report";
+import { REVIEW_TEXT_MAX, changesOf, licenceName, type Metadata, type Stage } from "@/lib/reports/report";
 import { cn, finePointer } from "@/lib/utils";
+import { WorkspaceFilter, type Chosen } from "@/components/reports/workspace-filter";
 
 type Page = FunctionReturnType<typeof api.reports.review.page>;
 type Row = Page["rows"][number];
@@ -60,19 +62,12 @@ const PER_PAGE = 8;
 /** A row with its divider: an entry's padding and its two lines. */
 const ROW = 73;
 
-const STATUS: Record<Exclude<Stage, "draft">, { tone: "running" | "success" | "danger" | "neutral"; icon: typeof Check }> = {
-  review: { tone: "running", icon: ReviewQueueIcon },
-  ready: { tone: "success", icon: CircleCheck },
-  live: { tone: "success", icon: BadgeCheck },
-  failed: { tone: "danger", icon: CircleX },
-  declined: { tone: "neutral", icon: CircleX },
-};
 const CHANGES = { review: { tone: "running" }, failed: { tone: "danger" }, declined: { tone: "neutral" } } as const;
 /** What a reviewer is asked before saying no, each with room for a note to the author. */
 const ASKS = ["decline", "withdraw", "decline-changes"] as const;
-/** The dialog's buttons, kept in view at its foot however long the report above them is. */
+/** The dialog's buttons, at its foot under what scrolls, however long the report above them is. */
 // Its buttons wrap when there are more than fit: a live report with changes waiting has four.
-const FOOT = "sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border-subtle bg-background px-6 py-4 sm:flex-wrap";
+const FOOT = "border-t border-border-subtle px-6 py-4 sm:flex-wrap";
 
 const DAY = { day: "numeric", month: "short" } as const;
 /** A decision's day and time: several are often made on a report in one day. */
@@ -84,11 +79,18 @@ export const LIST_PLACE = {
   show: parseAsStringLiteral(SHOWS).withDefault("all"),
   sort: parseAsStringLiteral(SORTS).withDefault("newest"),
   page: parseAsInteger.withDefault(1),
+  /** The workspace whose reports it shows; none is every one. */
+  workspace: parseAsString,
 };
 
 export function Submissions({ open, onOpen, onEdit }: { /** The report the address names. */ open: string | null; onOpen: (key: string | null) => void; onEdit: () => void }) {
-  const [{ q: query, show, sort, page }, setList] = useQueryStates(LIST_PLACE);
-  const { data: list } = useProtectedQuery(api.reports.review.page, { page, show, sort, ...(query.trim() && { q: query.trim() }) });
+  const [{ q: query, show, sort, page, workspace }, setList] = useQueryStates(LIST_PLACE);
+  // The workspace whose reports are listed, by the ID in the address. One just picked is named by the row it was
+  // picked from until the server has named it.
+  const { data: named } = useProtectedQuery(api.reports.settings.workspace, workspace ? { id: workspace } : "skip");
+  const [picked, setPicked] = useState<Chosen | null>(null);
+  const chosen = !workspace ? null : (named ?? (picked?._id === workspace ? picked : null));
+  const { data: list } = useProtectedQuery(api.reports.review.page, { page, show, sort, ...(query.trim() && { q: query.trim() }), ...(workspace && { workspace }) });
   const { data: opened } = useProtectedQuery(api.reports.review.get, open ? { key: open } : "skip");
   // The last page read stays up, dimmed, while a search, a filter or the next page is read.
   const [shown, setShown] = useState(list);
@@ -102,12 +104,16 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
   const typed = useRef(0);
   const t = useTranslations("publishReports.review");
   const failed = useFailed();
-  if (!shown) return <Enter ready={false}>{null}</Enter>;
+  const admin = useTranslations("publishReports.admin");
+  // The filter is drawn with its workspace named: a link to one workspace's reports opens with its name in place.
+  if (!shown || (workspace && named === undefined && !chosen)) return <Enter ready={false}>{null}</Enter>;
+  const { rows } = shown;
   // Another filter or order is another list, and a step Back returns from; typing in the box changes the address in place.
   const step = (next: Parameters<typeof setList>[0]) => void setList(next, { history: "push", scroll: false });
   const pager = pagerOf(shown.total, PER_PAGE, shown.page, (next) => void setList({ page: next }, { history: "push", scroll: true }));
   return (
-    <Zone label={shown.series}>
+    // Named for a screen reader only: the tab above it already reads "Submissions".
+    <section aria-label={admin("submissions")}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-48 flex-1">
@@ -127,6 +133,13 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
               className="h-9 ps-9"
             />
           </div>
+          <WorkspaceFilter
+            value={chosen}
+            onChange={(next) => {
+              setPicked(next);
+              step({ workspace: next?._id ?? null, page: null });
+            }}
+          />
           <Select value={sort} onValueChange={(v) => step({ sort: v as Sort, page: null })}>
             <SelectTrigger size="sm" className="w-32" aria-label={t("sort")}>
               <SelectValue />
@@ -139,25 +152,27 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </Select>
         </div>
         <Segmented label={t("which")} value={show} fill="labels" onChange={(next) => step({ show: next, page: null })} options={SHOWS.map((id) => ({ id, label: t(`show.${id}`), detail: <span className="tabular-nums opacity-70">{shown.counts[id]}</span> }))} />
-        <div className={cn("transition-opacity", !list && "opacity-60")} aria-busy={!list || undefined}>
+        {/* The last list stays up while the next is read, dimmed and out of reach: its rows' Approve isn't this search's. */}
+        <div className={cn("transition-opacity", !list && "opacity-60")} aria-busy={!list || undefined} inert={!list}>
           <Paged pager={pager} rowHeight={ROW} label={t("pagerItems")}>
-            {shown.rows.length ? (
+            {rows.length ? (
               <ul className={LIST}>
-                {shown.rows.map((row) => (
+                {rows.map((row) => (
                   <SubmissionRow
                     key={row.key}
                     row={row}
-                    stage={stageOf(row, shown.humanReview)}
+                    stage={row.stage}
                     onOpen={() => onOpen(row.key)}
-                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => void toast.success(t("done.approve")), failed)}
-                    onRetry={() => retry({ key: row.key }).then(() => void toast.success(t("sentAgain")), failed)}
+                    onApprove={() => decide({ key: row.key, decision: "approve", seenAt: row.updatedAt, ...(row.pdfAt !== undefined && { seenPdfAt: row.pdfAt }) }).then(() => undefined, failed)}
+                    // Sent again, its row says so: the registration goes back to waiting.
+                    onRetry={() => retry({ key: row.key }).then(() => undefined, failed)}
                   />
                 ))}
               </ul>
             ) : (
               <div className="flex min-h-52 flex-col items-center justify-center gap-2 rounded-2xl border border-border-subtle text-center">
                 <SearchX className="size-5 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">{t(query || show !== "all" ? "noMatch" : "noReports")}</p>
+                <p className="text-sm text-muted-foreground">{chosen ? t("workspaceFilter.noneFrom", { name: chosen.name }) : t(query || show !== "all" ? "noMatch" : "noReports")}</p>
               </div>
             )}
           </Paged>
@@ -175,7 +190,27 @@ export function Submissions({ open, onOpen, onEdit }: { /** The report the addre
           </DialogHeader>
         </DialogContent>
       </Dialog>
-    </Zone>
+    </section>
+  );
+}
+
+/** What a submission wants of a reviewer: changes to a live report to look at, or a review its author asked for after a check failed. */
+const wantsOf = (report: Pick<Row, "changes" | "asked">, stage: Stage) => (report.changes === "review" ? ("changes.review" as const) : stage === "failed" && report.asked ? ("reviewAsked" as const) : null);
+
+/**
+ * A submission's status, as its row and its dialog both draw it: where the report stands, or, for one that wants a
+ * reviewer, what for, in the place of that. A row that read "Review asked" opened a dialog that read "Failed checks".
+ */
+function SubmissionStatus({ report, stage }: { report: Pick<Row, "changes" | "asked" | "withdrawn" | "publishing">; stage: Exclude<Stage, "draft"> }) {
+  const t = useTranslations("publishReports.review");
+  const stageLabel = useStageLabel();
+  const wants = wantsOf(report, stage);
+  // Approved with nothing to pay, it is being put live: said so, never "Ready to activate" in the moment before it is live.
+  if (stage === "ready" && report.publishing) return <StatusChip tone="running" icon="tone" className="shrink-0">{stageLabel("publishing")}</StatusChip>;
+  return (
+    <StatusChip tone={wants ? "running" : STATUS[stage].tone} icon={wants ? ReviewQueueIcon : STATUS[stage].icon} className="shrink-0">
+      {wants ? t(wants) : stageLabel(stage, report.withdrawn)}
+    </StatusChip>
   );
 }
 
@@ -185,11 +220,9 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
   const format = useFormatter();
   const money = useMoney();
   const stepWords = useStepWords();
-  const stageChip = useStageChip();
-  const status = stage === "draft" ? undefined : stageChip(stage, { withdrawn: row.withdrawn, publishing: row.publishing });
   // A live report's registrations: the one refused, else the one under way, else the last one done.
   const standing = row.status === "live" || row.withdrawn ? standingOf(row) : null;
-  const wants = row.changes === "review" ? t("changes.review") : stage === "failed" && row.asked ? t("reviewAsked") : null;
+  const wants = wantsOf(row, stage);
   const title = row.title ?? t("untitled");
   return (
     // An entry of the app's lists: the whole row opens the report, and on a phone its status and actions take a
@@ -197,9 +230,12 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
     <li>
       <Entry viewMode="list-detail" className="items-center">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </button>
+          {/* A title cut for room is read whole under the pointer. */}
+          <TooltipHint label={title} onlyWhenClipped>
+            <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </button>
+          </TooltipHint>
           <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
             {row.first?.country ? <CountryFlag countryCode={row.first.country} /> : null}
             <span className="truncate">{row.first?.name ?? row.signer}</span>
@@ -237,12 +273,7 @@ function SubmissionRow({ row, stage, onOpen, onApprove, onRetry }: { row: Row; s
               )
             ) : null}
             {row.changes && !wants ? <StatusIcon className="relative z-10" tone={CHANGES[row.changes].tone} label={t(`changes.${row.changes}`)} icon={PenLine} /> : null}
-            {status && stage !== "draft" ? (
-              // A row that wants a reviewer says what for, in place of where the report stands.
-              <StatusChip tone={wants ? "running" : status.tone} icon={wants ? ReviewQueueIcon : status.icon} className="shrink-0">
-                {wants ?? status.label}
-              </StatusChip>
-            ) : null}
+            {stage !== "draft" ? <SubmissionStatus report={row} stage={stage} /> : null}
           </span>
           {/* Room for the two quick actions a row can have, so every row's status ends on the same line. */}
           <span className="relative z-10 flex min-w-[4.25rem] shrink-0 justify-end gap-1">
@@ -287,18 +318,17 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
   const t = useTranslations("publishReports.review");
+  const settings = useTranslations("publishReports.settings");
+  const newPdf = useTranslations("publishReports.flow.newPdf");
   const format = useFormatter();
   const failed = useFailed();
-  const stageLabel = useStageLabel();
-  const stageChip = useStageChip();
   const changeLabel = useChangeLabel();
   const s = report ?? last;
   /** Sends a reviewer's word. A refusal, when the report moved on since it was opened, is said and the dialog stays. */
-  const send = (run: () => Promise<unknown>, done: string) =>
+  const send = (run: () => Promise<unknown>) =>
     start(async () => {
       try {
         await run();
-        toast.success(done);
         setNote("");
         onClose();
       } catch (error) {
@@ -317,13 +347,16 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     const seenPdfAt = asking ? asked!.pdfAt : s?.pdf?.at;
     // The report as it was when the question was asked, or as it is shown now.
     const seenAt = asking ? asked!.at : s?.updatedAt;
-    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }), t(`done.${decision}`));
+    return s && send(() => decideReport({ key: s.key, decision, ...(seenPdfAt !== undefined && { seenPdfAt }), ...(seenAt !== undefined && { seenAt }), ...(note.trim() && { note: note.trim() }) }));
   };
   const correction = s?.status === "live" ? s.correction : undefined;
   const changes = s && correction ? { correction, stage: s.changes ?? "review" } : null;
   /** The reviewer's word on changes to a live report: the ones open here, by when they were checked. */
   const decideChanges = (decision: "approve" | "decline") =>
-    s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }), t(decision === "approve" ? "changesApproved" : "changesDeclined"));
+    s && changes && send(() => decideItsChanges({ key: s.key, decision, seenAt: (asking ? asked!.changesAt : undefined) ?? changes.correction.at, ...(note.trim() && { note: note.trim() }) }));
+  const tLead = useTranslations("publishReports.lead");
+  // The official page its DOI leads on to, where it leads past its page here.
+  const official = landingFact(s?.metadata?.landing);
   const changed = s?.metadata && changes ? changesOf(s.metadata, changes.correction.metadata) : [];
   // Why the changes stand where they do, for a reviewer who arrives from an email.
   const approvedOver = new Set((s?.results ?? []).filter((r) => !r.pass).map((r) => r.checkId));
@@ -342,13 +375,15 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
             : short.length
               ? t("why.flagged")
               : t("why.humanReview");
-  const stage = s ? stageOf(s, s.humanReview) : undefined;
-  const status = stage && stage !== "draft" && s ? stageChip(stage, { withdrawn: s.withdrawn, publishing: s.publishing }) : undefined;
+  // Where it stands, as the server files it and as its row says: worked out here again, a report its author only
+  // looked at again read "In review" in its row and "With its author" in here.
+  const stage = s?.stage;
   // Why the report itself stands where it does, and what approving it does: a reviewer who arrives from an email reads
   // it before the buttons. Changes waiting say their own, above.
   const flagged = (s?.results ?? []).some((r) => !r.pass);
   // In an organisation it's one of its admins who activates it, not its author (#1261).
-  const approving = s?.workspace ? t("approvingOrg", { organization: s.workspace }) : t("approving");
+  // With nothing to pay for it, approving is what makes it live: said, so nobody approves one expecting its author to press again.
+  const approving = s?.free ? t("approvingFree") : s?.workspace ? t("approvingOrg", { organization: s.workspace }) : t("approving");
   const standing =
     !s || changes
       ? ""
@@ -392,14 +427,18 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
     );
   return (
     <Dialog open={!!report} onOpenChange={(open) => !open && onClose()}>
-      {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
-      <DialogContent className="max-h-[85vh] grid-cols-1 overflow-y-auto sm:max-w-2xl">
+      {/* What it says of the report scrolls, in the app's scroll area: a shade where more is below and a bar over the
+          content. Its buttons stay under it. */}
+      <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
         {s ? (
           <>
+            <ScrollArea shades className="min-h-0 flex-1">
+            {/* One column no wider than the dialog: a long title or link wraps or is cut, and never widens it. */}
+            <div className="grid grid-cols-1 gap-4 p-6">
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{s.key}</span>
-                {status && stage && stage !== "draft" ? <StatusChip tone={status.tone} icon={status.icon}>{status.label}</StatusChip> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
+                {stage && stage !== "draft" ? <SubmissionStatus report={s} stage={stage} /> : <StatusChip tone="neutral" icon={PenLine}>{t("withAuthor")}</StatusChip>}
                 {s.status === "live" ? (
                   <Link href={`/papers/${s.key}`} className="flex items-center gap-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                     {t("openPage")} <ArrowUpRight className="size-3" />
@@ -446,11 +485,23 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                         <dt className="text-xs font-medium text-muted-foreground">{changeLabel(c.label)}</dt>
                         <dd className="grid gap-1 text-sm sm:grid-cols-2 sm:gap-3">
                           {/* Struck through is what doesn't stand: the live words while changes wait to replace them, the changes once declined. */}
-                          <span className={cn("line-clamp-6 whitespace-pre-wrap break-words", changes.stage === "declined" || "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.from || t("empty")}</span>
-                          <span className={cn("line-clamp-6 whitespace-pre-wrap break-words", changes.stage === "declined" && "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.to || t("empty")}</span>
+                          <span className={cn("whitespace-pre-wrap break-words", changes.stage === "declined" || "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.from || t("empty")}</span>
+                          <span className={cn("whitespace-pre-wrap break-words", changes.stage === "declined" && "text-muted-foreground line-through decoration-muted-foreground/40")}>{c.to || t("empty")}</span>
                         </dd>
                       </div>
                     ))}
+                    {/* A new PDF sent with them, which replaces the report's once they go live: opened here to be read first. */}
+                    {s.nextPdf ? (
+                      <div className="space-y-1">
+                        <dt className="text-xs font-medium text-muted-foreground">{newPdf("chip")}</dt>
+                        <dd className="text-sm">
+                          <a href={s.nextPdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+                            <span className="truncate">{s.nextPdf.pages === undefined ? s.nextPdf.name : t("openPdfPages", { pages: s.nextPdf.pages })}</span>
+                            <ArrowUpRight className="size-3 shrink-0" />
+                          </a>
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
                   <ul className={cn(LIST, "bg-background")}>
                     {changes.correction.results.map((r) => (
@@ -470,7 +521,16 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                     <span className="font-mono text-xs">{s.docid}</span>
                   </Fact>
                 ) : null}
-                <Fact icon={FileText} label={t("pdf")}>
+                {official ? (
+                  <Fact icon={Globe} label={tLead("officialShort")} wide>
+                    <a href={official.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
+                      <span className="truncate">{official.short}</span>
+                      <ArrowUpRight className="size-3 shrink-0" />
+                    </a>
+                    <Tag>{tLead(`short_${official.place}`)}</Tag>
+                  </Fact>
+                ) : null}
+                <Fact icon={FileText} label={t("pdf")} wide>
                   {s.pdf?.url ? (
                     <a href={s.pdf.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 font-medium underline decoration-border underline-offset-4 hover:decoration-foreground">
                       <span className="truncate">{s.pdf.pages === undefined ? t("openPdf") : t("openPdfPages", { pages: s.pdf.pages })}</span>
@@ -481,7 +541,15 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                   )}
                 </Fact>
                 <Fact icon={Building2} label={t("owner")} wide>
-                  <span className="truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                  <TooltipHint label={[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")} onlyWhenClipped>
+                    <span className="min-w-0 truncate">{[s.workspace, s.owner.name, s.owner.email].filter(Boolean).join(", ")}</span>
+                  </TooltipHint>
+                </Fact>
+                {/* What it goes out under: the series it was signed in, or its publisher alone where it has none. */}
+                <Fact icon={Layers} label={settings(s.series.name ? "series" : "publisher")} wide>
+                  <TooltipHint label={[s.series.name, s.series.publisher].filter(Boolean).join(", ")} onlyWhenClipped>
+                    <span className="min-w-0 truncate">{[s.series.name, s.series.publisher].filter(Boolean).join(", ")}</span>
+                  </TooltipHint>
                 </Fact>
                 <Fact icon={PenLine} label={t("signed")}>
                   <Link href={`/publish/agreements/${s.key}`} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 underline decoration-border underline-offset-4 hover:decoration-foreground">
@@ -497,8 +565,9 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
               {/* What it costs and its voucher, under the facts: what approving it leads to depends on them, and below
                   who gets the file they were found only after Approve. */}
               <ReportBill report={s} />
-              {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. */}
-              <FileAccessChange licence={s.licence} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />
+              {/* Who gets its PDF, under the licence it was signed under: a reviewer may change it as its author may. Not
+                  for a withdrawn report, whose file nobody gets: "Anyone can read and download the PDF" was untrue of it. */}
+              {s.withdrawn ? null : <FileAccessChange licence={s.licence} registers={s.registration} saved={s.fileAccess} live={s.activatedAt !== undefined} disabled={busy} onSave={(fileAccess) => setFileAccess({ key: s.key, fileAccess }).catch(failed)} />}
               {/* What the checks said comes straight after the facts: it is what a reviewer decides on. With changes
                   open, their checks above are the ones to read, and the report's own would say most of it twice. */}
               {s.results?.length && !changes ? (
@@ -540,15 +609,17 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                       <Mail className="size-3.5" /> {audience === "team" ? t("emailedTeam", { email: CONTACT_EMAIL }) : t(audience === "author" ? "emailedAuthor" : "emailedAdmins")}
                     </span>
                     {told.map((email) => (
-                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive line-through")}>
+                      // One that didn't go says so in words: struck through alone, it read as cancelled.
+                      <span key={`${email.at}:${email.event}`} className={cn("font-medium text-foreground/80", email.failed && "text-destructive")}>
                         {email.event}
-                        {email.failed ? <span className="sr-only">{t("notSent")}</span> : null}
+                        {email.failed ? t("notSent") : null}
                       </span>
                     ))}
                   </div>
                 ) : null;
               })}
-              {s.metadata?.abstract ? <p className="line-clamp-5 text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
+              {/* All of it: a reviewer decides on this text, and five lines of it with no way to the rest hid most of it. */}
+              {s.metadata?.abstract ? <p className="text-sm/6 text-muted-foreground">{s.metadata.abstract}</p> : null}
               {s.metadata ? <Subjects m={s.metadata} /> : null}
               {s.status === "declined" && s.note ? (
                 // Labelled as the note on declined changes is: unlabelled, it read as an instruction to the reviewer.
@@ -558,6 +629,8 @@ function SubmissionDialog({ report, last, onClose, onEdit }: { /** The report op
                 </div>
               ) : null}
             </div>
+            </div>
+            </ScrollArea>
             {/* A reviewer acts on any report, whatever its checks said: approve one not yet cleared, decline it, withdraw a live one, or reinstate a withdrawn one. */}
             {stage === "declined" && s.withdrawn ? (
               <DialogFooter className={FOOT}>

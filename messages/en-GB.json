@@ -304,8 +304,8 @@
     "southernFeature1": "Everything in Free",
     "southernFeature2": "Added to your account after you contact us",
     "onRequest": "On request",
-    "reportsPerDay": "{count, plural, one {# new report} other {# new reports}} a day in Openscholar Reports",
-    "reportsNone": "No Openscholar Reports"
+    "reportsPerDay": "Publish {count, plural, one {# new report} other {# new reports}} a day",
+    "reportsNone": "No report publishing"
   },
   "publicationSettings": {
     "credentials": "{provider} credentials",
@@ -372,9 +372,9 @@
     "accountBroken": "Zenodo stopped accepting your connection. Connect it again.",
     "accountSandbox": "Needs your own Crossref account",
     "accountSandboxHint": "Records archived in your account keep this community's Crossref DOI, so turn on Crossref with your own credentials. Test DOIs from the sandbox can't go on real Zenodo records.",
-    "archiveDoiHint": "Zenodo DOI: the archived copy gets a DOI of its own. Crossref DOI: the copy shares the record's Crossref DOI.",
+    "archiveDoiHint": "With a Zenodo DOI, the archived copy gets a DOI of its own. With the Crossref DOI, the copy shares the record's Crossref DOI.",
     "accountCrossrefJoin": "How to join Crossref",
-    "accountConnectedAs": "Connected: {name}",
+    "accountConnectedAs": "Connected as {name}",
     "docidHint": "The Africa PID Alliance's identifier, a Handle under 20.500.14351.",
     "enableDocid": "Use DOCiD",
     "docidPermanent": "Every DOCiD is a real Handle that can't be deleted, only retired.",
@@ -457,7 +457,7 @@
     "seePlans": "See plans",
     "publication": {
       "title": "Publication balance",
-      "hint": "Pays for the reports you publish on Openscholar Reports.",
+      "hint": "Pays for the reports you publish.",
       "every": "{interval, select, hour {Every hour} day {Every day} week {Every week} month {Every month} quarter {Every three months} semi_annual {Every six months} other {Every year}}",
       "backTo": "Back to {amount} on {date}",
       "kept": "{amount} kept until used",
@@ -3080,7 +3080,8 @@
       "aiModels": "AI models",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "Community releases",
-      "publishing": "Publications"
+      "publishing": "Publications",
+      "workspacePublishing": "Workspace publishing"
     },
     "sharedDev": "Shared dev",
     "production": "Production",
@@ -3206,21 +3207,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community access",
-      "organizations": "organisations",
-      "search": "Search organisations",
       "show": "Show",
       "all": "All",
       "on": "On",
       "off": "Off",
       "libraries": "{count, plural, one {# community} other {# communities}}",
-      "switchLabel": "Evidence Communities for {name}",
-      "noMatches": "No organisations match",
-      "kind": "Workspaces",
-      "organizationsTab": "Organisations",
-      "peopleTab": "People",
-      "searchPeople": "Search people by email",
-      "people": "people",
-      "noPeopleMatch": "No people match"
+      "switchLabel": "Evidence Communities for {name}"
     },
     "communityReleases": {
       "releases": "Releases",
@@ -3273,6 +3265,54 @@
       "confirmTitle": "Update {count, plural, one {# community} other {# communities}} to {commit}?",
       "confirmBody": "One at a time, smallest first. It stops at the first failure, and visitors stay on the old release if one fails.",
       "confirmDatabase": "Some of these updates change the database."
+    },
+    "directory": {
+      "kind": "Workspaces",
+      "organizationsTab": "Organisations",
+      "peopleTab": "People",
+      "search": "Search organisations",
+      "searchPeople": "Search people by email",
+      "organizations": "organisations",
+      "people": "people",
+      "noMatches": "No organisations match",
+      "noPeopleMatch": "No people match"
+    },
+    "workspacePublishing": {
+      "title": "Workspace publishing",
+      "show": "Show",
+      "all": "All",
+      "ownSettings": "Own settings",
+      "open": "Open",
+      "openLabel": "Open the publishing settings of {name}",
+      "ownCount": "{count, plural, one {# own section} other {# own sections}}",
+      "allSeries": "Follows the series",
+      "dois": "{count, plural, one {# DOI} other {# DOIs}}",
+      "noByline": "No byline",
+      "free": "Free",
+      "noOrganizations": "No organisations have their own settings",
+      "noPeople": "No people have their own settings",
+      "organization": "Organisation",
+      "person": "Person",
+      "intro": "Each section follows the series until you make it this workspace's own. The first time, it starts as a copy of the series' settings, and changes to the series no longer reach it. Switching back to the series keeps its own settings for when you switch again.",
+      "submissions": "Open submissions",
+      "reset": "Use the series' settings",
+      "missing": "This workspace no longer exists. Open another from the list.",
+      "series": "Series",
+      "own": "Own",
+      "whose": "Whose settings {section} uses",
+      "locked": "This section follows the series. Choose {own} to change it for this workspace.",
+      "sections": {
+        "publishing": "Publishing",
+        "intake": "New reports",
+        "prices": "Prices",
+        "series": "Series",
+        "registration": "DOI registration",
+        "identifiers": "Identifiers",
+        "landing": "Where the DOI leads",
+        "metadata": "Metadata",
+        "checks": "Checks",
+        "agreement": "Agreement"
+      }
     }
   },
   "settingsAi": {
@@ -6204,6 +6244,50 @@
     "sayMore": "Say more about your work in the message below, then send it again."
   },
   "publishReports": {
+    "lead": {
+      "title": "Where the DOI leads",
+      "page": "The report's page on Openscholar",
+      "pageHint": "The DOI opens the report's page here.",
+      "pageBody": "Readers who follow the DOI land on the report's page here.",
+      "notice": "The report's page, then the official page",
+      "noticeHint": "The DOI opens the report's page with a banner, which takes readers on to the official page after {seconds} seconds.",
+      "noticeBody": "Readers land here first and are taken on to the official page after {seconds} seconds.",
+      "official": "The official page",
+      "officialHint": "The DOI opens the official page the author gives.",
+      "officialBody": "Readers who follow the DOI go straight to the official page.",
+      "short_page": "Openscholar page",
+      "short_notice": "Openscholar, then official",
+      "short_official": "Official page",
+      "offer": "Allow {choice}",
+      "lastOn": "A DOI has to lead somewhere. Switch another place on first.",
+      "authorsPick": "Authors pick",
+      "crossrefOff": "Only a Crossref DOI can lead to another page, and Crossref is off under Identifiers.",
+      "pickNote": "The author picks one of the places switched on here in the report's details, and can change it later as a correction.",
+      "fixedNote": "Every report's DOI leads to {to}.",
+      "fixedUrlNote": "Every report's DOI leads to {to}. The author gives its address in the report's details.",
+      "to_page": "the report's page on Openscholar",
+      "to_notice": "the report's page, then the official page",
+      "to_official": "the official page",
+      "fixedWhy": "The only place allowed here.",
+      "now": "Now",
+      "noLonger": "No longer allowed",
+      "url_missing": "Give the official page's address.",
+      "url_invalid": "That isn't a web address. It starts with https://.",
+      "url_ours": "Give a page outside Openscholar and doi.org, or the DOI would lead back to itself.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Official page",
+      "officialLine": "Official page",
+      "noticeTitle": "Taking you to the official page",
+      "noticeSays": "The official page for this report is on {host}.",
+      "noticeCount": "{seconds, plural, =0 {Opening it now} one {Opening it in # second} other {Opening it in # seconds}}",
+      "stay": "Stay on Openscholar",
+      "goNow": "Go to {host}",
+      "officialShort": "Official",
+      "officialHint2": "Where the report is officially published. The report's page here links to it.",
+      "mustShow": "{host} has to show {doi}, so readers can tell they reached the right report."
+    },
     "privateFile": {
       "title": "This PDF is private",
       "signedOut": "Only the people publishing this report can open its PDF for now. If it's yours, sign in to open it.",
@@ -6259,8 +6343,6 @@
       "editIntroLive": "{key} is live. Saving puts your edit live at once, without the checks, and the report registers again.",
       "editIntroNotLive": "{key} isn't live yet. Saving puts your edit in place at once, without the checks.",
       "saveDetails": "Save the details",
-      "savedLive": "Details saved. They're live.",
-      "saved": "Details saved.",
       "saveFailed": "The details couldn't be saved",
       "publications": "Publications",
       "submissions": "Submissions",
@@ -6291,6 +6373,9 @@
     "page": {
       "contributions": "Contributions",
       "links": "Data, code and other versions",
+      "supplements": "Supplements",
+      "supplementRemoved": "Removed {date}",
+      "supplementsHeld": "Their files open when the PDF does.",
       "references": "References",
       "referencesPager": "references",
       "places": "Places studied",
@@ -6330,6 +6415,7 @@
         "failed": "No reports that failed their checks",
         "declined": "No declined reports"
       },
+      "showAll": "Show every status",
       "changes": {
         "review": "Changes in review",
         "failed": "Changes not published",
@@ -6354,12 +6440,14 @@
         "manage": "Open in Publish"
       },
       "seeChanges": "See your changes",
-      "correct": "Correct the details"
+      "correct": "Correct the details",
+      "startedBy": "Started by {name}"
     },
     "fields": {
       "title": "Title",
       "subtitle": "Subtitle",
       "type": "Type",
+      "degree": "Degree",
       "language": "Language",
       "date": "Date",
       "authors": "Authors",
@@ -6371,7 +6459,9 @@
       "places": "Places",
       "funding": "Funding",
       "references": "References",
-      "links": "Links"
+      "links": "Links",
+      "supplements": "Supplements",
+      "landing": "Where the DOI leads"
     },
     "review": {
       "show": {
@@ -6423,7 +6513,6 @@
       },
       "which": "Which reports",
       "pagerItems": "reports",
-      "sentAgain": "Sent again",
       "noMatch": "No reports match",
       "noReports": "No reports yet",
       "missingTitle": "This report isn't here",
@@ -6448,14 +6537,6 @@
       "approveLabel": "Approve {key}",
       "openPage": "Open its page",
       "openPageLabel": "Open the page of {key}",
-      "done": {
-        "approve": "Approved. It can be activated now.",
-        "reinstate": "Reinstated. It's live again.",
-        "withdraw": "Withdrawn",
-        "decline": "Declined"
-      },
-      "changesApproved": "Changes approved. They're live.",
-      "changesDeclined": "Changes declined. The report stays as it was.",
       "why": {
         "declined": "A reviewer declined these. The author can change them and send them again, or discard them.",
         "failed": "A check these changes newly fail left them with the author, who can fix them or ask for a review. You can still decide.",
@@ -6466,6 +6547,7 @@
       },
       "approving": "Approving lets its author activate it, and it goes live when they do.",
       "approvingOrg": "Approving lets an admin of {organization} activate it, and it goes live when they do.",
+      "approvingFree": "Approving makes it live at once, since there is nothing to pay for it.",
       "standing": {
         "failedAsked": "A check failed. {approving}",
         "failed": "A check failed, so the report is with its author to fix. You can still decide. {approving}",
@@ -6516,7 +6598,18 @@
       },
       "emailedAdmins": "Emailed to the organisation's admins",
       "docidStays": "Its DOCiD can't be deleted. It will show a retired page instead of the report.",
-      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD."
+      "docidStaysReserved": "Its DOCiD, minted when it was signed, can't be deleted. It stays reserved with DOCiD.",
+      "workspaceFilter": {
+        "label": "Workspace",
+        "all": "All workspaces",
+        "search": "Find a workspace",
+        "organizations": "Organisations",
+        "people": "People",
+        "none": "None found",
+        "clear": "Show every workspace",
+        "noneFrom": "No reports from {name}",
+        "more": "Search to find more"
+      }
     },
     "common": {
       "failed": "Something went wrong"
@@ -6525,23 +6618,22 @@
       "pickModel": "Pick a model",
       "publishing": "Publishing",
       "publishButton": "Publish button",
-      "publishOn": "Publish in the sidebar, for everyone signed in",
-      "publishOff": "Off until Crossref is on under DOI registration",
+      "publishOn": "Publish in the sidebar, in every workspace that follows the series",
+      "publishOff": "Off until reports get a DOI, or a DOCiD at signing",
       "humanReview": "Human review",
       "humanReviewHint": "A reviewer approves each report that passes its checks before its DOI goes live",
       "series": "Series",
       "seriesSaved": "Series name saved",
       "seriesName": "Series name",
       "issn": "ISSN",
-      "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then.",
+      "issnHint": "Leave empty until the series has one. Bylines leave the ISSN out until then. Reports already published don't take a new one.",
       "issnSaved": "ISSN saved",
-      "enterSeriesName": "Enter the series' name.",
       "enterByline": "Enter the byline.",
       "bylineNeedsDoi": "The byline needs {doi} in it, which becomes each report's DOI.",
       "bylineNeedsLicence": "The byline needs {licence} in it, which becomes each report's licence.",
       "notIssn": "That isn't an ISSN. One looks like 2049-3630, and its last digit is a check on the rest.",
       "byline": "Byline",
-      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report. {doi} is the identifier it prints: its DOI, or its DOCiD",
+      "bylineHint": "{series}, {issn}, {doi} and {licence} are filled in for each report. {doi} is the identifier it prints, its DOI or its DOCiD",
       "bylineSaved": "Byline saved",
       "registration": "DOI registration",
       "zenodoSandbox": "Zenodo sandbox",
@@ -6549,8 +6641,7 @@
       "docidSandbox": "DOCiD sandbox",
       "off": "Off",
       "zenodoHint": "Archives each report's PDF.",
-      "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops: Zenodo alone can't give a report its DOI yet.",
-      "namespaceHint": "Comes before each report's key in its DOI.",
+      "crossrefHint": "Each report gets a DOI under your prefix. Off, publishing stops unless each report gets a DOCiD when it is signed. Zenodo alone can't give a report its DOI yet.",
       "savedHint": "New reports register this way. Reports with a DOI keep theirs.",
       "noDoi": "No DOI until Crossref is on",
       "metadata": "Metadata",
@@ -6576,6 +6667,7 @@
       "editTitle": "Edit check",
       "builtInIntro": "Searches OpenAlex, Openscholar's index and our communities for the report, then asks the model whether each match is the same work.",
       "checkIntro": "A yes-or-no question about the report, which the model answers from its details and its PDF. Yes passes.",
+      "skippedIntro": "This check looks for the byline, which isn't asked for here, so it doesn't run.",
       "name": "Name",
       "namePlaceholder": "No hate speech or harassment",
       "question": "Question",
@@ -6595,11 +6687,8 @@
       "blocksOff": "A report that fails it goes to review",
       "answer": "Answer",
       "sampleReasoning": "The report states its method and findings and sells nothing.",
-      "checkRemoved": "Check removed",
       "remove": "Remove",
       "cancel": "Cancel",
-      "checkAdded": "Check added",
-      "checkSaved": "Check saved",
       "addCheckButton": "Add check",
       "save": "Save",
       "agreementTitle": "Publishing agreement",
@@ -6608,7 +6697,6 @@
       "markdown": "Markdown",
       "asAuthors": "As authors see it",
       "agreementLabel": "The agreement, as Markdown",
-      "agreementSaved": "Agreement version {version}",
       "saveVersion": "Save as version {version}",
       "priceOne": "CC BY and CC BY-SA",
       "priceHint": "What publishing a report under CC BY or CC BY-SA costs, in US dollars.",
@@ -6624,8 +6712,8 @@
         "title": "New reports",
         "when": "When they open",
         "hint": {
-          "off": "Nobody can start or activate a report. Reports already started wait in Your reports.",
-          "on": "Anyone signed in can start and activate reports, within the limits below.",
+          "off": "Nobody in a workspace that follows the series can start or activate a report. Reports already started wait in Your reports.",
+          "on": "Anyone in a workspace that follows the series can start reports, within the limits below.",
           "dates": "Open between these dates, within the limits below."
         },
         "mode": {
@@ -6647,9 +6735,9 @@
         "limits": "Limits",
         "addLimit": "Add limit",
         "noLimits": "No limit. Every report that's ready can be activated.",
-        "limitsHint": "Each limit counts activations. Once one is reached, new reports and activations wait for its next period.",
+        "limitsHint": "Each limit counts activations in every workspace that follows the series. Once one is reached, new reports and activations wait for its next period.",
+        "limitsHintOwn": "Each limit counts this workspace's activations. Once one is reached, new reports and activations wait for its next period.",
         "countLabel": "Activations allowed",
-        "countWrong": "Enter a whole number from 1 to {max}.",
         "activations": "{count, plural, one {activation} other {activations}}",
         "periodLabel": "Period",
         "period": {
@@ -6733,14 +6821,71 @@
             "join": "Authors can join while new reports are open.",
             "register": "Authors can sign up at any time, and the service sends them the link to join."
           }
+        },
+        "hintWorkspace": {
+          "off": "Nobody in this workspace can start or activate a report. Reports already started wait in Your reports.",
+          "on": "Anyone in this workspace can start reports, within the limits below."
         }
-      }
+      },
+      "requireByline": "Require the byline",
+      "requireBylineOn": "Authors put the byline in their PDF or have it added on a last page, and the byline check looks for it",
+      "requireBylineOff": "Authors upload their PDF as it is, the byline check is skipped, and the agreement leaves out the byline clause",
+      "namespaceGoesOn": "The next report gets {next}. Crossref already holds {count, plural, one {# DOI} other {# DOIs}} under {namespace}.",
+      "namespaceStarts": "The next report gets {next}. Crossref holds nothing under {namespace} yet.",
+      "publisher": "Publisher",
+      "publisherHint": "Named as the publisher in Crossref and Zenodo, in citations and on the added byline page",
+      "enterPublisher": "Enter who publishes the series.",
+      "publisherSaved": "Publisher saved",
+      "priceSaved": "Price saved",
+      "appear": {
+        "title": "How reports appear",
+        "doi": "DOI",
+        "byline": "Byline in the PDF",
+        "noByline": "None asked for",
+        "citation": "Citation",
+        "registries": "Crossref and Zenodo records",
+        "registriesHint": "Crossref and Zenodo name the publisher and the series",
+        "publisher": "Publisher",
+        "series": "Series",
+        "emails": "Emails to authors",
+        "emailsHint": "The name they come from",
+        "docidFirst": "DOCiD at signing",
+        "docidFirstHint": "The title a DOCiD carries until the report's details are read",
+        "withdrawn": "Withdrawal note",
+        "withdrawnHint": "Sent to each registry when a report is withdrawn",
+        "institution": "Institution",
+        "registriesHintNoSeries": "With no series, they name the publisher as the institution too"
+      },
+      "seriesOptional": "Leave it empty and reports carry only their publisher",
+      "skippedNoByline": "Skipped, no byline asked for",
+      "namespaceRow": "DOI namespace",
+      "namespaceInvalid": "Use lowercase letters, digits, dots, dashes and underscores, starting and ending with a letter or digit.",
+      "namespaceNeeded": "Enter the namespace its DOIs go under.",
+      "namespaceSaved": "Namespace saved",
+      "bylineNamesSeries": "The byline names the series with {series}. Take it out of the byline before leaving the series without a name.",
+      "bylineWithoutSeries": "This series has no name, so the byline can't use {series}.",
+      "publishOnWorkspace": "Publish in the sidebar, in this workspace",
+      "namespaceHintAny": "Comes before the key or number that ends each DOI",
+      "numberingRow": "DOI numbering",
+      "numberingKey": "Report key",
+      "numberingNumbered": "Numbered",
+      "numberingHint": "By report key, each DOI ends with it (.r100015). Numbered goes on from the highest number in Crossref.",
+      "doiEditRow": "Authors may change",
+      "doiEditNone": "Nothing",
+      "doiEditNumber": "The number",
+      "doiEditSuffix": "The whole suffix",
+      "doiEditHintNone": "Authors keep the DOI Openscholar gives them.",
+      "doiEditHintNumber": "Authors can type the number at its end, to use a DOI printed on their PDF.",
+      "doiEditHintSuffix": "Authors can type all of it after {prefix}/, to use a DOI printed on their PDF.",
+      "doiEditSample": "What an author can change",
+      "wholeNumber": "Enter a whole number from {min} to {max}.",
+      "namespaceTaken": "The next report gets {next}. Reports here have the numbers before it, and Crossref holds none of them yet."
     },
     "flow": {
       "steps": {
         "prepare": "Prepare",
         "agreement": "Agreement",
-        "doi": "DOI",
+        "doi": "{id, select, docid {DOCiD} other {DOI}}",
         "upload": "PDF",
         "details": "Details",
         "checks": "Checks",
@@ -6755,7 +6900,6 @@
       "publish": "Publish",
       "newReport": "New report",
       "yourReports": "Your reports",
-      "discarded": "Report discarded",
       "discardFailed": "The report couldn't be discarded.",
       "closedTitle": "Publishing is off for now",
       "closedWithReports": "No new report can be started for now. The reports you already have stay as they are.",
@@ -6769,14 +6913,12 @@
       "stepFailed": "That step couldn't be opened.",
       "checksFailed": "The checks couldn't run.",
       "saveFailed": "Your changes couldn't be saved",
-      "changesLive": "Your changes are live",
-      "changesWithReviewer": "Your changes are with a reviewer",
-      "agreementTitle": "Publishing agreement with {series}",
+      "agreementTitle": "Publishing agreement for {series}",
       "version": "Version {version}",
-      "agreementIntro": "You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOI.",
+      "agreementIntro": "{id, select, docid {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOCiD.} other {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOI.}}",
       "signedBy": "Signed by",
-      "agree": "I agree to this agreement, for myself and any co-authors, who have agreed",
-      "untouched": "You already reserved a DOI for <mono>{key}</mono> and haven't uploaded its PDF.",
+      "agree": "I agree to this agreement for the report's authors, who have all agreed. I am one of them, or they asked me to sign",
+      "untouched": "{id, select, docid {You already reserved a DOCiD for <mono>{key}</mono> and haven't uploaded its PDF.} other {You already reserved a DOI for <mono>{key}</mono> and haven't uploaded its PDF.}}",
       "continueWith": "Continue with it",
       "agreementChanged": "The agreement changed while this page was open. Read it again, then tick the box.",
       "agreementInEnglish": "The agreement itself is written in English.",
@@ -6793,16 +6935,47 @@
         "workspaceClosed": "This workspace's plan doesn't include publishing. Move to a plan that does."
       },
       "signFailed": "The agreement couldn't be signed.",
-      "sign": "Sign and reserve a DOI",
+      "sign": "{id, select, docid {Sign and reserve a DOCiD} other {Sign and reserve a DOI}}",
       "signIn": "Sign in to publish",
       "doiReserved": "Your DOI is reserved",
       "doiReservedBody": "It stays with your report, and goes live when the report does.",
       "reservedCrossref": "Reserved with Crossref",
+      "changeDoi": "Change the DOI",
+      "changeDoiBody": "Use a DOI already printed on your PDF. It must be under {prefix} and not registered yet.",
+      "useDoi": "Use this DOI",
+      "checkingDoi": "Checking doi.org",
+      "cancelDoi": "Cancel",
+      "reservedAgain": "Use the reserved DOI",
+      "doiChanged": "Your own DOI",
+      "doiTakenStuck": "This report can't go live with its DOI",
+      "doiTakenTitle": "Change the DOI to activate",
+      "doiOwnBody": "The one printed on your PDF. It goes live when the report does.",
+      "doiOwnTitle": "Your DOI",
+      "doiReplaces": "Replaces {reserved}",
+      "doiEnd": "The end of the DOI",
+      "doiSuffix": "The DOI after the prefix",
+      "doiEmpty": "Type the rest of the DOI.",
+      "doiNumberBad": "Use letters and digits only.",
+      "doiSuffixBad": "Use only letters, digits and these signs <signs></signs>",
+      "doiLong": "A DOI here can be at most {max} characters.",
+      "doiKey": "This ending is kept for an Openscholar report. Type the DOI printed on your PDF.",
+      "doiTaken": "This DOI is registered already. It opens <link>{url}</link>.",
+      "doiTakenNoUrl": "This DOI is registered already.",
+      "doiHeld": "Report {key} has this DOI. Check the DOI printed on your PDF.",
+      "doiUnchecked": "doi.org couldn't be reached to check this DOI. Try again.",
+      "doiChangeFailed": "The DOI couldn't be changed.",
+      "doiTakenSince": "{doi} was registered elsewhere after it was chosen.",
+      "doiTakenGiven": "{doi} is registered elsewhere already, so this report can't go live with it. Write to us and we'll sort it out.",
+      "doiHeldElsewhere": "Another report on Openscholar has this DOI. Check the DOI printed on your PDF.",
+      "doiPolicyChanged": "What can be changed of this DOI changed meanwhile. Check it and try again.",
+      "doiTakenElsewhere": "{doi} is registered elsewhere already.",
+      "doiChangedSince": "This report's DOI changed since this page read it. Check it, then activate again.",
+      "doiUseFirst": "Use this DOI or cancel before going on.",
       "reservedZenodo": "Reserved with Zenodo",
       "copyDoi": "Copy the DOI",
       "doiCopied": "DOI copied",
       "uploadPdf": "Upload the PDF",
-      "textless": "This PDF holds no text, as a scan doesn't. The checks can't find the byline in it. Export the report as a PDF with its text and upload that, or fill in the details by hand.",
+      "textless": "This PDF holds no text, as a scan doesn't. Export the report as a PDF with its text and upload that, or fill in the details by hand.",
       "textlessAdded": "This PDF holds no text, as a scan doesn't, so the checks can't read your report in it. The line is on the page we added. Export the report as a PDF with its text and upload that, or fill in the details by hand.",
       "unreadPdf": "Openscholar couldn't read the details from this PDF. Fill them in by hand.",
       "uploadAnother": "Upload another PDF",
@@ -6839,10 +7012,10 @@
         "flagged": "Flagged",
         "unclear": "Unclear",
         "sure": "{percent}",
-        "foundIn": "Found in {where}:",
+        "foundIn": "Found in {where}",
         "foundAs": "Found as",
         "said": {
-          "notPublished": "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
+          "notPublished": "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
           "notPublishedElsewhere": "Not in OpenAlex, Openscholar's index or our communities.",
           "unfinished": "This check couldn't finish.",
           "bylineFound": "The PDF's text has the line word for word.",
@@ -6850,12 +7023,12 @@
           "sameStudy": "The same study as this record, by its title and abstract ({percent} sure)."
         },
         "foundAt": {
-          "ourIndex": "Found in Openscholar's index:"
+          "ourIndex": "Found in Openscholar's index"
         },
         "defaults": {
           "byline": {
             "name": "Byline and DOI in the PDF",
-            "fix": "Put this line on the cover or the inside cover, as text and not as a picture, then upload the PDF again: {byline}"
+            "fix": "Put this line on the cover or the inside cover, as text and not as a picture, then upload the PDF again. {byline}"
           },
           "published": {
             "name": "Not published before",
@@ -6871,19 +7044,19 @@
           },
           "research": {
             "name": "Research, not advertising",
-            "fix": "Openscholar Reports publishes research. If yours is, ask for a review and say what the check missed."
+            "fix": "Only research is published here. If yours is, ask for a review and say what the check missed."
           }
         }
       },
       "activateFailed": "It couldn't be activated.",
       "running": "Running the checks",
       "ofTotal": "{done} of {total}",
-      "runningHint": "Looking for earlier copies takes a few seconds. You can leave this page: the checks carry on.",
+      "runningHint": "Looking for earlier copies takes a few seconds. You can leave this page, and the checks carry on.",
       "ready": "Ready to activate",
       "approved": "Approved",
       "passed": "Passed",
-      "readyApproved": "A reviewer approved your report. Activate it to make its DOI live and open its page.",
-      "readyPassed": "Your report passed its checks. Activate it to make its DOI live and open its page.",
+      "readyApproved": "{id, select, docid {A reviewer approved this report. Activate it to make its DOCiD live and open its page.} other {A reviewer approved this report. Activate it to make its DOI live and open its page.}}",
+      "readyPassed": "{id, select, docid {This report passed its checks. Activate it to make its DOCiD live and open its page.} other {This report passed its checks. Activate it to make its DOI live and open its page.}}",
       "waiting": "Waiting for review",
       "inReview": "In review",
       "waitingFlagged": "A check flagged your report, so a reviewer looks at it before it can go live. You'll hear by email, and it waits for you under Publish.",
@@ -6899,7 +7072,7 @@
       "notYet": "Not published yet",
       "aCheckFailed": "A check failed",
       "failedAsked": "You asked for a human review. You can also change the details or upload a new PDF, and run the checks again.",
-      "failedFix": "Fix what the check found: change the details, or upload a new PDF. Your DOI stays reserved.",
+      "failedFix": "{id, select, docid {Fix what the check found by changing the details or uploading a new PDF. Your DOCiD stays reserved.} other {Fix what the check found by changing the details or uploading a new PDF. Your DOI stays reserved.}}",
       "yourRequest": "Your request",
       "noComment": "Sent without a comment",
       "reviewerNote": "The reviewer's note",
@@ -6907,7 +7080,7 @@
       "changeDetails": "Change the details",
       "uploadNew": "Upload a new PDF",
       "publishAnother": "Publish another",
-      "activate": "Pay and activate the DOI",
+      "activate": "{id, select, docid {Pay and activate the DOCiD} other {Pay and activate the DOI}}",
       "needsApproval": "A reviewer has to approve it first",
       "untitled": "Untitled report",
       "startedBy": "{name} started this report. Only they and the workspace's admins can change it.",
@@ -6916,15 +7089,14 @@
       "waitingIn": "{count, plural, one {# report in {name} is ready for you to activate.} other {# reports in {name} are ready for you to activate.}}",
       "waitingOwn": "{count, plural, one {# report in your own workspace is ready for you to activate.} other {# reports in your own workspace are ready for you to activate.}}",
       "waitingOpen": "{count, plural, one {Open it} other {Open them}}",
-      "registering": "The page is open now and can be shared. The DOI starts working once it is registered, usually within a few minutes.",
-      "sentToReviewer": "Sent to a reviewer",
+      "registering": "{id, select, docid {The page is open now and can be shared. The DOCiD starts working once it is registered, usually within a few minutes.} other {The page is open now and can be shared. The DOI starts working once it is registered, usually within a few minutes.}}",
       "requestFailed": "The request couldn't be sent.",
       "reviewIntro": "A reviewer reads your report and what the checks said. Ask when you think a check got it wrong.",
       "reviewQuestion": "What did the checks get wrong?",
       "cancel": "Cancel",
       "sendForReview": "Send for review",
       "liveTitle": "Your report is live",
-      "liveBody": "Its page is open, and communities can add it by its DOI.",
+      "liveBody": "{id, select, docid {Its page is open.} other {Its page is open, and communities can add it by its DOI.}}",
       "checksPassed": "{passed} of {total} checks passed",
       "corrected": "Corrected {date}",
       "correct": "Correct the details",
@@ -6942,25 +7114,23 @@
       "discardTitle": "Discard your changes?",
       "discardBody": "Your report stays live as it is now. The changes you made are given up.",
       "keepThem": "Keep them",
-      "changesDiscarded": "Changes discarded",
       "changesDiscardFailed": "The changes couldn't be discarded.",
       "discard": "Discard",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "yourTitle": "Your title",
-      "noDoi": "No DOI yet",
+      "noDoi": "{id, select, docid {No DOCiD yet} other {No DOI yet}}",
       "issn": "ISSN {issn}",
       "live": "Live",
       "seePlans": "See plans",
       "activation": {
         "waitingAdmin": "Waiting for an admin",
-        "waitingAdminPassed": "Your report passed its checks. An admin of {organization} activates it.",
-        "waitingAdminApproved": "A reviewer approved your report. An admin of {organization} activates it.",
-        "onlyAdmin": "Only an admin can activate it",
+        "waitingAdminPassed": "Your report passed its checks. The admins of {organization} get an email, and one of them activates it.",
+        "waitingAdminApproved": "A reviewer approved your report. The admins of {organization} get an email, and one of them activates it.",
         "notForSale": "Activating can't be paid for right now",
         "payTitle": "Pay {price} to activate {key}",
         "orgCardCharged": "{organization}'s card is charged.",
         "dueNow": "Due now",
-        "doiNow": "Its DOI now",
+        "doiNow": "{id, select, docid {Its DOCiD now} other {Its DOI now}}",
         "after": "After",
         "reserved": "Reserved",
         "live": "Live",
@@ -7036,27 +7206,35 @@
           "body": "You keep the copyright and choose the licence."
         },
         "doi": {
-          "title": "Get your DOI",
-          "body": "Reserved the moment you sign. It goes live with the report."
+          "title": "{id, select, docid {Get your DOCiD} other {Get your DOI}}",
+          "body": "Reserved the moment you sign. It goes live with the report.",
+          "bodyPrinted": "Reserved the moment you sign. It goes live with the report. If your PDF already prints one of ours, you can use that one instead."
         },
         "pdf": {
           "title": "Upload your PDF",
-          "body": "With one line that names the series and the DOI. Add it yourself, or we add it on a last page."
+          "body": "{id, select, docid {With one line that names the series and the DOCiD. Add it yourself, or we add it on a last page.} other {With one line that names the series and the DOI. Add it yourself, or we add it on a last page.}}",
+          "bodyAsIs": "Just as it is. Nothing needs adding to it."
         },
         "details": {
           "title": "Check the details",
-          "body": "Read from the PDF for you: title, authors, ORCID iDs, institutions and funders."
+          "body": "The title, authors, ORCID iDs, institutions and funders are read from the PDF for you."
         },
         "checks": {
           "title": "Automatic checks",
-          "body": "About a minute. They look for that line and anything published before."
+          "body": "About a minute. They look for that line and anything published before.",
+          "bodyAsIs": "About a minute. They look for anything published before."
         },
         "activate": {
           "title": "Activate",
-          "bodyPrices": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, {priceClosed} under your own that isn't open. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyPricesCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence. Paid from your publication balance or by card. The DOI is registered and the report goes live.",
-          "bodyCard": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, {priceClosed} under your own that isn't open, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.",
-          "bodyCardCc": "{price} under CC BY or CC BY-SA, {priceOfThree} under another licence, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live."
+          "every": "{price} under any licence",
+          "standard": "{price} under CC BY or CC BY-SA",
+          "other": "{price} under another licence",
+          "closed": "{price} under your own that isn't open",
+          "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
+          "paid": "{id, select, docid {{prices}. Paid from your publication balance or by card. The DOCiD is registered and the report goes live.} other {{prices}. Paid from your publication balance or by card. The DOI is registered and the report goes live.}}",
+          "paidByCard": "{id, select, docid {{prices}, paid by card. A voucher code can lower that or cover it. The DOCiD is registered and the report goes live.} other {{prices}, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.}}",
+          "free": "{id, select, docid {The DOCiD is registered and the report goes live.} other {The DOI is registered and the report goes live.}}",
+          "byAdmin": "An admin of {organization} does this step."
         }
       },
       "licence": {
@@ -7092,11 +7270,11 @@
         "ownOpenYes": "Yes, anyone may share it",
         "ownOpenNo": "No, it holds sharing back",
         "ownOpenYesBody": "Anyone may read and download the PDF, as with Creative Commons.",
-        "ownOpenNoBody": "Openscholar's readers at most get the PDF: never Zenodo, and a community only if you agree.",
+        "ownOpenNoBody": "Openscholar's readers at most get the PDF. Zenodo never does, and a community only if you agree.",
         "ownName_missing": "Give your licence its name.",
         "ownName_long": "Shorten its name to {max} characters.",
-        "ownName_latin": "Write its name in Latin letters: it's printed in your PDF.",
-        "ownName_known": "That's a Creative Commons licence: pick it above instead.",
+        "ownName_latin": "Write its name in Latin letters. It's printed in your PDF.",
+        "ownName_known": "That's a Creative Commons licence. Pick it above instead.",
         "ownUrl_missing": "Give the web address of its text.",
         "ownUrl_invalid": "Give a full web address, starting with https://.",
         "ownOpenMissing": "Say whether it lets anyone share the report.",
@@ -7127,17 +7305,30 @@
         "charged": "Charged to a card",
         "voucher": "Voucher"
       },
-      "activateFree": "Activate the DOI",
+      "activateFree": "{id, select, docid {Activate the DOCiD} other {Activate the DOI}}",
       "paid": {
         "receipt": "Receipt",
         "receiptFailed": "The receipt couldn’t be opened. Try again."
       },
       "emailUs": "Email us",
       "status": "Status",
+      "newPdf": {
+        "title": "Replace the PDF",
+        "until": "You can replace it until {date}, 30 days after it was published.",
+        "ended": "The PDF can't be replaced any more. It could be until {date}, 30 days after it was published.",
+        "pages": "{pages, plural, one {# page} other {# pages}}",
+        "useDetails": "Use the details read from it",
+        "remove": "Remove",
+        "removeFailed": "The new PDF couldn't be removed.",
+        "goesWith": "It goes with your changes, and replaces the PDF once they go live.",
+        "chip": "New PDF",
+        "held": "Your changes are waiting for a reviewer. Discard them to add a new PDF.",
+        "heldWith": "Your changes are waiting for a reviewer with this PDF. Discard them to change it."
+      },
       "fileAccess": {
         "label": "Who gets the file",
         "open": "Public",
-        "openBody": "On Openscholar, Zenodo and communities.",
+        "openBody": "{zenodo, select, yes {On Openscholar, Zenodo and communities.} other {On Openscholar and communities.}}",
         "private": "Private",
         "privateBody": "Only people who can change the report.",
         "embargo": "From a date",
@@ -7149,7 +7340,7 @@
           "open": "Anyone can read and download the PDF, and communities that add the report get it too.",
           "private": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, and communities get the report without it.",
           "privateClosed": "The report's page and DOI stay public, but only people who can change it can open the PDF. Zenodo keeps it private, as its licence doesn't let anyone share it.",
-          "embargo": "Nobody can download the PDF until {date}. Then it opens on Openscholar and Zenodo by itself, and communities get it too.",
+          "embargo": "{zenodo, select, yes {Nobody can download the PDF until {date}. Then it opens on Openscholar and Zenodo by itself, and communities get it too.} other {Nobody can download the PDF until {date}. Then it opens on Openscholar by itself, and communities get it too.}}",
           "readers": "Anyone can read the PDF on Openscholar. Zenodo keeps it private, as its licence doesn't let anyone share it, and a community gets it only if someone who can change the report agrees when adding it."
         },
         "oneWay": "Once readers can have the file, it can only open further.",
@@ -7157,17 +7348,17 @@
         "cancel": "Cancel",
         "confirm": "Change it",
         "confirmTitle": "Change who gets the file?",
-        "confirmLive": "Readers may keep a file once they have had it, so this can't be undone: from now on the file can only open further. Zenodo and Crossref are updated too.",
-        "confirmBefore": "Nothing is public yet: this applies once the report goes live, and can change until then.",
+        "confirmLive": "{sent, select, both {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo and Crossref are updated too.} zenodo {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Zenodo is updated too.} crossref {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further. Crossref is updated too.} other {Readers may keep a file once they have had it, so this can't be undone. From now on the file can only open further.}}",
+        "confirmBefore": "Nothing is public yet. This applies once the report goes live, and can change until then.",
         "until": "Embargoed until {date}",
         "readersMost": "Its licence doesn't let anyone share it, so Openscholar's readers are the most who can have the file.",
         "short": "Access",
         "untilPast": "Pick a day after today.",
-        "untilNotSooner": "Pick a day before {date}: an embargo can only end sooner."
+        "untilNotSooner": "Pick a day before {date}. An embargo can only end sooner."
       },
       "archive": {
         "label": "Archive",
-        "openscholar": "Openscholar's archive",
+        "openscholar": "Openscholar's Zenodo account",
         "openscholarBody": "Kept on Zenodo in Openscholar's account",
         "own": "Your Zenodo account",
         "ownBody": "Kept on Zenodo under your name",
@@ -7193,13 +7384,14 @@
       "noteQuestion": "Your note",
       "sendNote": "Send the note",
       "yourNote": "Your note for the reviewer",
-      "uploadIntroAdded": "Upload your PDF as it is: we add this line on a last page when it's uploaded.",
+      "uploadIntroAdded": "Upload your PDF as it is. We add this line on a last page when it's uploaded.",
       "identifiers": {
         "title": "Identifiers",
         "inByline": "In the byline",
         "included": "Included",
         "noExtra": "No extra cost",
         "gives_crossref": "A DOI, printed on the report",
+        "gives_crossrefPlain": "A DOI",
         "gives_zenodo": "A permanent copy, under the report's DOI",
         "gives_zenodoOwn": "A DOI from Zenodo, and a permanent copy",
         "gives_docid": "A DOCiD, the Africa PID Alliance's Handle",
@@ -7216,8 +7408,13 @@
       "docidReserved": "Your DOCiD is reserved",
       "docidReservedBody": "It's your report's from now on, and goes live with it. Put it on your PDF as the line below shows.",
       "docidMinting": "DOCiD is minting your report's DOCiD",
-      "docidRefused": "DOCiD couldn't mint your report's DOCiD. It said: {said}",
+      "docidRefused": "DOCiD couldn't mint your report's DOCiD. {said}",
       "docidAgain": "Ask DOCiD again",
+      "doiReserving": "Reserving your DOI",
+      "doiReservingBody": "It takes the next number in your series, after the last one Crossref holds.",
+      "doiNumbering": "Reading Crossref for the next number",
+      "doiRefused": "Your DOI couldn't be reserved. {said}",
+      "doiAgain": "Try again",
       "reservedDocid": "Minted by DOCiD",
       "copyDocid": "Copy the DOCiD",
       "docidCopied": "DOCiD copied",
@@ -7271,14 +7468,14 @@
           "emailed": "{service} emails you the link to join.",
           "emailedAny": "Once you sign up, you get the link to join."
         }
-      }
+      },
+      "uploadIntroAsIs": "Upload your report as a PDF, just as it is. Nothing needs adding to it."
     },
     "meta": {
-      "publish": "Publish | Openscholar",
+      "publish": "Publish",
       "agreement": "Publishing agreement"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref and Openscholar",
       "openscholar": "Openscholar",
       "remove": "Remove {name}",
       "affiliations": "Affiliations",
@@ -7291,20 +7488,21 @@
       "moveUpLabel": "Move {name} up",
       "moveDownLabel": "Move {name} down",
       "author": "author",
-      "noContribution": "No such contribution. Editing or translating the report is a role: pick it under Role.",
+      "noContribution": "No such contribution. Editing or translating the report is a role, picked under Role.",
       "corresponding": "Corresponding author",
       "orcidFound": "Found on ORCID by their name and {institution}",
       "correctTitle": "Correct the details",
       "checkTitle": "Check the details",
-      "correctWaits": "Your changes are checked, then a reviewer approves them before they go live. Your report stays live as it is until then. The PDF stays the same.",
-      "correctLive": "Your report stays live as it is while your changes are checked. They go live when every check passes. The PDF stays the same.",
-      "introUnread": "Fill in the details: the report's page shows all of it, and Crossref gets its part.",
-      "introRead": "Filled in from your PDF. Correct anything that's wrong and add what's missing: the report's page shows all of it, and Crossref gets its part.",
+      "correctWaits": "Your changes are checked, then a reviewer approves them before they go live. Your report stays live as it is until then.",
+      "correctLive": "Your report stays live as it is while your changes are checked. They go live when every check passes.",
+      "introUnread": "Fill in the details. The report's page shows all of it, and Crossref gets its part.",
+      "introRead": "Filled in from your PDF. Correct anything that's wrong and add what's missing. The report's page shows all of it, and Crossref gets its part.",
       "work": "The work",
       "title": "Title",
       "subtitle": "Subtitle",
       "none": "None",
       "type": "Type",
+      "degree": "Degree",
       "language": "Language",
       "date": "Date published",
       "dateYear": "Year",
@@ -7362,13 +7560,32 @@
       "editReferenceLabel": "Edit reference {number}",
       "referenceLabel": "Reference {number}",
       "removeReference": "Remove reference",
-      "addReference": "Add a reference by DOI",
-      "doiPlaceholder": "Add a DOI it cites",
       "add": "Add",
-      "notDoi": "That isn't a DOI. One looks like 10.1234/abcd.5678.",
-      "doiListed": "That DOI is already in the list.",
       "tooManyRefs": "A report lists at most {max} references.",
       "links": "Data, code and other versions",
+      "supplements": {
+        "title": "Supplements",
+        "intro": "Data, appendices, questionnaires or other files that go with the report, uploaded or linked. Up to {max}.",
+        "titleLabel": "Title",
+        "descriptionLabel": "Description",
+        "linkLabel": "Link or DOI",
+        "linkPlaceholder": "https://… or a DOI",
+        "wrongLink": "That isn't a web address or a DOI.",
+        "upload": "Upload files",
+        "addLink": "Add a link",
+        "full": "A report carries up to {max} supplements.",
+        "empty": "{name} is empty.",
+        "tooBig": "{name} is over {max}.",
+        "failed": "{name} didn't upload. Try again.",
+        "uploading": "Uploading {name}",
+        "open": "Open",
+        "openLabel": "Open {name}",
+        "remove": "Remove",
+        "removeLabel": "Remove {name}",
+        "restore": "Restore",
+        "removing": "Removed once your changes go live. It stays listed as removed.",
+        "removedOn": "Removed {date}"
+      },
       "wrongLink": "A link is a web address (https://…) or a DOI. Put the marked one right, or remove it.",
       "linksPager": "links",
       "linkKind": "Kind of link",
@@ -7416,7 +7633,7 @@
       "openReferenceDoi": "Open the DOI of reference {number}",
       "titleMissing": "Give the report its title.",
       "authorsMissing": "Name at least one author.",
-      "unchanged": "Change a detail first: nothing has changed yet.",
+      "unchanged": "Change a detail first. Nothing has changed yet.",
       "family": "Family name",
       "authorType": "Person or organisation",
       "person": "Person",
@@ -7427,6 +7644,7 @@
       "editor": "Editor",
       "chair": "Chair",
       "translator": "Translator",
+      "supervisor": "Supervisor",
       "reviewer": "Reviewer",
       "review-assistant": "Review assistant",
       "reviewer-external": "Reviewer (external)",
@@ -7459,8 +7677,8 @@
         "openscholar": "Shows the report",
         "docid": "Gives a Handle"
       },
-      "sent": "{name}, sent this: {does}",
-      "notSent": "{name}, not sent this: {does}",
+      "sent": "{name}, sent this. {does}",
+      "notSent": "{name}, not sent this. {does}",
       "filled": {
         "pdf": "Read from your PDF",
         "judged": "Judged from your PDF",
@@ -7577,6 +7795,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "What an ISSN is"
+        },
+        "crossrefLanding": {
+          "name": "Crossref landing pages",
+          "detail": "What a page a DOI leads to has to show"
         }
       },
       "parts": {
@@ -7592,7 +7814,12 @@
         "type": {
           "title": "Type",
           "about": "The kind of work this is.",
-          "note": "Crossref files every Openscholar Report as a report. Zenodo and Openscholar use the type chosen here."
+          "note": "Crossref files a report as a report, and a thesis as a thesis where the series has no ISSN. Zenodo and Openscholar use the type chosen here."
+        },
+        "degree": {
+          "title": "Degree",
+          "about": "The degree this thesis was submitted for, as the cover prints it.",
+          "note": "Crossref and Zenodo take it with the university, the first author's first affiliation."
         },
         "language": {
           "title": "Language",
@@ -7600,8 +7827,8 @@
         },
         "date": {
           "title": "Date published",
-          "about": "When the report was published: a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
-          "note": "Crossref and DOCiD keep it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date gets today."
+          "about": "When the report was published, as a year, a month or a day, as precisely as the PDF states it, and today at the latest.",
+          "note": "Crossref and DOCiD keep it as precise as it is. Zenodo takes a whole date, so a year or a month goes there as its first day. A PDF that states no date leaves it for you to give."
         },
         "licence": {
           "title": "Licence",
@@ -7683,7 +7910,7 @@
         },
         "funderType": {
           "title": "Funder type",
-          "about": "What kind of body funded the work: one that gives grants, one that invests in it, or a company.",
+          "about": "What kind of body funded the work, one that gives grants, one that invests in it, or a company.",
           "note": "Only DOCiD records it. A funder left as it is goes as a grantor."
         },
         "references": {
@@ -7693,23 +7920,48 @@
         },
         "links": {
           "title": "Data, code and versions",
-          "about": "Where the report's data, code, other versions and supplements live.",
+          "about": "Where the report's data, code and other versions live.",
           "note": "Each is a web address or a DOI."
+        },
+        "supplements": {
+          "title": "Supplements",
+          "about": "Files that go with the report, such as data, appendices, questionnaires or code. Each is uploaded here or linked to where it lives.",
+          "note": "Readers get them when they get the PDF. One taken off a published report stays listed as removed."
+        },
+        "supplementTitle": {
+          "title": "Title",
+          "about": "The name readers see for this file or link on the report's page. An uploaded file starts with its filename.",
+          "note": "Crossref takes it as the name of the link to the file. An uploaded file's title also goes with it to Zenodo or DOCiD."
+        },
+        "supplementLink": {
+          "title": "Link or DOI",
+          "about": "Where the file lives, as a web address (https://…) or a DOI. Readers open it from the report's page."
+        },
+        "supplementDescription": {
+          "title": "Description",
+          "about": "What the file contains, in a line or two. Readers see it under the title.",
+          "note": "It can be left empty. Only an uploaded file's description is sent, with the file, to Zenodo or DOCiD."
         },
         "workspace": {
           "title": "Workspace",
           "about": "The report belongs to the workspace you pick. It can't be moved to another once you sign.",
-          "note": "In an organisation, its members can see the report, and you and its admins work on it. The workspace's publication balance pays for it."
+          "note": "In an organisation, its members can see the report, and you and its admins work on it. The workspace's publication balance pays for it.",
+          "noteFree": "In an organisation, its members can see the report, and you and its admins work on it."
         },
         "agreement": {
           "title": "The publishing agreement",
           "about": "What you and Openscholar agree to before your report is published.",
-          "note": "You keep the copyright. Ticking the box agrees for you and every co-author, so check they have agreed first. A signed agreement can't be changed."
+          "note": "You keep the copyright. Ticking the box agrees for every author of the report, so check they have agreed first. A signed agreement can't be changed."
         },
         "doi": {
           "title": "DOI",
           "about": "A permanent link to your report that keeps working wherever its page moves.",
           "note": "It's reserved when you sign, so you can print it in your PDF. It works once your report goes live."
+        },
+        "ownDoi": {
+          "title": "Your own DOI",
+          "about": "The DOI printed on your PDF, which this report registers in place of the one Openscholar reserved.",
+          "note": "doi.org is asked before it is taken and again before your report goes live. It works once your report goes live."
         },
         "byline": {
           "title": "The series line",
@@ -7718,7 +7970,7 @@
         },
         "checks": {
           "title": "Checks",
-          "about": "What Openscholar checks before a report can go live, such as the series line in the PDF and whether the work is already published.",
+          "about": "What Openscholar checks before a report can go live, such as whether the work is already published.",
           "note": "Each check says what it looked for, and what to fix when it fails. If you're sure a check is wrong, ask for a person to review it."
         },
         "issn": {
@@ -7727,8 +7979,8 @@
         },
         "activation": {
           "title": "Activating",
-          "about": "Activating makes your report public: its page opens, its DOI starts working, and it's registered.",
-          "note": "What's due is paid first: from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
+          "about": "Activating makes your report public. Its page opens, its DOI starts working, and it's registered.",
+          "note": "What's due is paid first, from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
         },
         "family": {
           "title": "Family name",
@@ -7739,6 +7991,16 @@
           "title": "Person or organisation",
           "about": "Whether a person, or an organisation such as a ministry or a research group, wrote the report.",
           "note": "A person has given names, a family name and an ORCID iD. An organisation has one name, sent whole."
+        },
+        "officialPage": {
+          "title": "Official page",
+          "about": "Where the report is officially published, such as your organisation's own site. It's asked for only when the DOI leads there. Otherwise the report's page here is its official page.",
+          "note": "The page has to show the report's DOI. Openscholar can't check it for you, as many sites turn automated visits away."
+        },
+        "doiLeads": {
+          "title": "Where the DOI leads",
+          "about": "Where readers go when they follow the report's DOI. Crossref is sent the address of the place picked. Picking the report's page here makes it the official page.",
+          "note": "Every page a DOI leads to has to show that DOI, so readers can tell they reached the right report. Crossref asks this of every DOI it registers. If the official page stops showing the DOI or goes offline, change this back to the report's page."
         }
       }
     },
@@ -7747,7 +8009,7 @@
       "always": "Always",
       "authorPicks": "Author picks",
       "off": "Off",
-      "when": "{service}: when",
+      "when": "When {service} is used",
       "addOn": "What {service} adds to the price",
       "hint_crossref": "The DOI printed on the report.",
       "hint_zenodo": "Keeps the copy a Crossref DOI leads to, so it goes with every Crossref DOI.",
@@ -7770,7 +8032,8 @@
       "moveDown": "Move {service} down",
       "problem_noService": "Turn on at least one service, or reports get no identifier.",
       "problem_rule": "The rule asks for more picks than there are services to pick.",
-      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing."
+      "problem_nothingPrinted": "Some picks leave the byline nothing to print. Put Crossref first, or mint DOCiDs at signing.",
+      "bylineHintOff": "No byline is asked for, so none is printed. The order is kept for when it is."
     }
   },
   "people": {
@@ -8228,8 +8491,8 @@
         "screening": "Find a screening"
       },
       "where": {
-        "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} other {Open in Zotero}}",
-        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} other {Open in Zotero, in a new tab}}"
+        "open": "{where, select, search {Open in the search} library {Open in your library} collection {Open in the collection} screening {Open in the screening} community {Open in the community} other {Open in Zotero}}",
+        "openNewTab": "{where, select, search {Open in the search, in a new tab} library {Open in your library, in a new tab} collection {Open in the collection, in a new tab} screening {Open in the screening, in a new tab} community {Open in the community, in a new tab} other {Open in Zotero, in a new tab}}"
       },
       "edit": {
         "renamed": "Renamed the screening to {name}",
@@ -8880,6 +9143,7 @@
       "allSettled": "{finish, select, true {Every paper is settled, ready to finish} other {Every paper is settled}}",
       "none": "{show, select, you {Nothing needs you.} finished {No finished screenings.} open {No screenings in progress.} other {No screenings.}}",
       "noneElse": "Nothing in this workspace needs you.",
+      "noneElseCalled": "Nothing called {name} in this workspace needs you.",
       "needsYouHere": "Needs you in this workspace",
       "noneCalled": "{show, select, you {Nothing called {name} needs you.} finished {No finished screenings called {name}.} open {No screenings in progress called {name}.} other {No screenings called {name}.}}",
       "showEvery": "Show every screening",

@@ -1,13 +1,14 @@
 import { v, type Infer } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import { FUNDER_TYPES } from "@opendeved/doi-sync-core/docid";
 import { capped } from "../lib/listCaps";
 import { balancePartsValidator } from "../billing/validators";
 import { affiliationValidator } from "../lib/validators";
-import { MAX_CHECKS } from "../../lib/reports/settings";
+import { MAX_CHECKS, SECTIONS } from "../../lib/reports/settings";
 import { INTAKE_MODES, LIMITS_MAX, PERIODS, RESETS } from "../../lib/reports/intake";
-import { CHANGE_STAGES, DETAIL_CAPS, LICENCE_NAMES, PERSON_KINDS, RELATION_KINDS, REPORTS_PER_PAGE, STAGES, STATUSES, STEPS, PAY_WITH } from "../../lib/reports/report";
+import { CHANGE_STAGES, DETAIL_CAPS, LICENCE_NAMES, PERSON_KINDS, RELATION_KINDS, REPORTS_PER_PAGE, STAGES, STATUSES, STEPS, PAY_WITH, SUPPLEMENTS_KEPT_MAX } from "../../lib/reports/report";
 
 /** A check as kept: `lib/reports/settings.ts` says what each part means. */
 export const checkValidator = v.object({
@@ -29,16 +30,38 @@ export const checksValidator = capped(v.array(checkValidator), MAX_CHECKS);
 export const checkSummariesValidator = capped(v.array(v.object({ ...checkValidator.fields, model: v.union(modelSummaryValidator, v.null()) })), MAX_CHECKS);
 
 /** The checks as an author's page names them: nothing of what each asks, how sure it must be or what runs it. */
-export const checkNamesValidator = capped(v.array(v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) })), MAX_CHECKS);
+const checkName = v.object({ id: v.string(), name: v.string(), blocking: v.boolean(), builtIn: v.optional(v.literal("already-published")) });
+export const checkNamesValidator = capped(v.array(checkName), MAX_CHECKS);
+/** The same where a record may hold none: the cap goes on the outermost validator, since `v.optional` copies the one it is given. */
+const optionalCheckNames = capped(v.optional(v.array(checkName)), MAX_CHECKS);
 
-export const seriesValidator = v.object({ name: v.string(), issn: v.string(), byline: v.string() });
+export const numberingValidator = v.union(v.literal("key"), v.literal("numbered"));
+/** What an author may change of their report's DOI (lib/reports/settings.ts `DoiEdit`). */
+export const doiEditValidator = v.union(v.literal("none"), v.literal("number"), v.literal("suffix"));
+const seriesFirstFields = { name: v.string(), issn: v.string(), byline: v.string() };
+/** A series as its pages read it (lib/reports/settings.ts `Series`). */
+export const seriesValidator = v.object({ ...seriesFirstFields, publisher: v.string(), bylineOff: v.boolean(), namespace: v.string(), numbering: numberingValidator, doiEdit: doiEditValidator });
+/**
+ * The series as its own row keeps it. One saved before a series had a publisher, a byline switch or a namespace of
+ * its own has none: it is Openscholar's, asks for the byline, and its DOIs are under the namespace its Crossref
+ * account was saved with, ending with each report's key (reports/settings.ts `sectionsOf`).
+ */
+const keptSeriesValidator = v.object({ ...seriesFirstFields, ...seriesValidator.pick("publisher", "bylineOff", "namespace", "numbering", "doiEdit").partial().fields });
+/** A workspace's own series as its row keeps it: one made before authors could change their DOI lets them change nothing (reports/settings.ts `ownSections`). */
+const ownSeriesValidator = v.object({ ...seriesValidator.omit("doiEdit").fields, doiEdit: v.optional(doiEditValidator) });
+/** The next number under a namespace that numbers its reports itself, and what Crossref held there when last read. */
+export const numbersValidator = v.object({ count: v.number(), next: v.string() });
 
 /** What publishing a report costs, in whole US dollars: under CC BY or CC BY-SA, and under any other licence. */
 /** A closed own licence's price, missing from settings saved before it existed, is its default until set. */
 /** Identifier services (plans/identifier-services, lib/reports/identifiers.ts). */
 export const serviceIdValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
+/** What each identifier service added to a report's price when it was activated, kept with the activation: one that was paid before these were kept has none. */
+export const activationAddOnsValidator = capped(v.optional(v.array(v.object({ id: serviceIdValidator, price: v.number() }))), 3);
+/** Those as a bill's lines, each under its service's name. */
+export const billLinesValidator = capped(v.array(v.object({ label: v.string(), price: v.number() })), 3);
 /** What a live report was paid with (activation.ts `paidWith`), in US dollars: what the balance, Stripe credit and a card paid, what was bought past the price, and the code that lowered what was bought. */
-export const paidValidator = v.object({ price: v.number(), fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() });
+export const paidValidator = v.object({ price: v.number(), addOns: billLinesValidator, fromBalance: v.number(), kept: v.number(), byCredit: v.number(), byCard: v.number(), code: v.union(v.string(), v.null()), receipt: v.boolean() });
 const serviceValidator = v.object({ mode: v.union(v.literal("required"), v.literal("optional"), v.literal("off")), price: v.number() });
 export const identifiersValidator = v.object({
   services: v.object({ crossref: serviceValidator, zenodo: serviceValidator, docid: serviceValidator }),
@@ -47,6 +70,10 @@ export const identifiersValidator = v.object({
   docidAtSigning: v.boolean(),
 });
 
+/** Which places a report's Crossref DOI may lead to (lib/reports/settings.ts `Landings`). */
+export const landingsValidator = v.object({ page: v.boolean(), notice: v.boolean(), official: v.boolean() });
+/** Where a report's Crossref DOI leads past its page, and the official page (lib/reports/report.ts `Landing`). */
+export const landingValidator = v.object({ place: v.union(v.literal("page"), v.literal("notice"), v.literal("official")), url: v.string() });
 export const pricesValidator = v.object({ standard: v.number(), other: v.number(), closed: v.optional(v.number()) });
 /** Whether new reports are open, as an admin saves it (lib/reports/intake.ts says what each part means). */
 export const intakeFields = {
@@ -67,11 +94,12 @@ export const nthsValidator = capped(v.record(v.string(), v.union(v.number(), v.n
 /** Each limit as the admin's meter shows it: the activations counted in its period now, and its `nth`. */
 export const limitUsesValidator = capped(v.array(v.object({ id: v.string(), used: v.number(), nth: v.union(v.number(), v.null()) })), LIMITS_MAX);
 
+const agreementValidator = v.object({ version: v.number(), text: v.string(), updatedAt: v.optional(v.number()) });
 /** The one settings row, once an admin changes something. Until then the series runs on `REPORT_DEFAULTS`. */
 export const reportSettingsFields = {
   enabled: v.boolean(),
   humanReview: v.boolean(),
-  series: seriesValidator,
+  series: keptSeriesValidator,
   /** The Zenodo and Crossref accounts reports register with: the settings a community has, kept the same way. */
   publication: publicationSettingsValidator,
   /** Their credentials, encrypted (convex/lib/crypto.ts). Never sent to a page. */
@@ -80,12 +108,18 @@ export const reportSettingsFields = {
   customAccounts: v.optional(keptCustomValidator),
   encryptedCustomCredentials: v.optional(v.string()),
   publicationSavedAt: v.optional(v.number()),
+  /** These accounts as the reports signed under them keep them (`reportAccounts`), made when the first one is signed. */
+  accountsId: v.optional(v.id("reportAccounts")),
+  /** The Zenodo account the token is of, as Zenodo named it when the token was verified. */
+  zenodoOwner: v.optional(v.string()),
   /** What publishing a report costs, in whole US dollars, by its licence's tier. None saved yet is the defaults (`DEFAULT_PRICES`). */
   prices: v.optional(pricesValidator),
   /** Which identifier services each report gets; none saved is DEFAULT_IDENTIFIERS (lib/reports/identifiers.ts). */
   identifiers: v.optional(identifiersValidator),
   /** Whether new reports are open; none saved is off (`REPORT_DEFAULTS`). */
   intake: v.optional(intakeValidator),
+  /** Which places a report's Crossref DOI may lead to; none saved is its page alone (`DEFAULT_LANDINGS`). */
+  landing: v.optional(landingsValidator),
   // Free activations a day, from before a workspace had a balance in Autumn: cleared by migrations/publicationBalance, then dropped.
   perDay: v.optional(v.number()),
   orgPerDay: v.optional(v.number()),
@@ -93,9 +127,61 @@ export const reportSettingsFields = {
   metadataEffort: v.optional(effortValidator),
   checks: checksValidator,
   checksVersion: v.number(),
-  agreement: v.object({ version: v.number(), text: v.string(), updatedAt: v.optional(v.number()) }),
+  agreement: agreementValidator,
   updatedAt: v.number(),
 };
+
+/**
+ * Whose settings an admin reads or changes: a workspace's own, or without one the series'. Not named `workspaceId`,
+ * which everywhere else is the workspace the caller acts in.
+ */
+export const scopeValidator = v.optional(v.id("workspaces"));
+export const sectionValidator = v.union(...SECTIONS.map((section) => v.literal(section)));
+export const sectionsValidator = capped(v.array(sectionValidator), SECTIONS.length);
+/** The registrar accounts as a workspace keeps its own: what the series' row keeps in fields of its own. */
+const registrationSectionValidator = v.object({
+  publication: publicationSettingsValidator,
+  encryptedCredentials: v.optional(v.string()),
+  customAccounts: v.optional(keptCustomValidator),
+  encryptedCustomCredentials: v.optional(v.string()),
+  savedAt: v.optional(v.number()),
+  accountsId: v.optional(v.id("reportAccounts")),
+  /** The Zenodo account its token is of, as Zenodo named it when the token was verified: what tells a token made again from another account's. */
+  zenodoOwner: v.optional(v.string()),
+});
+/**
+ * A workspace's own publishing settings, by section of the Publishing page (lib/reports/settings.ts `SECTIONS`). A
+ * section it has takes the place of the series' for its reports, unless it is listed in `following`: then the
+ * workspace follows the series there, and its own is kept for when it switches back.
+ */
+export const workspaceSettingsFields = {
+  workspaceId: v.id("workspaces"),
+  /** Whose workspace it is, which the admins' list of workspaces with settings of their own reads by. */
+  kind: v.union(v.literal("personal"), v.literal("organization")),
+  /** A section of its own is in use: kept beside them so that list finds those workspaces. */
+  owns: v.boolean(),
+  following: sectionsValidator,
+  publishing: v.optional(v.object({ enabled: v.boolean(), humanReview: v.boolean() })),
+  intake: v.optional(intakeValidator),
+  prices: v.optional(pricesValidator),
+  series: v.optional(ownSeriesValidator),
+  registration: v.optional(registrationSectionValidator),
+  identifiers: v.optional(identifiersValidator),
+  landing: v.optional(landingsValidator),
+  metadata: v.optional(v.object({ modelId: v.string(), effort: v.optional(effortValidator) })),
+  /** Its checks and its agreement by version alone: their words are the version's (`reportCheckVersions`, `reportAgreementVersions`), which keeps this row small enough for a list to read every workspace's. */
+  checks: v.optional(v.object({ version: v.number() })),
+  agreement: v.optional(agreementValidator.omit("text")),
+  updatedAt: v.number(),
+};
+/**
+ * Registrar accounts as the reports signed under them keep them: a report registers with the accounts it was signed
+ * under for good, since its DOI's prefix is that account's. Saving other accounts makes a new row; saving only new
+ * secrets for the same accounts changes the row, so reports already signed get them.
+ */
+export const reportAccountsFields = { publication: publicationSettingsValidator, encryptedCredentials: v.optional(v.string()), /** The Zenodo account the token is of, where it was known when they were saved. */ zenodoOwner: v.optional(v.string()) };
+/** The next number under one prefix and namespace (`under`: 10.53832/evidence-fund), and what Crossref held there when last read. */
+export const reportNumbersFields = { under: v.string(), next: v.number(), width: v.number(), /** DOIs Crossref held under it, and when it was read. */ inCrossref: v.optional(v.number()), readAt: v.optional(v.number()) };
 
 // A report (lib/reports/report.ts says what each part means). What a list reads is on the report's own row; its
 // details, its checks' answers and its reviewers' decisions are on a row of their own, read when it is opened.
@@ -109,7 +195,7 @@ export const voucherValidator = v.object({ code: v.string(), off: v.number() });
 /** What a workspace has to pay for a report with (billing/accounts.ts `fundsOf`): its publication balance in US dollars, null for no limit, and its parts, its credit at Stripe, whether a card is saved, and its Stripe currency where that isn't dollars. */
 const fundsValidator = { balance: v.union(v.number(), v.null()), parts: balancePartsValidator, credit: v.number(), cardSaved: v.boolean(), currency: v.union(v.string(), v.null()) };
 /** A report's bill as a reviewer reads it (activation.ts `billFor`): what it costs, what pays and with which code, the workspace's funds, and once live what it was paid with. */
-export const reportBillValidator = v.object({ price: v.number(), addOns: capped(v.array(v.object({ label: v.string(), price: v.number() })), 3), payWith: v.union(payWithValidator, v.null()), voucher: v.union(voucherValidator, v.null()), ...fundsValidator, paid: v.union(paidValidator, v.null()) });
+export const reportBillValidator = v.object({ price: v.number(), addOns: billLinesValidator, payWith: v.union(payWithValidator, v.null()), voucher: v.union(voucherValidator, v.null()), ...fundsValidator, paid: v.union(paidValidator, v.null()) });
 const reportCodeValidator = v.object({
   code: v.string(),
   /** The coupon's name in Autumn. */
@@ -160,10 +246,21 @@ export const plainResults = capped(v.array(v.object(checkResultValidator.omit("m
 /** The same list where a report may have none yet: the cap is told through the optional, as `optionalResults` is. */
 export const optionalPlainResults = capped(v.optional(v.array(v.object(checkResultValidator.omit("model").fields))), MAX_CHECKS);
 
+/** A file that goes with a report (lib/reports/report.ts `Supplement`). Its file's id is a `storedFiles` row's, checked where it is saved (./supplements.ts). */
+export const supplementValidator = v.object({
+  id: v.string(),
+  title: v.string(),
+  description: v.string(),
+  file: v.optional(v.object({ id: v.string(), name: v.string(), bytes: v.number(), type: v.string() })),
+  url: v.optional(v.string()),
+  removedAt: v.optional(v.number()),
+});
+
 export const metadataValidator = v.object({
   title: v.string(),
   subtitle: v.string(),
   type: v.string(),
+  degree: v.optional(v.string()),
   language: v.string(),
   date: v.string(),
   licence: licenceValidator,
@@ -178,6 +275,8 @@ export const metadataValidator = v.object({
   references: capped(v.array(v.string()), DETAIL_CAPS.references),
   citations: capped(v.optional(v.array(v.object({ text: v.string(), doi: v.optional(v.string()) }))), DETAIL_CAPS.references),
   relations: capped(v.array(v.object({ kind: literals(RELATION_KINDS.map((kind) => kind.id)), target: v.string() })), DETAIL_CAPS.relations),
+  supplements: capped(v.optional(v.array(supplementValidator)), SUPPLEMENTS_KEPT_MAX),
+  landing: v.optional(landingValidator),
 });
 
 export const stepValidator = literals(STEPS);
@@ -210,8 +309,12 @@ export const pdfTroubleValidator = v.union(v.literal("unopened"), v.literal("tex
 export const bylineByValidator = v.union(v.literal("self"), v.literal("added"));
 /** Why the page Openscholar adds couldn't be added (lib/reports/byline-page.ts `BylineTrouble`): its author is told what to do about it. */
 export const bylineTroubleValidator = v.union(v.literal("protected"), v.literal("damaged"));
+/** A PDF that replaced the report's (its `at`) and the registrars still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
+/** A live report's new PDF as those who may change the report see it, with the address it opens at for them. */
+export const nextPdfOutValidator = v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator), url: v.string() });
+export const filePendingValidator = v.object({ at: v.number(), zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) });
 export const pdfValidator = v.object({
-  file: v.id("_storage"),
+  file: fileRefValidator,
   name: v.string(),
   bytes: v.number(),
   /** When it was uploaded, which tells one upload's reading from the next one's. */
@@ -223,7 +326,7 @@ export const pdfValidator = v.object({
   /** Known once it has been opened. */
   pages: v.optional(v.number()),
   /** Its text, which the checks read, kept as a file beside it. */
-  text: v.optional(v.id("_storage")),
+  text: v.optional(fileRefValidator),
   /** It couldn't be opened as a PDF, it holds no text (a scan), or its details couldn't be read from it: the author is told which. */
   trouble: v.optional(pdfTroubleValidator),
   /** Its text doesn't carry the report's byline word for word, which the byline check looks for: said at the upload, before the checks. */
@@ -233,7 +336,7 @@ export const pdfValidator = v.object({
   /** Its last page is the one Openscholar added, which says the report's details: written again when the checks read them. */
   stamped: v.optional(v.boolean()),
   /** The PDF as its author uploaded it, kept beside the one with the page added: each page is made from it, never from a PDF made before. A report stamped before it was kept has none. */
-  original: v.optional(v.id("_storage")),
+  original: v.optional(fileRefValidator),
   /** With `lacksByline` and the page asked for: why it couldn't be added. A PDF from before the reason was kept has none. */
   bylineTrouble: v.optional(bylineTroubleValidator),
   /** Its details are the ones the report had before this PDF replaced another: the author may have them read from this one instead. */
@@ -241,6 +344,14 @@ export const pdfValidator = v.object({
 });
 
 export const zenodoHostValidator = v.union(v.literal("zenodo.org"), v.literal("sandbox.zenodo.org"));
+/**
+ * The Zenodo record that holds a report's uploaded supplements: its latest version, where it is, its DOIs, when that
+ * version was published (its files can change for 30 days after), and what it was last sent, by the files it holds
+ * and by everything. A draft made by a try whose answer never came is carried on from.
+ */
+export const supplementArchiveValidator = v.object({ recordId: v.optional(v.string()), host: zenodoHostValidator, doi: v.optional(v.string()), conceptDoi: v.optional(v.string()), publishedAt: v.optional(v.number()), files: v.optional(v.string()), sent: v.optional(v.string()), draftId: v.optional(v.string()) });
+/** Each supplement DOCiD holds as a file of its record: which of the report's files it is, and DOCiD's file and Handle. */
+export const docidSupplementsValidator = v.array(v.object({ id: v.string(), file: v.string(), fileId: v.number(), handle: v.string(), /** Its title and what it holds as DOCiD's file says them. */ said: v.optional(v.string()) }));
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
 export const reportFields = {
@@ -258,6 +369,30 @@ export const reportFields = {
   /** The series' name its byline prints, kept from the same moment: its page, citations and registrations keep it,
    * so renaming the series names only reports signed after. A report signed before this was kept has none (seriesOf). */
   seriesName: v.optional(v.string()),
+  /** Who publishes it, kept from the same moment; a report signed before this was kept has none, and is Openscholar's. */
+  publisher: v.optional(v.string()),
+  /** It was signed under its workspace's own Series section, whose ISSN it takes; without, the series' own. */
+  ownSeries: v.optional(v.literal(true)),
+  /**
+   * The ISSN its series had the moment it went live, empty for none. It keeps that one: an ISSN the series gets later
+   * never reaches the page, the feed or the registrations of a report already published. Until it goes live it has
+   * none here, and reads the series' as it is (`seriesOf`).
+   */
+  issn: v.optional(v.string()),
+  /** No byline was asked for when it was signed: its PDF goes as it is, and nothing looks for the line in it. */
+  bylineOff: v.optional(v.literal(true)),
+  /** What it was signed for cost nothing then: its agreement leaves out the fee section, and it stays free whatever the settings charge later (lib/reports/report.ts `costOf`). */
+  feeOff: v.optional(v.literal(true)),
+  /** The registrar accounts it was signed under, which it registers with for good. A report signed before they were kept registers with the series' as they are. */
+  accountsId: v.optional(v.id("reportAccounts")),
+  /** Its DOI is the next number under this prefix and namespace, and is still being reserved: Crossref is read first (reports/numbering.ts). */
+  doiUnder: v.optional(v.string()),
+  /** The DOI it was reserved, once its author chose another for it (reports/ownDoi.ts): theirs to go back to. */
+  reservedDoi: v.optional(v.string()),
+  /** Its DOI, which doi.org said was registered elsewhere when asked before it went live (reports/ownDoi.ts): it can't go live with it. */
+  doiTaken: v.optional(v.string()),
+  /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
+  doiError: v.optional(v.string()),
   /** The licence its author chose when signing, which the agreement and byline name: it never changes after. A report
    * signed before authors chose has none, and is CC BY 4.0 (`licenceOf`). */
   licence: v.optional(licenceValidator),
@@ -300,10 +435,26 @@ export const reportFields = {
   agreementVersion: v.number(),
   checksVersion: v.optional(v.number()),
   /** The run of the checks under way and when it began, so only that run's answers are saved: a new PDF clears it. */
-  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()) })),
+  run: v.optional(v.object({ id: v.string(), at: v.number(), /** It reads changes to a live report, which stays as it is meanwhile. */ changes: v.optional(v.boolean()), /** The checks it was given when it started, by name: what the page lists until it ends. A run started before these were kept has none. */ checks: optionalCheckNames })),
   pdf: v.optional(pdfValidator),
+  /**
+   * A new PDF for a live report, uploaded with its corrections while Zenodo still lets its file change (#1696): read
+   * as an upload is, checked with the changes, and the report's PDF once they go live. Its first page's picture beside it.
+   */
+  nextPdf: v.optional(pdfValidator),
+  nextCover: v.optional(v.object({ file: fileRefValidator, at: v.number(), shape: v.optional(v.number()) })),
+  /** A PDF that replaced another and the registrars that are still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
+  filePending: v.optional(filePendingValidator),
+  /** When Zenodo published its record, which its files can change for 30 days after. A record from before this was kept has none: its report's going live stands in. */
+  zenodoPublishedAt: v.optional(v.number()),
+  /** The Zenodo record that holds its uploaded supplements (#1697), and what it was last sent. */
+  supplementArchive: v.optional(supplementArchiveValidator),
+  /** That record's DOI as Crossref's record of the report last cited it: one it doesn't cite yet sends the report to Crossref again. */
+  supplementsCited: v.optional(v.string()),
+  /** Each uploaded supplement DOCiD's record holds as a file of its own, where the report has DOCiD and no Zenodo (#1698). */
+  docidSupplements: capped(v.optional(docidSupplementsValidator), SUPPLEMENTS_KEPT_MAX),
   /** A picture of the PDF's first page, and when it was made. */
-  cover: v.optional(v.object({ file: v.id("_storage"), at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
+  cover: v.optional(v.object({ file: fileRefValidator, at: v.number(), /** Its width over its height, which its frame takes before it loads. A cover from before this has none (migrations/coverShapes). */ shape: v.optional(v.number()) })),
   registration: registrationValidator,
   deposit: depositValidator,
   archive: archiveValidator,
@@ -365,6 +516,8 @@ export const reportDetailFields = {
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
   /** Changes its author made to a live report's details that haven't gone live. */
   correction: v.optional(changesValidator),
+  /** The details read from a live report's new PDF (`nextPdf`), offered to its author in place of the ones in the form. */
+  nextRead: v.optional(metadataValidator),
   /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
   lookup: v.optional(referenceLookupValidator),
   /** Each author's OpenAlex ID by their ORCID iD, as OpenAlex answered (./authorIds.ts): null where it has none. */
@@ -406,8 +559,23 @@ export const reportRowValidator = v.object({
   mine: v.boolean(),
 });
 /** A report in its workspace's list, at the stage the Publish page shows: one that passed its checks but a check flagged waits for review. */
-export const authorRowValidator = v.object({ ...reportRowValidator.fields, stage: stageValidator });
+export const authorRowValidator = v.object({
+  ...reportRowValidator.fields,
+  stage: stageValidator,
+  /** It failed a check and its author asked for a review, which it waits for: the list says so, where it says "Failed checks" of another. */
+  asked: v.optional(v.boolean()),
+  /** Ready, and the person asking may activate it: an organisation's admin, or the person in their own workspace. A member's way in only opens it. */
+  activates: v.optional(v.boolean()),
+  /** Ready, with nothing to pay for it: its way in activates it, where another's pays. */
+  free: v.optional(v.boolean()),
+  /** The series it was signed in, which its cover, its page and its saved copy name: not the one its workspace has now. */
+  series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
+});
 export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_PER_PAGE);
+/** How many of the organizations a person is an admin of are asked about for reports that wait on them. */
+export const ELSEWHERE_WORKSPACES = 20;
+/** The person's other workspaces that hold reports ready for them to activate: their own, and those organizations. */
+export const waitingWorkspacesValidator = capped(v.array(v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })), ELSEWHERE_WORKSPACES + 1);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);
 
@@ -415,13 +583,13 @@ export const reviewDecisionValidator = v.union(v.literal("approve"), v.literal("
 /** A reviewer's word on a report, or on changes to a live one: who gave it and when. One row each, oldest first by creation. */
 export const reportReviewFields = { reportId: v.id("reports"), decision: reviewDecisionValidator, by: v.id("users"), at: v.number(), note: v.optional(v.string()) };
 /** Which report a stored file is: its PDF, the picture of its first page, or its text. A file with a row here is never another report's. */
-export const reportFileFields = { file: v.id("_storage"), reportId: v.id("reports") };
+export const reportFileFields = { file: fileRefValidator, reportId: v.id("reports") };
 
 /** What a run's details were made from: a PDF's reading, or a live report's details as they stood. */
 export const runFromValidator = v.union(v.object({ pdfAt: v.number() }), v.object({ changesSince: v.number() }));
 
 /** A report as the reviewers' list shows it: a list row without whether it is the reader's, with its DOI and whether its author asked for a person. */
-export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (activation.ts `approvalPublishes`). */ free: v.optional(v.boolean()), /** The promotion code it is paid with. */ code: v.optional(v.string()), /** What is left to pay when it is activated, in US dollars, after the balance, its voucher and Stripe credit; none when nothing is. */ due: v.optional(v.number()), doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
+export const adminRowValidator = v.object({ ...reportRowValidator.omit("mine").fields, /** Approving it makes it live at once: there is nothing to pay for it (lib/reports/report.ts `nothingToPay`). */ free: v.optional(v.boolean()), /** The promotion code it is paid with. */ code: v.optional(v.string()), /** What is left to pay when it is activated, in US dollars, after the balance, its voucher and Stripe credit; none when nothing is. */ due: v.optional(v.number()), /** Where it stands, by its own workspace's rule on review. */ stage: stageValidator, doi: v.string(), asked: v.optional(v.boolean()), /** Its first author as typed on the report, with the country they work in. */ first: v.optional(v.object({ name: v.string(), country: v.optional(v.string()) })), /** Its PDF, by when it was uploaded: what a reviewer's word is given on. */ pdfAt: v.optional(v.number()) });
 /** The reviewers' list holds 8 to a page (convex/reports/review.ts `REVIEW_PER_PAGE`). */
 export const adminRowsValidator = capped(v.array(adminRowValidator), 8);
 /** One report as a reviewer reads it. */
@@ -430,10 +598,20 @@ export const adminReportValidator = v.object({
   /** What it costs and what pays it, with the code, and once live what it was paid with. */
   bill: reportBillValidator,
   byline: v.string(),
+  bylineOff: v.optional(v.boolean()),
+  /** Which places its workspace lets a report's Crossref DOI lead to, for a reviewer's edit of its details. */
+  landings: landingsValidator,
+  /** A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), and the details read from it. */
+  nextPdf: v.optional(nextPdfOutValidator),
+  nextRead: v.optional(metadataValidator),
+  /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
+  pdfUntil: v.optional(v.number()),
   /** Who started it, with the address only a reviewer sees. */
   owner: v.object({ name: v.string(), email: v.string() }),
   /** The organisation whose workspace it is; null for its owner's own. */
   workspace: v.union(v.string(), v.null()),
+  /** The series it was signed in, empty where it has none, and who publishes it: what it goes out under, whatever its workspace has now. */
+  series: v.object({ name: v.string(), publisher: v.string() }),
   signedAt: v.number(),
   /** The licence it was signed under, and who may get its PDF under it, which a reviewer may change. */
   licence: licenceValidator,
@@ -458,12 +636,15 @@ export const adminReportValidator = v.object({
   emails: capped(v.array(v.object({ event: v.string(), audience: v.union(v.literal("team"), v.literal("author"), v.literal("admins")), at: v.number(), failed: v.optional(v.boolean()) })), 50),
   humanReview: v.boolean(),
 });
-export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
+export const signedAgreementValidator = v.object({ text: v.string(), version: v.number(), signer: v.string(), onBehalfOfAll: v.boolean(), signedAt: v.number(), byline: v.string(), /** No byline was asked for: the agreement leaves its clause out. */ bylineOff: v.boolean(), /** It cost nothing when it was signed: the agreement leaves its fee section out. */ feeOff: v.boolean(), /** The series it was signed in, none for a report that carries only its publisher, and who publishes it. */ series: v.string(), publisher: v.string(), licence: licenceValidator, services: capped(v.array(serviceIdValidator), 3), ownArchive: v.boolean(), doi: v.string(), title: v.optional(v.string()), authors: signerNamesValidator, pages: v.optional(v.number()) });
 
 /** A live report as its paper page reads it, and one withdrawn after going live as its address says so. */
-export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), /** Its DOCiD's Handle, once DOCiD gave one (plans/identifier-services). */ docid: v.optional(v.string()), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string() }), pdfUrl: v.union(v.string(), v.null()), /** Who may get its file: its page says why it offers none. */ fileAccess: fileAccessValidator, /** Its record on Zenodo, once archived. */ zenodoUrl: v.optional(v.string()), coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });
-export const withdrawnReportValidator = v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), docid: v.optional(v.string()), title: v.string(), authors: capped(v.array(v.string()), DETAIL_CAPS.authors), year: v.union(v.number(), v.null()), series: v.string(), withdrawnAt: v.number() });
+export const liveReportValidator = v.object({ state: v.literal("live"), key: v.string(), doi: v.string(), /** Its DOCiD's Handle, once DOCiD gave one (plans/identifier-services). */ docid: v.optional(v.string()), metadata: metadataValidator, series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }), pdfUrl: v.union(v.string(), v.null()), /** Who may get its file: its page says why it offers none. */ fileAccess: fileAccessValidator, /** Its record on Zenodo, once archived. */ zenodoUrl: v.optional(v.string()), coverUrl: v.union(v.string(), v.null()), coverShape: v.optional(v.number()), updatedAt: v.number() });
+export const withdrawnReportValidator = v.object({ state: v.literal("withdrawn"), key: v.string(), doi: v.string(), docid: v.optional(v.string()), title: v.string(), authors: capped(v.array(v.string()), DETAIL_CAPS.authors), year: v.union(v.number(), v.null()), /** What names its series: its name, or its publisher where it has none. */ series: v.string(), withdrawnAt: v.number() });
 
 /** An email about a report, kept on its record: who it went to, what it said, and why it didn't go if it didn't. */
 export const mailAudienceValidator = v.union(v.literal("team"), v.literal("author"), v.literal("admins"));
 export const reportEmailFields = { reportId: v.id("reports"), event: v.string(), audience: mailAudienceValidator, subject: v.string(), text: v.string(), at: v.number(), error: v.optional(v.string()) };
+
+/** What a report holds its files in R2 under, so nothing else takes them and they are kept (convex/files/uploads.ts). */
+export const reportHolder = (reportId: string) => `report:${reportId}`;

@@ -7,7 +7,8 @@
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { useConvex } from "convex/react";
+import { useConvex, useQueries } from "convex/react";
+import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { useFormatter, useTranslations } from "next-intl";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
@@ -90,6 +91,8 @@ const KINDS: Array<{ id: Kind; icon: AppIcon }> = [
   { id: "zotero", icon: SOURCE_ICON.zotero },
   { id: "dois", icon: Hash },
 ];
+/** The action bar's buttons on a phone: never wider than the bar, a label wrapping between its words at large text. */
+const BAR_BUTTONS = "max-sm:*:data-[slot=button]:h-auto max-sm:*:data-[slot=button]:min-h-9 max-sm:*:data-[slot=button]:max-w-full max-sm:*:data-[slot=button]:shrink max-sm:*:data-[slot=button]:py-1 max-sm:*:data-[slot=button]:whitespace-normal";
 const OFFER_PAGE = 5;
 /** Collections one page of the places included papers can go holds. */
 const DESTINATION_PAGE = 6;
@@ -374,8 +377,6 @@ export function ScreeningForm({ id }: { id?: string }) {
   const router = useWorkspaceRouter();
   // A source's own page, in the workspace this screening is in: a bare path would open the person's own workspace.
   const hrefHere = useWorkspaceHref();
-  // Where a source lives, as a link from here: the app's own pages in this workspace.
-  const linkHere = (source: { set?: Source["set"] }) => { const found = sourceLink(source); return found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href }; };
   const convex = useConvex();
   const workspaceId = usePageWorkspace();
   const here = useCurrentWorkspace();
@@ -458,6 +459,18 @@ export function ScreeningForm({ id }: { id?: string }) {
   const readSources = useWorkspaceMutation(api.screening.screenings.sync);
   // The form's own sources: none until what it starts from has loaded.
   const drafted = draft?.sources ?? [];
+  // Where each community the sources come from is, so a source of one opens there like any other source where it lives: one lookup a community.
+  const { canRunProtectedQueries } = useAuthReadiness();
+  // useQueries subscribes again whenever it is handed a new object, so the lookups change only with the communities.
+  const communityIds = [...new Set(drafted.flatMap((source) => (source.set?.kind === "evidenceLibrary" ? [source.set.libraryId] : [])))].join(" ");
+  const communityLookups = useMemo(() => (canRunProtectedQueries && workspaceId ? Object.fromEntries(communityIds.split(" ").filter(Boolean).map((libraryId) => [libraryId, { query: api.evidenceLibraries.readers.address, args: { libraryId, workspaceId } }])) : {}), [canRunProtectedQueries, workspaceId, communityIds]);
+  const communityAddresses = useQueries(communityLookups);
+  // Where a source lives, as a link from here: the app's own pages in this workspace, a community's once its address is known.
+  const linkHere = (source: { set?: Source["set"] }) => {
+    const community = source.set?.kind === "evidenceLibrary" ? communityAddresses[source.set.libraryId] : undefined;
+    const found = sourceLink(source, typeof community === "string" ? community : undefined);
+    return found && { ...found, href: found.href.startsWith("/") ? hrefHere(found.href) : found.href };
+  };
   const held = id ? "[]" : JSON.stringify(drafted.map(sourceOf));
   const settled = useDebouncedValue(held, SOURCES_SETTLE_MS);
   const readAhead = useSWR(
@@ -1474,8 +1487,8 @@ export function ScreeningForm({ id }: { id?: string }) {
                         <div className="min-w-0 flex-1 space-y-3">
                           <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
                             <Textarea rows={1} value={criterion.text} onChange={(event) => patchCriterion(criterion.key, ((text) => (now: Criterion) => ({ text, short: isNamed(now) ? now.short : shortOf(text) }))(event.target.value))} aria-label={t("criteria.criterion", { n: i + 1 })} aria-invalid={!criterion.text.trim() || undefined} maxLength={CRITERION_LENGTH} placeholder={t("criteria.questionPlaceholder")} className="min-h-9 min-w-0 flex-1 basis-64 resize-none py-1.5 text-sm font-medium field-sizing-content" />
-                            <span className="flex shrink-0 items-center gap-2">
-                              <Segmented label={t("criteria.is", { n: i + 1 })} value={criterion.must ? "must" : "nice"} onChange={(next) => patchCriterion(criterion.key, { must: next === "must" })} options={[{ id: "must", label: t("criteria.must") }, { id: "nice", label: t("criteria.nice") }]} />
+                            <span className="flex shrink-0 items-center gap-2 max-sm:max-w-full max-sm:flex-wrap">
+                              <Segmented wraps label={t("criteria.is", { n: i + 1 })} value={criterion.must ? "must" : "nice"} onChange={(next) => patchCriterion(criterion.key, { must: next === "must" })} options={[{ id: "must", label: t("criteria.must") }, { id: "nice", label: t("criteria.nice") }]} />
                               <TooltipHint label={t("papers.remove", { name: criterionName(effectsSay, criterion) })}>
                                 <Button variant="ghost" size="icon" className="size-8 shrink-0 text-muted-foreground" aria-label={t("papers.remove", { name: criterionName(effectsSay, criterion) })} onClick={() => removeCriterion(criterion)}><Trash2 /></Button>
                               </TooltipHint>
@@ -1870,12 +1883,13 @@ export function ScreeningForm({ id }: { id?: string }) {
       {/* The page's one action, at the foot of the window: what starting does, and why it can't yet. */}
       {fresh ? (
         <ActionBar>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem] max-lg:in-data-scrolls:pe-4">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-0.5">
               <span className="text-sm">{t.rich("bar.toScreen", { count: papers, soFar, n: () => <span className="text-lg font-semibold tabular-nums"><AnimatedNumber value={papers} /></span>, m: (chunks) => <span className="text-muted-foreground">{chunks}</span> })}</span>
               <span className="text-sm">{models.length && !cost ? <span className="text-muted-foreground">{t("cost.total")} <span className="font-semibold text-foreground">{t("cost.free")}</span></span> : models.length ? t.rich("bar.cost", { still: String(Boolean(handedPdfs && lookCredits)), soFar, credits: words.creditsOf(cost), m: (chunks) => <span className="text-muted-foreground">{chunks}</span>, b: (chunks) => <span className="font-semibold tabular-nums">{chunks}</span> }) : <span className="text-muted-foreground">{t("bar.peopleOnly", { handed: String(Boolean(handedPdfs && lookCredits)) })}</span>}</span>
             </div>
-            <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {/* On a phone at large text Start's label wraps between its words, as Save's does. */}
+            <div className={cn("ms-auto flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-2", BAR_BUTTONS)}>
               {tried && fixes.length ? <Blocker block={{ ...fixes[0]!, text: t("bar.toFix", { count: fixes.length, saving: "false" }) }} /> : tried && problems.length ? <span className="flex items-center gap-1.5 text-sm text-muted-foreground"><Spinner className="size-3.5" />{problems[0]!.text}</span> : refused ? <p role="alert" className="flex max-w-md items-start gap-1.5 text-sm font-medium ink-destructive"><TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{refused}</p> : null}
               {/* The cost panel offers credits from the first: the bar does once Start has been pressed. */}
               {tried && owed > wallet ? <Button asChild variant="outline"><NextLink href="/settings/billing"><Coins />{t("bar.addCredits")}</NextLink></Button> : null}
@@ -1887,7 +1901,7 @@ export function ScreeningForm({ id }: { id?: string }) {
       ) : dirty ? (
         // While anything is unsaved: how much, what stops the save, and the three things to do about it. It rises in from the window's foot.
         <ActionBar className="animate-in fade-in slide-in-from-bottom-4 duration-300 motion-reduce:animate-none">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 max-lg:pe-[5.5rem] max-lg:in-data-scrolls:pe-4">
             <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
               <PenLine aria-hidden className="size-4 shrink-0 ink-warning" />{unsaved}
               {/* Papers that saving moves to another result are said here, where Save is: the summary that lists them can be far from it. */}
@@ -1895,7 +1909,8 @@ export function ScreeningForm({ id }: { id?: string }) {
               <Button asChild variant="ghost" size="sm" className="h-8"><JumpLink to="changes" find={() => document.getElementById("summary")}>{t("bar.review")}</JumpLink></Button>
             </span>
             {tried && holdUp ? <Blocker block={{ ...holdUp, text: t("bar.toFix", { count: lacking.length, saving: "true" }) }} /> : null}
-            <div className="ms-auto flex items-center gap-2">
+            {/* On a phone at large text the two take a line each, and a label wraps between its words. */}
+            <div className={cn("ms-auto flex max-w-full flex-wrap items-center justify-end gap-2", BAR_BUTTONS)}>
               <Button variant="ghost" onClick={() => { setDiscarding(edits); setAsksDiscard("edits"); }}>{t("bar.discard")}</Button>
               {/* What stops the save is said whatever the count is doing: the server refuses to count a change it would refuse to save. */}
               <Button disabled={!holdUp && (counting || countFailed)} onClick={() => (holdUp ? showProblems(holdUp) : void save())}><Check />{t("bar.save")}</Button>

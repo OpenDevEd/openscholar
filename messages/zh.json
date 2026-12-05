@@ -304,8 +304,8 @@
     "southernFeature1": "包含 Free 的全部内容",
     "southernFeature2": "联系我们后添加到你的账户",
     "onRequest": "按需申请",
-    "reportsPerDay": "每天可在 Openscholar Reports 新建 {count, number} 份报告",
-    "reportsNone": "不含 Openscholar Reports"
+    "reportsPerDay": "每天可发布 {count, number} 份新报告",
+    "reportsNone": "不含报告发布"
   },
   "publicationSettings": {
     "credentials": "{provider} 凭据",
@@ -372,9 +372,9 @@
     "accountBroken": "Zenodo 不再接受你的连接。请重新连接。",
     "accountSandbox": "需要你自己的 Crossref 账户",
     "accountSandboxHint": "存档到你账户中的记录会沿用本社区的 Crossref DOI，因此请用你自己的凭据开启 Crossref。沙盒中的测试 DOI 不能用于真实的 Zenodo 记录。",
-    "archiveDoiHint": "Zenodo DOI：存档副本获得自己的 DOI。Crossref DOI：副本与记录共用 Crossref DOI。",
+    "archiveDoiHint": "选择 Zenodo DOI 时，存档副本获得自己的 DOI。选择 Crossref DOI 时，副本与记录共用 Crossref DOI。",
     "accountCrossrefJoin": "如何加入 Crossref",
-    "accountConnectedAs": "已连接：{name}",
+    "accountConnectedAs": "已连接为 {name}",
     "docidHint": "Africa PID Alliance 的标识符，即 20.500.14351 下的 Handle。",
     "enableDocid": "使用 DOCiD",
     "docidPermanent": "每个 DOCiD 都是真实的 Handle，无法删除，只能撤回。",
@@ -457,7 +457,7 @@
     "seePlans": "查看方案",
     "publication": {
       "title": "出版余额",
-      "hint": "用于支付你在 Openscholar Reports 上发布的报告。",
+      "hint": "用于支付你发布的报告。",
       "every": "{interval, select, hour {每小时} day {每天} week {每周} month {每月} quarter {每三个月} semi_annual {每六个月} other {每年}}",
       "backTo": "{date}恢复为 {amount}",
       "kept": "{amount} 保留至使用",
@@ -3080,7 +3080,8 @@
       "aiModels": "AI 模型",
       "evidenceLibraries": "Evidence Communities",
       "communityReleases": "社区版本",
-      "publishing": "出版物"
+      "publishing": "出版物",
+      "workspacePublishing": "工作区出版"
     },
     "sharedDev": "共享开发",
     "production": "生产环境",
@@ -3206,21 +3207,12 @@
     },
     "evidenceLibraries": {
       "title": "Evidence Community 访问权限",
-      "organizations": "组织",
-      "search": "搜索组织",
       "show": "显示",
       "all": "全部",
       "on": "开启",
       "off": "关闭",
       "libraries": "{count, plural, other {# 个社区}}",
-      "switchLabel": "{name} 的 Evidence Communities",
-      "noMatches": "没有匹配的组织",
-      "kind": "工作区",
-      "organizationsTab": "组织",
-      "peopleTab": "用户",
-      "searchPeople": "按邮箱搜索用户",
-      "people": "用户",
-      "noPeopleMatch": "没有匹配的用户"
+      "switchLabel": "{name} 的 Evidence Communities"
     },
     "communityReleases": {
       "releases": "版本",
@@ -3273,6 +3265,53 @@
       "confirmTitle": "将 {count, plural, other {# 个社区}}更新到 {commit}?",
       "confirmBody": "一次更新一个,从最小的开始。遇到第一个失败时会停止,此时访问者仍使用旧版本。",
       "confirmDatabase": "其中一些更新会更改数据库。"
+    },
+    "directory": {
+      "kind": "工作区",
+      "organizationsTab": "组织",
+      "peopleTab": "用户",
+      "search": "搜索组织",
+      "searchPeople": "按邮箱搜索用户",
+      "organizations": "组织",
+      "people": "用户",
+      "noMatches": "没有匹配的组织",
+      "noPeopleMatch": "没有匹配的用户"
+    },
+    "workspacePublishing": {
+      "title": "工作区出版",
+      "show": "显示",
+      "all": "全部",
+      "ownSettings": "自有设置",
+      "open": "打开",
+      "openLabel": "打开 {name} 的出版设置",
+      "ownCount": "{count, plural, other {# 个自有部分}}",
+      "allSeries": "沿用系列",
+      "dois": "{count, plural, other {# 个 DOI}}",
+      "noByline": "无署名",
+      "free": "免费",
+      "noOrganizations": "没有组织拥有自有设置",
+      "noPeople": "没有成员拥有自有设置",
+      "organization": "组织",
+      "person": "成员",
+      "intro": "每个部分都沿用系列的设置，直到您把它设为此工作区自有。首次设为自有时，它从系列设置的副本开始，此后系列的更改不再影响它。切换回系列会保留其自有设置，下次切换时恢复。",
+      "submissions": "打开投稿",
+      "reset": "使用系列的设置",
+      "missing": "此工作区已不存在。请从列表中打开其他工作区。",
+      "series": "系列",
+      "own": "自有",
+      "whose": "{section} 使用谁的设置",
+      "locked": "此部分沿用系列的设置。选择“{own}”可为此工作区更改。",
+      "sections": {
+        "publishing": "出版",
+        "intake": "新报告",
+        "prices": "价格",
+        "series": "系列",
+        "registration": "DOI 注册",
+        "identifiers": "标识符",
+        "metadata": "元数据",
+        "checks": "检查",
+        "agreement": "协议"
+      }
     }
   },
   "settingsAi": {
@@ -6259,8 +6298,6 @@
       "editIntroLive": "{key} 已上线。保存后，您的修改会立即上线，不经检查，报告会重新注册。",
       "editIntroNotLive": "{key} 尚未上线。保存后，您的修改会立即生效，不经检查。",
       "saveDetails": "保存信息",
-      "savedLive": "信息已保存，已上线。",
-      "saved": "信息已保存。",
       "saveFailed": "无法保存信息",
       "publications": "出版物",
       "submissions": "投稿",
@@ -6291,6 +6328,9 @@
     "page": {
       "contributions": "贡献",
       "links": "数据、代码和其他版本",
+      "supplements": "补充材料",
+      "supplementRemoved": "已于 {date} 移除",
+      "supplementsHeld": "其文件与 PDF 同时开放。",
       "references": "参考文献",
       "referencesPager": "条参考文献",
       "places": "研究地点",
@@ -6330,6 +6370,7 @@
         "failed": "没有未通过检查的报告",
         "declined": "没有被拒绝的报告"
       },
+      "showAll": "显示所有状态",
       "changes": {
         "review": "修改审核中",
         "failed": "修改未发布",
@@ -6354,12 +6395,14 @@
         "manage": "在“发布”中打开"
       },
       "seeChanges": "查看您的修改",
-      "correct": "更正信息"
+      "correct": "更正信息",
+      "startedBy": "由{name}开始"
     },
     "fields": {
       "title": "标题",
       "subtitle": "副标题",
       "type": "类型",
+      "degree": "学位",
       "language": "语言",
       "date": "日期",
       "authors": "作者",
@@ -6371,7 +6414,8 @@
       "places": "地点",
       "funding": "资助",
       "references": "参考文献",
-      "links": "链接"
+      "links": "链接",
+      "supplements": "补充材料"
     },
     "review": {
       "show": {
@@ -6423,7 +6467,6 @@
       },
       "which": "哪些报告",
       "pagerItems": "份报告",
-      "sentAgain": "已重新发送",
       "noMatch": "没有匹配的报告",
       "noReports": "还没有报告",
       "missingTitle": "此报告不在这里",
@@ -6448,14 +6491,6 @@
       "approveLabel": "批准 {key}",
       "openPage": "打开其页面",
       "openPageLabel": "打开 {key} 的页面",
-      "done": {
-        "approve": "已批准。现在可以激活了。",
-        "reinstate": "已恢复，重新上线。",
-        "withdraw": "已撤回",
-        "decline": "已拒绝"
-      },
-      "changesApproved": "修改已批准，已上线。",
-      "changesDeclined": "修改已拒绝。报告保持原样。",
       "why": {
         "declined": "审核人拒绝了这些修改。作者可以修改后重新提交，或放弃它们。",
         "failed": "这些修改新出现了未通过的检查，因此退回给作者，作者可以修正或请求审核。您仍然可以作出决定。",
@@ -6466,6 +6501,7 @@
       },
       "approving": "批准后，作者即可激活它，激活时即上线。",
       "approvingOrg": "批准后，{organization} 的管理员即可激活它，激活后即上线。",
+      "approvingFree": "由于无需付款，批准后会立即上线。",
       "standing": {
         "failedAsked": "有一项检查未通过。{approving}",
         "failed": "有一项检查未通过，因此报告已退回作者修正。您仍然可以作出决定。{approving}",
@@ -6516,7 +6552,18 @@
       },
       "emailedAdmins": "已发送邮件给组织的管理员",
       "docidStays": "它的 DOCiD 无法删除。它将显示撤回页面，而不是报告。",
-      "docidStaysReserved": "签署时发放的 DOCiD 无法删除，会在 DOCiD 保持预留。"
+      "docidStaysReserved": "签署时发放的 DOCiD 无法删除，会在 DOCiD 保持预留。",
+      "workspaceFilter": {
+        "label": "工作区",
+        "all": "所有工作区",
+        "search": "查找工作区",
+        "organizations": "组织",
+        "people": "用户",
+        "none": "未找到",
+        "clear": "显示所有工作区",
+        "noneFrom": "没有来自 {name} 的报告",
+        "more": "搜索以查找更多"
+      }
     },
     "common": {
       "failed": "出了点问题"
@@ -6525,23 +6572,22 @@
       "pickModel": "选择模型",
       "publishing": "出版",
       "publishButton": "发布按钮",
-      "publishOn": "在侧边栏显示“发布”，所有已登录用户可用",
-      "publishOff": "在 DOI 注册中开启 Crossref 之前保持关闭",
+      "publishOn": "在所有沿用系列设置的工作区的侧边栏显示“发布”",
+      "publishOff": "在报告获得 DOI 或签署时的 DOCiD 之前保持关闭",
       "humanReview": "人工审核",
       "humanReviewHint": "每份通过检查的报告在 DOI 上线前都由审核人批准",
       "series": "系列",
       "seriesSaved": "系列名称已保存",
       "seriesName": "系列名称",
       "issn": "ISSN",
-      "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行不写 ISSN。",
+      "issnHint": "在系列获得 ISSN 之前请留空。在此之前，署名行不写 ISSN。已发布的报告不会采用新的 ISSN。",
       "issnSaved": "ISSN 已保存",
-      "enterSeriesName": "请输入系列名称。",
       "enterByline": "请输入署名行。",
       "bylineNeedsDoi": "署名行需要包含 {doi}，它会变成每份报告的 DOI。",
       "bylineNeedsLicence": "署名行需要包含 {licence}，它会成为每份报告的许可。",
       "notIssn": "这不是 ISSN。ISSN 形如 2049-3630，最后一位用于校验其余数字。",
       "byline": "署名",
-      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符：其 DOI 或其 DOCiD",
+      "bylineHint": "{series}、{issn}、{doi} 和 {licence} 会为每份报告填入. {doi} 是它印上的标识符，即其 DOI 或其 DOCiD",
       "bylineSaved": "署名已保存",
       "registration": "DOI 注册",
       "zenodoSandbox": "Zenodo 测试环境",
@@ -6549,8 +6595,7 @@
       "docidSandbox": "DOCiD 测试环境",
       "off": "关闭",
       "zenodoHint": "存档每份报告的 PDF。",
-      "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止：仅凭 Zenodo 目前还无法为报告提供 DOI。",
-      "namespaceHint": "在 DOI 中位于每份报告编号之前。",
+      "crossrefHint": "每份报告获得您前缀下的 DOI。关闭后，发布将停止，除非每份报告在签署时获得 DOCiD。仅凭 Zenodo 目前还无法为报告提供 DOI。",
       "savedHint": "新报告将这样注册。已有 DOI 的报告保留原 DOI。",
       "noDoi": "在开启 Crossref 之前没有 DOI",
       "metadata": "元数据",
@@ -6576,6 +6621,7 @@
       "editTitle": "编辑检查",
       "builtInIntro": "在 OpenAlex、Openscholar 的索引和我们的社区中查找此报告，然后询问模型每个匹配项是否为同一作品。",
       "checkIntro": "关于报告的一个是非题，由模型根据其信息和 PDF 回答。回答“是”即通过。",
+      "skippedIntro": "此检查查找署名，而这里不要求署名，因此不会运行。",
       "name": "名称",
       "namePlaceholder": "无仇恨言论或骚扰",
       "question": "问题",
@@ -6595,11 +6641,8 @@
       "blocksOff": "未通过的报告转入审核",
       "answer": "回答",
       "sampleReasoning": "报告说明了方法和结论，没有推销任何东西。",
-      "checkRemoved": "检查已移除",
       "remove": "移除",
       "cancel": "取消",
-      "checkAdded": "检查已添加",
-      "checkSaved": "检查已保存",
       "addCheckButton": "添加检查",
       "save": "保存",
       "agreementTitle": "出版协议",
@@ -6608,7 +6651,6 @@
       "markdown": "Markdown",
       "asAuthors": "作者看到的样子",
       "agreementLabel": "协议（Markdown）",
-      "agreementSaved": "协议第 {version} 版",
       "saveVersion": "另存为第 {version} 版",
       "priceOne": "CC BY 和 CC BY-SA",
       "priceHint": "以 CC BY 或 CC BY-SA 发布一份报告的费用，以美元计。",
@@ -6624,8 +6666,8 @@
         "title": "新报告",
         "when": "开放时间",
         "hint": {
-          "off": "任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
-          "on": "任何已登录的人都可以开始和激活报告，但不超过下方的限额。",
+          "off": "沿用系列设置的工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "沿用系列设置的工作区中的任何人都可以开始报告，但不超过下方的限额。",
           "dates": "在这些日期之间开放，不超过下方的限额。"
         },
         "mode": {
@@ -6647,9 +6689,9 @@
         "limits": "限额",
         "addLimit": "添加限额",
         "noLimits": "没有限额。每份准备好的报告都可以激活。",
-        "limitsHint": "每个限额统计激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHint": "每个限额统计所有沿用系列设置的工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
+        "limitsHintOwn": "每个限额统计此工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
         "countLabel": "允许的激活次数",
-        "countWrong": "请输入 1 到 {max} 之间的整数。",
         "activations": "{count, plural, other {次激活}}",
         "periodLabel": "周期",
         "period": {
@@ -6733,14 +6775,71 @@
             "join": "新报告开放期间，作者可以加入。",
             "register": "作者随时可以报名，服务会把加入链接发给他们。"
           }
+        },
+        "hintWorkspace": {
+          "off": "此工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "on": "此工作区中的任何人都可以开始报告，但不超过下方的限额。"
         }
-      }
+      },
+      "requireByline": "要求署名",
+      "requireBylineOn": "作者把署名放进 PDF，或请我们加在最后一页，署名检查会查找它",
+      "requireBylineOff": "作者按原样上传 PDF，跳过署名检查，协议中不含署名条款",
+      "namespaceGoesOn": "下一份报告得到 {next}。Crossref 中 {namespace} 下已有 {count, plural, other {# 个 DOI}}。",
+      "namespaceStarts": "下一份报告得到 {next}。Crossref 中 {namespace} 下尚无内容。",
+      "publisher": "出版方",
+      "publisherHint": "在 Crossref 和 Zenodo、引用以及添加的署名页中作为出版方列出",
+      "enterPublisher": "请输入系列的出版方。",
+      "publisherSaved": "出版方已保存",
+      "priceSaved": "价格已保存",
+      "appear": {
+        "title": "报告的呈现方式",
+        "doi": "DOI",
+        "byline": "PDF 中的署名",
+        "noByline": "未要求",
+        "citation": "引用",
+        "registries": "Crossref 和 Zenodo 的记录",
+        "registriesHint": "Crossref 和 Zenodo 列出出版方和系列",
+        "publisher": "出版方",
+        "series": "系列",
+        "emails": "发给作者的邮件",
+        "emailsHint": "邮件显示的发件人名称",
+        "docidFirst": "签署时的 DOCiD",
+        "docidFirstHint": "在读取报告详情之前 DOCiD 使用的标题",
+        "withdrawn": "撤回说明",
+        "withdrawnHint": "报告撤回时发送给每个注册机构",
+        "institution": "机构",
+        "registriesHintNoSeries": "没有系列时，它们也把出版方列为机构"
+      },
+      "seriesOptional": "留空时，报告只带有出版方",
+      "skippedNoByline": "已跳过，未要求署名",
+      "namespaceRow": "DOI 命名空间",
+      "namespaceInvalid": "请使用小写字母、数字、点、连字符和下划线，并以字母或数字开头和结尾。",
+      "namespaceNeeded": "请输入其 DOI 所在的命名空间。",
+      "namespaceSaved": "命名空间已保存",
+      "bylineNamesSeries": "署名用 {series} 写明系列名称。请先把它从署名中去掉，再让系列不带名称。",
+      "bylineWithoutSeries": "此系列没有名称，因此署名不能使用 {series}。",
+      "publishOnWorkspace": "在此工作区的侧边栏显示“发布”",
+      "namespaceHintAny": "位于每个 DOI 末尾的键或编号之前",
+      "numberingRow": "DOI 编号方式",
+      "numberingKey": "报告键",
+      "numberingNumbered": "顺序编号",
+      "numberingHint": "使用报告键时，每个 DOI 以报告键结尾 (.r100015)。顺序编号从 Crossref 中的最大编号继续。",
+      "doiEditRow": "作者可以更改",
+      "doiEditNone": "不可更改",
+      "doiEditNumber": "编号",
+      "doiEditSuffix": "整个后缀",
+      "doiEditHintNone": "作者使用 Openscholar 分配给他们的 DOI。",
+      "doiEditHintNumber": "作者可以输入结尾的编号，以使用 PDF 上印好的 DOI。",
+      "doiEditHintSuffix": "作者可以输入 {prefix}/ 之后的全部内容，以使用 PDF 上印好的 DOI。",
+      "doiEditSample": "作者可以更改的部分",
+      "wholeNumber": "请输入 {min} 到 {max} 之间的整数。",
+      "namespaceTaken": "下一份报告得到 {next}。之前的编号属于这里的报告，Crossref 中尚无其中任何一个。"
     },
     "flow": {
       "steps": {
         "prepare": "准备",
         "agreement": "协议",
-        "doi": "DOI",
+        "doi": "{id, select, docid {DOCiD} other {DOI}}",
         "upload": "PDF",
         "details": "信息",
         "checks": "检查",
@@ -6755,7 +6854,6 @@
       "publish": "发布",
       "newReport": "新报告",
       "yourReports": "您的报告",
-      "discarded": "报告已放弃",
       "discardFailed": "无法放弃报告。",
       "closedTitle": "发布功能暂时关闭",
       "closedWithReports": "目前无法开始新的报告。您已有的报告保持不变。",
@@ -6769,14 +6867,12 @@
       "stepFailed": "无法打开该步骤。",
       "checksFailed": "检查无法运行。",
       "saveFailed": "无法保存您的修改",
-      "changesLive": "您的修改已上线",
-      "changesWithReviewer": "您的修改正在由审核人处理",
-      "agreementTitle": "与{series}的出版协议",
+      "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
-      "agreementIntro": "版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。",
+      "agreementIntro": "{id, select, docid {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOCiD。} other {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。}}",
       "signedBy": "签署人",
-      "agree": "我代表本人及全体合著者同意此协议，全体合著者均已同意",
-      "untouched": "您已为 <mono>{key}</mono> 预留了 DOI，但尚未上传其 PDF。",
+      "agree": "我代表报告的全体作者同意此协议，全体作者均已同意。我是作者之一，或受作者委托签署",
+      "untouched": "{id, select, docid {您已为 <mono>{key}</mono> 预留了 DOCiD，但尚未上传其 PDF。} other {您已为 <mono>{key}</mono> 预留了 DOI，但尚未上传其 PDF。}}",
       "continueWith": "继续处理它",
       "agreementChanged": "此页面打开期间协议已更改。请重新阅读，然后勾选方框。",
       "agreementInEnglish": "协议本身以英文撰写。",
@@ -6793,16 +6889,47 @@
         "workspaceClosed": "此工作区的方案不包含发布。请换一个包含发布的方案。"
       },
       "signFailed": "无法签署协议。",
-      "sign": "签署并预留 DOI",
+      "sign": "{id, select, docid {签署并预留 DOCiD} other {签署并预留 DOI}}",
       "signIn": "登录以发布",
       "doiReserved": "您的 DOI 已预留",
       "doiReservedBody": "它随您的报告保留，并在报告上线时一同上线。",
       "reservedCrossref": "已在 Crossref 预留",
+      "changeDoi": "更改 DOI",
+      "changeDoiBody": "使用 PDF 上已印好的 DOI。它必须位于 {prefix} 之下，且尚未注册。",
+      "useDoi": "使用此 DOI",
+      "checkingDoi": "正在检查 doi.org",
+      "cancelDoi": "取消",
+      "reservedAgain": "使用预留的 DOI",
+      "doiChanged": "你自己的 DOI",
+      "doiTakenStuck": "此报告无法以其 DOI 发布",
+      "doiTakenTitle": "更改 DOI 后才能激活",
+      "doiOwnBody": "即印在你 PDF 上的 DOI。报告发布时它随之生效。",
+      "doiOwnTitle": "你的 DOI",
+      "doiReplaces": "替代 {reserved}",
+      "doiEnd": "DOI 的结尾",
+      "doiSuffix": "前缀之后的 DOI",
+      "doiEmpty": "请输入 DOI 的其余部分。",
+      "doiNumberBad": "只能使用字母和数字。",
+      "doiSuffixBad": "只能使用字母、数字和这些符号 <signs></signs>",
+      "doiLong": "此处的 DOI 最多 {max} 个字符。",
+      "doiKey": "此结尾留给 Openscholar 的报告。请输入你 PDF 上印的 DOI。",
+      "doiTaken": "此 DOI 已注册。它打开 <link>{url}</link>。",
+      "doiTakenNoUrl": "此 DOI 已注册。",
+      "doiHeld": "报告 {key} 已使用此 DOI。请核对你 PDF 上印的 DOI。",
+      "doiUnchecked": "无法连接 doi.org 检查此 DOI。请重试。",
+      "doiChangeFailed": "无法更改 DOI。",
+      "doiTakenSince": "{doi} 在选定后已在别处注册。",
+      "doiTakenGiven": "{doi} 已在别处注册，因此此报告无法以它发布。请联系我们，我们会处理。",
+      "doiHeldElsewhere": "Openscholar 上的另一份报告已使用此 DOI。请核对你 PDF 上印的 DOI。",
+      "doiPolicyChanged": "此 DOI 可更改的部分在此期间已变化。请检查后重试。",
+      "doiTakenElsewhere": "{doi} 已在别处注册。",
+      "doiChangedSince": "自打开此页面以来，此报告的 DOI 已更改。请检查后再次激活。",
+      "doiUseFirst": "继续之前，请使用此 DOI 或取消。",
       "reservedZenodo": "已在 Zenodo 预留",
       "copyDoi": "复制 DOI",
       "doiCopied": "DOI 已复制",
       "uploadPdf": "上传 PDF",
-      "textless": "此 PDF 不含文字，像扫描件一样。检查无法在其中找到署名。请将报告导出为带文字的 PDF 再上传，或手动填写信息。",
+      "textless": "此 PDF 不含文字，像扫描件一样。请将报告导出为带文字的 PDF 再上传，或手动填写信息。",
       "textlessAdded": "这个 PDF 不含文字，就像扫描件一样，因此检查无法从中读取您的报告。署名在我们添加的那一页上。请将报告导出为带文字的 PDF 再上传，或手动填写详情。",
       "unreadPdf": "Openscholar 无法从此 PDF 读取信息。请手动填写。",
       "uploadAnother": "上传另一个 PDF",
@@ -6839,10 +6966,10 @@
         "flagged": "已标记",
         "unclear": "不确定",
         "sure": "{percent}",
-        "foundIn": "在{where}中找到：",
+        "foundIn": "在{where}中找到",
         "foundAs": "找到为",
         "said": {
-          "notPublished": "不在 Openscholar Reports、OpenAlex、Openscholar 索引或我们的社区中。",
+          "notPublished": "不在 Openscholar 的报告、OpenAlex、Openscholar 索引或我们的社区中。",
           "notPublishedElsewhere": "不在 OpenAlex、Openscholar 索引或我们的社区中。",
           "unfinished": "此项检查未能完成。",
           "bylineFound": "PDF 文本中逐字包含这一行。",
@@ -6850,7 +6977,7 @@
           "sameStudy": "根据标题和摘要，与此记录是同一项研究（把握度 {percent}）。"
         },
         "foundAt": {
-          "ourIndex": "在 Openscholar 索引中找到："
+          "ourIndex": "在 Openscholar 索引中找到"
         },
         "defaults": {
           "byline": {
@@ -6871,7 +6998,7 @@
           },
           "research": {
             "name": "是研究而非广告",
-            "fix": "Openscholar Reports 发表研究。如果你的作品是研究，请申请审核并说明检查遗漏了什么。"
+            "fix": "这里只发表研究。如果你的作品是研究，请申请审核并说明检查遗漏了什么。"
           }
         }
       },
@@ -6882,8 +7009,8 @@
       "ready": "可以激活",
       "approved": "已批准",
       "passed": "已通过",
-      "readyApproved": "审核人已批准您的报告。激活它即可让 DOI 上线并打开其页面。",
-      "readyPassed": "您的报告已通过检查。激活它即可让 DOI 上线并打开其页面。",
+      "readyApproved": "{id, select, docid {审核人已批准此报告。激活它即可让 DOCiD 上线并打开其页面。} other {审核人已批准此报告。激活它即可让 DOI 上线并打开其页面。}}",
+      "readyPassed": "{id, select, docid {此报告已通过检查。激活它即可让 DOCiD 上线并打开其页面。} other {此报告已通过检查。激活它即可让 DOI 上线并打开其页面。}}",
       "waiting": "等待审核",
       "inReview": "审核中",
       "waitingFlagged": "有一项检查标记了您的报告，因此审核人会先查看，之后才能上线。我们会通过邮件通知您，报告在“发布”中等您。",
@@ -6899,7 +7026,7 @@
       "notYet": "尚未发布",
       "aCheckFailed": "有一项检查未通过",
       "failedAsked": "您已请求人工审核。您也可以修改信息或上传新的 PDF，然后重新运行检查。",
-      "failedFix": "请修正检查发现的问题：修改信息，或上传新的 PDF。您的 DOI 仍然保留。",
+      "failedFix": "{id, select, docid {请修正检查发现的问题：修改信息，或上传新的 PDF。您的 DOCiD 仍然保留。} other {请修正检查发现的问题：修改信息，或上传新的 PDF。您的 DOI 仍然保留。}}",
       "yourRequest": "您的请求",
       "noComment": "未附评论",
       "reviewerNote": "审核人的备注",
@@ -6907,7 +7034,7 @@
       "changeDetails": "修改信息",
       "uploadNew": "上传新的 PDF",
       "publishAnother": "再发布一份",
-      "activate": "付款并激活 DOI",
+      "activate": "{id, select, docid {付款并激活 DOCiD} other {付款并激活 DOI}}",
       "needsApproval": "需要先由审核人批准",
       "untitled": "无标题报告",
       "startedBy": "{name}开始了此报告。只有此人和工作区管理员可以修改它。",
@@ -6916,15 +7043,14 @@
       "waitingIn": "{name} 中有 {count} 份报告等待您激活。",
       "waitingOwn": "您自己的工作区中有 {count} 份报告等待您激活。",
       "waitingOpen": "打开",
-      "registering": "页面现已开放，可以分享。DOI 在登记完成后生效，通常只需几分钟。",
-      "sentToReviewer": "已发送给审核人",
+      "registering": "{id, select, docid {页面现已开放，可以分享。DOCiD 在登记完成后生效，通常只需几分钟。} other {页面现已开放，可以分享。DOI 在登记完成后生效，通常只需几分钟。}}",
       "requestFailed": "无法发送请求。",
       "reviewIntro": "审核人会阅读您的报告和检查结果。如果您认为某项检查有误，请提出申请。",
       "reviewQuestion": "检查哪里出错了？",
       "cancel": "取消",
       "sendForReview": "提交审核",
       "liveTitle": "您的报告已上线",
-      "liveBody": "它的页面已开放，社区可以通过 DOI 添加它。",
+      "liveBody": "{id, select, docid {它的页面已开放。} other {它的页面已开放，社区可以通过 DOI 添加它。}}",
       "checksPassed": "{total} 项检查中通过 {passed} 项",
       "corrected": "于 {date} 更正",
       "correct": "更正信息",
@@ -6942,25 +7068,23 @@
       "discardTitle": "放弃您的修改？",
       "discardBody": "您的报告保持当前状态上线。您所做的修改将被放弃。",
       "keepThem": "保留",
-      "changesDiscarded": "修改已放弃",
       "changesDiscardFailed": "无法放弃修改。",
       "discard": "放弃",
       "pages": "{count, plural, other {# 页}}",
       "yourTitle": "您的标题",
-      "noDoi": "尚无 DOI",
+      "noDoi": "{id, select, docid {尚无 DOCiD} other {尚无 DOI}}",
       "issn": "ISSN {issn}",
       "live": "已上线",
       "seePlans": "查看方案",
       "activation": {
         "waitingAdmin": "等待管理员",
-        "waitingAdminPassed": "你的报告已通过检查。由 {organization} 的管理员激活。",
-        "waitingAdminApproved": "审核员已批准你的报告。由 {organization} 的管理员激活。",
-        "onlyAdmin": "只有管理员可以激活",
+        "waitingAdminPassed": "你的报告已通过检查。{organization} 的管理员会收到邮件，由其中一人激活。",
+        "waitingAdminApproved": "审核员已批准你的报告。{organization} 的管理员会收到邮件，由其中一人激活。",
         "notForSale": "目前无法付费激活",
         "payTitle": "支付 {price} 激活 {key}",
         "orgCardCharged": "将从 {organization} 的卡中扣款。",
         "dueNow": "应付金额",
-        "doiNow": "DOI 当前",
+        "doiNow": "{id, select, docid {DOCiD 当前} other {DOI 当前}}",
         "after": "之后",
         "reserved": "已预留",
         "live": "已上线",
@@ -7036,12 +7160,14 @@
           "body": "版权仍归你所有，许可由你选择。"
         },
         "doi": {
-          "title": "获取您的 DOI",
-          "body": "签署时即预留，随报告一同生效。"
+          "title": "{id, select, docid {获取您的 DOCiD} other {获取您的 DOI}}",
+          "body": "签署时即预留，随报告一同生效。",
+          "bodyPrinted": "签署时即预留，随报告一同生效。如果你的 PDF 上已印有我们的 DOI，可以改用那个。"
         },
         "pdf": {
           "title": "上传您的 PDF",
-          "body": "须有一行署名，写明系列名称和 DOI。您可以自行添加，或由我们加在最后一页。"
+          "body": "{id, select, docid {须有一行署名，写明系列名称和 DOCiD。您可以自行添加，或由我们加在最后一页。} other {须有一行署名，写明系列名称和 DOI。您可以自行添加，或由我们加在最后一页。}}",
+          "bodyAsIs": "保持原样。无需添加任何内容。"
         },
         "details": {
           "title": "核对信息",
@@ -7049,14 +7175,20 @@
         },
         "checks": {
           "title": "自动检查",
-          "body": "大约一分钟。检查会查找这行署名以及任何已发表的内容。"
+          "body": "大约一分钟。检查会查找这行署名以及任何已发表的内容。",
+          "bodyAsIs": "大约一分钟。检查会查找任何已发表的内容。"
         },
         "activate": {
           "title": "激活",
-          "bodyPrices": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyPricesCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}。用出版余额或银行卡支付。DOI 完成登记，报告上线。",
-          "bodyCard": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，不开放的自有许可为 {priceClosed}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。",
-          "bodyCardCc": "CC BY 或 CC BY-SA 为 {price}，其他许可为 {priceOfThree}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。"
+          "every": "任何许可均为 {price}",
+          "standard": "CC BY 或 CC BY-SA 为 {price}",
+          "other": "其他许可为 {price}",
+          "closed": "不开放的自有许可为 {price}",
+          "list": "{count, plural, =1 {{a}} =2 {{a}，{b}} other {{a}，{b}，{c}}}",
+          "paid": "{id, select, docid {{prices}。用出版余额或银行卡支付。DOCiD 完成登记，报告上线。} other {{prices}。用出版余额或银行卡支付。DOI 完成登记，报告上线。}}",
+          "paidByCard": "{id, select, docid {{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOCiD 完成登记，报告上线。} other {{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。}}",
+          "free": "{id, select, docid {DOCiD 完成登记，报告上线。} other {DOI 完成登记，报告上线。}}",
+          "byAdmin": "此步骤由 {organization} 的管理员完成。"
         }
       },
       "licence": {
@@ -7127,17 +7259,30 @@
         "charged": "银行卡扣款",
         "voucher": "优惠券"
       },
-      "activateFree": "激活 DOI",
+      "activateFree": "{id, select, docid {激活 DOCiD} other {激活 DOI}}",
       "paid": {
         "receipt": "收据",
         "receiptFailed": "无法打开收据，请重试。"
       },
       "emailUs": "给我们发邮件",
       "status": "状态",
+      "newPdf": {
+        "title": "替换 PDF",
+        "until": "你可以在 {date} 之前替换它，即发布后 30 天内。",
+        "ended": "PDF 已无法再替换。替换期限为 {date}，即发布后 30 天。",
+        "pages": "{pages} 页",
+        "useDetails": "使用从中读取的信息",
+        "remove": "移除",
+        "removeFailed": "无法移除新的 PDF。",
+        "goesWith": "它随你的修改一起提交，修改上线后即替换原 PDF。",
+        "chip": "新 PDF",
+        "held": "你的修改正在等待审核。放弃修改后才能添加新的 PDF。",
+        "heldWith": "你的修改连同这个 PDF 正在等待审核。放弃修改后才能更换它。"
+      },
       "fileAccess": {
         "label": "谁能获得文件",
         "open": "公开",
-        "openBody": "在 Openscholar、Zenodo 和社区中。",
+        "openBody": "{zenodo, select, yes {在 Openscholar、Zenodo 和社区中。} other {在 Openscholar 和社区中。}}",
         "private": "私密",
         "privateBody": "只有能修改报告的人。",
         "embargo": "从某日起",
@@ -7149,7 +7294,7 @@
           "open": "任何人都可以阅读和下载 PDF,添加该报告的社区也会获得它。",
           "private": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。Zenodo 会将其保持私密,社区获得的报告不含 PDF。",
           "privateClosed": "报告页面和 DOI 仍然公开,但只有能修改报告的人才能打开 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密。",
-          "embargo": "{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 和 Zenodo 上自动开放,社区也会获得它。",
+          "embargo": "{zenodo, select, yes {{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 和 Zenodo 上自动开放,社区也会获得它。} other {{date} 之前任何人都无法下载 PDF。届时它会在 Openscholar 上自动开放,社区也会获得它。}}",
           "readers": "任何人都可以在 Openscholar 上阅读 PDF。由于其许可证不允许任何人分享,Zenodo 会将其保持私密,社区只有在添加时经能修改报告的人同意才能获得它。"
         },
         "oneWay": "一旦读者可以获得文件，它就只能进一步开放。",
@@ -7157,7 +7302,7 @@
         "cancel": "取消",
         "confirm": "更改",
         "confirmTitle": "更改谁能获得文件？",
-        "confirmLive": "读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。",
+        "confirmLive": "{sent, select, both {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 和 Crossref 也会更新。} zenodo {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Zenodo 也会更新。} crossref {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。Crossref 也会更新。} other {读者可以保留已获得的文件，因此此操作无法撤销：从现在起文件只能进一步开放。}}",
         "confirmBefore": "目前尚未公开任何内容：此设置在报告上线时生效，在此之前可以更改。",
         "until": "{date} 前处于禁发期",
         "readersMost": "其许可不允许任何人分享，因此最多只有 Openscholar 的读者能获得该文件。",
@@ -7167,7 +7312,7 @@
       },
       "archive": {
         "label": "存档",
-        "openscholar": "Openscholar 的存档",
+        "openscholar": "Openscholar 的 Zenodo 账户",
         "openscholarBody": "以 Openscholar 的账户保存在 Zenodo",
         "own": "你的 Zenodo 账户",
         "ownBody": "以你的名义保存在 Zenodo",
@@ -7200,6 +7345,7 @@
         "included": "已包含",
         "noExtra": "无额外费用",
         "gives_crossref": "印在报告上的 DOI",
+        "gives_crossrefPlain": "一个 DOI",
         "gives_zenodo": "报告 DOI 下的永久副本",
         "gives_zenodoOwn": "来自 Zenodo 的 DOI 和永久副本",
         "gives_docid": "DOCiD，即 Africa PID Alliance 的 Handle",
@@ -7218,6 +7364,11 @@
       "docidMinting": "DOCiD 正在为您的报告发放 DOCiD",
       "docidRefused": "DOCiD 无法为您的报告发放 DOCiD。它的回复：{said}",
       "docidAgain": "再次请求 DOCiD",
+      "doiReserving": "正在预留您的 DOI",
+      "doiReservingBody": "它取您系列中的下一个编号，排在 Crossref 中最后一个编号之后。",
+      "doiNumbering": "正在读取 Crossref 以确定下一个编号",
+      "doiRefused": "无法预留您的 DOI。{said}",
+      "doiAgain": "重试",
       "reservedDocid": "由 DOCiD 发放",
       "copyDocid": "复制 DOCiD",
       "docidCopied": "已复制 DOCiD",
@@ -7271,14 +7422,14 @@
           "emailed": "{service} 会通过邮件发送加入链接。",
           "emailedAny": "报名后，你会收到加入链接。"
         }
-      }
+      },
+      "uploadIntroAsIs": "按原样上传 PDF 格式的报告。无需添加任何内容。"
     },
     "meta": {
-      "publish": "发布 | Openscholar",
+      "publish": "发布",
       "agreement": "出版协议"
     },
     "details": {
-      "crossrefAndOpenscholar": "Crossref 和 Openscholar",
       "openscholar": "Openscholar",
       "remove": "移除{name}",
       "affiliations": "所属机构",
@@ -7296,8 +7447,8 @@
       "orcidFound": "通过姓名和 {institution} 在 ORCID 上找到",
       "correctTitle": "更正信息",
       "checkTitle": "核对信息",
-      "correctWaits": "您的修改会先经过检查，再由审核人批准后上线。在此之前，您的报告保持原样上线。PDF 不变。",
-      "correctLive": "检查您的修改期间，报告保持原样上线。所有检查通过后修改即上线。PDF 不变。",
+      "correctWaits": "您的修改会先经过检查，再由审核人批准后上线。在此之前，您的报告保持原样上线。",
+      "correctLive": "检查您的修改期间，报告保持原样上线。所有检查通过后修改即上线。",
       "introUnread": "请填写信息：报告页面会显示全部内容，Crossref 获取其中一部分。",
       "introRead": "已根据您的 PDF 填写。请更正错误并补充缺失内容：报告页面会显示全部内容，Crossref 获取其中一部分。",
       "work": "作品",
@@ -7305,6 +7456,7 @@
       "subtitle": "副标题",
       "none": "无",
       "type": "类型",
+      "degree": "学位",
       "language": "语言",
       "date": "发布日期",
       "dateYear": "年",
@@ -7362,13 +7514,32 @@
       "editReferenceLabel": "编辑参考文献 {number}",
       "referenceLabel": "参考文献 {number}",
       "removeReference": "移除参考文献",
-      "addReference": "通过 DOI 添加参考文献",
-      "doiPlaceholder": "添加它引用的 DOI",
       "add": "添加",
-      "notDoi": "这不是 DOI。它的格式类似 10.1234/abcd.5678。",
-      "doiListed": "该 DOI 已在列表中。",
       "tooManyRefs": "一份报告最多列出 {max} 条参考文献。",
       "links": "数据、代码和其他版本",
+      "supplements": {
+        "title": "补充材料",
+        "intro": "随报告一起提供的数据、附录、问卷或其他文件，可上传或链接。最多 {max} 个。",
+        "titleLabel": "标题",
+        "descriptionLabel": "描述",
+        "linkLabel": "链接或 DOI",
+        "linkPlaceholder": "https://… 或 DOI",
+        "wrongLink": "这不是网址，也不是 DOI。",
+        "upload": "上传文件",
+        "addLink": "添加链接",
+        "full": "一份报告最多附带 {max} 个补充材料。",
+        "empty": "{name} 是空的。",
+        "tooBig": "{name} 超过 {max}。",
+        "failed": "{name} 未能上传。请重试。",
+        "uploading": "正在上传 {name}",
+        "open": "打开",
+        "openLabel": "打开 {name}",
+        "remove": "移除",
+        "removeLabel": "移除 {name}",
+        "restore": "恢复",
+        "removing": "修改上线时移除。它会以“已移除”留在列表中。",
+        "removedOn": "已于 {date} 移除"
+      },
       "wrongLink": "链接应为网址（https://…）或 DOI。请修正标出的链接，或将其移除。",
       "linksPager": "个链接",
       "linkKind": "链接类型",
@@ -7427,6 +7598,7 @@
       "editor": "编者",
       "chair": "主席",
       "translator": "译者",
+      "supervisor": "导师",
       "reviewer": "审稿人",
       "review-assistant": "审稿助理",
       "reviewer-external": "审稿人（外部）",
@@ -7592,7 +7764,12 @@
         "type": {
           "title": "类型",
           "about": "作品的种类。",
-          "note": "Crossref 把每份 Openscholar Report 都登记为报告。Zenodo 和 Openscholar 使用这里选择的类型。"
+          "note": "Crossref 将报告登记为报告;在系列没有 ISSN 时,将学位论文登记为学位论文。Zenodo 和 Openscholar 使用此处选择的类型。"
+        },
+        "degree": {
+          "title": "学位",
+          "about": "本论文申请的学位,以封面所印为准。",
+          "note": "Crossref 和 Zenodo 会连同大学(第一作者的第一个所属机构)一起收到它。"
         },
         "language": {
           "title": "语言",
@@ -7601,7 +7778,7 @@
         "date": {
           "title": "发布日期",
           "about": "报告发布的时间：年份、月份或具体日期，与 PDF 写明的精确程度一致，最晚为今天。",
-          "note": "Crossref 和 DOCiD 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时使用今天。"
+          "note": "Crossref 和 DOCiD 按原有精度保存。Zenodo 需要完整日期，因此年份或月份会以其第一天提交。PDF 没有写明日期时，由你填写。"
         },
         "licence": {
           "title": "许可",
@@ -7693,23 +7870,48 @@
         },
         "links": {
           "title": "数据、代码和版本",
-          "about": "报告的数据、代码、其他版本和补充材料所在的位置。",
+          "about": "报告的数据、代码和其他版本所在的位置。",
           "note": "每项都是网址或 DOI。"
+        },
+        "supplements": {
+          "title": "补充材料",
+          "about": "随报告一起提供的文件，例如数据、附录、问卷或代码。每个都在这里上传，或链接到其所在位置。",
+          "note": "读者在获得 PDF 时获得它们。从已发布报告中移除的材料会以“已移除”留在列表中。"
+        },
+        "supplementTitle": {
+          "title": "标题",
+          "about": "读者在报告页面上看到的此文件或链接的名称。上传的文件起初使用其文件名。",
+          "note": "Crossref 将其作为指向文件的链接名称。上传文件的标题也会随文件发送到 Zenodo 或 DOCiD。"
+        },
+        "supplementLink": {
+          "title": "链接或 DOI",
+          "about": "文件所在位置，填写网址 (https://…) 或 DOI。读者从报告页面打开它。"
+        },
+        "supplementDescription": {
+          "title": "描述",
+          "about": "用一两行说明文件的内容。读者会在标题下方看到它。",
+          "note": "可以留空。只有上传文件的描述会随文件发送到 Zenodo 或 DOCiD。"
         },
         "workspace": {
           "title": "工作区",
           "about": "报告属于你选择的工作区。签署后不能移到其他工作区。",
-          "note": "在组织中，成员都能看到报告，你和组织管理员负责处理。费用由该工作区的出版余额支付。"
+          "note": "在组织中，成员都能看到报告，你和组织管理员负责处理。费用由该工作区的出版余额支付。",
+          "noteFree": "在组织中，成员都能看到报告，你和组织管理员负责处理。"
         },
         "agreement": {
           "title": "出版协议",
           "about": "在报告发布前，你和 Openscholar 达成一致的内容。",
-          "note": "你保留版权。勾选此框即代表你和每位合著者同意，请先确认他们已经同意。签署后的协议不能更改。"
+          "note": "你保留版权。勾选此框即代表报告的每位作者同意，请先确认他们已经同意。签署后的协议不能更改。"
         },
         "doi": {
           "title": "DOI",
           "about": "指向你的报告的永久链接，无论页面迁到哪里都能使用。",
           "note": "签署时即会预留，方便你印在 PDF 中。报告上线后即可使用。"
+        },
+        "ownDoi": {
+          "title": "你自己的 DOI",
+          "about": "印在你 PDF 上的 DOI，本报告会用它代替 Openscholar 预留的 DOI 进行注册。",
+          "note": "使用前及报告发布前都会查询 doi.org。报告发布后即可使用。"
         },
         "byline": {
           "title": "系列行",
@@ -7718,7 +7920,7 @@
         },
         "checks": {
           "title": "检查",
-          "about": "报告上线前 Openscholar 检查的内容，例如 PDF 中的系列行，以及该作品是否已经发表。",
+          "about": "报告上线前 Openscholar 检查的内容，例如 该作品是否已经发表。",
           "note": "每项检查都会说明它查找了什么，失败时应修改什么。如果你确定某项检查有误，可以请人复核。"
         },
         "issn": {
@@ -7770,7 +7972,8 @@
       "moveDown": "下移 {service}",
       "problem_noService": "请至少开启一项服务，否则报告将没有标识符。",
       "problem_rule": "该规则要求的选择数多于可选服务数。",
-      "problem_nothingPrinted": "有些选择会让署名行无可印之物。请将 Crossref 放在首位，或在签署时发放 DOCiD。"
+      "problem_nothingPrinted": "有些选择会让署名行无可印之物。请将 Crossref 放在首位，或在签署时发放 DOCiD。",
+      "bylineHintOff": "未要求署名，因此不印任何署名。顺序会保留，以备要求时使用。"
     }
   },
   "people": {
@@ -8228,8 +8431,8 @@
         "screening": "查找筛选"
       },
       "where": {
-        "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} other {在 Zotero 中打开}}",
-        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} other {在新标签页中打开 Zotero}}"
+        "open": "{where, select, search {在搜索中打开} library {在你的文库中打开} collection {在合集中打开} screening {在筛选中打开} community {在文献社区中打开} other {在 Zotero 中打开}}",
+        "openNewTab": "{where, select, search {在新标签页中打开搜索} library {在新标签页中打开你的文库} collection {在新标签页中打开合集} screening {在新标签页中打开筛选} community {在新标签页中打开文献社区} other {在新标签页中打开 Zotero}}"
       },
       "edit": {
         "renamed": "将筛选重命名为 {name}",
@@ -8880,6 +9083,7 @@
       "allSettled": "{finish, select, true {所有论文均已定案，可以完成} other {所有论文均已定案}}",
       "none": "{show, select, you {没有需要你处理的。} finished {没有已完成的筛选。} open {没有进行中的筛选。} other {没有筛选。}}",
       "noneElse": "此工作区中没有需要你处理的内容。",
+      "noneElseCalled": "此工作区中没有名为 {name} 且需要你处理的筛选。",
       "needsYouHere": "此工作区中需要你处理",
       "noneCalled": "{show, select, you {没有名为 {name} 且需要你处理的筛选。} finished {没有名为 {name} 的已完成筛选。} open {没有名为 {name} 的进行中筛选。} other {没有名为 {name} 的筛选。}}",
       "showEvery": "显示所有筛选",

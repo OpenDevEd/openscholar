@@ -48,3 +48,31 @@ describe("an account's OpenAlex requests, counted in Convex", () => {
     await expect(t.mutation(api.openalex.limits.spend, { count: 1 })).rejects.toMatchObject({ data: { code: "UNAUTHENTICATED" } });
   });
 });
+
+describe("a signed-out visitor's OpenAlex requests, counted in Convex", () => {
+  const SECRET = "the-app-servers-secret";
+  const visitor = OPENALEX_REQUEST_LIMITS.visitor;
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("gives each address the visitor's smaller minute, whichever server process asks", async () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 5, 6) });
+    vi.stubEnv("FREE_QUERIES_SECRET", SECRET);
+    const t = convexTest(schema);
+    const spend = (address: string, count: number) => t.mutation(api.openalex.limits.spendAsVisitor, { secret: SECRET, address, count });
+    expect(await spend("address-one", visitor.perMinute)).toBe(true);
+    // A second process asking for the same address finds the minute already spent.
+    expect(await spend("address-one", 1)).toBe(false);
+    expect(await spend("address-two", visitor.perMinute)).toBe(true);
+    vi.advanceTimersByTime(MINUTE);
+    expect(await spend("address-one", 1)).toBe(true);
+  });
+
+  it("refuses a caller without the app server's secret", async () => {
+    vi.stubEnv("FREE_QUERIES_SECRET", SECRET);
+    const t = convexTest(schema);
+    await expect(t.mutation(api.openalex.limits.spendAsVisitor, { secret: "a guess", address: "address-one", count: 1 })).rejects.toMatchObject({ data: { code: "FORBIDDEN" } });
+  });
+});

@@ -8,35 +8,37 @@
 // on Stripe's own page, which comes back to the report. A payment still to be made, there or at the bank, waits as
 // `pending`, and the report goes live once Stripe has it paid (`settle`). What a card bought for a report that can't
 // go live any more stays in the balance for the next one.
-import { SERVICES, chosenOf, connectedOf, routeAddOns } from "../../lib/reports/identifiers";
+import { SERVICES, chosenOf, connectedOf } from "../../lib/reports/identifiers";
 import { ConvexError, v, type Infer } from "convex/values";
 import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
-import { refuseApps, requireActiveUser } from "../lib/auth";
+import { refuseApps } from "../lib/auth";
 import { requireAppUrl } from "../lib/env";
 import { createError } from "../lib/errors";
 import { workspaceQuery } from "../lib/userActions";
-import { actorFor, actorValidator, type Actor } from "../workspaces/actor";
+import { actorValidator, type Actor } from "../workspaces/actor";
 import { customerOf, fundsOf, readAccount, refreshAccount } from "../billing/accounts";
 import { AutumnError, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
 import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
 import { holdingPurchaseLock, payableCustomer, unlessDeclined } from "../billing/purchases";
-import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, stripeFunds, usablePromotionCodes, voidDeclined, voidInvoice } from "../billing/stripeRest";
+import { bankPage, chargeOf, checkoutId, checkoutOf, expireCheckout, invoicePage, invoicesName, stripeFunds, usablePromotionCodes, voidDeclined, voidInvoice } from "../billing/stripeRest";
 import { PUBLICATION_FEATURE, PUBLICATION_TOP_UP_PLAN } from "../../lib/billing/plans";
-import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, licenceOf, payment, priceOf, stageOf, type PayWith } from "../../lib/reports/report";
+import { BOUGHT_MIN, CODE_MAX, PRICE_MAX, STRIPE_MIN, cents, costLines, costOf, nothingToPay, payment, stageOf, type PayWith } from "../../lib/reports/report";
 import { canRegister } from "../../lib/reports/settings";
 import type { PublicationSettings } from "../evidenceLibraries/publicationValidators";
-import { MOVED_ON, byKey, changing, keptVoucher, mayChange, paymentOf, touch } from "./flow";
+import { MOVED_ON, activatingOwner, byKey, changing, keptVoucher, mayChange, paymentOf, touch } from "./flow";
 import { requireAdmin } from "../admins/access";
 import { becameReady, notify } from "./mail";
 import { register } from "./registering";
-import { reportSettings } from "./settings";
+import { standingFor } from "./ownDoi";
+import { accountsOf } from "./registration";
+import { humanReviewOf, limitsOf, reportSettings, seriesFor } from "./settings";
 import { refuseClosed } from "./intake";
-import { REPORT_CODES_MAX, paidValidator, payWithValidator, reportBillValidator, reportCodesValidator, voucherValidator } from "./validators";
+import { REPORT_CODES_MAX, billLinesValidator, paidValidator, payWithValidator, reportBillValidator, reportCodesValidator, voucherValidator } from "./validators";
 
 
 /** Where a workspace's report is on Publish: an organisation's pages are under its slug. */
@@ -47,20 +49,7 @@ async function placeOf(ctx: QueryCtx, workspaceId: Id<"workspaces">) {
 }
 
 /** What putting the report live costs, in US dollars, by its licence. */
-/** What each identifier service the report is signed for adds to its price, a bill's line each. */
-const addOnsOf = (identifiers: Awaited<ReturnType<typeof reportSettings>>["identifiers"], report: Doc<"reports">) =>
-  chosenOf(report.registration).flatMap((id) => (identifiers.services[id].price > 0 ? [{ label: SERVICES[id].name, price: identifiers.services[id].price }] : []));
-
-/** A code kept with the report takes all of what a card pays off, and a card pays. */
-const coded = (report: Doc<"reports">) => report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1;
-
-/** Approving the report puts it live at once (`activateApproved`): it isn't live yet, and nothing is left to pay for it. */
-export const approvalPublishes = async (ctx: QueryCtx, report: Doc<"reports">) => report.status !== "live" && ((await priceFor(ctx, report)) === 0 || coded(report));
-
-const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => {
-  const settings = await reportSettings(ctx);
-  return priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration);
-};
+const priceFor = async (ctx: QueryCtx, report: Doc<"reports">) => costOf(report, await reportSettings(ctx, report.workspaceId));
 
 /** The report's activation that waits on the bank. */
 const pendingOf = (ctx: QueryCtx, reportId: Id<"reports">) =>
@@ -72,12 +61,14 @@ const pendingOf = (ctx: QueryCtx, reportId: Id<"reports">) =>
 
 /** Refuses a report that can't go live now, whoever asks: one not ready, or with nowhere to register its DOI. */
 async function readyToGoLive(ctx: QueryCtx, report: Doc<"reports">) {
-  const settings = await reportSettings(ctx);
-  const stage = stageOf(report, settings.humanReview);
+  const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
   if (stage === "live") throw createError("CONFLICT", "This report is already live.");
   if (stage === "review") throw createError("CONFLICT", "A reviewer has to approve this report before you can activate it.");
   if (stage !== "ready") throw createError("CONFLICT", MOVED_ON);
-  if (paused(report, settings.publication)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
+  if (await paused(ctx, report)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
+  // doi.org has its DOI registered elsewhere (./ownDoi.ts): depositing it would take that record over. A payment that
+  // settles later finds it here too, and what it bought stays in the balance.
+  if (report.doiTaken && report.doiTaken === report.doi) throw createError("CONFLICT", `${report.doi} is registered elsewhere, so this report can't go live with it.`, { reason: "doiTaken", doi: report.doi });
 }
 
 const PAUSED = "Publishing is paused for now, so nothing can go live. Your report keeps its place.";
@@ -86,11 +77,14 @@ const PAUSED = "Publishing is paused for now, so nothing can go live. Your repor
  * Whether the report can't go live for now: its DOI needs the registrar it was reserved with (Crossref's, or Zenodo's
  * when Crossref had none), and the archive needs one switched on at all. Asked before anything is charged.
  */
-const paused = (report: Doc<"reports">, publication: PublicationSettings) => {
+const paused = async (ctx: QueryCtx, report: Doc<"reports">) => {
   // Each service the report registers with needs its account: a DOCiD with none connected would never be made.
   // A copy kept in the author's own Zenodo account (#1237) needs their connection, not Openscholar's Zenodo account.
-  const connected = connectedOf(publication);
-  return chosenOf(report.registration).some((id) => !connected[id] && !(id === "zenodo" && report.archiveOwnerId !== undefined));
+  // Its account is the one it was signed under (./registration.ts `accountsOf`); a registrar its workspace's settings
+  // have switched off since holds it too, as that switch is how publishing is paused.
+  const signed = connectedOf((await accountsOf(ctx, report)).publication);
+  const now = connectedOf((await reportSettings(ctx, report.workspaceId)).publication);
+  return chosenOf(report.registration).some((id) => !(signed[id] && now[id]) && !(id === "zenodo" && report.archiveOwnerId !== undefined));
 };
 
 /** A report the actor may activate now: theirs to change, in a workspace they are an admin of, and ready to go live. */
@@ -106,6 +100,12 @@ async function activatable(ctx: QueryCtx, actor: Actor, key: string) {
 
 const cardValidator = v.object({ brand: v.string(), last4: v.string() });
 
+/** The DOI a report registers with Crossref when it goes live; null for one that has none. */
+const crossrefDoi = (report: Doc<"reports">) => (report.registration.crossref && report.doi ? report.doi : null);
+
+/** A report's identifier add-ons as its bill's lines, each under its service's name. */
+const billLines = (addOns: ReturnType<typeof costLines>["addOns"]) => addOns.map(({ id, price }) => ({ label: SERVICES[id].name, price }));
+
 /**
  * What a live record's report was paid with: the dollars its balance paid, what was paid for the rest after any
  * code, by the account's credit at Stripe and by a card, that code, and whether Stripe has a receipt for it. Null for
@@ -120,6 +120,7 @@ function paidWith(record: Doc<"reportActivations">) {
   const fromBalance = record.payWith === "card" ? 0 : cents(Math.max(0, record.price - bought));
   return {
     price: record.price,
+    addOns: billLines(record.addOns ?? []),
     fromBalance,
     kept: cents(Math.max(0, bought + fromBalance - record.price)),
     byCredit,
@@ -139,12 +140,12 @@ const lastActivation = (ctx: QueryCtx, reportId: Id<"reports">) =>
  * workspace has to pay with, and once live what it was paid with.
  */
 export async function billFor(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof reportBillValidator>> {
-  const settings = await reportSettings(ctx);
+  const settings = await reportSettings(ctx, report.workspaceId);
   // Withdrawn since, it was still paid for.
   const last = report.activatedAt !== undefined ? await lastActivation(ctx, report._id) : null;
   return {
-    price: await priceFor(ctx, report),
-    addOns: addOnsOf(settings.identifiers, report),
+    price: costOf(report, settings),
+    addOns: billLines(costLines(report, settings).addOns),
     payWith: report.payWith ?? null,
     voucher: report.voucher ? { code: report.voucher, off: report.voucherOff ?? 0 } : null,
     ...fundsOf(await readAccount(ctx, report.workspaceId)),
@@ -175,7 +176,7 @@ export const terms = workspaceQuery({
       /** What the report costs, in US dollars, by its licence. */
       price: v.number(),
       /** What its identifier services add to the price, each on its own line of the bill; included in `price`. */
-      addOns: v.array(v.object({ label: v.string(), price: v.number() })),
+      addOns: billLinesValidator,
       /** What the workspace's publication balance holds, in US dollars, as last read from Autumn; null for no limit. */
       balance: v.union(v.number(), v.null()),
       /** That balance by part: what refills, by when, and what stays until used. */
@@ -213,13 +214,13 @@ export const terms = workspaceQuery({
     const pending = await pendingOf(ctx, report._id);
     const last = await lastActivation(ctx, report._id);
     const account = await readAccount(ctx, actor.workspaceId);
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
       admin: actor.role === "admin",
       organization: (await placeOf(ctx, actor.workspaceId)).organization,
       card: account?.card ?? null,
-      price: priceOf(licenceOf(report), settings.prices) + routeAddOns(settings.identifiers, report.registration),
-      addOns: addOnsOf(settings.identifiers, report),
+      price: costOf(report, settings),
+      addOns: billLines(costLines(report, settings).addOns),
       ...fundsOf(account),
       payWith: report.payWith ?? null,
       voucher: report.voucher ? { code: report.voucher, off: report.voucherOff ?? 0 } : null,
@@ -230,7 +231,7 @@ export const terms = workspaceQuery({
       refused: last?.state === "refused",
       kept: last?.state === "unused",
       paid: last?.state === "live" && mayChange(actor, report) ? paidWith(last) : null,
-      paused: paused(report, settings.publication),
+      paused: await paused(ctx, report),
     };
   },
 });
@@ -242,6 +243,11 @@ const preparedValidator = v.object({
   pending: v.union(v.object({ url: v.union(v.string(), v.null()) }), v.null()),
   /** Who is activating, by their email: an organisation's customer has none until it is given one. */
   email: v.union(v.string(), v.null()),
+  reportId: v.id("reports"),
+  /** The Crossref DOI it goes live with, which doi.org is asked of first; null for a report with none. */
+  doi: v.union(v.string(), v.null()),
+  /** Its author chose that DOI in place of the one reserved (./ownDoi.ts). */
+  chosen: v.boolean(),
 });
 type Prepared = Infer<typeof preparedValidator>;
 
@@ -273,6 +279,9 @@ export const prepare = internalQuery({
       prefix: (await placeOf(ctx, actor.workspaceId)).prefix,
       pending: pending ? { url: pending.payUrl ?? null } : null,
       email: (await ctx.db.get("users", actor.userId))?.email ?? null,
+      reportId: report._id,
+      doi: crossrefDoi(report),
+      chosen: !!report.reservedDoi,
     };
   },
 });
@@ -282,7 +291,8 @@ const chargeValidator = v.object({ invoice: v.string(), total: v.number(), curre
 
 /** Puts the report live and registers its DOI, as its first activation. */
 async function putLive(ctx: MutationCtx, report: Doc<"reports">) {
-  await touch(ctx, report, { status: "live", activatedAt: Date.now(), publishing: undefined });
+  // With the ISSN its series has now, which it keeps whatever the series gets later.
+  await touch(ctx, report, { status: "live", activatedAt: Date.now(), issn: (await seriesFor(ctx, report)).issn, publishing: undefined });
   await register(ctx, report);
   await notify(ctx, report._id, "live");
   await notify(ctx, report._id, "live-author");
@@ -307,10 +317,11 @@ const KEPT = "This report can't go live now, so what you paid stays in your publ
  * report has its own.
  */
 export const begin = internalMutation({
-  args: { actor: actorValidator, key: v.string(), payWith: payWithValidator, price: v.number(), code: v.optional(v.string()), /** The code is an event's, which each person uses once. */ once: v.optional(v.boolean()) },
+  args: { actor: actorValidator, key: v.string(), payWith: payWithValidator, price: v.number(), code: v.optional(v.string()), /** The code is an event's, which each person uses once. */ once: v.optional(v.boolean()), /** The DOI doi.org was asked about (`prepare`): one changed since, in another tab, is asked about again. */ doi: v.optional(v.union(v.string(), v.null())) },
   returns: v.id("reportActivations"),
-  handler: async (ctx, { actor, key, payWith, price, code, once }) => {
+  handler: async (ctx, { actor, key, payWith, price, code, once, doi }) => {
     const report = await activatable(ctx, actor, key);
+    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then activate again.", { reason: "doiChanged" });
     if (code && once && (await usedBefore(ctx, actor.userId, code))) throw CODE_USED(code);
     if (await pendingOf(ctx, report._id)) throw createError("CONFLICT", STILL_PAYING);
     const other = await waitingOther(ctx, actor.workspaceId, report._id);
@@ -318,12 +329,16 @@ export const begin = internalMutation({
     // Dollars a card bought for an earlier report, still to be taken from the balance because Autumn couldn't be
     // reached, are that report's: nothing else is spent from the balance until they are taken.
     if (await owed(ctx, actor.workspaceId)) throw createError("CONFLICT", "An earlier report's payment is still being finished. Try again in a few minutes.");
-    if ((await priceFor(ctx, report)) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
+    const settings = await reportSettings(ctx, report.workspaceId);
+    if (costOf(report, settings) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
+    // What its identifiers add of that price, kept with it: its bill reads after it is paid as it read before.
+    const { addOns } = costLines(report, settings);
     // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
-    await refuseClosed(ctx, (await reportSettings(ctx)).intake);
+    const limits = limitsOf(settings, report.workspaceId);
+    await refuseClosed(ctx, settings.intake, limits);
     // An event's code is taken with the record, in the write that found it unused: two activations at once, from two
     // workspaces, can't both find it unused. One that ends up buying nothing gives it back (`unreserve`).
-    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(code && once && { code: code.toUpperCase() }) });
+    return await ctx.db.insert("reportActivations", { workspaceId: actor.workspaceId, reportId: report._id, at: Date.now(), by: actor.userId, state: "charging", payWith, price, ...(addOns.length && { addOns }), ...(limits && { limits }), ...(code && once && { code: code.toUpperCase() }) });
   },
 });
 
@@ -630,6 +645,27 @@ async function spendBought(ctx: ActionCtx, activationId: Id<"reportActivations">
   return true;
 }
 
+/** The report a payment is for and its Crossref DOI, while it hasn't gone live. */
+export const activationDoi = internalQuery({
+  args: { activationId: v.id("reportActivations") },
+  returns: v.union(v.null(), v.object({ reportId: v.id("reports"), doi: v.string() })),
+  handler: async (ctx, { activationId }) => {
+    const activation = await ctx.db.get("reportActivations", activationId);
+    const report = activation && (await ctx.db.get("reports", activation.reportId));
+    const doi = report && report.activatedAt === undefined ? crossrefDoi(report) : null;
+    return report && doi ? { reportId: report._id, doi } : null;
+  },
+});
+
+/**
+ * Asks doi.org about a report's DOI before a payment that settled later puts it live: one registered elsewhere since is
+ * kept on the report, which then doesn't go live (`readyToGoLive`), and what was paid stays in the balance.
+ */
+async function askDoiFirst(ctx: ActionCtx, activationId: Id<"reportActivations">) {
+  const found: { reportId: Id<"reports">; doi: string } | null = await ctx.runQuery(internal.reports.activation.activationDoi, { activationId });
+  if (found) await standingFor(ctx, found.reportId, found.doi);
+}
+
 /** Spends what a card paid toward the record's report, as the record says it pays: through the balance, or the card's own dollars. */
 const spendPaid = (ctx: ActionCtx, customerId: string, activationId: Id<"reportActivations">, how: { payWith: PayWith; price: number }, charge: Infer<typeof chargeValidator>) =>
   how.payWith === "card" ? spendBought(ctx, activationId, charge) : spend(ctx, customerId, activationId, how.price, charge);
@@ -747,6 +783,16 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
     const code = codeOf(typed);
     const once = code ? await eventCode(code) : false;
     const first: Prepared = await ctx.runQuery(internal.reports.activation.prepare, { actor, key });
+    // Its DOI is asked of doi.org before it goes live: one registered elsewhere is someone else's, and depositing it
+    // would take their record over. What doi.org says is kept on the report (./ownDoi.ts `standingFor`), which then
+    // refuses to go live. One its author chose isn't activated unchecked; the one it was given goes live as before
+    // when doi.org doesn't answer.
+    if (first.doi) {
+      const standing = await standingFor(ctx, first.reportId, first.doi);
+      // The page says these in its reader's language, from `reason`.
+      if (standing.state === "unknown" && first.chosen) throw createError("CONFLICT", `doi.org couldn't be reached to check ${first.doi} is still free. Try again in a moment.`, { reason: "doiUnchecked", doi: first.doi });
+      if (standing.state === "taken") throw createError("CONFLICT", `${first.doi} is registered elsewhere, so this report can't go live with it.`, { reason: "doiTaken", doi: first.doi });
+    }
     if (first.pending) {
       if (first.pending.url) return { url: first.pending.url };
       throw createError("CONFLICT", STILL_PAYING);
@@ -761,7 +807,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
         // Recorded only once the lock is held, so an activation that never got it leaves nothing behind. Refused when
         // another tab made the report live, a payment of the workspace's is still to be made, or the report's price
         // changed, while this one waited.
-        const activationId: Id<"reportActivations"> = await ctx.runMutation(internal.reports.activation.begin, { actor, key, payWith, price, ...(code && { code, once }) });
+        const activationId: Id<"reportActivations"> = await ctx.runMutation(internal.reports.activation.begin, { actor, key, payWith, price, doi: first.doi, ...(code && { code, once }) });
         // The page read the balance before this; what is refused here sends it to read again.
         const changed = async (message: string): Promise<never> => {
           await ctx.scheduler.runAfter(0, internal.billing.accounts.refresh, { workspaceId, card: true });
@@ -827,7 +873,18 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
           // it takes its admin's, who is the one activating.
           if (cardless && !customer.email && first.email) await autumn.customer(first.customerId, { email: first.email });
           // With no saved card and something to pay, Autumn answers Stripe's page for it, which comes back to the report.
-          const charged = await autumn.attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) }).catch(refusedCode<AutumnCharge>(code));
+          // An invoice Autumn makes now, for a saved card or the account's credit, names the report through the
+          // customer's default field, which comes off after; Stripe's page names it itself (`autumn.attach`). Asked
+          // again later too, so an action that dies here leaves no field for the customer's next invoice.
+          const invoiced = !elsewhere && (!cardless || free) ? customer.stripe_id : undefined;
+          if (invoiced) {
+            await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { workspaceId, customer: invoiced, report: key });
+            await invoicesName(invoiced, key, true);
+          }
+          const charged = await autumn
+            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) })
+            .catch(refusedCode<AutumnCharge>(code))
+            .finally(() => (invoiced ? invoicesName(invoiced, key, false) : undefined));
           // Declined, its invoice is voided so the decline changes nothing: the next try, with another card or a code,
           // isn't held up by an invoice left open.
           if (charged.required_action?.code === "payment_failed" && charged.invoice?.stripe_id) await voidDeclined(charged.invoice.stripe_id);
@@ -859,21 +916,23 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
 
 /**
  * What a report just approved needs to go live with nothing to pay: it costs nothing, or the code kept with it takes
- * all of it off what the card pays. One paid from its balance isn't free: its author decides when that is spent. Null
- * when it isn't one of these, or isn't ready to go live.
+ * all of it off what the card pays, and its owner may activate it (their own workspace's, or an organisation's they are
+ * an admin of). One paid from its balance isn't free: its author decides when that is spent. Null when it isn't one of
+ * these, or isn't ready to go live.
  */
 export const freeActivation = internalQuery({
   args: { reportId: v.id("reports") },
   returns: v.union(v.null(), v.object({ actor: actorValidator, args: activateArgsValidator })),
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
+    if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     const price = await priceFor(ctx, report);
-    if (price > 0 && !coded(report)) return null;
-    // Its owner, as the one activating, refused as any of their actions would be (an account suspended, a workspace
-    // they left). With nothing charged, nobody's money is spent, so an organisation's member's report needs no admin.
-    const actor = { ...(await actorFor(ctx, await requireActiveUser(ctx, report.ownerId), report.workspaceId)), role: "admin" as const };
-    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(coded(report) && { code: report.voucher }) } };
+    if (!nothingToPay(report, price)) return null;
+    // Its owner, as the one activating, where they may activate it themselves (flow.ts `activatingOwner`).
+    const actor = await activatingOwner(ctx, report);
+    if (!actor) return null;
+    // A code kept from when the report had a price isn't spent on one that costs nothing now, or refused for it.
+    return { actor, args: { key: report.key, payWith: report.payWith ?? "card", price, expect: 0, ...(price > 0 && { code: report.voucher }) } };
   },
 });
 
@@ -920,7 +979,7 @@ export const approvedOnly = internalMutation({
     // Activated meanwhile by its author, or changed again: the approval has nothing more to say.
     const report = await ctx.db.get("reports", reportId);
     if (report?.publishing) await ctx.db.patch("reports", reportId, { publishing: undefined });
-    if (!report || stageOf(report, (await reportSettings(ctx)).humanReview) !== "ready") return null;
+    if (!report || stageOf(report, await humanReviewOf(ctx, report.workspaceId)) !== "ready") return null;
     await notify(ctx, reportId, "approved");
     await becameReady(ctx, reportId);
     return null;
@@ -929,6 +988,28 @@ export const approvedOnly = internalMutation({
 
 /** How long an activation waits for another of its workspace's to finish: far longer than one takes, unless a bank is asked. */
 const LOCK_WAIT_MS = 20_000;
+/** How long after a charge its report's field is taken off the customer's invoices again, in case the action that set it died. */
+const FIELD_OFF_MS = 2 * 60_000;
+
+/** How many times that is asked again when Stripe can't be reached or another purchase holds the workspace. */
+const FIELD_OFF_TRIES = 5;
+
+/**
+ * Stops a customer's invoices naming a report (billing/stripeRest.ts `invoicesName`), under the workspace's purchase
+ * lock: between reading the field and taking it off, no later charge of the workspace sets its own. Asked again
+ * while it can't be done.
+ * ponytail: a purchase that isn't a report's, made in the minutes after Stripe refused both this and the charge's own
+ * clearing, still takes the field; clear it before every purchase if that ever shows on an invoice.
+ */
+export const unnameInvoices = internalAction({
+  args: { workspaceId: v.id("workspaces"), customer: v.string(), report: v.string(), attempt: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { workspaceId, customer, report, attempt = 0 }) => {
+    const off = await holdingPurchaseLock(ctx, workspaceId, () => invoicesName(customer, report, false), LOCK_WAIT_MS).catch(() => false);
+    if (!off && attempt < FIELD_OFF_TRIES) await ctx.scheduler.runAfter(FIELD_OFF_MS, internal.reports.activation.unnameInvoices, { workspaceId, customer, report, attempt: attempt + 1 });
+    return null;
+  },
+});
 
 /** An error that means nothing was bought: our own refusals, a declined card, a code or a request Autumn refused. */
 const boughtNothing = (error: unknown) => error instanceof ConvexError || (error instanceof AutumnError && error.status >= 400 && error.status < 500);
@@ -958,8 +1039,10 @@ async function reconcile(ctx: ActionCtx, customerId: string, activationId: Id<"r
   if (!record?.charging) return;
   const invoice = await invoiceSince(ctx, customerId, activationId, record.at);
   console.log(JSON.stringify({ event: "report-activation-reconciled", activationId, invoice: invoice?.stripe_id ?? null, status: invoice?.status ?? null }));
-  if (invoice?.status === "paid") await spendPaid(ctx, customerId, activationId, record, { invoice: invoice.stripe_id!, total: invoice.total, currency: invoice.currency, ...(await creditOn(invoice.stripe_id!)) });
-  else if (invoice?.status === "open") await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: "pending", invoice: invoice.stripe_id!, url: invoice.hosted_invoice_url ?? null } });
+  if (invoice?.status === "paid") {
+    await askDoiFirst(ctx, activationId);
+    await spendPaid(ctx, customerId, activationId, record, { invoice: invoice.stripe_id!, total: invoice.total, currency: invoice.currency, ...(await creditOn(invoice.stripe_id!)) });
+  } else if (invoice?.status === "open") await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: "pending", invoice: invoice.stripe_id!, url: invoice.hosted_invoice_url ?? null } });
   else await ctx.runMutation(internal.reports.activation.forget, { activationId });
 }
 
@@ -1085,7 +1168,7 @@ export const codeFor = internalQuery({
     const report = await byKey(ctx, key);
     if (!report) throw createError("NOT_FOUND", "This report was discarded.");
     if (report.status === "live") throw createError("CONFLICT", MOVED_ON);
-    return { workspaceId: report.workspaceId, ownerId: report.ownerId, price: await priceFor(ctx, report) };
+    return { workspaceId: report.workspaceId, ownerId: report.ownerId, price: costOf(report, await reportSettings(ctx, report.workspaceId)) };
   },
 });
 
@@ -1179,6 +1262,8 @@ async function settleOne(ctx: ActionCtx, wait: Wait): Promise<"open" | "settling
     // One settlement at a time: another under way finishes it.
     if (!(await ctx.runMutation(internal.reports.activation.claimSettle, { activationId }))) return "settling";
     const paid = { invoice, total: charge.total, currency: charge.currency, ...(charge.credit > 0 && { credit: charge.credit }) };
+    // Asked of doi.org again first: registered elsewhere meanwhile, the report doesn't go live and what was paid stays in the balance.
+    await askDoiFirst(ctx, activationId);
     await holdingPurchaseLock(ctx, wait.workspaceId, () => spendPaid(ctx, wait.customerId, activationId, wait, paid), LOCK_WAIT_MS);
   } else await ctx.runMutation(internal.reports.activation.settleCharge, { activationId, outcome: { kind: charge.status === "open" ? "refused" : "none" } });
   return "settled";

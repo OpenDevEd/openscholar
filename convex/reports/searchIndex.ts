@@ -13,10 +13,9 @@ import { requireAppUrl } from "../lib/env";
 import { jsonResponse, readBearerCredential } from "../lib/libraryServiceHttp";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { detailsOf } from "./flow";
-import { reportSettings } from "./settings";
+import { reportSettings, seriesReader, settingsChangedAt } from "./settings";
 import { canonicalJson, indexRecord } from "../../lib/reports/index-record";
 import { REPORTS_PER_READ, readersGetFile } from "../../lib/reports/report";
-import { seriesOf } from "../../lib/reports/settings";
 import { normalDoi } from "../../lib/papers/paper-ref";
 
 /** The most a request asks for. The engine asks for 200. */
@@ -58,13 +57,13 @@ const pageValidator = v.object({
   after: v.union(positionValidator, v.null()),
   cursor: v.union(v.string(), v.null()),
   done: v.boolean(),
-  /** When the series' settings last changed: a new ISSN changes every record, though no report's own `updatedAt` moves. */
+  /** When the series' settings last changed: a new name changes the record of a report signed before reports kept theirs, though no report's own `updatedAt` moves. */
   seriesChangedAt: v.number(),
 });
 
 /** These reports as the index takes them, in the order read: a live one with its record, a withdrawn one with none; a draft not at all. */
 async function itemsOf(ctx: QueryCtx, reports: Array<Doc<"reports">>, site: string) {
-  const { series, row } = await reportSettings(ctx);
+  const seriesOf = seriesReader(ctx, (await reportSettings(ctx)).series);
   const read = await Promise.all(
     reports.map(async (report): Promise<Infer<typeof itemValidator> | null> => {
       const live = report.status === "live";
@@ -77,12 +76,12 @@ async function itemsOf(ctx: QueryCtx, reports: Array<Doc<"reports">>, site: stri
         state: live ? "live" : "withdrawn",
         doi: normalDoi(report.doi) ?? report.doi,
         zenodoDoi: normalDoi(report.zenodoDoi),
-        record: live ? indexRecord({ key: report.key, hasPdf: readersGetFile(report) }, metadata!, seriesOf(report, series), site) : null,
+        record: live ? indexRecord({ key: report.key, hasPdf: readersGetFile(report) }, metadata!, await seriesOf(report), site) : null,
       };
     }),
   );
   // ponytail: any settings change counts as the series', which only costs the engine an extra check; give the series its own time if that matters.
-  return { items: read.filter((item) => item !== null), seriesChangedAt: Math.floor(row?.updatedAt ?? 0) };
+  return { items: read.filter((item) => item !== null), seriesChangedAt: Math.floor(await settingsChangedAt(ctx)) };
 }
 
 /** The reports that changed after a position, in the order they changed. */

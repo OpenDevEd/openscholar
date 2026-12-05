@@ -7,9 +7,8 @@ import { api } from "@/convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { ModelPicker } from "@/components/models/model-picker";
-import { LIST, Zone } from "@/components/settings/parts";
+import { LIST, Zone, SwitchRow } from "@/components/settings/parts";
 import { NodeCard, toMapModel, type MapModel } from "@/components/settings/model-map";
 import { FREE_QUERY_DEFAULTS, FREE_QUERY_LIMITS, FREE_QUESTIONS_FLAG, type FreeQueryLimit } from "@/lib/ai/free-queries";
 import { useAppToast } from "@/lib/toast";
@@ -47,13 +46,7 @@ export function FreeQuestionsZone({ settings, on }: { settings: Settings | undef
     <Zone label={t("title")} aside={today && <span className="text-xs tabular-nums text-muted-foreground">{t("today", today)}</span>}>
       <ul className={LIST}>
         <li>
-          <label className="flex cursor-pointer items-center justify-between gap-6 px-4 py-3.5 transition-colors hover:bg-muted">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{t("switch")}</span>
-              <span className="block text-xs text-muted-foreground">{t("switchHint")}</span>
-            </span>
-            <Switch className="mt-px self-start" checked={on} onCheckedChange={(enabled) => setEnabled({ key: FREE_QUESTIONS_FLAG, enabled }).catch(failed)} />
-          </label>
+          <SwitchRow label={t("switch")} hint={t("switchHint")} checked={on} onChange={(enabled) => void setEnabled({ key: FREE_QUESTIONS_FLAG, enabled }).catch(failed)} />
         </li>
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
           <span className="min-w-0">

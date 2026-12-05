@@ -1,7 +1,13 @@
 // A report from its agreement to ready to activate (plans/publish-reports): what the Publish page reads and the
 // changes its author makes. A report is its workspace's. Every member of an organisation's workspace sees its
 // reports; the report's owner, who started it, and the workspace's admins change them.
-import { DEFAULT_IDENTIFIERS, chosenOf, citedOf, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
+import { dropNextPdf, nextPdfOut } from "./nextPdf";
+import { dropUnlisted, takeSupplements } from "./supplements";
+import { reportHolder, nextPdfOutValidator } from "./validators";
+import { fileAddress, inConvex } from "../files/read";
+import { dropFile, freshUpload, holdFile } from "../files/uploads";
+import type { FileRef } from "../files/validators";
+import { chosenOf, citedOf, connectedOf, identifierName, pickProblem, routeOf, withAccounts, type Identifiers, type ServiceId } from "../../lib/reports/identifiers";
 import { v, type Infer } from "convex/values";
 import { fundsOf, readAccount } from "../billing/accounts";
 import { balancePartsValidator } from "../billing/validators";
@@ -12,35 +18,79 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
 import { assistantQuery, defineUserQuery, userQuery, workspaceMutation, workspaceQuery } from "../lib/userActions";
-import type { Actor } from "../workspaces/actor";
+import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { PLACES } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
-import { bylineOf, canRegister, crossrefDoiOf } from "../../lib/reports/settings";
+import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder, type DoiEdit, type Landings } from "../../lib/reports/settings";
+import { requireAppUrl } from "../lib/env";
 import { choosesLicence } from "../../lib/reports/agreement";
-import { withFoundDois, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, opensFurther, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor } from "../../lib/reports/report";
+import { liveSupplements, SUPPLEMENTS_KEPT_MAX, SUPPLEMENTS_MAX, withFoundDois, costOf, DETAILS_MAX_BYTES, DETAIL_CAPS, REPORT_TYPES, REPORT_LANGUAGES, DETAIL_TEXT, EARLIEST_YEAR, FILE_NAME_MAX, REPORTS_PER_PAGE, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, STAGES, CODE_MAX, listedStage, waitsOnSomeone, DEFAULT_LICENCE, withNames, canDiscard, licenceOf, ownLicence, type Licence, fileAccessOf, fileHidden, fileOut, isCalendarDay, keptAccess, keptFileAddress, openFilePath, opensFurther, pdfChangeableUntil, readersGetFile, utcDay, type FileAccess, isOrcid, keyOf, providersOf, stageOf, type Metadata, type Stage, doiIn, linkHref, dateParts, isAuthor, landingPlaceOf, landingProblem } from "../../lib/reports/report";
 import { isCoverShape } from "../../lib/papers/cover";
 import { countStart, startsLeft } from "./limits";
-import { intakeOf, refuseClosed } from "./intake";
-import { MAX_PDF_BYTES, MAX_PDF_MB } from "../../lib/files/limits";
+import { refuseClosed } from "./intake";
+import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
 import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
-import { reportSettings, settingsRow } from "./settings";
-import { authorRowValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
+import { accountsFor, checkNames, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
+import { ELSEWHERE_WORKSPACES, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
 
+/** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
+const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
 /** What someone who sees a workspace's report but may not change it is told. */
 export const OWNERS_ONLY = "Only this report's owner and the workspace's admins can change it.";
 /** What a change is told when the report moved on in another tab or under a reviewer's hand. The page follows by itself. */
 export const MOVED_ON = "This report has moved on, so that can't be done any more.";
 /** The largest picture of a report PDF's first page. A report's PDF takes the app's PDF limit (lib/files/limits.ts). */
-const COVER_MAX_BYTES = 2 * 1024 * 1024;
+export const COVER_MAX_BYTES = 2 * 1024 * 1024;
 /** The most reports a workspace holds, which `sign` enforces: its list and its counts read them all. */
-const MAX_WORKSPACE_REPORTS = 1_000;
+export const MAX_WORKSPACE_REPORTS = 1_000;
 
 export const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 export const detailsOf = async (ctx: QueryCtx, reportId: Id<"reports">) => (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
 export const mayChange = (actor: Pick<Actor, "userId" | "role">, report: Pick<Doc<"reports">, "ownerId">) => actor.role === "admin" || report.ownerId === actor.userId;
+
+/**
+ * What its author may change of a report's DOI now: what its series allows, while the DOI the report prints is a
+ * Crossref DOI it has, and it isn't live. "none" for a report whose DOI is still being numbered or that prints a DOCiD.
+ */
+export function doiEditOf(report: Doc<"reports">, edit: DoiEdit): DoiEdit {
+  const printsDoi = report.registration.crossref && report.registration.cited !== "docid" && !!report.doi && !report.doiUnder;
+  return printsDoi && report.status !== "live" && report.activatedAt === undefined ? edit : "none";
+}
+
+/**
+ * Whether its author can go back to the DOI a report was reserved, having chosen another: whatever its series allows
+ * now, so a DOI chosen while it allowed more is never one they're stuck with. The DOI page and Checks offer it by this,
+ * and changing the DOI (./ownDoi.ts) allows it by this.
+ */
+export const doiBackOf = (report: Doc<"reports">) => !!report.reservedDoi && doiEditOf(report, "suffix") !== "none";
+
+/**
+ * The report other than `except` that holds a DOI: as its DOI, or as the DOI it was reserved while its author uses
+ * another, which it can go back to. Signing, numbering and changing a DOI all ask here, so no DOI is two reports'.
+ */
+export async function doiHolder(ctx: QueryCtx, doi: string, except?: Id<"reports">) {
+  const asDoi = await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi)).take(2);
+  const asReserved = await ctx.db.query("reports").withIndex("by_reservedDoi", (q) => q.eq("reservedDoi", doi)).take(2);
+  return [...asDoi, ...asReserved].find((report) => report._id !== except) ?? null;
+}
+
+
+/**
+ * A report's owner, as the one who activates it: in their own workspace, or an admin of its organisation, with an
+ * account in use. Null for anyone else (an organisation's member, someone who left it, an account suspended or
+ * deleted, an organisation being deleted): the report then waits for the organisation's admins, whatever it costs,
+ * since publishing a DOI can't be undone and that is theirs to decide. The reviewers' list, an approval that puts a
+ * report live, and the email telling the admins one waits all ask here.
+ */
+export async function activatingOwner(ctx: Pick<QueryCtx, "db">, report: Pick<Doc<"reports">, "ownerId" | "workspaceId">): Promise<Actor | null> {
+  const owner = await ctx.db.get("users", report.ownerId);
+  if (owner?.state !== "active") return null;
+  const actor = await actorIn(ctx, owner, report.workspaceId);
+  return actor?.role === "admin" ? actor : null;
+}
 
 /** A report of the workspace the person acts in, by its key, that they may change. */
 export async function changing(ctx: QueryCtx, actor: Actor, key: string) {
@@ -62,9 +112,9 @@ export const touch = (ctx: MutationCtx, report: Doc<"reports">, patch: Partial<D
 
 /** The workspace's reports looked through for a reservation its signer left untouched: it is among the last few changed. */
 const RECENT = 20;
-/** A report the person started here and did nothing more with: signed, its DOI reserved, no PDF. */
+/** A report the person started here and did nothing more with: signed, its DOI reserved, no PDF, and no DOI of their own typed in. */
 const untouchedOf = async (ctx: QueryCtx, workspaceId: Id<"workspaces">, userId: Id<"users">) =>
-  (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(RECENT)).find((report) => report.ownerId === userId && report.step === "doi" && !report.pdf && report.status === "draft");
+  (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(RECENT)).find((report) => report.ownerId === userId && report.step === "doi" && !report.pdf && !report.reservedDoi && report.status === "draft");
 
 const listed = (list: ReadonlyArray<{ id: string }>) => (id: string) => list.some((entry) => entry.id === id);
 
@@ -98,7 +148,37 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
   const relations = metadata.relations.filter((relation, i, all) => relation.target.trim() !== "" && all.findIndex((other) => other.kind === relation.kind && address(other.target) === address(relation.target)) === i);
   const dead = relations.find((relation) => !linkHref(relation.target));
   if (dead) throw createError("VALIDATION_ERROR", `"${dead.target.slice(0, 80)}" isn't a web address or a DOI. Put the link right, or remove it.`);
-  return keptDetails({ ...metadata, relations }, licence);
+  // A supplement is a file or a link: a link row left empty is no supplement, and one with no title is called by its file or address.
+  const supplements = metadata.supplements?.filter((supplement) => supplement.file || supplement.removedAt !== undefined || supplement.url?.trim()).map((supplement) => ({ ...supplement, title: supplement.title.trim() || supplement.file?.name || supplement.url!.trim(), description: supplement.description.trim(), ...(supplement.url !== undefined && { url: supplement.url.trim() }) }));
+  const unlinked = supplements?.find((supplement) => supplement.removedAt === undefined && (supplement.file ? supplement.url !== undefined : !linkHref(supplement.url!)));
+  if (unlinked) throw createError("VALIDATION_ERROR", unlinked.file ? "A supplement is a file or a link, not both." : `"${unlinked.url!.slice(0, 80)}" isn't a web address or a DOI. Put the supplement's link right, or remove it.`);
+  // The official page a DOI leads on to: a page of its own on the web, never back to Openscholar or doi.org. Its page
+  // here is kept as none, with any address typed for another place.
+  const { landing: picked, ...rest } = metadata;
+  const landing = picked && picked.place !== "page" ? { ...picked, url: picked.url.trim() } : undefined;
+  const wrongPage = landing && landingProblem(landing.url, new URL(requireAppUrl()).hostname);
+  if (wrongPage) throw createError("VALIDATION_ERROR", LANDING_PROBLEM[wrongPage]);
+  return keptDetails({ ...rest, relations, ...(supplements && { supplements }), ...(landing && { landing }) }, licence);
+}
+
+const LANDING_PROBLEM = {
+  missing: "Give the official page's address.",
+  invalid: "The official page's address isn't a web address. It starts with https://.",
+  ours: "Give an official page outside Openscholar and doi.org, or the DOI would lead back to itself.",
+} as const;
+
+/**
+ * Refuses a place for a report's DOI that it can't have: anything past its page without a Crossref DOI, or a place its
+ * series doesn't allow, unless it is where the live report's DOI already leads, which it keeps until changed.
+ */
+export function requireLanding(sent: Pick<Metadata, "landing">, report: Pick<Doc<"reports">, "registration">, landings: Landings, live: Pick<Metadata, "landing"> | undefined) {
+  const place = landingPlaceOf(sent);
+  if (!report.registration.crossref) {
+    if (place !== "page") throw createError("VALIDATION_ERROR", "Only a Crossref DOI can lead past the report's page here.");
+    return;
+  }
+  if (landings[place] || (live && landingPlaceOf(live) === place)) return;
+  throw createError("VALIDATION_ERROR", place === "page" ? "This report's DOI leads to its official page. Give the page's address." : "That place for the DOI to lead isn't allowed here any more. Choose another.");
 }
 
 /**
@@ -106,18 +186,29 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
  * licence is the report's own (`licenceOf`), chosen when it was signed: whatever a form or a reading sent is replaced.
  */
 export function keptDetails(sent: Metadata, licence: Licence) {
-  // Every person is saved with the names they are cited by, as the details form shows them.
-  const metadata = { ...sent, licence, authors: sent.authors.map(withNames) };
+  // Every person is saved with the names they are cited by, as the details form shows them. A degree is kept trimmed,
+  // within what Crossref takes (2 to 255 characters), and not at all when empty.
+  const { degree: typed, ...rest } = sent;
+  const degree = typed?.trim();
+  if (degree && (degree.length < 2 || degree.length > DETAIL_TEXT.degree)) throw createError("VALIDATION_ERROR", `Give the degree in 2 to ${DETAIL_TEXT.degree} characters, or leave it empty.`);
+  const metadata: Metadata = { ...rest, ...(degree && { degree }), licence, authors: sent.authors.map(withNames) };
   const over = (Object.keys(DETAIL_CAPS) as Array<keyof typeof DETAIL_CAPS>).find((list) => list in metadata && (metadata[list as keyof Metadata] as unknown[]).length > DETAIL_CAPS[list]);
   if (over) throw createError("VALIDATION_ERROR", `A report holds at most ${DETAIL_CAPS[over].toLocaleString("en")} ${over === "studyDesigns" ? "study designs" : over === "sdgs" ? "goals" : over === "relations" ? "links" : over}.`);
   for (const text of ["title", "subtitle", "abstract"] as const) if (metadata[text].length > DETAIL_TEXT[text]) throw createError("VALIDATION_ERROR", `Keep the ${text} to ${DETAIL_TEXT[text].toLocaleString("en")} characters.`);
   const long = [...metadata.keywords, ...metadata.funding.flatMap((funding) => funding.awards)].find((word) => word.length > DETAIL_TEXT.keyword);
   if (long) throw createError("VALIDATION_ERROR", `Keep each keyword and grant number to ${DETAIL_TEXT.keyword} characters.`);
+  if ((metadata.landing?.url.length ?? 0) > DETAIL_TEXT.link) throw createError("VALIDATION_ERROR", `Keep the official page's address to ${DETAIL_TEXT.link} characters.`);
   if ((metadata.citations?.length ?? 0) > DETAIL_CAPS.references) throw createError("VALIDATION_ERROR", `A report holds at most ${DETAIL_CAPS.references.toLocaleString("en")} references.`);
   if (metadata.citations?.some((c) => c.text.length > DETAIL_TEXT.citation)) throw createError("VALIDATION_ERROR", `Keep each reference to ${DETAIL_TEXT.citation.toLocaleString("en")} characters.`);
   if (metadata.citations?.some((c) => !c.text.trim() && !c.doi)) throw createError("VALIDATION_ERROR", "A reference needs its words or its DOI.");
   const notDoi = metadata.citations?.find((c) => c.doi !== undefined && !doiIn(c.doi));
   if (notDoi) throw createError("VALIDATION_ERROR", `"${notDoi.doi}" isn't a DOI. One looks like 10.1234/abcd.`);
+  // Its supplements: as many of its own as Zenodo keeps for it, each within its words, together within one Zenodo record.
+  const own = liveSupplements(metadata);
+  if (own.length > SUPPLEMENTS_MAX) throw createError("VALIDATION_ERROR", `A report carries at most ${SUPPLEMENTS_MAX} supplements.`);
+  if ((metadata.supplements?.length ?? 0) > SUPPLEMENTS_KEPT_MAX) throw createError("VALIDATION_ERROR", "This report has had too many supplements to keep another.");
+  if (new Set(metadata.supplements?.map((supplement) => supplement.id)).size !== (metadata.supplements?.length ?? 0)) throw createError("VALIDATION_ERROR", "Two supplements share one id.");
+  if (own.some((supplement) => supplement.title.length > DETAIL_TEXT.title || supplement.description.length > DETAIL_TEXT.supplement || (supplement.url?.length ?? 0) > DETAIL_TEXT.link)) throw createError("VALIDATION_ERROR", `Keep a supplement's title to ${DETAIL_TEXT.title} characters and its description to ${DETAIL_TEXT.supplement.toLocaleString("en")}.`);
   const wrong = metadata.authors.find((author) => author.orcid && !isOrcid(author.orcid));
   if (wrong) throw createError("VALIDATION_ERROR", `${wrong.orcid} isn't an ORCID iD. One looks like 0000-0002-1825-0097.`);
   // Today as the calendar furthest ahead has it (UTC+14): a date past that is in the future everywhere.
@@ -131,16 +222,42 @@ export function keptDetails(sent: Metadata, licence: Licence) {
   return metadata;
 }
 
-const claimOf = (ctx: QueryCtx, file: Id<"_storage">) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", file)).unique();
+const claimOf = (ctx: QueryCtx, file: FileRef) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", file)).unique();
 
-/** Deletes files that are a report's, with the rows that say so. */
-export async function forget(ctx: MutationCtx, ...files: Array<Id<"_storage"> | undefined>) {
+/** Deletes files that are a report's, with the rows that say so: one in R2 (convex/files), or in Convex storage from before. */
+export async function forget(ctx: MutationCtx, ...files: Array<FileRef | undefined>) {
   for (const file of files) {
     if (!file) continue;
     const claim = await claimOf(ctx, file);
     if (claim) await ctx.db.delete("reportFiles", claim._id);
-    if (await ctx.db.system.get(file)) await ctx.storage.delete(file);
+    const kept = ctx.db.normalizeId("storedFiles", file);
+    if (kept) await dropFile(ctx, kept);
+    const stored = inConvex(ctx, file);
+    if (stored && (await ctx.db.system.get(stored))) await ctx.storage.delete(stored);
   }
+}
+
+/** A report's PDF as it is kept before its reading: the file, and what is known of it before it is read. */
+type UnreadPdf = Pick<NonNullable<Doc<"reports">["pdf"]>, "file" | "name" | "bytes" | "by" | "bylineBy" | "stamped" | "original">;
+
+/**
+ * Reads a report's PDF again: `pdf`, as the caller keeps it, with what its reading found given up. Its text is let
+ * go, its moment moves on so a reading under way for it saves nothing, it no longer returns to checks it left, and
+ * its reading is booked. `patch` is the rest of what changes with it.
+ */
+export async function readPdfAgain(ctx: MutationCtx, report: Doc<"reports">, pdf: UnreadPdf, patch: Partial<Doc<"reports">> = {}) {
+  await forget(ctx, report.pdf?.text);
+  const at = Math.max(Date.now(), (report.pdf?.at ?? 0) + 1);
+  const { file, name, bytes, by, bylineBy, stamped, original } = pdf;
+  await touch(ctx, report, { ...patch, pdf: { file, name, bytes, at, by, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }), ...(original && { original }) }, reopened: undefined });
+  await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+}
+
+/** Makes a file the report's, so it is kept: one in R2 is held by it; one in Convex storage, from before, is claimed. */
+export async function keepFor(ctx: MutationCtx, reportId: Id<"reports">, file: FileRef) {
+  const kept = ctx.db.normalizeId("storedFiles", file);
+  if (kept) await holdFile(ctx, kept, reportHolder(reportId));
+  else await ctx.db.insert("reportFiles", { file, reportId });
 }
 
 /** A removed report's reviewer decisions, and the emails about it, deleted a step. */
@@ -168,6 +285,7 @@ export const sweep = internalMutation({
 /** Deletes a report with everything kept for it: its PDF and the one its author uploaded, the PDF's text, its cover, its details, what reviewers said of it and the emails about it. */
 export async function removeReport(ctx: MutationCtx, report: Doc<"reports">) {
   await forget(ctx, report.pdf?.file, report.pdf?.original, report.pdf?.text, report.cover?.file);
+  await dropUnlisted(ctx, report._id);
   // Only a deleted workspace's report has any: one its author can discard was never declined or approved.
   // The first step of its reviewers' decisions and its emails goes with it; a report its author kept sending for
   // review can have more than one step's worth, and the rest follow in steps of their own.
@@ -176,25 +294,13 @@ export async function removeReport(ctx: MutationCtx, report: Doc<"reports">) {
   await ctx.db.delete("reports", report._id);
 }
 
-/** How long after it was uploaded a file can still become a report's. */
-const UPLOAD_FRESH_MS = 15 * 60 * 1000;
 
-/**
- * A file the browser says it just uploaded for a report, if it can be: it exists, it is no report's yet, and it was
- * uploaded moments ago. A storage ID is only ever known to the browser that uploaded it, so a fresh one that nothing
- * claims is that upload. An older one, or one a report holds, is refused and left alone: it may be someone's file.
- */
-async function uploaded(ctx: MutationCtx, file: Id<"_storage">) {
-  const stored = await ctx.db.system.get(file);
-  if (!stored || (await claimOf(ctx, file)) || Date.now() - stored._creationTime > UPLOAD_FRESH_MS) return null;
-  return stored;
-}
 
 /** How many more reports the workspace may start at `now`, which the page gives so this query doesn't read the clock. */
 export const startsAction = defineUserQuery({
   path: "reports/flow:starts",
   description:
-    "How many more reports the workspace may start today on Openscholar Reports: its plan's daily limit (`perDay`), how many are left (`left`), both null when its plan sets none, and whether the workspace is a person's own or an organization's. " +
+    "How many more reports the workspace may start today on Openscholar: its plan's daily limit (`perDay`), how many are left (`left`), both null when its plan sets none, and whether the workspace is a person's own or an organization's. " +
     "`balance` is what the workspace's publication balance holds in US dollars, which pays for a report before a card does, or null for no limit, and `parts` is that balance by part: what refills (by the day, week, month...) with when it is next back to full, and what stays until it is used. `credit` is the credit on the workspace's Stripe customer in US dollars, which Stripe takes what a card would pay from first. What a report costs is in `reports/settings:forAuthors`. `now` is the current time in milliseconds since 1970. `untouched` is the key of a report the person signed for here and never uploaded a PDF to. A report is started, signed and published on the Publish page, never here.",
   args: { now: v.number() },
   returns: v.object({
@@ -203,6 +309,8 @@ export const startsAction = defineUserQuery({
     left: v.union(v.number(), v.null()),
     /** A DOI the person reserved here and did nothing with, which signing gives them again whatever the day has left. */
     untouched: v.optional(v.string()),
+    /** What that report reserved, as the texts call it: a DOCiD where it gets no DOI. */
+    untouchedId: v.optional(v.union(v.literal("doi"), v.literal("docid"))),
     /** What the workspace's publication balance holds, in US dollars, as last read from Autumn; null for no limit. */
     balance: v.union(v.number(), v.null()),
     /** That balance by part: what refills, by when, and what stays until used. */
@@ -216,7 +324,7 @@ export const startsAction = defineUserQuery({
   }),
   run: async (ctx, { userId, workspaceId }, { now }) => {
     const untouched = await untouchedOf(ctx, workspaceId, userId);
-    return { ...(await startsLeft(ctx, workspaceId, now)), ...(untouched && { untouched: untouched.key }), ...fundsOf(await readAccount(ctx, workspaceId)) };
+    return { ...(await startsLeft(ctx, workspaceId, now)), ...(untouched && { untouched: untouched.key, untouchedId: identifierName(untouched.registration) }), ...fundsOf(await readAccount(ctx, workspaceId)) };
   },
 });
 export const starts = userQuery(startsAction);
@@ -232,9 +340,11 @@ export const sign = workspaceMutation({
   returns: v.string(),
   handler: async (ctx, { userId, workspaceId }, { name, onBehalfOfAll, version, licence: chosen, voucher: applied, payWith, fileAccess: asked, archive, services = [] }) => {
     await refuseApps(ctx);
-    const settings = await settingsRow(ctx);
+    await settingsRow(ctx);
+    // The workspace's own settings where it has some, the series' for the rest.
+    const settings = await reportSettings(ctx, workspaceId);
     if (!settings.enabled || !canRegister(settings.publication, settings.identifiers)) throw createError("FEATURE_DISABLED", "Publishing is off for now.");
-    await refuseClosed(ctx, intakeOf(settings));
+    await refuseClosed(ctx, settings.intake, limitsOf(settings, workspaceId));
     if (version !== settings.agreement.version) throw createError("CONFLICT", "The agreement changed while you were reading it. Read the new one, then sign.");
     const signer = name.trim();
     if (!signer) throw createError("VALIDATION_ERROR", "Type your name to sign.");
@@ -247,9 +357,9 @@ export const sign = workspaceMutation({
     const { voucher, voucherOff } = keptVoucher(applied);
     // An agreement that names its own licence binds the author to it: the choice is only the agreement's to offer.
     if (licence !== DEFAULT_LICENCE && !choosesLicence(settings.agreement.text)) throw createError("CONFLICT", `This agreement publishes under ${DEFAULT_LICENCE} only.`);
-    const { crossref, zenodo } = settings.publication;
+    const { zenodo } = settings.publication;
     // The services the report gets: the series' own, and those the author picked, as its rule allows.
-    const identifiers = withAccounts(settings.identifiers ?? DEFAULT_IDENTIFIERS, settings.publication);
+    const identifiers = withAccounts(settings.identifiers, settings.publication);
     const picked = problemOfPick(identifiers, services);
     // The identifier its byline prints: its Crossref DOI, or its DOCiD, which is then minted now (below).
     const cited = citedOf(identifiers, picked) === "docid" ? ("docid" as const) : ("crossref" as const);
@@ -261,15 +371,39 @@ export const sign = workspaceMutation({
       const connection = await ctx.db.query("zenodoConnections").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
       if (!connection || connection.broken) throw createError("CONFLICT", "Connect your Zenodo account to archive the report there, or choose Openscholar's archive.");
     }
+    // How it registers, fixed by this signing, for a new report and for a draft signed again alike. A copy in their
+    // own Zenodo account is always made under the report's Crossref DOI.
+    const registration = { ...route, policy: ownArchive ? ("reuse-crossref" as const) : zenodo.defaultIdentifierPolicy };
     const mintNow = route.docid && identifiers.docidAtSigning;
+    // What its DOI is under. Where they're numbered, its number is reserved once Crossref has been read (./numbering.ts).
+    const under = route.crossref ? doisUnder(settings.publication, settings.series)! : null;
+    const numbered = under !== null && numberedUnder(settings.publication, settings.series) !== null;
     // The line its PDF carries: with its DOI, or with its DOCiD once DOCiD has given it (registration.ts `mintedAtSigning`).
-    const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? `https://doi.org/${doi}` : handle ? `https://hdl.handle.net/${handle}` : "…", licence);
+    const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : PENDING_DOCID, licence);
+    // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
+    // the registrar accounts it registers with.
+    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, feeOff: costOf({ licence, registration: route }, settings) === 0 || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
     // A DOI this person reserved here and did nothing with is the one they get again: signing twice, as after a
     // reload that lost the first answer, starts one report and uses one of the day's starts.
     const untouched = await untouchedOf(ctx, workspaceId, userId);
     if (untouched) {
-      const doi = route.crossref ? untouched.doi || crossrefDoiOf(settings.publication, untouched.key)! : "";
-      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, byline: bylineFor(doi, untouched.registrations?.docid?.handle), seriesName: settings.series.name, licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration: { ...untouched.registration, ...route, ...(ownArchive && { policy: "reuse-crossref" as const }) }, voucher, voucherOff, payWith });
+      // The DOI it reserved is its own for good, with the registrar accounts it was reserved under: its prefix is
+      // theirs. Only where those accounts can't do all it is now signed for (the series took other accounts since,
+      // and a registrar the first never had) is it signed afresh, under the accounts in use and with a DOI of theirs:
+      // kept on the first, it could never go live. With no DOI, it gets one as a new report does.
+      // A DOCiD minted when it was first signed is reserved as its DOI is: its Handle is of the account that minted it.
+      const reserved = !!untouched.doi || !!untouched.registrations?.docid?.handle;
+      const reservedUnder = reserved && untouched.accountsId && untouched.accountsId !== signedUnder.accountsId ? await ctx.db.get("reportAccounts", untouched.accountsId) : null;
+      const served = reservedUnder && connectedOf(reservedUnder.publication);
+      const stays = !served || chosenOf(route).every((id) => served[id] || (id === "zenodo" && ownArchive));
+      const doi = !under ? "" : (stays && untouched.doi) || (numbered ? "" : keyedDoi(under, untouched.key));
+      const waits = under !== null && !doi;
+      // Signed afresh under other accounts, a DOCiD the first account minted is left with that account, as its DOI
+      // is: kept, it could never be registered by an account it isn't of. One is minted under these where it is asked for.
+      const handle = stays ? untouched.registrations?.docid?.handle : undefined;
+      const { docid: minted, ...registered } = untouched.registrations ?? {};
+      await touch(ctx, untouched, { signedBy: { name: signer, onBehalfOfAll }, signedAt: Date.now(), agreementVersion: version, doi, doiUnder: waits ? under : undefined, doiError: undefined, ...(doi !== untouched.doi && { reservedDoi: undefined }), byline: bylineFor(doi, handle), ...(!stays && minted && { registrations: registered }), ...signedUnder, ...(stays && reserved && untouched.accountsId && { accountsId: untouched.accountsId }), licence, ...keptAccess(fileAccess), archiveOwnerId: ownArchive ? userId : undefined, registration, voucher, voucherOff, payWith });
+      if (waits) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: untouched._id });
       if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: untouched._id });
       return untouched.key;
     }
@@ -284,7 +418,7 @@ export const sign = workspaceMutation({
     const key = keyOf(next);
     const now = Date.now();
     // Signing reserves its Crossref DOI when it gets one; a report that only gets a DOCiD has none.
-    const doi = route.crossref ? `${crossref.prefix}/${crossref.suffixNamespace}.${key.toLowerCase()}` : "";
+    const doi = under && !numbered ? keyedDoi(under, key) : "";
     const reportId = await ctx.db.insert("reports", {
       key,
       workspaceId,
@@ -292,14 +426,14 @@ export const sign = workspaceMutation({
       // Signing reserves the DOI: it's the report's from now on, and goes live when the report is activated. How
       // the report registers is fixed with it, and so is the line its PDF carries.
       doi,
+      ...(numbered && { doiUnder: under }),
       byline: bylineFor(doi),
-      seriesName: settings.series.name,
+      ...signedUnder,
       licence,
       ...keptAccess(fileAccess),
       ...(voucher && { voucher, voucherOff }),
       ...(payWith && { payWith }),
-      // A copy in their own Zenodo account is always made, under the report's Crossref DOI.
-      registration: { ...route, policy: ownArchive ? "reuse-crossref" : zenodo.defaultIdentifierPolicy },
+      registration,
       ...(ownArchive && { archiveOwnerId: userId }),
       step: "doi",
       status: "draft",
@@ -311,6 +445,7 @@ export const sign = workspaceMutation({
       updatedAt: now,
     });
     await ctx.db.insert("reportDetails", { reportId });
+    if (numbered) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId });
     if (mintNow) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId });
     return key;
   },
@@ -326,16 +461,18 @@ function problemOfPick(identifiers: Identifiers, services: ServiceId[]) {
   return picked;
 }
 
-/** Asks DOCiD again for the DOCiD a report's byline prints, after it refused at signing. */
+/** Asks again for the identifier a report was left without at signing: its numbered DOI, or the DOCiD its byline prints. */
 export const mintAgain = workspaceMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
-    if (!report.registration.docid || report.registrations?.docid?.handle) return null;
-    await ctx.db.patch("reports", report._id, { registrationError: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: report._id });
+    const docid = report.registration.docid && !report.registrations?.docid?.handle;
+    if (!report.doiUnder && !docid) return null;
+    await ctx.db.patch("reports", report._id, { ...(docid && { registrationError: undefined }), doiError: undefined });
+    if (report.doiUnder) await ctx.scheduler.runAfter(0, internal.reports.numbering.reserve, { reportId: report._id });
+    if (docid) await ctx.scheduler.runAfter(0, internal.reports.registrar.mintAtSigning, { reportId: report._id });
     return null;
   },
 });
@@ -395,8 +532,9 @@ export const saveDetails = workspaceMutation({
     if (report.step === "done" || report.run || report.pdf?.at !== pdfAt) return null;
     const details = await detailsOf(ctx, report._id);
     if (!details.metadata) return null;
-    const metadata = keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report));
+    const metadata = await takeSupplements(ctx, report, actor.userId, keptDetails(withFoundDois({ ...details.metadata, ...changes }, details.metadata), licenceOf(report)));
     await ctx.db.patch("reportDetails", details._id, { metadata });
+    await dropUnlisted(ctx, report._id, metadata);
     // Changed, its checks run again before it goes on.
     await touch(ctx, report, { title: metadata.title.trim() || undefined, reopened: undefined });
     return null;
@@ -431,7 +569,7 @@ export const goTo = workspaceMutation({
     const report = await changing(ctx, actor, key);
     const checked = report.step === "done";
     // One taken down after going live stays down; one live changes through its corrections.
-    const stage = checked ? stageOf(report, (await reportSettings(ctx)).humanReview) : null;
+    const stage = checked ? stageOf(report, await humanReviewOf(ctx, report.workspaceId)) : null;
     if (checked && !(stage === "failed" || stage === "ready" || stage === "review" || (stage === "declined" && report.activatedAt === undefined))) throw createError("CONFLICT", MOVED_ON);
     // A payment under way is for the report as it stands.
     if (checked && (await paymentOf(ctx, report._id))) throw createError("CONFLICT", PAYING);
@@ -439,7 +577,7 @@ export const goTo = workspaceMutation({
     // Its details wait for its PDF to be read: the checks read that PDF's text.
     if (step === "details" && (!details?.metadata || report.pdf?.pages === undefined)) throw createError("CONFLICT", "That step isn't open for this report yet.");
     // So is one that failed them with its author asking for a reviewer: its request stands until something changes.
-    const waiting = stage === "ready" || stage === "review" || (stage === "failed" && report.asked === true);
+    const waiting = stage !== null && waitsOnSomeone(stage, report.asked);
     await touch(ctx, report, { step, ...(checked && waiting && { reopened: true }) });
     return null;
   },
@@ -504,13 +642,11 @@ export const readAgain = workspaceMutation({
     const report = await changing(ctx, actor, key);
     if (report.step !== "details" || report.run || !report.pdf?.kept) throw createError("CONFLICT", MOVED_ON);
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { metadata: undefined });
+    // Its supplements are details too, and go with them.
+    await dropUnlisted(ctx, report._id);
     // Back to a PDF just attached, its reading to come: the reading stores its text afresh. It counts as attached now,
     // so a Details form left open in another tab on the kept details is refused when it saves or asks for the checks.
-    await forget(ctx, report.pdf.text);
-    const { file, name, bytes, bylineBy, stamped, original } = report.pdf;
-    const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, ...(bylineBy && { bylineBy }), ...(stamped && { stamped }), ...(original && { original }) }, step: "upload", reopened: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+    await readPdfAgain(ctx, report, { ...report.pdf, by: actor.userId }, { step: "upload" });
     return null;
   },
 });
@@ -526,25 +662,26 @@ export const addByline = workspaceMutation({
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     // Asked from the upload, which an author who went back to the DOI's page reaches again without the report moving.
-    if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline) throw createError("CONFLICT", MOVED_ON);
-    await forget(ctx, report.pdf.text);
+    if ((report.step !== "upload" && report.step !== "doi") || !report.pdf?.lacksByline || report.bylineOff) throw createError("CONFLICT", MOVED_ON);
     const { file, name, bytes } = report.pdf;
-    const at = Math.max(Date.now(), report.pdf.at + 1);
-    await touch(ctx, report, { pdf: { file, name, bytes, at, by: actor.userId, bylineBy: "added" }, step: "upload", reopened: undefined });
-    await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
+    await readPdfAgain(ctx, report, { file, name, bytes, by: actor.userId, bylineBy: "added" }, { step: "upload" });
     return null;
   },
 });
 
-/** Where the browser sends a report's PDF, and the picture of its first page, before attaching them. */
+/**
+ * Whether the report takes a PDF now, asked before the browser sends one (lib/files/upload.ts), so a refusal comes
+ * before the upload and not after it.
+ */
 export const startUpload = workspaceMutation({
   args: { key: v.string() },
-  returns: v.string(),
+  returns: v.null(),
   handler: async (ctx, actor, { key }) => {
     await refuseApps(ctx);
     const report = await changing(ctx, actor, key);
     if (report.step === "done") throw createError("CONFLICT", MOVED_ON);
-    return await ctx.storage.generateUploadUrl();
+    if (report.doiUnder) throw createError("CONFLICT", DOI_WAITS);
+    return null;
   },
 });
 
@@ -555,12 +692,12 @@ export const startUpload = workspaceMutation({
  * anew, for the checks. A file that can't be this report's is deleted, and why is the answer: a throw would keep the file.
  */
 export const attachPdf = workspaceMutation({
-  args: { key: v.string(), file: v.id("_storage"), name: v.string(), cover: v.optional(v.id("_storage")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
+  args: { key: v.string(), file: v.id("storedFiles"), name: v.string(), cover: v.optional(v.id("storedFiles")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, file, name, cover, coverShape, bylineBy }) => {
     await refuseApps(ctx);
-    const stored = await uploaded(ctx, file);
-    const picture = cover ? await uploaded(ctx, cover) : null;
+    const stored = await freshUpload(ctx, file, actor.userId, "report-pdf");
+    const picture = cover ? await freshUpload(ctx, cover, actor.userId, "report-cover") : null;
     if (!stored) return "The upload didn't arrive. Upload the PDF again.";
     // From here both files are this upload's, so whatever isn't kept is deleted.
     const report = await byKey(ctx, key);
@@ -568,9 +705,10 @@ export const attachPdf = workspaceMutation({
       !report || report.workspaceId !== actor.workspaceId ? "This report isn't one of this workspace's, or it was discarded."
       : !mayChange(actor, report) ? OWNERS_ONLY
       : report.step === "done" ? MOVED_ON
+      : report.doiUnder ? DOI_WAITS
       : !/\.pdf$/i.test(name.trim()) ? "Choose a PDF."
-      : stored.size === 0 ? "That file is empty. Choose the PDF again."
-      : stored.size > MAX_PDF_BYTES ? `A report's PDF is at most ${MAX_PDF_MB} MB.`
+      : stored.bytes === 0 ? "That file is empty. Choose the PDF again."
+      : stored.bytes > REPORT_PDF_BYTES ? `A report's PDF is at most ${REPORT_PDF_MB} MB.`
       : null;
     if (refused || !report) {
       await forget(ctx, file, picture ? cover : undefined);
@@ -581,12 +719,12 @@ export const attachPdf = workspaceMutation({
     const at = Math.max(Date.now(), (report.pdf?.at ?? 0) + 1);
     // The picture of its first page, drawn by the browser that uploaded it. One that is too big or no picture is
     // dropped, and the report keeps its title page.
-    const pictured = !!picture && picture.size <= COVER_MAX_BYTES && (picture.contentType === undefined || picture.contentType.startsWith("image/"));
+    const pictured = !!picture && picture.bytes <= COVER_MAX_BYTES && picture.contentType.startsWith("image/");
     if (picture && !pictured) await forget(ctx, cover);
-    await ctx.db.insert("reportFiles", { file, reportId: report._id });
-    if (pictured) await ctx.db.insert("reportFiles", { file: cover!, reportId: report._id });
+    await holdFile(ctx, file, reportHolder(report._id));
+    if (pictured) await holdFile(ctx, cover!, reportHolder(report._id));
     await ctx.db.patch("reportDetails", (await detailsOf(ctx, report._id))._id, { reviewRequest: undefined, running: undefined });
-    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.size, at, by: actor.userId, ...(bylineBy && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
+    await touch(ctx, report, { pdf: { file, name: name.trim().slice(-FILE_NAME_MAX), bytes: stored.bytes, at, by: actor.userId, ...(bylineBy && !report.bylineOff && { bylineBy }) }, cover: pictured ? { file: cover!, at, ...(coverShape !== undefined && isCoverShape(coverShape) && { shape: coverShape }) } : undefined, run: undefined, step: "upload", reopened: undefined, approved: undefined, asked: undefined });
     await ctx.scheduler.runAfter(0, internal.reports.reading.read, { reportId: report._id, at });
     return null;
   },
@@ -605,7 +743,7 @@ export const requestReview = workspaceMutation({
     // Asked of a report its checks failed and no one has approved since. One a check already sent to a reviewer takes a
     // note for them instead, once: what a check flagged often needs words the checks can't have, such as where it was
     // published before. Anything else has moved on.
-    const stage = stageOf(report, (await reportSettings(ctx)).humanReview);
+    const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
     if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", MOVED_ON);
     const details = await detailsOf(ctx, report._id);
     const request = { reviewRequest: { comment: comment.trim().slice(0, REVIEW_TEXT_MAX), at: Date.now() } };
@@ -672,7 +810,9 @@ export const typeChanges = workspaceMutation({
     // What the form shows under its own changes (publish-flow.tsx): the changes typed so far, else those waiting, else the report.
     const typed = details.trying ?? details.correction?.metadata ?? details.metadata;
     if (changes && !typed) return null;
-    await ctx.db.patch("reportDetails", details._id, { trying: changes && typed ? keptDetails({ ...typed, ...changes }, licenceOf(report)) : undefined });
+    const trying = changes && typed ? await takeSupplements(ctx, report, actor.userId, keptDetails({ ...typed, ...changes }, licenceOf(report))) : undefined;
+    await ctx.db.patch("reportDetails", details._id, { trying });
+    await dropUnlisted(ctx, report._id, details.metadata, details.correction?.metadata, trying);
     return null;
   },
 });
@@ -685,6 +825,9 @@ export const discardChanges = workspaceMutation({
     await refuseApps(ctx);
     const { report, details } = await waitingChanges(ctx, actor, key, seenAt);
     await ctx.db.patch("reportDetails", details._id, { correction: undefined, running: undefined, trying: undefined });
+    // A new PDF sent with them goes too, and supplements uploaded for them.
+    await dropUnlisted(ctx, report._id, details.metadata);
+    await dropNextPdf(ctx, report);
     await touch(ctx, report, { changes: undefined, ...(report.run?.changes && { run: undefined }) });
     return null;
   },
@@ -692,12 +835,17 @@ export const discardChanges = workspaceMutation({
 
 const rowValidator = authorRowValidator;
 
-async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, humanReview: boolean): Promise<Infer<typeof rowValidator>> {
+async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, { humanReview, ...prices }: Pick<ReportSettings, "humanReview" | "prices" | "identifiers">, /** Reads the series a report was signed in (settings.ts `seriesReader`). */ signedIn: ReturnType<typeof seriesReader>): Promise<Infer<typeof rowValidator>> {
   const { key, step, status, approved, flagged, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
+  const stage = stageOf(report, humanReview);
   return {
     key, step, status, registration, deposit, archive, updatedAt,
     ...(registrations && { registrations }),
-    stage: stageOf(report, humanReview),
+    stage,
+    ...(stage === "failed" && report.asked && { asked: true }),
+    ...(stage === "ready" && actor.role === "admin" && { activates: true }),
+    ...(stage === "ready" && costOf(report, prices) === 0 && { free: true }),
+    series: await signedIn(report),
     ...(approved && { approved }),
     ...(report.publishing && { publishing: true }),
     ...(flagged && { flagged }),
@@ -709,7 +857,7 @@ async function row(ctx: QueryCtx, actor: Actor, report: Doc<"reports">, humanRev
     // A picture of the PDF's first page: for those who may have the PDF, as the PDF's address is.
     ...(await (async () => {
       const seen = report.cover && (mayChange(actor, report) || readersGetFile(report));
-      return { coverUrl: seen ? (fileOut(report) ? await ctx.storage.getUrl(report.cover!.file) : keptFileAddress(report.key, "cover", report.cover!.at)) : null, ...(seen && report.cover!.shape && { coverShape: report.cover!.shape }) };
+      return { coverUrl: seen ? (fileOut(report) ? await fileAddress(ctx, report.cover!.file, openFilePath(report.key, "cover", report.cover!.at)) : keptFileAddress(report.key, "cover", report.cover!.at)) : null, ...(seen && report.cover!.shape && { coverShape: report.cover!.shape }) };
     })()),
     mine: mayChange(actor, report),
   };
@@ -724,17 +872,18 @@ const newest = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => ctx.db.query("r
 export const pageAction = defineUserQuery({
   path: "reports/flow:page",
   description:
-    "A page of the reports the workspace has on Openscholar Reports, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). " +
+    "A page of the reports the workspace has on Openscholar, the one changed last first: each with its key (R…), title, who signed it, and its stage (draft, failed, review, ready, live or declined). A ready one with nothing to pay for it says `free`. " +
     "`page` counts from 1; `show` keeps those at one stage. The answer says the page given, how many pages there are and the total. reports/flow:get reads one of them in full.",
   args: { page: v.number(), show: v.optional(stageValidator) },
   returns: v.object({ rows: reportRowsValidator, page: v.number(), pages: v.number(), total: v.number() }),
   run: async (ctx, actor, { page, show }) => {
-    const { humanReview } = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, actor.workspaceId);
+    const signedIn = seriesReader(ctx, (await reportSettings(ctx)).series);
     const reports = await newest(ctx, actor.workspaceId);
-    const listed = show ? reports.filter((report) => stageOf(report, humanReview) === show) : reports;
+    const listed = show ? reports.filter((report) => listedStage(stageOf(report, settings.humanReview), report.asked) === show) : reports;
     const pages = Math.max(1, Math.ceil(listed.length / REPORTS_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, humanReview))), page: at, pages, total: listed.length };
+    return { rows: await Promise.all(listed.slice((at - 1) * REPORTS_PER_PAGE, at * REPORTS_PER_PAGE).map((report) => row(ctx, actor, report, settings, signedIn))), page: at, pages, total: listed.length };
   },
 });
 export const page = userQuery(pageAction);
@@ -745,14 +894,14 @@ const countFields = Object.fromEntries(STAGES.map((stage) => [stage, v.number()]
 /** How many of the workspace's reports are at each stage, and in all: with any, Publish opens the list, with none a new report. */
 export const countsAction = defineUserQuery({
   path: "reports/flow:counts",
-  description: "How many reports the workspace has on Openscholar Reports at each stage (draft, failed, review, ready, live, declined), in all (`all`), and how many wait for the person asking to activate them (`toActivate`: the ready ones, for the workspace's admin).",
+  description: "How many reports the workspace has on Openscholar at each stage (draft, failed, review, ready, live, declined), in all (`all`), and how many wait for the person asking to activate them (`toActivate`: the ready ones, for the workspace's admin).",
   args: {},
   returns: v.object({ ...countFields, all: v.number(), toActivate: v.number() }),
   run: async (ctx, { workspaceId, role }) => {
-    const { humanReview } = await reportSettings(ctx);
+    const humanReview = await humanReviewOf(ctx, workspaceId);
     const reports = await newest(ctx, workspaceId);
     const tally = Object.fromEntries(STAGES.map((stage) => [stage, 0])) as Record<Stage, number>;
-    for (const report of reports) tally[stageOf(report, humanReview)] += 1;
+    for (const report of reports) tally[listedStage(stageOf(report, humanReview), report.asked)] += 1;
     // Only the workspace's admins activate: for them a ready report is one that waits on them.
     return { ...tally, all: reports.length, toActivate: role === "admin" ? tally.ready : 0 };
   },
@@ -760,8 +909,7 @@ export const countsAction = defineUserQuery({
 export const counts = userQuery(countsAction);
 export const countsForAssistant = assistantQuery(countsAction);
 
-/** How many of the person's other workspaces are asked about, and how many unfinished reports are read in each. */
-const ELSEWHERE_WORKSPACES = 20;
+/** How many unfinished reports are read in each of the person's other workspaces that is asked about (validators.ts `ELSEWHERE_WORKSPACES`). */
 const ELSEWHERE_REPORTS = 200;
 
 /**
@@ -772,19 +920,19 @@ const ELSEWHERE_REPORTS = 200;
 export const waitingElsewhereAction = defineUserQuery({
   path: "reports/flow:waitingElsewhere",
   description:
-    "The person's other workspaces that hold reports ready for them to activate on Openscholar Reports: their own workspace and each organization they are an admin of, " +
-    "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names the first workspace that holds some (`first`): its name, " +
-    "its address (`slug`, none for their own) and how many are ready there. `first` is null when nothing waits.",
+    "The person's other workspaces that hold reports ready for them to activate on Openscholar: their own workspace and each organization they are an admin of, " +
+    "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names each workspace that holds some (`workspaces`): its name, " +
+    "its address (`slug`, none for their own) and how many are ready there. `workspaces` is empty when nothing waits.",
   args: {},
-  returns: v.object({ ready: v.number(), first: v.union(v.null(), v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })) }),
+  returns: v.object({ ready: v.number(), /** Every one of them, so what the page names adds up to `ready`: the person's own first. */ workspaces: waitingWorkspacesValidator }),
   run: async (ctx, { userId, workspaceId }) => {
     const user = await ctx.db.get("users", userId);
-    if (!user) return { ready: 0, first: null };
-    const { humanReview } = await reportSettings(ctx);
+    if (!user) return { ready: 0, workspaces: [] };
+    const reviewed = await reviewedIn(ctx);
     // Only reports that never went live can be ready, and a workspace holds few of those: its newest are looked at,
     // since a ready report was worked on lately and old drafts weren't.
     const readyIn = async (id: Id<"workspaces">) =>
-      (await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS)).filter((report) => stageOf(report, humanReview) === "ready").length;
+      (await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS)).filter((report) => stageOf(report, reviewed(id)) === "ready").length;
     const own = await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
     // ponytail: the first organizations a person is an admin of are asked about; an admin of more than these opens the rest to see.
     const memberships = (await ctx.db.query("organizationMemberships").withIndex("by_clerkUserId_and_state", (q) => q.eq("clerkUserId", user.clerkId).eq("state", "active")).take(MAX_ORGANIZATIONS_PER_PERSON))
@@ -799,17 +947,29 @@ export const waitingElsewhereAction = defineUserQuery({
     );
     const mine = own && own._id !== workspaceId ? [{ name: "", slug: null, ready: await readyIn(own._id) }] : [];
     const waiting = [...mine, ...organizations.flat()].filter((workspace) => workspace.ready > 0);
-    return { ready: waiting.reduce((sum, workspace) => sum + workspace.ready, 0), first: waiting[0] ?? null };
+    return { ready: waiting.reduce((sum, workspace) => sum + workspace.ready, 0), workspaces: waiting };
   },
 });
-export const waitingElsewhere = userQuery(waitingElsewhereAction, { signedOut: { ready: 0, first: null } });
+export const waitingElsewhere = userQuery(waitingElsewhereAction, { signedOut: { ready: 0, workspaces: [] } });
 export const waitingElsewhereForAssistant = assistantQuery(waitingElsewhereAction);
 
 const reportValidator = v.object({
   /** Why DOCiD couldn't mint the DOCiD its byline prints, while it has none (plans/identifier-services). */
   mintRefused: v.optional(v.string()),
+  /** Its DOI is the next number under its namespace and is still being reserved (./numbering.ts), and why it couldn't be when it couldn't. */
+  doiWaits: v.optional(v.object({ refused: v.optional(v.string()) })),
+  /** No byline was asked for when it was signed: its PDF goes up as it is. */
+  bylineOff: v.boolean(),
   ...rowValidator.fields,
   doi: v.string(),
+  /** The DOI it was reserved, where its author chose another (./ownDoi.ts). */
+  reservedDoi: v.optional(v.string()),
+  /** What its author may change of its DOI now (`doiEditOf`). */
+  doiEdit: doiEditValidator,
+  /** Its author can go back to the DOI it was reserved (`doiBackOf`). */
+  doiBack: v.boolean(),
+  /** doi.org has its DOI registered elsewhere (./ownDoi.ts `noteTaken`): it can't go live with it. */
+  doiTaken: v.boolean(),
   /** The line its PDF must carry, with its DOI and the series' ISSN as they are now. */
   byline: v.string(),
   asked: v.boolean(),
@@ -832,8 +992,16 @@ const reportValidator = v.object({
   payWith: v.optional(payWithValidator),
   checksVersion: v.optional(v.number()),
   /** The checks under way since then, with the answers that have arrived. */
-  run: v.optional(v.object({ at: v.number(), results: plainResults })),
+  run: v.optional(v.object({ at: v.number(), results: plainResults, /** The checks this run was given when it started, by name, so the page lists them and no others. */ checks: checkNamesValidator })),
+  /** The checks a run of it would run now, by name: its workspace's, or for changes to a live report those it was published under. */
+  checks: checkNamesValidator,
   pdf: v.optional(v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), bylineBy: v.optional(bylineByValidator), kept: v.optional(v.boolean()), url: v.union(v.string(), v.null()) })),
+  /** A live report's new PDF, uploaded with its corrections (./nextPdf.ts): being read, read, or one that couldn't be opened. */
+  nextPdf: v.optional(nextPdfOutValidator),
+  /** The details read from that PDF, offered in place of the form's. */
+  nextRead: v.optional(metadataValidator),
+  /** Until when its PDF can be replaced: 30 days after Zenodo published its record. */
+  pdfUntil: v.optional(v.number()),
   metadata: v.optional(metadataValidator),
   results: optionalPlainResults,
   reviewRequest: v.optional(v.object({ comment: v.string(), at: v.number() })),
@@ -855,7 +1023,7 @@ const plain = (results: Doc<"reportDetails">["results"]) => results?.map(({ mode
 export const getAction = defineUserQuery({
   path: "reports/flow:get",
   description:
-    "One of the workspace's reports on Openscholar Reports, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI, its details as they are now, " +
+    "One of the workspace's reports on Openscholar, by its key (R…): where it stands (its stage as the Publish page shows it, one of draft, failed, review, ready, live or declined, where a report that passed its checks but was flagged is at review; whether a reviewer approved it; whether changes to a live report are waiting), its DOI (`doiWaits` while one numbered on from Crossref is still being reserved; `reservedDoi` where its author chose another, and `doiEdit` for what of it they may change), its details as they are now, " +
     "what each check said, and a reviewer's note. A report of another workspace the person is in answers `elsewhere` with that workspace's name; anything else is null. Its page, once live, is /papers/<key>.",
   args: { key: v.string() },
   returns: v.union(v.object({ report: reportValidator }), v.object({ elsewhere: v.object({ name: v.string(), slug: v.union(v.string(), v.null()) }) }), v.null()),
@@ -871,12 +1039,18 @@ export const getAction = defineUserQuery({
     }
     const details = await detailsOf(ctx, report._id);
     const { correction } = details;
-    const { humanReview } = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
       report: {
-        ...(await row(ctx, actor, report, humanReview)),
+        ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
+        ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
+        doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
+        doiBack: mayChange(actor, report) && doiBackOf(report),
+        doiTaken: !!report.doiTaken && report.doiTaken === report.doi,
+        ...(report.doiUnder && { doiWaits: { ...(report.doiError && { refused: report.doiError }) } }),
         byline: report.byline,
+        bylineOff: report.bylineOff === true,
         asked: report.asked === true,
         reopened: report.reopened === true,
         signedAt: report.signedAt,
@@ -889,9 +1063,15 @@ export const getAction = defineUserQuery({
         ...(report.voucher && { voucher: { code: report.voucher, off: report.voucherOff ?? 0 } }),
         ...(report.payWith && { payWith: report.payWith }),
         ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
-        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [] } }),
+        ...(report.run && { run: { at: report.run.at, results: plain(details.running) ?? [], checks: report.run.checks ?? [] } }),
+        // What a run of it would run now, by the rule the run goes by (`checksOf`): the page lists these from the
+        // moment Submit is pressed until the run names its own.
+        checks: checkNames((await checksOf(ctx, report, report.status === "live", settings))?.checks ?? []),
         // A file its readers can't have is the address only of those who may change the report, not every member's.
-        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
+        ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.bylineTrouble && { bylineTrouble: report.pdf.bylineTrouble }), ...(report.pdf.bylineBy && { bylineBy: report.pdf.bylineBy }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf", report.pdf.at)) : readersGetFile(report) || mayChange(actor, report) ? keptFileAddress(report.key, "pdf", report.pdf.at) : null } }),
+        ...(report.nextPdf && mayChange(actor, report) && { nextPdf: nextPdfOut(report.key, report.nextPdf) }),
+        ...(report.nextPdf && details.nextRead && mayChange(actor, report) && { nextRead: details.nextRead }),
+        ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
         ...(details.metadata && { metadata: details.metadata }),
         ...(details.lookup && { lookup: details.lookup }),
         ...(details.results && { results: plain(details.results) }),
@@ -914,6 +1094,7 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
   const version = report.agreementVersion;
   const kept = await ctx.db.query("reportAgreementVersions").withIndex("by_version", (q) => q.eq("version", version)).unique();
   const { metadata } = await detailsOf(ctx, report._id);
+  const series = await seriesFor(ctx, report);
   return {
     // Every version's wording is kept from the first change on; before one, it is the series' own.
     text: kept?.text ?? (await reportSettings(ctx)).agreement.text,
@@ -922,6 +1103,10 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
     onBehalfOfAll: report.signedBy.onBehalfOfAll,
     signedAt: report.signedAt,
     byline: report.byline,
+    bylineOff: report.bylineOff === true,
+    feeOff: report.feeOff === true,
+    series: series.name,
+    publisher: series.publisher,
     licence: licenceOf(report),
     services: chosenOf(report.registration),
     ownArchive: !!report.archiveOwnerId,

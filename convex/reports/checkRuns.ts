@@ -1,17 +1,18 @@
 // What ./checks.ts, the action that runs a report's checks, reads before it starts and saves as it goes. Only the
 // latest run on the PDF it read counts: a run that a new PDF or a later run replaced saves nothing.
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import { internalMutation } from "../lib/functions";
 import { requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { slugPick } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
-import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, touch } from "./flow";
-import { RUN_STUCK_MS, changeStageOf, licenceOf, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
-import { seriesOf } from "../../lib/reports/settings";
+import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, requireLanding, touch } from "./flow";
+import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
 import { becameReady, notify } from "./mail";
 import { SAME_PDF_ADVICE, applyChanges, formVersion } from "./corrections";
-import { reportSettings, settingsRow } from "./settings";
+import { dropUnlisted, takeSupplements } from "./supplements";
+import { checkNames, checksOf, humanReviewOf, reportSettings, seriesFor, settingsRow } from "./settings";
 import { changeStageValidator, checkResultValidator, checkResultsValidator, checkValidator, licenceValidator, metadataValidator, runFromValidator } from "./validators";
 
 /**
@@ -35,14 +36,14 @@ export const start = internalMutation({
     /** The address of the identifier its byline prints, which a check's `{doi}` stands for. */
     printed: v.string(),
     byline: v.string(),
-    text: v.union(v.id("_storage"), v.null()),
+    text: v.union(fileRefValidator, v.null()),
     version: v.number(),
     checks: v.array(v.object({ ...checkValidator.fields, model: v.union(v.id("models"), v.null()) })),
     changes: v.boolean(),
     /** The licence the report was signed under: its details are checked, kept and printed with it, whatever was sent. */
     licence: licenceValidator,
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
-    page: v.optional(v.object({ file: v.id("_storage"), at: v.number(), line: v.string(), series: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(v.id("_storage")) })),
+    page: v.optional(v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(fileRefValidator), /** A live report's new PDF (./nextPdf.ts), not its own. */ next: v.optional(v.boolean()) })),
   })),
   handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
     const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
@@ -50,9 +51,21 @@ export const start = internalMutation({
     if (!report || report.workspaceId !== workspaceId) throw createError("NOT_FOUND", "This report isn't one of this workspace's, or it was discarded.");
     if (!mayChange(actor, report)) throw createError("FORBIDDEN", OWNERS_ONLY);
     if (!metadata.title.trim()) throw createError("VALIDATION_ERROR", "Give the report a title before its checks run.");
-    const settings = await settingsRow(ctx);
+    await settingsRow(ctx);
+    const settings = await reportSettings(ctx, workspaceId);
     const details = await detailsOf(ctx, report._id);
     const changes = "changesSince" in from;
+    // Where its DOI leads: a place its series allows, or where the live report's DOI already leads.
+    requireLanding(metadata, report, settings.landing, changes ? details.metadata : undefined);
+    // Changes to a live report are checked as it was published: by the checks of that version and against the line
+    // its PDF carries, so new checks or a new byline never fail a report published before them.
+    const run = await checksOf(ctx, report, changes, settings);
+    if (!run) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
+    const { version, checks: on } = run;
+    if (!on) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
+    // The run keeps the names of the checks it was given, so the page lists those until it ends, whatever the
+    // workspace's checks become meanwhile.
+    const named = checkNames(on);
     if (changes) {
       // A live report stays as it is while the checks read the corrected details: only the run is marked on it.
       if (report.status !== "live" || report.step !== "done") throw createError("CONFLICT", "This report isn't live any more, so its details can't be changed.");
@@ -66,39 +79,41 @@ export const start = internalMutation({
       // Details put back to exactly what the report already says are no changes, and nothing is done about them:
       // changes that are waiting are given up with Discard, never by this. Compared whole, so a change a reader of
       // the page can't see, such as an institution's catalogue ID, still counts as one.
-      if (JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
+      // A new PDF goes with them only once it has been read: its text is what the checks read.
+      if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Send your changes once it is.");
+      if (report.nextPdf && Date.now() > (pdfChangeableUntil(report) ?? 0)) throw createError("CONFLICT", "The new PDF can't replace the report's any more: Zenodo lets a record's file change only for 30 days after it is published. Remove it to send your other changes.");
+      if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(checkedDetails(metadata, licenceOf(report)))) return { unchanged: true as const, waiting: details.correction !== undefined };
       // The changes are kept while they are checked, so a run that never ends loses none of them.
-      await ctx.db.patch("reportDetails", details._id, { running: [], trying: checkedDetails(metadata, licenceOf(report)) });
-      await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true } });
+      const trying = await takeSupplements(ctx, report, actor.userId, checkedDetails(metadata, licenceOf(report)));
+      await ctx.db.patch("reportDetails", details._id, { running: [], trying });
+      await dropUnlisted(ctx, report._id, details.metadata, details.correction?.metadata, trying);
+      await touch(ctx, report, { run: { id: runId, at: Date.now(), changes: true, checks: named } });
     } else {
       if (report.step !== "details") throw createError("CONFLICT", "This report isn't waiting for its checks any more.");
       // Details typed over another PDF's, as a tab left open across a new upload would send, are never checked.
       if (report.pdf?.at !== from.pdfAt) throw createError("CONFLICT", "A new PDF replaced the one these details were read from. Check the details it was read into.");
-      await ctx.db.patch("reportDetails", details._id, { metadata: checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)), running: [] });
+      const kept = await takeSupplements(ctx, report, actor.userId, checkedDetails(withFoundDois(metadata, details.metadata), licenceOf(report)));
+      await ctx.db.patch("reportDetails", details._id, { metadata: kept, running: [] });
+      await dropUnlisted(ctx, report._id, kept);
       // Its details are as they are sent now: the checks they left are no longer theirs to go back to.
-      await touch(ctx, report, { run: { id: runId, at: Date.now() }, title: metadata.title.trim(), reopened: undefined });
+      await touch(ctx, report, { run: { id: runId, at: Date.now(), checks: named }, title: metadata.title.trim(), reopened: undefined });
     }
-    // Changes to a live report are checked as it was published: by the checks of that version and against the line
-    // its PDF carries, so new checks or a new byline never fail a report published before them.
-    const version = changes ? report.checksVersion : settings.checksVersion;
-    if (version === undefined) throw createError("CONFLICT", "This report was never checked, so its changes can't be.");
-    const checks = changes ? (await ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", version)).unique())?.checks : settings.checks;
-    if (!checks) throw createError("NOT_FOUND", `The checks this report was published under (version ${version}) are missing.`);
-    // Already published is for new reports: a live report is published already, and a correction checked against
-    // other places only holds again what its reviewer let through, or what its own copies look like.
-    const on = checks.filter((check) => check.enabled && !(changes && check.builtIn === "already-published"));
+    const series = await seriesFor(ctx, report);
     return {
       reportId: report._id,
       key: report.key,
       doi: report.doi,
       printed: printedOf(report)?.url ?? "",
       byline: report.byline,
-      text: report.pdf?.text ?? null,
+      // Changes with a new PDF are checked against it.
+      text: (changes ? report.nextPdf?.text : undefined) ?? report.pdf?.text ?? null,
       version,
       checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
-      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name } }),
+      ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),
+      // A new PDF sent with changes has its page written again with them, as it goes live with them.
+      ...(changes && report.nextPdf?.stamped && { page: { file: report.nextPdf.file, name: report.nextPdf.name, ...(report.nextPdf.original && { original: report.nextPdf.original }), at: report.nextPdf.at, line: report.byline, series: series.name, publisher: series.publisher, next: true } }),
     };
   },
 });
@@ -147,12 +162,12 @@ export const finish = internalMutation({
     const details = await detailsOf(ctx, reportId);
     if (report.run.changes) {
       if (report.status !== "live" || !read) return null;
-      // As the run kept them when it started: an empty link dropped then is never published, nor counted as a change next time.
-      const metadata = checkedDetails(read, licenceOf(report));
+      // As the run kept them when it started: an empty link dropped then is never published, nor counted as a change
+      // next time, and each supplement's file as it was uploaded, whatever the run was sent.
+      const metadata = details.trying ?? checkedDetails(read, licenceOf(report));
       await ctx.db.patch("reportDetails", details._id, { running: undefined, trying: undefined });
       await ctx.db.patch("reports", reportId, { run: undefined });
-      const settings = await reportSettings(ctx);
-      if (!settings.humanReview && results.every((result) => result.pass)) {
+      if (!(await humanReviewOf(ctx, report.workspaceId)) && results.every((result) => result.pass)) {
         await notify(ctx, reportId, "changes-live", { edited: await applyChanges(ctx, (await ctx.db.get("reports", reportId))!, details, { metadata, results, checksVersion: version }) });
         return "live" as const;
       }
@@ -161,6 +176,8 @@ export const finish = internalMutation({
       const said = results.map((result) => (!result.pass && result.fix && passedBefore.has(result.checkId) ? { ...result, fix: SAME_PDF_ADVICE } : result));
       // These replace any changes that were waiting: a reviewer sees only the latest.
       await ctx.db.patch("reportDetails", details._id, { correction: { metadata, results: said, checksVersion: version, at: Date.now() } });
+      // Supplements uploaded for the changes these replace go, unless these keep them.
+      await dropUnlisted(ctx, reportId, details.metadata, metadata);
       const stage = changeStageOf(details.results, { results: said });
       await touch(ctx, (await ctx.db.get("reports", reportId))!, { changes: stage });
       // The team hears of changes that wait for a reviewer, and of a check that couldn't answer when nothing waits.
@@ -182,7 +199,7 @@ export const finish = internalMutation({
     });
     // The team hears of a report that waits for a reviewer, and of a check that couldn't answer when nothing waits.
     const checked = (await ctx.db.get("reports", reportId))!;
-    const stage = stageOf(checked, (await reportSettings(ctx)).humanReview);
+    const stage = stageOf(checked, await humanReviewOf(ctx, checked.workspaceId));
     if (stage === "review") await notify(ctx, reportId, "waiting-for-review");
     else if (results.some((result) => result.errored)) await notify(ctx, reportId, "check-unfinished");
     if (stage === "ready") await becameReady(ctx, reportId);

@@ -129,8 +129,11 @@ export function ScreeningsIndex() {
   const empty = counts !== undefined && counts.all === 0 && counts.you - invitedCount - (elsewhere?.length ?? 0) === 0;
   // Under the default order the rows sit in their groups, where there is more than one.
   const grouped = sort === "you" && new Set(rows.map((one) => one.group)).size > 1;
-  // Under Needs you, an empty list below invitations or screenings elsewhere says nothing else here needs the person, not that nothing does.
-  const none = searched ? t("noneCalled", { show, name: words.quoted(searched) }) : show === "you" && (invited.length || elsewhere?.length) ? t("noneElse") : t("none", { show });
+  // The screenings waiting in other workspaces, narrowed by the search as the list is.
+  const elsewhereShown = (elsewhere ?? []).filter((row) => nameHas(row.name, searched));
+  // Under Needs you, an empty list below invitations or screenings elsewhere (those the search leaves) says nothing else here needs the person, not that nothing does.
+  const name = words.quoted(searched);
+  const none = show === "you" && (invited.length || elsewhereShown.length) ? (searched ? t("noneElseCalled", { name }) : t("noneElse")) : searched ? t("noneCalled", { show, name }) : t("none", { show });
   // A count still being read holds a digit's room, so the tabs keep their place when it arrives.
   const count = (value: number | undefined, tone?: "primary" | "success") => (value === undefined ? <span aria-hidden className="invisible tabular-nums">0</span> : <TabCount value={value} tone={tone} />);
 
@@ -161,7 +164,7 @@ export function ScreeningsIndex() {
               ) : null}
               {/* What waits for the person is open work: the Finished tab lists none of it. */}
               <WaitingInvitations rows={show === "finished" ? [] : invitations} kind="screening" text={searched} />
-              <Elsewhere rows={show === "finished" ? [] : (elsewhere ?? []).filter((row) => nameHas(row.name, searched))} />
+              <Elsewhere rows={show === "finished" ? [] : elsewhereShown} />
             </AutoHeight>
             <AutoHeight>
             {empty ? (

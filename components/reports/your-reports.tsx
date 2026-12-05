@@ -14,13 +14,16 @@ import { GRID_CLASSES } from "@/lib/constants/view-modes";
 import { REPORT_COVER } from "@/lib/papers/cover";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { TooltipHint } from "@/components/ui/tooltip";
 import Link from "@/components/workspace-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert, type AppIcon } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CircleCheck, CircleX, FileText, Hash, Hourglass, PenLine, Plus, ReviewQueueIcon, RotateCcw, Trash2, TriangleAlert, type AppIcon } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { standingOf, useStepWords } from "@/components/reports/registration";
-import { REPORTS_PER_PAGE, STAGES, canDiscard, stageOf, type Stage } from "@/lib/reports/report";
+import { identifierName } from "@/lib/reports/identifiers";
+import { REPORTS_PER_PAGE, STAGES, canDiscard, listedStage, type Stage } from "@/lib/reports/report";
+import { namedOf } from "@/lib/reports/settings";
 import { cn } from "@/lib/utils";
 
 type Listed = FunctionReturnType<typeof api.reports.flow.page>;
@@ -43,11 +46,21 @@ export function useStageLabel() {
   return (stage: Stage | "publishing", withdrawn = false) => t(stage === "declined" && withdrawn ? "withdrawn" : stage);
 }
 
-/** A stage as its chip draws it. A ready report a reviewer's approval is putting live reads "Publishing" until it is (activation.ts `activateApproved`), never "Ready to activate". */
+/**
+ * A report's status for the person looking at it, as a list's row and a report's own page both draw it: its stage,
+ * except that one ready to activate reads "Waiting for an admin" to someone who can't activate it (an organization's
+ * member, whose admins do), drawn as anything that waits on someone else is. One a reviewer's approval is putting live
+ * reads "Publishing" until it is.
+ */
 export function useStageChip() {
   const stageLabel = useStageLabel();
-  return (stage: Stage, { withdrawn, publishing = false }: { withdrawn?: boolean | undefined; publishing?: boolean | undefined }): { tone: (typeof STATUS)[Stage]["tone"]; icon: AppIcon | "tone"; label: string } =>
-    stage === "ready" && publishing ? { tone: "running", icon: "tone", label: stageLabel("publishing") } : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
+  const flow = useTranslations("publishReports.flow");
+  return (stage: Stage, { withdrawn, activates, publishing = false }: { withdrawn?: boolean | undefined; /** The person can activate it. */ activates: boolean; /** Being put live after an approval (activation.ts `activateApproved`). */ publishing?: boolean | undefined }): { tone: (typeof STATUS)[Stage]["tone"]; icon: AppIcon | "tone"; label: string } =>
+    stage === "ready" && publishing
+      ? { tone: "running", icon: "tone", label: stageLabel("publishing") }
+      : stage === "ready" && !activates
+        ? { tone: STATUS.review.tone, icon: Hourglass, label: flow("activation.waitingAdmin") }
+        : { ...STATUS[stage], label: stageLabel(stage, withdrawn) };
 }
 
 export const SHOWS = ["all", "draft", "review", "ready", "live", "failed", "declined"] as const satisfies ReadonlyArray<"all" | Stage>;
@@ -60,14 +73,15 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   const t = useTranslations("publishReports.list");
   return (
     <Select value={show} onValueChange={(value) => onShow(value as Show)}>
-      <SelectTrigger size="sm" aria-label={t("status")} className={cn("w-44", LIST_FILTER)}>
+      {/* Wide enough for its longest status. The menu is as wide as it, with each count at the end as the field shows it. */}
+      <SelectTrigger size="sm" aria-label={t("status")} className={cn("w-60 max-w-full", LIST_FILTER)}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="end">
+      <SelectContent position="popper" align="end" className="w-(--radix-select-trigger-width)">
         {SHOWS.map((id) => (
-          <SelectItem key={id} value={id}>
-            <span className="flex w-full items-center justify-between gap-3">
-              {t(`show.${id}`)}
+          <SelectItem key={id} value={id} className="*:[span]:last:min-w-0 *:[span]:last:flex-1">
+            <span className="flex w-full min-w-0 items-center justify-between gap-3">
+              <span className="truncate">{t(`show.${id}`)}</span>
               <span className="tabular-nums text-muted-foreground">{counts[id]}</span>
             </span>
           </SelectItem>
@@ -77,7 +91,7 @@ export function StatusFilter({ counts, show, onShow }: { counts: Counts; show: S
   );
 }
 
-export function YourReports({ list, humanReview, series, shared, show, onPage, onOpen, onNew, onDiscard, onCorrect }: { list: Listed; humanReview: boolean; /** The series' name, which a report without a cover wears on its title page. */ series: string; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
+export function YourReports({ list, shared, show, onPage, onOpen, onActivate, onShowAll, onNew, onDiscard, onCorrect }: { list: Listed; /** An organisation's list: each row says who signed. */ shared: boolean; show: Show; onPage: (page: number) => void; onOpen: (key: string) => void; /** The way in of a report the person may activate that its author stepped back from with nothing changed: it opens at its checks, where it is activated. */ onActivate: (key: string) => void; /** Out of a status that holds no reports, to every status. */ onShowAll: () => void; /** None while publishing is off: nothing offers to start a report. */ onNew?: () => void; onDiscard: (key: string) => Promise<void>; onCorrect: (key: string) => void }) {
   // The report being discarded, asked about once before it goes.
   const [discarding, setDiscarding] = useState<ReportRow | null>(null);
   // The button that asked, so the keyboard is back on it when the question closes: the dialog has no trigger of its own.
@@ -94,7 +108,7 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
         // keeps the height of the loading frame it replaces (list-controls' LIST_STATE), so the card doesn't shrink under it.
         <div className={cn(GRID_CLASSES["list-detail"], "min-h-52")} style={pages > 1 ? { minHeight: REPORTS_PER_PAGE * ROW } : undefined}>
           {shown.map((r) => (
-            <Row key={r.key} report={r} series={series} shared={shared} stage={stageOf(r, humanReview)} onOpen={() => onOpen(r.key)} onDiscard={
+            <Row key={r.key} report={r} shared={shared} stage={r.stage} onOpen={() => (r.stage === "ready" && r.activates && r.step !== "done" ? onActivate : onOpen)(r.key)} onDiscard={
                 canDiscard(r) && r.mine
                   ? () => {
                       asker.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -109,7 +123,12 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
           icon={FileText}
           description={show === "all" ? t("emptyHint") : undefined}
           action={
-            show === "all" && onNew ? (
+            show !== "all" ? (
+              // One status with nothing in it read as no reports at all: the others are a press away.
+              <Button size="sm" variant="outline" onClick={onShowAll}>
+                {t("showAll")}
+              </Button>
+            ) : onNew ? (
               <Button size="sm" onClick={onNew}>
                 <Plus /> {t("publishReport")}
               </Button>
@@ -153,12 +172,13 @@ export function YourReports({ list, humanReview, series, shared, show, onPage, o
  * One report, as an entry of the app's lists (components/command-center/entry.tsx): its cover, its title, which
  * opens it, its key, date and where it stands, its status, and its actions: discard, correct, and the way in.
  */
-function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }: { report: ReportRow; series: string; shared: boolean; stage: Stage; onOpen: () => void; onDiscard?: () => void; onCorrect?: () => void }) {
+function Row({ report: r, shared, stage, onOpen, onDiscard, onCorrect }: { report: ReportRow; shared: boolean; stage: Stage; onOpen: () => void; onDiscard?: () => void; onCorrect?: () => void }) {
   const t = useTranslations("publishReports.list");
+  const flow = useTranslations("publishReports.flow");
   const format = useFormatter();
   const stepWords = useStepWords();
   const stageChip = useStageChip();
-  const status = stageChip(stage, { withdrawn: r.withdrawn, publishing: r.publishing });
+  const status = stageChip(listedStage(stage, r.asked), { withdrawn: r.withdrawn, activates: !!r.activates, publishing: r.publishing });
   /** A live report one of whose registrations was refused, and what it was isn't said by its changes instead. */
   const refused = r.status === "live" && !r.changes && !r.withdrawn && standingOf(r).state === "failed";
   const title = r.title ?? t("untitled");
@@ -170,8 +190,10 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
       ? { label: t("action.openPage"), icon: ArrowUpRight }
       : watching
         ? { label: t("action.open"), icon: FileText }
-      : stage === "ready"
-        ? { label: t("action.activate"), icon: ArrowRight }
+      : stage === "ready" && r.activates
+        // One that costs nothing is activated, as its step's own button says: there is nothing to pay. A member who
+        // can't activate it, which is its organization's admins' to do, opens it.
+        ? { label: r.free ? flow("activateFree", { id: identifierName(r.registration) }) : t("action.activate"), icon: ArrowRight }
         : stage === "draft"
           ? { label: t("action.carryOn"), icon: ArrowRight }
           : stage === "failed"
@@ -179,22 +201,26 @@ function Row({ report: r, series, shared, stage, onOpen, onDiscard, onCorrect }:
             : { label: t("action.open"), icon: FileText };
   return (
     <Entry viewMode="list-detail" className="items-center">
-      {/* The cover its page wears: the PDF's first page once there is one, the series' title page until then. */}
-      <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={series} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
+      {/* The cover its page wears: the PDF's first page once there is one, until then the title page of the series it was signed in. */}
+      <PaperCover className="w-9 shrink-0 self-start" {...REPORT_COVER} title={title} authors={[]} source={namedOf(r.series)} year={null} type="report" image={r.coverUrl} href={null} pdf={false} />
       <div className="min-w-0 flex-1 space-y-1">
         {/* A live report's title opens its page, as a published paper's does everywhere else; the steps are behind its own button. */}
-        {r.status === "live" ? (
-          <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </Link>
-        ) : (
-          <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
-            <span className="block truncate">{title}</span>
-          </button>
-        )}
+        {/* A title cut for room is read whole under the pointer. */}
+        <TooltipHint label={title} onlyWhenClipped>
+          {r.status === "live" ? (
+            <Link href={`/papers/${r.key}`} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </Link>
+          ) : (
+            <button type="button" onClick={onOpen} className={cn(ENTRY_OPEN, "block w-full")}>
+              <span className="block truncate">{title}</span>
+            </button>
+          )}
+        </TooltipHint>
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="shrink-0 font-mono">{r.key}</span>
-          {shared && r.signer ? <span className="shrink-0">{r.signer}</span> : null}
+          {/* Whose name this is: the person who started it, who need not be one of its authors. */}
+          {shared && r.signer ? <span className="shrink-0">{t("startedBy", { name: r.signer })}</span> : null}
           <span className="shrink-0 tabular-nums">{format.dateTime(r.updatedAt, { day: "numeric", month: "short", year: "numeric" })}</span>
           {r.status === "declined" && r.note ? (
             <span className="truncate">{r.note}</span>

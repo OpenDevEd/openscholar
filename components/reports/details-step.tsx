@@ -35,9 +35,11 @@ import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { searchTopicCatalog, topicName } from "@/lib/topics/search";
 import { useFunderNames, rememberFunderNames } from "@/lib/openalex/use-record-names";
 import { useKindName, useRelationName, useRoleDetail, useRoleName } from "@/components/reports/words";
-import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, printedName, withNames, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference } from "@/lib/reports/report";
+import { withFoundDois, CREDIT_ROLES, DETAIL_CAPS, DETAIL_TEXT, EARLIEST_YEAR, printedName, withNames, REPORT_LANGUAGES, dateParts, licenceName, licenceUrl, daysIn, OFFERED_RELATION_KINDS, doiIn, doiWithin, linkHref, PERSON_KINDS, referenceFrom, type Author, type Metadata, type PersonKind, type Reference, type Supplement, SUPPLEMENTS_MAX, liveSupplements } from "@/lib/reports/report";
 import { FieldHelp, FieldLabel, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
 import { ReferenceBox } from "@/components/reports/reference-box";
+import { Supplements } from "@/components/reports/supplements";
+import { LandingSection, landingWrong, offersLanding, type LandingOptions } from "@/components/reports/doi-landing";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { FieldMessage, StepNav, useStepForm } from "@/components/reports/form";
@@ -456,7 +458,13 @@ export function DetailsStep({
   writing: writingFor,
   registrars,
   lookup,
+  supplements: supplementsFor,
+  landing,
 }: {
+  /** Where the report's DOI may lead, which the form offers where there is a choice or an official page to give. */
+  landing?: LandingOptions;
+  /** The report its supplements are uploaded for, and those its live version carries, which are marked removed rather than taken out. Without it the form has none. */
+  supplements?: { key: string; published?: Supplement[]; /** As the report has them saved, which an uploaded one opens from. */ saved?: Supplement[] };
   /** How far the lookup of the DOIs of the references read from the PDF has got (convex/reports/referenceLookup.ts): `running` until it's over. */
   lookup?: { total: number; checked: number; found: number; checking: string[]; running: boolean };
   /** The report an abstract is written from, and the workspace its author asks from; none for a reviewer. Without it the form offers none. */
@@ -508,6 +516,7 @@ export function DetailsStep({
   const [opened] = useState(version);
   const id = useId();
   const [touched, setTouched] = useState(false);
+  const tLead = useTranslations("publishReports.lead");
   // Corrections are saved a moment after the last change, by the change itself: each one restarts the wait. The wait
   // runs out whether or not the step is still open, so leaving it loses nothing, and a save that arrives once the
   // report has moved on changes nothing (saveDetails).
@@ -652,9 +661,11 @@ export function DetailsStep({
   const firstWrongLink = m.relations.findIndex((r) => r.target.trim() !== "" && !linkHref(r.target));
   // A correction with nothing changed yet has nothing to send: said beside the button once it is pressed.
   const unchanged = !!onCancel && !resend && !touched;
-  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, unchanged && `${id}-unchanged`];
+  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && `${id}-official`, unchanged && `${id}-unchanged`];
   // Busy: a person being added, or a summary being written.
-  const working = adding || writing;
+  // Supplements still uploading hold the form back too: sent without them, they would never reach the report.
+  const [uploading, setUploading] = useState(false);
+  const working = adding || writing || uploading;
   // Not in a transition: the page shows the checks running at once, which a transition would hold back until they end.
   const tryRun = () => {
     // A wrong link on another page of the list is put on screen first, so Next can take the person to it.
@@ -744,6 +755,12 @@ export function DetailsStep({
               </div>
             </div>
           </div>
+          {/* A thesis's degree, which its registrars take; no other kind of work has one. */}
+          {m.type === "dissertation" ? (
+            <Field label={t("degree")} help="degree" id={`${id}-degree`} counter={m.degree ? used(m.degree, DETAIL_TEXT.degree) : undefined}>
+              <Input id={`${id}-degree`} value={m.degree ?? ""} maxLength={DETAIL_TEXT.degree} onChange={(e) => set("degree", e.target.value)} placeholder={t("none")} />
+            </Field>
+          ) : null}
         </Section>
 
         <Section title={t("authors")} help="authors" aside={<span className="text-xs tabular-nums text-muted-foreground">{m.authors.length}</span>}>
@@ -1042,6 +1059,12 @@ export function DetailsStep({
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
 
+        {landing && offersLanding(landing, m.landing) ? (
+          <Section title={tLead("title")} help="doiLeads">
+            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
+          </Section>
+        ) : null}
+
         <Section title={t("links")} help="links">
           {wrongLinks ? <FieldMessage id={`${id}-links-error`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}
           {m.relations.length ? (
@@ -1058,7 +1081,7 @@ export function DetailsStep({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {RELATION_KINDS.map((k) => (
+                      {OFFERED_RELATION_KINDS.map((k) => (
                         <SelectItem key={k.id} value={k.id}>
                           {relationName(k.id)}
                         </SelectItem>
@@ -1095,6 +1118,12 @@ export function DetailsStep({
             <Plus /> {t("addLink")}
           </Button>
         </Section>
+
+        {supplementsFor ? (
+          <Section title={t("supplements.title")} help="supplements" aside={<span className="ms-auto text-xs text-muted-foreground tabular-nums">{liveSupplements(m).length} / {SUPPLEMENTS_MAX}</span>}>
+            <Supplements reportKey={supplementsFor.key} value={m.supplements ?? []} published={supplementsFor.published} saved={supplementsFor.saved} onBusy={setUploading} onChange={(next) => set("supplements", next)} />
+          </Section>
+        ) : null}
       </div>
       {/* Back and the ways on, at the foot of the step as every step's are (components/reports/form.tsx `StepNav`). */}
       <StepNav
@@ -1112,11 +1141,6 @@ export function DetailsStep({
             <p id={`${id}-unchanged`} tabIndex={-1} className={cn("min-w-0 text-xs text-destructive outline-none", !(tried && unchanged) && "sr-only")}>
               {tried && unchanged ? t("unchanged") : null}
             </p>
-            {onReturn && !touched ? (
-              <Button variant="outline" onClick={onReturn}>
-                {t("backToChecks")}
-              </Button>
-            ) : null}
             {onCancel ? (
               <Button
                 variant="outline"
@@ -1139,6 +1163,13 @@ export function DetailsStep({
             // A long label ("Vérifier les modifications et les envoyer en relecture") wraps on a phone rather than leaving the screen.
             <Button disabled={working} onClick={tryRun} className="max-sm:h-auto max-sm:min-h-9 max-sm:shrink max-sm:py-1 max-sm:whitespace-normal">
               <ShieldCheck /> {words ? words.action : t(waits ? "sendForReview" : "checkAndPublish")}
+            </Button>
+          ) : onReturn && !touched ? (
+            // Stepped back to with nothing changed, the report still waits as it did: the way on is back to its checks
+            // as they were. Submit, which runs them again, takes its place once something here is changed. Both at
+            // once left people unsure whether they had to submit again.
+            <Button onClick={onReturn}>
+              <ShieldCheck /> {t("backToChecks")}
             </Button>
           ) : (
             <NextButton busy={working} onClick={tryRun}>{t("runChecks")}</NextButton>

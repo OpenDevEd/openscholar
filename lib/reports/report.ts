@@ -3,6 +3,7 @@
 
 import type { FunderType } from "@opendeved/doi-sync-core/docid";
 import { WORK_TYPES } from "../openalex/vocabulary";
+import { SERVICE_IDS, addOnsOf, withAccounts, type Identifiers } from "./identifiers";
 
 export type Answer = "yes" | "no" | "unclear";
 
@@ -69,12 +70,15 @@ export const dateMoment = (date: string) => {
 
 /** The fixed things a check says (`detail`, `reasoning`), which a page shows in its own language (`publishReports.flow.check.said`). */
 export const CHECK_SAID = {
-  notPublished: "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.",
+  // Every series' reports are searched, a workspace's own included, so it names none.
+  notPublished: "Not in Openscholar's reports, OpenAlex, Openscholar's index or our communities.",
   unfinished: "This check couldn't finish.",
   bylineFound: "The PDF's text has the line word for word.",
   // Said by checks before 2026-12 that matched a title and year without a model; kept so their saved results still read.
   sameTitle: "The same title, from the same year.",
 } as const;
+/** What a check said before in other words, by what it says now: results saved then still read in the page's language. */
+export const CHECK_SAID_BEFORE: Record<string, keyof typeof CHECK_SAID> = { "Not in Openscholar Reports, OpenAlex, Openscholar's index or our communities.": "notPublished" };
 /** Where a check found the report already published, when it is no community's or series' name (`check.foundAt`). */
 export const CHECK_WHERE = { ourIndex: "Openscholar's index" } as const;
 /** What a decision model, which gives no reason, is said to have found: the same study, this sure (`check.said.sameStudy`). */
@@ -117,16 +121,22 @@ export const RELATION_KINDS = [
   { id: "data", name: "Data" },
   { id: "code", name: "Code" },
   { id: "version", name: "Other version" },
+  // Widened, until migrations/supplementLinks has made each of these a supplement (#1697): no form offers it any more.
   { id: "supplement", name: "Supplement" },
 ] as const;
+/** The kinds of link a form offers: a supplement is added as one, with what it is. */
+export const OFFERED_RELATION_KINDS = RELATION_KINDS.filter((kind) => kind.id !== "supplement");
 export type RelationKind = (typeof RELATION_KINDS)[number]["id"];
 export type Relation = { kind: RelationKind; target: string };
 
 /** A work a report cites, as its reference list writes it, with its DOI when it has one. A DOI alone has no words. */
 export type Reference = { text: string; doi?: string };
 
-/** What a person can be to a report: Crossref's roles for a person, but its corresponding author, which is a switch. */
-export const PERSON_KINDS = ["author", "editor", "chair", "translator", "reviewer", "review-assistant", "reviewer-external", "stats-reviewer", "reader", "other"] as const;
+/**
+ * What a person can be to a report: Crossref's roles for a person, but its corresponding author, which is a switch, and a
+ * thesis's supervisor, which Crossref has no role for and only Zenodo is sent.
+ */
+export const PERSON_KINDS = ["author", "editor", "chair", "translator", "supervisor", "reviewer", "review-assistant", "reviewer-external", "stats-reviewer", "reader", "other"] as const;
 export type PersonKind = (typeof PERSON_KINDS)[number];
 /** Whether a person is one of the report's authors, as its citation names them. */
 export const isAuthor = (person: { kind?: PersonKind }) => !person.kind || person.kind === "author";
@@ -138,6 +148,8 @@ export type Metadata = {
   subtitle: string;
   /** An OpenAlex work type, report unless the author says otherwise. */
   type: string;
+  /** A thesis's degree, as it prints it ("Licence en Psychologie"): what Crossref's thesis record and Zenodo's take. */
+  degree?: string;
   /** ISO 639-1, as OpenAlex keeps it. */
   language: string;
   date: string;
@@ -158,13 +170,93 @@ export type Metadata = {
   /** The works cited as their list writes them, where the author gave them so; `references` holds their DOIs. */
   citations?: Reference[];
   relations: Relation[];
+  /** Files that go with the report, uploaded or linked to (#1697). A report from before these has none. */
+  supplements?: Supplement[];
+  /**
+   * Where its Crossref DOI leads, and the official page it leads on to. None, or its page: to its page here, which is
+   * then its official page. A form keeps its page as a choice, with an address typed for another place, so picking its
+   * page undoes an earlier pick; its checked details keep none.
+   */
+  landing?: Landing;
 };
+
+/** Where a report's Crossref DOI may lead: its page here; its page with a banner that moves the reader on to the official page; or the official page. */
+export const LANDING_PLACES = ["page", "notice", "official"] as const;
+export type LandingPlace = (typeof LANDING_PLACES)[number];
+export type Landing = { place: LandingPlace; url: string };
+/** Where a report's DOI leads. */
+export const landingPlaceOf = (m: Pick<Metadata, "landing">): LandingPlace => m.landing?.place ?? "page";
+/** How long the banner on a report's page waits before moving a reader from its DOI on to the official page, in seconds. */
+export const NOTICE_SECONDS = 5;
+/** What marks a visit to a report's page that came through its DOI (`?via=doi`): only that visit counts down to the official page. */
+export const VIA_DOI = "doi";
+/**
+ * What is wrong with an official page's address, or null. `home` is Openscholar's own host: a DOI that leads back to
+ * Openscholar, or to doi.org, goes round in a circle.
+ */
+export function landingProblem(url: string, home: string): "missing" | "invalid" | "ours" | null {
+  const text = url.trim();
+  if (!text) return "missing";
+  if (text.length > DETAIL_TEXT.link) return "invalid";
+  let parsed: URL;
+  try {
+    parsed = new URL(text);
+  } catch {
+    return "invalid";
+  }
+  // A host with a closing dot is the same host: `doi.org.` is doi.org.
+  const host = parsed.hostname.replace(/\.$/, "");
+  if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !host.includes(".")) return "invalid";
+  if (/(^|\.)doi\.org$/i.test(host) || /(^|\.)openscholar\.ai$/i.test(host) || host === home) return "ours";
+  return null;
+}
+/**
+ * The address Crossref is sent for a report's DOI: its page, its page marked as a visit from the DOI, or its official
+ * page. `page` is the report's page here.
+ */
+export const crossrefLanding = (page: string, m: Pick<Metadata, "landing">) => (landingPlaceOf(m) === "page" ? page : m.landing!.place === "notice" ? `${page}?via=${VIA_DOI}` : m.landing!.url);
+
+/**
+ * A file that goes with a report: uploaded to Openscholar, or a link to one elsewhere, with what it is. Its `id` is its
+ * own for the life of the report: its address and what each registrar holds of it are kept by it. One taken off a live
+ * report stays in the list, removed, so its readers see it was there; its file is no longer given out.
+ */
+export type Supplement = {
+  id: string;
+  title: string;
+  description: string;
+  file?: SupplementFile;
+  url?: string;
+  removedAt?: number;
+};
+/** An uploaded supplement's file (convex/files/uploads.ts `storedFiles`), as it was uploaded. */
+export type SupplementFile = { id: string; name: string; bytes: number; type: string };
+/** The most supplements a report carries at once, as Zenodo keeps them for it. Removed ones don't count. */
+export const SUPPLEMENTS_MAX = 10;
+/** With the removed ones, which stay listed. */
+export const SUPPLEMENTS_KEPT_MAX = 50;
+/** A report's supplements that are still its own. */
+export const liveSupplements = (m: Pick<Metadata, "supplements">) => (m.supplements ?? []).filter((supplement) => supplement.removedAt === undefined);
+
+/**
+ * The supplements a live report's changes go live with: one it had that they leave out stays listed, removed `now`,
+ * and one removed before stays removed as it was.
+ */
+export function supplementsOver(had: Supplement[] = [], sent: Supplement[] = [], now: number): Supplement[] {
+  const before = new Map(had.map((supplement) => [supplement.id, supplement]));
+  const kept = sent.map((supplement) => {
+    const was = before.get(supplement.id);
+    return was?.removedAt !== undefined ? was : supplement;
+  });
+  const left = had.filter((supplement) => !sent.some((other) => other.id === supplement.id)).map((supplement) => ({ ...supplement, removedAt: supplement.removedAt ?? now }));
+  return [...kept, ...left];
+}
 
 /** The most of each list a report's details hold, and the longest they are altogether, as their JSON. */
 export const DETAIL_CAPS = { authors: 200, affiliations: 10, roles: CREDIT_ROLES.length, topics: 20, keywords: 50, sdgs: 17, studyDesigns: 20, countries: 300, funding: 50, awards: 20, references: 1000, relations: 50 } as const;
 export const DETAILS_MAX_BYTES = 300_000;
 /** The longest each of a report's texts is, which its box shows as it's typed. */
-export const DETAIL_TEXT = { title: 500, subtitle: 500, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000 } as const;
+export const DETAIL_TEXT = { title: 500, subtitle: 500, degree: 200, abstract: 10_000, name: 200, keyword: 100, link: 500, citation: 2000, supplement: 2000 } as const;
 
 /**
  * The Creative Commons licences an author picks from when signing (Björn, 11 Nov 2026): CC BY and CC BY-SA at the
@@ -224,10 +316,38 @@ export const tierOf = (licence: Licence): LicenceTier => (typeof licence === "st
 /** What publishing a report costs, in whole US dollars, by its licence's tier: set on Admin > Publications. */
 export type Prices = Record<LicenceTier, number>;
 export const DEFAULT_PRICES: Prices = { standard: 10, other: 30, closed: 100 };
-/** The most a price can be set to, and the least: a whole number of dollars. */
+/** The most a price can be set to: a whole number of dollars. The least is nothing, for a licence published at no cost. */
 export const PRICE_MAX = 10_000;
-export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 1 && dollars <= PRICE_MAX;
+export const isPrice = (dollars: number) => Number.isInteger(dollars) && dollars >= 0 && dollars <= PRICE_MAX;
 export const priceOf = (licence: Licence, prices: Prices) => prices[tierOf(licence)];
+/**
+ * Whether a report goes live with nothing to pay as soon as a reviewer approves it: it costs nothing, or a code kept
+ * with it takes all of it off what a card pays. One paid from its balance doesn't: its author decides when that is spent.
+ */
+export const nothingToPay = (report: { payWith?: PayWith | undefined; voucher?: string | undefined; voucherOff?: number | undefined }, price: number) => price === 0 || (report.payWith === "card" && report.voucher !== undefined && (report.voucherOff ?? 0) >= 1);
+/** The prices authors are offered now: an own licence that isn't open has one only while it can be picked (`MORE_REPORT_CHOICES`). */
+export const OFFERED_TIERS: LicenceTier[] = MORE_REPORT_CHOICES ? ["standard", "other", "closed"] : ["standard", "other"];
+/**
+ * What a workspace's authors are offered and at what price: its prices, and its identifier services less any whose
+ * account is off under Registration. Whoever asks whether a workspace publishes for nothing reads this (the Publish
+ * page, the admins' list of workspaces and a workspace's own page), so "free" means one thing in all of them.
+ */
+export const offeredOf = ({ prices, identifiers, publication }: { prices: Prices; identifiers: Identifiers; publication: Parameters<typeof withAccounts>[1] }) => ({ prices, identifiers: withAccounts(identifiers, publication) });
+/** Nothing published under these settings costs anything, whichever licence and identifiers are picked: no screen for them speaks of cost. */
+export const nothingCosts = ({ prices, identifiers }: { prices: Prices; identifiers: Identifiers }) => OFFERED_TIERS.every((tier) => prices[tier] === 0) && SERVICE_IDS.every((id) => identifiers.services[id].mode === "off" || identifiers.services[id].price === 0);
+/**
+ * What putting a report live costs, in US dollars, as the settings price it now, by part: its licence's price, and
+ * what each identifier service it is signed for adds. One signed for nothing (`feeOff`) stays so whatever the settings
+ * ask later: its agreement has no fee section to charge it under. A bill before it is paid, the confirmation and the
+ * bill kept after all list these parts, so none puts an identifier's price under the licence's name.
+ */
+export const costLines = (report: { licence?: Licence | undefined; registration: Parameters<typeof addOnsOf>[1]; feeOff?: boolean | undefined }, settings: { prices: Prices; identifiers: Identifiers }): { licence: number; addOns: ReturnType<typeof addOnsOf> } =>
+  report.feeOff ? { licence: 0, addOns: [] } : { licence: priceOf(licenceOf(report), settings.prices), addOns: addOnsOf(settings.identifiers, report.registration) };
+/** That cost in all. A report that costs nothing is shown no price, no way of paying and no bill. */
+export const costOf = (...priced: Parameters<typeof costLines>) => {
+  const { licence, addOns } = costLines(...priced);
+  return licence + addOns.reduce((sum, line) => sum + line.price, 0);
+};
 /**
  * A licence as far as the author has picked it: what the agreement step prices, offers file access for and fills the
  * agreement with, so they never disagree. An own licence not yet named or given its address reads "…" there.
@@ -285,7 +405,36 @@ export const fileOut = (report: Parameters<typeof readersGetFile>[0] & { status:
  * address that asks who they are each time (app/api/reports/files). The file store's own address works for anyone it is
  * passed to, for good, so a private or embargoed PDF copied from its owner's page would be anyone's.
  */
-export const keptFileAddress = (key: string, part: "pdf" | "cover", at: number) => `/api/reports/files/${key}?${part === "cover" ? "part=cover&" : ""}at=${at}`;
+/** How long after Zenodo published a record its files can still change (help.zenodo.org/docs/deposit/manage-files). */
+export const ZENODO_FILE_DAYS = 30;
+/**
+ * Until when a live report's PDF can be replaced: 30 days after Zenodo published its record, which keeps the file
+ * under the report's DOI and lets it change only that long. A record from before its publication was kept counts from
+ * the report's going live, the earlier of the two. Null for a report that isn't live.
+ */
+export const pdfChangeableUntil = (report: { status: string; activatedAt?: number; zenodoPublishedAt?: number }) => {
+  const from = report.zenodoPublishedAt ?? report.activatedAt;
+  return report.status === "live" && from !== undefined ? from + ZENODO_FILE_DAYS * 24 * 60 * 60 * 1000 : null;
+};
+/** Where a file out for everyone is read when it is kept in R2: a Convex site route that sends readers on to it (convex/reports/files.ts `open`). */
+/** `at` is the file's version, which the route ignores: a file replaced since has another address, so a page that showed it loads the new one. */
+export const openFilePath = (key: string, part: "pdf" | "cover", at: number) => `/reports/open?key=${encodeURIComponent(key)}&part=${part}&at=${at}`;
+/** `next` is a live report's new PDF, before its changes go live (convex/reports/nextPdf.ts). */
+/** A live report's supplement at the address that stays the same (app/papers/[id]/supplements). */
+export const supplementAddress = (key: string, id: string) => `/papers/${key}/supplements/${encodeURIComponent(id)}`;
+/**
+ * A report's supplements as a community is given them (convex/evidenceLibraries/paperLinks.ts): each at a web address,
+ * an uploaded one at its lasting address here and a linked one where it is, a bare DOI as its doi.org address.
+ */
+export function communitySupplements<S extends { id: string; url?: string; file?: unknown }>(site: string, key: string, supplements: readonly S[]) {
+  return supplements.flatMap(({ url, ...supplement }) => {
+    const address = supplement.file ? `${site}${supplementAddress(key, supplement.id)}` : linkHref(url ?? "");
+    return address ? [{ ...supplement, url: address }] : [];
+  });
+}
+/** A supplement for those who see the report before its readers do, as `keptFileAddress` gives its PDF. */
+export const keptSupplementAddress = (key: string, id: string) => `/api/reports/files/${key}?part=supplement&id=${encodeURIComponent(id)}`;
+export const keptFileAddress = (key: string, part: "pdf" | "cover" | "next", at: number) => `/api/reports/files/${key}?${part === "pdf" ? "" : `part=${part}&`}at=${at}`;
 /** What a deposit says of the file: nothing when anyone may have it, else restricted, until a day under an embargo. */
 export function depositFileAccess(access: FileAccess): { restricted: true; until?: string } | undefined {
   if (access.mode === "open") return undefined;
@@ -441,16 +590,30 @@ export const STAGES = ["draft", "review", "ready", "live", "failed", "declined"]
 export type Stage = (typeof STAGES)[number];
 /** What a report's standing is told from: `flagged` is that one of its checks didn't pass. */
 export type Standing = { step: Step; status: Status; approved?: boolean; flagged?: boolean; reopened?: boolean };
+/**
+ * Its author is working on it again: not yet checked, or sent back for a new PDF or changed since, so nothing about
+ * its last checks waits on anyone. One its author only went back to look at, with nothing changed (`reopened`), still
+ * stands where its checks left it: in review, ready, or failed with a reviewer asked. Its stage and the reviewers'
+ * list both go by this, so looking at a report never takes it from a reviewer's list.
+ */
+export const beingWorkedOn = (report: Pick<Standing, "step" | "reopened">) => report.step !== "done" && !report.reopened;
 export function stageOf(report: Standing, humanReview: boolean): Stage {
-  // Sent back for a new PDF, a report is being worked on again: nothing about its last checks is waiting on anyone.
-  // One its author only went back to look at, with nothing changed (`reopened`), still waits as it did: in review,
-  // ready, or failed with a reviewer asked.
-  if (report.step !== "done" && !report.reopened) return "draft";
+  if (beingWorkedOn(report)) return "draft";
   // A reviewer may approve a report whatever its checks said: it is then its author's to activate.
   if (report.status === "failed") return report.approved ? "ready" : "failed";
   if (report.status !== "passed") return report.status;
   return report.approved || !(humanReview || report.flagged) ? "ready" : "review";
 }
+
+/**
+ * The stage a workspace's list files a report under: its own, except that one which failed a check and whose author
+ * asked for a review waits for that reviewer, as its Checks step and the reviewers' list say. The row, the filter and
+ * the counts all go by this.
+ */
+export const listedStage = (stage: Stage, asked: boolean | undefined): Stage => (stage === "failed" && asked ? "review" : stage);
+
+/** A checked report that waits on someone other than its author's next change: ready to activate, with a reviewer, or failed with a review asked. Stepped back from with nothing changed, it goes back to its checks as they were. */
+export const waitsOnSomeone = (stage: Stage, asked: boolean | undefined) => stage === "ready" || listedStage(stage, asked) === "review";
 
 /** Where a live report's waiting changes stand: a check they newly fail holds them for the author to fix or ask
  * about, anything else waits for a reviewer. */
@@ -516,6 +679,7 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Title", (m) => m.title],
   ["Subtitle", (m) => m.subtitle],
   ["Type", (m) => m.type],
+  ["Degree", (m) => m.degree ?? ""],
   ["Language", (m) => m.language],
   ["Date", (m) => m.date],
   ["Authors", (m) => m.authors.map((a) => [a.name, a.organisation ? "organisation" : a.family ? `cited as ${a.family}` : "", a.kind && a.kind !== "author" ? a.kind : "", a.orcid, a.affiliations.map((x) => x.name).join("; "), a.roles.join(", "), a.corresponding ? "corresponding" : ""].filter(Boolean).join(", ")).join("\n")],
@@ -528,6 +692,9 @@ const FIELD_TEXT: Array<[label: string, text: (m: Metadata) => string]> = [
   ["Funding", (m) => m.funding.map((f) => [f.funder.name, f.type && f.type !== "grantor" ? f.type : "", ...f.awards].filter(Boolean).join(", ")).join("\n")],
   ["References", (m) => (m.citations ?? m.references.map((doi) => ({ text: "", doi }))).map((c) => [c.text, c.doi].filter(Boolean).join(", ")).join("\n")],
   ["Links", (m) => m.relations.map((r) => `${r.kind}: ${r.target}`).join("\n")],
+  // Each by what it is, its file or address, and what it holds; a removed one says so.
+  ["Supplements", (m) => (m.supplements ?? []).map((s) => [s.title, s.file?.name ?? s.url, s.description, s.removedAt !== undefined ? "removed" : ""].filter(Boolean).join(", ")).join("\n")],
+  ["Where the DOI leads", (m) => (landingPlaceOf(m) === "page" ? "Openscholar page" : m.landing!.place === "notice" ? `Openscholar page, then ${m.landing!.url}` : m.landing!.url)],
 ];
 /** What a correction changes, field by field, as text: what it was and what it would be. */
 export function changesOf(before: Metadata, after: Metadata) {
@@ -548,6 +715,21 @@ export const blankDetails = (fileName: string, today: string): Metadata => ({
   title: fileName.replace(/\.pdf$/i, "").replace(/[-_]+/g, " "), subtitle: "", type: "report", language: "en", date: today, licence: DEFAULT_LICENCE,
   authors: [], abstract: "", topics: [], keywords: [], sdgs: [], studyDesigns: [], countries: [], funding: [], references: [], relations: [],
 });
+
+/**
+ * The details read from a new PDF over the ones the form has: each the PDF gave, and the form's own where it gave none.
+ * The licence stays the report's. Its supplements stay the form's, with each one the PDF links to that the form
+ * hasn't, while there is room.
+ */
+export function readOver(form: Metadata, read: Metadata): Metadata {
+  const given = (value: unknown) => (Array.isArray(value) ? value.length > 0 : typeof value === "string" ? value.trim() !== "" : value !== undefined && value !== null);
+  const merged: Record<string, unknown> = { ...form };
+  for (const [key, value] of Object.entries(read)) if (key !== "licence" && key !== "supplements" && given(value)) merged[key] = value;
+  const had = form.supplements ?? [];
+  const more = (read.supplements ?? []).filter((supplement) => supplement.url && !had.some((one) => one.url === supplement.url)).slice(0, Math.max(0, SUPPLEMENTS_MAX - liveSupplements(form).length));
+  if (more.length) merged.supplements = [...had, ...more];
+  return merged as Metadata;
+}
 
 /** A link's address: a bare DOI goes to doi.org; anything that isn't a web address or a DOI has none. */
 export function linkHref(target: string) {

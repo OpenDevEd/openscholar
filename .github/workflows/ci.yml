@@ -182,6 +182,9 @@ jobs:
       - name: Check only the assistant's modules load its agent
         run: npm run check:module-weight
 
+      - name: Check no page loads the chat, the topic catalog or translations it does not use
+        run: npm run check:page-weight
+
       - name: Check every user action is registered for the assistant
         run: npm run check:user-actions
 

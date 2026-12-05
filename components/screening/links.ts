@@ -4,6 +4,7 @@
 // (components/workspaces/link.tsx).
 
 import { useTranslations } from "next-intl";
+import { sourceAddress, type LibrarySource } from "@/lib/evidence-libraries/source-address";
 import { collectionHref } from "@/lib/library/links";
 import { SCREENINGS_PATH, screeningPath } from "@/lib/screening/links";
 import type { SourceSet } from "./data";
@@ -71,8 +72,11 @@ export function bringPartIntoView(href: string) {
 /** Zotero's own page for a library or one of its collections: a group's by its number, a person's own as "mylibrary" (Zotero adds the rest). */
 export const zoteroHref = (set: { groupId?: string; collectionKey?: string }) => `https://www.zotero.org/${set.groupId ? `groups/${set.groupId}` : "mylibrary"}${set.collectionKey ? `/collections/${set.collectionKey}` : ""}`;
 
-/** Where a source can be read as it stands, in a new tab: a search runs again, a collection opens where it lives, a screening opens its included papers. A file or pasted DOIs have nowhere to open. */
-export function sourceLink(source: { set?: SourceSet }): { href: string; where: "search" | "library" | "collection" | "screening" | "zotero" } | null {
+/**
+ * Where a source can be read as it stands, in a new tab: a search runs again, a collection opens where it lives, a screening opens its included papers,
+ * a community's source opens on the community (`community`: its address, once known). A file or pasted DOIs have nowhere to open.
+ */
+export function sourceLink(source: { set?: SourceSet }, community?: string): { href: string; where: "search" | "library" | "collection" | "screening" | "zotero" | "community" } | null {
   const set = source.set;
   if (!set) return null;
   if (set.kind === "search") return { href: `/results/${encodeURIComponent(set.searchId)}`, where: "search" };
@@ -80,5 +84,6 @@ export function sourceLink(source: { set?: SourceSet }): { href: string; where: 
   if (set.kind === "collection") return { href: collectionHref(set.collectionId), where: "collection" };
   if (set.kind === "screening") return { href: papersHref(set.jobId, { result: "include" }), where: "screening" };
   if (set.kind === "zotero") return { href: zoteroHref(set), where: "zotero" };
-  return null;
+  const href = set.kind === "evidenceLibrary" && community ? sourceAddress(community, set.source as LibrarySource) : null;
+  return href ? { href, where: "community" } : null;
 }

@@ -1,10 +1,10 @@
 // What ./reading.ts, the action that reads an uploaded PDF, reads before it starts and saves when it's done.
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "../lib/functions";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { fileRefValidator } from "../files/validators";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { slugPick } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
-import { byKey, changing, detailsOf, forget, keptDetails, touch } from "./flow";
+import { byKey, changing, detailsOf, forget, keepFor, keptDetails, touch } from "./flow";
 import { requireAdmin } from "../admins/access";
 import { actorValidator } from "../workspaces/actor";
 import { createError } from "../lib/errors";
@@ -13,25 +13,27 @@ import { startLookup } from "./referenceLookup";
 import { onReport } from "../presence";
 import { internal } from "../_generated/api";
 import { PRESENCE_HEARTBEAT_MS } from "../../lib/assistant/presence";
-import { reportSettings } from "./settings";
+import { reportSettings, seriesFor } from "./settings";
+import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { register } from "./registering";
-import { seriesOf } from "../../lib/reports/settings";
 import { bylineTroubleValidator, licenceValidator, lookupTitlesValidator, metadataValidator } from "./validators";
 import type { Doc, Id } from "../_generated/dataModel";
-import { licenceOf, type Licence, type Metadata } from "../../lib/reports/report";
+import type { FileRef } from "../files/validators";
+import { licenceOf, pdfChangeableUntil, type Licence, type Metadata } from "../../lib/reports/report";
 
 /** The PDF to read and the model that reads it; null when a newer PDF replaced it or the report is past its details. */
 export const begin = internalQuery({
   args: { reportId: v.id("reports"), at: v.number() },
-  returns: v.union(v.null(), v.object({ file: v.id("_storage"), name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(v.id("_storage")), /** The series the report is published in, and the details it keeps, which that page prints. */ series: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() })),
+  returns: v.union(v.null(), v.object({ file: fileRefValidator, name: v.string(), doi: v.string(), signer: v.string(), /** The report's byline, and whether its author has Openscholar add it to the PDF on a last page. */ line: v.string(), added: v.boolean(), /** Its last page is one Openscholar added before. */ stamped: v.boolean(), /** The PDF as its author uploaded it, kept beside a stamped one. */ original: v.optional(fileRefValidator), /** The series the report is published in, who publishes it, and the details it keeps, which that page prints. */ series: v.string(), publisher: v.string(), held: v.optional(metadataValidator), /** The line the byline check looks for in the PDF; null while that check is switched off. */ byline: v.union(v.string(), v.null()), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator), /** The report has details already, from the PDF this one replaces: they are kept, and this one's aren't read. */ kept: v.boolean() })),
   handler: async (ctx, { reportId, at }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") return null;
-    const settings = await reportSettings(ctx);
+    const settings = await reportSettings(ctx, report.workspaceId);
     const pick = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, "extraction");
     const held = (await detailsOf(ctx, reportId)).metadata;
+    const series = await seriesFor(ctx, report);
     const kept = held !== undefined;
-    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: seriesOf(report, settings.series).name, ...(held && { held }), byline: settings.checks.some((check) => check.id === "byline" && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept };
+    return { file: report.pdf.file, name: report.pdf.name, doi: report.doi, signer: report.signedBy.name, line: report.byline, added: !report.bylineOff && report.pdf.bylineBy === "added", stamped: !!report.pdf.stamped, ...(report.pdf.original && { original: report.pdf.original }), series: series.name, publisher: series.publisher, ...(held && { held }), byline: !report.bylineOff && settings.checks.some((check) => check.id === BYLINE_CHECK && check.enabled) ? report.byline : null, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }), kept };
   },
 });
 
@@ -41,13 +43,15 @@ export const begin = internalQuery({
  */
 export const abstractSource = internalQuery({
   args: { actor: v.optional(actorValidator), key: v.string() },
-  returns: v.object({ text: v.id("_storage"), modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator) }),
+  returns: v.object({ text: fileRefValidator, modelId: v.union(v.id("models"), v.null()), effort: v.optional(effortValidator) }),
   handler: async (ctx, { actor, key }) => {
     const report = actor ? await changing(ctx, actor, key) : (await requireAdmin(ctx), await byKey(ctx, key));
-    if (!report?.pdf?.text) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
-    const settings = await reportSettings(ctx);
+    // A live report's new PDF is the one its changes go live with: an abstract for them is written from it.
+    const text = report?.nextPdf ? report.nextPdf.text : report?.pdf?.text;
+    if (!report || !text) throw createError("CONFLICT", "This report's PDF has no text to write an abstract from. Type one instead.");
+    const settings = await reportSettings(ctx, report.workspaceId);
     const pick = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, "extraction");
-    return { text: report.pdf.text, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }) };
+    return { text, modelId: pick?.modelId ?? null, ...(pick?.effort && { effort: pick.effort }) };
   },
 });
 
@@ -80,33 +84,33 @@ function signerFilledIn(metadata: Metadata, signer: string, profile: Doc<"users"
 }
 
 export const finish = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(v.id("_storage")), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which readers get in place of the one uploaded. */ withByline: v.optional(v.object({ file: v.id("_storage"), bytes: v.number() })), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), /** The titles of the works its references without a DOI cite, which their lookup searches by. */ titles: v.optional(lookupTitlesValidator) },
+  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), /** The size of the file read, which a PDF put back to the one uploaded (reports/ownDoi.ts) takes. */ bytes: v.optional(v.number()), text: v.optional(fileRefValidator), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), /** Its text doesn't carry the byline: the report stays at the upload, which says so, with the way on to its details. */ lacksByline: v.optional(v.boolean()), /** The details couldn't be read from it, whatever else is wrong with it. */ unread: v.optional(v.boolean()), /** The PDF with the byline's page added, which readers get in place of the one uploaded. */ withByline: v.optional(v.object({ file: fileRefValidator, bytes: v.number() })), /** Why the page asked for couldn't be added. */ bylineTrouble: v.optional(bylineTroubleValidator), /** The titles of the works its references without a DOI cite, which their lookup searches by. */ titles: v.optional(lookupTitlesValidator) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, unread, withByline, bylineTrouble, titles }) => {
+  handler: async (ctx, { reportId, at, pages, bytes, text, metadata, trouble, lacksByline, unread, withByline, bylineTrouble, titles }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report?.pdf || report.pdf.at !== at || report.step === "done") {
-      if (text) await ctx.storage.delete(text);
-      if (withByline) await ctx.storage.delete(withByline.file);
+      await forget(ctx, text, withByline?.file);
       return null;
     }
     // The PDF with the byline's page added is the one readers get; the one uploaded is kept as its original, which
     // the page is made from again when the details change.
     const original = report.pdf.original ?? report.pdf.file;
-    const pdf = withByline ? { ...report.pdf, ...withByline, stamped: true, original } : report.pdf;
+    const pdf = withByline ? { ...report.pdf, ...withByline, stamped: true, original } : { ...report.pdf, ...(bytes !== undefined && { bytes }) };
     if (withByline) {
       if (report.pdf.file !== original) await forget(ctx, report.pdf.file);
-      await ctx.db.insert("reportFiles", { file: withByline.file, reportId });
+      await keepFor(ctx, reportId, withByline.file);
     }
     const details = await detailsOf(ctx, reportId);
     // Details the report already has, from the PDF this one replaces, stay as their author left them.
     const held = details.metadata;
     // A PDF that couldn't be opened has no pages.
     if (pages === undefined || (!metadata && !held)) {
+      await forget(ctx, text);
       await touch(ctx, report, { pdf: { ...pdf, trouble: "unopened" } });
       await notify(ctx, reportId, "pdf-unopened");
       return null;
     }
-    if (text) await ctx.db.insert("reportFiles", { file: text, reportId });
+    if (text) await keepFor(ctx, reportId, text);
     const profile = (await ctx.db.get("users", report.ownerId))?.profile;
     const kept = held ?? keptDetails(signerFilledIn(metadata!, report.signedBy.name, profile), licenceOf(report));
     if (!held) {
@@ -150,41 +154,49 @@ export const mailIfAway = internalMutation({
  * given up.
  */
 export const restamped = internalMutation({
-  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.string(), at: v.number(), file: v.id("_storage"), bytes: v.number() },
+  args: { reportId: v.id("reports"), /** The run of checks whose details the page says: an older run's page never replaces a newer one's. */ runId: v.optional(v.string()), at: v.number(), file: fileRefValidator, bytes: v.number(), /** The page is a live report's new PDF's (./nextPdf.ts), written for a reviewer's edit when no run is named. */ next: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, { reportId, runId, at, file, bytes }) => {
+  handler: async (ctx, { reportId, runId, at, file, bytes, next }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (!report?.pdf?.stamped || report.pdf.at !== at || report.run?.id !== runId) {
-      await ctx.storage.delete(file);
+    const pdf = next ? report?.nextPdf : report?.pdf;
+    if (!report || !pdf?.stamped || pdf.at !== at || (runId === undefined ? !next || report.run : report.run?.id !== runId)) {
+      await forget(ctx, file);
       return null;
     }
-    await swapPage(ctx, reportId, report.pdf, file, bytes);
+    await swapPage(ctx, report, file, bytes, next ? "nextPdf" : "pdf");
     return null;
   },
 });
 
-/** The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own moment stays as it was. */
-export async function swapPage(ctx: MutationCtx, reportId: Id<"reports">, pdf: NonNullable<Doc<"reports">["pdf"]>, file: Id<"_storage">, bytes: number) {
+/**
+ * The PDF with its page made again takes the place of the one before. Not a change its author made: the report's own
+ * moment stays as it was. A published report's registrars that hold its file are sent the new one with its next
+ * registration (./registrar.ts), Zenodo only while it still lets the record's file change.
+ */
+export async function swapPage(ctx: MutationCtx, report: Doc<"reports">, file: FileRef, bytes: number, which: "pdf" | "nextPdf" = "pdf") {
+  const pdf = report[which]!;
   await forget(ctx, pdf.file);
-  await ctx.db.insert("reportFiles", { file, reportId });
-  await ctx.db.patch("reports", reportId, { pdf: { ...pdf, file, bytes } });
+  await keepFor(ctx, report._id, file);
+  const zenodo = report.registration.zenodo && Date.now() <= (pdfChangeableUntil(report) ?? 0);
+  const docid = report.registration.docid;
+  const sent = which === "pdf" && report.activatedAt !== undefined && (zenodo || docid);
+  await ctx.db.patch("reports", report._id, { [which]: { ...pdf, file, bytes }, ...(sent && { filePending: { ...(report.filePending?.at === pdf.at && report.filePending), at: pdf.at, ...(zenodo && { zenodo: true as const }), ...(docid && { docid: true as const }) } }) });
 }
 
-/** What a report's added page says of its details, to tell a page made from details that have changed since. */
+/** What a report's added page says of its details (lib/reports/byline-page.ts), to tell a page made from details that have changed since. */
 const pageSays = (details: Metadata, licence: Licence) => JSON.stringify([details.title, details.subtitle, details.date, licence, details.authors.map((author) => [author.name, author.kind ?? null])]);
 
-/**
- * A report whose details changed after its checks (a reviewer's edit, or a live report's corrections), with the page
- * Openscholar added to its PDF, to make that page again with them; null for a report without one.
- */
-const addedPageValidator = v.object({ file: v.id("_storage"), original: v.optional(v.id("_storage")), at: v.number(), line: v.string(), series: v.string() });
+/** The page Openscholar added to a report's PDF, as ./checks.ts writes it again. */
+const addedPageValidator = v.object({ file: fileRefValidator, original: v.optional(fileRefValidator), name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string() });
 
-/** The page Openscholar added to a report's PDF, as it is written again; null for a report without one. */
+/** The page Openscholar added to a report's PDF, to write again; null for a report without one. */
 async function addedPage(ctx: QueryCtx, report: Doc<"reports">) {
   if (!report.pdf?.stamped) return null;
-  return { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: seriesOf(report, (await reportSettings(ctx)).series).name };
+  const series = await seriesFor(ctx, report);
+  return { file: report.pdf.file, ...(report.pdf.original && { original: report.pdf.original }), name: report.pdf.name, at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher };
 }
 
+/** A live report whose corrections just went live, with the page Openscholar added to its PDF, to make that page again with them. */
 export const pageToRedo = internalQuery({
   args: { reportId: v.id("reports") },
   returns: v.union(v.null(), v.object({ page: addedPageValidator, details: metadataValidator, says: v.string() })),
@@ -205,8 +217,38 @@ export const pageForEdit = internalQuery({
   handler: async (ctx, { key }) => {
     await requireAdmin(ctx);
     const report = await byKey(ctx, key);
-    const page = report && (await addedPage(ctx, report));
+    // A new PDF the edit puts live has its own page (./nextPdf.ts `reviewerPage`): the one it replaces isn't written.
+    const page = report && !report.nextPdf && (await addedPage(ctx, report));
     return report && page ? { page, licence: licenceOf(report) } : null;
+  },
+});
+
+/**
+ * The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again,
+ * meanwhile, which answers false: what changed them has the registrars sent it.
+ */
+export const pageRedone = internalMutation({
+  args: { reportId: v.id("reports"), at: v.number(), says: v.string(), file: fileRefValidator, bytes: v.number() },
+  returns: v.boolean(),
+  handler: async (ctx, { reportId, at, says, file, bytes }) => {
+    const report = await ctx.db.get("reports", reportId);
+    const details = report ? await detailsOf(ctx, reportId) : null;
+    if (!report?.pdf?.stamped || report.pdf.at !== at || !details?.metadata || pageSays(details.metadata, licenceOf(report)) !== says) {
+      await forget(ctx, file);
+      return false;
+    }
+    await swapPage(ctx, report, file, bytes);
+    return true;
+  },
+});
+
+/** A page written for an edit that was then refused: nothing holds it. */
+export const pageUnused = internalMutation({
+  args: { file: fileRefValidator },
+  returns: v.null(),
+  handler: async (ctx, { file }) => {
+    await forget(ctx, file);
+    return null;
   },
 });
 
@@ -217,22 +259,6 @@ export const registerAgain = internalMutation({
   handler: async (ctx, { reportId }) => {
     const report = await ctx.db.get("reports", reportId);
     if (report?.status === "live") await register(ctx, report);
-    return null;
-  },
-});
-
-/** The page made again by `pageToRedo`'s answer; given up when the PDF was replaced, or the details changed again, meanwhile. */
-export const pageRedone = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), says: v.string(), file: v.id("_storage"), bytes: v.number() },
-  returns: v.null(),
-  handler: async (ctx, { reportId, at, says, file, bytes }) => {
-    const report = await ctx.db.get("reports", reportId);
-    const details = report ? await detailsOf(ctx, reportId) : null;
-    if (!report?.pdf?.stamped || report.pdf.at !== at || !details?.metadata || pageSays(details.metadata, licenceOf(report)) !== says) {
-      await ctx.storage.delete(file);
-      return null;
-    }
-    await swapPage(ctx, reportId, report.pdf, file, bytes);
     return null;
   },
 });

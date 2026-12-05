@@ -1,6 +1,7 @@
 // Reviewing Openscholar Reports (plans/publish-reports). Reviewers are Openscholar's admins. From Settings > Admin >
 // Publishing they read every report, approve, decline, withdraw and reinstate it whatever its checks said, approve
 // or decline changes to a live one, and edit a report's details themselves.
+import { fileAddress } from "../files/read";
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -10,14 +11,19 @@ import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { workspaceFrom } from "../workspaces/personal";
-import { REVIEW_TEXT_MAX, STAGES, changesOf, doiIn, payment, fileAccessOf, fileOut, keptFileAddress, isReportKey, isAuthor, licenceOf, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
+import { REVIEW_TEXT_MAX, STAGES, beingWorkedOn, changesOf, costOf, nothingToPay, payment, doiIn, fileAccessOf, fileOut, keptFileAddress, openFilePath, pdfChangeableUntil, supplementsOver, isReportKey, isAuthor, licenceOf, listedStage, stageOf, wantsReviewer, type Stage } from "../../lib/reports/report";
 import { applyChanges } from "./corrections";
+import { dropUnlisted, takeSupplements } from "./supplements";
+import { nextPdfOut } from "./nextPdf";
+import { MAX_WORKSPACE_REPORTS, activatingOwner, changeFileAccess, checkedDetails, detailsOf, forget, requireLanding, signedAgreement, touch } from "./flow";
 import { swapPage } from "./readingState";
-import { changeFileAccess, checkedDetails, detailsOf, signedAgreement, touch } from "./flow";
+import { fileRefValidator } from "../files/validators";
 import { becameReady, notify } from "./mail";
-import { PUBLISHING_MS, approvalPublishes, billFor } from "./activation";
+import { PUBLISHING_MS, billFor } from "./activation";
+import { fundsOf, readAccount } from "../billing/accounts";
 import { register } from "./registering";
-import { reportSettings } from "./settings";
+import { humanReviewOf, inUse, reportSettings, reviewedIn, seriesFor, type ReportSettings } from "./settings";
+import { MAX_OWN_WORKSPACES } from "../../lib/reports/settings";
 import { adminReportValidator, adminRowsValidator, fileAccessValidator, metadataValidator, reviewDecisionValidator, signedAgreementValidator, type adminRowValidator } from "./validators";
 
 /** Reports one page of the reviewers' list holds, and the newest of each status the list reads. */
@@ -36,22 +42,23 @@ const said = (note: string | undefined) => note?.trim().slice(0, REVIEW_TEXT_MAX
  * What is left to pay when a report not yet live or declined is activated, as its bill says it (`payment`): after its
  * workspace's balance, its voucher and its Stripe credit. None when nothing is.
  */
-async function dueOf(ctx: QueryCtx, report: Doc<"reports">) {
+async function dueOf(ctx: QueryCtx, report: Doc<"reports">, settings: Pick<ReportSettings, "prices" | "identifiers">) {
   if (report.status === "live" || report.status === "declined") return {};
-  const bill = await billFor(ctx, report);
-  const { due } = payment({ price: bill.price, balance: bill.balance, payWith: bill.balance === 0 ? "card" : (bill.payWith ?? "balance"), off: bill.voucher?.off ?? 0, credit: bill.credit, cardSaved: bill.cardSaved });
+  const funds = fundsOf(await readAccount(ctx, report.workspaceId));
+  const { due } = payment({ price: costOf(report, settings), balance: funds.balance, payWith: funds.balance === 0 ? "card" : (report.payWith ?? "balance"), off: report.voucher ? (report.voucherOff ?? 0) : 0, credit: funds.credit, cardSaved: funds.cardSaved });
   return due > 0 ? { due } : {};
 }
 
-async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof adminRowValidator>> {
+async function row(ctx: QueryCtx, report: Doc<"reports">, humanReview: boolean, settings: Pick<ReportSettings, "prices" | "identifiers">): Promise<Infer<typeof adminRowValidator>> {
   const { key, doi, step, status, approved, flagged, asked, changes, note, registration, deposit, archive, registrations, updatedAt } = report;
   // Its first author, with where they work, as the list names a report's people.
   const first = (await detailsOf(ctx, report._id)).metadata?.authors.find(isAuthor);
   return {
     key, doi, step, status, registration, deposit, archive, updatedAt,
-    ...((await approvalPublishes(ctx, report)) && { free: true }),
+    stage: stageOf(report, humanReview),
+    ...(report.status !== "live" && nothingToPay(report, costOf(report, settings)) && (await activatingOwner(ctx, report)) && { free: true }),
     ...(report.voucher && { code: report.voucher }),
-    ...(await dueOf(ctx, report)),
+    ...(await dueOf(ctx, report, settings)),
     ...(registrations && { registrations }),
     ...(approved && { approved }),
     ...(report.publishing && { publishing: true }),
@@ -62,7 +69,7 @@ async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof 
     ...((report.title ?? report.pdf?.name) && { title: report.title ?? report.pdf?.name }),
     withdrawn: report.withdrawnAt !== undefined,
     signer: report.signedBy.name,
-    coverUrl: report.cover ? (fileOut(report) ? await ctx.storage.getUrl(report.cover.file) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
+    coverUrl: report.cover ? (fileOut(report) ? await fileAddress(ctx, report.cover.file, openFilePath(report.key, "cover", report.cover.at)) : keptFileAddress(report.key, "cover", report.cover.at)) : null, ...(report.cover?.shape && { coverShape: report.cover.shape }),
     ...(report.pdf && { pdfAt: report.pdf.at }),
     ...(first?.name && { first: { name: first.name, ...(first.affiliations[0]?.country && { country: first.affiliations[0].country }) } }),
   };
@@ -71,29 +78,37 @@ async function row(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<typeof 
 // ponytail: the reviewers' list reads the newest STATUS_READ reports of each status past draft, then filters,
 // searches and sorts them in memory, which is what lets it page by number and keep its place in the address. Past
 // that many of one status, older ones need a search index and cursor pages.
-async function checked(ctx: QueryCtx) {
-  const read = await Promise.all((["failed", "passed", "live", "declined"] as const).map((status) => ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", status)).order("desc").take(STATUS_READ)));
-  // A report sent back for a new PDF is its author's again until its checks have run.
-  return read.flat().filter((report) => report.step === "done");
+async function checked(ctx: QueryCtx, workspaceId: Id<"workspaces"> | undefined) {
+  // One workspace's are read whole: `sign` holds a workspace to MAX_WORKSPACE_REPORTS of them.
+  const read = workspaceId
+    ? (await ctx.db.query("reports").withIndex("by_workspaceId_and_updatedAt", (q) => q.eq("workspaceId", workspaceId)).order("desc").take(MAX_WORKSPACE_REPORTS)).filter((report) => report.status !== "draft")
+    : (await Promise.all((["failed", "passed", "live", "declined"] as const).map((status) => ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", status)).order("desc").take(STATUS_READ)))).flat();
+  // A report sent back for a new PDF is its author's again until its checks have run. One only looked at again stays.
+  return read.filter((report) => !beingWorkedOn(report));
 }
 
 /**
- * One page of the reports reviewers work on: every report whose checks have run. `show` keeps one stage, or those
- * that want a reviewer now (waiting for review, failed with its author asking, live with changes waiting); `q`
- * keeps those whose title, key, DOI or signer holds its words. With how many each filter holds.
+ * One page of the reports reviewers work on: every report whose checks have run, or one workspace's. `show` keeps one
+ * stage, or those that want a reviewer now (waiting for review, failed with its author asking, live with changes
+ * waiting); `q` keeps those whose title, key, DOI or signer holds its words. With how many each filter holds.
  */
 export const page = query({
-  args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()) },
-  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields), series: v.string(), humanReview: v.boolean() }),
-  handler: async (ctx, { page, show = "all", sort = "newest", q }) => {
+  args: { page: v.number(), show: v.optional(showValidator), sort: v.optional(sortValidator), q: v.optional(v.string()), /** The workspace whose reports it lists; without, every one's. An ID that is no workspace's lists none. */ workspace: v.optional(v.string()) },
+  returns: v.object({ rows: adminRowsValidator, page: v.number(), pages: v.number(), total: v.number(), counts: v.object(countFields) }),
+  handler: async (ctx, { page, show = "all", sort = "newest", q, workspace }) => {
     await refuseApps(ctx);
     await requireAdmin(ctx);
-    const { humanReview, series } = await reportSettings(ctx);
-    const read = await checked(ctx);
+    const workspaceId = workspace === undefined ? undefined : ctx.db.normalizeId("workspaces", workspace);
+    // Each report waits for a reviewer by its own workspace's rule.
+    const reviewed = await reviewedIn(ctx);
+    const read = workspaceId === null ? [] : await checked(ctx, workspaceId);
     // A report asked for by its key is found however far back it is, past what the list reads of its status.
     const named = q && isReportKey(q.trim().toUpperCase()) ? await byKey(ctx, q.trim().toUpperCase()) : null;
-    const reports = named && named.step === "done" && !read.some((report) => report._id === named._id) ? [...read, named] : read;
-    const shows = (report: Doc<"reports">, kept: Show) => kept === "all" || (kept === "review" ? wantsReviewer(report, humanReview) : stageOf(report, humanReview) === (kept as Stage));
+    const reports = named && !beingWorkedOn(named) && (workspace === undefined || named.workspaceId === workspaceId) && !read.some((report) => report._id === named._id) ? [...read, named] : read;
+    // Each report is filed as its author's list files it (`listedStage`): one that failed with a review asked waits
+    // for a reviewer, and is no longer among the failed. A live report whose changes wait is both live and a
+    // reviewer's to look at, so it is under both.
+    const shows = (report: Doc<"reports">, kept: Show) => kept === "all" || (kept === "review" ? wantsReviewer(report, reviewed(report.workspaceId)) : listedStage(stageOf(report, reviewed(report.workspaceId)), report.asked) === (kept as Stage));
     // A DOI pasted as its address (https://doi.org/…) is looked for as the DOI it is.
     const words = (doiIn(q ?? "") ?? q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
     const text = (report: Doc<"reports">) => `${report.title ?? ""} ${report.key} ${report.doi} ${report.signedBy.name}`.toLowerCase();
@@ -104,14 +119,15 @@ export const page = query({
       .sort((a, b) => (sort === "title" ? (a.title ?? "").localeCompare(b.title ?? "") : sort === "oldest" ? a.updatedAt - b.updatedAt : b.updatedAt - a.updatedAt));
     const pages = Math.max(1, Math.ceil(listed.length / REVIEW_PER_PAGE));
     const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+    // Each workspace's prices, read once: what a report costs says whether approving it makes it live at once.
+    const priced = new Map<Id<"workspaces">, ReturnType<typeof reportSettings>>();
+    const settingsOf = (id: Id<"workspaces">) => priced.get(id) ?? priced.set(id, reportSettings(ctx, id)).get(id)!;
     return {
-      rows: await Promise.all(listed.slice((at - 1) * REVIEW_PER_PAGE, at * REVIEW_PER_PAGE).map((report) => row(ctx, report))),
+      rows: await Promise.all(listed.slice((at - 1) * REVIEW_PER_PAGE, at * REVIEW_PER_PAGE).map(async (report) => row(ctx, report, reviewed(report.workspaceId), await settingsOf(report.workspaceId)))),
       page: at,
       pages,
       total: listed.length,
       counts: Object.fromEntries(SHOWS.map((kept) => [kept, found.filter((report) => shows(report, kept)).length])) as Record<Show, number>,
-      series: series.name,
-      humanReview,
     };
   },
 });
@@ -128,9 +144,9 @@ export const get = query({
     await requireAdmin(ctx);
     const report = await byKey(ctx, key);
     if (!report) return null;
-    const [details, settings, owner, workspace, reviews, emails] = await Promise.all([
+    const [details, humanReview, owner, workspace, reviews, emails] = await Promise.all([
       detailsOf(ctx, report._id),
-      reportSettings(ctx),
+      humanReviewOf(ctx, report.workspaceId),
       ctx.db.get("users", report.ownerId),
       workspaceFrom(ctx, report.workspaceId),
       ctx.db.query("reportReviews").withIndex("by_reportId", (q) => q.eq("reportId", report._id)).order("desc").take(REVIEWS_SHOWN),
@@ -138,12 +154,15 @@ export const get = query({
     ]);
     const reviewers = new Map<Id<"users">, string>();
     for (const review of reviews) if (!reviewers.has(review.by)) reviewers.set(review.by, await ctx.db.get("users", review.by).then((user) => (user && personName(user)) || "A reviewer"));
+    const settings = await reportSettings(ctx, report.workspaceId);
     return {
-      ...(await row(ctx, report)),
+      ...(await row(ctx, report, humanReview, settings)),
+      landings: settings.landing,
       bill: await billFor(ctx, report),
       byline: report.byline,
       owner: { name: (owner && personName(owner)) || "", email: owner?.email ?? "" },
       workspace: workspace.organization ? workspace.name : null,
+      series: await seriesFor(ctx, report).then(({ name, publisher }) => ({ name, publisher })),
       signedAt: report.signedAt,
       licence: licenceOf(report),
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
@@ -151,18 +170,23 @@ export const get = query({
       agreementVersion: report.agreementVersion,
       ...(report.checksVersion !== undefined && { checksVersion: report.checksVersion }),
       ...(report.run && { run: { at: report.run.at, changes: report.run.changes === true } }),
-      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await ctx.storage.getUrl(report.pdf.file) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
+      ...(report.pdf && { pdf: { name: report.pdf.name, bytes: report.pdf.bytes, at: report.pdf.at, ...(report.pdf.pages !== undefined && { pages: report.pdf.pages }), ...(report.pdf.trouble && { trouble: report.pdf.trouble }), ...(report.pdf.lacksByline && { lacksByline: true }), ...(report.pdf.kept && { kept: true }), url: fileOut(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(report.key, "pdf", report.pdf.at)) : keptFileAddress(report.key, "pdf", report.pdf.at) } }),
       ...(details.metadata && { metadata: details.metadata }),
       ...(details.results && { results: details.results }),
       ...(details.reviewRequest && { reviewRequest: details.reviewRequest }),
       ...(details.correction && { correction: details.correction }),
+      // A new PDF a reviewer uploaded with their own edit (./nextPdf.ts), what was read from it, and until when one can be.
+      ...(report.bylineOff && { bylineOff: true }),
+      ...(report.nextPdf && { nextPdf: nextPdfOut(report.key, report.nextPdf) }),
+      ...(report.nextPdf && details.nextRead && { nextRead: details.nextRead }),
+      ...(pdfChangeableUntil(report) !== null && { pdfUntil: pdfChangeableUntil(report)! }),
       ...(report.activatedAt !== undefined && { activatedAt: report.activatedAt }),
       ...(report.correctedAt !== undefined && { correctedAt: report.correctedAt }),
       reviews: reviews.reverse().map(({ decision, by, at, note }) => ({ decision, by: reviewers.get(by)!, at, ...(note && { note }) })),
       ...(report.registrationError && { registrationError: report.registrationError }),
       ...(report.registrations?.docid?.handle && { docid: report.registrations.docid.handle }),
       emails: emails.reverse().map(({ event, audience, at, error }) => ({ event, audience, at, ...(error && { failed: true }) })),
-      humanReview: settings.humanReview,
+      humanReview,
     };
   },
 });
@@ -201,10 +225,10 @@ export const decide = mutation({
     // since then is shown to them first: two reviewers never overrule each other without knowing.
     if (report && seenAt !== undefined && report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it: another reviewer decided on it, or its author changed it. It shows that now.");
     // One its author went back to look at, with nothing changed, still waits for this word, which puts it back on its checks.
-    if (!report || (report.step !== "done" && !report.reopened)) throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
+    if (!report || beingWorkedOn(report)) throw createError("CONFLICT", "This report isn't waiting on a reviewer any more: its author is working on it again.");
     const back = report.reopened ? { step: "done" as const, reopened: undefined } : {};
     if (report.pdf?.at !== seenPdfAt) throw createError("CONFLICT", "The author uploaded a new PDF since you opened this. It is the one shown now.");
-    const stage = stageOf(report, (await reportSettings(ctx)).humanReview);
+    const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
     const words = said(note);
     if (decision === "reinstate") {
       if (stage !== "declined" || !report.withdrawnAt) throw createError("CONFLICT", "Only a withdrawn report can be reinstated.");
@@ -237,7 +261,7 @@ export const decide = mutation({
       // Approving lets the author activate it; the author decides when it goes live. One with nothing to pay goes live
       // now, as if they pressed Activate, and they hear it is live (activation.ts `activateApproved`). Meanwhile it
       // reads as being published, not as ready to activate, until that answers or never does.
-      const publishes = await approvalPublishes(ctx, report);
+      const publishes = nothingToPay(report, costOf(report, await reportSettings(ctx, report.workspaceId))) && (await activatingOwner(ctx, report)) !== null;
       await touch(ctx, report, { approved: true, ...(publishes && { publishing: true }), ...back });
       await record(ctx, report._id, reviewer._id, "approve");
       await ctx.scheduler.runAfter(0, internal.reports.activation.activateApproved, { reportId: report._id });
@@ -286,12 +310,12 @@ export const decideChanges = mutation({
 /**
  * A reviewer edits a checked report's details themselves, to fix what isn't worth sending back to its author. The
  * edit is the report's at once: a live report registers again, so Crossref and Zenodo hold it too, and the page
- * Openscholar added to its PDF is written again with it. Who edited, and
- * when, stays with the report. Not while the author's own changes are waiting: those are approved or declined
- * first, so neither set overwrites the other. Answers what changed, field by field.
+ * Openscholar added to its PDF says it (./checks.ts `editDetails`). Who edited, and when, stays with the report. Not
+ * while the author's own changes are waiting: those are approved or declined first, so neither set overwrites the
+ * other. Answers what changed, field by field.
  */
 export const saveEdit = internalMutation({
-  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit (./checks.ts `editDetails`), for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: v.id("_storage"), bytes: v.number() })) },
+  args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator, /** The PDF with its added page written with this edit, for the PDF read at `at`. */ page: v.optional(v.object({ at: v.number(), file: fileRefValidator, bytes: v.number() })) },
   returns: v.string(),
   handler: async (ctx, { key, seenAt, metadata, page }) => {
     await refuseApps(ctx);
@@ -305,15 +329,21 @@ export const saveEdit = internalMutation({
     // is never overwritten by it.
     if (report.run) throw createError("CONFLICT", "This report's checks are running on a change right now. Try again in a moment.");
     if (report.updatedAt !== seenAt) throw createError("CONFLICT", "This report changed since you opened it. Open it again to edit it as it stands.");
-    const kept = checkedDetails(metadata, licenceOf(report));
-    if (JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
-    const changed = changesOf(details.metadata, kept).map((change) => change.label).join(", ");
+    requireLanding(metadata, report, (await reportSettings(ctx, report.workspaceId)).landing, report.activatedAt !== undefined ? details.metadata : undefined);
+    const kept = await takeSupplements(ctx, report, reviewer._id, checkedDetails(metadata, licenceOf(report)));
+    // A new PDF the reviewer uploaded is a change of its own, once it has been read.
+    if (report.nextPdf && (report.nextPdf.pages === undefined || report.nextPdf.trouble === "unopened")) throw createError("CONFLICT", report.nextPdf.trouble === "unopened" ? "The new PDF couldn't be opened. Upload another, or remove it." : "The new PDF is still being read. Save once it is.");
+    if (!report.nextPdf && JSON.stringify(details.metadata) === JSON.stringify(kept)) throw createError("VALIDATION_ERROR", "Nothing was changed.");
+    const changed = [...changesOf(details.metadata, kept).map((change) => change.label), ...(report.nextPdf ? ["PDF"] : [])].join(", ");
     // The page written with the edit takes the last one's place, unless the PDF was replaced meanwhile.
-    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report._id, report.pdf, page.file, page.bytes);
-    else if (page) await ctx.storage.delete(page.file);
-    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx)).checksVersion }, { pageWritten: true });
+    if (page && report.pdf?.stamped && report.pdf.at === page.at) await swapPage(ctx, report, page.file, page.bytes);
+    else if (page) await forget(ctx, page.file);
+    if (report.status === "live") await applyChanges(ctx, report, details, { metadata: kept, results: details.results ?? [], checksVersion: report.checksVersion ?? (await reportSettings(ctx, report.workspaceId)).checksVersion }, { pageWritten: true });
     else {
-      await ctx.db.patch("reportDetails", details._id, { metadata: kept });
+      // A withdrawn report was published: a supplement taken off it stays listed, removed, as on a live one.
+      const metadata = report.activatedAt !== undefined && (details.metadata?.supplements || kept.supplements) ? { ...kept, supplements: supplementsOver(details.metadata?.supplements, kept.supplements, Date.now()) } : kept;
+      await ctx.db.patch("reportDetails", details._id, { metadata });
+      await dropUnlisted(ctx, report._id, metadata);
       await touch(ctx, report, { title: kept.title.trim() });
       // A withdrawn report's saved copies still carry its details (./saved.ts).
       await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId: report._id });
@@ -330,23 +360,27 @@ const RELEASED_PER_STEP = 50;
 /**
  * Review switched off releases the changes that waited only for it: ones their author already sent and every check
  * passed go live. (A report waiting for review needs nothing done: `stageOf` makes it its author's to activate.)
- * A step at a time, until none is left.
+ * A step at a time, until none is left. `workspace` is the workspace it was switched off for; without, the series,
+ * which every workspace follows unless its Publishing section is its own.
  */
 export const release = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  args: { workspace: v.optional(v.id("workspaces")), cursor: v.optional(v.union(v.string(), v.null())) },
   returns: v.null(),
-  handler: async (ctx, { cursor = null }) => {
-    if ((await reportSettings(ctx)).humanReview) return null;
+  handler: async (ctx, { workspace: workspaceId, cursor = null }) => {
+    if ((await reportSettings(ctx, workspaceId)).humanReview) return null;
+    const reviewed = await reviewedIn(ctx);
     // Paged from where the last step stopped, so the changes that stay waiting for a person never hide the ones behind them.
     const waiting = await ctx.db.query("reports").withIndex("by_changes", (q) => q.eq("changes", "review")).paginate({ cursor, numItems: RELEASED_PER_STEP });
     for (const report of waiting.page) {
       const details = await detailsOf(ctx, report._id);
       const changes = details.correction;
+      // Another workspace's, or one whose own switch is still on.
+      if ((workspaceId && report.workspaceId !== workspaceId) || reviewed(report.workspaceId)) continue;
       // Changes a check failed wait on a person whatever the setting says.
       if (report.status !== "live" || !changes || changes.declined || changes.results.some((result) => !result.pass)) continue;
       await notify(ctx, report._id, "changes-live", { edited: await applyChanges(ctx, report, details, changes) });
     }
-    if (!waiting.isDone) await ctx.scheduler.runAfter(0, internal.reports.review.release, { cursor: waiting.continueCursor });
+    if (!waiting.isDone) await ctx.scheduler.runAfter(0, internal.reports.review.release, { ...(workspaceId && { workspace: workspaceId }), cursor: waiting.continueCursor });
     return null;
   },
 });
@@ -356,18 +390,22 @@ export const release = internalMutation({
  * switched off. A page at a time, until every passed report has been looked at.
  */
 export const tellReleased = internalMutation({
-  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  args: { workspace: v.optional(v.id("workspaces")), cursor: v.optional(v.union(v.string(), v.null())) },
   returns: v.null(),
-  handler: async (ctx, { cursor = null }) => {
-    if ((await reportSettings(ctx)).humanReview) return null;
+  handler: async (ctx, { workspace: workspaceId, cursor = null }) => {
+    if ((await reportSettings(ctx, workspaceId)).humanReview) return null;
+    // The series' switch releases the workspaces that follow it: one with its own had nothing waiting on the series'.
+    const own = new Set((await ctx.db.query("workspaceReportSettings").take(MAX_OWN_WORKSPACES)).flatMap((kept) => (inUse(kept).includes("publishing") ? [kept.workspaceId] : [])));
     const passed = await ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", "passed")).paginate({ cursor, numItems: RELEASED_PER_STEP });
-    // One a reviewer approved was already its author's to activate, and one a check flagged still waits for a person.
+    // One a reviewer approved was already its author's to activate. The rest are told only where they are ready now
+    // (`stageOf`): one a check flagged still waits for a person, and one its author is changing isn't checked yet.
     for (const report of passed.page) {
-      if (report.approved || report.flagged) continue;
+      if (report.approved || stageOf(report, false) !== "ready") continue;
+      if (workspaceId ? report.workspaceId !== workspaceId : own.has(report.workspaceId)) continue;
       await notify(ctx, report._id, "released");
       await becameReady(ctx, report._id);
     }
-    if (!passed.isDone) await ctx.scheduler.runAfter(0, internal.reports.review.tellReleased, { cursor: passed.continueCursor });
+    if (!passed.isDone) await ctx.scheduler.runAfter(0, internal.reports.review.tellReleased, { ...(workspaceId && { workspace: workspaceId }), cursor: passed.continueCursor });
     return null;
   },
 });

@@ -1,16 +1,10 @@
 // A report as its registrars take it (plans/publish-reports): the record @opendeved/doi-sync-core maps to Crossref's
-// report-paper deposit and to Zenodo's record, as new-el's publication worker hands it a community's. It carries every
+// report-paper or dissertation deposit and to Zenodo's record, as new-el's publication worker hands it a community's. It carries every
 // field of a report's details that either registrar takes (plans/registrar-metadata).
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
-import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate } from "./report";
-import type { Series } from "./settings";
-
-/**
- * ponytail: a report's authors are names with no word on whether each is a person or a body, so a body is told by
- * the words such names carry. One it misses is filed as a person ("Organization, World Health"), and a person it
- * catches keeps their name whole, which reads right either way. Ask on the details form when either matters.
- */
+import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate, liveSupplements, supplementAddress } from "./report";
+import { issnOf, namedOf, type Series } from "./settings";
 
 
 /** How Crossref names each kind of link a report's details hold, with the words its record shows beside the link. */
@@ -82,9 +76,9 @@ function creator(author: Metadata["authors"][number], institutions: RegistryIds[
 const withFileAccess = (fileAccess: ReturnType<typeof depositFileAccess>) => (fileAccess ? { fileAccess } : {});
 
 export function registrationRecord(
-  report: { key: string; doi: string; withdrawnAt?: number | undefined; pages?: number | undefined; hasPdf?: boolean; fileAccess?: FileAccess | undefined },
+  report: { key: string; doi: string; withdrawnAt?: number | undefined; pages?: number | undefined; hasPdf?: boolean; fileAccess?: FileAccess | undefined; /** The DOI of the Zenodo record that holds its uploaded supplements, once there is one. */ supplementsDoi?: string | undefined },
   m: Metadata,
-  series: Pick<Series, "name" | "issn">,
+  series: Pick<Series, "name" | "issn" | "publisher">,
   origin: string,
   ids: RegistryIds = NO_IDS,
 ) {
@@ -92,15 +86,19 @@ export function registrationRecord(
   const home = origin.replace(/\/+$/, "");
   const withdrawn = report.withdrawnAt !== undefined;
   const designs = m.studyDesigns.flatMap((id) => STUDY_DESIGNS.find((design) => design.id === id)?.name ?? []);
+  // A thesis is Crossref's dissertation, awarded by its university, where its series has no ISSN: a series with one is
+  // registered as one kind, report papers, each carrying the ISSN.
+  const thesis = m.type === "dissertation" && !issnOf(series) ? universityOf(m) : undefined;
   return {
-    itemType: "Report",
+    itemType: thesis ? "Thesis" : "Report",
     title: withdrawn ? `WITHDRAWN: ${title}` : title,
     ...(m.subtitle.trim() && { subtitle: m.subtitle.trim() }),
     publicationDate: m.date,
     ...(m.abstract.trim() && { abstract: m.abstract.trim() }),
     ...(m.language && { language: m.language }),
-    publisher: "Openscholar",
-    institution: series.name,
+    publisher: series.publisher,
+    // With no series, the publisher is the institution too.
+    institution: thesis ?? namedOf(series),
     // The licence its author agreed to publish under, as Zenodo names it, or the author's own by name and address: the
     // same wherever the report is registered. Free to read under any licence that lets anyone share it.
     ...(typeof m.licence === "string" ? { license: LICENCES[m.licence].zenodo } : { customLicense: { title: m.licence.name, url: m.licence.url } }),
@@ -130,24 +128,35 @@ export function registrationRecord(
     }),
     // Each work cited by its DOI, or as its reference list writes it when it has none.
     references: m.citations ? m.citations.map((c) => c.doi ?? c.text.trim()).filter(Boolean) : m.references,
-    relations: m.relations.map((relation) => {
-      const doi = doiIn(relation.target);
-      return { ...RELATION[relation.kind], identifierType: doi ? ("doi" as const) : ("uri" as const), identifier: doi ?? relation.target.trim() };
-    }),
+    relations: [
+      ...m.relations.map((relation) => {
+        const doi = doiIn(relation.target);
+        return { ...RELATION[relation.kind], identifierType: doi ? ("doi" as const) : ("uri" as const), identifier: doi ?? relation.target.trim() };
+      }),
+      // Each supplement still the report's: a linked one where it is; the uploaded ones as the Zenodo record that holds
+      // them, by its DOI, or each at its own address here until there is one.
+      ...liveSupplements(m).flatMap((supplement) => {
+        if (supplement.file && report.supplementsDoi) return [];
+        const doi = supplement.url ? doiIn(supplement.url) : null;
+        const identifier = doi ?? supplement.url?.trim() ?? `${home}${supplementAddress(report.key, supplement.id)}`;
+        return [{ type: "isSupplementedBy" as const, identifierType: doi ? ("doi" as const) : ("uri" as const), identifier, description: supplement.title.trim() || "Supplement" }];
+      }),
+      ...(report.supplementsDoi && liveSupplements(m).some((supplement) => supplement.file) ? [{ type: "isSupplementedBy" as const, identifierType: "doi" as const, identifier: report.supplementsDoi, description: "Supplementary material" }] : []),
+    ],
     ...(report.pages && { pages: report.pages }),
     ...(report.hasPdf && { formats: ["application/pdf"] }),
     ...(report.hasPdf && !withdrawn && { fullTextUrl: `${home}/papers/${report.key}/report.pdf` }),
     ...(withdrawn && { withdrawnOn: new Date(report.withdrawnAt!).toISOString().slice(0, 10) }),
     doi: report.doi,
     landingUrl: `${home}/papers/${report.key}`,
-    fields: { reportNumber: report.key, seriesTitle: series.name, ...(series.issn && { ISSN: series.issn }) },
+    fields: { reportNumber: report.key, ...(m.type === "dissertation" && m.degree?.trim() && { degree: m.degree.trim() }), ...(series.name && { seriesTitle: series.name, ...(issnOf(series) && { ISSN: issnOf(series) }) }) },
   };
 }
 
 /**
  * The kind of work Zenodo files a report as: the type its author chose, in doi-sync-core's item types, which map to
- * Zenodo's resource types. Crossref takes every report in the series as a report paper (its series has one ISSN and
- * one kind), so only Zenodo follows the author. Kinds Zenodo has no type of its own for are "other"; an unknown one
+ * Zenodo's resource types. Crossref takes a report as a report paper, and a thesis as a dissertation only outside a
+ * series with an ISSN (`registrationRecord`), so Zenodo follows the author further. Kinds Zenodo has no type of its own for are "other"; an unknown one
  * stays a report.
  */
 const ZENODO_ITEM_TYPE: Record<string, string> = {
@@ -157,12 +166,49 @@ const ZENODO_ITEM_TYPE: Record<string, string> = {
   "peer-review": "Document", "supplementary-materials": "Document", erratum: "Document", retraction: "Document", libguides: "Document", paratext: "Document", other: "Document",
 };
 
+/**
+ * The university that awarded a thesis: its first author's first institution, never Openscholar (the publisher, which
+ * doi-sync-core falls back to). Without one, a dissertation stays a report.
+ */
+const universityOf = (m: Metadata) => m.authors.find(isAuthor)?.affiliations[0]?.name.trim() || undefined;
+
 /** A report's registration record as Zenodo is sent it: of the kind its author chose (ZENODO_ITEM_TYPE). */
 export function zenodoRecord<R extends ReturnType<typeof registrationRecord>>(record: R, m: Metadata): R {
-  // A thesis names the university that awarded it: its first author's first institution, never Openscholar (the
-  // publisher, which doi-sync-core falls back to). Without one, a dissertation stays a report.
-  const university = m.authors.find(isAuthor)?.affiliations[0]?.name;
+  const university = universityOf(m);
   const itemType = ZENODO_ITEM_TYPE[m.type] === "Thesis" && !university ? "Report" : (ZENODO_ITEM_TYPE[m.type] ?? "Report");
   // Zenodo takes only a whole date, where Crossref takes a year or a month as the report states it.
   return { ...record, publicationDate: wholeDate(record.publicationDate), itemType, ...(itemType === "Thesis" && { institution: university }) };
+}
+
+/**
+ * The Zenodo record that holds a report's uploaded supplements (#1697), as Zenodo is sent it: a dataset of its own,
+ * under a DOI Zenodo gives it, by the report's authors and licence, saying what each file is and that it supplements
+ * the report. Who may get its files is the report's.
+ */
+export function supplementsRecord(record: ReturnType<typeof registrationRecord>, m: Metadata) {
+  const { title, landingUrl, doi, publicationDate, language, publisher, institution, creators, copyright, freeToRead, fileAccess, tags, subjects, locations, funding, withdrawnOn } = zenodoRecord(record, m);
+  const licence = "license" in record ? { license: record.license } : { customLicense: record.customLicense };
+  const files = liveSupplements(m).filter((supplement) => supplement.file);
+  return {
+    itemType: "Dataset" as const,
+    title: `Supplementary material for "${title}"`,
+    abstract: files.map((supplement) => [supplement.title.trim(), supplement.file!.name !== supplement.title.trim() ? `(${supplement.file!.name})` : "", supplement.description.trim()].filter(Boolean).join(" ")).join("\n"),
+    publicationDate,
+    ...(language && { language }),
+    publisher,
+    institution,
+    ...licence,
+    freeToRead,
+    // A withdrawn report's supplements are held back from everyone, as its PDF is, until it is reinstated.
+    ...(withdrawnOn ? { fileAccess: { restricted: true as const }, withdrawnOn } : fileAccess && { fileAccess }),
+    copyright,
+    creators,
+    tags,
+    subjects,
+    locations,
+    funding,
+    references: [],
+    relations: [{ type: "isSupplementTo" as const, identifierType: "doi" as const, identifier: doi, description: title }],
+    landingUrl,
+  };
 }

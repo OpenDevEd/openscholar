@@ -22,30 +22,35 @@ function citationHref(value: string | undefined) {
 }
 
 // Parse CSL markup into React elements. Never forward arbitrary HTML attributes,
-// styles, or elements from bibliographic metadata into the page.
-const options: HTMLReactParserOptions = {
-  replace(node) {
-    if (!(node instanceof Element)) return;
-    if (!tags.has(node.name) && node.name !== "a") return <></>;
-    const children = domToReact(node.children as DOMNode[], options);
-    if (node.name === "a") {
-      const href = citationHref(node.attribs.href);
-      return href ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <>{children}</>;
-    }
-    const style = Object.assign({}, ...((node.attribs.style ?? "").split(";").map(rule => typography[rule.replace(/\s/g, "")])));
-    return createElement(node.name, {
-      className: classes.has(node.attribs.class) ? node.attribs.class : undefined,
-      style,
-    }, children);
-  },
+// styles, or elements from bibliographic metadata into the page. Without `links`, a link is only its text.
+const optionsFor = (links: boolean) => {
+  const options: HTMLReactParserOptions = {
+    replace(node) {
+      if (!(node instanceof Element)) return;
+      if (!tags.has(node.name) && node.name !== "a") return <></>;
+      const children = domToReact(node.children as DOMNode[], options);
+      if (node.name === "a") {
+        const href = links ? citationHref(node.attribs.href) : undefined;
+        return href ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <>{children}</>;
+      }
+      const style = Object.assign({}, ...((node.attribs.style ?? "").split(";").map(rule => typography[rule.replace(/\s/g, "")])));
+      return createElement(node.name, {
+        className: classes.has(node.attribs.class) ? node.attribs.class : undefined,
+        style,
+      }, children);
+    },
+  };
+  return options;
 };
+const LINKED = optionsFor(true);
+const UNLINKED = optionsFor(false);
 
-export function CitationText({ citation }: { citation: FormattedCitation }) {
+export function CitationText({ citation, links = true }: { citation: FormattedCitation; /** Off for a sample, whose addresses lead nowhere. */ links?: boolean }) {
   return citation.html === null ? (
     <pre className="whitespace-pre-wrap break-words font-mono text-xs">{citation.text}</pre>
   ) : (
     <div className="leading-relaxed [overflow-wrap:anywhere] [&_a]:text-primary [&_a:hover]:underline [&_a:focus-visible]:underline [&_.csl-left-margin]:float-left [&_.csl-left-margin]:me-2 [&_.csl-right-inline]:overflow-hidden [&_.csl-indent]:ms-4 [&_.csl-entry]:flow-root">
-      {parse(citation.html, options)}
+      {parse(citation.html, links ? LINKED : UNLINKED)}
     </div>
   );
 }

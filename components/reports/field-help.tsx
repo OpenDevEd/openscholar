@@ -51,12 +51,15 @@ const SOURCES = {
   crossrefReferences: { mark: "web", href: `${CROSSREF}/references/` },
   crossrefRelations: { mark: "web", href: `${CROSSREF}/relationships/` },
   issn: { mark: "web", href: "https://www.issn.org/understanding-the-issn/what-is-an-issn/" },
+  crossrefLanding: { mark: "web", href: "https://www.crossref.org/documentation/member-setup/creating-a-landing-page/" },
 } as const satisfies Record<string, { mark: Mark; href: string }>;
 type SourceKey = keyof typeof SOURCES;
 
 type Help = {
   /** Whether messages/ hold a note for it: one more fact worth knowing, such as what happens when the PDF has none. */
   note?: true;
+  /** Its note is about paying: a report that costs nothing gets `noteFree` in its place, or with "none" no note. */
+  free?: "note" | "none";
   filled?: keyof typeof FILLED;
   entry?: keyof typeof ENTRY;
   sources?: readonly SourceKey[];
@@ -68,13 +71,14 @@ const BOTH = { crossref: true, zenodo: true } as const;
  * Sent to all three: DOCiD takes a report's title, abstract, authors (with their ORCID iDs and affiliations), kind and
  * funders, and its PDF with its date and licence.
  */
-export const ALL = { crossref: true, zenodo: true, docid: true } as const;
+const ALL = { crossref: true, zenodo: true, docid: true } as const;
 
 /** Each part's facts. Its title, what it is and its note are in messages/ under publishReports.help.parts. */
 const HELP = {
   title: { filled: "pdf", entry: "typed", sent: ALL },
   subtitle: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
-  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: { crossref: false, zenodo: true, docid: true } },
+  type: { note: true, filled: "pdf", entry: "list", sources: ["openalexWorkTypes", "zenodoTypes", "crossrefReports"], sent: ALL },
+  degree: { note: true, filled: "pdf", entry: "typed", sent: BOTH },
   language: { filled: "pdf", entry: "list", sources: ["iso639"], sent: BOTH },
   date: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   licence: { sources: ["ccLicences"], sent: ALL },
@@ -82,7 +86,8 @@ const HELP = {
   name: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   given: { note: true, filled: "pdf", entry: "typed", sent: ALL },
   family: { note: true, filled: "pdf", entry: "typed", sent: ALL },
-  authorType: { note: true, filled: "judged", entry: "toggle", sent: ALL },
+  // One of two kinds is chosen: neither is "off", as a switch's states are.
+  authorType: { note: true, filled: "judged", entry: "chosen", sent: ALL },
   kind: { note: true, filled: "author", entry: "list", sources: ["crossrefRoles"], sent: BOTH },
   orcid: { note: true, filled: "matched", entry: "either", sources: ["orcid", "orcidRegister"], sent: ALL },
   affiliations: { note: true, filled: "matched", entry: "either", sources: ["openalexInstitutions", "ror", "rorAdd"], sent: ALL },
@@ -98,13 +103,26 @@ const HELP = {
   funderType: { note: true, entry: "list", sent: { crossref: false, zenodo: false, docid: true } },
   references: { note: true, filled: "pdf", entry: "pasted", sources: ["doi", "crossrefReferences"], sent: BOTH },
   links: { note: true, filled: "pdf", entry: "either", sources: ["crossrefRelations"], sent: BOTH },
+  // A supplement link the PDF names is read into them (convex/reports/reader.ts `linksRead`); the rest are pasted links
+  // or uploaded files.
+  supplements: { note: true, filled: "pdf", entry: "pasted", sources: ["crossrefRelations"], sent: ALL },
+  // Each supplement's own boxes. Crossref and Zenodo take every one's link, Crossref its title with it; an uploaded
+  // one's title and description go with its file, to Zenodo's record of the supplements or to DOCiD.
+  supplementTitle: { note: true, entry: "typed", sent: ALL },
+  supplementLink: { entry: "typed", sources: ["doi"], sent: BOTH },
+  supplementDescription: { note: true, entry: "typed", sent: { crossref: false, zenodo: true, docid: true } },
   agreement: { note: true, sources: ["ccLicences"] },
-  workspace: { note: true },
+  workspace: { note: true, free: "note" },
   doi: { note: true, filled: "reserved", sources: ["doi"] },
+  // The DOI printed on an author's PDF, typed in on the DOI's page in place of the one reserved (convex/reports/ownDoi.ts).
+  ownDoi: { note: true, entry: "typed", sources: ["doi"] },
   byline: { note: true, entry: "chosen" },
   checks: { note: true },
   issn: { sources: ["issn"] },
-  activation: { note: true },
+  activation: { note: true, free: "none" },
+  // Where a report's DOI leads, and the official page it leads on to (components/reports/doi-landing.tsx).
+  officialPage: { note: true, entry: "typed", sources: ["crossrefLanding"] },
+  doiLeads: { note: true, entry: "chosen", sources: ["crossrefLanding"] },
 } as const satisfies Record<string, Help>;
 export type HelpKey = keyof typeof HELP;
 
@@ -155,7 +173,11 @@ export function preloadRegistrarMarks() {
   preload("/brands/docid.png", { as: "image" });
 }
 
-/** Who is sent a part, of the registrars the report goes to, and Openscholar, which shows it. */
+/**
+ * Who a part of the report is sent to, at the foot of its "?": each registrar the report's route uses, ticked where
+ * it takes that part, then Openscholar. A field's help and the licence's both end with it, so neither names a
+ * registrar the workspace doesn't use.
+ */
 export function SentTo({ sent }: { sent: NonNullable<Help["sent"]> }) {
   const t = useTranslations("publishReports.help");
   const registrars = useContext(Registrars);
@@ -187,6 +209,9 @@ export function SentTo({ sent }: { sent: NonNullable<Help["sent"]> }) {
   );
 }
 
+/** What is sent of the licence an author picks, for its own "?" on the agreement. */
+export const LICENCE_SENT = HELP.licence.sent;
+
 /** The "?" beside a part of a report's details or a publish step. */
 export function FieldHelp({
   field,
@@ -194,8 +219,11 @@ export function FieldHelp({
   side,
   children,
   around,
+  free = false,
 }: {
   field: HelpKey;
+  /** The report costs nothing: a note about paying is left out, or says the rest (`Help.free`). */
+  free?: boolean;
   className?: string;
   /** Where it opens, for a "?" whose usual side would cover what it explains. */
   side?: "top";
@@ -241,7 +269,7 @@ export function FieldHelp({
               {help.entry ? <HelpFact icon={ENTRY[help.entry]}>{t(`entry.${help.entry}`)}</HelpFact> : null}
             </div>
           ) : null}
-          {help.note ? <p className="text-xs/5 text-pretty text-muted-foreground">{t(`parts.${field}.note` as Parameters<typeof t>[0])}</p> : null}
+          {help.note && !(free && help.free === "none") ? <p className="text-xs/5 text-pretty text-muted-foreground">{t(`parts.${field}.${free && help.free === "note" ? "noteFree" : "note"}` as Parameters<typeof t>[0])}</p> : null}
         </div>
         {help.sources?.length ? (
           <ul className="border-t border-border-subtle p-1.5">

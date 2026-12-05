@@ -42,6 +42,12 @@ supported process changed. Read the page back before claiming success.
   `convex/_generated/ai/guidelines.md`.
 - Application state uses Convex queries alongside the shared React rules in
   `AGENTS.md`.
+- The app runs as several server processes: `npm run start`
+  (`scripts/start.mjs`) starts `WEB_CONCURRENCY` of them on one port, and each
+  Coolify app sets the number. A request can land on any of them, so nothing
+  the next request relies on lives in a module variable: counts and limits go
+  in Convex, as `lib/openalex/spend-requests.ts` does. A module-level cache
+  that only repeats a read is fine.
 - `npm run check:ui-rules` runs in CI and enforces the UI rules agents kept
   breaking. Each error names the fix. A line that needs an exception says why
   on the line before it: `// ui-rules-allow: <rule> -- <reason>`.

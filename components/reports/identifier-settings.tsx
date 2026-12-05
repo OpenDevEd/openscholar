@@ -4,24 +4,22 @@
 // (always, the author's pick, off), what it adds to the price, what authors pick, and which identifier the byline
 // prints. Communities never register DOCiDs; they show the ones their records come with.
 
-import { useState } from "react";
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
-import { DIVIDED_ROW, LIST, Segmented, Zone } from "@/components/settings/parts";
+import { DIVIDED_ROW, LIST, LOCKED_LOOK, Locked, Segmented, Shut, Zone, useWithinLocked } from "@/components/settings/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { TooltipHint } from "@/components/ui/tooltip";
-import { ArrowDown, ArrowUp, FileText, Lock } from "@/components/icons";
+import { ArrowDown, ArrowUp, FileText } from "@/components/icons";
 import { EASE } from "@/components/ui/opening";
+import { PriceInput } from "@/components/reports/saved-input";
 import { useFailed } from "@/components/reports/words";
+import { useScopeArgs } from "@/components/reports/settings-scope";
 import { SERVICES, SERVICE_IDS, clampChoose, optionalOf, printable, settingsProblem, type Identifiers, type ServiceId, type ServiceMode } from "@/lib/reports/identifiers";
-import { PRICE_MAX } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,55 +28,34 @@ import { cn } from "@/lib/utils";
  */
 const CONTROLS = "flex shrink-0 items-center gap-3 max-sm:min-w-0 max-sm:shrink max-sm:flex-wrap";
 
-/** What can't be changed here, drawn as the app draws a locked control: a lock, faded, with why on hover. */
-function Locked({ why, children }: { why: string; children: React.ReactNode }) {
-  return (
-    <TooltipHint label={why}>
-      <span tabIndex={0} className="flex cursor-default items-center gap-2 opacity-50 max-sm:min-w-0">
-        <Lock className="size-3.5 shrink-0 text-muted-foreground" />
-        <span inert className="flex items-center gap-3 max-sm:min-w-0 max-sm:flex-wrap">
-          {children}
-        </span>
-      </span>
-    </TooltipHint>
-  );
-}
-
 /** A service's mark, at the height its row's text needs. */
 export function ServiceMark({ id, className }: { id: ServiceId; className?: string }) {
-  return <img src={SERVICES[id].logo} alt={SERVICES[id].name} className={cn("h-5 w-auto shrink-0", id === "crossref" && "rounded bg-white p-px", className)} />;
+  // Crossref's mark is dark letters: on a dark page it gets a white tile. On a light one it needs none, and on a grey row the tile showed as a box.
+  return <img src={SERVICES[id].logo} alt={SERVICES[id].name} className={cn("h-5 w-auto shrink-0", id === "crossref" && "dark:rounded dark:bg-white dark:p-px", className)} />;
 }
 
-/** What a service adds to a report's price: saved when the box is left, whole dollars from 0. */
+/** What a service adds to a report's price, in a box that works as the Prices boxes above it do. */
 function AddOn({ id, price, onSave }: { id: ServiceId; price: number; onSave: (dollars: number) => Promise<boolean> }) {
   const t = useTranslations("publishReports.identifiers");
-  const [draft, setDraft] = useState(String(price));
-  const [was, setWas] = useState(price);
-  if (price !== was) {
-    setWas(price);
-    setDraft(String(price));
-  }
-  const commit = async () => {
-    const dollars = Number(draft.replace(/^\+?\$?/, "").trim() || 0);
-    if (dollars === price) return;
-    if (!Number.isInteger(dollars) || dollars < 0 || dollars > PRICE_MAX || !(await onSave(dollars))) setDraft(String(price));
-  };
   return (
     <span className="flex items-center gap-1">
       <span className="text-sm text-muted-foreground">+$</span>
-      <Input aria-label={t("addOn", { service: SERVICES[id].name })} inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => void commit()} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="h-8 w-16 text-end tabular-nums" />
+      <PriceInput value={price} onSave={onSave} ariaLabel={t("addOn", { service: SERVICES[id].name })} className="w-16" />
     </span>
   );
 }
 
-export function IdentifierSettings({ identifiers: ids, connected }: { identifiers: Identifiers; /** The services whose accounts are set under Registration. */ connected: Record<ServiceId, boolean> }) {
+export function IdentifierSettings({ identifiers: ids, connected, bylineOff }: { identifiers: Identifiers; /** The services whose accounts are set under Registration. */ connected: Record<ServiceId, boolean>; /** No byline is asked for, so no identifier is printed in one: the order it would go by is kept but not used. */ bylineOff: boolean }) {
   const t = useTranslations("publishReports.identifiers");
   const failed = useFailed();
+  const withinLocked = useWithinLocked();
   // A choice moves at once and the server's answer follows; a refusal moves it back.
-  const update = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { identifiers }) => {
-    const now = store.getQuery(api.reports.settings.admin, {});
-    if (now && identifiers) store.setQuery(api.reports.settings.admin, {}, { ...now, identifiers });
+  const at = useScopeArgs();
+  const save = useMutation(api.reports.settings.update).withOptimisticUpdate((store, { identifiers }) => {
+    const now = store.getQuery(api.reports.settings.admin, at);
+    if (now && identifiers) store.setQuery(api.reports.settings.admin, at, { ...now, identifiers });
   });
+  const update = (patch: { identifiers: Identifiers }) => save({ ...at, ...patch });
   // Settings an author couldn't sign under are refused here, with why, before anything is sent: the server refuses them too.
   const set = (next: Identifiers) => {
     const problem = settingsProblem(next);
@@ -110,7 +87,9 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
     void set({ ...ids, citeFirst: next });
   };
   const on = SERVICE_IDS.filter((id) => connected[id] && ids.services[id].mode !== "off");
-  const hint = (id: ServiceId) => t(`hint_${id}`);
+  // Where no byline is asked for, a Crossref DOI is printed nowhere: its row says only what it is, as its card does to authors.
+  const flow = useTranslations("publishReports.flow.identifiers");
+  const hint = (id: ServiceId) => (id === "crossref" && bylineOff ? flow("gives_crossrefPlain") : t(`hint_${id}`));
 
   return (
     <Zone
@@ -144,7 +123,7 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
               </span>
               {why ? (
                 <span className={CONTROLS}>
-                  <Locked why={why}>
+                  <Locked why={why} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
                     <Segmented label={t("when", { service: SERVICES[id].name })} value={tied ? "required" : "off"} onChange={() => undefined} options={modes} wraps />
                   </Locked>
                   {/* Only its mode is locked: Zenodo with Crossref still adds what its price says. */}
@@ -153,8 +132,12 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
               ) : (
                 <span className={CONTROLS}>
                   <Segmented label={t("when", { service: SERVICES[id].name })} value={s.mode} onChange={(mode) => void service(id, { mode })} options={modes} wraps />
-                  <span className={cn("transition-opacity", s.mode === "off" && "pointer-events-none opacity-40")}>
-                    <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} />
+                  {/* A service that is off adds nothing: its price takes no input, from a pointer or from the keyboard,
+                      and is drawn as anything that can't be changed is. Off, beside it, is why. */}
+                  <span className={cn("transition-[opacity,filter] duration-200", s.mode === "off" && LOCKED_LOOK)}>
+                    <Shut shut={s.mode === "off"}>
+                      <AddOn id={id} price={s.price} onSave={(price) => service(id, { price })} />
+                    </Shut>
                   </span>
                 </span>
               )}
@@ -183,10 +166,13 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
             </motion.li>
           ) : null}
         </AnimatePresence>
-        <li className="space-y-2.5 px-4 py-3.5">
+        {/* With no byline asked for the order prints nothing, and is drawn paler for it, but it stays in use: it
+            still picks a report's first identifier, and "Mint at signing" is what lets a DOCiD be that one. Not
+            paler twice over where the whole section is locked. */}
+        <li className={cn("space-y-2.5 px-4 py-3.5 transition-opacity", bylineOff && !withinLocked && "opacity-60")}>
           <span className="block min-w-0">
             <span className="block text-sm font-medium">{t("byline")}</span>
-            <span className="block text-xs text-muted-foreground">{t("bylineHint")}</span>
+            <span className="block text-xs text-muted-foreground">{t(bylineOff ? "bylineHintOff" : "bylineHint")}</span>
           </span>
           <ol className="space-y-1.5">
             {order.map((id, at) => (
@@ -202,7 +188,7 @@ export function IdentifierSettings({ identifiers: ids, connected }: { identifier
                   </label>
                 ) : null}
                 {printable(ids, id) ? null : (
-                  <Locked why={t("notPrintableWhy")}>
+                  <Locked why={t("notPrintableWhy")} className="max-sm:min-w-0" inner="gap-3 max-sm:min-w-0 max-sm:flex-wrap">
                     <span className="text-xs text-muted-foreground">{t("notPrintable")}</span>
                   </Locked>
                 )}

@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useHeld } from "@/lib/hooks/use-held";
+import { useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { LIMITS_MAX, LIMIT_COUNT_MAX, MEETING_NAME_MAX, WEEK, fromLocalInput, hoursBetween, intakeAt, limitAt, toLocalInput, type Hours, type Intake, type IntakeState, type Limit, type Meeting, type Period } from "@/lib/reports/intake";
 import { cn } from "@/lib/utils";
 
@@ -57,11 +59,8 @@ export function useIntakeAdmin() {
   const now = useNow();
   // Counted to the minute: each minute asks again, and the last answer stays up until the next is in.
   const minute = Math.floor(now / 60_000) * 60_000;
-  const { data } = useProtectedQuery(api.reports.intake.admin, { now: minute });
-  const [held, setHeld] = useState<Admin | undefined>(undefined);
-  if (data && data !== held) setHeld(data);
-  const shown = data ?? held;
-  return { data: shown, minute, now };
+  const { value: data } = useHeld(useProtectedQuery(api.reports.intake.admin, { ...useScopeArgs(), now: minute }).data);
+  return { data, minute, now };
 }
 
 export function NewReportSettings({ data: { intake, uses }, minute, now }: { data: Admin; /** The minute the counts are for, which the query was asked with. */ minute: number; now: number }) {
@@ -69,10 +68,13 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
   const failed = useFailed();
   const when = useWhen(intake.timezone);
   // A change shows at once and the server's answer follows; a refusal puts it back and says why.
-  const save = useMutation(api.reports.intake.save).withOptimisticUpdate((store, asked) => {
-    const shown = store.getQuery(api.reports.intake.admin, { now: minute });
-    if (shown) store.setQuery(api.reports.intake.admin, { now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
+  const at = useScopeArgs();
+  const scope = useSettingsScope();
+  const saveIntake = useMutation(api.reports.intake.save).withOptimisticUpdate((store, { workspace: _workspace, ...asked }) => {
+    const shown = store.getQuery(api.reports.intake.admin, { ...at, now: minute });
+    if (shown) store.setQuery(api.reports.intake.admin, { ...at, now: minute }, { ...shown, intake: { ...shown.intake, ...asked } });
   });
+  const save = (asked: Omit<Parameters<typeof saveIntake>[0], "workspace">) => saveIntake({ ...at, ...asked });
   // Only what changed is sent: the server keeps the rest as saved.
   const set = (patch: Partial<Omit<Intake, "openedAt">>) => void save(patch).catch(failed);
   const setLimit = (id: string, patch: Partial<Limit>) => set({ limits: intake.limits.map((limit) => (limit.id === id ? { ...limit, ...patch } : limit)) });
@@ -92,7 +94,7 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
         <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5">
           <span className="min-w-0 flex-1 basis-64">
             <span className="block text-sm font-medium">{t("when")}</span>
-            <span className="block text-xs text-muted-foreground">{t(`hint.${intake.mode}`)}</span>
+            <span className="block text-xs text-muted-foreground">{t(scope && intake.mode !== "dates" ? `hintWorkspace.${intake.mode}` : `hint.${intake.mode}`)}</span>
           </span>
           <Segmented
             wraps
@@ -162,7 +164,8 @@ export function NewReportSettings({ data: { intake, uses }, minute, now }: { dat
             </li>
           )}
         </ul>
-        <p className="ps-1 text-xs text-muted-foreground">{t("limitsHint")}</p>
+        {/* Whose activations a limit counts: the series' limits count every workspace that follows them, a workspace's own count only its own. */}
+        <p className="ps-1 text-xs text-muted-foreground">{t(scope?.own.includes("intake") ? "limitsHintOwn" : "limitsHint")}</p>
       </div>
 
       <div className="space-y-2.5 pt-3">
@@ -274,6 +277,7 @@ function DatesRow({ intake, now, onChange }: { intake: Intake; now: number; onCh
 function LimitRow({ limit, used, full, startsAgain, dates, when, onChange, onRemove }: { limit: Limit; /** Activations counted in the period now. */ used: number; full: boolean; /** When its count starts again, or a rolling one has a place again; null when it doesn't. */ startsAgain: number | null; /** New reports open between dates: "in total" is while they are. */ dates: boolean; when: (at: number) => string; onChange: (patch: Partial<Limit>) => void; onRemove: () => void }) {
   const t = useTranslations("publishReports.settings.intake");
   const format = useFormatter();
+  const settings = useTranslations("publishReports.settings");
   const id = useId();
   const [count, setCount] = useState(String(limit.count));
   const [was, setWas] = useState(limit.count);
@@ -283,7 +287,7 @@ function LimitRow({ limit, used, full, startsAgain, dates, when, onChange, onRem
     if (Number(count) === was) setCount(String(limit.count));
   }
   const typed = Number(count.trim());
-  const wrong = !/^\d+$/.test(count.trim()) || typed < 1 || typed > LIMIT_COUNT_MAX ? t("countWrong", { max: format.number(LIMIT_COUNT_MAX) }) : null;
+  const wrong = !/^\d+$/.test(count.trim()) || typed < 1 || typed > LIMIT_COUNT_MAX ? settings("wholeNumber", { min: format.number(1), max: format.number(LIMIT_COUNT_MAX) }) : null;
   const commit = () => {
     if (!wrong && typed !== limit.count) onChange({ count: typed });
   };

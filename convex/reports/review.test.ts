@@ -1,11 +1,11 @@
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
 import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import { api, internal } from "../_generated/api";
 import { stageOf } from "../../lib/reports/report";
 import { SAME_PDF_ADVICE } from "./corrections";
-import { activate, atDetails, checked, details, live, passed, read, refused, row, setReview, setup, type World } from "./reports.test-support";
+import { activate, atDetails, checked, details, fileRow, live, passed, read, refused, row, setReview, setup, stubUploads, uploaded, type World } from "./reports.test-support";
 import { purgeWorkspace } from "../workspaces/purge";
 
 const seen = async (world: World, key: string) => (await row(world.t, key)).pdf!.at;
@@ -37,7 +37,7 @@ describe("reviewing", () => {
     await expect(world.author.query(api.reports.review.page, { page: 1 })).rejects.toMatchObject(no);
     await expect(world.author.query(api.reports.review.get, { key })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decide, { key, decision: "approve", seenPdfAt: await seen(world, key) })).rejects.toMatchObject(no);
-    await expect(world.author.mutation(internal.reports.review.saveEdit, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
+    await expect(world.author.action(api.reports.checks.editDetails, { key, seenAt: 1, metadata: details("Mine") })).rejects.toMatchObject(no);
     await expect(world.author.mutation(api.reports.review.decideChanges, { key, decision: "approve", seenAt: 1 })).rejects.toMatchObject(no);
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "failed" });
   });
@@ -85,6 +85,10 @@ describe("reviewing", () => {
     const { key } = await checked(world, [passed("byline")]);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "details" });
     expect(stageOf(await row(world.t, key), true)).toBe("review");
+    // Looking at it took nothing from the reviewers' list: it is still there to decide on, and found by its key.
+    const listed = async (args: { show?: "review"; q?: string }) => (await world.reviewer.query(api.reports.review.page, { page: 1, ...args })).rows.map((listed) => listed.key);
+    expect(await listed({ show: "review" })).toContain(key);
+    expect(await listed({ q: key })).toEqual([key]);
     await decide(world, key, "approve");
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "done", reopened: false, stage: "ready" });
   });
@@ -347,6 +351,75 @@ describe("changes to a live report", () => {
   });
 });
 
+describe("a live report's new PDF (#1696)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const attach = (world: World, key: string, file: Awaited<ReturnType<typeof uploaded>>) => world.author.mutation(api.reports.nextPdf.attachNextPdf, { workspaceId: world.own, key, file, name: "corrected.pdf" });
+
+  it("is read, its details offered, and becomes the report's PDF with the changes, for the registrars that keep the file", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await world.t.run(async (ctx) => ctx.db.patch("reports", reportId, { registration: { ...(await ctx.db.get("reports", reportId))!.registration, zenodo: true } }));
+    const before = (await row(world.t, key)).pdf!;
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    // Still being read: the changes wait for it, as the checks read its text.
+    await expect(change(world, key, "A corrected title")).rejects.toMatchObject(refused("CONFLICT"));
+    await world.t.mutation(internal.reports.nextPdf.finish, { reportId, at: (await row(world.t, key)).nextPdf!.at, pages: 14, metadata: details("Read from the new PDF") });
+    // Offered, never put over the report's details, and nothing about the live report changes yet.
+    expect(await read(world.author, world.own, key)).toMatchObject({ title: "Shade trees and maize yields", nextRead: { title: "Read from the new PDF" }, nextPdf: { name: "corrected.pdf", pages: 14 }, pdf: { name: "report.pdf", pages: 12 } });
+    // With nothing else changed, the new PDF alone is a change, and a new PDF is looked for elsewhere as a new report is.
+    const started = await change(world, key, "Shade trees and maize yields");
+    if ("unchanged" in started) throw new Error("a new PDF is a change");
+    expect(started.checks.map((check) => check.builtIn)).toContain("already-published");
+    const after = await row(world.t, key);
+    expect(after.pdf).toMatchObject({ file, name: "corrected.pdf", pages: 14 });
+    expect(after.nextPdf).toBeUndefined();
+    expect(after.filePending).toEqual({ at: after.pdf!.at, zenodo: true });
+    expect(await fileRow(world, before.file)).toBeNull();
+  });
+
+  it("is taken for 30 days after Zenodo published the record, and given up leaves the report's PDF as it was", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    // Gone live 40 days ago, on Zenodo 10 days ago: the days count from Zenodo's record.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { activatedAt: Date.now() - 40 * DAY, zenodoPublishedAt: Date.now() - 10 * DAY }));
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    await world.author.mutation(api.reports.nextPdf.dropNextPdfFor, { workspaceId: world.own, key });
+    const kept = await row(world.t, key);
+    expect(kept.nextPdf).toBeUndefined();
+    expect(await fileRow(world, kept.pdf!.file)).not.toBeNull();
+    expect(await fileRow(world, file)).toBeNull();
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoPublishedAt: Date.now() - 31 * DAY }));
+    await expect(world.author.mutation(api.reports.nextPdf.startNextUpload, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
+    const late = await uploaded(world);
+    expect(await attach(world, key, late)).toMatch(/30 days/);
+    expect(await fileRow(world, late)).toBeNull();
+  });
+
+  it("stays as it was sent while the changes wait for a reviewer, and goes when they are approved after the 30 days", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await setReview(world, true);
+    const before = (await row(world.t, key)).pdf!;
+    const file = await uploaded(world);
+    expect(await attach(world, key, file)).toBeNull();
+    await world.t.mutation(internal.reports.nextPdf.finish, { reportId, at: (await row(world.t, key)).nextPdf!.at, pages: 14 });
+    await change(world, key, "A corrected title");
+    expect(await read(world.author, world.own, key)).toMatchObject({ changes: "review", nextPdf: { name: "corrected.pdf" } });
+    await expect(attach(world, key, await uploaded(world))).rejects.toMatchObject(refused("CONFLICT"));
+    await expect(world.author.mutation(api.reports.nextPdf.dropNextPdfFor, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
+    // Approved once Zenodo no longer takes a new file: the changes go live, the PDF stays the report's own.
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoPublishedAt: Date.now() - 31 * DAY }));
+    await world.reviewer.mutation(api.reports.review.decideChanges, { key, decision: "approve", seenAt: (await reviewed(world, key)).correction!.at });
+    const after = await row(world.t, key);
+    expect(after).toMatchObject({ title: "A corrected title", pdf: { file: before.file } });
+    expect(after.nextPdf).toBeUndefined();
+    expect(after.filePending).toBeUndefined();
+    expect(await fileRow(world, file)).toBeNull();
+  });
+});
+
 describe("the reviewers' list", () => {
   it("finds a report by its key", async () => {
     const world = await setup();
@@ -362,7 +435,7 @@ describe("a reviewer's own edit", () => {
     const world = await setup();
     const { key } = await live(world);
     const opened = (await row(world.t, key)).updatedAt;
-    const edit = (seenAt: number, title: string) => world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt, metadata: details(title) });
+    const edit = (seenAt: number, title: string) => world.reviewer.action(api.reports.checks.editDetails, { key, seenAt, metadata: details(title) });
     await expect(edit(opened, "Shade trees and maize yields")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
     expect(await edit(opened, "Fixed by a reviewer")).toBe("Title");
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "live", title: "Fixed by a reviewer", deposit: "queued" });
@@ -382,20 +455,45 @@ describe("a reviewer's own edit", () => {
     doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
     const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
     await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" } }));
+    // The page is kept in R2 (convex/files/r2.ts), which these tests stand in for.
+    stubUploads();
+    const kept: ArrayBuffer[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => (request.method === "PUT" ? (kept.push(await request.arrayBuffer()), new Response(null)) : new Response(null, { status: 404 })));
     // Written with the edit, and saved with it: the PDF the details are read with already says them.
     await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     const pdf = (await row(world.t, key)).pdf!;
-    expect(pdf).toMatchObject({ original, stamped: true });
-    const bytes = await world.t.run(async (ctx) => (await ctx.storage.get(pdf.file))!.arrayBuffer());
-    const text = (await extractPdfJsTextPages(bytes)).pages.map((page) => buildPageTextFromItems(page.items).text).join("\n");
+    expect(pdf).toMatchObject({ original, stamped: true, bytes: kept[0]!.byteLength });
+    expect(await fileRow(world, pdf.file)).not.toBeNull();
+    const text = (await extractPdfJsTextPages(kept[0]!)).pages.map((page) => buildPageTextFromItems(page.items).text).join("\n");
     expect(text).toContain("The report's own page");
     expect(text).toContain("Fixed by a reviewer");
+  });
+
+  it("has a live report's Zenodo record sent the PDF its page was written again on", async () => {
+    const world = await setup();
+    const { key } = await live(world);
+    const report = await row(world.t, key);
+    // Archived on Zenodo, which takes a new file for 30 days.
+    const doc = await PDFDocument.create();
+    doc.addPage([300, 400]).drawText("The report's own page", { x: 20, y: 300, size: 12 });
+    const original = await world.t.run(async (ctx) => ctx.storage.store(new Blob([(await doc.save()).slice()], { type: "application/pdf" })));
+    await world.t.run((ctx) => ctx.db.patch("reports", report._id, { pdf: { ...report.pdf!, file: original, original, stamped: true, bylineBy: "added" }, registration: { ...report.registration, zenodo: true } }));
+    stubUploads();
+    vi.stubGlobal("fetch", async (request: Request) => new Response(null, { status: request.method === "PUT" ? 200 : 404 }));
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Fixed by a reviewer") });
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    const after = await row(world.t, key);
+    expect(after.pdf!.file).not.toBe(original);
+    expect(after.filePending).toEqual({ at: after.pdf!.at, zenodo: true });
   });
 
   it("reaches a report that isn't live without making it so", async () => {
     const world = await setup({ humanReview: true });
     const { key } = await checked(world, [passed("byline")]);
-    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("Tidied before approval") });
     expect(await read(world.author, world.own, key)).toMatchObject({ status: "passed", title: "Tidied before approval" });
   });
 });

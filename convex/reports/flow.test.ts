@@ -1,9 +1,10 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import type { Id } from "../_generated/dataModel";
 import { DEFAULT_CHECKS } from "../../lib/reports/settings";
 import { api, internal } from "../_generated/api";
 import { stageOf, type Metadata } from "../../lib/reports/report";
 import { startsLeft } from "./limits";
-import { activate, atDetails, checked, details, passed, read, refused, row, setup, sign } from "./reports.test-support";
+import { activate, atDetails, checked, details, passed, read, refused, row, setup, sign, uploaded, fileRow } from "./reports.test-support";
 import { purgeWorkspace } from "../workspaces/purge";
 import { ensureWorkspace } from "../workspaces/create";
 
@@ -186,13 +187,13 @@ describe("reports that wait in a person's other workspaces", () => {
     const world = await setup();
     await checked(world, [passed("byline"), passed("harm")], world.member, world.lab);
     const ownOf = (clerkId: string) => world.t.run(async (ctx) => ensureWorkspace(ctx, { kind: "personal", userId: (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId)).unique())!._id }));
-    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("orgadmin") })).toEqual({ ready: 1, first: { name: "Learning Lab", slug: "lab", ready: 1 } });
+    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("orgadmin") })).toEqual({ ready: 1, workspaces: [{ name: "Learning Lab", slug: "lab", ready: 1 }] });
     // In the lab itself its own Publish says so, and a member activates nothing.
-    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 0, first: null });
-    expect(await world.member.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("member") })).toEqual({ ready: 0, first: null });
+    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 0, workspaces: [] });
+    expect(await world.member.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("member") })).toEqual({ ready: 0, workspaces: [] });
     // A person's own ready report is said in the lab, where they are only a member.
     await checked(world, [passed("byline"), passed("harm")]);
-    expect(await world.author.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 1, first: { name: "", slug: null, ready: 1 } });
+    expect(await world.author.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 1, workspaces: [{ name: "", slug: null, ready: 1 }] });
   });
 });
 
@@ -200,7 +201,7 @@ describe("a PDF read while its author went back", () => {
   it("leaves the report at its DOI, with the details read, and the upload a step away", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    const file = await uploaded(world, { bytes: 17 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "doi" });
     const { _id: reportId, pdf } = await row(world.t, key);
@@ -238,10 +239,10 @@ describe("a report's PDF", () => {
   it("takes only a PDF within its size, deleting anything else and saying why", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const text = await world.t.run((ctx) => ctx.storage.store(new Blob(["notes"])));
+    const text = await uploaded(world, { bytes: 5 });
     expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file: text, name: "notes.txt" })).toBe("Choose a PDF.");
-    expect(await world.t.run((ctx) => ctx.db.system.get(text))).toBeNull();
-    const empty = await world.t.run((ctx) => ctx.storage.store(new Blob([])));
+    expect(await fileRow(world, text)).toBeNull();
+    const empty = await uploaded(world, { bytes: 0 });
     expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file: empty, name: "empty.pdf" })).toMatch(/empty/);
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "doi" });
   });
@@ -252,8 +253,8 @@ describe("a report's PDF", () => {
     const firstPdf = (await row(world.t, first.key)).pdf!.file;
     // The first report's PDF, named again for a report in another workspace with a name that would be refused.
     const other = await sign(world.author, world.lab);
-    expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.lab, key: other, file: firstPdf, name: "not-a-pdf.txt" })).toMatch(/didn't arrive/);
-    expect(await world.t.run((ctx) => ctx.db.system.get(firstPdf))).not.toBeNull();
+    expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.lab, key: other, file: firstPdf as Id<"storedFiles">, name: "not-a-pdf.txt" })).toMatch(/didn't arrive/);
+    expect(await fileRow(world, firstPdf)).not.toBeNull();
     expect((await read(world.author, world.own, first.key)).pdf?.url).toEqual(expect.any(String));
     expect((await read(world.author, world.lab, other)).step).toBe("doi");
   });
@@ -261,10 +262,10 @@ describe("a report's PDF", () => {
   it("is given up when its report was discarded while it was on its way", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7"])));
+    const file = await uploaded(world, { bytes: 8 });
     await world.author.mutation(api.reports.flow.discard, { workspaceId: world.own, key });
     expect(await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" })).toMatch(/discarded/);
-    expect(await world.t.run((ctx) => ctx.db.system.get(file))).toBeNull();
+    expect(await fileRow(world, file)).toBeNull();
   });
 
   it("reads its details again from the PDF that replaced another, when its author asks, and only then", async () => {
@@ -273,7 +274,7 @@ describe("a report's PDF", () => {
     // Read from its first PDF, the details aren't kept from anything: there is nothing to read again.
     await expect(world.author.mutation(api.reports.flow.readAgain, { workspaceId: world.own, key: first.key })).rejects.toMatchObject(refused("CONFLICT"));
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key: first.key, step: "upload" });
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 the right file"])));
+    const file = await uploaded(world, { bytes: 23 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key: first.key, file, name: "right.pdf" });
     const at = (await row(world.t, first.key)).pdf!.at;
     await world.t.mutation(internal.reports.readingState.finish, { reportId: first.reportId, at, pages: 3 });
@@ -295,7 +296,7 @@ describe("a report's PDF", () => {
     const world = await setup();
     const { key, reportId } = await atDetails(world);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 no line"])));
+    const file = await uploaded(world, { bytes: 16 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "no-line.pdf", bylineBy: "self" });
     // Nothing to add while the PDF hasn't been found lacking.
     await expect(world.author.mutation(api.reports.flow.addByline, { workspaceId: world.own, key })).rejects.toMatchObject(refused("CONFLICT"));
@@ -311,7 +312,7 @@ describe("a report's PDF", () => {
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: asked.at, pages: 5, withByline: { file: added, bytes: 36 } });
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "details", pdf: { pages: 5, bytes: 36, bylineBy: "added" }, metadata: { title: "Shade trees and maize yields" } });
     expect((await row(world.t, key)).pdf!).toMatchObject({ file: added, stamped: true, original: file });
-    expect(await world.t.run((ctx) => ctx.db.system.get(file))).not.toBeNull();
+    expect(await fileRow(world, file)).not.toBeNull();
     // A reading again is given the original, the report's own pages, to read.
     expect((await world.t.query(internal.reports.readingState.begin, { reportId, at: asked.at }))?.original).toBe(file);
     // The checks write the page again with the details they read, from the original: that file takes the last one's place.
@@ -319,20 +320,20 @@ describe("a report's PDF", () => {
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { run: { id: "run-1", at: Date.now() } }));
     await world.t.mutation(internal.reports.readingState.restamped, { reportId, runId: "run-1", at: asked.at, file: again, bytes: 37 });
     expect((await row(world.t, key)).pdf!).toMatchObject({ file: again, bytes: 37, stamped: true, original: file });
-    expect(await world.t.run((ctx) => ctx.db.system.get(added))).toBeNull();
-    expect(await world.t.run((ctx) => ctx.db.system.get(file))).not.toBeNull();
+    expect(await fileRow(world, added)).toBeNull();
+    expect(await fileRow(world, file)).not.toBeNull();
     // One written by a run that is no longer the report's is given up.
     const late = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 late"])));
     await world.t.mutation(internal.reports.readingState.restamped, { reportId, runId: "run-0", at: asked.at, file: late, bytes: 13 });
     expect((await row(world.t, key)).pdf!.file).toBe(again);
-    expect(await world.t.run((ctx) => ctx.db.system.get(late))).toBeNull();
-    // Details changed after the checks (a reviewer's edit) have the page written again with them, from the original.
+    expect(await fileRow(world, late)).toBeNull();
+    // Details changed after the checks (corrections going live) have the page written again with them, from the original.
     const redo = (await world.t.query(internal.reports.readingState.pageToRedo, { reportId }))!;
     expect(redo).toMatchObject({ page: { file: again, original: file, at: asked.at }, details: { title: "Shade trees and maize yields" } });
     const redone = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 the page with the edit"])));
     await world.t.mutation(internal.reports.readingState.pageRedone, { reportId, at: asked.at, says: redo.says, file: redone, bytes: 31 });
     expect((await row(world.t, key)).pdf!).toMatchObject({ file: redone, bytes: 31, original: file });
-    expect(await world.t.run((ctx) => ctx.db.system.get(again))).toBeNull();
+    expect(await fileRow(world, again)).toBeNull();
     // A page made from details that changed again before it was stored is given up.
     const stale = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 stale"])));
     await world.t.run(async (ctx) => {
@@ -341,13 +342,13 @@ describe("a report's PDF", () => {
     });
     await world.t.mutation(internal.reports.readingState.pageRedone, { reportId, at: asked.at, says: redo.says, file: stale, bytes: 14 });
     expect((await row(world.t, key)).pdf!.file).toBe(redone);
-    expect(await world.t.run((ctx) => ctx.db.system.get(stale))).toBeNull();
+    expect(await fileRow(world, stale)).toBeNull();
     // A new upload takes the place of both: the PDF with the page and its original.
-    const replacing = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 another file"])));
+    const replacing = await uploaded(world, { bytes: 21 });
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file: replacing, name: "another.pdf", bylineBy: "added" });
-    expect(await world.t.run((ctx) => ctx.db.system.get(again))).toBeNull();
-    expect(await world.t.run((ctx) => ctx.db.system.get(file))).toBeNull();
+    expect(await fileRow(world, again)).toBeNull();
+    expect(await fileRow(world, file)).toBeNull();
     expect((await row(world.t, key)).pdf!.original).toBeUndefined();
     // Its page couldn't be added, as it is protected against changes: its author is told why.
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: (await row(world.t, key)).pdf!.at, pages: 2, lacksByline: true, bylineTrouble: "protected" });
@@ -359,7 +360,7 @@ describe("a report's PDF", () => {
     // A first PDF, read, then replaced by one without the line: the reading is what finds it missing.
     const { key, reportId } = await atDetails(world);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key, step: "upload" });
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 no line"])));
+    const file = await uploaded(world, { bytes: 16 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "no-line.pdf" });
     await world.t.mutation(internal.reports.readingState.finish, { reportId, at: (await row(world.t, key)).pdf!.at, pages: 4, lacksByline: true });
     expect(await read(world.author, world.own, key)).toMatchObject({ step: "upload", pdf: { pages: 4, lacksByline: true }, metadata: { title: "Shade trees and maize yields" } });
@@ -380,7 +381,7 @@ describe("a report's PDF", () => {
     const world = await setup();
     const first = await atDetails(world);
     await world.author.mutation(api.reports.flow.goTo, { workspaceId: world.own, key: first.key, step: "upload" });
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a second report"])));
+    const file = await uploaded(world, { bytes: 24 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key: first.key, file, name: "second.pdf" });
     const second = (await row(world.t, first.key)).pdf!.at;
     await world.t.mutation(internal.reports.readingState.finish, { reportId: first.reportId, at: second, pages: 3, metadata: details("The second PDF's title") });
@@ -397,7 +398,7 @@ describe("a report's PDF", () => {
     const { _id: reportId, ownerId } = await row(world.t, key);
     const lab = { id: "I1", name: "University of Ghana", country: "GH" };
     await world.t.run((ctx) => ctx.db.patch("users", ownerId, { profile: { affiliations: [lab], orcid: "0000-0002-1825-0097", emails: { updates: false, news: false, research: false } } }));
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" })));
+    const file = await uploaded(world, { bytes: 17 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf" });
     const author = (name: string, orcid = "") => ({ name, orcid, openalexId: null, affiliations: [], corresponding: false, roles: [] });
     // The signer's iD wasn't printed: ORCID's search guessed one, which their own profile comes before.
@@ -418,7 +419,7 @@ describe("a report's PDF", () => {
     // A change typed just before stepping back arrives after it, and is kept.
     await world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { keywords: ["agroforestry"] }, pdfAt: first.pdfAt });
     expect((await read(world.author, world.own, first.key)).metadata?.keywords).toEqual(["agroforestry"]);
-    const file = await world.t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.7 a second report"])));
+    const file = await uploaded(world, { bytes: 24 });
     await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key: first.key, file, name: "second.pdf" });
     const replaced = await read(world.author, world.own, first.key);
     expect(replaced.step).toBe("upload");
@@ -439,17 +440,29 @@ describe("a report's PDF", () => {
     await expect(world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { citations: [{ text: "A reference", doi: " " }] }, pdfAt: first.pdfAt })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
   });
 
+  it("keeps a thesis's degree trimmed, and refuses one Crossref wouldn't take", async () => {
+    const world = await setup();
+    const first = await atDetails(world);
+    const save = (degree: string) => world.author.mutation(api.reports.flow.saveDetails, { workspaceId: world.own, key: first.key, changes: { type: "dissertation", degree }, pdfAt: first.pdfAt });
+    await save("  Licence en Psychologie ");
+    expect((await read(world.author, world.own, first.key)).metadata?.degree).toBe("Licence en Psychologie");
+    await expect(save("X")).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    await expect(save("L".repeat(201))).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    await save(" ");
+    expect((await read(world.author, world.own, first.key)).metadata).not.toHaveProperty("degree");
+  });
+
   it("wears the picture drawn of it, and drops one that is too big to be a cover", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);
     const attach = async (cover: Blob) => {
-      const [file, picture] = await world.t.run(async (ctx) => [await ctx.storage.store(new Blob(["%PDF-1.7"])), await ctx.storage.store(cover)] as const);
+      const [file, picture] = [await uploaded(world, { bytes: 8 }), await uploaded(world, { bytes: cover.size, purpose: "report-cover", contentType: cover.type || "application/octet-stream" })];
       await world.author.mutation(api.reports.flow.attachPdf, { workspaceId: world.own, key, file, name: "report.pdf", cover: picture });
       return picture;
     };
     const huge = await attach(new Blob([new Uint8Array(3 * 1024 * 1024)], { type: "image/jpeg" }));
     expect((await read(world.author, world.own, key)).coverUrl).toBeNull();
-    expect(await world.t.run((ctx) => ctx.db.system.get(huge))).toBeNull();
+    expect(await fileRow(world, huge)).toBeNull();
     await attach(new Blob(["jpeg"], { type: "image/jpeg" }));
     expect((await read(world.author, world.own, key)).coverUrl).toEqual(expect.any(String));
   });
@@ -623,7 +636,7 @@ describe("a deleted workspace's reports", () => {
 
     expect(await world.t.run((ctx) => purgeWorkspace(ctx, world.lab))).toBe(true);
     expect(await row(world.t, draft.key)).toBeNull();
-    expect(await world.t.run((ctx) => ctx.db.system.get(draftFile))).toBeNull();
+    expect(await fileRow(world, draftFile)).toBeNull();
     expect(await world.t.run((ctx) => ctx.db.query("reportStarts").withIndex("by_workspaceId_and_at", (q) => q.eq("workspaceId", world.lab)).collect())).toEqual([]);
     expect(await row(world.t, published.key)).toMatchObject({ status: "live" });
   });
@@ -675,6 +688,15 @@ describe("a report's details", () => {
 });
 
 describe("a workspace's list of reports", () => {
+  it("files a failed report whose author asked for a review under In review, as its row says", async () => {
+    const world = await setup();
+    const failed = await checked(world, [passed("byline", false)], world.author, world.lab);
+    await world.author.mutation(api.reports.flow.requestReview, { workspaceId: world.lab, key: failed.key, comment: "The byline is on page 2." });
+    expect(await world.author.query(api.reports.flow.page, { workspaceId: world.lab, page: 1, show: "review" })).toMatchObject({ rows: [{ key: failed.key, asked: true }], total: 1 });
+    expect((await world.author.query(api.reports.flow.page, { workspaceId: world.lab, page: 1, show: "failed" })).total).toBe(0);
+    expect(await world.author.query(api.reports.flow.counts, { workspaceId: world.lab })).toMatchObject({ failed: 0, review: 1 });
+  });
+
   it("lists the newest first and keeps one stage when asked", async () => {
     const world = await setup();
     // A second apart, as people work: reports made in the same instant have no order to list them in.

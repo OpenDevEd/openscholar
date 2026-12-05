@@ -35,6 +35,7 @@ import { useFeatureFlagForPlan } from "@/lib/feature-flags/hook";
 import { defaultPlanId, findPlan, planCreditCap } from "@/lib/billing/catalog";
 import { DAYS_TO_PAY } from "@/lib/billing/plans";
 import { PublicationBalanceRow } from "@/components/billing/publication-balance-row";
+import { nothingCosts } from "@/lib/reports/report";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { Enter, LIST, Paged, Tile, Zone } from "@/components/settings/parts";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
@@ -90,9 +91,11 @@ export default function BillingPage() {
   if (counted !== undefined && counted !== chargeCount) setChargeCount(counted);
 
   // Whether reports can be published, so the workspace's activations for them are worth a row.
-  const publishing = useQuery(api.reports.settings.open, {});
+  // Whether the workspace publishes, and what that costs it: a workspace that publishes for nothing and holds no
+  // balance is shown none.
+  const offered = useQuery(api.reports.settings.forAuthors, inWorkspace(workspaceId, {}));
 
-  const ready = Boolean(account && catalog) && spending !== undefined && !charges.isLoading && chargeCount !== undefined && publishing !== undefined;
+  const ready = Boolean(account && catalog) && spending !== undefined && !charges.isLoading && chargeCount !== undefined && offered !== undefined;
   if (!account || !catalog) return <Enter ready={false}>{null}</Enter>;
 
   const plan = state.resolvedPlan ?? "";
@@ -191,7 +194,8 @@ export default function BillingPage() {
                   </div>
                 </div>
               ) : null}
-              {publishing ? <PublicationBalanceRow parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={account.card ? undefined : () => void updatePayment()} /> : null}
+              {/* With publishing off nothing is paid for here, so the row shows only what is still held: hidden outright, it took a balance someone had paid for out of sight. */}
+              {offered ? <PublicationBalanceRow costless={!offered.open || nothingCosts(offered)} parts={account.publication ?? []} unlimited={account.publicationUnlimited === true} credit={account.credit} currency={account.stripeCurrency} onSaveCard={account.card ? undefined : () => void updatePayment()} /> : null}
             </div>
             {topUps.bundles.length > 0 ? <TopUpBundles topUps={topUps} className="border-t border-border-subtle bg-inset @min-[46rem]/configuration:border-s @min-[46rem]/configuration:border-t-0" /> : null}
           </section>

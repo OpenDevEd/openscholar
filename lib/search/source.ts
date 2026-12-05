@@ -54,6 +54,12 @@ export const UNSERVED_FILTERS: Record<SearchSource, readonly { panel: string; ke
 };
 const unservedKeys = (source: SearchSource) => UNSERVED_FILTERS[source].map((unserved) => unserved.key);
 
+/** A search's filters as `source` runs them, for showing and counting: the settings it can't serve are left empty. */
+export const servedFilters = <Filters extends object>(filters: Filters, source: SearchSource): Filters => ({
+  ...filters,
+  ...Object.fromEntries(UNSERVED_FILTERS[source].map((unserved) => [unserved.setting, []])),
+});
+
 /** A works filter as the API writes it (`key:values,key:values`), without the filters `source` can't serve. */
 export function servedFilterText(filter: string | undefined, source: SearchSource): string | undefined {
   return filter?.split(",").filter((part) => !unservedKeys(source).some((key) => part.startsWith(`${key}.`))).join(",") || undefined;

@@ -23,6 +23,7 @@ import {
   AdminsIcon,
   TeamIcon,
   PublishIcon,
+  Hash,
 } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -148,6 +149,7 @@ function Shell({ children }: { children: ReactNode }) {
             { href: "/settings/admin/admins", title: t("items.admins"), icon: AdminsIcon },
             { href: "/settings/admin/evidence-communities", title: t("items.evidenceLibraries"), icon: Library },
             { href: "/settings/admin/publishing", title: t("items.publishing"), icon: PublishIcon },
+            { href: "/settings/admin/workspace-publishing", title: t("items.workspacePublishing"), icon: Hash },
             { href: "/settings/admin/community-releases", title: t("items.communityReleases"), icon: UpgradeIcon },
             { href: "https://dashboard.clerk.com", title: t("items.users"), icon: ClerkIcon, external: "Clerk" },
             // Its address is read after the page shows, so it comes last: nothing under it to push down.
@@ -159,6 +161,11 @@ function Shell({ children }: { children: ReactNode }) {
       keeps: isAdmin && !links?.autumn,
     },
   ].filter((g) => g.items.length > 0);
+  // A page under an item, such as one workspace's publishing, keeps that item marked: the longest item it is under.
+  const activeHref = groups
+    .flatMap((group) => group.items.map((item) => item.href))
+    .filter((href) => path === href || path.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <PageWrapper>
@@ -214,7 +221,7 @@ function Shell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     icon={item.icon}
-                    active={path === item.href}
+                    active={item.href === activeHref}
                     onClick={() => {
                       if (item.external) {
                         window.open(item.href, "_blank", "noopener,noreferrer");

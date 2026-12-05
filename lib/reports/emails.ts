@@ -5,9 +5,18 @@
 import { CONTACT_EMAIL } from "../billing/contact";
 import { labelledEmail } from "../contact";
 import type { CheckResult } from "./report";
+import { PUBLISHER, namedOf, type Series } from "./settings";
+
+/**
+ * The name an email about a report comes from: its series, or its publisher where the series has no name, "via
+ * Openscholar", whose address sends it. A name that says Openscholar already, as Openscholar Reports does, stands alone.
+ */
+export const senderOf = (series: Pick<Series, "name" | "publisher">) => (namedOf(series).includes(PUBLISHER) ? namedOf(series) : `${namedOf(series)} via ${PUBLISHER}`);
 
 /** What an email says of its report, as the report stood when the email was written. */
 export type MailFacts = {
+  /** The name it comes from (`senderOf`). */
+  sender: string;
   key: string;
   doi: string;
   /** The identifier its byline prints, when it isn't its DOI: its DOCiD's address. */
@@ -133,7 +142,8 @@ const EVENTS = {
     heading: "A report is waiting for you to activate",
     rows: (r, origin) => [
       ["Started by", `${r.signer}${r.authorEmail ? ` <${r.authorEmail}>` : ""}`],
-      ["What happens next", `It passed its checks. An admin of ${r.admins?.organization ?? "the organisation"} activates it to make its DOI live.`],
+      // One a reviewer approved over a check that didn't pass is said as that: its checks still read as they did.
+      ["What happens next", `${r.results.every((result) => result.pass) ? "It passed its checks." : "A reviewer approved it."} An admin of ${r.admins?.organization ?? "the organisation"} activates it to make its DOI live.`],
       publishLink("Activate it", r, origin),
     ],
   },
@@ -168,7 +178,8 @@ const EVENTS = {
     to: "author",
     label: "Live",
     heading: "Your report is live",
-    rows: (r, origin) => [pageLink(r, origin), ["Its DOI", `https://doi.org/${r.doi}\nIt starts working once it's registered, which can take a few minutes.`]],
+    // A report registered with DOCiD alone has no DOI: the Report row every email carries already gives its DOCiD.
+    rows: (r, origin) => [pageLink(r, origin), ...(r.doi ? ([["Its DOI", `https://doi.org/${r.doi}\nIt starts working once it's registered, which can take a few minutes.`]] as Row[]) : [])],
   },
   "changes-live": { to: "author", label: "Changes live", heading: "Your changes are live", rows: (r, origin) => [...(r.edited ? ([["What changed", r.edited]] as Row[]) : []), pageLink(r, origin)] },
   "details-edited": {

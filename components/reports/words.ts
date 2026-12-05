@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import type { CREDIT_ROLES, PersonKind, RelationKind } from "@/lib/reports/report";
-import { DEFAULT_CHECKS } from "@/lib/reports/settings";
+import { DEFAULT_CHECKS, OLD_FIXES } from "@/lib/reports/settings";
 
 const ROLE_KEY = {
   Conceptualization: "conceptualization", "Data curation": "dataCuration", "Formal analysis": "formalAnalysis", "Funding acquisition": "fundingAcquisition",
@@ -38,8 +38,8 @@ export function useRelationName() {
 }
 
 const CHANGE_KEY = {
-  Title: "title", Subtitle: "subtitle", Type: "type", Language: "language", Date: "date", Authors: "authors", Abstract: "abstract", Topics: "topics",
-  Keywords: "keywords", Goals: "goals", "Study designs": "studyDesigns", Places: "places", Funding: "funding", References: "references", Links: "links",
+  Title: "title", Subtitle: "subtitle", Type: "type", Degree: "degree", Language: "language", Date: "date", Authors: "authors", Abstract: "abstract", Topics: "topics",
+  Keywords: "keywords", Goals: "goals", "Study designs": "studyDesigns", Places: "places", Funding: "funding", References: "references", Links: "links", Supplements: "supplements", "Where the DOI leads": "landing",
 } as const;
 
 /** A changed field's name, as `changesOf` (lib/reports/report.ts) names it in English for the emails and the record. */
@@ -53,9 +53,6 @@ export function useFailed() {
   const t = useTranslations("publishReports.common");
   return (error: unknown) => void toast.error(getErrorMessage(error, t("failed")));
 }
-
-/** Advice a shipped check gave before, as it is now: "ask for a review" read wrong once the report was in review. */
-const OLD_FIXES: Record<string, string> = { "If this is your own earlier publication, say so when you ask for a review.": DEFAULT_CHECKS.find((check) => check.id === "published")!.fix! };
 
 type DefaultCheckId = "byline" | "published" | "harm" | "rights" | "research";
 

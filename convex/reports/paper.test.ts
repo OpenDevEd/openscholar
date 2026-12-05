@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import type { Id } from "../_generated/dataModel";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
-import { checked, live, passed, read, refused, row, setup, type World } from "./reports.test-support";
+import { checked, live, passed, read, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
 import { trimPaperData } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
+import { keptAccess } from "../../lib/reports/report";
 
 const decide = async (world: World, key: string, decision: "withdraw" | "reinstate") =>
   world.reviewer.mutation(api.reports.review.decide, { key, decision, seenPdfAt: (await row(world.t, key)).pdf!.at });
 
+
+afterEach(() => vi.unstubAllEnvs());
 describe("a report's page", () => {
   it("is anyone's to read once the report is live, and no one's before", async () => {
     const world = await setup();
@@ -84,9 +88,17 @@ describe("a report's page", () => {
     // Its funding and its authors' affiliations reach the community with the rest, so a corrected funder does too.
     const funding = [{ funder: { id: "https://ror.org/021nxhr62", name: "National Science Foundation" }, awards: ["QA-WAVE9-CORRECTED"] }];
     const author = { name: "Chikondi Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "University of Rwanda", country: "RW", ror: "https://ror.org/00286hs46" }], corresponding: true, roles: [] };
-    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"] } });
+    // Its supplements reach it (#949): a linked one where it is, an uploaded one with what its file is.
+    const liveId = (await row(world.t, key))._id;
+    const file = await world.t.run(async (ctx) => ctx.db.insert("storedFiles", { key: "kept/test/survey.csv", name: "survey.csv", contentType: "text/csv", bytes: 500, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${liveId}` }));
+    const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }, { id: "s2", title: "Questionnaire", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 500, type: "text/csv" } }];
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
     const [corrected] = await ask(doi);
-    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }] });
+    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], supplements: [supplements[0], { id: "s2", title: "Questionnaire", description: "Household survey", file: { name: "survey.csv", type: "text/csv", bytes: 500 } }] });
+    // While its files are held back, its uploaded supplements are too; links stay.
+    await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "embargo", until: "2099-01-01" })));
+    expect((await ask(doi))[0]).toMatchObject({ supplements: [supplements[0]] });
+    await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "open" })));
     expect(corrected!.version).not.toBe(first!.version);
     await decide(world, key, "withdraw");
     const [withdrawn] = await ask(doi);
@@ -100,12 +112,19 @@ describe("a report's page", () => {
     expect(back!.version > withdrawn!.version).toBe(true);
   });
 
-  it("moves a withdrawn report's files, so the addresses its readers were given stop working", async () => {
+  it("moves a withdrawn report's files still in Convex storage, so the addresses its readers were given stop working", async () => {
     vi.useFakeTimers();
     try {
       const world = await setup();
       const { key, reportId } = await live(world);
-      const before = (await row(world.t, key)).pdf!.file;
+      // A PDF kept in Convex storage, as every one was before R2 (#1695), whose address lasts.
+      const before = await world.t.run(async (ctx) => {
+        const file = await ctx.storage.store(new Blob(["%PDF-1.7 from before R2"], { type: "application/pdf" }));
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { pdf: { ...report.pdf!, file } });
+        await ctx.db.insert("reportFiles", { file, reportId });
+        return file;
+      });
       await decide(world, key, "withdraw");
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       // Withdrawing schedules this. It is also run here by hand, so the test doesn't hang on when the scheduler got
@@ -113,7 +132,7 @@ describe("a report's page", () => {
       await world.t.action(internal.reports.files.rotate, { reportId });
       const after = await row(world.t, key);
       expect(after.pdf!.file).not.toBe(before);
-      expect(await world.t.run((ctx) => ctx.db.system.get(before))).toBeNull();
+      expect(await world.t.run((ctx) => ctx.db.system.get(before as Id<"_storage">))).toBeNull();
       // The file is the report's still: reinstated, its page gives the PDF again, and discarding rules still find it.
       expect(await world.t.run((ctx) => ctx.db.query("reportFiles").withIndex("by_file", (q) => q.eq("file", after.pdf!.file)).unique())).not.toBeNull();
       await decide(world, key, "reinstate");
@@ -121,6 +140,15 @@ describe("a report's page", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("hands out no address of a file in R2: the report's own route sends readers to it only while the report is out", async () => {
+    const world = await setup();
+    const { key } = await live(world);
+    expect(await world.t.query(api.reports.paper.get, { key })).toMatchObject({ pdfUrl: expect.stringContaining(`/reports/open?key=${key}&part=pdf`) });
+    expect(await world.t.query(internal.reports.paper.outFile, { key, part: "pdf" })).not.toBeNull();
+    await decide(world, key, "withdraw");
+    expect(await world.t.query(internal.reports.paper.outFile, { key, part: "pdf" })).toBeNull();
   });
 
   it("keeps its saved copies in step in every workspace: corrected, withdrawn and reinstated", async () => {
@@ -138,7 +166,7 @@ describe("a report's page", () => {
       const copies = () => world.t.run((ctx) => ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", `report:${key}`)).collect());
       expect((await copies()).map((copy) => copy.title)).toEqual(["Shade trees and maize yields", "Shade trees and maize yields"]);
 
-      await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
+      await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, corrected" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       for (const copy of await copies()) {
         expect(copy).toMatchObject({ title: "Shade trees, corrected", pdfUrl: `/papers/${key}/report.pdf` });
@@ -203,7 +231,7 @@ describe("a report's page", () => {
     await expect(world.author.mutation(api.library.mutations.setPaperInCollection, { workspaceId: world.own, paper: { paper: `report:${waiting.key}`, title: "A guess" }, collectionId, inCollection: true })).rejects.toMatchObject({ data: expect.objectContaining({ code: "NOT_FOUND", message: "No report published on Openscholar has this key." }) });
   });
 
-  it("brings its saved copies in step with a reviewer's edit while withdrawn, and with the series' new ISSN", async () => {
+  it("brings its saved copies in step with a reviewer's edit while withdrawn, and leaves them the ISSN it went live with", async () => {
     vi.useFakeTimers();
     try {
       const world = await setup();
@@ -213,13 +241,12 @@ describe("a report's page", () => {
       const page = await world.t.query(api.reports.paper.get, { key });
       if (page?.state !== "live") throw new Error("The report isn't live");
       await decide(world, key, "withdraw");
-      await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
+      // The series got its ISSN since the report went live.
+      await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
+      await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...page.metadata, title: "Shade trees, retitled" } });
       await world.t.finishAllScheduledFunctions(vi.runAllTimers);
       expect((await copy()).title).toBe("Withdrawn: Shade trees, retitled");
-
-      await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
-      await world.t.finishAllScheduledFunctions(vi.runAllTimers);
-      expect(JSON.parse((await copy()).paperData!)).toMatchObject({ primary_location: { source: { issn_l: "2049-3630" } } });
+      expect(JSON.parse((await copy()).paperData!)).toMatchObject({ primary_location: { source: { issn_l: null } } });
     } finally {
       vi.useRealTimers();
     }
@@ -245,10 +272,14 @@ describe("a report's page", () => {
       // Its workspace and the reviewers open it at an address that asks who they are, never the file store's own,
       // which would open for anyone the owner passed it to.
       expect(await read(world.author, world.own, key)).toMatchObject({ pdf: { url: expect.stringMatching(new RegExp(`^/api/reports/files/${key}\\?at=\\d+$`)) } });
+      // A PDF in R2 is sent on to an address signed for minutes; a cover still in Convex storage is sent as it is.
+      stubUploads();
       const kept = async (who: World["author"], part = "pdf") => (await who.fetch(`/reports/file?key=${key}&part=${part}`)).status;
-      expect(await kept(world.author)).toBe(200);
+      const pdfAt = (await (await world.author.fetch(`/reports/file?key=${key}&part=pdf`)).headers.get("location")) ?? "";
+      expect(pdfAt.startsWith(`${R2_TEST}/uploads/`) && pdfAt.includes("X-Amz-Expires=900")).toBe(true);
+      expect(await kept(world.author)).toBe(307);
       expect(await kept(world.author, "cover")).toBe(200);
-      expect(await kept(world.reviewer)).toBe(200);
+      expect(await kept(world.reviewer)).toBe(307);
       expect(await kept(world.stranger)).toBe(404);
       // An app holding the reviewer's token gets nothing: it would open every report's.
       expect(await kept(world.t.withIdentity({ subject: "reviewer", client_id: "client_bee" }))).toBe(404);

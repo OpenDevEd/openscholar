@@ -2,8 +2,10 @@
 
 // Settings > Admin > Publishing (plans/publish-reports): the reports reviewers work on, and the series' settings.
 
+import { landingPlaceOf, readOver, type Metadata } from "@/lib/reports/report";
+import { NewPdf } from "@/components/reports/new-pdf";
 import { useState } from "react";
-import { useAction } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { parseAsBoolean, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -42,7 +44,14 @@ export function AdminPublishing() {
   };
   const { data: waiting } = useProtectedQuery(api.reports.review.page, { page: 1, show: "review" });
   const { data: editing } = useProtectedQuery(api.reports.review.get, nav.edit && nav.report ? { key: nav.report } : "skip");
+  // The edit, with the page Openscholar added to the PDF written again with it first (convex/reports/checks.ts).
   const editDetails = useAction(api.reports.checks.editDetails);
+  // A new PDF the reviewer puts live with their edit (#1696), and the details read from it once taken into the form.
+  const attachNextPdf = useMutation(api.reports.nextPdf.attachNextPdfAsReviewer);
+  const dropNextPdf = useMutation(api.reports.nextPdf.dropNextPdfAsReviewer);
+  // Each use of the details read from a new PDF opens the form afresh on them, over whatever was typed.
+  const [fromPdf, setFromPdf] = useState<{ key: string; metadata: Metadata; n: number } | null>(null);
+  if (fromPdf && fromPdf.key !== nav.report) setFromPdf(null);
   // The report whose details a reviewer has typed into here. When its author takes it back meanwhile (to change its
   // details or its PDF), the form can't be kept: the page says so instead of dropping what was typed without a word.
   const [typed, setTyped] = useState<{ key: string; lost: boolean } | null>(null);
@@ -77,11 +86,29 @@ export function AdminPublishing() {
             <Button variant="ghost" size="sm" className="-ms-2.5 text-muted-foreground" onClick={() => up("edit")}>
               <ChevronLeft /> {t("backToReport")}
             </Button>
+            {live ? (
+              <NewPdf
+                report={editable}
+                start={async () => undefined}
+                attach={(upload) => attachNextPdf({ key: editable.key, ...upload })}
+                remove={() => dropNextPdf({ key: editable.key })}
+                onUseDetails={(metadata) => {
+                  setTyped({ key: editable.key, lost: false });
+                  setFromPdf((was) => ({ key: editable.key, metadata: readOver(was?.metadata ?? editable.metadata!, metadata), n: (was?.n ?? 0) + 1 }));
+                }}
+              />
+            ) : null}
             <DetailsStep
-              key={editable.key}
-              writing={editable.pdf?.trouble === "textless" ? undefined : { key: editable.key }}
+              key={`${editable.key}-${fromPdf?.n ?? 0}`}
+              writing={(editable.nextPdf ?? editable.pdf)?.trouble === "textless" ? undefined : { key: editable.key }}
               registrars={editable.registration}
-              initial={editable.metadata!}
+              // Where its DOI leads now stays on offer, even once its series no longer allows it.
+              landing={{ landings: editable.landings, crossref: editable.registration.crossref, from: editable.activatedAt !== undefined ? landingPlaceOf(editable.metadata!) : undefined, doi: editable.doi }}
+              // A report that was ever published keeps one taken off it, listed as removed, withdrawn or not.
+              supplements={{ key: editable.key, saved: editable.metadata!.supplements, ...(editable.activatedAt !== undefined && { published: editable.metadata!.supplements }) }}
+              initial={fromPdf?.metadata ?? editable.metadata!}
+              // A new PDF is a change of its own, with nothing typed.
+              resend={!!editable.nextPdf}
               version={editable.updatedAt}
               onTouched={() => setTyped({ key: editable.key, lost: false })}
               words={{
@@ -92,7 +119,6 @@ export function AdminPublishing() {
               onRun={async (metadata, seenAt) => {
                 try {
                   await editDetails({ key: editable.key, seenAt: seenAt!, metadata });
-                  toast.success(t(live ? "savedLive" : "saved"));
                   // Back to the report's dialog, which now shows the edit.
                   up("edit");
                 } catch (error) {

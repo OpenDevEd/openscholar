@@ -2,6 +2,7 @@
 // each is used (required, optional, off), what each adds to the price, what authors may pick, and which identifier
 // the byline prints. Reports and communities share the shape; only Reports charge.
 import { docidResourceType, type DocidOption } from "@opendeved/doi-sync-core/docid";
+import type { PublicationSecrets, PublicationSettings } from "../../convex/evidenceLibraries/publicationValidators";
 
 export const SERVICES = {
   crossref: { name: "Crossref", identifier: "DOI", logo: "/brands/crossref.svg", printable: true },
@@ -18,7 +19,7 @@ export type Identifiers = {
   choose: { min: number; max: number };
   /** In order: the first chosen service that can be printed is the identifier the byline prints. */
   citeFirst: ServiceId[];
-  /** DOCiD is minted at signing, so its Handle can be printed; a declined report's Handle is then retired. */
+  /** DOCiD is minted at signing, so its Handle can be printed; a declined report keeps its Handle, which stays reserved with DOCiD. */
   docidAtSigning: boolean;
 };
 
@@ -44,10 +45,15 @@ export function withNeeded(ids: Identifiers, chosen: ServiceId[]): ServiceId[] {
 }
 
 /** The services a report registers with, as its route has them. */
+/** What a text calls the identifier of a report that registers this way: a DOCiD where neither Crossref nor Zenodo gives it a DOI. */
+export const identifierName = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }): "doi" | "docid" => (!r.crossref && !r.zenodo && r.docid ? "docid" : "doi");
 export const chosenOf = (r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }): ServiceId[] => SERVICE_IDS.filter((id) => r[id] === true);
 
-/** What a report's services add to its price, in dollars, as the settings price them now. */
-export const routeAddOns = (ids: Identifiers, r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }) => chosenOf(r).reduce((sum, id) => sum + ids.services[id].price, 0);
+/** What each service of a report adds to its price, in dollars, as the settings price them now: a line of its bill each, for those that add something. */
+export const addOnsOf = (ids: Identifiers, r: { crossref: boolean; zenodo: boolean; docid?: boolean | undefined }) => chosenOf(r).flatMap((id) => (ids.services[id].price > 0 ? [{ id, price: ids.services[id].price }] : []));
+
+/** What a report's services add to its price in all. */
+export const routeAddOns = (ids: Identifiers, r: Parameters<typeof addOnsOf>[1]) => addOnsOf(ids, r).reduce((sum, line) => sum + line.price, 0);
 
 /**
  * A report's route as signing fixes it, and as its price is reckoned before and after: the series' services and the
@@ -68,9 +74,6 @@ export function clampChoose(next: Identifiers, before: Identifiers): Identifiers
   const max = before.choose.max >= all(before) ? now : Math.min(before.choose.max, now);
   return { ...next, choose: { min: Math.min(next.choose.min, max), max } };
 }
-
-/** What the services chosen add to a report's price, in dollars. */
-export const addOnsOf = (ids: Identifiers, chosen: ServiceId[]) => withNeeded(ids, chosen).reduce((sum, id) => sum + ids.services[id].price, 0);
 
 /** The identifier a report with these services prints in its byline, or null when none of them can be. */
 export const citedOf = (ids: Identifiers, chosen: ServiceId[]) => {
@@ -105,6 +108,34 @@ type Accounts = { crossref: { mode: string }; zenodo: { mode: string }; docid?: 
 
 /** Whether DOCiD can take a deposit: its account set, and allowed to file a report under the resource type reports map to. */
 export const docidReady = (publication: Accounts) => !!publication.docid && publication.docid.mode !== "off" && docidResourceType("Report", publication.docid.options?.resourceTypes ?? []) !== undefined;
+
+/** Registrar accounts with their secrets, as a report keeps the ones it was signed under. */
+export type SignedAccounts = { publication: PublicationSettings; credentials: PublicationSecrets; /** The Zenodo account the token is of, where Zenodo said when it was verified. */ zenodoOwner?: string | undefined };
+
+/**
+ * The accounts that reports signed earlier keep, once others are saved for their series. A registrar still used with
+ * the same account takes what was saved, so a token made again reaches them. One switched off stays as they had it,
+ * so a withdrawal still reaches it. Another account for a registrar they use is not theirs: null, and the reports
+ * signed from then on keep the new accounts. The same account is Crossref's prefix on the same system, DOCiD's
+ * login, and the Zenodo account its token is of; accounts saved before Zenodo's was kept count as the same.
+ */
+export function keptAccounts(was: SignedAccounts, now: SignedAccounts): SignedAccounts | null {
+  const [wc, wz, wd] = [was.publication.crossref, was.publication.zenodo, was.publication.docid];
+  const [nc, nz, nd] = [now.publication.crossref, now.publication.zenodo, now.publication.docid];
+  const used = (mode: string | undefined) => mode !== undefined && mode !== "off";
+  const another =
+    (used(wc.mode) && used(nc.mode) && (wc.mode !== nc.mode || wc.prefix !== nc.prefix)) ||
+    (used(wz.mode) && used(nz.mode) && (wz.mode !== nz.mode || (was.zenodoOwner !== undefined && now.zenodoOwner !== undefined && was.zenodoOwner !== now.zenodoOwner))) ||
+    (used(wd?.mode) && used(nd?.mode) && (wd?.mode !== nd?.mode || wd?.email !== nd?.email));
+  if (another) return null;
+  const [crossref, zenodo, docid] = [used(nc.mode) ? now : was, used(nz.mode) ? now : was, used(nd?.mode) ? now : was];
+  const { crossrefLoginId, crossrefPassword } = crossref.credentials;
+  return {
+    publication: { crossref: crossref.publication.crossref, zenodo: zenodo.publication.zenodo, ...(docid.publication.docid && { docid: docid.publication.docid }) },
+    credentials: { ...(crossrefLoginId && { crossrefLoginId }), ...(crossrefPassword && { crossrefPassword }), ...(zenodo.credentials.zenodoToken && { zenodoToken: zenodo.credentials.zenodoToken }), ...(docid.credentials.docidPassword && { docidPassword: docid.credentials.docidPassword }) },
+    ...(zenodo.zenodoOwner && { zenodoOwner: zenodo.zenodoOwner }),
+  };
+}
 
 /** Which services' accounts are set under Registration, ready to register a report. */
 export const connectedOf = (publication: Accounts): Record<ServiceId, boolean> => ({ crossref: publication.crossref.mode !== "off", zenodo: publication.zenodo.mode !== "off", docid: docidReady(publication) });

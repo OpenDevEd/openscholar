@@ -36,7 +36,7 @@ export function SignedAgreement({ reportKey }: { reportKey: string }) {
     <PageWrapper>
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <div lang="en" dir="ltr">
-          <MarkdownContent content={fillAgreement(signed.text, { name: signed.signer, date: new Date(signed.signedAt), byline: signed.byline, licence: signed.licence, services: signed.services, ownArchive: signed.ownArchive, doi: signed.doi, title: signed.title, authors: signed.authors, pages: signed.pages })} className="text-sm [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:leading-snug [&_h2]:text-base" />
+          <MarkdownContent content={fillAgreement(signed.text, { bylineOff: signed.bylineOff, feeOff: signed.feeOff, series: signed.series, publisher: signed.publisher, name: signed.signer, date: new Date(signed.signedAt), byline: signed.byline, licence: signed.licence, services: signed.services, ownArchive: signed.ownArchive, doi: signed.doi, title: signed.title, authors: signed.authors, pages: signed.pages })} className="text-sm [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:leading-snug [&_h2]:text-base" />
         </div>
         <dl className="mt-10 grid grid-cols-1 gap-x-8 gap-y-3 rounded-2xl border border-border-subtle bg-inset/60 p-5 text-sm sm:grid-cols-2">
           <div>
@@ -55,7 +55,8 @@ export function SignedAgreement({ reportKey }: { reportKey: string }) {
           <div>
             <dt className="text-xs text-muted-foreground">{t("report")}</dt>
             <dd className="truncate font-mono text-xs">
-              {reportKey}, doi.org/{signed.doi}
+              {/* One registered with DOCiD alone has no DOI to name. */}
+              {signed.doi ? `${reportKey}, doi.org/${signed.doi}` : reportKey}
             </dd>
           </div>
         </dl>

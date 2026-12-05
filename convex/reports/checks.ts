@@ -3,6 +3,9 @@
 // Runs a report's checks side by side and saves each answer the moment it comes, then decides where the report
 // stands (./checkRuns.ts). The checks take from under a second (the byline) to about ten (Already published). A page
 // that leaves stops nothing: the checks still finish and their outcome is still saved.
+import { keepFile } from "../files/uploads";
+import { fileText } from "../files/read";
+import type { FileRef } from "../files/validators";
 import { generateText, Output } from "ai";
 import { v } from "convex/values";
 import { z } from "zod";
@@ -88,32 +91,36 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
  * Runs the checks on a report waiting at its details, with the details as its author last corrected them; or, from
  * `changesSince`, on changes to a live report, which stays live as it is while they are read.
  */
+type AddedPage = { file: FileRef; original?: FileRef; name: string; at: number; line: string; series: string; publisher: string };
+
+/** The PDF with its added page written again with `details`, kept: its file and size. */
+async function pageWith(ctx: ActionCtx, page: AddedPage, details: Metadata): Promise<{ file: FileRef; bytes: number }> {
+  // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
+  const { stampedPdf } = await import("./stamping");
+  // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
+  const said = { line: page.line, series: page.series, publisher: page.publisher, details };
+  const { original, file: stamped } = page;
+  const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
+  return { file: await keepFile(ctx, next.file, { name: page.name, contentType: "application/pdf", purpose: "report-pdf" }), bytes: next.bytes };
+}
+
 /**
  * The page Openscholar added to the PDF says the report's details, which were only read from the PDF when it was
  * added: it is written again with the ones its author is sending to the checks. Throws when it can't be, so a report
  * never goes on to be published with a page that says other details than its own.
  */
-type AddedPage = { file: Id<"_storage">; original?: Id<"_storage">; at: number; line: string; series: string };
-
-/** The PDF with its added page written again with `details`, stored: its file and size. */
-async function pageWith(ctx: ActionCtx, page: AddedPage, details: Metadata) {
-  // Loaded here, by the runs that write a page: the checks of every other report never load the PDF library.
-  const { stampedPdf } = await import("./stamping");
-  // Made from the PDF its author uploaded; a report stamped before that was kept has its last page replaced instead.
-  const said = { line: page.line, series: page.series, details };
-  const { original, file: stamped } = page;
-  const next = original ? await stampedPdf(() => storedBytes(ctx, original), said) : await stampedPdf(() => storedBytes(ctx, stamped), said, { replaceLast: true });
-  return { file: await ctx.storage.store(next.file), bytes: next.bytes };
-}
-
-async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string, page: AddedPage, details: Metadata) {
+async function restamp(ctx: ActionCtx, reportId: Id<"reports">, runId: string | null, page: AddedPage & { next?: boolean }, details: Metadata) {
   const next = await pageWith(ctx, page, details);
-  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, runId, at: page.at, ...next });
+  await ctx.runMutation(internal.reports.readingState.restamped, { reportId, ...(runId && { runId }), at: page.at, ...next, ...(page.next && { next: true }) });
 }
+
+/** Why a page couldn't be written, for the logs. */
+const pageTrouble = (error: unknown) => ({ trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) });
 
 /**
- * Writes a live report's added page again once its corrections go live, then has its registrars take it, with the PDF
- * as it then is. A page that can't be written keeps the one before, and says why in the logs.
+ * Writes a live report's added page again once its corrections go live (./corrections.ts `applyChanges`), then has its
+ * registrars take it, with the PDF as it then is. A page that can't be written keeps the one before, and says why in
+ * the logs.
  */
 export const redoPage = internalAction({
   args: { reportId: v.id("reports") },
@@ -123,11 +130,12 @@ export const redoPage = internalAction({
     try {
       if (redo) {
         const next = await pageWith(ctx, redo.page, redo.details);
-        await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next });
+        // Given up for details changed again meanwhile: their own redo sends the registrars the PDF that says them.
+        if (!(await ctx.runMutation(internal.reports.readingState.pageRedone, { reportId, at: redo.page.at, says: redo.says, ...next }))) return null;
         console.info(JSON.stringify({ event: "report-byline-page-redone", reportId }));
       }
     } catch (error) {
-      console.error(JSON.stringify({ event: "report-byline-page-redo-failed", reportId, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
+      console.error(JSON.stringify({ event: "report-byline-page-redo-failed", reportId, ...pageTrouble(error) }));
     }
     await ctx.runMutation(internal.reports.readingState.registerAgain, { reportId });
     return null;
@@ -136,29 +144,39 @@ export const redoPage = internalAction({
 
 /**
  * A reviewer's edit of a report's details (./review.ts `saveEdit`). The page Openscholar added to its PDF is written
- * with the edit first, and saved with it, so nothing reads the details and the PDF apart: an activation or a
- * registration started meanwhile gets both as they were, or both as edited. A page that can't be written leaves the one
- * before, and says why in the logs.
+ * with the edit first. On a new PDF the reviewer uploaded, a page that can't be written saves nothing, so that PDF never
+ * goes live saying other details. On the report's own PDF the page is saved with the edit, so nothing reads the details
+ * and the PDF apart; one that can't be written leaves the page before, and says why in the logs.
  */
 export const editDetails = action({
   args: { key: v.string(), seenAt: v.number(), metadata: metadataValidator },
   returns: v.string(),
   handler: async (ctx, { key, seenAt, metadata }): Promise<string> => {
     await refuseApps(ctx);
+    const stamping = await ctx.runQuery(internal.reports.nextPdf.reviewerPage, { key });
+    if (stamping) {
+      try {
+        await restamp(ctx, stamping.reportId, null, stamping.page, { ...metadata, licence: stamping.licence });
+      } catch (error) {
+        console.error(JSON.stringify({ event: "report-byline-page-failed", reportId: stamping.reportId, ...pageTrouble(error) }));
+        throw createError("EXTERNAL_SERVICE_ERROR", "The page Openscholar added to the new PDF couldn't be written with these details. Nothing was saved. Try again, or upload the PDF with the line on it.");
+      }
+      return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata });
+    }
     const added = await ctx.runQuery(internal.reports.readingState.pageForEdit, { key });
-    let page: { at: number; file: Id<"_storage">; bytes: number } | undefined;
+    let page: { at: number; file: FileRef; bytes: number } | undefined;
     if (added) {
       try {
         page = { at: added.page.at, ...(await pageWith(ctx, added.page, { ...metadata, licence: added.licence })) };
       } catch (error) {
-        console.error(JSON.stringify({ event: "report-byline-page-redo-failed", key, trouble: (error as { trouble?: string }).trouble ?? null, error: String(error).slice(0, 300) }));
+        console.error(JSON.stringify({ event: "report-byline-page-redo-failed", key, ...pageTrouble(error) }));
       }
     }
     try {
       return await ctx.runMutation(internal.reports.review.saveEdit, { key, seenAt, metadata, ...(page && { page }) });
     } catch (error) {
       // An edit refused leaves the page written for it unused.
-      if (page) await ctx.storage.delete(page.file);
+      if (page) await ctx.runMutation(internal.reports.readingState.pageUnused, { file: page.file });
       throw error;
     }
   },
@@ -176,7 +194,7 @@ export const run = action({
     const started = await ctx.runMutation(internal.reports.checkRuns.start, { workspaceId, key, metadata, runId, from });
     if ("unchanged" in started) throw createError("VALIDATION_ERROR", `These are the details your report already has, so there is nothing to change.${started.waiting ? " To give up the changes that are waiting, discard them." : ""}`);
     const { reportId } = started;
-    const text = started.text ? await (await ctx.storage.get(started.text))?.text() ?? "" : "";
+    const text = started.text ? await fileText(ctx, started.text) : "";
     // Before the checks, so a report is never ready with a page that says other details: what goes live is the PDF
     // with these on it. A page that can't be written ends the run here, and its author is told what to do.
     if (started.page) {
@@ -206,7 +224,7 @@ export const run = action({
         return await Promise.all(
           alike.map(async ({ text: file, ...report }) => ({
             ...report,
-            abstract: report.abstract.trim() || (file ? reportSays({ abstract: "", text: (await (await ctx.storage.get(file))?.text()) ?? "" }) : ""),
+            abstract: report.abstract.trim() || (file ? reportSays({ abstract: "", text: await fileText(ctx, file) }) : ""),
           })),
         );
       } catch (error) {

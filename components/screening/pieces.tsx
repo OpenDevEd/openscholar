@@ -5,7 +5,7 @@
 // examples that show what a rule does.
 
 import { AnimatePresence, motion } from "motion/react";
-import { type CSSProperties, type ComponentProps, type ComponentType, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type ComponentProps, type ComponentType, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import PlainLink from "next/link";
 import { SamePageLink as NextLink } from "./same-page-link";
 import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, CircleDashed, CirclePause, Clock, Coins, ExternalLink, Eye, FileText, GitCompare, Hash, Hourglass, Lock, Mail, MessagesSquare, Minus, Quote, RefreshCw, RotateCcw, Search, TriangleAlert, X, type AppIcon } from "@/components/icons";
@@ -443,10 +443,38 @@ export function StickyColumn({ clear = "1rem", className, children }: { clear?: 
  * Start on a new screening, Save in the settings. It is the last thing in the page's card. Below lg,
  * where the page reaches the window's edge, what is in it keeps clear of the assistant's button in the
  * corner (max-lg:pe-[5.5rem]). From lg up the wide page itself stops short of that button.
+ *
+ * On a phone, a bar taller than half the screen under the navigation (large text: 437px of an 844px screen, under the
+ * page's own sticky header) sits at the end of the card instead of covering the page, as a page's header does
+ * (components/layout/sticky-page-header.tsx). There it is no longer in the corner, so it gives up that room
+ * (in-data-scrolls:pe-4): at large text the room took 176px of a 390px screen and pushed Save off it. `stays`: a bar
+ * that keeps its place at any height (Screen's votes, fixed to the window below lg).
  */
-export function ActionBar({ className, ...rest }: ComponentProps<"div">) {
+export function ActionBar({ className, stays = false, ...rest }: ComponentProps<"div"> & { stays?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // A ResizeObserver and the window's resize: the bar's size and the screen's height are the outside systems.
+  useLayoutEffect(() => {
+    const bar = ref.current;
+    if (!bar || stays) return;
+    const phone = window.matchMedia("(width < 40rem)");
+    // Its height as it would stand at the window's foot, room for the corner included: at the card's end it is shorter
+    // without that room, which must not send it back. Nothing is drawn between the two. The navigation's height, set in
+    // rem, is read in pixels from the bar's own scroll margin.
+    const measure = () => {
+      bar.removeAttribute("data-scrolls");
+      bar.toggleAttribute("data-scrolls", phone.matches && bar.offsetHeight > (window.innerHeight - parseFloat(getComputedStyle(bar).scrollMarginTop)) / 2);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [stays]);
   // `data-action-bar` lifts the app's toasts above it (app/globals.css): one over the bar hid the button it was about.
-  return <div data-action-bar {...rest} className={cn("sticky bottom-0 z-20 border-t border-border-subtle bg-card shadow-[0_-10px_30px_-22px_rgb(0_0_0/0.3)]", className)} />;
+  return <div ref={ref} data-action-bar {...rest} className={cn("sticky bottom-0 z-20 scroll-mt-[var(--app-navbar-height)] border-t border-border-subtle bg-card shadow-[0_-10px_30px_-22px_rgb(0_0_0/0.3)] data-scrolls:static", className)} />;
 }
 
 /** A small tag after a name, as "You" is drawn: what kind of reviewer it is, or that they were taken off. */

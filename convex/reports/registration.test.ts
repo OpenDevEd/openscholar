@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
+import { CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
 import { register } from "./registering";
 import { encrypt } from "../lib/crypto";
 import { keptAccess } from "../../lib/reports/report";
-import { details, live, refused, row, setup, type World } from "./reports.test-support";
+import { details, live, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -28,7 +28,19 @@ const settle = async (world: World, reportId: ReportId, provider: "crossref" | "
 describe("a report's record for its registrars", () => {
   const report = { key: "R100001", doi: "10.53832/openscholar-r.r100001" };
   const m = { ...details("Shade trees"), subtitle: "Evidence from Malawi", authors: [{ name: "Chikondi  Banda", given: "Chikondi", family: "Banda", orcid: "0000-0002-1825-0097", openalexId: null, affiliations: [{ id: "I4210087849", name: "LUANAR", country: "MW" }, { id: null, name: "A typed institute", country: "" }], corresponding: true, roles: ["Conceptualization", "Writing, review and editing"] }, { name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] };
-  const series = { name: "Openscholar Reports", issn: "" };
+  const series = { name: "Openscholar Reports", issn: "", publisher: "Openscholar" };
+
+  it("points at each supplement still its own: a linked one where it is, an uploaded one at its own address", () => {
+    const supplements = [
+      { id: "s1", title: "Survey data", description: "", file: { id: "f1", name: "survey.csv", bytes: 500, type: "text/csv" } },
+      { id: "s2", title: "Code", description: "", url: "https://doi.org/10.5281/zenodo.42" },
+      { id: "s3", title: "Old appendix", description: "", url: "https://example.org/old", removedAt: 1 },
+    ];
+    expect(registrationRecord(report, { ...m, supplements }, series, "https://openscholar.ai/").relations).toEqual([
+      { type: "isSupplementedBy", identifierType: "uri", identifier: "https://openscholar.ai/papers/R100001/supplements/s1", description: "Survey data" },
+      { type: "isSupplementedBy", identifierType: "doi", identifier: "10.5281/zenodo.42", description: "Code" },
+    ]);
+  });
 
   it("is one Crossref takes as a report, with each person's family name, roles and affiliations by ROR", () => {
     const record = registrationRecord(report, m, series, "https://openscholar.ai/", { funders: {}, institutions: { I4210087849: "https://ror.org/0188qm081" } });
@@ -49,6 +61,13 @@ describe("a report's record for its registrars", () => {
     expect(body.creators).toEqual([{ type: "organizational", name: "Open Development and Education", creatorType: "author" }]);
     expect(mapCrossrefRecord(body, report.doi)).toMatchObject({ ok: true });
     expect(mapCrossrefRecord(record, report.doi)).toMatchObject({ ok: true, record: { kind: "report", metadata: { doi: report.doi, subtitle: "Evidence from Malawi" } } });
+  });
+
+  it("names its publisher as its institution too, with no series title or ISSN, where its series has no name", () => {
+    const record = registrationRecord(report, m, { name: "", issn: "2049-3630", publisher: "FCDO" }, "https://openscholar.ai/");
+    expect(record).toMatchObject({ publisher: "FCDO", institution: "FCDO", fields: { reportNumber: "R100001" } });
+    expect(record.fields).not.toHaveProperty("seriesTitle");
+    expect(record.fields).not.toHaveProperty("ISSN");
   });
 
   it("carries its subjects, places, study design, funders by Registry DOI and ROR, references, links, pages and full text, in its series", () => {
@@ -145,7 +164,7 @@ describe("a report's record for its registrars", () => {
     });
   });
 
-  it("goes to Zenodo as the kind of work its author chose, while Crossref still takes it as a report in the series", () => {
+  it("goes to Zenodo as the kind of work its author chose", () => {
     const zenodoType = (type: string) => {
       const record = registrationRecord(report, { ...m, type }, series, "https://openscholar.ai");
       const { landingUrl, doi, ...metadata } = zenodoRecord(record, { ...m, type });
@@ -167,6 +186,22 @@ describe("a report's record for its registrars", () => {
     expect(thesis(m.authors)).toMatchObject({ type: { id: "publication-dissertation" }, thesis: { university: "LUANAR" } });
     // Its first author has no institution: no university to name, so it stays a report.
     expect(thesis([m.authors[1]!, m.authors[0]!])).toEqual({ type: { id: "publication-report" }, thesis: undefined });
+  });
+
+  it("goes to Crossref as a thesis awarded by its university with its degree where its series has no ISSN, and as a report paper in one that has", () => {
+    const thesis = { ...m, type: "dissertation", degree: "Licence en Psychologie" };
+    const crossref = (issn: string) => {
+      const record = registrationRecord(report, thesis, { ...series, issn }, "https://openscholar.ai");
+      const mapped = mapCrossrefRecord(record, record.doi);
+      if (!mapped.ok) throw new Error(JSON.stringify(mapped.issues));
+      return mapped.record;
+    };
+    expect(crossref("")).toMatchObject({ kind: "dissertation", institution: "LUANAR", degree: "Licence en Psychologie" });
+    expect(crossref("2049-3630")).toMatchObject({ kind: "report" });
+    // Zenodo names the degree as the thesis's type.
+    const record = registrationRecord(report, thesis, series, "https://openscholar.ai");
+    const { landingUrl, doi, ...metadata } = zenodoRecord(record, thesis);
+    expect(buildZenodoRecordPayload({ doiPolicy: "external-crossref", metadata: { ...metadata, doi }, resourceUrl: landingUrl }).custom_fields["thesis:thesis"]).toEqual({ university: "LUANAR", type: "Licence en Psychologie" });
   });
 
   it("says so in its title once the report is withdrawn, with the day, and no longer points at its file", () => {
@@ -219,7 +254,7 @@ describe("registering a live report", () => {
     await settled(world);
     const before = await revOf(world, reportId);
     // Corrected while an action for the record as it was is still out: that action's answer registers nothing.
-    await world.reviewer.mutation(internal.reports.review.saveEdit, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
     expect(await revOf(world, reportId)).toBe(before + 1);
     expect(await settle(world, reportId, "crossref", "done", undefined, before)).toBe(false);
     expect(await row(world.t, key)).toMatchObject({ deposit: "queued" });
@@ -236,13 +271,73 @@ describe("registering a live report", () => {
     expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: before })).toBeNull();
   });
 
+  it("sends Crossref the address of the place its DOI leads, only once its series allows that place, and never one leading back here", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    // Crossref takes every deposit: what it is sent is the record the registrar sends.
+    const asked = vi.spyOn(CrossrefApiClient.prototype, "submitPublication").mockResolvedValue({ status: "succeeded" } as never);
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { encryptedCredentials: encrypt(JSON.stringify({ crossrefLoginId: "login", crossrefPassword: "secret" }), KEY) });
+        await ctx.db.patch("reports", reportId, { accountsId: undefined });
+      });
+      const edit = async (landing: { place: "page" | "notice" | "official"; url: string }) =>
+        world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: { ...details(), landing } });
+      const sentTo = async () => {
+        asked.mockClear();
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        await settled(world);
+        return (asked.mock.calls.at(-1)![0].record as { landingUrl: string }).landingUrl;
+      };
+      const official = "https://www.example.org/reports/shade-trees";
+      // The series lets its DOIs lead only to their page until an admin allows more.
+      await expect(edit({ place: "official", url: official })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await world.reviewer.mutation(api.reports.settings.update, { landing: { official: true, notice: true } });
+      await expect(edit({ place: "official", url: "https://doi.org/10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await expect(edit({ place: "official", url: "https://doi.org./10.53832/elsewhere" })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+      await edit({ place: "official", url: official });
+      expect(await sentTo()).toBe(official);
+      await edit({ place: "notice", url: official });
+      expect(await sentTo()).toBe(`https://openscholar.test/papers/${key}?via=doi`);
+      // Its page again: the address typed for another place stays with the form, not the report.
+      await edit({ place: "page", url: official });
+      expect((await world.t.run((ctx) => ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique()))!.metadata).not.toHaveProperty("landing");
+      expect(await sentTo()).toBe(`https://openscholar.test/papers/${key}`);
+      // A DOI always leads somewhere.
+      await expect(world.reviewer.mutation(api.reports.settings.update, { landing: { page: false, notice: false, official: false } })).rejects.toMatchObject(refused("VALIDATION_ERROR"));
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("sends a correction with the ISSN the report went live with, never one its series got since", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    await world.reviewer.mutation(api.reports.settings.update, { series: { issn: "2049-3630" } });
+    await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt: (await row(world.t, key)).updatedAt, metadata: details("A corrected title") });
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { registrationLease: undefined }));
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev: await revOf(world, reportId) })).toMatchObject({ series: { issn: "" } });
+    // One that goes live from then on carries it. In the organisation, as a plan starts one report a day.
+    const next = await live(world, world.author, world.lab);
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId: next.reportId, rev: await revOf(world, next.reportId) })).toMatchObject({ series: { issn: "2049-3630" } });
+  });
+
   it("adds the PDF to the DOCiD record it already holds once the embargo ends, never twice, and says so when DOCiD can't take it", async () => {
     const KEY = "11".repeat(32);
     vi.stubEnv("ENCRYPTION_KEY", KEY);
     // DOCiD as its API answers (Africa-PID-Alliance/DOCiD publications.py, publication_edit.py), holding record 4321.
     const sent: string[] = [];
     const held: Array<Record<string, unknown>> = [];
+    // The report's PDF, kept in R2 (convex/files/r2.ts).
+    stubUploads();
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      // aws4fetch hands fetch a signed Request, not an address.
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response(new Blob(["%PDF-1.7 a report"], { type: "application/pdf" }), { headers: { "Content-Type": "application/pdf" } });
       const path = new URL(url).pathname.replace("/api/v1", "");
       if (url.includes("docid")) sent.push(`${init.method ?? "GET"} ${path}`);
       const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -270,6 +365,7 @@ describe("registering a live report", () => {
         const report = (await ctx.db.get("reports", reportId))!;
         // Deposited while embargoed, so DOCiD's record has no file yet.
         await ctx.db.patch("reports", reportId, {
+          accountsId: undefined,
           registration: { ...report.registration, crossref: false, zenodo: false, docid: true },
           deposit: "none",
           archive: "none",
@@ -319,6 +415,227 @@ describe("registering a live report", () => {
       expect(report.registrations?.docid).toMatchObject({ state: "registered" });
       expect(report.registrations?.docid).not.toHaveProperty("fileHandle");
       expect(report.registrationError).toContain("25 MB");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sends a PDF that replaced the report's to Zenodo under the same record and in place of DOCiD's file, once each (#1696)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    const sent: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response(new Blob(["%PDF-1.7 the corrected report"], { type: "application/pdf" }));
+      const path = new URL(url).pathname.replace("/api/v1", "");
+      sent.push(`${init.method ?? "GET"} ${path}`);
+      const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      // Zenodo, after its file update: the record as it now shows it.
+      if (path === "/api/records/638432") return answer({ access: { files: "public" } });
+      if (path === "/auth/login") return answer({ user_id: 203, token: "jwt", refresh_token: "refresh" });
+      if (path === "/publications/get-list-publication-types") return answer([{ id: 18, publication_type_name: "Report" }]);
+      if (path.startsWith("/publications/get-list-")) return answer([]);
+      if (path === "/publications/get-publication-for-edit/4321") return answer({ id: 4321, publications_files: [{ id: 77, file_name: "3fa85f6457b2_R100001.pdf", handle_identifier: "20.500.14351/c0ffee" }] });
+      if (path === "/publications/4321/files/77/replace") return answer({ message: "File replaced" });
+      if (path === "/publications/update-publication/4321") return answer({ message: "Publication updated" });
+      return answer({ results: [] });
+    });
+    const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), versionDoi: "10.5072/zenodo.638432", links: {} });
+    // A file update leaves Zenodo's details as they were: they are sent after it.
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockResolvedValue({ latestRecordId: "638432", parentId: "638431", publishedAt: new Date("2026-11-20T10:00:00Z"), links: {} });
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      // Only the registration asked for now: running every timer would jump past its 12-minute hold while it runs and start more.
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, {
+          publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" }, docid: { mode: "custom", email: "docid@test.local", options: { resourceTypes: [], publicationTypes: [], funderTypes: [] } } },
+          encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen", docidPassword: "secret" }), KEY),
+        });
+        const report = (await ctx.db.get("reports", reportId))!;
+        // Archived and deposited before, and a new PDF since, which both are still to be sent.
+        await ctx.db.patch("reports", reportId, {
+          accountsId: undefined,
+          registration: { ...report.registration, crossref: false, zenodo: true, docid: true },
+          deposit: "none",
+          zenodoRecordId: "638432",
+          zenodoHost: "sandbox.zenodo.org",
+          registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321, fileHandle: "20.500.14351/c0ffee" } },
+          filePending: { at: (await ctx.db.get("reports", reportId))!.pdf!.at, zenodo: true, docid: true },
+        });
+      });
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledOnce();
+      expect(files.mock.invocationCallOrder[0]).toBeLessThan(metadata.mock.invocationCallOrder[0]!);
+      expect(new TextDecoder().decode((files.mock.calls[0]![0].files[0] as { bytes: Uint8Array }).bytes)).toBe("%PDF-1.7 the corrected report");
+      expect(files.mock.calls[0]![0]).toMatchObject({ latestRecordId: "638432", files: [{ filename: `${key}.pdf` }] });
+      expect(sent).toContain("POST /publications/4321/files/77/replace");
+      let report = await row(world.t, key);
+      expect(report).not.toHaveProperty("filePending");
+      expect(report).not.toHaveProperty("registrationError");
+      expect(report.zenodoPublishedAt).toBe(new Date("2026-11-20T10:00:00Z").getTime());
+      // Registered again, as the next correction does: the details only, the file isn't sent again.
+      sent.length = 0;
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(metadata).toHaveBeenCalledTimes(2);
+      expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
+      report = await row(world.t, key);
+      expect(report).not.toHaveProperty("registrationError");
+      // Word that a PDF since replaced was sent leaves the newer one still to send.
+      await world.t.run((ctx) => ctx.db.patch("reports", reportId, { filePending: { at: 2, zenodo: true } }));
+      await world.t.mutation(internal.reports.registration.noted, { reportId, rev: await revOf(world, reportId), fileSent: { to: "zenodo", at: 1 } });
+      expect((await row(world.t, key)).filePending).toEqual({ at: 2, zenodo: true });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("keeps its uploaded supplements in a Zenodo record of their own, streamed, changed in place for 30 days and in a new version after (#1697)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response("school,tank\n1,1\n");
+      // Zenodo, after its update of the report's record: who may get its file.
+      return new Response(JSON.stringify({ access: { files: "public" } }), { headers: { "Content-Type": "application/json" } });
+    });
+    const at = new Date("2026-12-02T10:00:00Z");
+    const archived = { latestRecordId: "700001", parentId: "700000", publishedAt: at, versionDoi: "10.5072/zenodo.700001", conceptDoi: "10.5072/zenodo.700000", links: {} };
+    const sent: Array<{ key: string; filename: string; size?: number; body: string }> = [];
+    const created = vi.spyOn(ZenodoApiClient.prototype, "prepareCreateRecord").mockImplementation(async (input) => {
+      await input.onPreparedDraft?.({ api: "legacy_deposition", depositionId: "d-1", draftRecordId: "700001" } as never);
+      for (const file of input.files) sent.push({ key: file.key, filename: file.filename, size: "size" in file ? file.size : undefined, body: "open" in file ? await new Response(await file.open()).text() : "" });
+      return { api: "legacy_deposition", depositionId: "d-1", draftRecordId: "700001" } as never;
+    });
+    vi.spyOn(ZenodoApiClient.prototype, "publishDraft").mockResolvedValue(archived);
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockImplementation(async (input) => (input.latestRecordId === "638432" ? { latestRecordId: "638432", parentId: "638431", publishedAt: at, links: {} } : archived));
+    const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue(archived);
+    const version = vi.spyOn(ZenodoApiClient.prototype, "createNewVersion").mockResolvedValue({ ...archived, latestRecordId: "700002", versionDoi: "10.5072/zenodo.700002" });
+    try {
+      const world = await setup();
+      const { key, reportId } = await live(world);
+      await settled(world);
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      const withSupplement = (fileName: string) =>
+        world.t.run(async (ctx) => {
+          const file = await ctx.db.insert("storedFiles", { key: `kept/test/${fileName}`, name: fileName, contentType: "text/csv", bytes: 16, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${reportId}` });
+          const details = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+          await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata!, supplements: [{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: fileName, bytes: 16, type: "text/csv" } }] } });
+        });
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } }, encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: true }, deposit: "none", zenodoRecordId: "638432", zenodoHost: "sandbox.zenodo.org" });
+      });
+      await withSupplement("survey.csv");
+      await registerNow();
+      // Its own record, its file streamed from R2, and the report's record pointing at it by the DOI that stays across versions.
+      expect(sent).toEqual([{ key: "s1", filename: "survey.csv", size: 16, body: "school,tank\n1,1\n" }]);
+      expect(created.mock.calls[0]![0]).toMatchObject({ doiPolicy: "dual", metadata: { itemType: "Dataset", relations: [{ type: "isSupplementTo", identifier: (await row(world.t, key)).doi }] } });
+      expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700001", conceptDoi: "10.5072/zenodo.700000", publishedAt: at.getTime() });
+      expect(metadata.mock.calls.find(([input]) => input.latestRecordId === "638432")![0].metadata.relations).toContainEqual({ type: "isSupplementedBy", identifierType: "doi", identifier: "10.5072/zenodo.700000", description: "Supplementary material" });
+      // Sent again unchanged: nothing more goes to its supplements' record.
+      metadata.mockClear();
+      await registerNow();
+      expect(metadata.mock.calls.map(([input]) => input.latestRecordId)).toEqual(["638432"]);
+      expect(created).toHaveBeenCalledOnce();
+      // Another file within 30 days: the record's files change in place. After 30 days: a new version holds it.
+      await withSupplement("survey-v2.csv");
+      await registerNow();
+      expect(files).toHaveBeenCalledOnce();
+      expect(version).not.toHaveBeenCalled();
+      vi.setSystemTime(new Date(at.getTime() + 31 * 24 * 60 * 60 * 1000));
+      await withSupplement("survey-v3.csv");
+      await registerNow();
+      expect(version).toHaveBeenCalledOnce();
+      expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700002" });
+      // Withdrawn, its supplements are held back from everyone on Zenodo too.
+      await world.t.run((ctx) => ctx.db.patch("reports", reportId, { withdrawnAt: Date.now() }));
+      metadata.mockClear();
+      await registerNow();
+      expect(metadata.mock.calls.find(([input]) => input.latestRecordId === "700002")![0].metadata).toMatchObject({ fileAccess: { restricted: true } });
+      expect(await row(world.t, key)).not.toHaveProperty("registrationError");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("gives DOCiD each uploaded supplement as a file of its record where there is no Zenodo, and takes a removed one off (#1698)", async () => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    stubUploads();
+    const sent: string[] = [];
+    const forms: FormData[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (String((url as unknown as Request).url ?? url).startsWith(R2_TEST)) return new Response("school,tank\n1,1\n");
+      const path = new URL(url).pathname.replace("/api/v1", "");
+      sent.push(`${init.method ?? "GET"} ${path}`);
+      const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+      if (path === "/auth/login") return answer({ user_id: 203, token: "jwt", refresh_token: "refresh" });
+      if (path === "/publications/get-list-publication-types") return answer([{ id: 18, publication_type_name: "Report" }, { id: 5, publication_type_name: "Monograph" }]);
+      if (path.startsWith("/publications/get-list-")) return answer([]);
+      if (path === "/publications/get-publication-for-edit/4321") return answer({ id: 4321, publications_files: [] });
+      if (path === "/publications/4321/files" && init.method === "POST") {
+        forms.push(init.body as FormData);
+        return answer({ message: "File added", id: 88, handle: "20.500.14351/5u99" }, 201);
+      }
+      if (path === "/publications/4321/files/88") return answer({ message: "File deleted" });
+      return answer({ message: "ok" });
+    });
+    try {
+      const world = await setup();
+      const { reportId } = await live(world);
+      await settled(world);
+      const registerNow = async () => {
+        await world.t.run(async (ctx) => register(ctx, (await ctx.db.get("reports", reportId))!));
+        vi.runOnlyPendingTimers();
+        await world.t.finishInProgressScheduledFunctions();
+      };
+      const supplementsAre = (supplements: unknown[]) =>
+        world.t.run(async (ctx) => {
+          const details = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+          await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata!, supplements: supplements as never } });
+        });
+      const file = await world.t.run(async (ctx) => ctx.db.insert("storedFiles", { key: "kept/test/survey.csv", name: "survey.csv", contentType: "text/csv", bytes: 16, purpose: "report-supplement", state: "kept", keptAt: Date.now(), heldBy: `report:${reportId}` }));
+      await world.t.run(async (ctx) => {
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, docid: { mode: "custom", email: "docid@test.local", options: { resourceTypes: [], publicationTypes: [], funderTypes: [] } } }, encryptedCredentials: encrypt(JSON.stringify({ docidPassword: "secret" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: false, docid: true }, deposit: "none", archive: "none", registrations: { docid: { state: "registered", handle: "20.500.14351/9f2c1e", sandbox: false, publicationId: 4321, fileHandle: "20.500.14351/c0ffee" } } });
+      });
+      await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" } }]);
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual(["POST /publications/4321/files"]);
+      expect([forms[0]!.get("title"), forms[0]!.get("description"), (forms[0]!.get("file") as File).name]).toEqual(["Survey data", "Household survey", "s1_survey.csv"]);
+      expect((await row(world.t, (await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.key)).docidSupplements).toEqual([{ id: "s1", file, fileId: 88, handle: "20.500.14351/5u99", said: JSON.stringify(["Survey data", "Household survey"]) }]);
+      // Sent again, it isn't added twice; taken off the report, it is taken off DOCiD's record.
+      sent.length = 0;
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual([]);
+      // Its title corrected: DOCiD's file says so, under the same Handle.
+      await supplementsAre([{ id: "s1", title: "Household survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" } }]);
+      await registerNow();
+      expect(sent.filter((call) => call.includes("/files"))).toEqual(["PUT /publications/4321/files/88"]);
+      await supplementsAre([{ id: "s1", title: "Survey data", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 16, type: "text/csv" }, removedAt: 1 }]);
+      await registerNow();
+      expect(sent).toContain("DELETE /publications/4321/files/88");
+      expect((await world.t.run((ctx) => ctx.db.get("reports", reportId)))!.docidSupplements).toEqual([]);
     } finally {
       vi.unstubAllGlobals();
     }

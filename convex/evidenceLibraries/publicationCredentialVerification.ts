@@ -75,7 +75,8 @@ async function crossrefRegistrant(prefix: string) {
   return name.trim();
 }
 
-export async function verifyZenodoCredentials(token: string, sandbox: boolean) {
+/** Checks a Zenodo token can deposit, and answers the Zenodo account it is of, when Zenodo says. */
+export async function verifyZenodoCredentials(token: string, sandbox: boolean): Promise<string | undefined> {
   const base = sandbox ? "https://sandbox.zenodo.org" : "https://zenodo.org";
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -149,6 +150,8 @@ export async function verifyZenodoCredentials(token: string, sandbox: boolean) {
         `Zenodo could not remove verification draft ${draft.id}. Remove it in Zenodo and try again.`,
       );
   }
+  // The draft names the account that made it.
+  return draft.owner === undefined || draft.owner === null ? undefined : String(draft.owner);
 }
 
 function sandboxValue(name: string) {
@@ -200,7 +203,7 @@ export async function verifiedPublication(
   asked: { settings: PublicationSettings; credentials: PublicationSecrets },
   kept: { settings?: PublicationSettings | null; credentials: PublicationSecrets; custom?: KeptCustom },
   { namespace }: { /** The DOI namespace when none is typed. */ namespace: string },
-): Promise<{ settings: PublicationSettings; credentials: PublicationSecrets; custom: KeptCustom }> {
+): Promise<{ settings: PublicationSettings; credentials: PublicationSecrets; custom: KeptCustom; /** The Zenodo account the token is of, where one was verified and Zenodo said. */ zenodoOwner: string | undefined }> {
   const settings = structuredClone(asked.settings);
   for (const key of [
     "prefix",
@@ -274,11 +277,10 @@ export async function verifiedPublication(
   }
   buildPublicationConfiguration(settings, credentials);
   // Its own account is checked when it is connected, and each time its token is renewed (zenodo/connectionActions.ts).
-  if (settings.zenodo.mode !== "off" && settings.zenodo.mode !== "own")
-    await verifyZenodoCredentials(
-      credentials.zenodoToken!,
-      settings.zenodo.mode === "sandbox",
-    );
+  const zenodoOwner =
+    settings.zenodo.mode !== "off" && settings.zenodo.mode !== "own"
+      ? await verifyZenodoCredentials(credentials.zenodoToken!, settings.zenodo.mode === "sandbox")
+      : undefined;
   if (settings.crossref.mode !== "off")
     await verifyCrossrefCredentials(
       credentials.crossrefLoginId!,
@@ -291,7 +293,7 @@ export async function verifiedPublication(
     // Signing in checks the account; its lists are kept, as each deposit finds its types in them.
     settings.docid.options = await docidLists(email, credentials.docidPassword, settings.docid.mode === "sandbox");
   }
-  return { settings, credentials, custom };
+  return { settings, credentials, custom, zenodoOwner };
 }
 
 /** What a refused save tells the form: the provider's own words, or that it took too long. */

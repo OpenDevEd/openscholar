@@ -1,7 +1,9 @@
 // A published report as the rest of Openscholar reads it (plans/publish-reports): its paper page at /papers/R…, and
 // the DOI a community is given for a link to that page. Only a live report, or one withdrawn after going live, is
 // ever read here: a report that never went live has no page and nothing finds it.
+import { fileAddress } from "../files/read";
 import { v } from "convex/values";
+import { fileRefValidator } from "../files/validators";
 import type { Doc } from "../_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "../_generated/server";
 import { getCurrentUser, getIdentity } from "../lib/auth";
@@ -9,11 +11,11 @@ import { appClientId } from "../lib/appCalls";
 import { isAdmin } from "../admins/access";
 import { actorIn } from "../workspaces/actor";
 import { detailsOf, mayChange } from "./flow";
-import { reportSettings } from "./settings";
-import { seriesOf } from "../../lib/reports/settings";
+import { reportSettings, seriesFor, seriesReader, settingsChangedAt } from "./settings";
+import { namedOf } from "../../lib/reports/settings";
 import { AUTHORS_LISTED, INSTITUTIONS_LISTED, paperRecordValidator } from "../research/searchValidators";
 import { liveReportValidator, metadataValidator, withdrawnReportValidator } from "./validators";
-import { REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, readersGetFile } from "../../lib/reports/report";
+import { liveSupplements, type Metadata, type Supplement, REPORTS_PER_READ, communityGetsFile, fileAccessOf, fileHidden, fullTitle, isAuthor, licenceName, licenceOf, licenceOpen, openFilePath, fileOut, readersGetFile } from "../../lib/reports/report";
 
 const byKey = (ctx: QueryCtx, key: string) => ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
 
@@ -32,9 +34,9 @@ export const get = query({
     if (!report || (report.status !== "live" && report.withdrawnAt === undefined)) return null;
     const { metadata } = await detailsOf(ctx, report._id);
     if (!metadata) return null;
-    const { series } = await reportSettings(ctx);
+    const series = await seriesFor(ctx, report);
     if (report.status !== "live") {
-      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: seriesOf(report, series).name, withdrawnAt: report.withdrawnAt! };
+      return { state: "withdrawn" as const, key, doi: report.doi, ...docidOf(report), title: metadata.title, authors: metadata.authors.filter(isAuthor).map((author) => author.name).filter(Boolean), year: Number(metadata.date.slice(0, 4)) || null, series: namedOf(series), withdrawnAt: report.withdrawnAt! };
     }
     return {
       state: "live" as const,
@@ -42,14 +44,14 @@ export const get = query({
       doi: report.doi,
       ...docidOf(report),
       metadata,
-      series: seriesOf(report, series),
+      series,
       // A file its readers can't have yet has no address here, so its page offers none and report.pdf answers not found.
-      pdfUrl: report.pdf && readersGetFile(report) ? await ctx.storage.getUrl(report.pdf.file) : null,
+      pdfUrl: report.pdf && readersGetFile(report) ? await fileAddress(ctx, report.pdf.file, openFilePath(key, "pdf", report.pdf.at)) : null,
       fileAccess: fileAccessOf(licenceOf(report), report.fileAccess),
       // Its copy on Zenodo, once archived, where it was archived.
       ...(report.zenodoRecordId && report.zenodoHost && { zenodoUrl: `https://${report.zenodoHost}/records/${report.zenodoRecordId}` }),
       // The cover is a picture of the PDF's first page: shown only to those who may have the PDF.
-      coverUrl: report.cover && readersGetFile(report) ? await ctx.storage.getUrl(report.cover.file) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
+      coverUrl: report.cover && readersGetFile(report) ? await fileAddress(ctx, report.cover.file, openFilePath(key, "cover", report.cover.at)) : null, ...(report.cover?.shape && readersGetFile(report) && { coverShape: report.cover.shape }),
       updatedAt: report.updatedAt,
     };
   },
@@ -63,16 +65,54 @@ export const get = query({
  * held by an app would otherwise open every report's.
  */
 export const keptFile = internalQuery({
-  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
-  returns: v.union(v.null(), v.id("_storage")),
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")) },
+  returns: v.union(v.null(), fileRefValidator),
   handler: async (ctx, { key, part }) => {
     const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
     const report = user ? await byKey(ctx, key) : null;
-    const file = part === "pdf" ? report?.pdf?.file : report?.cover?.file;
+    const file = part === "pdf" ? report?.pdf?.file : part === "next" ? report?.nextPdf?.file : report?.cover?.file;
     if (!user || !report || !file) return null;
     const actor = await actorIn(ctx, user, report.workspaceId);
-    const sees = (actor && (mayChange(actor, report) || readersGetFile(report))) || (await isAdmin(ctx, user._id));
+    // A live report's new PDF is only its own people's and the reviewers' until its changes go live.
+    const sees = (actor && (mayChange(actor, report) || (part !== "next" && readersGetFile(report)))) || (await isAdmin(ctx, user._id));
     return sees ? file : null;
+  },
+});
+
+/** A report's PDF or first-page picture while it is out for everyone (live, and its readers get it); null otherwise. */
+export const outFile = internalQuery({
+  args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
+  returns: v.union(v.null(), fileRefValidator),
+  handler: async (ctx, { key, part }) => {
+    const report = await byKey(ctx, key);
+    if (!report || !fileOut(report)) return null;
+    return (part === "pdf" ? report.pdf?.file : report.cover?.file) ?? null;
+  },
+});
+
+/**
+ * A report's supplement's file, by its id (#1697), with the name and type it was uploaded with. `out`: anyone's, while
+ * the report's readers get its file and the supplement is one of its own. Otherwise as `keptFile` gives the PDF, and to
+ * those who may change the report or review it also one in changes not yet live. Null for anyone else.
+ */
+export const supplementFile = internalQuery({
+  args: { key: v.string(), id: v.string(), out: v.boolean() },
+  returns: v.union(v.null(), v.object({ file: v.id("storedFiles"), name: v.string(), type: v.string() })),
+  handler: async (ctx, { key, id, out }) => {
+    const report = await byKey(ctx, key);
+    if (!report) return null;
+    const details = await detailsOf(ctx, report._id);
+    const own = (m: Metadata | undefined | null) => (m ? liveSupplements(m).find((supplement) => supplement.id === id && supplement.file) : undefined);
+    const found = (supplement: Supplement | undefined) => {
+      const file = supplement?.file && ctx.db.normalizeId("storedFiles", supplement.file.id);
+      return file ? { file, name: supplement!.file!.name, type: supplement!.file!.type } : null;
+    };
+    if (out) return fileOut(report) ? found(own(details.metadata)) : null;
+    const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
+    if (!user) return null;
+    const actor = await actorIn(ctx, user, report.workspaceId);
+    if ((actor && mayChange(actor, report)) || (await isAdmin(ctx, user._id))) return found(own(details.metadata) ?? own(details.trying) ?? own(details.correction?.metadata));
+    return actor && readersGetFile(report) ? found(own(details.metadata)) : null;
   },
 });
 
@@ -121,7 +161,6 @@ export const record = internalQuery({
     if (report?.status !== "live") return null;
     const { metadata } = await detailsOf(ctx, report._id);
     if (!metadata) return null;
-    const { series } = await reportSettings(ctx);
     const authors = metadata.authors.filter((author) => isAuthor(author) && author.name.trim());
     return {
       id: `https://openscholar.ai/${key}`,
@@ -133,7 +172,7 @@ export const record = internalQuery({
       ...(authors.length > AUTHORS_LISTED && { moreAuthors: authors.length - AUTHORS_LISTED }),
       ...(Number(metadata.date.slice(0, 4)) && { year: Number(metadata.date.slice(0, 4)) }),
       published: metadata.date,
-      venue: seriesOf(report, series).name,
+      venue: namedOf(await seriesFor(ctx, report)),
       type: metadata.type,
       language: metadata.language,
       doi: report.doi,
@@ -185,6 +224,8 @@ const communityReportValidator = v.union(
     countries: metadataValidator.fields.countries,
     funding: metadataValidator.fields.funding,
     relations: metadataValidator.fields.relations,
+    /** Its supplements still its own: a link, or a file the community gets as it gets the PDF (#949). */
+    supplements: v.array(v.object({ id: v.string(), title: v.string(), description: v.string(), url: v.optional(v.string()), file: v.optional(v.object({ name: v.string(), type: v.string(), bytes: v.number() })) })),
     series: v.string(),
     hasPdf: v.boolean(),
   }),
@@ -199,9 +240,10 @@ export const forCommunity = internalQuery({
   args: { dois: v.array(v.string()), /** The community asking, which gets a file readers alone may have only when it was agreed. */ libraryId: v.string() },
   returns: v.array(communityReportValidator),
   handler: async (ctx, { dois, libraryId }) => {
-    const { series, row: settings } = await reportSettings(ctx);
-    // The series' name is part of the answer, and it is the settings' to change.
-    const version = (at: number) => new Date(Math.max(at, settings?.updatedAt ?? 0)).toISOString();
+    const seriesOf = seriesReader(ctx, (await reportSettings(ctx)).series);
+    // Its series' name is part of the answer, and it is the settings' to change.
+    const changedAt = await settingsChangedAt(ctx);
+    const version = (at: number) => new Date(Math.max(at, changedAt)).toISOString();
     return await Promise.all(
       // A report's details can be large, and a query reads at most 16 MiB: the caller asks a few at a time.
       dois.slice(0, REPORTS_PER_READ).map(async (doi) => {
@@ -212,6 +254,8 @@ export const forCommunity = internalQuery({
         if (report.status !== "live") return report.withdrawnAt === undefined ? null : { state: "withdrawn" as const, key: report.key, doi: report.doi, ...docidOf(report), version: version(report.updatedAt) };
         const { metadata } = await detailsOf(ctx, report._id);
         if (!metadata) return null;
+        // Whether this community gets the report's files: its PDF, and its uploaded supplements with it.
+        const getsFile = communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false);
         return {
           state: "live" as const,
           key: report.key,
@@ -234,8 +278,11 @@ export const forCommunity = internalQuery({
           countries: metadata.countries,
           funding: metadata.funding,
           relations: metadata.relations,
-          series: seriesOf(report, series).name,
-          hasPdf: report.pdf !== undefined && communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false),
+          // Its supplements still its own (#949): a linked one where it is; an uploaded one only where the community gets
+          // the report's files, which ./paperLinks.ts gives the address of.
+          supplements: liveSupplements(metadata).flatMap((supplement) => (supplement.file && !getsFile ? [] : [{ id: supplement.id, title: supplement.title, description: supplement.description, ...(supplement.url && { url: supplement.url }), ...(supplement.file && { file: { name: supplement.file.name, type: supplement.file.type, bytes: supplement.file.bytes } }) }])),
+          series: namedOf(await seriesOf(report)),
+          hasPdf: report.pdf !== undefined && getsFile,
         };
       }),
     );

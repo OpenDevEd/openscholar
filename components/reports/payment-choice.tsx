@@ -69,6 +69,23 @@ export function PayWithSwitch({ funds: balance, payWith, onPayWith, className }:
 export const billOf = ({ price, addOns }: { price: number; addOns: Array<{ label: string; price: number }> }) => ({ price: price - addOns.reduce((sum, line) => sum + line.price, 0), extras: addOns });
 
 /**
+ * What is paid for, a line each: the licence, and what each identifier service adds. A licence that costs nothing has
+ * no line: the price is then what the identifiers cost, each said plainly. The bill before it is paid and the one kept
+ * after both draw these, so neither puts an identifier's price under the licence's name.
+ */
+function PriceLines({ licence, price, extras }: { licence: string; /** The licence's own price, in dollars. */ price: number; extras: Array<{ label: string; price: number }> }) {
+  const money = useMoney();
+  return (
+    <>
+      {price > 0 ? <Line label={licence} amount={money(price)} /> : null}
+      {extras.map((extra) => (
+        <Line key={extra.label} label={extra.label} amount={price > 0 ? `+${money(extra.price)}` : money(extra.price)} />
+      ))}
+    </>
+  );
+}
+
+/**
  * What a report's price comes to, as a bill reads: the price, what the balance and a code take off it, and what is
  * left to pay. `boxed` draws it as a slip of its own; without, it is lines under whatever it sits beside.
  */
@@ -83,10 +100,7 @@ export function Bill({ licence, price: licencePrice, extras = [], funds, owner, 
     <div className={cn("min-w-0 text-sm", boxed && "rounded-xl border border-border-subtle bg-background px-3.5 py-3", className)}>
       <AutoHeight>
         <dl className="space-y-2">
-          <Line label={licence} amount={money(licencePrice)} />
-          {extras.map((extra) => (
-            <Line key={extra.label} label={extra.label} amount={`+${money(extra.price)}`} />
-          ))}
+          <PriceLines licence={licence} price={licencePrice} extras={extras} />
           {sum.fromBalance > 0 ? <Line label={t("balance")} amount={`−${money(sum.fromBalance)}`} off /> : null}
           {/* A code lowers only what a card buys, never what the balance pays: said under it, as people expected it off the price. */}
           {code && sum.discount > 0 ? <Line label={t("code", { code: code.code })} hint={t("codeOff", { off: format.number(code.off, { style: "percent", maximumFractionDigits: 1 }), amount: money(sum.bought) })} amount={`−${money(sum.discount)}`} off /> : null}
@@ -153,7 +167,7 @@ export function Bill({ licence, price: licencePrice, extras = [], funds, owner, 
 }
 
 /** What a live report was paid with (convex/reports/activation.ts `paidWith`), in US dollars. */
-export type Paid = { /** The price it was paid at. */ price: number; fromBalance: number; /** Bought past the price to reach Stripe's least charge, kept in the balance. */ kept: number; byCredit: number; byCard: number; code: string | null; receipt: boolean };
+export type Paid = { /** The price it was paid at. */ price: number; /** What its identifier services added of that price, each a line; none for one paid before these were kept. */ addOns: Array<{ label: string; price: number }>; fromBalance: number; /** Bought past the price to reach Stripe's least charge, kept in the balance. */ kept: number; byCredit: number; byCard: number; code: string | null; receipt: boolean };
 
 /**
  * A live report's bill as it was paid, where its bill stood on every step before: its price, what the balance, a code
@@ -169,7 +183,7 @@ export function PaidBill({ licence, paid, onReceipt, boxed = false, className }:
   return (
     <div className={cn("min-w-0 text-sm", boxed && "rounded-xl border border-border-subtle bg-background px-3.5 py-3", className)}>
       <dl className="space-y-2">
-        <Line label={licence} amount={money(price)} />
+        <PriceLines licence={licence} {...billOf(paid)} />
         {paid.fromBalance > 0 ? <Line label={t("payment.balance")} amount={`−${money(paid.fromBalance)}`} off /> : null}
         {paid.code && discount > 0 ? <Line label={t("payment.code", { code: paid.code })} amount={`−${money(discount)}`} off /> : null}
         {paid.byCredit > 0 ? (
@@ -186,12 +200,15 @@ export function PaidBill({ licence, paid, onReceipt, boxed = false, className }:
         ) : null}
         {paid.kept > 0 ? <Line label={t("payment.balance")} amount={`+${money(paid.kept)}`} /> : null}
       </dl>
-      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-subtle pt-2.5">
-        <span className="font-medium">{t("payment.charged")}</span>
-        <bdi dir="ltr" className="text-lg/6 font-semibold tabular-nums">
-          {money(paid.byCard)}
-        </bdi>
-      </div>
+      {/* Only what a card was charged: a report a code, the balance or Stripe credit paid whole charged none, and says no card. */}
+      {paid.byCard > 0 ? (
+        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-border-subtle pt-2.5">
+          <span className="font-medium">{t("payment.charged")}</span>
+          <bdi dir="ltr" className="text-lg/6 font-semibold tabular-nums">
+            {money(paid.byCard)}
+          </bdi>
+        </div>
+      ) : null}
       {paid.receipt ? (
         <button type="button" onClick={onReceipt} className="mt-2 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
           <FileText className="size-3.5" /> {t("paid.receipt")} <ArrowUpRight className="size-3.5" />
