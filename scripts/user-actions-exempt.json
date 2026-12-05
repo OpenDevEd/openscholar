@@ -66,6 +66,7 @@
     "library/collections:deleteSoon": "The Library page's delete, held for its Undo. The assistant deletes with library/collections:deleteCollection, at once, and says it can't be undone.",
     "library/collections:keepCollection": "The Undo of the Library page's delete, within a few seconds of it. The assistant's delete has no undo.",
     "openalex/limits:spend": "Counts a signed-in account's OpenAlex requests for the server actions that make them.",
+    "openalex/limits:spendAsVisitor": "Counts a signed-out visitor's OpenAlex requests for the server actions that make them, with the app server's secret.",
     "organizationFeatures:opens": "Whether Evidence Communities are on for the workspace the page is in, and whether the person may create one there, for the pages to check.",
     "organizations/manage:confirmJoin": "Keeps the membership Clerk made when the person accepted an invitation in Clerk's own client. The assistant doesn't accept invitations for anyone.",
     "organizations/manage:setLogo": "Takes an image file the person picked in their browser. The assistant has no file to give it.",

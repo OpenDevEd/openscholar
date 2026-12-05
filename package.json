@@ -11,7 +11,7 @@
     "logs:convex": "node scripts/run-remote-convex.mjs logs",
     "build": "next build",
     "icons:generate": "node scripts/generate-brand-icons.mjs",
-    "start": "next start",
+    "start": "node scripts/start.mjs",
     "test": "vitest run --tags-filter=!size",
     "verify": "node scripts/verify/cli.ts",
     "test:size": "vitest run --tags-filter=size",
