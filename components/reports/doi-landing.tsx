@@ -136,11 +136,12 @@ function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choi
     return (
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-2 text-sm font-medium">
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">{t(place)}</span>
+          {/* At large text on a narrow phone the radio goes above the words and the icon goes: "Openscholar" was cut at 200%. */}
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground max-sm:@max-[22rem]:hidden" />
+          <span className="min-w-0 flex-1 break-words">{t(place)}</span>
           {(place === from || !landings[place]) && !fixed ? <span className="mt-0.5 shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t(landings[place] ? "now" : "noLonger")}</span> : null}
         </span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
+        <span className="mt-0.5 block text-sm break-words text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
       </span>
     );
   };
@@ -157,7 +158,7 @@ function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choi
         // One no longer allowed can be kept, but not picked again once left.
         const off = !landings[place] && place !== from;
         return (
-          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
+          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors max-sm:@max-[22rem]:flex-col max-sm:@max-[22rem]:gap-2", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
             <RadioGroupItem id={`${id}-${place}`} value={place} disabled={off} className="mt-0.5" />
             {card(place)}
           </label>
@@ -268,28 +269,53 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   const reduce = useReducedMotion();
   // In the browser only: the banner is drawn on the page's body, which the server has none of.
   const browser = useSyncExternalStore(noChange, () => true, () => false);
-  const open = browser && via === VIA_DOI;
+  // Counting down, stopped by the reader doing anything on the page (so nobody is taken away mid-read, or while
+  // tabbing to Stay), or closed. The visit is known by its mark only until the count starts.
+  const [phase, setPhase] = useState<"none" | "counting" | "stopped" | "closed">("none");
+  if (browser && via === VIA_DOI && phase === "none") setPhase("counting");
   const [left, setLeft] = useState(NOTICE_SECONDS);
-  // A timer: the count goes down each second while the banner is up, and the reader is taken on at nought.
+  const go = () => window.location.assign(url);
+  // The address bar, a timer and the page's own input: the mark leaves the address as the count starts, so a reload,
+  // Back or a copied link never counts again; the count goes down each second and takes the reader on at nought; a
+  // key, a press or a scroll stops it.
   useEffect(() => {
-    if (!open) return;
+    if (phase !== "counting") return;
+    void setVia(null);
     const started = Date.now();
     const tick = window.setInterval(() => {
       const now = NOTICE_SECONDS - Math.floor((Date.now() - started) / 1000);
       setLeft(Math.max(0, now));
       if (now > 0) return;
       window.clearInterval(tick);
-      void setVia(null).then(() => window.location.assign(url));
+      window.location.assign(url);
     }, 250);
-    return () => window.clearInterval(tick);
-  }, [open, url, setVia]);
-  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={left} reduce={!!reduce} onStay={() => void setVia(null)} onGo={() => void setVia(null).then(() => window.location.assign(url))} /> : null}</AnimatePresence>;
+    const stop = (event: Event) => {
+      if (!(event instanceof KeyboardEvent && event.key === "Escape")) setPhase("stopped");
+    };
+    const events = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
+    for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
+    return () => {
+      window.clearInterval(tick);
+      for (const name of events) window.removeEventListener(name, stop, { capture: true });
+    };
+  }, [phase, url, setVia]);
+  const open = phase === "counting" || phase === "stopped";
+  // The keyboard: Escape closes the banner whenever it is up, stopped or not.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhase("closed");
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={phase === "counting" ? left : null} reduce={!!reduce} onStay={() => setPhase("closed")} onGo={go} /> : null}</AnimatePresence>;
 }
 
 const noChange = () => () => {};
 
 /** The banner itself, on the body and only while open in the browser: the paper's header makes its own stacking context, and parts of the page drew over it. */
-function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on. */ left: number; reduce: boolean; onStay: () => void; onGo: () => void }) {
+function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on; null once the count is stopped. */ left: number | null; reduce: boolean; onStay: () => void; onGo: () => void }) {
   const t = useTranslations("publishReports.lead");
   return createPortal(
     <motion.section
@@ -306,22 +332,24 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
           <span className="min-w-0">
             <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
             <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
-              {t("noticeCount", { seconds: left })}
+              {left === null ? t("noticeStopped") : t("noticeCount", { seconds: left })}
             </span>
           </span>
         </span>
-        <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
+        {/* On a narrow phone the two wrap onto lines of their own, and a long host is cut rather than pushing Stay off the banner. */}
+        <span className="flex min-w-0 flex-wrap justify-end gap-2 max-sm:w-full">
           <Button variant="ghost" size="sm" onClick={onStay}>
             {t("stay")}
           </Button>
-          <Button size="sm" onClick={onGo}>
-            {t("goNow", { host })}
+          <Button size="sm" className="min-w-0 max-w-full" onClick={onGo}>
+            <span className="truncate">{t("goNow", { host })}</span>
             <ArrowUpRight />
           </Button>
         </span>
       </div>
       <div className="h-1 bg-inset">
-        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
+        {/* Stopped, the bar stays where it got to and fades. */}
+        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={left === null ? { opacity: 0 } : { scaleX: 0 }} transition={left === null ? { duration: 0.2 } : { duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
       </div>
     </motion.section>,
     document.body,

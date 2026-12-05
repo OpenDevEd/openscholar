@@ -194,10 +194,10 @@ export const VIA_DOI = "doi";
  * What is wrong with an official page's address, or null. `home` is Openscholar's own host: a DOI that leads back to
  * Openscholar, or to doi.org, goes round in a circle.
  */
-export function landingProblem(url: string, home: string): "missing" | "invalid" | "ours" | null {
+export function landingProblem(url: string, home: string): "missing" | "long" | "invalid" | "ours" | null {
   const text = url.trim();
   if (!text) return "missing";
-  if (text.length > DETAIL_TEXT.link) return "invalid";
+  if (text.length > DETAIL_TEXT.link) return "long";
   let parsed: URL;
   try {
     parsed = new URL(text);
