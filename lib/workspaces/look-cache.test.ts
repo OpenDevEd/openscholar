@@ -1,7 +1,7 @@
 // The rail's cookie (#651): it's the person's to change, sent with every request, and shared by
 // whoever signs in on the browser.
 import { describe, expect, it } from "vitest";
-import { lookCookieIn, lookKey, readCache, savedValue, unsaved, usedLast, writeCache, type CachedLook } from "./look-cache";
+import { lookCookieIn, lookKey, readCache, savedValue, toldValue, unsaved, usedLast, writeCache, type CachedLook } from "./look-cache";
 
 const lab = (n: number): CachedLook => ({ kind: "organization", workspaceId: `w${n}`, name: `Lab ${n}`, colour: "#16a34a", extract: true });
 const own: CachedLook = { kind: "personal", workspaceId: "w0", name: "Ada" };
@@ -76,5 +76,20 @@ describe("telling the account where the person last worked", () => {
     expect(unsaved(readCache(raw, user))).toBeNull();
     raw = savedValue(readCache(raw, user), user)!;
     expect(unsaved(readCache(raw, user))).toBeUndefined();
+  });
+});
+
+describe("a switch told to the account as it is made", () => {
+  it("is noted, so moving back without the switcher is told again", () => {
+    const user = "user_ada";
+    let raw = writeCache(usedLast(readCache(undefined, user), "lab"), user, "lab", undefined, undefined)!;
+    raw = savedValue(readCache(raw, user), user)!;
+    // The switcher tells the account of the board and notes it; the page then remembers the board.
+    raw = toldValue(readCache(raw, user), user, "board")!;
+    raw = writeCache(usedLast(readCache(raw, user), "board"), user, "board", undefined, undefined)!;
+    expect(unsaved(readCache(raw, user))).toBeUndefined();
+    // Back in the lab by another way (an item moved there): the proxy tells the account again.
+    raw = writeCache(usedLast(readCache(raw, user), "lab"), user, "lab", undefined, undefined)!;
+    expect(unsaved(readCache(raw, user))).toBe("lab");
   });
 });

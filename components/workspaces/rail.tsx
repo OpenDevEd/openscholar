@@ -10,7 +10,8 @@ import React, { useCallback, useEffect, useRef, useState, useTransition } from "
 import { SCREENINGS_PATH } from "@/lib/screening/links";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useClerk, useUser } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
+import { useRememberWorkspace } from "@/lib/workspaces/remember";
 import { showStyledToast } from "@/components/ui/sonner";
 import { useTheme } from "next-themes";
 import { useFormatter, useTranslations } from "next-intl";
@@ -143,7 +144,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const router = useRouter();
   // A switch is kept on the account as it is made, so another browser opens there too (convex/workspaces/lastUsed.ts):
   // a switch changes the page without loading it, which the proxy would only hear of on the next page load.
-  const rememberWorkspace = useMutation(api.workspaces.lastUsed.remember);
+  const rememberWorkspace = useRememberWorkspace();
   const [picked, setPicked] = useState<WorkspaceRow | null>(null);
   const [switching, startSwitch] = useTransition();
   const loading = picked !== null && slug === (picked.slug ?? null) && loaded?.workspaceId !== picked.workspaceId;
@@ -359,7 +360,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
             onSwitch={(slug, to) => {
               close();
               if (to) setPicked(to);
-              void rememberWorkspace({ slug: slug ?? null }).catch(() => undefined);
+              rememberWorkspace(slug ?? null);
               startSwitch(() => router.push(switchTarget(slug, window.location.pathname, window.location.search.slice(1))));
             }}
             onCreate={() => {
