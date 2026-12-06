@@ -9,8 +9,8 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { LOOK_COOKIE, cookieIsTheirs, lookCookieOut, readCache, savedValue, slugOf, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
-import { ADDRESS_HEADER, startIn } from "@/lib/workspaces/paths";
+import { KEPT_S, LOOK_COOKIE, cookieIsTheirs, readCache, savedValue, slugOf, toldValue, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { ADDRESS_HEADER, isStart, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
 import { LINKED_CODE_COOKIE, LINKED_CODE_MAX_AGE, linkedCode } from "@/lib/reports/linked-code";
@@ -25,7 +25,11 @@ const authMiddleware = clerkMiddleware(
     }
     // Someone who arrives at the home page, a search or a new report starts in the organization they used last.
     const start = await lastWorkspaceStart(auth, request);
-    if (start) return NextResponse.redirect(new URL(start, request.url));
+    const keep = (response: NextResponse) => {
+      if (start?.kept) setLook(response, start.kept);
+      return response;
+    };
+    if (start?.to) return keep(NextResponse.redirect(new URL(start.to, request.url)));
     // The workspace the address is in, for the root layout, which gets no route params: it draws
     // the rail as that workspace looked last time (lib/workspaces/look-cache.ts).
     const headers = new Headers(request.headers);
@@ -43,8 +47,8 @@ const authMiddleware = clerkMiddleware(
     const response = NextResponse.next({ request: { headers } });
     if (setup.doneFor) response.cookies.set(SETUP_DONE_COOKIE, setup.doneFor, { maxAge: ONE_YEAR, path: "/", sameSite: "lax", httpOnly: true });
     const told = await keepOnAccount(auth, request);
-    if (told) response.headers.append("Set-Cookie", lookCookieOut(told));
-    return response;
+    if (told) setLook(response, told);
+    return keep(response);
   },
   {
     // The session's active organization follows the address (#651): an organization's pages sit
@@ -79,6 +83,12 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
  * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
  * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
  */
+/**
+ * Sets the rail's cookie, `value` as `writeCache` encodes it, through the response's own cookies: a Set-Cookie header
+ * added by hand was dropped when a later `cookies.set` (the language, a linked code) rewrote them.
+ */
+const setLook = (response: NextResponse, value: string) => response.cookies.set(LOOK_COOKIE, decodeURIComponent(value), { maxAge: KEPT_S, path: "/", sameSite: "lax" });
+
 function fromSignIn(request: NextRequest) {
   const referer = request.headers.get("referer");
   return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
@@ -87,28 +97,31 @@ function fromSignIn(request: NextRequest) {
 /**
  * Where a page request goes instead, for someone who arrives from outside the site at an address that starts
  * something new and names no workspace (lib/workspaces/paths.ts `startIn`): the same address in the organization this
- * browser's rail drew last for them. Null for any other request. Only when the browser loads the page itself
- * (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in the workspace its
- * page is in, so a tab in a person's own workspace is never moved by what another tab did. An organization they are
- * no longer in, or an answer that can't be had, lets the page through as it is: its layout would send them straight
- * back here.
+ * browser's rail drew last for them, or their account remembers. Null for any other request. Only when the browser
+ * loads the page itself (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in
+ * the workspace its page is in, so a tab in a person's own workspace is never moved by what another tab did. An
+ * organization they are no longer in, or an answer that can't be had, lets the page through as it is: its layout would
+ * send them straight back here. `kept` is the cookie's new value once the account has been asked, for the response to set.
  */
-async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
+async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<{ to: string | null; kept: string | null } | null> {
   if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
-  const raw = request.cookies.get(LOOK_COOKIE)?.value;
+  const { pathname, searchParams, search } = request.nextUrl;
+  if (!isStart(pathname, searchParams)) return null;
   const { userId, getToken } = await auth();
   if (!userId) return null;
-  // A browser that remembers this person: its own memory, even of their own workspace. One that doesn't (a new
-  // device, cleared cookies, another person's cookie) asks the account, so they start where they last worked.
-  const known = cookieIsTheirs(raw, userId);
-  if (known && !readCache(raw, userId).last) return null;
+  // A browser remembers this person once its cookie names an organization, or holds what their account said
+  // (`saved`): its own memory, even of their own workspace. One that doesn't asks the account, so they start where
+  // they last worked: a new device, cleared cookies, another person's cookie, or a cookie the rail wrote for their own
+  // workspace before anything asked, as it does when they sign in on a page.
+  const cache = readCache(request.cookies.get(LOOK_COOKIE)?.value, userId);
+  if (cache.saved && !cache.last) return null;
   try {
     const token = await getToken({ template: "convex" });
     if (!token) return null;
-    const last = known ? readCache(raw, userId).last! : await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
-    const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
-    if (!last || !target) return null;
-    return !known || (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
+    if (cache.last) return (await fetchQuery(api.workspaces.queries.bySlug, { slug: cache.last }, { token })) ? { to: startIn(cache.last, pathname, searchParams) + search, kept: null } : null;
+    const last = await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
+    // The answer is kept in the cookie, so the browser asks no more.
+    return { to: last ? startIn(last, pathname, searchParams) + search : null, kept: toldValue(cache, userId, last) };
   } catch (error) {
     console.error(JSON.stringify({ event: "last-workspace-start-failed", error: String(error).slice(0, 300) }));
     return null;

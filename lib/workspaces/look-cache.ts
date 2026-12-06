@@ -116,7 +116,7 @@ export function usedLast(cache: LookCache, key: string): LookCache {
 }
 
 /** A year: how long the browser keeps the cookie. */
-const KEPT_S = 365 * 24 * 60 * 60;
+export const KEPT_S = 365 * 24 * 60 * 60;
 /** What `document.cookie` is given to keep `value`. */
 export const lookCookieOut = (value: string) => `${LOOK_COOKIE}=${value}; Path=/; Max-Age=${KEPT_S}; SameSite=Lax`;
 
