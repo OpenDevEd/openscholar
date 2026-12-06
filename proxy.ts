@@ -9,7 +9,7 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { LOOK_COOKIE, cookieIsTheirs, lookCookieOut, readCache, savedValue, slugOf, toldValue, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { KEPT_S, LOOK_COOKIE, cookieIsTheirs, readCache, savedValue, slugOf, toldValue, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER, isStart, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
@@ -26,7 +26,7 @@ const authMiddleware = clerkMiddleware(
     // Someone who arrives at the home page, a search or a new report starts in the organization they used last.
     const start = await lastWorkspaceStart(auth, request);
     const keep = (response: NextResponse) => {
-      if (start?.kept) response.headers.append("Set-Cookie", lookCookieOut(start.kept));
+      if (start?.kept) setLook(response, start.kept);
       return response;
     };
     if (start?.to) return keep(NextResponse.redirect(new URL(start.to, request.url)));
@@ -47,7 +47,7 @@ const authMiddleware = clerkMiddleware(
     const response = NextResponse.next({ request: { headers } });
     if (setup.doneFor) response.cookies.set(SETUP_DONE_COOKIE, setup.doneFor, { maxAge: ONE_YEAR, path: "/", sameSite: "lax", httpOnly: true });
     const told = await keepOnAccount(auth, request);
-    if (told) response.headers.append("Set-Cookie", lookCookieOut(told));
+    if (told) setLook(response, told);
     return keep(response);
   },
   {
@@ -83,6 +83,12 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
  * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
  * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
  */
+/**
+ * Sets the rail's cookie, `value` as `writeCache` encodes it, through the response's own cookies: a Set-Cookie header
+ * added by hand was dropped when a later `cookies.set` (the language, a linked code) rewrote them.
+ */
+const setLook = (response: NextResponse, value: string) => response.cookies.set(LOOK_COOKIE, decodeURIComponent(value), { maxAge: KEPT_S, path: "/", sameSite: "lax" });
+
 function fromSignIn(request: NextRequest) {
   const referer = request.headers.get("referer");
   return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
