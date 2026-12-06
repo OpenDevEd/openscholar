@@ -1,7 +1,7 @@
 // The rail's cookie (#651): it's the person's to change, sent with every request, and shared by
 // whoever signs in on the browser.
 import { describe, expect, it } from "vitest";
-import { lookCookieIn, readCache, usedLast, writeCache, type CachedLook } from "./look-cache";
+import { lookCookieIn, lookKey, readCache, savedValue, unsaved, usedLast, writeCache, type CachedLook } from "./look-cache";
 
 const lab = (n: number): CachedLook => ({ kind: "organization", workspaceId: `w${n}`, name: `Lab ${n}`, colour: "#16a34a", extract: true });
 const own: CachedLook = { kind: "personal", workspaceId: "w0", name: "Ada" };
@@ -57,5 +57,24 @@ describe("the rail's cookie", () => {
     }
     expect(cache.looks["lab-7"]).toEqual(logo(7));
     expect(Object.keys(cache.looks).length).toBeLessThan(7);
+  });
+});
+
+describe("telling the account where the person last worked", () => {
+  it("asks once for each change, keeps what was told when the page writes the cookie again, and tells of their own workspace too", () => {
+    const user = "user_ada";
+    // A browser that remembers the lab, from before the account was told anything.
+    let raw = writeCache(usedLast(readCache(undefined, user), "lab"), user, "lab", undefined, undefined)!;
+    expect(unsaved(readCache(raw, user))).toBe("lab");
+    raw = savedValue(readCache(raw, user), user)!;
+    expect(unsaved(readCache(raw, user))).toBeUndefined();
+    // The page writes the cookie again on every page in the lab: nothing more to tell.
+    raw = writeCache(usedLast(readCache(raw, user), "lab"), user, "lab", undefined, undefined)!;
+    expect(unsaved(readCache(raw, user))).toBeUndefined();
+    // Back in their own workspace, the account is told so.
+    raw = writeCache(usedLast(readCache(raw, user), lookKey(null)), user, lookKey(null), undefined, undefined)!;
+    expect(unsaved(readCache(raw, user))).toBeNull();
+    raw = savedValue(readCache(raw, user), user)!;
+    expect(unsaved(readCache(raw, user))).toBeUndefined();
   });
 });

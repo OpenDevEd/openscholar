@@ -1,6 +1,6 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { clerkMiddleware, type ClerkMiddlewareAuth } from "@clerk/nextjs/server";
-import { fetchQuery } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { inFlow, isPage, SETUP_DONE_COOKIE, SETUP_HEADER, SETUP_PATH } from "@/lib/profile/setup";
 import { locales } from "@/i18n/config";
@@ -9,7 +9,7 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { LOOK_COOKIE, readCache, slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { LOOK_COOKIE, cookieIsTheirs, lookCookieOut, readCache, savedValue, slugOf, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 import { ADDRESS_HEADER, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
@@ -42,6 +42,8 @@ const authMiddleware = clerkMiddleware(
     }
     const response = NextResponse.next({ request: { headers } });
     if (setup.doneFor) response.cookies.set(SETUP_DONE_COOKIE, setup.doneFor, { maxAge: ONE_YEAR, path: "/", sameSite: "lax", httpOnly: true });
+    const told = await keepOnAccount(auth, request);
+    if (told) response.headers.append("Set-Cookie", lookCookieOut(told));
     return response;
   },
   {
@@ -94,16 +96,47 @@ function fromSignIn(request: NextRequest) {
 async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
   if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
   const raw = request.cookies.get(LOOK_COOKIE)?.value;
-  if (!raw) return null;
   const { userId, getToken } = await auth();
-  const last = readCache(raw, userId).last;
-  const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
-  if (!last || !target) return null;
+  if (!userId) return null;
+  // A browser that remembers this person: its own memory, even of their own workspace. One that doesn't (a new
+  // device, cleared cookies, another person's cookie) asks the account, so they start where they last worked.
+  const known = cookieIsTheirs(raw, userId);
+  if (known && !readCache(raw, userId).last) return null;
   try {
     const token = await getToken({ template: "convex" });
-    return token && (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
+    if (!token) return null;
+    const last = known ? readCache(raw, userId).last! : await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
+    const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
+    if (!last || !target) return null;
+    return !known || (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
   } catch (error) {
     console.error(JSON.stringify({ event: "last-workspace-start-failed", error: String(error).slice(0, 300) }));
+    return null;
+  }
+}
+
+/**
+ * Tells the person's account which workspace their browser remembers them last working in, when the account hasn't
+ * been told yet: a new browser then opens there (`lastWorkspaceStart`). Only on a page load, and only when the cookie's
+ * `last` differs from what it says it told (`saved`), so a person who stays in one workspace sends nothing more. The
+ * cookie's new value, with `saved`, is returned for the response to set; null when nothing was sent. A failure is
+ * logged and lets the page through: it is tried again on the next page.
+ */
+async function keepOnAccount(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
+  if (request.method !== "GET" || request.headers.get("sec-fetch-dest") !== "document") return null;
+  const raw = request.cookies.get(LOOK_COOKIE)?.value;
+  const { userId, getToken } = await auth();
+  if (!userId || !cookieIsTheirs(raw, userId)) return null;
+  const cache = readCache(raw, userId);
+  const slug = unsaved(cache);
+  if (slug === undefined) return null;
+  try {
+    const token = await getToken({ template: "convex" });
+    if (!token) return null;
+    await fetchMutation(api.workspaces.lastUsed.remember, { slug }, { token });
+    return savedValue(cache, userId);
+  } catch (error) {
+    console.error(JSON.stringify({ event: "last-workspace-keep-failed", error: String(error).slice(0, 300) }));
     return null;
   }
 }

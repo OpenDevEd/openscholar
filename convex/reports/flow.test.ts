@@ -183,17 +183,18 @@ describe("a report's details sent under another licence", () => {
 });
 
 describe("reports that wait in a person's other workspaces", () => {
-  it("tells an admin of the lab, from their own workspace, and tells a member nothing", async () => {
+  it("tells an admin of the lab, from their own workspace, and the member who made it that it isn't live yet", async () => {
     const world = await setup();
     await checked(world, [passed("byline"), passed("harm")], world.member, world.lab);
     const ownOf = (clerkId: string) => world.t.run(async (ctx) => ensureWorkspace(ctx, { kind: "personal", userId: (await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", clerkId)).unique())!._id }));
-    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("orgadmin") })).toEqual({ ready: 1, workspaces: [{ name: "Learning Lab", slug: "lab", ready: 1 }] });
+    expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("orgadmin") })).toEqual({ ready: 1, workspaces: [{ name: "Learning Lab", slug: "lab", ready: 1, unfinished: 0 }] });
     // In the lab itself its own Publish says so, and a member activates nothing.
     expect(await world.orgAdmin.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 0, workspaces: [] });
-    expect(await world.member.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("member") })).toEqual({ ready: 0, workspaces: [] });
+    // A member activates nothing, but finds their own report from their own workspace, where they may have landed.
+    expect(await world.member.query(api.reports.flow.waitingElsewhere, { workspaceId: await ownOf("member") })).toEqual({ ready: 0, workspaces: [{ name: "Learning Lab", slug: "lab", ready: 0, unfinished: 1 }] });
     // A person's own ready report is said in the lab, where they are only a member.
     await checked(world, [passed("byline"), passed("harm")]);
-    expect(await world.author.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 1, workspaces: [{ name: "", slug: null, ready: 1 }] });
+    expect(await world.author.query(api.reports.flow.waitingElsewhere, { workspaceId: world.lab })).toEqual({ ready: 1, workspaces: [{ name: "", slug: null, ready: 1, unfinished: 0 }] });
   });
 });
 
