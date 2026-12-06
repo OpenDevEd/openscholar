@@ -961,7 +961,9 @@ export const waitingElsewhereAction = defineUserQuery({
     const waitingIn = async (id: Id<"workspaces">, activates: boolean) => {
       const ready = (report: Doc<"reports">) => activates && stageOf(report, reviewed(id)) === "ready";
       const others = activates ? await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS) : [];
-      return { ready: others.filter(ready).length, unfinished: mineUnlive.filter((report) => report.workspaceId === id && !ready(report)).length };
+      const unfinished = mineUnlive.filter((report) => report.workspaceId === id && !ready(report));
+      // The one report, by its key, so the way there opens it rather than the list it would be alone in.
+      return { ready: others.filter(ready).length, unfinished: unfinished.length, ...(unfinished.length === 1 && { only: unfinished[0]!.key }) };
     };
     const own = await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
     // ponytail: the first organizations a person is in are asked about, those they run first, whose ready reports the

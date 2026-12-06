@@ -771,16 +771,16 @@ export function PublishFlow() {
  * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
  * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number }>; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number; only?: string }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
   if (!waiting.length) return null;
   return (
     <div className={cn("space-y-2", className)}>
       {/* A line for each workspace's ready reports, which wait on the person, and one for their own that aren't live yet,
           which they may have lost: each opens that workspace's reports, the ready ones for the first. */}
-      {waiting.flatMap(({ name, slug, ready, unfinished }) => [
+      {waiting.flatMap(({ name, slug, ready, unfinished, only }) => [
         ...(ready ? [{ id: `${slug ?? ""}-ready`, words: slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`, count: ready }] : []),
-        ...(unfinished ? [{ id: `${slug ?? ""}-unfinished`, words: slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports`, count: unfinished }] : []),
+        ...(unfinished ? [{ id: `${slug ?? ""}-unfinished`, words: slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished }), href: `${slug ? `/o/${slug}` : ""}/publish?${only ? `report=${only}` : "view=reports"}`, count: unfinished }] : []),
       ]).map(({ id, words, href, count }) => (
         <p key={id} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="flex min-w-0 items-start gap-2.5">
@@ -2498,7 +2498,7 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
                   </div>
                   {/* What the number is, on hover or focus: walkers read 99% as progress or a grade. */}
                   <TooltipHint label={t(result.answer === "unclear" ? "check.unclearWhy" : "check.sureWhy", { need: format.number(need / 100, { style: "percent" }) })}>
-                    <span tabIndex={0} className="min-w-12 shrink-0 cursor-help rounded-sm text-end text-xs tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+                    <span tabIndex={0} className="min-w-16 shrink-0 cursor-help rounded-sm text-end text-xs tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
                       <span className="font-medium text-foreground/80">{result.answer === "unclear" ? t("check.unclear") : t("check.sure", { percent: format.number(sure / 100, { style: "percent" }) })}</span>
                     </span>
                   </TooltipHint>
