@@ -17,6 +17,7 @@ import { RoleLabel } from "@/components/ui/identity";
 import { Input } from "@/components/ui/input";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useAction } from "convex/react";
+import { useRememberWorkspace } from "@/lib/workspaces/remember";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -263,6 +264,8 @@ function NewOrganization({ close }: { close: () => void }) {
   const tc = useTranslations("common");
   const router = useRouter();
   const create = useWorkspaceAction(api.organizations.manage.create);
+  // The new organization is where the person now works: kept on the account, as a switch is (rail.tsx).
+  const rememberWorkspace = useRememberWorkspace();
   // The invitations go out from the organization just made, not the workspace the page is in.
   const inviteThere = useAction(api.organizations.manage.invite);
   const { name: freePlan } = usePlanOf({ kind: "organization", name: "" });
@@ -309,6 +312,7 @@ function NewOrganization({ close }: { close: () => void }) {
     // It's made: trying again would make another. Invitations that fail are sent again from its Members settings.
     if (invited.length) await inviteThere({ workspaceId: made.workspaceId, emails: invited, role: "member" }).catch((error) => showStyledToast("error", getErrorMessage(error, t("couldntInvite"))));
     close();
+    rememberWorkspace(made.slug);
     router.push(workspaceHref(made.slug, "/library"));
   };
   return (

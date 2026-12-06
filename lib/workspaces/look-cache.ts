@@ -106,6 +106,8 @@ export const unsaved = (cache: LookCache): string | null | undefined => ((cache.
 
 /** The cookie's value once the account has been told what `cache` remembers (`unsaved`). */
 export const savedValue = (cache: LookCache, user: string) => writeCache({ ...cache, saved: cache.last ?? OWN }, user, OWN, undefined, undefined);
+/** The cookie's value once the account has been told `slug` (null for the person's own workspace) by a switch, whatever the cookie remembers. */
+export const toldValue = (cache: LookCache, user: string, slug: string | null) => writeCache({ ...cache, saved: slug ?? OWN }, user, OWN, undefined, undefined);
 
 /** `cache` with the workspace under `key` as the one used last. */
 export function usedLast(cache: LookCache, key: string): LookCache {
