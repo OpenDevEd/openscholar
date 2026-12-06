@@ -157,8 +157,9 @@ export default async function proxy(
   if (isPublicFile(request.nextUrl.pathname)) return NextResponse.next();
   const bareLink = bareWorkLink(request.nextUrl);
   if (bareLink) return NextResponse.redirect(bareLink);
-  // Our index names each record by an address, openscholar.ai/OS… or /OSA…, which reaches here: the paper's or the author's page.
-  const ownRecord = /^\/(OSA?\d+)$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
+  // Our index names each record by an address, openscholar.ai/OS… or /OSA…, and a report is named openscholar.ai/R…
+  // (lib/papers/paper-ref.ts `reportKey`), which reach here: the paper's, the author's or the report's page.
+  const ownRecord = /^\/(OSA?\d+|R\d{6,})$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
   if (ownRecord) return NextResponse.redirect(new URL(`/${ownRecord.startsWith("OSA") ? "authors" : "papers"}/${ownRecord}`, request.url), 308);
 
   // A link from a community site names the language its reader chose (`?hl=fr`): someone with no language here yet
