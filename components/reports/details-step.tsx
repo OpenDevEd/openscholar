@@ -763,6 +763,14 @@ export function DetailsStep({
           ) : null}
         </Section>
 
+        {/* Where the DOI leads, right after what the work is, so a change of place is found
+            first and not under every other detail. */}
+        {landing && offersLanding(landing, m.landing) ? (
+          <Section title={tLead("title")} help="doiLeads">
+            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
+          </Section>
+        ) : null}
+
         <Section title={t("authors")} help="authors" aside={<span className="text-xs tabular-nums text-muted-foreground">{m.authors.length}</span>}>
           <Paged pager={authors.pager} rowHeight={AUTHOR_ROW} label={t("authorsPager")}>
           <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle">
@@ -1058,12 +1066,6 @@ export function DetailsStep({
           ) : null}
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
-
-        {landing && offersLanding(landing, m.landing) ? (
-          <Section title={tLead("title")} help="doiLeads">
-            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
-          </Section>
-        ) : null}
 
         <Section title={t("links")} help="links">
           {wrongLinks ? <FieldMessage id={`${id}-links-error`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}
