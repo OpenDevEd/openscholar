@@ -771,21 +771,25 @@ export function PublishFlow() {
  * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
  * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number }>; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
   if (!waiting.length) return null;
   return (
     <div className={cn("space-y-2", className)}>
-      {waiting.map(({ name, slug, ready }) => (
-        <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
+      {/* A line for each workspace's ready reports, which wait on the person, and one for their own that aren't live yet,
+          which they may have lost: each opens that workspace's reports, the ready ones for the first. */}
+      {waiting.flatMap(({ name, slug, ready, unfinished }) => [
+        ...(ready ? [{ id: `${slug ?? ""}-ready`, words: slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`, count: ready }] : []),
+        ...(unfinished ? [{ id: `${slug ?? ""}-unfinished`, words: slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports`, count: unfinished }] : []),
+      ]).map(({ id, words, href, count }) => (
+        <p key={id} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="flex min-w-0 items-start gap-2.5">
             <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-            {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
+            {words}
           </span>
           <Button size="sm" variant="outline" asChild>
-            {/* A plain address: the other workspace's own reports, the ready ones. */}
-            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-              {t("waitingOpen", { count: ready })} <ArrowRight />
+            <a href={href}>
+              {t("waitingOpen", { count })} <ArrowRight />
             </a>
           </Button>
         </p>

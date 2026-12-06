@@ -684,6 +684,8 @@ export default defineSchema({
     .index("by_updatedAt_and_key", ["updatedAt", "key"])
     // A workspace's reports that never went live, which go with it when it is deleted (workspaces/purge.ts).
     .index("by_workspaceId_and_activatedAt", ["workspaceId", "activatedAt"])
+    // A person's own reports that never went live, wherever they are: Publish points to them from other workspaces (reports/flow.ts `waitingElsewhere`).
+    .index("by_ownerId_and_activatedAt", ["ownerId", "activatedAt"])
     // Live reports by their titles, which Already published searches before anywhere else (reports/ownReports.ts): the
     // very same title, in any script, and titles that share its words.
     .index("by_status_and_title", ["status", "title"])
