@@ -7031,9 +7031,9 @@
         "failed": "Failed",
         "flagged": "Flagged",
         "unclear": "Unclear",
-        "sure": "{percent}",
-        "sureWhy": "How sure the check is that your report passes. It passes at {need} or more, the line on the bar.",
-        "unclearWhy": "The check couldn't tell from your report whether it passes. A reviewer looks at it.",
+        "sure": "{percent} sure",
+        "sureWhy": "How sure the check is that the report passes. It passes at {need} or more, the line on the bar.",
+        "unclearWhy": "The check couldn't tell from the report whether it passes. A reviewer looks at it.",
         "foundIn": "Found in {where}",
         "foundAs": "Found as",
         "said": {
