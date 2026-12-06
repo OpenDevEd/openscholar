@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useRef, useState, useTransition } from "
 import { SCREENINGS_PATH } from "@/lib/screening/links";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth, useClerk, useUser } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { showStyledToast } from "@/components/ui/sonner";
 import { useTheme } from "next-themes";
 import { useFormatter, useTranslations } from "next-intl";
@@ -141,6 +141,9 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
   const own = slug === null ? undefined : workspaces.list?.find((workspace) => workspace.kind === "personal");
   const sharedWithYou = useProtectedQuery(api.sharing.shared.counts, own ? { workspaceId: own.workspaceId } : "skip").data?.total;
   const router = useRouter();
+  // A switch is kept on the account as it is made, so another browser opens there too (convex/workspaces/lastUsed.ts):
+  // a switch changes the page without loading it, which the proxy would only hear of on the next page load.
+  const rememberWorkspace = useMutation(api.workspaces.lastUsed.remember);
   const [picked, setPicked] = useState<WorkspaceRow | null>(null);
   const [switching, startSwitch] = useTransition();
   const loading = picked !== null && slug === (picked.slug ?? null) && loaded?.workspaceId !== picked.workspaceId;
@@ -356,6 +359,7 @@ export function SidebarContent({ firstWorkspace, onClose }: { firstWorkspace: Fi
             onSwitch={(slug, to) => {
               close();
               if (to) setPicked(to);
+              void rememberWorkspace({ slug: slug ?? null }).catch(() => undefined);
               startSwitch(() => router.push(switchTarget(slug, window.location.pathname, window.location.search.slice(1))));
             }}
             onCreate={() => {

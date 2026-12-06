@@ -116,9 +116,11 @@ async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextReques
 }
 
 /**
- * Tells the person's account which workspace their browser remembers them last working in, when the account hasn't
+ * Tells the person's account which organization their browser remembers them last working in, when the account hasn't
  * been told yet: a new browser then opens there (`lastWorkspaceStart`). Only on a page load, and only when the cookie's
- * `last` differs from what it says it told (`saved`), so a person who stays in one workspace sends nothing more. The
+ * `last` differs from what it says it told (`saved`), so a person who stays in one workspace sends nothing more. Their
+ * own workspace is never told from here: a new browser shows it on its first page before it has asked, and would wipe
+ * the organization the account remembers. Moving back to it is told by the workspace switch itself (rail.tsx). The
  * cookie's new value, with `saved`, is returned for the response to set; null when nothing was sent. A failure is
  * logged and lets the page through: it is tried again on the next page.
  */
@@ -129,7 +131,7 @@ async function keepOnAccount(auth: ClerkMiddlewareAuth, request: NextRequest): P
   if (!userId || !cookieIsTheirs(raw, userId)) return null;
   const cache = readCache(raw, userId);
   const slug = unsaved(cache);
-  if (slug === undefined) return null;
+  if (!slug) return null;
   try {
     const token = await getToken({ template: "convex" });
     if (!token) return null;
