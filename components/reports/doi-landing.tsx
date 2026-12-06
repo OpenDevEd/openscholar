@@ -378,7 +378,7 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
   return createPortal(
     <motion.section
       aria-label={t("noticeTitle")}
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
@@ -394,13 +394,15 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
             </span>
           </span>
         </span>
-        {/* On a narrow phone the two wrap onto lines of their own, and a long host is cut rather than pushing Stay off the banner. */}
+        {/* On a narrow phone the two wrap onto lines of their own, and a long host is cut rather than pushing Stay off the
+            banner. Under 16rem, a phone at large text, a label is wider than the banner: it wraps between its words, host
+            and all, as tall as before on one line (0.375rem above and below a 1.25rem line is the 2rem the buttons set). */}
         <span className="flex min-w-0 flex-wrap justify-end gap-2 max-sm:w-full">
-          <Button variant="ghost" size="sm" onClick={onStay}>
+          <Button variant="ghost" size="sm" className="min-w-0 max-w-full @max-[16rem]/notice:h-auto @max-[16rem]/notice:py-1.5 @max-[16rem]/notice:whitespace-normal @max-[16rem]/notice:text-start" onClick={onStay}>
             {t("stay")}
           </Button>
-          <Button size="sm" className="min-w-0 max-w-full" onClick={onGo}>
-            <span className="truncate">{t("goNow", { host })}</span>
+          <Button size="sm" className="min-w-0 max-w-full @max-[16rem]/notice:h-auto @max-[16rem]/notice:py-1.5 @max-[16rem]/notice:text-start" onClick={onGo}>
+            <span className="truncate @max-[16rem]/notice:whitespace-normal @max-[16rem]/notice:wrap-anywhere">{t("goNow", { host })}</span>
             <ArrowUpRight />
           </Button>
         </span>
