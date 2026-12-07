@@ -171,9 +171,10 @@ export default async function proxy(
   const bareLink = bareWorkLink(request.nextUrl);
   if (bareLink) return NextResponse.redirect(bareLink);
   // Our index names each record by an address, openscholar.ai/OS… or /OSA…, and a report is named openscholar.ai/R…
-  // (lib/papers/paper-ref.ts `reportKey`), which reach here: the paper's, the author's or the report's page.
-  const ownRecord = /^\/(OSA?\d+|R\d{6,})$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
-  if (ownRecord) return NextResponse.redirect(new URL(`/${ownRecord.startsWith("OSA") ? "authors" : "papers"}/${ownRecord}`, request.url), 308);
+  // (lib/papers/paper-ref.ts `reportKey`), which reach here: the paper's, the author's or the report's page. With a
+  // trailing slash too, as every other page takes one (`skipTrailingSlashRedirect`), and with its query.
+  const ownRecord = /^\/(OSA?\d+|R\d{6,})\/?$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
+  if (ownRecord) return NextResponse.redirect(new URL(`/${ownRecord.startsWith("OSA") ? "authors" : "papers"}/${ownRecord}${request.nextUrl.search}`, request.url), 308);
 
   // A link from a community site names the language its reader chose (`?hl=fr`): someone with no language here yet
   // starts in that one, and the address drops it. A language they already have here stays theirs.
