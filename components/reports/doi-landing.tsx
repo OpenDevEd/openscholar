@@ -378,7 +378,9 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
   return createPortal(
     <motion.section
       aria-label={t("noticeTitle")}
-      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      // Never taller than the screen, less its margins: at 320px and 200% text the banner was 770px on a 640px screen, its
+      // top and what it says above the screen. There it scrolls.
+      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
