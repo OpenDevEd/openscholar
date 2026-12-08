@@ -390,7 +390,9 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
         <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
           <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
+            {/* A host longer than the line breaks inside itself rather than running out of the banner ("example.or" at
+                320px and 200% text, and longer official hosts on any phone at large text). */}
+            <span className="block text-sm font-medium text-pretty break-words">{t("noticeSays", { host })}</span>
             <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
               {left === null ? t("noticeStopped") : t("noticeCount", { seconds: left })}
             </span>
