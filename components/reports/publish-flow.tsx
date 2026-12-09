@@ -36,6 +36,7 @@ import { PaperCover } from "@/components/papers/paper-cover";
 import { DetailsStep } from "@/components/reports/details-step";
 import { NewPdf } from "@/components/reports/new-pdf";
 import { FieldHelp, RegistrarsProvider, type HelpKey } from "@/components/reports/field-help";
+import { LandingSection, offersLanding } from "@/components/reports/doi-landing";
 import { RegistrationChips } from "@/components/reports/registration";
 import { SHOWS, STATUS, StatusFilter, YourReports, stageShown, useStageChip } from "@/components/reports/your-reports";
 import { Problem, useProblem } from "@/components/reports/problem";
@@ -80,7 +81,7 @@ import { useCurrentWorkspace, useWorkspaces, type WorkspaceRow } from "@/compone
 import { inSentence, useMoney } from "@/lib/hooks/use-money";
 import { drawCover } from "@/lib/reports/draw-cover";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { landingPlaceOf, printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
+import { NOTICE_SECONDS, landingPlaceOf, printedOf, CHECK_SAID, CHECK_SAID_BEFORE, CHECK_WHERE, sameStudySure, RUN_STUCK_MS, REVIEW_TEXT_MAX, SIGNER_NAME_MAX, DEFAULT_LICENCE, LICENCE_NAME_MAX, MORE_REPORT_CHOICES, OFFERED_TIERS, nothingCosts, listedStage, waitsOnSomeone, changesOf, costLines, fileAccessOf, licenceName, ownLicence, ownLicenceProblems, payment, pickedLicence, readOver, type FileAccess, stageOf, stepsOf, isAuthor, type PayWith, type Prices, type CheckResult, type Licence, type Metadata } from "@/lib/reports/report";
 import { DOI_MAX, bylineOf, fixedOfDoi, issnOf, namedOf, pendingAddress, typedDoi, type DoiEdit, type DoiProblem } from "@/lib/reports/settings";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
@@ -770,21 +771,25 @@ export function PublishFlow() {
  * Reports ready in the person's other workspaces, said where they are looking: each workspace's Publish lists only
  * its own. Every workspace that holds some has its line, so the lines add up to the count on Publish in the rail.
  */
-function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number }>; className?: string }) {
+function WaitingElsewhere({ waiting, className }: { waiting: Array<{ name: string; slug: string | null; ready: number; unfinished: number; only?: string }>; className?: string }) {
   const t = useTranslations("publishReports.flow");
   if (!waiting.length) return null;
   return (
     <div className={cn("space-y-2", className)}>
-      {waiting.map(({ name, slug, ready }) => (
-        <p key={slug ?? ""} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
+      {/* A line for each workspace's ready reports, which wait on the person, and one for their own that aren't live yet,
+          which they may have lost: each opens that workspace's reports, the ready ones for the first. */}
+      {waiting.flatMap(({ name, slug, ready, unfinished, only }) => [
+        ...(ready ? [{ id: `${slug ?? ""}-ready`, words: slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready }), href: `${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`, count: ready }] : []),
+        ...(unfinished ? [{ id: `${slug ?? ""}-unfinished`, words: slug ? t("unfinishedIn", { count: unfinished, name }) : t("unfinishedOwn", { count: unfinished }), href: `${slug ? `/o/${slug}` : ""}/publish?${only ? `report=${only}` : "view=reports"}`, count: unfinished }] : []),
+      ]).map(({ id, words, href, count }) => (
+        <p key={id} role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-inset px-4 py-3 text-sm">
           <span className="flex min-w-0 items-start gap-2.5">
             <PublishIcon className="mt-0.5 size-4 shrink-0 text-primary" />
-            {slug ? t("waitingIn", { count: ready, name }) : t("waitingOwn", { count: ready })}
+            {words}
           </span>
           <Button size="sm" variant="outline" asChild>
-            {/* A plain address: the other workspace's own reports, the ready ones. */}
-            <a href={`${slug ? `/o/${slug}` : ""}/publish?view=reports&show=ready`}>
-              {t("waitingOpen", { count: ready })} <ArrowRight />
+            <a href={href}>
+              {t("waitingOpen", { count })} <ArrowRight />
             </a>
           </Button>
         </p>
@@ -929,7 +934,7 @@ function Screens({ form, beside, preparing, onPrepared, onUnprepare, into, onInt
             // Until the run is there, a moment after Submit, the list is what the same rule says a run of it would run.
             <Checks rows={(report.run?.checks ?? report.checks).map((check) => ({ id: check.id, name: check.name, result: report.run?.results.find((result) => result.checkId === check.id) }))} report={null} humanReview={basics.humanReview} />
           ) : report.step === "doi" ? (
-            <DoiStep report={report} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
+            <DoiStep report={report} landings={basics.landing} fresh={fresh?.key === report.key && fresh.step === "doi"} onNext={() => (toTop(), onMoved("upload"))} />
           ) : report.step === "upload" ? (
             <UploadStep report={report} workspaceId={workspaceId!} onAttached={() => onMoved("details")} onBack={() => onStep("doi")} onNext={report.pdf?.pages !== undefined && report.metadata ? () => onStep("details") : undefined} />
           ) : report.step === "details" && report.metadata && report.pdf ? (
@@ -1643,7 +1648,7 @@ function AgreementStep({ basics: ours, starts: here, workspaceId: pageWorkspace,
  * The DOI, and nothing else: its mark, then the DOI itself set large and arriving letter by letter, with one sweep of
  * light across it. Plays only right after signing; opened any other way it is already settled.
  */
-function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; onNext: () => void }) {
+function DoiStep({ report, fresh, onNext, landings }: { report: Report; fresh: boolean; onNext: () => void; /** The places the report's series allows its DOI to lead. */ landings: Basics["landing"] }) {
   // A report signed where no byline is asked for has no line to make and no choice of who adds it.
   const { bylineOff } = report;
   // The choice made here, or the one a PDF already attached was uploaded with.
@@ -1651,6 +1656,39 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const by = chosen ?? report.pdf?.bylineBy ?? null;
   const reduce = useReducedMotion();
   const t = useTranslations("publishReports.flow");
+  // Where the DOI leads, picked here where the DOI is first shown: kept as it is picked, a moment after the last change,
+  // as the report's until its details are read, then as theirs (convex/reports/flow.ts `chooseLanding`).
+  const tLead = useTranslations("publishReports.lead");
+  const chooseLanding = useMutation(api.reports.flow.chooseLanding);
+  // Once the details are read they hold it, and none there is the report's page: the pick kept on the report is only
+  // for before then.
+  const [landing, setLanding] = useState(report.metadata ? report.metadata.landing : report.landing);
+  const keeping = useRef<{ timer: ReturnType<typeof setTimeout>; send: () => void } | null>(null);
+  const keepNow = () => {
+    if (!keeping.current) return;
+    clearTimeout(keeping.current.timer);
+    keeping.current.send();
+    keeping.current = null;
+  };
+  const pickLanding = (next: NonNullable<typeof landing>) => {
+    setLanding(next);
+    if (keeping.current) clearTimeout(keeping.current.timer);
+    const send = () => {
+      if (workspaceId) void chooseLanding({ workspaceId, key: report.key, landing: next }).catch((error: unknown) => void toast.error(getErrorMessage(error, t("saveFailed"))));
+    };
+    keeping.current = { send, timer: setTimeout(() => ((keeping.current = null), send()), 400) };
+  };
+  // The page closing or reloading: a pick still waiting to be kept is sent first, as the details form does.
+  useEffect(() => {
+    const leave = () => {
+      if (!keeping.current) return;
+      clearTimeout(keeping.current.timer);
+      keeping.current.send();
+      keeping.current = null;
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, []);
   // Next, pressed with the line's choice not made, says so at the choice and goes there.
   const choice = useId();
   const { tried, go } = useStepForm();
@@ -1682,6 +1720,8 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
   const editor = useId();
   const [nudged, setNudged] = useState(0);
   const next = () => {
+    // A place picked a moment ago is kept before the step moves on.
+    keepNow();
     if (edit !== "none" && editing) setNudged((n) => n + 1);
     go([!printed && minting, edit !== "none" && editing && editor, !bylineOff && !by && bylineField(choice)], onNext);
   };
@@ -1815,6 +1855,14 @@ function DoiStep({ report, fresh, onNext }: { report: Report; fresh: boolean; on
         </AutoHeight>
       </motion.div>
     </div>
+      {/* Where the DOI leads, chosen where the DOI is first shown, so the box under the place picked can give it to copy.
+          Without an address yet the report's page can stay, and the place changes later. */}
+      {offersLanding({ landings, crossref: report.registration.crossref, doi: report.doi }, landing) ? (
+        <motion.div className="mt-8 border-t border-border-subtle pt-6" {...rise(LETTERS_AT + shown.length * LETTER)}>
+          <StepHead title={tLead("title")} help="doiLeads">{tLead(landings.page ? "doiStepIntro" : "doiStepIntroNeeded")}</StepHead>
+          <LandingSection value={landing} options={{ landings, crossref: report.registration.crossref, doi: report.doi }} id={`${choice}-landing`} invalid={false} onChange={pickLanding} />
+        </motion.div>
+      ) : null}
       {/* What the DOI is for, said where the author first meets it: the line their PDF needs, before they make it. Laid
           out as the upload's page is, which comes next. */}
       {bylineOff ? (
@@ -2448,9 +2496,12 @@ export function CheckRow({ name, result, advice = true, overruled = false }: { n
                     <motion.div className={cn("absolute inset-y-0 start-0 rounded-full", result.pass ? "bg-success" : result.blocking ? "bg-destructive" : "bg-warning")} initial={{ width: "0%" }} animate={{ width: `${Math.max(sure, 2)}%` }} transition={reduce ? { duration: 0 } : { duration: 0.5, ease: EASE }} />
                     <span aria-hidden className="absolute inset-y-0 w-0.5 bg-foreground/50" style={{ insetInlineStart: `${need}%` }} />
                   </div>
-                  <span className="min-w-12 shrink-0 text-end text-xs tabular-nums">
-                    <span className="font-medium text-foreground/80">{result.answer === "unclear" ? t("check.unclear") : t("check.sure", { percent: format.number(sure / 100, { style: "percent" }) })}</span>
-                  </span>
+                  {/* What the number is, on hover or focus: walkers read 99% as progress or a grade. */}
+                  <TooltipHint label={t(result.answer === "unclear" ? "check.unclearWhy" : "check.sureWhy", { need: format.number(need / 100, { style: "percent" }) })}>
+                    <span tabIndex={0} className="min-w-16 shrink-0 cursor-help rounded-sm text-end text-xs tabular-nums outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+                      <span className="font-medium text-foreground/80">{result.answer === "unclear" ? t("check.unclear") : t("check.sure", { percent: format.number(sure / 100, { style: "percent" }) })}</span>
+                    </span>
+                  </TooltipHint>
                 </div>
               ) : result.evidence ? null : (
                 <p className="ms-8 mt-1.5 text-xs/5 text-muted-foreground">{inWords(result.detail)}</p>
@@ -3461,6 +3512,16 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
   const format = useFormatter();
   const m = report?.metadata;
   const live = report?.step === "done" && report.status === "live";
+  const tLead = useTranslations("publishReports.lead");
+  // Where its DOI leads, once its details lead it past its page: the official page, after the banner's wait or at once.
+  const landing = report?.registration.crossref && m && landingPlaceOf(m) !== "page" && m.landing!.url.trim() ? m.landing! : null;
+  const landingHost = (() => {
+    try {
+      return landing ? new URL(landing.url.trim()).hostname.replace(/^www\./, "") : null;
+    } catch {
+      return null;
+    }
+  })();
   // A report wears the series it was signed in, whatever its workspace's series is now. A new one has the series it would be signed in.
   const series = report?.series ?? basics.series;
   // Its height on the grid it stands in (`--cover-height`), which a screen beside it fills to stand level with it. A
@@ -3480,11 +3541,12 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     };
   }, []);
   // The report's facts, as rows of a label and its value, as the bill under them reads.
-  const facts: Array<{ id: string; label: string; value: ReactNode; href?: string }> = [
+  const facts: Array<{ id: string; label: string; value: ReactNode; href?: string; /** What the value means, on hover or focus. */ why?: string }> = [
     ...(live ? [{ id: "status", label: t("status"), value: <span className="inline-flex items-center gap-1 font-medium ink-success"><BadgeCheck className="size-3.5" />{t("live")}</span> }] : []),
+    ...(landing && landingHost ? [{ id: "landing", label: tLead("leadsTo"), value: landing.place === "notice" ? tLead("leadsToAfter", { host: landingHost, seconds: NOTICE_SECONDS }) : landingHost, href: landing.url.trim() }] : []),
     ...(report?.pdf?.pages !== undefined ? [{ id: "pdf", label: t("steps.upload"), value: t("pages", { count: report.pdf.pages }) }] : []),
-    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}` }] : []),
-    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }) }] : []),
+    ...(report ? [{ id: "agreement", label: t("steps.agreement"), value: t("version", { version: report.agreementVersion }), href: `/publish/agreements/${report.key}`, why: t("agreementVersionWhy") }] : []),
+    ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
     // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
     // screen shows both itself: who gets the file, and the archive's chip.
     ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: format.dateTime(new Date(`${report.fileAccess.until}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
@@ -3530,11 +3592,17 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
                 {/* The labels are a word each and keep it; a long value ("Embargoed until Nov 20, 2027") wraps instead. */}
                 <dt className="shrink-0 text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 text-end tabular-nums">
-                  {fact.href ? (
+                  {fact.why && !fact.href ? (
+                    <TooltipHint label={fact.why}>
+                      <span tabIndex={0} className="cursor-help rounded-sm underline decoration-border decoration-dotted underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">{fact.value}</span>
+                    </TooltipHint>
+                  ) : fact.href ? (
                     // The agreement as signed, in a tab of its own to read, save or print.
-                    <Link href={fact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 rounded-sm underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
-                      {fact.value} <ArrowUpRight className="size-3" />
-                    </Link>
+                    <TooltipHint label={fact.why}>
+                      <Link href={fact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 rounded-sm underline-offset-2 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+                        {fact.value} <ArrowUpRight className="size-3" />
+                      </Link>
+                    </TooltipHint>
                   ) : (
                     fact.value
                   )}

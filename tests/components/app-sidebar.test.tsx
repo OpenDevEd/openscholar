@@ -34,7 +34,7 @@ vi.mock("@/convex/_generated/api", () => ({
     screening: { view: { rail: "screening:rail" } },
     extraction: { queries: { jobs: { runningJob: "extraction:runningJob" } } },
     organizations: { queries: { workspaces: "organizations:workspaces", myInvitations: "organizations:myInvitations" }, manage: { create: "create", invite: "invite", declineInvitation: "decline", confirmJoin: "confirmJoin" } },
-    workspaces: { queries: { personal: "workspaces:personal", bySlug: "workspaces:bySlug" } },
+    workspaces: { queries: { personal: "workspaces:personal", bySlug: "workspaces:bySlug" }, lastUsed: { remember: "workspaces:lastUsed:remember" } },
     sharing: { shared: { counts: "sharing:counts" }, invitations: { waiting: "sharing:invitationsWaiting" } },
     reports: { settings: { open: "reports:open" }, flow: { counts: "reports:counts", waitingElsewhere: "reports:waitingElsewhere" } },
   },

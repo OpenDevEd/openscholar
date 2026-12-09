@@ -104,6 +104,8 @@ export const userFields = {
   locale: v.optional(v.string()),
   /** When they finished or skipped the profile setup. Until either, a new account gets it in front of every page. */
   onboarding: v.optional(v.object({ finishedAt: v.optional(v.number()), skippedAt: v.optional(v.number()) })),
+  /** The organization, by its address's slug, the person last worked in; none for their own workspace. A browser that has never been used remembers nothing, so it opens there (convex/workspaces/lastUsed.ts, proxy.ts). */
+  lastWorkspace: v.optional(v.string()),
   createdAt: v.number(),
   updatedAt: v.number(),
 };

@@ -5,7 +5,7 @@
 // allows any of them. Where it leads is one of a report's details: picked in the details step, checked and reviewed
 // with the rest, and changed later as a correction. Crossref is sent the address once the details stand.
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { useQueryState } from "nuqs";
@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { ArrowRight, ArrowUpRight, FileText, Globe, Hash, Hourglass, Lock } from "@/components/icons";
+import { ArrowRight, ArrowUpRight, Check, CircleCheck, Copy, FileText, Globe, Hash, Hourglass, Info, Lock } from "@/components/icons";
 import { FieldLabel } from "@/components/reports/field-help";
 import { LogoMark } from "@/components/logo";
 import { LIST, LOCKED_LOOK, Locked, Shut, Zone } from "@/components/settings/parts";
@@ -92,6 +92,8 @@ export function LandingSettings({ landings, crossrefOn }: { landings: Landings; 
         })}
         <li className={cn("px-4 py-3 text-xs text-pretty text-muted-foreground transition-[opacity,filter] duration-200", !crossrefOn && LOCKED_LOOK)}>
           {allowed.length > 1 ? t("pickNote") : t(needsUrl(allowed[0]!) ? "fixedUrlNote" : "fixedNote", { to: t(`to_${allowed[0]!}`) })}
+          {/* What a place past the report's page asks of its authors, said to the admin who allows it. */}
+          {landings.notice || landings.official ? ` ${t("adminWhy")}` : null}
         </li>
       </ul>
     </Zone>
@@ -125,7 +127,7 @@ function LandingPath({ place, url }: { place: LandingPlace; url: string | undefi
  * The places a report's DOI may lead, as cards. A place no longer allowed shows while the live report still leads
  * there; one place allowed is shown locked.
  */
-function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; value: LandingPlace; onChange: (place: LandingPlace) => void; /** Where a live report's DOI leads now. */ from: LandingPlace | undefined }) {
+function PlaceChoice({ id: at, landings, value, onChange, from }: { /** The choice, for a step's way on to take the person to. */ id: string; landings: Landings; value: LandingPlace; onChange: (place: LandingPlace) => void; /** Where a live report's DOI leads now. */ from: LandingPlace | undefined }) {
   const t = useTranslations("publishReports.lead");
   const id = useId();
   // A place picked that is no longer allowed stays shown, so it can be left.
@@ -136,11 +138,12 @@ function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; 
     return (
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-2 text-sm font-medium">
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1">{t(place)}</span>
+          {/* At large text on a narrow phone the radio goes above the words and the icon goes: "Openscholar" was cut at 200%. */}
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground max-sm:@max-[22rem]:hidden" />
+          <span className="min-w-0 flex-1 break-words">{t(place)}</span>
           {(place === from || !landings[place]) && !fixed ? <span className="mt-0.5 shrink-0 rounded bg-inset px-1.5 text-2xs text-muted-foreground">{t(landings[place] ? "now" : "noLonger")}</span> : null}
         </span>
-        <span className="mt-0.5 block text-sm text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
+        <span className="mt-0.5 block text-sm break-words text-muted-foreground">{t(`${place}Body`, { seconds: NOTICE_SECONDS })}</span>
       </span>
     );
   };
@@ -151,13 +154,13 @@ function PlaceChoice({ landings, value, onChange, from }: { landings: Landings; 
     </Locked>
   ) : (
     // One a row: beside each other, the titles wrapped unevenly.
-    <RadioGroup aria-label={t("title")} value={value} onValueChange={(place) => onChange(place as LandingPlace)} className="grid-cols-1 gap-2">
+    <RadioGroup id={at} aria-label={t("title")} value={value} onValueChange={(place) => onChange(place as LandingPlace)} className="grid-cols-1 gap-2">
       {shown.map((place) => {
         const on = value === place;
         // One no longer allowed can be kept, but not picked again once left.
         const off = !landings[place] && place !== from;
         return (
-          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
+          <label key={place} htmlFor={`${id}-${place}`} className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-2.5 transition-colors max-sm:@max-[22rem]:flex-col max-sm:@max-[22rem]:gap-2", off ? "opacity-60" : "cursor-pointer", on ? "border-primary bg-primary/[0.06]" : cn("border-border", !off && "hover:border-foreground/25 hover:bg-muted/50"))}>
             <RadioGroupItem id={`${id}-${place}`} value={place} disabled={off} className="mt-0.5" />
             {card(place)}
           </label>
@@ -175,14 +178,17 @@ export type LandingOptions = { landings: Landings; crossref: boolean; /** Where 
  * of. A place picked that is no longer allowed is offered too, so it can be changed: sent, it would be refused.
  */
 export const offersLanding = ({ landings, crossref, from }: LandingOptions, picked: Landing | undefined) =>
-  (picked !== undefined && picked.place !== "page" && !landings[picked.place]) || (crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page")));
+  (picked !== undefined && picked.place !== "page" && (!crossref || !landings[picked.place])) || (crossref && (allowedPlaces(landings).length > 1 || !landings.page || (from !== undefined && from !== "page")));
 
 /** The place shown picked: the one picked, else the report's page where it may lead there, else the first allowed. */
 const shownPlace = (landing: Landing | undefined, { landings, from }: LandingOptions): LandingPlace => (landing ? landing.place : landings.page || from === "page" ? "page" : allowedPlaces(landings)[0]!);
 
-/** What keeps the details from being sent with this place: the official page's address, where the place needs one. */
+/** What keeps the details from being sent with this place: a place no longer allowed, or the official page's address where the place needs one. */
 export function landingWrong(landing: Landing | undefined, options: LandingOptions) {
-  if (!offersLanding(options, landing) || !needsUrl(shownPlace(landing, options))) return null;
+  if (!offersLanding(options, landing)) return null;
+  const place = shownPlace(landing, options);
+  if ((!options.landings[place] || !options.crossref) && place !== options.from) return "gone" as const;
+  if (!needsUrl(place)) return null;
   return landingProblem(landing?.url ?? "", typeof window === "undefined" ? "" : window.location.hostname);
 }
 
@@ -201,7 +207,8 @@ export function LandingSection({ value, options, onChange, id, invalid }: { valu
   const host = away && !problem ? hostOf(url.trim()) : "";
   return (
     <div className="space-y-3">
-      <PlaceChoice landings={options.landings} value={place} from={options.from} onChange={(next) => onChange({ place: next, url })} />
+      <PlaceChoice id={`${id}-places`} landings={options.landings} value={place} from={options.from} onChange={(next) => onChange({ place: next, url })} />
+      {invalid && problem === "gone" ? <FieldMessage id={`${id}-gone`} className="pt-0">{t("url_gone")}</FieldMessage> : null}
       {/* The official page's address, for a place past the report's page; its top space is inside it. */}
       <AutoHeight className="!mt-0">
         {away ? (
@@ -214,19 +221,68 @@ export function LandingSection({ value, options, onChange, id, invalid }: { valu
               inputMode="url"
               autoComplete="url"
               placeholder="https://"
-              aria-invalid={invalid && problem ? true : undefined}
-              aria-describedby={invalid && problem ? `${id}-error` : `${id}-hint`}
+              aria-invalid={invalid && problem && problem !== "gone" ? true : undefined}
+              aria-describedby={invalid && problem && problem !== "gone" ? `${id}-error` : `${id}-hint`}
               value={url}
               onChange={(event) => onChange({ place, url: event.currentTarget.value })}
             />
-            {invalid && problem ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="ps-1 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
+            {invalid && problem && problem !== "gone" ? <FieldMessage id={`${id}-error`}>{t(`url_${problem}`)}</FieldMessage> : <p id={`${id}-hint`} className="ps-1 text-xs text-pretty text-muted-foreground">{t("officialHint2")}</p>}
           </div>
         ) : null}
       </AutoHeight>
       <LandingPath place={place} url={away ? url : undefined} />
-      <AutoHeight className="!mt-0">
-        {host ? <p className="pt-3 text-xs text-pretty text-muted-foreground">{t("mustShow", { host, doi: options.doi })}</p> : null}
-      </AutoHeight>
+      {/* The place picked leads into what the author has to do about it, and why. */}
+      <WhatToDo place={place} host={host || null} doi={options.doi} />
+    </div>
+  );
+}
+
+/**
+ * Under the place picked, what its author has to do and why. Its page: nothing. A place
+ * past it: put the DOI on the official page, which readers from the DOI reach; with the DOI to copy once it is
+ * reserved, or word that it comes when they sign.
+ */
+function WhatToDo({ place, host, doi }: { place: LandingPlace; /** The official page's host, once its address is right. */ host: string | null; /** The report's DOI; empty before it is reserved. */ doi: string }) {
+  const t = useTranslations("publishReports.lead");
+  const [copied, setCopied] = useState(false);
+  if (place === "page") {
+    return (
+      <p className="flex items-start gap-2.5 rounded-xl bg-inset px-3.5 py-3 text-sm text-pretty">
+        <CircleCheck className="mt-0.5 size-4 shrink-0 ink-success" />
+        <span className="min-w-0">{t("todoPage")}</span>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-inset px-3.5 py-3 text-sm">
+      <p className="flex items-start gap-2.5 font-medium text-pretty">
+        <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+        <span className="min-w-0">{host ? t("todoTitle", { host }) : t("todoTitleNoHost")}</span>
+      </p>
+      <div className="space-y-2 ps-6.5 text-pretty text-muted-foreground">
+        {doi ? (
+          <>
+            <p>{t("todoDoi")}</p>
+            <p className="flex w-fit max-w-full items-center gap-1 rounded-lg border border-border bg-background py-0.5 ps-2.5 pe-1">
+              <span dir="ltr" className="truncate font-mono text-xs text-foreground">{`https://doi.org/${doi}`}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label={t(copied ? "copied" : "copyDoi")}
+                className="shrink-0 text-muted-foreground"
+                onClick={() => void navigator.clipboard.writeText(`https://doi.org/${doi}`).then(() => setCopied(true))}
+              >
+                {copied ? <Check /> : <Copy />}
+              </Button>
+            </p>
+          </>
+        ) : (
+          <p>{t("todoDoiLater")}</p>
+        )}
+        <p>{t(place === "notice" ? "todoWhy_notice" : "todoWhy_official", { seconds: NOTICE_SECONDS })}</p>
+        <p className="text-xs">{t("todoUnchecked")}</p>
+      </div>
     </div>
   );
 }
@@ -264,33 +320,67 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   const reduce = useReducedMotion();
   // In the browser only: the banner is drawn on the page's body, which the server has none of.
   const browser = useSyncExternalStore(noChange, () => true, () => false);
-  const open = browser && via === VIA_DOI;
+  // Counting down, stopped by the reader doing anything on the page (so nobody is taken away mid-read, or while
+  // tabbing to Stay), or closed. The visit is known by its mark only until the count starts.
+  const [phase, setPhase] = useState<"none" | "counting" | "stopped" | "closed">("none");
+  if (browser && via === VIA_DOI && phase === "none") setPhase("counting");
   const [left, setLeft] = useState(NOTICE_SECONDS);
-  // A timer: the count goes down each second while the banner is up, and the reader is taken on at nought.
+  const go = () => window.location.assign(url);
+  // The address bar: the mark leaves it before the banner is first drawn, so a reload, Back or a copied link never
+  // counts again, even one made on the banner's first frame (Firefox reloaded before a later removal).
+  useLayoutEffect(() => {
+    if (phase !== "counting") return;
+    const address = new URL(window.location.href);
+    address.searchParams.delete("via");
+    window.history.replaceState(window.history.state, "", address);
+    void setVia(null);
+  }, [phase, setVia]);
+  // A timer and the page's own input: the count goes down each second and takes the reader on at nought; a key, a
+  // press or a scroll stops it.
   useEffect(() => {
-    if (!open) return;
+    if (phase !== "counting") return;
     const started = Date.now();
     const tick = window.setInterval(() => {
       const now = NOTICE_SECONDS - Math.floor((Date.now() - started) / 1000);
       setLeft(Math.max(0, now));
       if (now > 0) return;
       window.clearInterval(tick);
-      void setVia(null).then(() => window.location.assign(url));
+      window.location.assign(url);
     }, 250);
-    return () => window.clearInterval(tick);
-  }, [open, url, setVia]);
-  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={left} reduce={!!reduce} onStay={() => void setVia(null)} onGo={() => void setVia(null).then(() => window.location.assign(url))} /> : null}</AnimatePresence>;
+    const stop = (event: Event) => {
+      if (!(event instanceof KeyboardEvent && event.key === "Escape")) setPhase("stopped");
+    };
+    const events = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
+    for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
+    return () => {
+      window.clearInterval(tick);
+      for (const name of events) window.removeEventListener(name, stop, { capture: true });
+    };
+  }, [phase, url, setVia]);
+  const open = phase === "counting" || phase === "stopped";
+  // The keyboard: Escape closes the banner whenever it is up, stopped or not.
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhase("closed");
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={phase === "counting" ? left : null} reduce={!!reduce} onStay={() => setPhase("closed")} onGo={go} /> : null}</AnimatePresence>;
 }
 
 const noChange = () => () => {};
 
 /** The banner itself, on the body and only while open in the browser: the paper's header makes its own stacking context, and parts of the page drew over it. */
-function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on. */ left: number; reduce: boolean; onStay: () => void; onGo: () => void }) {
+function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on; null once the count is stopped. */ left: number | null; reduce: boolean; onStay: () => void; onGo: () => void }) {
   const t = useTranslations("publishReports.lead");
   return createPortal(
     <motion.section
       aria-label={t("noticeTitle")}
-      className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      // Never taller than the screen, less its margins: at 320px and 200% text the banner was 770px on a 640px screen, its
+      // top and what it says above the screen. There it scrolls.
+      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
@@ -300,24 +390,30 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
         <span className="flex min-w-0 flex-1 basis-60 items-start gap-3">
           <Globe className="mt-0.5 size-4 shrink-0 text-primary" />
           <span className="min-w-0">
-            <span className="block text-sm font-medium text-pretty">{t("noticeSays", { host })}</span>
+            {/* A host longer than the line breaks inside itself rather than running out of the banner ("example.or" at
+                320px and 200% text, and longer official hosts on any phone at large text). */}
+            <span className="block text-sm font-medium text-pretty break-words">{t("noticeSays", { host })}</span>
             <span className="block text-xs tabular-nums text-muted-foreground" aria-live="polite">
-              {t("noticeCount", { seconds: left })}
+              {left === null ? t("noticeStopped") : t("noticeCount", { seconds: left })}
             </span>
           </span>
         </span>
-        <span className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
-          <Button variant="ghost" size="sm" onClick={onStay}>
+        {/* On a narrow phone the two wrap onto lines of their own, and a long host is cut rather than pushing Stay off the
+            banner. Under 16rem, a phone at large text, a label is wider than the banner: it wraps between its words, host
+            and all, as tall as before on one line (0.375rem above and below a 1.25rem line is the 2rem the buttons set). */}
+        <span className="flex min-w-0 flex-wrap justify-end gap-2 max-sm:w-full">
+          <Button variant="ghost" size="sm" className="min-w-0 max-w-full @max-[16rem]/notice:h-auto @max-[16rem]/notice:py-1.5 @max-[16rem]/notice:whitespace-normal @max-[16rem]/notice:text-start" onClick={onStay}>
             {t("stay")}
           </Button>
-          <Button size="sm" onClick={onGo}>
-            {t("goNow", { host })}
+          <Button size="sm" className="min-w-0 max-w-full @max-[16rem]/notice:h-auto @max-[16rem]/notice:py-1.5 @max-[16rem]/notice:text-start" onClick={onGo}>
+            <span className="truncate @max-[16rem]/notice:whitespace-normal @max-[16rem]/notice:wrap-anywhere">{t("goNow", { host })}</span>
             <ArrowUpRight />
           </Button>
         </span>
       </div>
       <div className="h-1 bg-inset">
-        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
+        {/* Stopped, the bar stays where it got to and fades. */}
+        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={left === null ? { opacity: 0 } : { scaleX: 0 }} transition={left === null ? { duration: 0.2 } : { duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
       </div>
     </motion.section>,
     document.body,

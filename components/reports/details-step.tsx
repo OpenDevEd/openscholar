@@ -661,7 +661,7 @@ export function DetailsStep({
   const firstWrongLink = m.relations.findIndex((r) => r.target.trim() !== "" && !linkHref(r.target));
   // A correction with nothing changed yet has nothing to send: said beside the button once it is pressed.
   const unchanged = !!onCancel && !resend && !touched;
-  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && `${id}-official`, unchanged && `${id}-unchanged`];
+  const wrongFields = [noTitle && `${id}-title`, noAuthor && (m.authors.length ? `${id}-author-name` : `${id}-add-author`), (!dated || typedYear !== null || future || early) && `${id}-year`, wrongLinks && `${id}-link-${firstWrongLink}`, !!landing && !!landingWrong(m.landing, landing) && (landingWrong(m.landing, landing) === "gone" ? `${id}-official-places` : `${id}-official`), unchanged && `${id}-unchanged`];
   // Busy: a person being added, or a summary being written.
   // Supplements still uploading hold the form back too: sent without them, they would never reach the report.
   const [uploading, setUploading] = useState(false);
@@ -762,6 +762,14 @@ export function DetailsStep({
             </Field>
           ) : null}
         </Section>
+
+        {/* Where the DOI leads, right after what the work is, so a change of place is found
+            first and not under every other detail. */}
+        {landing && offersLanding(landing, m.landing) ? (
+          <Section title={tLead("title")} help="doiLeads">
+            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
+          </Section>
+        ) : null}
 
         <Section title={t("authors")} help="authors" aside={<span className="text-xs tabular-nums text-muted-foreground">{m.authors.length}</span>}>
           <Paged pager={authors.pager} rowHeight={AUTHOR_ROW} label={t("authorsPager")}>
@@ -1058,12 +1066,6 @@ export function DetailsStep({
           ) : null}
           <ReferenceBox onAdd={addReferences} onBusy={setAdding} onTrouble={(words) => void toast.error(words)} />
         </Section>
-
-        {landing && offersLanding(landing, m.landing) ? (
-          <Section title={tLead("title")} help="doiLeads">
-            <LandingSection value={m.landing} options={landing} id={`${id}-official`} invalid={tried} onChange={(next) => set("landing", next)} />
-          </Section>
-        ) : null}
 
         <Section title={t("links")} help="links">
           {wrongLinks ? <FieldMessage id={`${id}-links-error`} className="pt-0">{t("wrongLink")}</FieldMessage> : null}

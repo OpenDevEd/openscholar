@@ -1,6 +1,6 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { clerkMiddleware, type ClerkMiddlewareAuth } from "@clerk/nextjs/server";
-import { fetchQuery } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { inFlow, isPage, SETUP_DONE_COOKIE, SETUP_HEADER, SETUP_PATH } from "@/lib/profile/setup";
 import { locales } from "@/i18n/config";
@@ -9,8 +9,8 @@ import { languageFromLink } from "@/i18n/link-language";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
-import { LOOK_COOKIE, readCache, slugOf, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
-import { ADDRESS_HEADER, startIn } from "@/lib/workspaces/paths";
+import { KEPT_S, LOOK_COOKIE, cookieIsTheirs, readCache, savedValue, slugOf, toldValue, unsaved, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
+import { ADDRESS_HEADER, isStart, startIn } from "@/lib/workspaces/paths";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
 import { LINKED_CODE_COOKIE, LINKED_CODE_MAX_AGE, linkedCode } from "@/lib/reports/linked-code";
@@ -25,7 +25,11 @@ const authMiddleware = clerkMiddleware(
     }
     // Someone who arrives at the home page, a search or a new report starts in the organization they used last.
     const start = await lastWorkspaceStart(auth, request);
-    if (start) return NextResponse.redirect(new URL(start, request.url));
+    const keep = (response: NextResponse) => {
+      if (start?.kept) setLook(response, start.kept);
+      return response;
+    };
+    if (start?.to) return keep(NextResponse.redirect(new URL(start.to, request.url)));
     // The workspace the address is in, for the root layout, which gets no route params: it draws
     // the rail as that workspace looked last time (lib/workspaces/look-cache.ts).
     const headers = new Headers(request.headers);
@@ -42,7 +46,9 @@ const authMiddleware = clerkMiddleware(
     }
     const response = NextResponse.next({ request: { headers } });
     if (setup.doneFor) response.cookies.set(SETUP_DONE_COOKIE, setup.doneFor, { maxAge: ONE_YEAR, path: "/", sameSite: "lax", httpOnly: true });
-    return response;
+    const told = await keepOnAccount(auth, request);
+    if (told) setLook(response, told);
+    return keep(response);
   },
   {
     // The session's active organization follows the address (#651): an organization's pages sit
@@ -77,6 +83,12 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
  * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
  * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
  */
+/**
+ * Sets the rail's cookie, `value` as `writeCache` encodes it, through the response's own cookies: a Set-Cookie header
+ * added by hand was dropped when a later `cookies.set` (the language, a linked code) rewrote them.
+ */
+const setLook = (response: NextResponse, value: string) => response.cookies.set(LOOK_COOKIE, decodeURIComponent(value), { maxAge: KEPT_S, path: "/", sameSite: "lax" });
+
 function fromSignIn(request: NextRequest) {
   const referer = request.headers.get("referer");
   return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
@@ -85,25 +97,61 @@ function fromSignIn(request: NextRequest) {
 /**
  * Where a page request goes instead, for someone who arrives from outside the site at an address that starts
  * something new and names no workspace (lib/workspaces/paths.ts `startIn`): the same address in the organization this
- * browser's rail drew last for them. Null for any other request. Only when the browser loads the page itself
- * (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in the workspace its
- * page is in, so a tab in a person's own workspace is never moved by what another tab did. An organization they are
- * no longer in, or an answer that can't be had, lets the page through as it is: its layout would send them straight
- * back here.
+ * browser's rail drew last for them, or their account remembers. Null for any other request. Only when the browser
+ * loads the page itself (`Sec-Fetch-Dest: document`) or comes from signing in: a link followed inside the site stays in
+ * the workspace its page is in, so a tab in a person's own workspace is never moved by what another tab did. An
+ * organization they are no longer in, or an answer that can't be had, lets the page through as it is: its layout would
+ * send them straight back here. `kept` is the cookie's new value once the account has been asked, for the response to set.
  */
-async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
+async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<{ to: string | null; kept: string | null } | null> {
   if (request.method !== "GET" || request.headers.has("next-action") || (request.headers.get("sec-fetch-dest") !== "document" && !fromSignIn(request))) return null;
-  const raw = request.cookies.get(LOOK_COOKIE)?.value;
-  if (!raw) return null;
+  const { pathname, searchParams, search } = request.nextUrl;
+  if (!isStart(pathname, searchParams)) return null;
   const { userId, getToken } = await auth();
-  const last = readCache(raw, userId).last;
-  const target = last ? startIn(last, request.nextUrl.pathname, request.nextUrl.searchParams) : null;
-  if (!last || !target) return null;
+  if (!userId) return null;
+  // A browser remembers this person once its cookie names an organization, or holds what their account said
+  // (`saved`): its own memory, even of their own workspace. One that doesn't asks the account, so they start where
+  // they last worked: a new device, cleared cookies, another person's cookie, or a cookie the rail wrote for their own
+  // workspace before anything asked, as it does when they sign in on a page.
+  const cache = readCache(request.cookies.get(LOOK_COOKIE)?.value, userId);
+  if (cache.saved && !cache.last) return null;
   try {
     const token = await getToken({ template: "convex" });
-    return token && (await fetchQuery(api.workspaces.queries.bySlug, { slug: last }, { token })) ? target + request.nextUrl.search : null;
+    if (!token) return null;
+    if (cache.last) return (await fetchQuery(api.workspaces.queries.bySlug, { slug: cache.last }, { token })) ? { to: startIn(cache.last, pathname, searchParams) + search, kept: null } : null;
+    const last = await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
+    // The answer is kept in the cookie, so the browser asks no more.
+    return { to: last ? startIn(last, pathname, searchParams) + search : null, kept: toldValue(cache, userId, last) };
   } catch (error) {
     console.error(JSON.stringify({ event: "last-workspace-start-failed", error: String(error).slice(0, 300) }));
+    return null;
+  }
+}
+
+/**
+ * Tells the person's account which organization their browser remembers them last working in, when the account hasn't
+ * been told yet: a new browser then opens there (`lastWorkspaceStart`). Only on a page load, and only when the cookie's
+ * `last` differs from what it says it told (`saved`), so a person who stays in one workspace sends nothing more. Their
+ * own workspace is never told from here: a new browser shows it on its first page before it has asked, and would wipe
+ * the organization the account remembers. Moving back to it is told by the workspace switch itself (rail.tsx). The
+ * cookie's new value, with `saved`, is returned for the response to set; null when nothing was sent. A failure is
+ * logged and lets the page through: it is tried again on the next page.
+ */
+async function keepOnAccount(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<string | null> {
+  if (request.method !== "GET" || request.headers.get("sec-fetch-dest") !== "document") return null;
+  const raw = request.cookies.get(LOOK_COOKIE)?.value;
+  const { userId, getToken } = await auth();
+  if (!userId || !cookieIsTheirs(raw, userId)) return null;
+  const cache = readCache(raw, userId);
+  const slug = unsaved(cache);
+  if (!slug) return null;
+  try {
+    const token = await getToken({ template: "convex" });
+    if (!token) return null;
+    await fetchMutation(api.workspaces.lastUsed.remember, { slug }, { token });
+    return savedValue(cache, userId);
+  } catch (error) {
+    console.error(JSON.stringify({ event: "last-workspace-keep-failed", error: String(error).slice(0, 300) }));
     return null;
   }
 }
@@ -122,9 +170,11 @@ export default async function proxy(
   if (isPublicFile(request.nextUrl.pathname)) return NextResponse.next();
   const bareLink = bareWorkLink(request.nextUrl);
   if (bareLink) return NextResponse.redirect(bareLink);
-  // Our index names each record by an address, openscholar.ai/OS… or /OSA…, which reaches here: the paper's or the author's page.
-  const ownRecord = /^\/(OSA?\d+)$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
-  if (ownRecord) return NextResponse.redirect(new URL(`/${ownRecord.startsWith("OSA") ? "authors" : "papers"}/${ownRecord}`, request.url), 308);
+  // Our index names each record by an address, openscholar.ai/OS… or /OSA…, and a report is named openscholar.ai/R…
+  // (lib/papers/paper-ref.ts `reportKey`), which reach here: the paper's, the author's or the report's page. With a
+  // trailing slash too, as every other page takes one (`skipTrailingSlashRedirect`), and with its query.
+  const ownRecord = /^\/(OSA?\d+|R\d{6,})\/?$/i.exec(request.nextUrl.pathname)?.[1]?.toUpperCase();
+  if (ownRecord) return NextResponse.redirect(new URL(`/${ownRecord.startsWith("OSA") ? "authors" : "papers"}/${ownRecord}${request.nextUrl.search}`, request.url), 308);
 
   // A link from a community site names the language its reader chose (`?hl=fr`): someone with no language here yet
   // starts in that one, and the address drops it. A language they already have here stays theirs.

@@ -389,6 +389,8 @@ export const reportFields = {
   doiUnder: v.optional(v.string()),
   /** The DOI it was reserved, once its author chose another for it (reports/ownDoi.ts): theirs to go back to. */
   reservedDoi: v.optional(v.string()),
+  /** Where its DOI leads, picked on its DOI step before its details are read: its details take it when they are made. */
+  landing: v.optional(landingValidator),
   /** Its DOI, which doi.org said was registered elsewhere when asked before it went live (reports/ownDoi.ts): it can't go live with it. */
   doiTaken: v.optional(v.string()),
   /** Why that reservation couldn't be made, until it is asked again: kept apart from `registrationError`, which DOCiD's minting clears. */
@@ -575,7 +577,7 @@ export const reportRowsValidator = capped(v.array(authorRowValidator), REPORTS_P
 /** How many of the organizations a person is an admin of are asked about for reports that wait on them. */
 export const ELSEWHERE_WORKSPACES = 20;
 /** The person's other workspaces that hold reports ready for them to activate: their own, and those organizations. */
-export const waitingWorkspacesValidator = capped(v.array(v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number() })), ELSEWHERE_WORKSPACES + 1);
+export const waitingWorkspacesValidator = capped(v.array(v.object({ name: v.string(), slug: v.union(v.string(), v.null()), ready: v.number(), /** The person's own reports there that aren't live yet and aren't theirs to activate now: being worked on, checked, reviewed or declined. */ unfinished: v.number(), /** The key of the one such report, where there is only one. */ only: v.optional(v.string()) })), ELSEWHERE_WORKSPACES + 1);
 /** A report's authors by name, as its signed agreement lists them. */
 export const signerNamesValidator = capped(v.array(v.string()), DETAIL_CAPS.authors);
 

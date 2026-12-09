@@ -553,6 +553,7 @@ import type * as webhooks_projections from "../webhooks/projections.js";
 import type * as workpool from "../workpool.js";
 import type * as workspaces_actor from "../workspaces/actor.js";
 import type * as workspaces_create from "../workspaces/create.js";
+import type * as workspaces_lastUsed from "../workspaces/lastUsed.js";
 import type * as workspaces_makers from "../workspaces/makers.js";
 import type * as workspaces_move from "../workspaces/move.js";
 import type * as workspaces_personal from "../workspaces/personal.js";
@@ -1130,6 +1131,7 @@ declare const fullApi: ApiFromModules<{
   workpool: typeof workpool;
   "workspaces/actor": typeof workspaces_actor;
   "workspaces/create": typeof workspaces_create;
+  "workspaces/lastUsed": typeof workspaces_lastUsed;
   "workspaces/makers": typeof workspaces_makers;
   "workspaces/move": typeof workspaces_move;
   "workspaces/personal": typeof workspaces_personal;

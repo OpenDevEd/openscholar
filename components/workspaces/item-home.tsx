@@ -65,7 +65,8 @@ export function LastWorkspace() {
   const named = addressWorkspace(pathname);
   const query = useSearchParams().toString();
   const { userId } = useAuth();
-  // The browser's cookies are the outside system: the proxy and the server read them on the next page load.
+  // The browser's cookies are the outside system: the proxy and the server read them on the next page load, and the
+  // proxy tells the person's account of a change (proxy.ts `keepOnAccount`).
   useEffect(() => {
     if (!userId || named === undefined) return;
     const raw = lookCookieIn(document.cookie);

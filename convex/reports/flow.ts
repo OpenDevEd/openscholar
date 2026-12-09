@@ -34,7 +34,7 @@ import { formVersion } from "./corrections";
 import { notify } from "./mail";
 import { register } from "./registering";
 import { accountsFor, checkNames, checksOf, humanReviewOf, limitsOf, reportSettings, reviewedIn, seriesFor, seriesReader, settingsRow, type ReportSettings } from "./settings";
-import { ELSEWHERE_WORKSPACES, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
+import { ELSEWHERE_WORKSPACES, landingValidator, doiEditValidator, authorRowValidator, checkNamesValidator, bylineByValidator, bylineTroubleValidator, fileAccessValidator, licenceValidator, metadataValidator, optionalPlainResults, pdfTroubleValidator, plainResults, referenceLookupValidator, reportRowsValidator, signedAgreementValidator, stageValidator, waitingWorkspacesValidator, payWithValidator, serviceIdValidator, voucherValidator } from "./validators";
 
 /** What an upload is told while its report's numbered DOI is still being reserved: the line its PDF carries names it. */
 const DOI_WAITS = "This report's DOI is still being reserved. Upload its PDF once it shows.";
@@ -163,6 +163,7 @@ export function checkedDetails(metadata: Metadata, licence: Licence) {
 
 const LANDING_PROBLEM = {
   missing: "Give the official page's address.",
+  long: "The official page's address is too long. Keep it to 500 characters.",
   invalid: "The official page's address isn't a web address. It starts with https://.",
   ours: "Give an official page outside Openscholar and doi.org, or the DOI would lead back to itself.",
 } as const;
@@ -541,6 +542,28 @@ export const saveDetails = workspaceMutation({
   },
 });
 
+/**
+ * Where a report's DOI leads, picked on its DOI step: its details' own once they are read (./readingState.ts), and
+ * until then the report's. Checked like the rest of its details when its checks run (`requireLanding`): an address is
+ * kept as it is typed here.
+ */
+export const chooseLanding = workspaceMutation({
+  args: { key: v.string(), landing: landingValidator },
+  returns: v.null(),
+  handler: async (ctx, actor, { key, landing }) => {
+    await refuseApps(ctx);
+    const report = await changing(ctx, actor, key);
+    if (report.step === "done" || report.run) throw createError("CONFLICT", "This report's checks have started: change where its DOI leads in its details.");
+    if (landing.url.length > DETAIL_TEXT.link) throw createError("VALIDATION_ERROR", `Keep the official page's address to ${DETAIL_TEXT.link} characters.`);
+    const details = await detailsOf(ctx, report._id);
+    if (details.metadata) await ctx.db.patch("reportDetails", details._id, { metadata: { ...details.metadata, landing } });
+    // Changed, its checks run again before it goes on, as a change to any other detail: one reopened from its checks
+    // can't go back to the results they gave before.
+    await touch(ctx, report, { landing, ...(details.metadata && { reopened: undefined }) });
+    return null;
+  },
+});
+
 /** Gives up a report that never went live and no reviewer approved: it, its PDF and its reserved DOI are gone. The
  * day's start it used stays used. */
 export const discard = workspaceMutation({
@@ -913,16 +936,17 @@ export const countsForAssistant = assistantQuery(countsAction);
 const ELSEWHERE_REPORTS = 200;
 
 /**
- * The reports that wait on the person in the workspaces they aren't looking at: their own, and each organization
- * they are an admin of. Someone in their own workspace is told there that their lab's report is ready, and the other
- * way round, since each workspace's Publish page lists only its own.
+ * The reports that wait on the person in the workspaces they aren't looking at: their own, and each organization they
+ * are in. Someone in their own workspace is told there that their lab's report is ready, or that their own report
+ * there isn't finished, and the other way round, since each workspace's Publish page lists only its own: a person who
+ * lands in the wrong workspace finds their report from here.
  */
 export const waitingElsewhereAction = defineUserQuery({
   path: "reports/flow:waitingElsewhere",
   description:
-    "The person's other workspaces that hold reports ready for them to activate on Openscholar: their own workspace and each organization they are an admin of, " +
-    "leaving out the workspace asked from. It says how many are ready in all (`ready`) and names each workspace that holds some (`workspaces`): its name, " +
-    "its address (`slug`, none for their own) and how many are ready there. `workspaces` is empty when nothing waits.",
+    "The person's other workspaces that hold reports waiting on them on Openscholar: their own workspace and each organization they are in, " +
+    "leaving out the workspace asked from. It says how many are ready for them to activate in all (`ready`, only in their own workspace and organizations they are an admin of) and names each workspace that holds some, or holds reports of theirs that aren't live yet (`workspaces`): its name, " +
+    "its address (`slug`, none for their own), how many are ready there and how many of their own aren't finished (`unfinished`: being worked on, checked, reviewed or declined). `workspaces` is empty when nothing waits.",
   args: {},
   returns: v.object({ ready: v.number(), /** Every one of them, so what the page names adds up to `ready`: the person's own first. */ workspaces: waitingWorkspacesValidator }),
   run: async (ctx, { userId, workspaceId }) => {
@@ -931,22 +955,31 @@ export const waitingElsewhereAction = defineUserQuery({
     const reviewed = await reviewedIn(ctx);
     // Only reports that never went live can be ready, and a workspace holds few of those: its newest are looked at,
     // since a ready report was worked on lately and old drafts weren't.
-    const readyIn = async (id: Id<"workspaces">) =>
-      (await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS)).filter((report) => stageOf(report, reviewed(id)) === "ready").length;
+    // The person's own reports that never went live, wherever they are, read once: a workspace's newest reports by others never hide them.
+    const mineUnlive = await ctx.db.query("reports").withIndex("by_ownerId_and_activatedAt", (q) => q.eq("ownerId", userId).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS);
+    // Ready ones are the person's to activate only where they can: their own workspace, or an organization they run.
+    const waitingIn = async (id: Id<"workspaces">, activates: boolean) => {
+      const ready = (report: Doc<"reports">) => activates && stageOf(report, reviewed(id)) === "ready";
+      const others = activates ? await ctx.db.query("reports").withIndex("by_workspaceId_and_activatedAt", (q) => q.eq("workspaceId", id).eq("activatedAt", undefined)).order("desc").take(ELSEWHERE_REPORTS) : [];
+      const unfinished = mineUnlive.filter((report) => report.workspaceId === id && !ready(report));
+      // The one report, by its key, so the way there opens it rather than the list it would be alone in.
+      return { ready: others.filter(ready).length, unfinished: unfinished.length, ...(unfinished.length === 1 && { only: unfinished[0]!.key }) };
+    };
     const own = await ctx.db.query("workspaces").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
-    // ponytail: the first organizations a person is an admin of are asked about; an admin of more than these opens the rest to see.
+    // ponytail: the first organizations a person is in are asked about, those they run first, whose ready reports the
+    // sidebar counts; someone in more than these opens the rest to see.
     const memberships = (await ctx.db.query("organizationMemberships").withIndex("by_clerkUserId_and_state", (q) => q.eq("clerkUserId", user.clerkId).eq("state", "active")).take(MAX_ORGANIZATIONS_PER_PERSON))
-      .filter((membership) => membership.role === "org:admin")
+      .sort((a, b) => Number(b.role === "org:admin") - Number(a.role === "org:admin"))
       .slice(0, ELSEWHERE_WORKSPACES);
     const organizations = await Promise.all(
       memberships.map(async (membership) => {
         const organization = await ctx.db.get("organizations", membership.organizationId);
         const workspace = organization?.state === "active" ? await ctx.db.query("workspaces").withIndex("by_organizationId", (q) => q.eq("organizationId", organization._id)).unique() : null;
-        return organization && workspace && workspace._id !== workspaceId ? [{ name: organization.name, slug: organization.slug as string | null, ready: await readyIn(workspace._id) }] : [];
+        return organization && workspace && workspace._id !== workspaceId ? [{ name: organization.name, slug: organization.slug as string | null, ...(await waitingIn(workspace._id, membership.role === "org:admin")) }] : [];
       }),
     );
-    const mine = own && own._id !== workspaceId ? [{ name: "", slug: null, ready: await readyIn(own._id) }] : [];
-    const waiting = [...mine, ...organizations.flat()].filter((workspace) => workspace.ready > 0);
+    const mine = own && own._id !== workspaceId ? [{ name: "", slug: null, ...(await waitingIn(own._id, true)) }] : [];
+    const waiting = [...mine, ...organizations.flat()].filter((workspace) => workspace.ready > 0 || workspace.unfinished > 0);
     return { ready: waiting.reduce((sum, workspace) => sum + workspace.ready, 0), workspaces: waiting };
   },
 });
@@ -964,6 +997,8 @@ const reportValidator = v.object({
   doi: v.string(),
   /** The DOI it was reserved, where its author chose another (./ownDoi.ts). */
   reservedDoi: v.optional(v.string()),
+  /** Where its DOI leads, picked on its DOI step: its details' once they are read. */
+  landing: v.optional(landingValidator),
   /** What its author may change of its DOI now (`doiEditOf`). */
   doiEdit: doiEditValidator,
   /** Its author can go back to the DOI it was reserved (`doiBackOf`). */
@@ -1045,6 +1080,7 @@ export const getAction = defineUserQuery({
         ...(await row(ctx, actor, report, settings, seriesReader(ctx, (await reportSettings(ctx)).series))),
         doi: report.doi,
         ...(report.reservedDoi && { reservedDoi: report.reservedDoi }),
+        ...(report.landing && { landing: report.landing }),
         doiEdit: mayChange(actor, report) ? doiEditOf(report, settings.series.doiEdit) : "none",
         doiBack: mayChange(actor, report) && doiBackOf(report),
         doiTaken: !!report.doiTaken && report.doiTaken === report.doi,

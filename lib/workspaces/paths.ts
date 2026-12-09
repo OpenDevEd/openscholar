@@ -74,8 +74,11 @@ const STARTS = ["/", "/results", "/publish"];
  * person's own pages go by their bare address (`addressWorkspace`).
  */
 export function startIn(slug: string, pathname: string, params: URLSearchParams): string | null {
-  return STARTS.includes(pathname) && !pageItem(pathname, params) ? workspaceHref(slug, pathname) : null;
+  return isStart(pathname, params) ? workspaceHref(slug, pathname) : null;
 }
+
+/** Whether an address starts something new and names no workspace: the home page, a search not yet run, a report not yet started. */
+export const isStart = (pathname: string, params: URLSearchParams) => STARTS.includes(pathname) && !pageItem(pathname, params);
 
 /** Where each kind of item's section starts. */
 const SECTION_OF: Record<Item["kind"], string> = { search: "/", screening: "/screening", extraction: "/extraction", collection: "/library", library: "/evidence-communities", profile: "/authors", report: "/publish" };
