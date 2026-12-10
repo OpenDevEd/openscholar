@@ -340,7 +340,13 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   useEffect(() => {
     if (phase !== "counting") return;
     const started = Date.now();
+    // A press on the banner's own Stay or Go holds the count instead of stopping it. Stopping redraws the line above them,
+    // and at 320px and 200% text ("Opening it in 4 seconds" in two lines, the stopped line in four) Stay moved from under
+    // the finger before it lifted, so the press did nothing. A held press ends in its button's action, or stops the count
+    // when it is let go elsewhere, becomes a scroll, or a key is pressed.
+    let held: Element | null = null;
     const tick = window.setInterval(() => {
+      if (held) return;
       const now = NOTICE_SECONDS - Math.floor((Date.now() - started) / 1000);
       setLeft(Math.max(0, now));
       if (now > 0) return;
@@ -349,13 +355,12 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
     }, 250);
     const stop = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key === "Escape") return;
-      // A press on the banner's own Stay or Go is left to that button. Stopping redraws the line above them, and at 320px
-      // and 200% text ("Opening it in 4 seconds" in two lines, the stopped line in four) Stay moved from under the finger
-      // before it lifted, so the press did nothing.
-      if (event.type === "pointerdown" && event.target instanceof Element && event.target.closest("[data-landing-notice] button")) return;
-      setPhase("stopped");
+      const target = event.target instanceof Element ? event.target : null;
+      const button = event instanceof PointerEvent && event.type === "pointerdown" && event.button === 0 ? target?.closest("[data-landing-notice] button") : null;
+      if (button) held = button;
+      else if (!held || event.type === "keydown" || event.type === "pointercancel" || (event.type === "pointerup" && !held.contains(target))) setPhase("stopped");
     };
-    const events = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
+    const events = ["keydown", "pointerdown", "pointerup", "pointercancel", "wheel", "touchmove"] as const;
     for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
     return () => {
       window.clearInterval(tick);
