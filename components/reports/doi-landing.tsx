@@ -348,7 +348,12 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
       window.location.assign(url);
     }, 250);
     const stop = (event: Event) => {
-      if (!(event instanceof KeyboardEvent && event.key === "Escape")) setPhase("stopped");
+      if (event instanceof KeyboardEvent && event.key === "Escape") return;
+      // A press on the banner's own Stay or Go is left to that button. Stopping redraws the line above them, and at 320px
+      // and 200% text ("Opening it in 4 seconds" in two lines, the stopped line in four) Stay moved from under the finger
+      // before it lifted, so the press did nothing.
+      if (event.type === "pointerdown" && event.target instanceof Element && event.target.closest("[data-landing-notice] button")) return;
+      setPhase("stopped");
     };
     const events = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
     for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true });
@@ -377,10 +382,17 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
   const t = useTranslations("publishReports.lead");
   return createPortal(
     <motion.section
+      data-landing-notice
       aria-label={t("noticeTitle")}
       // Never taller than the screen, less its margins: at 320px and 200% text the banner was 770px on a 640px screen, its
       // top and what it says above the screen. There it scrolls.
-      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      className="@container/notice fixed inset-x-4 bottom-4 z-50 mx-auto max-h-[calc(100dvh-2rem)] max-w-2xl scroll-py-4 overflow-y-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-lg"
+      // Where it scrolls, a button the keyboard focuses comes into view whole, with its ring and the padding under it.
+      // Chromium stopped Stay at the banner's edge with its ring cut off, and Firefox left it half below, as it scrolls
+      // only to an element out of sight. Only keyboard focus: a mouse press mustn't move the button from under the pointer.
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) event.target.scrollIntoView({ block: "nearest" });
+      }}
       initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24 }}
