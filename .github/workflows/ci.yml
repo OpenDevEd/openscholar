@@ -24,6 +24,7 @@ jobs:
       contents: read
     outputs:
       tested: ${{ steps.tested.outputs.passed }}
+      instructions_only: ${{ steps.detect.outputs.instructions_only }}
       runtime_required: ${{ steps.detect.outputs.runtime_required }}
     steps:
       # A pull request run tests the merge result and, when every check ran and
@@ -61,7 +62,7 @@ jobs:
       - if: steps.tested.outputs.passed != 'true'
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
 
       - name: Detect runtime changes
         id: detect
@@ -69,9 +70,30 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
+          # Match internal guidance only. A rename must also check the old path.
+          if [[ "$EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/dev ]] &&
+            git diff --quiet --no-renames "$BASE_SHA" "$GITHUB_SHA" -- . \
+              ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)docs/agents/project.md' ':(exclude)docs/test-quality.md'; then
+            git diff --check "$BASE_SHA" "$GITHUB_SHA"
+            # Guidance must not hide a failed or still-running dev push.
+            if [[ "$EVENT_NAME" == push ]]; then
+              runs="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+              if ! curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" \
+                "$runs?branch=dev&event=push&head_sha=$BASE_SHA&per_page=1" |
+                jq -e --arg base "$BASE_SHA" '.workflow_runs[0] | .head_sha == $base and .status == "completed" and .conclusion == "success"' >/dev/null; then
+                echo "runtime_required=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "instructions_only=true" >> "$GITHUB_OUTPUT"
+            echo "runtime_required=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
             echo "runtime_required=true" >> "$GITHUB_OUTPUT"
@@ -110,7 +132,7 @@ jobs:
     runs-on: openscholar-light
     timeout-minutes: 20
     needs: changes
-    if: needs.changes.outputs.tested != 'true'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.instructions_only != 'true'
     outputs:
       email_source: ${{ steps.email-source-access.outputs.available }}
     env:
@@ -170,29 +192,30 @@ jobs:
         if: always()
         run: rm -rf .email-source
 
-      - name: Check UI rules
-        run: npm run check:ui-rules
-
-      - name: Check every OpenAlex request carries the key
-        run: npm run check:openalex-key
-
-      - name: Check only extraction imports its mutations and queries
-        run: npm run check:extraction-imports
-
-      - name: Check only the assistant's modules load its agent
-        run: npm run check:module-weight
-
-      - name: Check no page loads the chat, the topic catalog or translations it does not use
-        run: npm run check:page-weight
-
-      - name: Check every user action is registered for the assistant
-        run: npm run check:user-actions
-
-      - name: Check the Convex rules (every list paged, returns validators, no clock in queries)
+      # The Convex type analysis takes longer than the other rules combined.
+      # Keep the two groups clear of the larger test and type-check processes.
+      - name: Check Convex and application rules
+        shell: bash
         env:
           # A pull request compares with its base; a push with the commit it moved from.
           RULES_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: npm run check:convex-rules
+        run: |
+          npm run check:convex-rules > "$RUNNER_TEMP/convex-rules.log" 2>&1 &
+          rules=$!
+          failed=()
+          for check in check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
+            echo "::group::$check"
+            npm run "$check" || failed+=("$check")
+            echo "::endgroup::"
+          done
+          wait "$rules" || failed+=(check:convex-rules)
+          echo "::group::check:convex-rules"
+          cat "$RUNNER_TEMP/convex-rules.log"
+          echo "::endgroup::"
+          if (( ${#failed[@]} )); then
+            echo "::error::Failed checks: ${failed[*]}"
+            exit 1
+          fi
 
       # The browser job builds Next.js on the same guest at the same time. Fifteen jsdom workers on a shared CPU share pushed single tests
       # past their timeouts; eight finish sooner.
@@ -374,15 +397,21 @@ jobs:
         env:
           TESTED: ${{ needs.changes.outputs.tested }}
           CHANGES: ${{ needs.changes.result }}
+          INSTRUCTIONS_ONLY: ${{ needs.changes.outputs.instructions_only }}
           UNIT_TESTS: ${{ needs.unit-tests.result }}
           RUNTIME_REQUIRED: ${{ needs.changes.outputs.runtime_required }}
           AUTH: ${{ needs.e2e-auth.result }}
         run: |
+          test "$CHANGES" = success
+          if [ "$INSTRUCTIONS_ONLY" = true ]; then
+            test "$UNIT_TESTS" = skipped
+            test "$AUTH" = skipped
+            exit 0
+          fi
           if [ "$TESTED" = true ]; then
             echo "A pull request run already passed this tree."
             exit 0
           fi
-          test "$CHANGES" = success
           test "$UNIT_TESTS" = success
           if test "$RUNTIME_REQUIRED" = true; then
             test "$AUTH" = success

@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   size:
@@ -22,14 +21,37 @@ jobs:
 
       - uses: ./.github/actions/setup-project
 
-      - name: Run the size tests
-        run: npm run test:size -- --maxWorkers=8
+      - name: Run the other size tests
+        run: npx vitest run --tags-filter='size && !screeningScale' --maxWorkers=8
+
+  screening:
+    name: Maximum screening
+    runs-on: openscholar-light
+    # The 50,000 assignments have a two-hour setup budget, then an hour for
+    # voting and another hour for the remaining cases. Keep this on one worker.
+    timeout-minutes: 250
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-project
+      - name: Run the full screening at plan limits
+        run: npx vitest run --tags-filter='size && screeningScale' --maxWorkers=1 --reporter=verbose --hideSkippedTests
+
+  report:
+    name: Report an incomplete size run
+    needs: [size, screening]
+    if: always() && (needs.size.result != 'success' || needs.screening.result != 'success')
+    runs-on: openscholar-light
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
 
       # A failure reopens the newest issue with this title, open or closed and whoever opened
       # it, or opens one in OS-18. The job's token can't add issues to the organization's board.
       - name: Report the failure
-        if: failure()
         env:
+          SIZE: ${{ needs.size.result }}
+          SCREENING: ${{ needs.screening.result }}
           GITHUB_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -37,7 +59,7 @@ jobs:
           api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
           auth="Authorization: Bearer $GITHUB_TOKEN"
           title="[OS-18] Nightly size tests fail on dev"
-          body="The size tests failed on $GITHUB_SHA: $RUN_URL"
+          body="Size tests on $GITHUB_SHA ($SIZE, maximum screening $SCREENING) $RUN_URL"
           issue="$(curl -fsS -G -H "$auth" "$GITHUB_API_URL/search/issues" \
             --data-urlencode "q=repo:$GITHUB_REPOSITORY is:issue in:title \"$title\"" \
             | jq -r --arg title "$title" '[.items[] | select(.title == $title)] | max_by(.number) | .number // empty')"
