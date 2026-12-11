@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-project
       - name: Run the full screening at plan limits
-        run: npx vitest run --tags-filter='size && screeningScale' convex/limits/maxSizeScreening.test.ts --maxWorkers=1 --reporter=verbose
+        run: npx vitest run --tags-filter='size && screeningScale' --maxWorkers=1 --reporter=verbose --hideSkippedTests
 
   report:
     name: Report an incomplete size run
