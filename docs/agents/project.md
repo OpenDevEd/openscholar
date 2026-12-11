@@ -233,7 +233,9 @@ settings, so every change to its shape ships a migration.
 - For Convex work, upload from the correct checkout, require
   `Convex functions ready!`, run the changed function or browser flow, and
   confirm the matching remote logs are clean.
-- GitHub CI runs the pre-merge suite. Tests tagged `size` run nightly.
+- GitHub CI runs the pre-merge suite. Changes confined to the root agent instructions,
+  this guide and the test quality guide run a whitespace check and the aggregate
+  check. Tests tagged `size` run nightly, with maximum screening in its own job.
 - Convex and plain test files share modules within a Vitest worker, so a test
   can't count on a fresh module. A file that calls `vi.mock`, itself or through
   a local helper, runs isolated on its own; `vitest.config.ts` sorts them.

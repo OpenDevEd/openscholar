@@ -44,14 +44,15 @@ async function voteAround({ t, as, workspaceId }: Team, jobId: Id<"screeningJobs
 }
 
 type Change = (typeof api.screening.settings.save)["_args"]["change"];
-/** The changes made mid-course, each built for the screening as it stands. */
-const CHANGES: Array<{ name: string; /** A change saved first, that this one follows. */ first?: (made: Team, at: { ben: Id<"screeningReviewers"> }) => Change; make: (made: Team, at: { ben: Id<"screeningReviewers">; each: Each; settle: Settle; criteria: NonNullable<Change["criteria"]> }) => Change | null }> = [
-  { name: "one person a paper", make: (_, { each, settle }) => (each === 1 ? null : { rule: { each: 1, settle, blind: "after" } }) },
-  { name: "two people a paper", make: (_, { each, settle }) => (each === 2 ? null : { rule: { each: 2, settle, blind: "after" } }) },
-  { name: "everyone on each paper", make: (_, { each, settle }) => (each === "all" ? null : { rule: { each: "all", settle, blind: "after" } }) },
-  { name: "settled when all agree", make: (_, { each, settle }) => (settle === "all" ? null : { rule: { each, settle: "all", blind: "after" } }) },
-  { name: "settled when most agree", make: (_, { each, settle }) => (settle === "most" ? null : { rule: { each, settle: "most", blind: "after" } }) },
-  { name: "the first vote decides", make: (_, { each, settle }) => (settle === "one" ? null : { rule: { each, settle: "one", blind: "after" } }) },
+type Scenario = {
+  name: string;
+  first?: (made: Team, at: { ben: Id<"screeningReviewers"> }) => Change;
+  make: (made: Team, at: { ben: Id<"screeningReviewers">; each: Each; settle: Settle; criteria: NonNullable<Change["criteria"]> }) => Change;
+};
+
+const assignments = [[1, "one person a paper"], [2, "two people a paper"], ["all", "everyone on each paper"]] as const;
+const agreements = [["all", "settled when all agree"], ["most", "settled when most agree"], ["one", "the first vote decides"]] as const;
+const changes: Scenario[] = [
   { name: "a person joins", make: ({ ids }) => ({ addPeople: [ids.dan!] }) },
   { name: "a person is taken off, votes kept", make: (_, { ben }) => ({ remove: [{ reviewerId: ben }] }) },
   { name: "a person is taken off, votes thrown out", make: (_, { ben }) => ({ remove: [{ reviewerId: ben, discard: true }] }) },
@@ -61,15 +62,22 @@ const CHANGES: Array<{ name: string; /** A change saved first, that this one fol
   { name: "a person joins and everyone reads every paper", make: ({ ids }, { settle }) => ({ addPeople: [ids.dan!], rule: { each: "all", settle, blind: "after" } }) },
 ];
 
-describe.each((["all", "most", "one"] as const).flatMap((rule) => ([1, 2, "all"] as const).map((each) => ({ rule, each }))))("settled when $rule, $each on each paper", ({ rule, each }) => {
-  it.each(CHANGES)("holds together through: $name", async ({ first, make }) => {
+describe.each(agreements.flatMap(([rule]) => assignments.map(([each]) => ({ rule, each }))))("settled when $rule, $each on each paper", ({ rule, each }) => {
+  const scenarios: Scenario[] = [...changes];
+  for (const [next, name] of assignments) {
+    if (next !== each) scenarios.push({ name, make: () => ({ rule: { each: next, settle: rule, blind: "after" } }) });
+  }
+  for (const [next, name] of agreements) {
+    if (next !== rule) scenarios.push({ name, make: () => ({ rule: { each, settle: next, blind: "after" } }) });
+  }
+  it.each(scenarios)("holds together through: $name", async ({ first, make }) => {
     const made = await team(["ann", "ben", "cat", "dan"]);
     const { jobId } = await started(made, ["ann", "ben", "cat"], PAPERS, { rule: { each, settle: rule, blind: "after" } });
     await run(made.t);
     await voteAround(made, jobId);
     await run(made.t);
-    const benRow = await made.t.run(async (ctx) => (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).find((one) => one.userId === made.ids.ben)!._id);
     if (first) {
+      const benRow = await made.t.run(async (ctx) => (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).find((one) => one.userId === made.ids.ben)!._id);
       await made.as.ann!.mutation(api.screening.settings.save, { workspaceId: made.workspaceId, jobId, change: first(made, { ben: benRow }) });
       await run(made.t);
     }
@@ -82,7 +90,6 @@ describe.each((["all", "most", "one"] as const).flatMap((rule) => ([1, 2, "all"]
       return { ben: reviewers.find((one) => one.userId === made.ids.ben)!._id, criteria: job.criteria!.map(({ key, text, short, must, terms, points }) => ({ key, text, short, must, terms, points })) };
     });
     const change = make(made, { ...at, each, settle: rule });
-    if (!change) return;
 
     // What the change is said to do, before it is made.
     // Dan is a member of the workspace with no paper of his own to vote on: no vote is kept from him, and he is told all of it. Ann still has papers to vote on, and is told less (below).

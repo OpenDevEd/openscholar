@@ -73,6 +73,7 @@ export default defineConfig({
     },
     setupFiles: ["./tests/setup.ts"],
     tags: [
+      { name: "screeningScale", description: "Screening at plan limits runs separately from other nightly size tests." },
       {
         name: "size",
         description: "Seeds the largest sizes the product allows (#350), or enough rows to cross a page or batch. Over half of the suite's CPU, so `npm test` leaves these out and CI runs them nightly (`npm run test:size`).",
@@ -85,6 +86,6 @@ export default defineConfig({
     testTimeout: 30_000,
     // The size tag gives a test ten minutes, but a tag can't set a hook's limit. A size run gives
     // hooks the same, so the cleanup after a big case isn't cut off at Vitest's ten seconds.
-    hookTimeout: process.argv.includes("--tags-filter=size") ? 600_000 : undefined,
+    hookTimeout: process.argv.some((arg) => arg.startsWith("--tags-filter=size")) ? 600_000 : undefined,
   },
 });

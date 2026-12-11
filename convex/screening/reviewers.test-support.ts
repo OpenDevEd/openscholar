@@ -1,6 +1,7 @@
 import { excludedFor } from "./facets";
 import { NAMED_REASONS } from "../../lib/screening/rules";
 import { convexTest } from "convex-test";
+import { vi } from "vitest";
 import type { FunctionArgs } from "convex/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -74,7 +75,7 @@ export const papersOf = (t: T, jobId: Id<"screeningJobs">) => t.run((ctx) => ctx
 export async function settleAll(t: T) {
   for (let pass = 0; pass < 200; pass++) {
     const work = await t.query(internal.screening.bookkeeping.nextFinished, { name: "screening" });
-    if (work.kind !== "work") return;
+    if (work.kind !== "work") return pass > 0;
     await t.mutation(internal.screening.bookkeeping.bookkeep, work.batch);
   }
   throw new Error("The bookkeeping worker never ran out of papers");
@@ -87,9 +88,15 @@ const SCHEDULED_TURNS = 3_000;
 export async function runAll(t: T, runTimers: () => void) {
   for (let pass = 0; pass < 20; pass++) {
     await t.finishAllScheduledFunctions(runTimers, SCHEDULED_TURNS);
-    await settleAll(t);
+    // Only another bookkeeping batch or a remaining timer can start more work.
+    const worked = await settleAll(t);
+    if (!worked && vi.getTimerCount() === 0) return;
   }
 }
+
+// A source read can yield while the job is active. Jumping straight to the
+// 15-minute watchdog then marks the reader as stalled before it can reply.
+export const runReading = (t: T) => runAll(t, () => vi.advanceTimersByTime(1_000));
 
 /** A screening's rows as a test reads them: each paper's result, and who is on it and how. */
 export async function standingOf(t: T, jobId: Id<"screeningJobs">) {

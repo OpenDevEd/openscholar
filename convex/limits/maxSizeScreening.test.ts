@@ -6,7 +6,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { insertMany, text } from "../lib/maxSize.test-support";
 import { paperOf } from "../lib/paperRef.test-support";
-import { runAll, started, team, type Team } from "../screening/reviewers.test-support";
+import { runReading, started, team, type Team } from "../screening/reviewers.test-support";
 
 /** The most papers a plan gives one screening (lib/billing/plans.ts `request_papers`, Southern). */
 const PAPERS = 5_000;
@@ -20,12 +20,7 @@ const saved = (made: Team, items: number) =>
     journal: text(40, i), citedByCount: i % 500, paperData: text(1_700, i), searchableText: text(160, i), savedAt: 1_700_000_000_000 + i, updatedAt: 1, abstract: text(2_000, i),
   })), 500);
 
-// Time moves a second a turn while scheduled work runs, as it does: jumped to every timer at once, the watch on a
-// reading (../screening/gathering.ts `watch`) wakes over and over while the counts beside its papers are still being written,
-// and takes the reading for one gone quiet.
-const tick = () => vi.advanceTimersByTime(1_000);
-
-describe("a screening with reviewers at the largest sizes the product allows", { tags: ["size"] }, () => {
+describe("a screening with reviewers at the largest sizes the product allows", { tags: ["size", "screeningScale"] }, () => {
   let made: Team;
   let jobId: Id<"screeningJobs">;
 
@@ -35,7 +30,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     await saved(made, PAPERS);
     // Ten people, each on every paper: its sources are read by the screening's own reading, a step at a time, and every paper dealt as it arrives.
     ({ jobId } = await started(made, PEOPLE, 0, { rule: { each: "all", settle: "all", blind: "after" } }));
-    await runAll(made.t, tick);
+    await runReading(made.t);
     // Fifty thousand places, each counted three ways (../screening/facets.ts): convex-test keeps the counts slower than a backend does.
   }, 7_200_000);
   afterAll(() => {
@@ -70,7 +65,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
     const { workspaceId } = made;
     const first = (await made.as.ann!.query(api.screening.paperViews.queue, { workspaceId, jobId, queue: "todo", ...page(100) })).page.map((one) => one.id);
     for (const name of PEOPLE) await made.as[name]!.mutation(api.screening.voting.voteMany, { workspaceId, jobId, paperIds: first, decision: "include" });
-    await runAll(made.t, tick);
+    await runReading(made.t);
     expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!.counts).toMatchObject({ include: 100, waiting: PAPERS - 100 });
     // What a change would do is counted over all 5,000, a step at a time: here, that one vote settles a paper.
     const preview = await made.as.ann!.action(api.screening.effects.preview, { workspaceId, jobId, change: { rule: { each: "all", settle: "one", blind: "after" } } });
@@ -79,7 +74,7 @@ describe("a screening with reviewers at the largest sizes the product allows", {
   }, 3_600_000);
 });
 
-describe("a step of papers that goes to many reviewers", { tags: ["size"] }, () => {
+describe("a step of papers that goes to many reviewers", { tags: ["size", "screeningScale"] }, () => {
   it("is written in transactions that hold, however many people each paper goes to", async () => {
     vi.useFakeTimers();
     try {
@@ -93,7 +88,7 @@ describe("a step of papers that goes to many reviewers", { tags: ["size"] }, () 
           await ctx.db.insert("screeningReviewers", { jobId, kind: "person", userId, addedAt: 2 + i, addedBy: made.ids.ann!, dealt: 0 });
         }
       });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       const view = (await made.as.ann!.query(api.screening.view.get, { workspaceId: made.workspaceId, jobId }))!;
       expect(view).toMatchObject({ total: 400, forYou: 400 });
       expect(view.reviewers.map((one) => one.dealt)).toEqual(Array(45).fill(400));
@@ -112,14 +107,14 @@ describe("a step of papers that goes to many reviewers", { tags: ["size"] }, () 
       // Thirty people on every paper, Ann's vote on each, then "settled by the first vote": each paper settles on her vote
       // and closes the places of the 29 others, 1,450 rows written by one settling, each read back for its counts.
       const { jobId } = await started(made, people, 0, { rule: { each: "all", settle: "all", blind: "after" } });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       const { workspaceId } = made;
       const papers = (await made.as.ann!.query(api.screening.paperViews.queue, { workspaceId, jobId, queue: "todo", ...page(50) })).page.map((one) => one.id);
       expect(papers).toHaveLength(50);
       await made.as.ann!.mutation(api.screening.voting.voteMany, { workspaceId, jobId, paperIds: papers, decision: "include" });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       await made.as.ann!.mutation(api.screening.settings.save, { workspaceId, jobId, change: { rule: { each: "all", settle: "one", blind: "after" } } });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!.counts).toMatchObject({ include: 50, waiting: 0 });
     } finally {
       vi.clearAllTimers();
@@ -135,11 +130,11 @@ describe("a step of papers that goes to many reviewers", { tags: ["size"] }, () 
       const made = await team(people);
       await saved(made, 10);
       const { jobId } = await started(made, people, 0, { rule: { each: "all", settle: "all", blind: "after" } });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       const { workspaceId } = made;
       const papers = (await made.as.ann!.query(api.screening.paperViews.queue, { workspaceId, jobId, queue: "todo", ...page(10) })).page.map((one) => one.id);
       for (const name of people) await made.as[name]!.mutation(api.screening.voting.voteMany, { workspaceId, jobId, paperIds: papers, decision: "include" });
-      await runAll(made.t, tick);
+      await runReading(made.t);
       expect((await made.as.ann!.query(api.screening.view.get, { workspaceId, jobId }))!.counts).toMatchObject({ include: 10, waiting: 0 });
       const { pairs } = (await made.as.ann!.query(api.screening.view.figures, { workspaceId, jobId, since: 0 }))!;
       expect(pairs).toHaveLength(990);
