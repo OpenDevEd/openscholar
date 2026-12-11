@@ -1,6 +1,6 @@
 // Run from the root with node components/atlas-mock/export.mjs [destination.html].
 // Render the app's icons, search mode detection and fonts in an offline review file.
-import { build } from "esbuild";
+import { build } from "vite";
 import sharp from "sharp";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -52,11 +52,13 @@ async function engraving() {
     .toBuffer();
   return "data:image/png;base64," + image.toString("base64");
 }
-const js = await build({
-  entryPoints: [source + "/review.tsx"],
-  write: false,
-  bundle: true,
-  minify: true,
+const [js] = await build({
+  configFile: false,
+  resolve: { alias: { "@": resolve(".") } },
+  build: {
+    write: false,
+    lib: { entry: source + "/review.tsx", name: "Atlas", formats: ["iife"] },
+  },
   define: { "process.env.NODE_ENV": '"production"' },
 });
 const fonts = ["Regular", "Medium"]
@@ -74,6 +76,6 @@ const output = resolve(process.argv[2] || ".verify/atlas.html");
 mkdirSync(dirname(output), { recursive: true });
 writeFileSync(
   output,
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Openscholar — Atlas</title><style>${fonts}${css}</style></head><body><div id="root"></div><script>${js.outputFiles[0].text.replaceAll("</script", "<\\/script")}</script></body></html>`,
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Openscholar — Atlas</title><style>${fonts}${css}</style></head><body><div id="root"></div><script>${js.output[0].code.replaceAll("</script", "<\\/script")}</script></body></html>`,
 );
 console.log(output);

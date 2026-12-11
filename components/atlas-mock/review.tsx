@@ -15,6 +15,7 @@ import {
   Sun,
 } from "@/components/icons";
 import { detectSearchMode } from "@/lib/search/detect-mode";
+import { home as copy } from "@/messages/en-US.json";
 import { Globe, Stamp } from "./plates";
 
 // Sample bibliography for trying the design offline. No search, model or save calls.
@@ -127,7 +128,7 @@ function Atlas() {
   const [log, setLog] = useState(history);
   const [saved, save] = useState<Paper[]>([papers[1], papers[3], papers[6]]);
   const [opened, open] = useState<Paper>();
-  const [submitted, submit] = useState("");
+  const [submitted, submit] = useState({ text: "", recent: false });
   const [limit, setLimit] = useState(4);
   const mode = picked ?? detectSearchMode(query, "en");
   function visit(next: string) {
@@ -144,8 +145,8 @@ function Atlas() {
   function search(text: string, kind: Mode, narrow: boolean) {
     const value = text.trim();
     setQuery(value);
-    submit(value);
-    pick(kind === detectSearchMode(value, "en") ? undefined : kind);
+    submit({ text: value, recent: narrow });
+    pick(!value || kind === detectSearchMode(value, "en") ? undefined : kind);
     setRecent(narrow);
     if (value)
       setLog((old) => [
@@ -157,7 +158,7 @@ function Atlas() {
   const home = page === "Search",
     collection = page === "Library";
   const entries = home ? log.slice(0, 3) : log.slice(0, limit);
-  const results = (collection ? saved : matches(submitted)).filter((p) => !recent || p[4] >= 2024);
+  const results = collection ? saved : matches(submitted.text).filter((p) => !submitted.recent || p[4] >= 2024);
   const display = opened ? [opened] : results.slice(0, limit);
   const count = page === "History" ? log.length : results.length;
   return (
@@ -216,14 +217,17 @@ function Atlas() {
               rows={2}
               aria-label="Research query"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!e.target.value.trim()) pick(undefined);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={mode === "search" ? "Search by keyword, title or author…" : "Ask a research question…"}
+              placeholder={mode === "search" ? copy.searchPlaceholder : copy.researchPlaceholder}
             />
             <div className="tools">
               <div className="modes" data-question={mode === "research"}>
@@ -250,15 +254,7 @@ function Atlas() {
                 <div className="options">
                   <span>Publication year</span>
                   {[false, true].map((v) => (
-                    <button
-                      type="button"
-                      key={String(v)}
-                      aria-pressed={recent === v}
-                      onClick={() => {
-                        setRecent(v);
-                        setLimit(4);
-                      }}
-                    >
+                    <button type="button" key={String(v)} aria-pressed={recent === v} onClick={() => setRecent(v)}>
                       {recent === v && <Check size={14} />}
                       {v ? "Since 2024" : "Any year"}
                     </button>
