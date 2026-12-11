@@ -325,6 +325,8 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
   const [phase, setPhase] = useState<"none" | "counting" | "stopped" | "closed">("none");
   if (browser && via === VIA_DOI && phase === "none") setPhase("counting");
   const [left, setLeft] = useState(NOTICE_SECONDS);
+  // The share of the count left when a press held it or stopped it: the bar under the count stays there. Null while it runs.
+  const [bar, setBar] = useState<number | null>(null);
   const go = () => window.location.assign(url);
   // The address bar: the mark leaves it before the banner is first drawn, so a reload, Back or a copied link never
   // counts again, even one made on the banner's first frame (Firefox reloaded before a later removal).
@@ -355,6 +357,8 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
     }, 250);
     const stop = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key === "Escape") return;
+      // Any other event holds the count or stops it, or comes while it is held: the bar stops where the count did.
+      setBar((at) => at ?? Math.max(0, 1 - (Date.now() - started) / (NOTICE_SECONDS * 1000)));
       const target = event.target instanceof Element ? event.target : null;
       const button = event instanceof PointerEvent && event.type === "pointerdown" && event.button === 0 ? target?.closest("[data-landing-notice] button") : null;
       if (button) held = button;
@@ -377,13 +381,13 @@ export function LandingNotice({ url }: { /** The official page. */ url: string }
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [open]);
-  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={phase === "counting" ? left : null} reduce={!!reduce} onStay={() => setPhase("closed")} onGo={go} /> : null}</AnimatePresence>;
+  return <AnimatePresence>{open ? <Banner key="banner" host={hostOf(url)} left={phase === "counting" ? left : null} bar={bar} reduce={!!reduce} onStay={() => setPhase("closed")} onGo={go} /> : null}</AnimatePresence>;
 }
 
 const noChange = () => () => {};
 
 /** The banner itself, on the body and only while open in the browser: the paper's header makes its own stacking context, and parts of the page drew over it. */
-function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on; null once the count is stopped. */ left: number | null; reduce: boolean; onStay: () => void; onGo: () => void }) {
+function Banner({ host, left, bar, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on; null once the count is stopped. */ left: number | null; /** Where the bar stays once a press held or stopped the count; null while it runs. */ bar: number | null; reduce: boolean; onStay: () => void; onGo: () => void }) {
   const t = useTranslations("publishReports.lead");
   return createPortal(
     <motion.section
@@ -429,8 +433,14 @@ function Banner({ host, left, reduce, onStay, onGo }: { host: string; /** Second
         </span>
       </div>
       <div className="h-1 bg-inset">
-        {/* Stopped, the bar stays where it got to and fades. */}
-        <motion.div className="h-full origin-left bg-primary" initial={{ scaleX: 1 }} animate={left === null ? { opacity: 0 } : { scaleX: 0 }} transition={left === null ? { duration: 0.2 } : { duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" }} />
+        {/* Held, the bar waits with the count; stopped, it stays where it got to and fades. Left to Motion, it ran out under a
+            held press, and filled back up as it faded. */}
+        <motion.div
+          className="h-full origin-left bg-primary"
+          initial={{ scaleX: 1 }}
+          animate={{ scaleX: bar === null || reduce ? 0 : bar, opacity: left === null ? 0 : 1 }}
+          transition={bar === null ? { duration: reduce ? 0 : NOTICE_SECONDS, ease: "linear" } : { duration: 0.2, scaleX: { duration: 0 } }}
+        />
       </div>
     </motion.section>,
     document.body,
