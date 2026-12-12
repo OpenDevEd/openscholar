@@ -1,4 +1,4 @@
-import { act, render, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -365,8 +365,17 @@ export async function renderWorkspace() {
   };
 }
 
-export function identityCard() {
-  return within(document.getElementById("sec-identity")!);
+export function card(key: string) {
+  return within(document.getElementById(`sec-${key}`)!);
+}
+
+/** Look up a workspace action without computing the accessible name of every section button. */
+export function headerButton(name: string | RegExp) {
+  return within(document.querySelector<HTMLElement>("[data-sticky-page-header]")!).getByRole("button", { name });
+}
+
+export function confirmationButton(name: string) {
+  return within(screen.getByRole("alertdialog")).getByRole("button", { name });
 }
 
 // Radix Select uses Pointer Events that JSDOM does not ship.
