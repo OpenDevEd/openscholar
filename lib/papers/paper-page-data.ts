@@ -10,7 +10,7 @@ import { normalizeDoi } from "@/lib/topics/identity";
 import { readPublicationPdf } from "@/lib/evidence-libraries/publication-card";
 import type { SimilarPaper } from "@/app/actions/similar";
 import type { PaperResult } from "@/lib/types/search.types";
-import { paperPageId, paperPath } from "@/lib/papers/page-address";
+import { paperPageId, paperPath, paperSlug } from "@/lib/papers/page-address";
 import { paperDetail } from "@/lib/papers/paper-detail";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
@@ -122,14 +122,18 @@ export async function readCommunityCopies(doi: string | null, openalexId: string
   });
 }
 
+function addressOf(paper: PaperResult) {
+  const id = ownIdOf(paper);
+  const title = paper.title ?? paper.display_name ?? "";
+  return { id, title, path: paperPath(id, title) };
+}
+
 /** The paper our index holds for a DOI, as the address of its page, or null. Kept a day, as the page's own read is. */
 export const readPaperPathByDoi = unstable_cache(
   async (doi: string): Promise<string | null> => {
     const read = await readOpenAlexWorks({ filter: { doi } as never, cursor: "*", perPage: 1 }, "openscholar");
     const paper = read.results[0] as PaperResult | undefined;
-    if (!paper) return null;
-    const id = ownIdOf(paper);
-    return paperPath(id, paper.title ?? paper.display_name ?? "");
+    return paper ? addressOf(paper).path : null;
   },
   ["paper-page-by-doi"],
   { revalidate: DAY },
@@ -155,12 +159,31 @@ export async function readAskedPaper(asked: string | null): Promise<PaperResult 
   return indexed ?? (openalexId ? await readOpenAlexForPage(openalexId).catch(quietly("OpenAlex record", openalexId, null)) : null);
 }
 
-/** Everything a paper's page shows about it: our record, its OpenAlex record, and the two as one. Null when no paper has that address. */
-export async function readPaperPage(raw: string) {
+/** The slug as the title gives it: Next passes some slugs still percent-encoded, and a stray `%` mustn't throw. */
+function slugOf(given: string) {
+  try {
+    return decodeURIComponent(given);
+  } catch {
+    return given;
+  }
+}
+
+/** Only the HTML page has a title in its address. Extra segments retain a slash, which a title slug never has. */
+export async function readPaperRoute(raw: string, slug: string) {
   const paper = await readAskedPaper(paperPageId(raw));
   if (!paper) return null;
-  // Saved papers keep the OpenAlex ID our index pairs a record with; the page is named by our own.
-  const id = ownIdOf(paper);
+  const { id, title, path } = addressOf(paper);
+  if (raw !== id || slugOf(slug) !== paperSlug(title)) return { redirect: path };
+  return completePaperPage(paper, id);
+}
+
+/** Covers and citation files need the full record regardless of the address used. */
+export async function readPaperPage(raw: string) {
+  const paper = await readAskedPaper(paperPageId(raw));
+  return paper && completePaperPage(paper, ownIdOf(paper));
+}
+
+async function completePaperPage(paper: PaperResult, id: string) {
   const work = openalexIdOf(paper);
   // A report is its own fullest record, so its goals and grant numbers show as OpenAlex's would.
   const openalex = work ? await readOpenAlexForPage(work).catch(quietly("OpenAlex record", id, null)) : id.startsWith("R") ? paper : null;
