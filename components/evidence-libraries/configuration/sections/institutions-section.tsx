@@ -5,12 +5,12 @@ import { newId, SCHEMA_LIMITS } from "@/lib/evidence-libraries/configuration/rul
 import { Field } from "../section-card";
 import {
   AddButton,
-  EmptyList,
   ListRow,
   move,
   SortableList,
   UploadField,
 } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { SectionShell, type SectionProps } from "../section-shell";
 import { InstitutionNamePicker } from "./institution-pickers";
 import { BuildingsIcon } from "@/components/icons";

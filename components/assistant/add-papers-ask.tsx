@@ -11,7 +11,7 @@ import { Check, Hourglass, PublishIcon, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CommunityIcon } from "@/components/evidence-libraries/your-communities";
+import { CommunityIcon } from "@/components/evidence-libraries/community-identity";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";

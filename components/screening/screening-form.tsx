@@ -441,11 +441,11 @@ export function ScreeningForm({ id }: { id?: string }) {
   const key = id ?? `new:${workspaceId ?? ""}:${setup?.me.id ?? ""}:${from ?? ""}:${fromSearch ?? ""}:${fromHandoff ?? ""}`;
   const kept = useKept((store) => store.drafts[key]);
   // A new screening is kept with the workspace it was begun in. Where this workspace's form is still empty and another holds one of theirs, the form points to it: switching workspace never looks like losing it.
-  const workspaces = useWorkspaces().list;
+  const { byId } = useWorkspaces();
   const begun = useKept((store) => store.drafts);
   const elsewhere = id || kept ? undefined : Object.entries(begun).flatMap(([name, held]) => {
     const draft = draftOf(name);
-    const row = draft && draft.who === setup?.me.id && draft.workspace !== (workspaceId ?? "") ? workspaces?.find((one) => one.workspaceId === draft.workspace) : undefined;
+    const row = draft && draft.who === setup?.me.id && draft.workspace !== (workspaceId ?? "") ? byId.get(draft.workspace) : undefined;
     return row ? [{ name: held.name.trim(), workspace: row.name, href: workspaceHref(row.kind === "organization" ? row.slug : undefined, newHref(draft!.started)) }] : [];
   })[0];
   const keep = useKept((store) => store.draft);

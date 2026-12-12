@@ -13,7 +13,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { SCHEMA_LIMITS, TAG_FILTER_ID, TAG_FILTER_TAG, type TagFilterDraft, type TagFilterOptionDraft } from "@/lib/evidence-libraries/configuration/rules";
 import { cn } from "@/lib/utils";
-import { AddButton, EmptyList, FieldGroup, InlineSwitch, ListRow, move, NestedList, SortableList } from "../fields";
+import { AddButton, FieldGroup, InlineSwitch, ListRow, move, NestedList, SortableList } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { Field } from "../section-card";
 import { PICKER_PAGE_SIZE, type PickerHandle, type PickerSort, type PickerSource, RemotePickerDialog } from "./remote-picker-dialog";
 

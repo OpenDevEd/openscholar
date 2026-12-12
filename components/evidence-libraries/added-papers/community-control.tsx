@@ -26,16 +26,15 @@ import { EASE, SHEET_SPRING } from "@/lib/motion";
 import { normalDoi, openalexWork } from "@/lib/papers/paper-ref";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspaces/url";
-import { CommunityCard } from "../public-communities";
+import { CommunityCard } from "../community-card";
 import { StatusChip } from "../configuration/status-chip";
-import { CommunityIcon, ROLE_KINDS } from "../your-communities";
-import { refusalOr } from "./add-papers-dialog";
+import { cardOwner, CommunityIcon, ROLE_KINDS, submissionOwner, type CommunityOwner, type DirectoryCard as Card } from "../community-identity";
+import { refusalOr } from "@/lib/errors/refusal";
 import { PublishChoice, publishes } from "./publish-choice";
 
 /** Brings a panel into view when it first appears. One function for every render, so React calls it only then. */
 const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
 
-type Card = FunctionReturnType<typeof api.evidenceLibraries.directory.directory>["page"][number];
 type Overview = FunctionReturnType<typeof api.evidenceLibraries.queries.listLibraries>["page"][number];
 type Recent = FunctionReturnType<typeof api.evidenceLibraries.submissions.recentCommunities>[number];
 type Status = FunctionReturnType<typeof api.evidenceLibraries.submissions.sentTo>[number]["status"];
@@ -45,9 +44,9 @@ type Row = {
   id: Id<"evidenceLibraries">;
   name: string;
   faviconUrl: string | null;
-  owner: { name: string; imageUrl: string | null; kind: "person" | "organization"; workspaceId?: string };
+  owner: CommunityOwner;
   address: string;
-  role: "owner" | "editor" | "creator" | "viewer";
+  role: keyof typeof ROLE_KINDS;
   card: Card;
 };
 
@@ -81,7 +80,7 @@ const fromCard = (card: Card): Row => ({
   id: card._id,
   name: card.name,
   faviconUrl: card.faviconUrl ?? null,
-  owner: { name: card.owner.name ?? "", imageUrl: card.owner.imageUrl ?? null, kind: card.owner.kind, workspaceId: card.owner.workspaceId },
+  owner: cardOwner(card.owner),
   address: card.address,
   role: "viewer",
   // The apply dialog is the Communities page's: beside this popover the card only shows the community.
@@ -93,7 +92,7 @@ const fromRecent = (recent: Recent, yours: Row | undefined): Row => ({
   id: recent.libraryId,
   name: recent.name,
   faviconUrl: recent.faviconUrl,
-  owner: recent.owner ?? { name: recent.name, imageUrl: null, kind: "organization" },
+  owner: submissionOwner(recent),
   address: recent.address ?? "",
   role: recent.role,
   card: yours?.card ?? {

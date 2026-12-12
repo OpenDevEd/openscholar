@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { Check, ChevronDown, Clock3, ExternalLink, Layers, MoreHorizontal, Move, RotateCcw, Settings2, Share2, UserPlus, UserRound, X, XCircle } from "@/components/icons";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { APPLICATIONS_SHOWN } from "@/lib/evidence-libraries/applications";
-import { useOpenApply, type ApplySeed } from "./applications/apply-dialog";
+import { useOpenApply, type ApplySeed } from "./applications/open-application";
 import { MoveDialog } from "@/components/workspaces/move-dialog";
 import { Button } from "@/components/ui/button";
 import { AutoHeight } from "@/components/ui/auto-height";
@@ -30,7 +30,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { PageStepper } from "@/components/shared/page-stepper";
 import { AdminAreaLink } from "./admin-area-link";
 import { LIST_FILTER, STALE_ROWS } from "./list-controls";
-import { LibraryImage } from "./library-image";
+import { CommunityIcon, ROLE_KINDS, type CommunityOwner } from "./community-identity";
 import { LibraryStatusIcon, type LibraryOperation } from "./library-status-chip";
 
 type Overview = FunctionReturnType<typeof api.evidenceLibraries.queries.listLibraries>["page"][number];
@@ -47,18 +47,15 @@ export type SidebarFirstPage = {
 type MyApplication = FunctionReturnType<typeof api.evidenceLibraries.applications.mine>["page"][number];
 
 type Invitation = FunctionReturnType<typeof api.evidenceLibraries.invitations.listInvitations>["page"][number];
-type Role = "owner" | "editor" | "creator" | "viewer";
-/** Who a community belongs to, for the badge on its icon: an organization's logo, or a person's photo. */
-type Owner = { name: string; imageUrl: string | null; kind: "person" | "organization"; workspaceId?: string };
 export type Community = {
   id: string;
   invitationId?: Id<"itemInvitations">;
   faviconUrl?: string | null;
   status?: "draft" | "setting_up" | "setup_failed" | "active" | "deleting";
   name: string;
-  role: Role;
+  role: keyof typeof ROLE_KINDS;
   address: string;
-  owner: Owner;
+  owner: CommunityOwner;
   pending?: boolean;
   draft?: boolean;
   deletionFailed?: boolean;
@@ -72,7 +69,6 @@ export type Community = {
   /** People waiting for an answer to join it, for its owners and editors. */
   toReview?: number;
 };
-export const ROLE_KINDS = { owner: "owner", editor: "editor", creator: "creator", viewer: "view" } as const;
 
 const fromOverview = (library: Overview): Community => ({
   id: library._id, name: library.name, role: library.role, faviconUrl: library.faviconUrl, owner: { ...library.organization, workspaceId: library.workspaceId },
@@ -235,45 +231,6 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
       </div>
       </div>
       </div>
-    </div>
-  );
-}
-
-/** A community with no icon of its own shows Openscholar's, as its page's header does. */
-function Tile() {
-  // The icon fades in where its place is held, as a country flag does, in place of appearing in one frame.
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-inset">
-      {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
-      <img
-        ref={(image) => { if (image?.complete && image.naturalWidth > 0) setLoaded(true); }}
-        src="/icon.svg"
-        alt=""
-        onLoad={() => setLoaded(true)}
-        className={cn("size-4 object-contain transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
-      />
-    </div>
-  );
-}
-
-/** The community's icon, with who it belongs to on its corner: the organization's logo, or the person's photo. */
-export function CommunityIcon({ community, fadeIn = false, className }: {
-  community: Pick<Community, "faviconUrl" | "owner">;
-  /** Fades the icon in once it loads, for a row drawn after the page, such as Your submissions. */
-  fadeIn?: boolean;
-  className?: string;
-}) {
-  const { owner } = community;
-  // The person's own workspaces, with the colours their admins picked, as the switcher has them.
-  const known = new Map((useWorkspaces().list ?? []).map((row) => [row.workspaceId as string, row]));
-  return (
-    <div className={cn("relative shrink-0", className)}>
-      {community.faviconUrl ? <LibraryImage fadeIn={fadeIn} src={community.faviconUrl} className="flex size-8 overflow-hidden rounded-lg bg-inset" imageClassName="size-full object-cover" fallback={<Tile />} /> : <Tile />}
-      {/* Its owner as the switcher draws a workspace: its logo, or the mark made for it in its colour; a person's photo. */}
-      <span className="absolute -bottom-1 -end-1 flex rounded-[0.35rem] bg-background ring-2 ring-background transition-shadow group-hover/row:ring-muted group-has-[[data-state=open]]/row:ring-muted">
-        <WorkspaceTile workspace={known.get(owner.workspaceId ?? "") ?? { kind: owner.kind === "organization" ? "organization" : "personal", name: owner.name, imageUrl: owner.imageUrl ?? undefined, workspaceId: owner.workspaceId }} size="xxs" />
-      </span>
     </div>
   );
 }

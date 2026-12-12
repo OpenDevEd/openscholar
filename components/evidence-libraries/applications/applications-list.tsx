@@ -14,7 +14,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedPaginatedQuery } from "@/lib/auth/use-auth-query";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { useWorkspace, useWorkspaceMutation } from "@/lib/workspaces/url";
-import { EmptyList } from "../configuration/fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { useWithPage } from "../configuration/preloads";
 import { APPLICATIONS_PAGE } from "@/lib/evidence-libraries/applications";
 

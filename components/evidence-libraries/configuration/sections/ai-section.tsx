@@ -22,7 +22,6 @@ import { AI_PROVIDER_KEY_PATH } from "@/lib/evidence-libraries/configuration/ai"
 import { stripProviderPrefix } from "@/lib/ai/model-display";
 import { Field } from "../section-card";
 import {
-  EmptyList,
   FieldGroup,
   ListRow,
   move,
@@ -30,6 +29,7 @@ import {
   SortableList,
   ToggleRow,
 } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { SectionShell, type SectionProps } from "../section-shell";
 import { ModelPicker } from "@/components/models/model-picker";
 

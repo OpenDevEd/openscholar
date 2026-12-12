@@ -13,7 +13,7 @@ import {
   type VersionStatus,
 } from "@/lib/evidence-libraries/configuration/versions";
 import { cn } from "@/lib/utils";
-import { EmptyList } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { Disclosure } from "../disclosure-button";
 import { StatusChip, type StatusTone } from "../status-chip";
 

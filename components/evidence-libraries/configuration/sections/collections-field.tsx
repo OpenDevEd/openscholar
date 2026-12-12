@@ -12,7 +12,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { EmptyList, FieldGroup, ListRow, move, SortableList } from "../fields";
+import { FieldGroup, ListRow, move, SortableList } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { type CollectionFacts, useCollectionFactsSoFar, useLearnCollections } from "./collection-facts";
 import { PICKER_PAGE_SIZE, type PickerRow, type PickerSource, RemotePickerDialog } from "./remote-picker-dialog";
 

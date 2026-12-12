@@ -34,7 +34,8 @@ import {
   newId,
   SCHEMA_LIMITS,
 } from "@/lib/evidence-libraries/configuration/rules";
-import { AddButton, EmptyList, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
+import { AddButton, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { RichTextField } from "../rich-text-field";
 import { HAND_ENTERED_PREFIX, isHandEntered, publicName, publicPhoto } from "@/lib/evidence-libraries/configuration/home-people";
 import { Field } from "../section-card";
