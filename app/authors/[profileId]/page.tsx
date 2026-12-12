@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
-import { fetchQuery, preloadedQueryResult, preloadQuery } from "convex/nextjs";
+import { preloadedQueryResult, preloadQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
 import { readAuthorCard, type AuthorCard } from "@/app/actions/author-card";
 import { readProfileAuthorWorks, type AuthorWorksPage } from "@/app/actions/authors";
@@ -8,6 +8,7 @@ import { AutomaticAuthor } from "@/components/authors/automatic-author";
 import { PreloadedAuthorProfile } from "@/components/authors/author-profile";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { authorLookups } from "@/lib/authors/record-lookups";
 import { isAuthorId } from "@/lib/openalex/author-filter";
 import { workspaceHref } from "@/lib/workspaces/paths";
 
@@ -40,7 +41,7 @@ export default async function Page({params}: {params: Promise<{profileId: string
   // An author's ID opens their profile when one links it, the page of the OpenAlex author it's paired with when there is one, or a page of its own.
   if (isAuthorId(profileId)) {
     // Asked first: a linked ID opens its profile whether or not the source can read the record just now.
-    const linked = await fetchQuery(api.authors.links.profileFor, {ids: [profileId]});
+    const linked = await authorLookups().linkedProfile([profileId]);
     if (linked) redirect(workspaceHref(slug, `/authors/${linked}`));
     const card = await cardOf(profileId);
     if (!card) notFound();

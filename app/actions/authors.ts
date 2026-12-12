@@ -2,7 +2,7 @@
 import { z } from "zod";
 import client from "@/lib/openalex";
 import { lookupRequests, readOpenAlexAuthor, readOpenAlexAuthorTopics, searchOpenAlex, topicNames } from "@/lib/openalex/lookup";
-import { readPairedRecords } from "@/lib/openalex/author-record";
+import { authorLookups } from "@/lib/authors/record-lookups";
 import { fetchOwnWorks } from "@/lib/openalex/read-works";
 import { chosenSource } from "@/lib/search/active-source";
 import { isOwnId, sourceForId, type SearchSource } from "@/lib/search/source";
@@ -80,15 +80,8 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
       return read.data;
     })
     : null;
-  // Our index finds an OpenAlex author's papers only through the records it pairs with them. Papers of one it pairs none
-  // with are read from OpenAlex, whose ID it is. Pairing is asked only when the index found nothing, and paid for with
-  // the OpenAlex read it may lead to.
-  const asking = Boolean(indexed && !indexed.meta.count && !ids.some(isOwnId));
-  if (asking) {
-    const over = await spendOpenAlexRequests(ids.length + 1);
-    if (over) return over;
-  }
-  const unpaired = asking && (await Promise.all(ids.map((one) => readPairedRecords(one)))).every((records) => !records.length);
+  const unpaired = indexed && !indexed.meta.count && !ids.some(isOwnId) ? await authorLookups().unpairedAuthors(ids) : false;
+  if (typeof unpaired !== "boolean") return unpaired;
   const response = indexed && !unpaired
     ? indexed
     : await client.works({filter: {authorships: {author: {id: authorIds}}}, page, perPage: 10, AbstractArrayToString: true, sortBy});

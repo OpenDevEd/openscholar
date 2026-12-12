@@ -1,10 +1,9 @@
 "use server";
-import { fetchQuery } from "convex/nextjs";
 import { z } from "zod";
-import { api } from "@/convex/_generated/api";
+import { authorLookups } from "@/lib/authors/record-lookups";
 import { AUTHOR_IDS_LOOKED_UP } from "@/convex/authors/validators";
 import { isAuthorId } from "@/lib/openalex/author-filter";
-import { authorPageSchema, authorRecordSchema, readPairedRecords } from "@/lib/openalex/author-record";
+import { authorPageSchema, authorRecordSchema } from "@/lib/openalex/author-record";
 import { wholePerson } from "@/lib/openalex/whole-person";
 import { openAlexFetch } from "@/lib/openalex/fetch";
 import { searchUrl } from "@/lib/openalex/request-url";
@@ -42,7 +41,8 @@ export async function readAuthorCard(id: string, given?: SearchSource) {
   const source = sourceForId(id, await chosenSource(given));
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const indexed = source === "openscholar" && id.startsWith("A") ? await readPairedRecords(id) : null;
+  const { linkedProfile, pairedRecords } = authorLookups();
+  const indexed = source === "openscholar" && id.startsWith("A") ? await pairedRecords(id) : null;
   // Our index holds an OpenAlex author only through the records it pairs with them. One it pairs none with is read from
   // OpenAlex, whose ID it is.
   const records = indexed?.length ? indexed : null;
@@ -58,7 +58,7 @@ export async function readAuthorCard(id: string, given?: SearchSource) {
   const paired = record.ids?.openalex ? lastPart(record.ids.openalex) : null;
   // The others split from this person, whichever of them this page opened from, and whichever source is on: a profile may hold any of them. The card stands without them.
   const pairedId = id.startsWith("A") ? id : paired;
-  const split = records ?? indexed ?? (pairedId && !(await spendOpenAlexRequests()) ? await readPairedRecords(pairedId).catch((error) => {
+  const split = records ?? indexed ?? (pairedId && !(await spendOpenAlexRequests()) ? await pairedRecords(pairedId).catch((error) => {
     console.error("[authors] couldn't read an author's paired records", id, error);
     return [];
   }) : []);
@@ -79,7 +79,7 @@ export async function readAuthorCard(id: string, given?: SearchSource) {
     paired,
     records: known,
     // The card stands without it: it only says where the author's page goes.
-    profileId: await fetchQuery(api.authors.links.profileFor, { ids: known }).catch((error) => {
+    profileId: await linkedProfile(known).catch((error) => {
       console.error("[authors] couldn't look up an author's profile", id, error);
       return null;
     }),
