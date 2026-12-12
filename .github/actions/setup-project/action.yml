@@ -18,13 +18,25 @@ runs:
       shell: bash
       run: echo "SWC_NATIVE_BINDING_CACHE=/tmp/swc-native-$(id -u)" >> "$GITHUB_ENV"
 
-    # Each runner user keeps one finished install per dependency state. A
-    # hard-linked copy takes a few seconds; npm ci takes about 25.
+    # Each runner user keeps its last two installs. A build or test command
+    # can change without affecting the project's patch-package postinstall.
     - name: Install dependencies
       shell: bash
       run: |
         set -euo pipefail
-        key="$({ node --version; git ls-files -s .npmrc package.json package-lock.json patches; } | sha256sum | cut -c1-16)"
+        manifest="$(node <<'NODE'
+        const pkg = require("./package.json");
+        const hooks = Object.fromEntries(Object.entries(pkg.scripts ?? {}).filter(
+          ([name]) => /^(pre|post)?(install|prepare|publish|dependencies)$/.test(name)
+        ));
+        // A custom install hook could call any other script. Keep them all in that case.
+        if (hooks.postinstall === "patch-package" && Object.keys(hooks).length === 1) {
+          pkg.scripts = hooks;
+        }
+        console.log(process.version, JSON.stringify(pkg));
+        NODE
+        )"
+        key="$({ echo "$manifest"; git ls-files -s .npmrc package-lock.json patches; } | sha256sum | cut -c1-16)"
         cache_root="$HOME/.cache/openscholar-install"
         cache="$cache_root/$key"
 
