@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { clerk } from "@clerk/testing/playwright";
 
 test("rail links keep their names, mark the page they open and take one keyboard stop each", async ({ page }) => {

@@ -153,8 +153,8 @@ Playwright starts a fresh server with Next's test proxy enabled and does not reu
 a running preview. For another port, set both `E2E_BASE_URL` and
 `PLAYWRIGHT_WEB_SERVER_COMMAND`, for example `http://localhost:3478` and
 `npm run build && npm run start -- --hostname localhost --port 3478`.
-Import `test` and `expect` from `@playwright/test` to keep browser caching enabled.
-Only the citation spec uses Next's proxy to supply the server's OpenAlex response.
+E2E specs import `test` and `expect` from `e2e/test.ts` so every test initializes
+the proxy. Responses stay real unless a spec supplies a network fixture.
 
 The [CI workflow](.github/workflows/ci.yml) runs unit and contract tests
 alongside the repository rules and type check in `unit-tests`. The
