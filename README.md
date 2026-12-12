@@ -150,13 +150,11 @@ a running preview. For another port, set both `E2E_BASE_URL` and
 E2E specs import `test` and `expect` from `e2e/test.ts` so every test initializes
 the proxy. Responses stay real unless a spec supplies a network fixture.
 
-- CI workflow:
-  - `.github/workflows/ci.yml` runs:
-    - `unit-and-build` (`npm run test`, `npm run build`)
-    - `e2e-auth` (`npm run test:e2e:auth`)
-  - Branch protection should require the aggregate `CI` check. It covers the
-    required jobs while allowing runtime E2E to skip documentation-only pull
-    requests.
+The [CI workflow](.github/workflows/ci.yml) runs unit and contract tests
+alongside the repository rules and type check in `unit-tests`. The
+`e2e-auth` job builds the app and runs the auth and citation browser tests
+when the test environment is available. Branch protection should require the
+aggregate `CI` check, which verifies every job selected for the change.
 
 ## Project Structure
 
