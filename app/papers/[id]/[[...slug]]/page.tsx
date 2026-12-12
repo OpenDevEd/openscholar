@@ -18,9 +18,8 @@ import { VIA_DOI, fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
 import { citeFilePath, paperPageId, paperPath } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
-import { copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
-import { isKnownVisitor } from "@/lib/known-visitor";
-import { isVerifiedCrawler } from "@/lib/verified-crawler";
+import { completePaperPage, copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
+import { knownVisitor } from "@/lib/known-visitor";
 import { topicHref } from "@/lib/topics/links";
 import type { PaperResult } from "@/lib/types/search.types";
 
@@ -28,6 +27,12 @@ type Params = { params: Promise<{ id: string; slug?: string[] }> };
 
 // Pass strings so the metadata and page share the same read even when Next gives them separate params objects.
 const paperOf = cache(async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound());
+const detailsOf = cache(completePaperPage);
+
+async function myReport(id: string, session: Awaited<ReturnType<typeof auth>>) {
+  const token = await session.getToken({ template: "convex" });
+  return token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null;
+}
 
 /** The abstract cut at a word, about as long as a search result shows. */
 function snippet(text: string, length = 160) {
@@ -49,7 +54,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (report?.state === "withdrawn") return { title: `Withdrawn: ${report.title}`, robots: { index: false, follow: false } };
   const route = await paperOf(asked, slug?.join("/") ?? "");
   if ("redirect" in route) return {};
-  const { paper, id, detail } = route;
+  const { paper, id, detail } = await detailsOf(route);
   const t = await getTranslations("metadata");
   const title = paper.title ?? paper.display_name ?? "";
   const journal = paper.primary_location?.source?.display_name;
@@ -92,20 +97,23 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
   const route = await paperOf(asked, slug?.join("/") ?? "");
   if ("redirect" in route) permanentRedirect(route.redirect + via);
-  const { paper, id, work, detail } = route;
-  const title = paper.title ?? paper.display_name ?? "";
+  const { id, work } = route;
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.
   const live = report?.state === "live" ? report : null;
   // The official page its DOI leads on to, where it leads past this page.
   const official = live?.metadata.landing && landingPlaceOf(live.metadata) !== "page" ? live.metadata.landing : null;
-  const token = live ? ((await (await auth()).getToken({ template: "convex" })) ?? undefined) : undefined;
-  const [lists, communities, mine] = await Promise.all([
-    // The lists are searches, run here only for a visitor we know; anyone else's browser reads them once it holds its pass.
-    (await isKnownVisitor()) ? readPaperLists(paper, isVerifiedCrawler(await headers()) ? "crawler" : "person") : null,
-    readCommunityCopies(paper.doi ?? null, work).catch(quietly("community copies", id, [])),
-    token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null,
+  const [session, list] = await Promise.all([auth(), headers()]);
+  const visitor = knownVisitor(session.userId, list);
+  // Lists and community copies need only the indexed record. Start them as
+  // soon as the address is canonical, alongside the OpenAlex details.
+  const [{ paper, detail }, lists, communities, mine] = await Promise.all([
+    detailsOf(route),
+    visitor ? readPaperLists(route.paper, visitor) : null,
+    readCommunityCopies(route.paper.doi ?? null, work).catch(quietly("community copies", id, [])),
+    live ? myReport(id, session) : null,
   ]);
+  const title = paper.title ?? paper.display_name ?? "";
   const address = `${SITE_URL}${paperPath(id, title)}`;
   const topic = paper.primary_topic;
   const structured = {

@@ -168,23 +168,24 @@ function slugOf(given: string) {
   }
 }
 
+const pageRecord = (paper: PaperResult, id: string) => ({ paper, id, work: openalexIdOf(paper) });
+
 /** Only the HTML page has a title in its address. Extra segments retain a slash, which a title slug never has. */
 export async function readPaperRoute(raw: string, slug: string) {
   const paper = await readAskedPaper(paperPageId(raw));
   if (!paper) return null;
   const { id, title, path } = addressOf(paper);
   if (raw !== id || slugOf(slug) !== paperSlug(title)) return { redirect: path };
-  return completePaperPage(paper, id);
+  return pageRecord(paper, id);
 }
 
 /** Covers and citation files need the full record regardless of the address used. */
 export async function readPaperPage(raw: string) {
   const paper = await readAskedPaper(paperPageId(raw));
-  return paper && completePaperPage(paper, ownIdOf(paper));
+  return paper && completePaperPage(pageRecord(paper, ownIdOf(paper)));
 }
 
-async function completePaperPage(paper: PaperResult, id: string) {
-  const work = openalexIdOf(paper);
+export async function completePaperPage({ paper, id, work }: ReturnType<typeof pageRecord>) {
   // A report is its own fullest record, so its goals and grant numbers show as OpenAlex's would.
   const openalex = work ? await readOpenAlexForPage(work).catch(quietly("OpenAlex record", id, null)) : id.startsWith("R") ? paper : null;
   // What kind of work it is and whether it's free to read, as OpenAlex says when it says: our index has called journal

@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { readOpenAlexWork } from "@/lib/openalex/read-works";
-import { readPaperRoute } from "./paper-page-data";
+import { completePaperPage, readPaperRoute } from "./paper-page-data";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (read: unknown) => read }));
@@ -18,7 +18,11 @@ it("redirects to the indexed title before fetching details, then enriches the ca
   }
   expect(await readPaperRoute("OS2", slug + "/extra")).toEqual({ redirect: `/papers/OS2/${slug}` });
   expect(readOpenAlexWork).not.toHaveBeenCalled();
-  expect(await readPaperRoute("OS2", slug)).toMatchObject({ id: "OS2", detail: { abstract: "Only in OpenAlex" } });
+  const route = await readPaperRoute("OS2", slug);
+  if (!route || "redirect" in route) throw new Error("Expected the canonical paper");
+  expect(route).toMatchObject({ id: "OS2", work: "W1" });
+  expect(readOpenAlexWork).not.toHaveBeenCalled();
+  expect(await completePaperPage(route)).toMatchObject({ id: "OS2", detail: { abstract: "Only in OpenAlex" } });
   expect(readOpenAlexWork).toHaveBeenCalledWith("W1");
 });
 

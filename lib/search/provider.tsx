@@ -11,7 +11,8 @@
  * SWR handles result fetching and caching.
  */
 
-import { createContext, useContext, useMemo, useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useContext, useMemo, useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { SearchContext } from './context';
 import { usePathname } from 'next/navigation';
 import { getEffectiveSearchId } from '../utils';
 import { useQueryStates } from 'nuqs';
@@ -51,9 +52,6 @@ import {
   type SearchBaseEventPayload,
   type SearchParamKey,
 } from '../posthog-search';
-
-// Create context with undefined default (must be used within provider)
-const SearchContext = createContext<SearchContextValue | undefined>(undefined);
 
 /**
  * Runs the search away from the results page: the caller owns the id and the
@@ -1000,26 +998,4 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
       {children}
     </SearchContext.Provider>
   );
-}
-
-/**
- * useSearch - Access search state from any component under SearchProvider
- * 
- * @throws Error if used outside of SearchProvider
- */
-export function useSearch(): SearchContextValue {
-  const context = useContext(SearchContext);
-  if (context === undefined) {
-    throw new Error('useSearch must be used within a SearchProvider');
-  }
-  return context;
-}
-
-/**
- * useSearchOptional - Access search state, returns undefined if outside provider
- * 
- * Useful for components that may or may not be under a SearchProvider
- */
-export function useSearchOptional(): SearchContextValue | undefined {
-  return useContext(SearchContext);
 }

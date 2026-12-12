@@ -5,6 +5,7 @@ const { fetchCountMock } = vi.hoisted(() => ({
 }));
 
 // Request limits are tested in tests/openalex-request-limit.test.ts.
+vi.mock("@/lib/search/active-source", () => ({ chosenSource: async () => "openalex" }));
 vi.mock("@/lib/openalex/spend-requests", () => ({ spendOpenAlexRequests: async () => {} }));
 vi.mock("@/lib/openalex/count", () => ({
   fetchOpenAlexCount: fetchCountMock,
