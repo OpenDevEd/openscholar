@@ -4,6 +4,7 @@
 // to lead to the work for good, and the Crossref terms ask whoever registers it to have it kept in an archive. Either
 // way the report keeps its Crossref DOI. The "?" says why there is an archive at all.
 
+import { EASE } from "@/lib/motion";
 import { ZenodoMark } from "@/components/icons/zenodo-mark";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
@@ -14,7 +15,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ExternalLink, PersonIcon } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
-import { EASE } from "@/components/ui/opening";
 import { useConnectZenodo, useZenodoAccount, type ZenodoAccount } from "@/lib/zenodo/account";
 import { cn } from "@/lib/utils";
 import { HELP_POPOVER, HelpButton } from "@/components/ui/help";

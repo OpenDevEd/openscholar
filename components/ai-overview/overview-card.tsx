@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { paperIdOf, toPaperKey } from "@/lib/papers/paper-ref";
 
 // An AI overview of the search on screen (#967), read through a lens the person picks and written by the Cheap preset's
@@ -24,7 +25,6 @@ import { AiIcon, ChevronDown, Coins, Copy, MoreHorizontal, Pencil, Plus, Refresh
 import { WorkingText } from "@/components/assistant/parts";
 import { RECORD_CHIP, recordChipStyle } from "@/components/assistant/mentions";
 import { SkeletonBar } from "@/components/library/library-item-skeleton";
-import { EASE } from "@/components/settings/model-map";
 import { useSpendable } from "@/components/workspaces/credit-check";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { FadeRow } from "@/components/ui/fade-row";

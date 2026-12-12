@@ -28,7 +28,7 @@ import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
 import { PlanChip, useCurrentWorkspace, usePlanOf, WorkspaceTile } from "./parts";
-import { SHARED_KINDS } from "./shared";
+import { SHARED_KINDS } from "./guest-access";
 
 type Item = { kind: SharedKind; id: string; name: string };
 /** `link` is what Copy link gives where the item's address alone isn't it: a search's carries its query. `note`, over Copy link, says who the link opens what for. */

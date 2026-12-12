@@ -5,7 +5,7 @@
 // running screening or extraction fills a ring around its icon and its label becomes the
 // progress, so it's visible from any page. Everything a page already lists stays on that page.
 
-import { useWaitingInvitations } from "./shared";
+import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
 import React, { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { SCREENINGS_PATH } from "@/lib/screening/links";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -38,7 +38,7 @@ import {
   type AppIcon,
   UpgradeIcon,
 } from "@/components/icons";
-import { SHEET_SPRING as CARD_SPRING } from "@/lib/motion";
+import { EASE, SHEET_SPRING as CARD_SPRING } from "@/lib/motion";
 import { KeywordExpansionPreview } from "@/components/keyword-expansion-preview";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useQueryHighlight } from "@/components/query-highlight";
@@ -46,7 +46,6 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { Switch } from "@/components/ui/switch";
 import { LogoMark } from "@/components/logo";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
-import { EASE } from "@/components/settings/model-map";
 import { Segmented } from "@/components/settings/parts";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";

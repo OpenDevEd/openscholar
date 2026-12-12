@@ -4,6 +4,7 @@
 // top, a tinted curve out to each step's card, one card per action it ran. An action it
 // asks the person about first shows under the map as the mock's approval card.
 
+import { EASE } from "@/lib/motion";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import Link from "@/components/workspace-link";
 import { SearchHoverCard } from "@/components/search-tooltip-content";
@@ -23,7 +24,6 @@ import { ZoteroIcon } from "@/components/icons/zotero-icon";
 import { AnimatedNumber } from "@/components/screening/parts";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { EASE } from "@/components/settings/model-map";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { STEPS_SHOWN } from "@/lib/assistant/steps";

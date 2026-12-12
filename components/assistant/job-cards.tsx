@@ -4,6 +4,7 @@
 // an extraction fills each paper's answers as they're read. Each reads the job's own progress
 // (convex/assistant/jobs.ts) and keeps one size from its first frame, whatever arrives.
 
+import { EASE } from "@/lib/motion";
 import { createContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "@/components/workspace-link";
 import { useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import { useWorkspaceMutation } from "@/lib/workspaces/url";
 import type { FunctionReturnType } from "convex/server";
 import { animate, AnimatePresence, motion, useAnimationFrame, useMotionValue, useReducedMotion } from "motion/react";
 import { Ban, Check, ChevronDown, CircleAlert, Coins, ExternalLink, X } from "@/components/icons";
-import { EASE } from "@/components/settings/model-map";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";

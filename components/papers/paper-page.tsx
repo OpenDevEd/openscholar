@@ -14,7 +14,8 @@ import { BAR_ACTION, BAR_LABEL } from "@/components/evidence-libraries/configura
 import { IntroGlow, Stat } from "@/components/entity-cards";
 import { PaperRows } from "@/components/papers/paper-rows";
 import { PaperShare } from "@/components/papers/paper-links";
-import { AuthorName, FunderName, InstitutionName, JournalName, RorLink } from "@/components/papers/paper-entities";
+import { AuthorName, FunderName, InstitutionName, JournalName } from "@/components/papers/paper-entities";
+import { RorLink } from "@/components/people/ror-link";
 import { CountryFilterFlag } from "@/components/country-filter-flag";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { LogoMark } from "@/components/logo";

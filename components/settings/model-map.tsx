@@ -3,7 +3,7 @@
 // The tasks-to-models map shared by the AI settings page and the admin AI models
 // page, and the cost meter.
 
-import { EASE } from "@/components/ui/opening";
+import { EASE } from "@/lib/motion";
 import { type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -125,7 +125,6 @@ const TASK_Y = Object.fromEntries([
   ...CLOUD_TASKS.map((t, i) => [t, LABEL + i * ROW + ROW / 2]),
   ...BROWSER_TASKS.map((t, i) => [t, BROWSER_TOP + LABEL + i * ROW + ROW / 2]),
 ]) as Record<AiTask, number>;
-export { EASE };
 
 export type MapNode = { id: string; model: MapModel; paidBy: "credits" | "key"; tasks: AiTask[]; target: number };
 type Edge = { task: AiTask; node: string; y0: number };

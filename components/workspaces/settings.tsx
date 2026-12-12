@@ -3,6 +3,7 @@
 // An organization's settings (#651): the organization itself, its members and invitations, and
 // its plan and credits. Your own workspace is just you, so its plan sits with your account.
 
+import { EASE } from "@/lib/motion";
 import { useState } from "react";
 import { SCREENINGS_PATH } from "@/lib/screening/links";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Library, AlertCircle, ArrowRight, CalendarClock, Camera, Check, ChevronRight, Coins, Copy, CreditCard, EvidenceLibrariesIcon, FileSearch, Folder, Hourglass, ListFilter, LogOut, Mail, Pencil, Repeat, Search, Trash2, Users, X } from "@/components/icons";
 import { IconButton } from "@/components/assistant/parts";
-import { EASE } from "@/components/settings/model-map";
 import { Enter, LIST, Paged, Segmented, Tile, Zone } from "@/components/settings/parts";
 import {
   AlertDialog,

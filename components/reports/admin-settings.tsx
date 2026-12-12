@@ -4,6 +4,7 @@
 // and their limits, prices, the series and its DOIs, the registrars and identifiers, the model that reads PDFs, the
 // checks, and the agreement. On a workspace's page (settings-scope.tsx), each section is the series' or its own.
 
+import { EASE } from "@/lib/motion";
 import { useState, useTransition, type ComponentProps } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
@@ -51,7 +52,6 @@ import { PriceInput, SavedInput } from "@/components/reports/saved-input";
 import { breakable } from "@/components/reports/breakable";
 import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
-import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { cn } from "@/lib/utils";
 

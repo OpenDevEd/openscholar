@@ -4,6 +4,7 @@
 // Evidence Library's models all open it. Models are grouped by vendor, filtered
 // to what the task can use, and show intelligence, context and cost side by side.
 
+import { EASE } from "@/lib/motion";
 import { createContext, useContext, useDeferredValue, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useQuery } from "convex/react";
@@ -23,7 +24,7 @@ import { usableFor, type AiTask } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { Segmented } from "@/components/settings/parts";
 import { EffortMeter, IntelligenceMeter, priceLabel } from "@/components/models/meters";
-import { EASE, PRESET_ICONS, effortOf, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { PRESET_ICONS, effortOf, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
 import { Spinner } from "@/components/ui/spinner";
 
 export type CatalogModel = FunctionReturnType<typeof api.models.queries.listCatalogOptions>[number];

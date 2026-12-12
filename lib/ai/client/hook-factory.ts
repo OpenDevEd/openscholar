@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import { useAction, useQuery } from 'convex/react'
 import type { FunctionReference } from 'convex/server'
 import type { Id } from '@/convex/_generated/dataModel'
@@ -96,10 +96,13 @@ function useKeyConfigs(isAuthenticated: boolean, signedOut: boolean, creditsEnab
   }, [provider, apiKey, providerApiKeys, picks, settings.data, settings.settlement, presets, isAuthenticated, signedOut, creditsEnabled, inOrganization])
 }
 
+// Only the browser-key path needs provider SDKs. The browser shares this import between operations.
+const loadExecutor = () => import('./executor')
+
 export function createAIHook<TArgs extends Record<string, unknown>, TResult>(
   // The hook adds the page's workspace, which pays (#650).
   actionRef: FunctionReference<'action', 'public', TArgs, TResult>,
-  executorFn: (params: Omit<TArgs, 'workspaceId'>, config: AIConfig) => Promise<TResult>,
+  executorFor: (client: typeof import('./executor')) => (params: Omit<TArgs, 'workspaceId'>, config: AIConfig) => Promise<TResult>,
   transformCreditsResult: ((result: TResult, params: Omit<TArgs, 'workspaceId'>) => TResult) | undefined,
   options: AIHookOptions<Omit<TArgs, 'workspaceId'>>,
 ): () => AIHookResult<Omit<TArgs, 'workspaceId'>, TResult> {
@@ -121,15 +124,20 @@ export function createAIHook<TArgs extends Record<string, unknown>, TResult>(
     const apiKeyMode = onCredits ? 'credits' : signedOut ? 'local' : chosenMode
     const creditsQuery = useOptionalAuthQuery(api.billing.accounts.mine, useWorkspaceScope())
     const figures = useOptionalAuthQuery(api.ai.estimates.mine, inWorkspace(useWorkspace(), {}))
+    const hasDefaultKey = Boolean(configFor(defaultTask).apiKey)
+    // Start before a click when a personal key can be used. A failed preload is retried by runLocal.
+    useEffect(() => {
+      if (hasDefaultKey && apiKeyMode !== 'credits') void loadExecutor().catch(() => {})
+    }, [hasDefaultKey, apiKeyMode])
     const isConfigured = useMemo(
       () =>
         resolveModeConfigurability({
           mode: apiKeyMode,
-          hasApiKey: Boolean(configFor(defaultTask).apiKey),
+          hasApiKey: hasDefaultKey,
           creditsEnabled,
           isAuthenticated,
         }),
-      [apiKeyMode, creditsEnabled, configFor, defaultTask, isAuthenticated]
+      [apiKeyMode, creditsEnabled, hasDefaultKey, isAuthenticated]
     )
     const convexAction = useAction(actionRef)
     // Work on credits is paid by the page's workspace (#650).
@@ -173,7 +181,7 @@ export function createAIHook<TArgs extends Record<string, unknown>, TResult>(
           }
 
           const runLocal = async () => {
-            return executorFn(params, localConfig)
+            return executorFor(await loadExecutor())(params, localConfig)
           }
 
           const runCredits = async () => {
@@ -222,7 +230,7 @@ export function createAIHook<TArgs extends Record<string, unknown>, TResult>(
         figures.data,
         figures.settlement,
         configFor,
-        executorFn,
+        executorFor,
         isAuthenticated,
         options,
         transformCreditsResult,

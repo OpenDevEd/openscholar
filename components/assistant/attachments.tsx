@@ -5,13 +5,13 @@
 // ./shrink.worker.ts before it's uploaded (lib/assistant/files.ts says to what), and counted
 // against the person's plan (convex/assistant/files.ts).
 
+import { EASE } from "@/lib/motion";
 import { createContext, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { useWorkspaceMutation } from "@/lib/workspaces/url";
 import { FileText, Hourglass, ImageIcon, Paperclip, TriangleAlert, X } from "@/components/icons";
-import { EASE } from "@/components/settings/model-map";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";

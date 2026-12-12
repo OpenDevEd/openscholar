@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useStore } from "zustand";
@@ -8,7 +9,6 @@ import { api } from "@/convex/_generated/api";
 import type { suggestionValidator } from "@/convex/research/suggestionValidators";
 import { AiIcon, ArrowRight, History } from "@/components/icons";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { EASE } from "@/components/settings/model-map";
 import { useOptionalAuthQuery, useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useCursorPage } from "@/lib/hooks/use-cursor-page";
 import { useResearchPhase, useResearchScope } from "@/lib/research/reads";
