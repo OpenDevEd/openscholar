@@ -1,0 +1,28 @@
+import { expect, it, vi } from "vitest";
+import { readOpenAlexWork } from "@/lib/openalex/read-works";
+import { readPaperRoute } from "./paper-page-data";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ unstable_cache: (read: unknown) => read }));
+vi.mock("@/lib/openalex/read-works", () => ({
+  readOpenAlexWorks: vi.fn(async ({ filter }) => ({
+    results: filter.openalex_id === "W3" ? [] : [{ id: "https://openalex.org/W1", openscholar_id: "OS2", ids: { openalex: "https://openalex.org/W1" }, title: "Café 教育" }],
+  })),
+  readOpenAlexWork: vi.fn(async (id) => ({ id, title: "Outside", abstract: "Only in OpenAlex" })),
+}));
+
+it("redirects to the indexed title before fetching details, then enriches the canonical page", async () => {
+  const slug = encodeURIComponent("cafe-教育");
+  for (const [id, given] of [["W1", slug], ["OS2", ""], ["OS2", "old-title"], ["OS2", "bad%"]] as const) {
+    expect(await readPaperRoute(id, given)).toEqual({ redirect: `/papers/OS2/${slug}` });
+  }
+  expect(await readPaperRoute("OS2", slug + "/extra")).toEqual({ redirect: `/papers/OS2/${slug}` });
+  expect(readOpenAlexWork).not.toHaveBeenCalled();
+  expect(await readPaperRoute("OS2", slug)).toMatchObject({ id: "OS2", detail: { abstract: "Only in OpenAlex" } });
+  expect(readOpenAlexWork).toHaveBeenCalledWith("W1");
+});
+
+it("keeps the OpenAlex address when our index has no record", async () => {
+  expect(await readPaperRoute("W3", "old")).toEqual({ redirect: "/papers/W3/outside" });
+  expect(await readPaperRoute("W3", "outside")).toMatchObject({ id: "W3" });
+});

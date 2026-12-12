@@ -16,9 +16,9 @@ import { handleUrl } from "@/lib/reports/report";
 import { readReport } from "@/lib/reports/paper-data";
 import { VIA_DOI, fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
-import { citeFilePath, paperPageId, paperPath, paperSlug } from "@/lib/papers/page-address";
+import { citeFilePath, paperPageId, paperPath } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
-import { copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperPage } from "@/lib/papers/paper-page-data";
+import { copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
 import { isKnownVisitor } from "@/lib/known-visitor";
 import { isVerifiedCrawler } from "@/lib/verified-crawler";
 import { topicHref } from "@/lib/topics/links";
@@ -26,22 +26,13 @@ import type { PaperResult } from "@/lib/types/search.types";
 
 type Params = { params: Promise<{ id: string; slug?: string[] }> };
 
-/** The paper the address names, both its records as one, or the page's 404. Read once per request, for the metadata and the page. */
-const paperOf = cache(async (raw: string) => (await readPaperPage(raw)) ?? notFound());
+// Pass strings so the metadata and page share the same read even when Next gives them separate params objects.
+const paperOf = cache(async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound());
 
 /** The abstract cut at a word, about as long as a search result shows. */
 function snippet(text: string, length = 160) {
   if (text.length <= length) return text;
   return `${text.slice(0, text.lastIndexOf(" ", length - 1))}…`;
-}
-
-/** The slug as the title gives it: Next passes some slugs still percent-encoded, and a stray `%` mustn't throw. */
-function slugOf(given: string | undefined) {
-  try {
-    return decodeURIComponent(given ?? "");
-  } catch {
-    return given ?? "";
-  }
 }
 
 /** When the record last changed, as the index stamps it. */
@@ -53,9 +44,12 @@ const dateOf = (paper: PaperResult) => paper.publication_date ?? (paper.publicat
 const reportOf = (asked: string) => readReport(paperPageId(asked) ?? "");
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const report = await reportOf((await params).id);
+  const { id: asked, slug } = await params;
+  const report = await reportOf(asked);
   if (report?.state === "withdrawn") return { title: `Withdrawn: ${report.title}`, robots: { index: false, follow: false } };
-  const { paper, id, detail } = await paperOf((await params).id);
+  const route = await paperOf(asked, slug?.join("/") ?? "");
+  if ("redirect" in route) return {};
+  const { paper, id, detail } = route;
   const t = await getTranslations("metadata");
   const title = paper.title ?? paper.display_name ?? "";
   const journal = paper.primary_location?.source?.display_name;
@@ -96,10 +90,10 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   const via = (await searchParams).via === VIA_DOI ? `?via=${VIA_DOI}` : "";
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
-  const { paper, id, work, detail } = await paperOf(asked);
+  const route = await paperOf(asked, slug?.join("/") ?? "");
+  if ("redirect" in route) permanentRedirect(route.redirect + via);
+  const { paper, id, work, detail } = route;
   const title = paper.title ?? paper.display_name ?? "";
-  // One address per paper: an OpenAlex ID, our bare ID or an old title all lead to it.
-  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(`${paperPath(id, title)}${via}`);
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.
   const live = report?.state === "live" ? report : null;
