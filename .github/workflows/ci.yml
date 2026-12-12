@@ -200,25 +200,30 @@ jobs:
           # A pull request compares with its base; a push with the commit it moved from.
           RULES_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          npm run test -- --maxWorkers=8 > "$RUNNER_TEMP/tests.log" 2>&1 &
-          tests=$!
-          failed=()
-          for check in check:convex-rules check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
-            echo "::group::$check"
-            npm run "$check" || failed+=("$check")
+          (
+            failed=()
+            for check in check:convex-rules check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
+              echo "::group::$check"
+              npm run "$check" || failed+=("$check")
+              echo "::endgroup::"
+            done
+            echo "::group::Type check"
+            (npx next typegen && npx tsc --noEmit) || failed+=(types)
             echo "::endgroup::"
-          done
-          echo "::group::Type check"
-          (npx next typegen && npx tsc --noEmit) || failed+=(types)
-          echo "::endgroup::"
-          wait "$tests" || failed+=(tests)
-          echo "::group::Unit and contract tests"
-          cat "$RUNNER_TEMP/tests.log"
-          echo "::endgroup::"
-          if (( ${#failed[@]} )); then
-            echo "::error::Failed checks: ${failed[*]}"
-            exit 1
-          fi
+            if (( ${#failed[@]} )); then
+              echo "::error::Failed checks: ${failed[*]}"
+              exit 1
+            fi
+          ) > "$RUNNER_TEMP/analysis.log" 2>&1 &
+          analysis=$!
+
+          # Stream Vitest output even if the job times out. Eight workers beat
+          # fifteen when the browser build shares this guest's eight CPUs.
+          result=0
+          npm run test -- --maxWorkers=8 || result=1
+          wait "$analysis" || result=1
+          cat "$RUNNER_TEMP/analysis.log"
+          exit "$result"
 
   e2e-auth:
     runs-on: openscholar-secret
