@@ -4,6 +4,7 @@
 // Save control and Manage, said for the workspace you're in. In your own a collection is only
 // yours; in an organization every member can edit it.
 
+import { EASE } from "@/lib/motion";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,7 +13,6 @@ import { create } from "zustand";
 import { Check, ChevronDown, Eye, Folder, Lock, Mail, PenLine, Plus, Search, Share2, Trash2, X } from "@/components/icons";
 import { IconButton } from "@/components/assistant/parts";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
-import { EASE } from "@/components/settings/model-map";
 import { DIVIDED_ROW, LIST, Paged, Segmented, Tile } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

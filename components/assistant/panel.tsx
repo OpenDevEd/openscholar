@@ -34,7 +34,7 @@ import { getModelIcon } from "@/components/icons/provider-icons";
 import { EffortMeter } from "@/components/models/meters";
 import { ModelPicker } from "@/components/models/model-picker";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
-import { EASE, effortOf, toMapModel, usePresetModels, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { effortOf, toMapModel, usePresetModels, type PickedModel, type PresetPick } from "@/components/settings/model-map";
 import { Button } from "@/components/ui/button";
 import { EDGE_FADE } from "@/components/ui/scroll-area";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -70,7 +70,7 @@ import { AddCredits, KIND, KindTile, Steps, type StepItem } from "./steps";
 import { DockedJobs, JobDock, JobFlight, type Flight } from "./job-cards";
 import { IconButton, WorkingText } from "./parts";
 import { Dim, HistorySheet, ShareSheet, Sheet, SpendingSheet, TopUpSheet, changed, stackedUnder, type OpenSheet, type Purchase } from "./sheets";
-import { SHEET_SPRING } from "@/lib/motion";
+import { EASE, SHEET_SPRING } from "@/lib/motion";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
 
 type ThreadId = Id<"assistantThreads">;

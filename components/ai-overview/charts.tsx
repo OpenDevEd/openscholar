@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useLocale } from "next-intl";
 // The charts an AI overview (#967) places between its paragraphs. Each draws a count the model read, so the
 // numbers are OpenAlex's, never ones it typed.
@@ -9,7 +10,6 @@ import { TooltipHint } from "@/components/ui/tooltip";
 import { motion, useReducedMotion } from "motion/react";
 import type { Infer } from "convex/values";
 import type { overviewCountValidator, overviewPaperValidator } from "@/convex/research/overviewValidators";
-import { EASE } from "@/components/settings/model-map";
 import { cn } from "@/lib/utils";
 
 type Group = Infer<typeof overviewCountValidator>["groups"][number];

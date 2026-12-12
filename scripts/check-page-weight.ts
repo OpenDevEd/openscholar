@@ -22,6 +22,9 @@ const HEAVY: { name: string; is: (file: string) => boolean; instead: string }[] 
   { name: "the assistant's chat", is: (file) => file === "components/assistant/panel.tsx", instead: "components/assistant/lazy-panel.tsx" },
   { name: "the topic catalog", is: (file) => file === "lib/topics/openalex-topics.json", instead: "an `import()` where a topic's name or place is needed, as components/entity-cards.tsx does" },
   { name: "a language's translations", is: (file) => /^messages\/[^/]+\.json$/.test(file), instead: "components/i18n/locale-messages.tsx" },
+  { name: "the shared items page", is: (file) => file === "components/workspaces/shared.tsx", instead: "lib/workspaces/use-waiting-invitations.ts for the sidebar count or components/workspaces/guest-access.tsx for guest roles" },
+  { name: "the model settings map", is: (file) => file === "components/settings/model-map.tsx", instead: "lib/motion.ts for the easing constant" },
+  { name: "paper filters and hover cards", is: (file) => file === "components/papers/paper-entities.tsx", instead: "components/people/ror-link.tsx for an institution link" },
 ];
 
 /** The project files a module imports as it loads: `import` and `export … from`, not types and not `import()`. */
@@ -62,4 +65,4 @@ if (problems.length) {
   console.error(`Every page would load something only some pages use.\n\n  ${problems.join("\n\n  ")}`);
   process.exit(1);
 }
-console.log(`Page weight: the root layout loads ${from.size} project files with every page, none of them the assistant's chat, the topic catalog or translations.`);
+console.log(`Page weight: the root layout loads ${from.size} project files. All ${HEAVY.length} import checks passed.`);

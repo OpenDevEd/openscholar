@@ -56,7 +56,7 @@ import { cn } from "@/lib/utils";
 import { ManageCollectionsDialog, NewCollectionDialog, useCollectionDialogsReady, useManageCollections } from "./collection-dialogs";
 import { ActivityButton, MoveButton } from "@/components/workspaces/activity";
 import { ShareButton } from "@/components/workspaces/share-dialog";
-import { GuestChips } from "@/components/workspaces/shared";
+import { GuestChips } from "@/components/workspaces/guest-access";
 import { LibraryCommandCenter } from "./library-command-center";
 import { LibraryEmptyState } from "./library-empty-state";
 import { LibraryFilterSidebar } from "./library-filter-sidebar";

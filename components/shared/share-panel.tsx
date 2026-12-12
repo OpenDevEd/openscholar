@@ -4,12 +4,12 @@
 // in a dialog. One field finds people by name or invites an email, one list says who has it and
 // what each can do, and the foot copies the link. Whoever holds the data fills it in.
 
+import { EASE } from "@/lib/motion";
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Link2, Repeat, UserPlus, X } from "@/components/icons";
 import { IconButton } from "@/components/assistant/parts";
-import { EASE } from "@/components/settings/model-map";
 import { Segmented } from "@/components/settings/parts";
 import { EmailAvatar, IdentityRow, ROLE_ICONS, RoleLabel, type RoleKind } from "@/components/ui/identity";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";

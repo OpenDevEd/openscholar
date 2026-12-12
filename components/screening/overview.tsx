@@ -4,6 +4,7 @@
 // to do next, who has voted how and how far they agree, the facts about it, and the counts a methods
 // section asks for.
 
+import { EASE } from "@/lib/motion";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { useState, type ComponentProps } from "react";
@@ -14,7 +15,6 @@ import { SamePageLink as NextLink } from "./same-page-link";
 import { parseAsStringLiteral, useQueryState, useQueryStates } from "nuqs";
 import { FileText, Lock, TriangleAlert, AiIcon, ArrowDown, ArrowRight, ArrowUpDown, Ban, ChevronDown, CircleCheck, Clock, Coins, Download, FileSearch, Folder, GitCompare, Hourglass, ListChecks, Mail, MoreHorizontal, Move, RefreshCw, RotateCcw, Trash2 } from "@/components/icons";
 import { AnimatedNumber, Chip, Meter } from "./parts";
-import { EASE } from "@/components/settings/model-map";
 import { DIVIDED_ROW, LIST } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

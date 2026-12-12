@@ -4,11 +4,11 @@
 // monthly cap an admin sets on each on the Team plan (#652). Admins see everyone, themselves
 // first; a member sees their own.
 
+import { EASE } from "@/lib/motion";
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { Check } from "@/components/icons";
-import { EASE } from "@/components/settings/model-map";
 import { LIST, Paged, Zone } from "@/components/settings/parts";
 import { PersonName } from "@/components/ui/identity";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";

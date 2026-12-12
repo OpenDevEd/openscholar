@@ -5,10 +5,10 @@
 // keeps the person in its room while it's open; a list only reads who's in each. A person's own
 // workspace is theirs alone, so it has none.
 
+import { EASE } from "@/lib/motion";
 import { useMutation } from "convex/react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
-import { EASE } from "@/components/settings/model-map";
 import { PresentAvatar } from "@/components/ui/identity";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";

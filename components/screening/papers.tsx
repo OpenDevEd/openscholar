@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { AutoHeight } from "@/components/ui/auto-height";
 import dynamic from "next/dynamic";
 
@@ -18,7 +19,6 @@ import { AnswersDiffer, ArrowDown, ArrowUp, ArrowUpDown, Award, CalendarDays, Ch
 import { CommandCenterPagination } from "@/components/command-center/command-center-pagination";
 import { AnimatedNumber, Chip, Stars } from "./parts";
 import { NoPapers } from "./overview";
-import { EASE } from "@/components/settings/model-map";
 import { Segmented } from "@/components/settings/parts";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";

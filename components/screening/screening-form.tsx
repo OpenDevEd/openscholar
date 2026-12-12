@@ -4,6 +4,7 @@
 // decided and where the included ones go. A new screening starts from it, and a running or finished
 // one is changed with the same form, which says what each change will do before it is saved.
 
+import { EASE } from "@/lib/motion";
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -22,7 +23,6 @@ import { PageWrapper } from "@/components/PageWrapper";
 import { LibrarySelect, useLibrarySources, useRowLabel } from "./library-sources";
 import { AnimatedNumber, Chip, CollectionName, Meter, SOURCE_ICON } from "./parts";
 import { PaperScope, PickMark } from "./source-row";
-import { EASE } from "@/components/settings/model-map";
 import { DIVIDED_ROW, LIST, Segmented } from "@/components/settings/parts";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { FadeRow } from "@/components/ui/fade-row";

@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { ZenodoMark, preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
@@ -89,7 +90,7 @@ export default function ConnectionsPage() {
                       key={key._id}
                       layout
                       exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+                      transition={{ duration: 0.3, ease: EASE }}
                       className="flex items-center gap-3 p-3"
                     >
                       <Tile icon={AppWindow} tint={APP_TINTS[(active.offset + i) % APP_TINTS.length]!} className="self-start" />
@@ -367,7 +368,7 @@ function ZenodoRow() {
 /** Fades its contents in when `id` changes, so a row's state swaps in place without a jump. */
 function Swap({ id, className, children }: { id: string; className: string; children: ReactNode }) {
   return (
-    <motion.div key={id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }} className={className}>
+    <motion.div key={id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18, ease: EASE }} className={className}>
       {children}
     </motion.div>
   );

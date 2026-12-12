@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useMemo, useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
@@ -19,7 +20,6 @@ import {
 } from "@/components/icons";
 import { AnimatedNumber } from "@/components/screening/parts";
 import { Enter, LIST, Paged, Segmented, Tile, Zone, pagerOf } from "@/components/settings/parts";
-import { EASE } from "@/components/settings/model-map";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Opening } from "@/components/workspaces/parts";
 import {

@@ -2,7 +2,8 @@
 
 // The list of a workspace's screenings, as a table: the ones waiting on you first.
 
-import { useWaitingInvitations, WaitingInvitations } from "@/components/workspaces/shared";
+import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
+import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { useState, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
@@ -96,7 +97,7 @@ export function ScreeningsIndex() {
   const elsewhere = useProtectedQuery(api.screening.view.elsewhere, inWorkspace(here, {})).data;
   const invitations = useWaitingInvitations();
   // The screenings the person is invited to, narrowed by the search as the list is.
-  const invited = (invitations ?? []).filter((row) => row.kind === "screening" && nameHas(row.name, searched));
+  const invited = invitationsFor(invitations, "screening", searched);
   // "Needs you first" is the newest first with what waits for the person above them.
   const listed = useCursorPageAt("page", api.screening.view.list, inWorkspace(here, show === "you" ? "skip" : { show, sort: sort === "you" ? ("newest" as const) : sort, ...(runBy.by ? { by: runBy.by } : {}), ...(searched ? { text: searched } : {}) }), PAGE, { list: JSON.stringify([show, runBy.by ?? null]) });
 
@@ -163,7 +164,7 @@ export function ScreeningsIndex() {
                 </div>
               ) : null}
               {/* What waits for the person is open work: the Finished tab lists none of it. */}
-              <WaitingInvitations rows={show === "finished" ? [] : invitations} kind="screening" text={searched} />
+              <WaitingInvitations rows={show === "finished" ? [] : invited} />
               <Elsewhere rows={show === "finished" ? [] : elsewhereShown} />
             </AutoHeight>
             <AutoHeight>

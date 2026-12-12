@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useState, type ReactNode } from "react";
 import { useAction, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -10,7 +11,6 @@ import { Check, Hourglass, PublishIcon, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EASE } from "@/components/settings/model-map";
 import { CommunityIcon } from "@/components/evidence-libraries/your-communities";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { api } from "@/convex/_generated/api";

@@ -1,8 +1,8 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { EASE } from "@/components/settings/model-map";
 import { cn } from "@/lib/utils";
 
 /**
