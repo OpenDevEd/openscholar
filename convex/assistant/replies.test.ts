@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 // Assistant replies (#324): a message gets one reply, written as the person who sent it and
 // paid for with their credits, one reply at a time in a chat.
-import { APICallError } from "@ai-sdk/provider";
 import { listMessages, saveMessages } from "@convex-dev/agent";
 import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +17,7 @@ import { ABORT_ERROR_STRING } from "../../lib/ai/abort-signal";
 import { assistant } from "./agent";
 import { people } from "./assistant.test-support";
 import { JOBS_DOCKED } from "./validators";
-import { erroringOnAbortDoStream, finishingDoStream, hangingDoStream, pacedDeltasThenHangDoStream, waitFor } from "./turn.test-support";
+import { erroringOnAbortDoStream, finishingDoStream, hangingDoStream, pacedDeltasThenHangDoStream, rateLimited, waitFor } from "./turn.test-support";
 import { madeBy } from "../workspaces/actor.test-support";
 import { accountOf } from "../billing/billing.test-support";
 
@@ -251,8 +250,8 @@ describe("assistant replies", () => {
 
     for (const id of writing) {
       await asAda.mutation(api.assistant.replies.stop, { threadId: id, attemptId: (await chat(t, id))!.reply!.attemptId });
-      await ended(t, id);
     }
+    await Promise.all(writing.map((id) => ended(t, id)));
     mockDoStream.mockImplementation(finishingDoStream(["Ok"]));
     await asAda.mutation(api.assistant.replies.send, { threadId: others.at(-1)!, text: "Go" });
     await ended(t, others.at(-1)!);
@@ -296,9 +295,7 @@ describe("assistant replies", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const t = convexTest(schema);
     const { asAda, asBen, asCy, threadId } = await sharedChat(t);
-    mockDoStream.mockImplementation(async () => {
-      throw new APICallError({ message: "Too many requests", url: "https://openrouter.ai", requestBodyValues: {}, statusCode: 429, isRetryable: true });
-    });
+    mockDoStream.mockRejectedValue(rateLimited());
     try {
       await asAda.mutation(api.assistant.replies.send, { threadId, text: "Hi" });
       for (const tries of [1, 2]) {
@@ -330,9 +327,7 @@ describe("assistant replies", () => {
   it("end at once on Stop while a request waits to be made again, so the chat isn't held for the wait", async () => {
     const t = convexTest(schema);
     const { asAda, threadId } = await sharedChat(t);
-    mockDoStream.mockImplementation(async () => {
-      throw new APICallError({ message: "Too many requests", url: "https://openrouter.ai", requestBodyValues: {}, statusCode: 429, responseHeaders: { "retry-after": "60" }, isRetryable: true });
-    });
+    mockDoStream.mockRejectedValue(rateLimited(60));
     await asAda.mutation(api.assistant.replies.send, { threadId, text: "Hi" });
     await waitFor(() => mockDoStream.mock.calls.length === 1);
     await waitFor(async () => (await t.run(async (ctx) => { const reply = (await ctx.db.get("assistantThreads", threadId))?.reply; const next = reply && (await ctx.db.system.get("_scheduled_functions", reply.scheduledId)); return next?.state.kind === "pending" && next.scheduledTime > Date.now() + 30_000; })) === true);

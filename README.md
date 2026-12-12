@@ -24,7 +24,7 @@ This repository holds the app, its [Convex](https://convex.dev) backend, and the
 
 ## Running your own copy
 
-You need Node.js 22 or later, a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)), and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
+Use Node.js 22.22.2 or newer on the 22.x line, 24.15.0 or newer on 24.x, or Node.js 26 or later for jsdom. You also need a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)) and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
 
 ```bash
 git clone https://github.com/OpenDevEd/openscholar.git

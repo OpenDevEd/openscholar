@@ -15,7 +15,8 @@ import { USER_ACTIONS } from "../lib/userActionRegistry";
 import { CALL_TOKENS, estimateCredits } from "../../lib/pricing";
 import { SERVER_MODEL_SLUG } from "../ai/config";
 import { setupExtractionPaperWorkpool } from "../extraction/queue/workpool.test-support";
-import { screeningPool } from "../workpool";
+import { extractionPaperPool, screeningPool } from "../workpool";
+import { pauseWorkers } from "../workpool.test-support";
 import { people } from "./assistant.test-support";
 import { seedOrganizationFeatures } from "../organizationFeatures.test-support";
 import { detailsOf } from "./details";
@@ -26,7 +27,7 @@ import { MAX_ASKS, MODEL_READS, STEPS_SHOWN, forModel } from "./steps";
 import { notePart } from "../../lib/assistant/view";
 import { misfit } from "./failures";
 import { BULK_FIRST, DEFINITION_MAX, MAX_FAILED_ROUNDS, batched, circling, core, definition, found, kindOf, servedBy, unservedIn, written } from "./tools";
-import { callingDoStream as calling, finishingDoStream, hangingDoStream, waitFor } from "./turn.test-support";
+import { callingDoStream as calling, finishingDoStream, hangingDoStream, rateLimited, waitFor } from "./turn.test-support";
 import { personalWorkspaceOf } from "../workspaces/actor";
 import { ensureWorkspace } from "../workspaces/create";
 import { madeBy } from "../workspaces/actor.test-support";
@@ -61,7 +62,6 @@ vi.mock("../ai/provider", async () => {
 
 type Test = ReturnType<typeof convexTest>;
 const instances = new Set<Test>();
-const maxParallelism = screeningPool.options.maxParallelism;
 // Native timers preserve the action context in the model's stream callbacks.
 // Wait for due work without advancing future sweeps or lease expiry.
 const drain = (t: Test) => t.finishAllScheduledFunctions(() => {});
@@ -73,8 +73,6 @@ const finishReply = (t: Test, threadId: Id<"assistantThreads">) =>
   });
 
 beforeEach(() => {
-  // This suite proves the assistant starts screening jobs. Screening owns their workers' tests.
-  screeningPool.options.maxParallelism = 0;
   vi.stubGlobal("fetch", fetchMock);
   mockDoStream.mockReset();
   requests.length = 0;
@@ -83,6 +81,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   fakeAutumn.reset();
   fetchMock.mockImplementation(fakeAutumnFetch());
+  pauseWorkers(screeningPool, extractionPaperPool);
 });
 
 afterEach(async () => {
@@ -103,7 +102,6 @@ afterEach(async () => {
     }
   } finally {
     instances.clear();
-    screeningPool.options.maxParallelism = maxParallelism;
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   }
@@ -1215,11 +1213,9 @@ describe("the assistant's tools", () => {
     // A request that read a great deal, then one the provider refuses: the conversation is still as long as the first found it, and its summary is owed.
     const long = await chat(100_000);
     mockDoStream.mockReset();
-    mockDoStream.mockImplementationOnce(calling(list("big", 60_000))).mockImplementationOnce(async () => {
-      throw Object.assign(new Error("Too many requests"), { statusCode: 429 });
-    });
+    mockDoStream.mockImplementationOnce(calling(list("big", 60_000))).mockRejectedValue(rateLimited(0));
     await long.say("Look at everything");
-    expect(await long.newest()).toMatchObject({ role: "assistant", status: "failed" });
+    expect(await long.newest()).toMatchObject({ role: "assistant", status: "failed", error: { code: "rate_limit" } });
     expect((await t.run(async (ctx) => ctx.db.get("assistantThreads", long.threadId)))?.compactionOwed).toBe(true);
   });
 
@@ -1289,7 +1285,8 @@ describe("the assistant's tools", () => {
     const t = convexTest(schema);
     const { ada, asAda, threadId, say, shown } = await chatOf(t);
     // A step whose action is still running, as the page reads it mid-reply.
-    await asAda.mutation(api.assistant.replies.send, { threadId, text: "Save that paper" }).catch(() => {});
+    mockDoStream.mockRejectedValue(rateLimited(0));
+    await asAda.mutation(api.assistant.replies.send, { threadId, text: "Save that paper" });
     await t.mutation(internal.assistant.steps.begin, { threadId, order: 0, userId: ada, toolCallId: "save", path: "library/mutations:saveToLibrary", input: "{}" });
     await finishReply(t, threadId);
     // Its reply is over without ending it: the step shows as failed, not as running for ever.

@@ -3,7 +3,8 @@ import { test as base } from "next/experimental/testmode/playwright";
 export { expect, type Page } from "next/experimental/testmode/playwright";
 
 export const test = base.extend<{ nextProxy: void }>({
-  // Every spec needs the proxy headers, even when it keeps all responses real.
+  // Without the proxy headers, Next's interceptor can crash the server
+  // during real TLS writes, even in specs with no network mocks.
   nextProxy: [async ({ next }, use) => {
     next.onFetch(async (request) => {
       const response = await fetch(request);
