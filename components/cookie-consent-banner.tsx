@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { applyConsentToPostHog, CONSENT_UPDATED_EVENT, readConsent, writeConsent } from "@/lib/consent-cookie";
+import { useCookieCardHeld } from "@/lib/consent-storage";
 import { PolicyLinks } from "@/components/legal-links";
 import { api } from "@/convex/_generated/api";
 import { subtleSpring } from "@/lib/animation-config";
@@ -67,6 +68,8 @@ export function CookieConsentBanner() {
   const [showBanner, setShowBanner] = useState(false);
   const [showPreferencesDialog, setShowPreferencesDialog] = useState(false);
   const [mounted, setMounted] = useState(false);
+  // Something at the foot of the window that has to be seen first, such as the DOI banner's count to another site.
+  const held = useCookieCardHeld();
 
   const isChromeless = (() => {
     if (typeof window === "undefined") return false;
@@ -139,7 +142,7 @@ export function CookieConsentBanner() {
   return (
     <>
       <AnimatePresence>
-        {showBanner && !showPreferencesDialog && (
+        {showBanner && !showPreferencesDialog && !held && (
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}

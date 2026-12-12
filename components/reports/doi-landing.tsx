@@ -26,6 +26,7 @@ import { LIST, LOCKED_LOOK, Locked, Shut, Zone } from "@/components/settings/par
 import { FieldMessage } from "@/components/reports/form";
 import { useScopeArgs } from "@/components/reports/settings-scope";
 import { useFailed } from "@/components/reports/words";
+import { holdCookieCard } from "@/lib/consent-storage";
 import { cn } from "@/lib/utils";
 import { LANDING_PLACES, NOTICE_SECONDS, VIA_DOI, landingPlaceOf, landingProblem, type Landing, type LandingPlace } from "@/lib/reports/report";
 import { allowedPlaces, type Landings } from "@/lib/reports/settings";
@@ -389,6 +390,9 @@ const noChange = () => () => {};
 /** The banner itself, on the body and only while open in the browser: the paper's header makes its own stacking context, and parts of the page drew over it. */
 function Banner({ host, left, bar, reduce, onStay, onGo }: { host: string; /** Seconds before the reader is taken on; null once the count is stopped. */ left: number | null; /** Where the bar stays once a press held or stopped the count; null while it runs. */ bar: number | null; reduce: boolean; onStay: () => void; onGo: () => void }) {
   const t = useTranslations("publishReports.lead");
+  // The cookie card, shared with the rest of the app: it waits while the banner is up. Over the banner, a first visit was
+  // taken on to the official page without seeing where or its Stay. Before paint, so the card never shows a frame here.
+  useLayoutEffect(() => holdCookieCard(), []);
   return createPortal(
     <motion.section
       data-landing-notice
