@@ -29,13 +29,19 @@ runs:
         const hooks = Object.fromEntries(Object.entries(pkg.scripts ?? {}).filter(
           ([name]) => /^(pre|post)?(install|prepare|publish|dependencies)$/.test(name)
         ));
-        // A custom install hook could call any other script. Keep them all in that case.
         if (hooks.postinstall === "patch-package" && Object.keys(hooks).length === 1) {
           pkg.scripts = hooks;
+          console.log(process.version, JSON.stringify(pkg));
         }
-        console.log(process.version, JSON.stringify(pkg));
         NODE
         )"
+        # Other hooks can read or generate files outside node_modules.
+        install=(npm ci --prefer-offline --no-audit --no-fund)
+        if [[ -z "$manifest" || -e binding.gyp ]]; then
+          exec "${install[@]}"
+        fi
+
+        # Keep install inputs in sync with nixpacks.toml.
         key="$({ echo "$manifest"; git ls-files -s .npmrc package-lock.json patches; } | sha256sum | cut -c1-16)"
         cache_root="$HOME/.cache/openscholar-install"
         cache="$cache_root/$key"
@@ -50,7 +56,7 @@ runs:
         # A cancelled job can leave a half-copied install behind.
         rm -rf "$cache_root"/.staging-*
 
-        npm ci --prefer-offline --no-audit --no-fund
+        "${install[@]}"
 
         staging="$cache_root/.staging-$key"
         rm -rf "$staging"
