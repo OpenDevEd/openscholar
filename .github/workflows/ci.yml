@@ -192,47 +192,31 @@ jobs:
         if: always()
         run: rm -rf .email-source
 
-      # The Convex type analysis takes longer than the other rules combined.
-      # Keep the two groups clear of the larger test and type-check processes.
-      - name: Check Convex and application rules
+      # Run one analysis at a time alongside Vitest so the two TypeScript
+      # programs never compete for memory on the same runner.
+      - name: Run unit and contract tests alongside rules and type checking
         shell: bash
         env:
           # A pull request compares with its base; a push with the commit it moved from.
           RULES_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          npm run check:convex-rules > "$RUNNER_TEMP/convex-rules.log" 2>&1 &
-          rules=$!
+          npm run test -- --maxWorkers=8 > "$RUNNER_TEMP/tests.log" 2>&1 &
+          tests=$!
           failed=()
-          for check in check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
+          for check in check:convex-rules check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
             echo "::group::$check"
             npm run "$check" || failed+=("$check")
             echo "::endgroup::"
           done
-          wait "$rules" || failed+=(check:convex-rules)
-          echo "::group::check:convex-rules"
-          cat "$RUNNER_TEMP/convex-rules.log"
+          echo "::group::Type check"
+          (npx next typegen && npx tsc --noEmit) || failed+=(types)
+          echo "::endgroup::"
+          wait "$tests" || failed+=(tests)
+          echo "::group::Unit and contract tests"
+          cat "$RUNNER_TEMP/tests.log"
           echo "::endgroup::"
           if (( ${#failed[@]} )); then
             echo "::error::Failed checks: ${failed[*]}"
-            exit 1
-          fi
-
-      # The browser job builds Next.js on the same guest at the same time. Fifteen jsdom workers on a shared CPU share pushed single tests
-      # past their timeouts; eight finish sooner.
-      # CI's one type check (the e2e build skips its own) runs beside the tests.
-      - name: Type check, and run unit and contract tests
-        run: |
-          (npx next typegen && npx tsc --noEmit) > "$RUNNER_TEMP/types.log" 2>&1 &
-          types=$!
-          tests_status=0
-          npm run test -- --maxWorkers=8 || tests_status=$?
-          types_status=0
-          wait "$types" || types_status=$?
-          echo "::group::Type check"
-          cat "$RUNNER_TEMP/types.log"
-          echo "::endgroup::"
-          if (( tests_status != 0 || types_status != 0 )); then
-            printf '::error::Failed: tests=%s types=%s\n' "$tests_status" "$types_status"
             exit 1
           fi
 
@@ -335,10 +319,16 @@ jobs:
           npx convex deploy --yes --typecheck=disable
           # Each run reserves a library, and an organization holds 200 at most: the test
           # backend starts every run with none. Its only libraries are the ones runs made.
-          : > "$RUNNER_TEMP/no-rows.jsonl"
-          for table in evidenceLibraries evidenceLibraryConfigDrafts evidenceLibraryConfigRevisions evidenceLibraryConfigSections evidenceLibraryConfigOperations evidenceLibraryRuntimeBindings; do
-            npx convex import --table "$table" --replace --yes "$RUNNER_TEMP/no-rows.jsonl"
-          done
+          # --replace clears only the tables named in this one snapshot.
+          python3 - "$RUNNER_TEMP/empty-libraries.zip" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1], "w") as archive:
+              for table in ("evidenceLibraries", "evidenceLibraryConfigDrafts", "evidenceLibraryConfigRevisions",
+                            "evidenceLibraryConfigSections", "evidenceLibraryConfigOperations", "evidenceLibraryRuntimeBindings"):
+                  archive.writestr(f"{table}/documents.jsonl", "")
+          PY
+          npx convex import --replace --yes "$RUNNER_TEMP/empty-libraries.zip"
           # An import skips the triggers that count those rows, so the counts kept from them go too.
           npx convex run migrations/pagedLibraryList:reset
 
@@ -352,7 +342,8 @@ jobs:
 
       - name: Run auth and citation E2E
         if: steps.auth-environment.outputs.available == 'true'
-        run: npx playwright test e2e/auth.spec.ts e2e/citations.spec.ts --config=playwright.config.ts
+        # Keep all tests that touch the same account in one file and worker.
+        run: npm run test:e2e:auth -- e2e/citations.spec.ts --workers=2
 
       - name: Keep the Next.js build cache
         if: always() && steps.auth-environment.outputs.available == 'true'
