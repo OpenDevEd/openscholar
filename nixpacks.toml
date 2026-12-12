@@ -3,3 +3,7 @@
 [phases.setup]
 nixpkgsArchive = "c56a87d8e41ce69bd2af57eb35dcc117a9dfca33"
 nixPkgs = ["nodejs_26"]
+
+# Keep the install layer across source changes. postinstall runs patch-package.
+[phases.install]
+onlyIncludeFiles = ["package.json", "package-lock.json", ".npmrc", "patches"]

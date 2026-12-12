@@ -153,8 +153,13 @@ the proxy. Responses stay real unless a spec supplies a network fixture.
 The [CI workflow](.github/workflows/ci.yml) runs unit and contract tests
 alongside the repository rules and type check in `unit-tests`. The
 `e2e-auth` job builds the app and runs the auth and citation browser tests
-when the test environment is available. Branch protection should require the
-aggregate `CI` check, which verifies every job selected for the change.
+when the test environment is available. Different PRs queue for the shared
+test backend. A new revision replaces the previous run of the same PR.
+Changes confined to `tests/` or the separate marketing site skip the app
+browser job, except for the planet script the app serves. CI checks the
+pinned email source when its inputs or tooling change and on unknown paths.
+The full regular suite also runs on dev each Sunday. Branch protection
+should require the aggregate `CI` check, which verifies every selected job.
 
 ## Project Structure
 
