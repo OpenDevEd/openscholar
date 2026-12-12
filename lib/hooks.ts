@@ -9,8 +9,8 @@ import { useSearchHistoryStore } from "@/lib/store";
 import { DateRange } from "react-day-picker";
 import type { QueryHistoryEntry, SearchField, SearchFilters } from '@/lib/types';
 
-// Import the new search context
-import { useSearchOptional, type SearchParams, type SetQueryOptions } from './search';
+import { useSearchOptional } from './search/context';
+import type { SearchParams, SetQueryOptions } from './search/types';
 import { useSearchHistoryEntries } from "./research/history";
 
 // Shared store for query history navigation index, keyed by searchId.

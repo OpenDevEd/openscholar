@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useState, useTransition, type ReactNode, type TransitionStartFunction } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { SearchProvider, DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
+import { DEFAULT_SEARCH_PARAMS, type SearchParams } from "@/lib/search";
+import { SearchProvider } from "@/lib/search/provider";
 import { ResearchContext } from "@/lib/research/binding";
 import { SidebarLayout } from "@/components/shared/sidebar-layout";
 import { SearchFilterSidebar } from "@/components/search-filter-sidebar";

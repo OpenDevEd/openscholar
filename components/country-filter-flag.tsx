@@ -6,7 +6,7 @@ import { CountryFlag } from "@/components/ui/country-flag";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useCountryFilter } from "@/hooks/use-country-filter";
 import { getRegionDisplayName } from "@/lib/i18n/region-names";
-import { useSearchOptional } from "@/lib/search/provider";
+import { useSearchOptional } from "@/lib/search/context";
 import { buildShareableUrl } from "@/lib/search-params";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { cn } from "@/lib/utils";
