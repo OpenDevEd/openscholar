@@ -1,14 +1,17 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_PROVIDER_CREDENTIAL_KEY } from "@/lib/evidence-libraries/configuration/ai";
 import { TEST_AI_MODELS } from "@/lib/evidence-libraries/configuration/test-models";
 import {
+  card,
   draftResult,
+  fillField,
   harness,
+  headerButton,
   mutationMock,
   queryMock,
   renderWorkspace,
@@ -25,8 +28,6 @@ describe("<ConfigurationWorkspace>", () => {
   });
 
   describe("the AI card", () => {
-    const card = (key: string) => within(document.getElementById(`sec-${key}`)!);
-
     it(
       "asks for a key and a model, then saves one provider entry",
       async () => {
@@ -57,7 +58,7 @@ describe("<ConfigurationWorkspace>", () => {
         expect(ai.getByText("problems.aiKey")).toBeInTheDocument();
         expect(ai.getByText("problems.aiModel")).toBeInTheDocument();
 
-        await user.type(ai.getByLabelText("ai.keyLabel"), "sk-or-v1-test");
+        await fillField(user, ai.getByLabelText("ai.keyLabel"), "sk-or-v1-test");
         await user.click(ai.getByRole("button", { name: "ai.keySave" }));
         await waitFor(() =>
           expect(keysWritten).toEqual([
@@ -85,7 +86,7 @@ describe("<ConfigurationWorkspace>", () => {
         await user.click(
           await screen.findByRole("option", { name: TEST_AI_MODELS[1] }),
         );
-        await user.click(screen.getByRole("button", { name: "saveDraft" }));
+        await user.click(headerButton("saveDraft"));
 
         await waitFor(() => expect(saved).toHaveLength(1));
         const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
@@ -156,8 +157,6 @@ describe("<ConfigurationWorkspace>", () => {
   });
 
   describe("the AI card while a key request is in flight", () => {
-    const card = (key: string) => within(document.getElementById(`sec-${key}`)!);
-
     it("locks every key control until the save answers", async () => {
       const user = userEvent.setup();
       let release!: (id: string) => void;
@@ -172,7 +171,7 @@ describe("<ConfigurationWorkspace>", () => {
       await renderWorkspace();
       const ai = card("ai");
       await user.click(ai.getByRole("switch", { name: "ai.answersLabel" }));
-      await user.type(ai.getByLabelText("ai.keyLabel"), "sk-or-v1-pending");
+      await fillField(user, ai.getByLabelText("ai.keyLabel"), "sk-or-v1-pending");
       await user.click(ai.getByRole("button", { name: "ai.keySave" }));
 
       // While the platform is still answering, nothing about the key moves.
@@ -257,7 +256,7 @@ describe("<ConfigurationWorkspace>", () => {
     });
 
     async function replaceLogo(user: ReturnType<typeof userEvent.setup>) {
-      const theme = within(document.getElementById("sec-theme")!);
+      const theme = card("theme");
       await user.upload(
         theme.getByLabelText("theme.logoLightLabel"),
         new File(["png"], "logo.png", { type: "image/png" }),
@@ -283,7 +282,7 @@ describe("<ConfigurationWorkspace>", () => {
       await renderWorkspace();
       await replaceLogo(user);
 
-      await user.click(screen.getByRole("button", { name: "saveDraft" }));
+      await user.click(headerButton("saveDraft"));
 
       await waitFor(() => expect(saved).toHaveLength(1));
       await waitFor(() =>

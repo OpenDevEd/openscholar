@@ -5,10 +5,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  card,
+  confirmationButton,
   draftResult,
   fillField,
   harness,
-  identityCard,
+  headerButton,
   mutationMock,
   pushMock,
   queryMock,
@@ -28,14 +30,14 @@ describe("<ConfigurationWorkspace>", () => {
   it("saves a changed short name and keeps the public address read-only", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    const address = identityCard().getByRole("textbox", { name: "identity.addressLabel" });
+    const address = card("identity").getByRole("textbox", { name: "identity.addressLabel" });
     expect(address).toHaveAttribute("aria-readonly", "true");
     expect(address).toHaveTextContent(savedIdentity.baseUrl);
 
-    const shortName = identityCard().getByLabelText("identity.shortNameLabel");
+    const shortName = card("identity").getByLabelText("identity.shortNameLabel");
     await user.clear(shortName);
     await fillField(user, shortName, "Saved");
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
 
     await waitFor(() => expect(saved).toHaveLength(1));
     const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
@@ -48,12 +50,12 @@ describe("<ConfigurationWorkspace>", () => {
   it("saves unsaved changes first, then activates with the new edit version", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
     await fillField(user, name, "Renamed Library");
 
-    await user.click(screen.getByRole("button", { name: "activate" }));
-    await user.click(screen.getByRole("button", { name: "activateConfirm" }));
+    await user.click(headerButton("activate"));
+    await user.click(confirmationButton("activateConfirm"));
 
     await waitFor(() =>
       expect(activated).toEqual([{ libraryId: "library_123", expectedEditVersion: 5 }]),
@@ -78,11 +80,11 @@ describe("<ConfigurationWorkspace>", () => {
         : async () => ({ editVersion: 5 }),
     );
     await renderWorkspace();
-    await fillField(user, identityCard().getByLabelText("identity.nameLabel"), " again");
+    await fillField(user, card("identity").getByLabelText("identity.nameLabel"), " again");
     order.length = 0;
 
-    await user.click(screen.getByRole("button", { name: "activate" }));
-    await user.click(screen.getByRole("button", { name: "activateConfirm" }));
+    await user.click(headerButton("activate"));
+    await user.click(confirmationButton("activateConfirm"));
 
     await waitFor(() => expect(order).toEqual(["check", "activate"]));
   });
@@ -97,8 +99,8 @@ describe("<ConfigurationWorkspace>", () => {
     );
     await renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "setUpAndActivate" }));
-    await user.click(screen.getByRole("button", { name: "activateDraftConfirm" }));
+    await user.click(headerButton("setUpAndActivate"));
+    await user.click(confirmationButton("activateDraftConfirm"));
 
     await waitFor(() =>
       expect(pushMock).toHaveBeenCalledWith("/evidence-communities/library_123/setup"),
@@ -231,7 +233,7 @@ describe("<ConfigurationWorkspace>", () => {
     );
     await renderWorkspace();
     expect(document.querySelector("[data-operation-stage]")).toBeNull();
-    expect(screen.getByRole("button", { name: "setUpAndActivate" })).toBeEnabled();
+    expect(headerButton("setUpAndActivate")).toBeEnabled();
   });
 
   it("shows the running stage and blocks Activate while an operation runs", async () => {
@@ -241,9 +243,7 @@ describe("<ConfigurationWorkspace>", () => {
       }),
     );
     await renderWorkspace();
-    const activate = screen.getByRole("button", {
-      name: /applying, stages\.deployment/,
-    });
+    const activate = headerButton(/applying, stages\.deployment/);
     expect(activate).toBeDisabled();
     expect(within(activate).getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(
@@ -264,8 +264,8 @@ describe("<ConfigurationWorkspace>", () => {
     );
     await renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "danger.deleteButton" }));
-    const confirm = screen.getByRole("button", { name: "deleteDialog.confirm" });
+    await user.click(card("danger").getByRole("button", { name: "danger.deleteButton" }));
+    const confirm = confirmationButton("deleteDialog.confirm");
     expect(confirm).toBeDisabled();
     await fillField(user, screen.getByLabelText("deleteDialog.typeToConfirm"), "Saved Library");
     expect(confirm).toBeEnabled();

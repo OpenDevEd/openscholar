@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  card,
+  fillField,
+  headerButton,
   mutationMock,
   renderWorkspace,
   resetWorkspace,
@@ -19,8 +22,6 @@ describe("<ConfigurationWorkspace>", () => {
   });
 
   describe("discovery sections", () => {
-    const card = (key: string) => within(document.getElementById(`sec-${key}`)!);
-
     it("drops the full-text scope when full-text search is turned off and saves the search row", async () => {
       const user = userEvent.setup();
       await renderWorkspace();
@@ -30,7 +31,7 @@ describe("<ConfigurationWorkspace>", () => {
       await user.click(search.getByRole("switch", { name: "search.fullText" }));
       expect(documents).toBeDisabled();
       expect(documents).not.toBeChecked();
-      await user.click(screen.getByRole("button", { name: "saveDraft" }));
+      await user.click(headerButton("saveDraft"));
 
       await waitFor(() => expect(saved).toHaveLength(1));
       const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
@@ -59,8 +60,6 @@ describe("<ConfigurationWorkspace>", () => {
   });
 
   describe("platform sections", () => {
-    const card = (key: string) => within(document.getElementById(`sec-${key}`)!);
-
     it("disables a feature with the reason and switches it off again when its export goes", async () => {
       const user = userEvent.setup();
       await renderWorkspace();
@@ -87,7 +86,7 @@ describe("<ConfigurationWorkspace>", () => {
       expect(atomLink).toBeDisabled();
       await user.click(card("citations").getByRole("switch", { name: "citations.formats.atom" }));
       expect(atomLink).toBeEnabled();
-      await user.click(screen.getByRole("button", { name: "saveDraft" }));
+      await user.click(headerButton("saveDraft"));
       await waitFor(() => expect(saved).toHaveLength(1));
       const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
       expect(request.sections).toEqual([
@@ -109,21 +108,15 @@ describe("<ConfigurationWorkspace>", () => {
       const user = userEvent.setup();
       await renderWorkspace();
       const analytics = card("analytics");
-      // Pasted rather than typed: the page re-renders on every keystroke, and
-      // what this test is about is what Save sends, not per-character state.
-      const fill = async (label: string, value: string) => {
-        await user.click(analytics.getByLabelText(label));
-        await user.paste(value);
-      };
       await user.click(analytics.getByRole("switch", { name: "analytics.googleLabel" }));
-      await fill("analytics.measurementIdLabel", "g-abcd12");
+      await fillField(user, analytics.getByLabelText("analytics.measurementIdLabel"), "g-abcd12");
       await user.click(analytics.getByRole("switch", { name: "analytics.posthogLabel" }));
       expect(analytics.getByText("sectionState.attention")).toBeInTheDocument();
-      await fill("analytics.hostLabel", "https://eu.i.posthog.com");
-      await fill("analytics.keyLabel", "phc_12345678901234567890");
+      await fillField(user, analytics.getByLabelText("analytics.hostLabel"), "https://eu.i.posthog.com");
+      await fillField(user, analytics.getByLabelText("analytics.keyLabel"), "phc_12345678901234567890");
       expect(analytics.getByText("sectionState.edited")).toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "saveDraft" }));
+      await user.click(headerButton("saveDraft"));
       await waitFor(() => expect(saved).toHaveLength(1));
       const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
       expect(request.sections).toEqual([
@@ -139,8 +132,6 @@ describe("<ConfigurationWorkspace>", () => {
   });
 
   describe("the analytics fields the runtime gained", () => {
-    const card = (key: string) => within(document.getElementById(`sec-${key}`)!);
-
     it(
       "offers the session recordings address only once a host is set",
       async () => {
@@ -156,13 +147,9 @@ describe("<ConfigurationWorkspace>", () => {
         expect(analytics.getByText("problems.posthog")).toBeInTheDocument();
         expect(analytics.queryByLabelText("analytics.uiHostLabel")).not.toBeInTheDocument();
 
-        // This checks field visibility and validation after editing, not individual keystrokes.
-        await user.click(analytics.getByLabelText("analytics.hostLabel"));
-        await user.paste("https://eu.i.posthog.com");
-        await user.click(analytics.getByLabelText("analytics.keyLabel"));
-        await user.paste("phc_12345678901234567890");
-        await user.click(analytics.getByLabelText("analytics.uiHostLabel"));
-        await user.paste("not-an-address");
+        await fillField(user, analytics.getByLabelText("analytics.hostLabel"), "https://eu.i.posthog.com");
+        await fillField(user, analytics.getByLabelText("analytics.keyLabel"), "phc_12345678901234567890");
+        await fillField(user, analytics.getByLabelText("analytics.uiHostLabel"), "not-an-address");
         expect(analytics.getByText("problems.posthogUiHost")).toBeInTheDocument();
         expect(analytics.getByText("sectionState.attention")).toBeInTheDocument();
 
@@ -171,8 +158,7 @@ describe("<ConfigurationWorkspace>", () => {
         await user.clear(analytics.getByLabelText("analytics.hostLabel"));
         expect(analytics.queryByLabelText("analytics.uiHostLabel")).not.toBeInTheDocument();
         expect(analytics.queryByText("problems.posthogUiHost")).not.toBeInTheDocument();
-        await user.click(analytics.getByLabelText("analytics.hostLabel"));
-        await user.paste("https://eu.i.posthog.com");
+        await fillField(user, analytics.getByLabelText("analytics.hostLabel"), "https://eu.i.posthog.com");
         expect(analytics.getByLabelText("analytics.uiHostLabel")).toHaveValue("");
       },
     );
@@ -189,7 +175,7 @@ describe("<ConfigurationWorkspace>", () => {
         expect(analytics.getByText("problems.consentVersion")).toBeInTheDocument();
         await user.clear(version);
         await user.type(version, "3");
-        await user.click(screen.getByRole("button", { name: "saveDraft" }));
+        await user.click(headerButton("saveDraft"));
         await waitFor(() => expect(saved).toHaveLength(1));
         const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
         expect(request.sections).toEqual([
