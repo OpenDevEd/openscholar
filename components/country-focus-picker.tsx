@@ -21,12 +21,14 @@ export function CountryFocusPicker() {
   // Get country names for display and search enhancement (localized)
   const countryNames = useMemo(() => {
     const names: { code: string; name: string }[] = [];
+    const seen = new Set<string>();
     const countryData = getCountryCodesForRegions(selectedValues);
 
     countryData.countries.forEach((code) => {
       if (COUNTRIES[code]) {
         const name = getRegionDisplayName(code, locale, (k) => (tf as (key: string) => string)(k));
-        if (!names.some((entry) => entry.name === name)) {
+        if (!seen.has(name)) {
+          seen.add(name);
           names.push({ code, name });
         }
       }
@@ -89,4 +91,4 @@ export function CountryFocusPicker() {
       )}
     </div>
   );
-} 
+}

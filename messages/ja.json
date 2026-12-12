@@ -907,7 +907,7 @@
     "filteringByCountries": "合計 {count} か国でフィルター中",
     "regionsGroup": "地域",
     "nCountries": "{count} か国",
-    "countryLimit": "最初の 100 か国のみが使われます。地域を減らすか、より小さい地域を選んでください。",
+    "countryLimit": "最初の {max} か国のみが使われます。地域を減らすか、より小さい地域を選んでください。",
     "addCountryFocus": "検索に国フォーカスを追加",
     "searchFocusActive": "検索フォーカス有効",
     "searchFocusDescription": "検索結果は以下の言及がある論文にフォーカスするよう強化されます：",

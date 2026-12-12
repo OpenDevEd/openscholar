@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { displayNames } from "@/lib/i18n/display-names";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
@@ -107,7 +108,7 @@ export function CommunityCard({ community, signedIn = false, standing }: { commu
   const format = useFormatter();
   const locale = useLocale();
   // The countries' names in the page's language, for the flags' accessible name.
-  const regions = useMemo(() => { try { return new Intl.DisplayNames([locale], { type: "region" }); } catch { return null; } }, [locale]);
+  const regions = useMemo(() => { try { return displayNames(locale, "region"); } catch { return null; } }, [locale]);
   // A backend from before these were kept sends neither, for the minute a deploy takes to reach it.
   const countries = community.countries ?? [];
   const people = community.people ?? null;

@@ -908,7 +908,7 @@
     "filteringByCountries": "Filtreer volgens altesaam {count} lande",
     "regionsGroup": "Streke",
     "nCountries": "{count} lande",
-    "countryLimit": "Slegs die eerste 100 lande word gebruik. Kies minder of kleiner streke.",
+    "countryLimit": "Slegs die eerste {max} lande word gebruik. Kies minder of kleiner streke.",
     "addCountryFocus": "Voeg landfokus by die soektog",
     "searchFocusActive": "Soekfokus aan",
     "searchFocusDescription": "Soekresultate sal verbeter word om te fokus op artikels wat die volgende noem:",

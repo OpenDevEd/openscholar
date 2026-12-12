@@ -320,7 +320,7 @@ export const COUNTRIES: Record<string, string> = {
 	XK: "Kosovo"
 };
 
-export const COUNTRY_HIERARCHY: Entry = {
+const COUNTRY_HIERARCHY: Entry = {
 	label: "World",
 	children: [
 		{
@@ -719,115 +719,52 @@ export const COUNTRY_HIERARCHY: Entry = {
 	],
 };
 
-/**
- * Recursively extract all country codes from a region entry
- */
-function getCountriesFromRegion(entry: Entry): string[] {
-  const countries: string[] = [];
-  
-  if (entry.children) {
-    entry.children.forEach(child => {
-      countries.push(...getCountriesFromRegion(child));
-    });
-  } else {
-    // If no children, this is a leaf node (country)
-    countries.push(entry.label);
-  }
-  
-  return countries;
-}
-
-/**
- * Create a mapping from region IDs to their country codes
- */
-function createRegionToCountriesMap(): Record<string, string[]> {
-  const map: Record<string, string[]> = {};
-  
-  function processEntry(entry: Entry, path: string[] = []) {
-    const currentId = entry.label.toLowerCase().replace(/\s+/g, '_');
-    const fullPath = [...path, currentId];
-    
-    if (entry.children && entry.children.length > 0) {
-      // This is a region - add mapping for this region
-      const countries = getCountriesFromRegion(entry);
-      map[currentId] = countries;
-      
-      // Process children
-      entry.children.forEach(child => {
-        processEntry(child, fullPath);
-      });
-    }
-  }
-  
-  processEntry(COUNTRY_HIERARCHY);
-  return map;
-}
-
 type Place = { id: string; isCountry: boolean; parents: string[] };
 
-/**
- * Every region and country as one flat list, each with the regions it sits in,
- * nearest first. A region's id is its name in lower case, as the search keeps it.
- * What the place picker offers, and all a report's places may be.
- */
-export const PLACES: Place[] = (() => {
+export const regionId = (label: string) => label.toLowerCase().replace(/\s+/g, "_");
+
+/** Keep the picker and report places in tree order, with the nearest parent
+ * first. The assistant can also expand "world", the root above the picker. */
+function indexPlaces() {
   const places = new Map<string, Place>();
-  const walk = (entry: Entry, parents: string[]) => {
+  const regions = new Map<string, string[]>();
+  function walk(entry: Entry, parents: string[]): string[] {
+    const id = regionId(entry.label);
+    const countries: string[] = [];
+    regions.set(id, countries);
+    if (entry !== COUNTRY_HIERARCHY) places.set(id, { id, isCountry: false, parents });
+    const ancestors = entry === COUNTRY_HIERARCHY ? [] : [id, ...parents];
     for (const child of entry.children ?? []) {
-      if (!child.children?.length) {
-        if (!places.has(child.label)) places.set(child.label, { id: child.label, isCountry: true, parents });
-        continue;
+      if (child.children?.length) {
+        countries.push(...walk(child, ancestors));
+      } else {
+        const code = child.label;
+        countries.push(code);
+        if (!places.has(code)) places.set(code, { id: code, isCountry: true, parents: ancestors });
       }
-      const id = child.label.toLowerCase().replace(/\s+/g, "_");
-      places.set(id, { id, isCountry: false, parents });
-      walk(child, [id, ...parents]);
     }
-  };
-  walk(COUNTRY_HIERARCHY, []);
-  return [...places.values()];
-})();
-
-// Pre-compute the region to countries mapping
-const REGION_TO_COUNTRIES_MAP = createRegionToCountriesMap();
-
-/**
- * Get country codes for multiple regions and individual countries, handling overlaps properly
- * Returns an object with countries array and a warning if limit exceeded
- */
-export function getCountryCodesForRegions(regionIds: string[], bypassLimit = false): {
-  countries: string[];
-  isLimitExceeded: boolean;
-  totalCount: number;
-} {
-  const allCountries = new Set<string>();
-  
-  regionIds.forEach(regionId => {
-    // Check if this is an individual country code (2-letter)
-    if (regionId.length === 2 && COUNTRIES[regionId]) {
-      // This is a direct country code
-      allCountries.add(regionId);
-    } else {
-      // This is a region - get all countries from the region
-      const countries = REGION_TO_COUNTRIES_MAP[regionId] || [];
-      countries.forEach(country => allCountries.add(country));
-    }
-  });
-  
-  const countriesArray = Array.from(allCountries);
-  const MAX_COUNTRIES = 100;
-  
-  // Apply limit only if not bypassed (Institution location needs limit, Country focus doesn't)
-  if (bypassLimit) {
-    return {
-      countries: countriesArray,
-      isLimitExceeded: false,
-      totalCount: countriesArray.length
-    };
+    return countries;
   }
-  
-  return {
-    countries: countriesArray.slice(0, MAX_COUNTRIES),
-    isLimitExceeded: countriesArray.length > MAX_COUNTRIES,
-    totalCount: countriesArray.length
-  };
+  walk(COUNTRY_HIERARCHY, []);
+  return { places, regions };
+}
+
+let catalog: ReturnType<typeof indexPlaces> | undefined;
+export function placeCatalog() {
+  return catalog ??= indexPlaces();
+}
+
+/** OpenAlex limits the author location filter. Country focus can use every match. */
+export const AUTHOR_COUNTRIES_MAX = 100;
+
+export function getCountryCodesForRegions(regionIds: string[], bypassLimit = false) {
+  const found = new Set<string>();
+  for (const id of regionIds) {
+    if (id.length === 2 && COUNTRIES[id]) found.add(id);
+    else for (const code of placeCatalog().regions.get(id) ?? []) found.add(code);
+  }
+  const countries = [...found];
+  const isLimitExceeded = !bypassLimit && found.size > AUTHOR_COUNTRIES_MAX;
+  if (isLimitExceeded) countries.length = AUTHOR_COUNTRIES_MAX;
+  return { countries, isLimitExceeded, totalCount: found.size };
 }

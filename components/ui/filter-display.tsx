@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { displayNames } from "@/lib/i18n/display-names";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Star, X } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +78,6 @@ function useFilterItems(given: FilterParams) {
   const authors = useAuthorNames(filters.authors ?? []);
   const journals = useJournalNames(filters.journals ?? []);
   const institutions = useInstitutionNames(filters.institutions ?? []);
-  const languageNames = new Intl.DisplayNames([locale], { type: "language" });
   const vocabulary = useVocabulary();
   return getAllFilterItems(
     filters,
@@ -90,7 +90,7 @@ function useFilterItems(given: FilterParams) {
       journals,
       institutions,
       place: (id) => getRegionDisplayName(id, locale, (key) => (t as FilterT)(key)),
-      language: (code) => languageNames.of(code) ?? code,
+      language: (code) => displayNames(locale, "language").of(code) ?? code,
       vocabulary,
     },
   );

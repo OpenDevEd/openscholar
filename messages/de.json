@@ -908,7 +908,7 @@
     "filteringByCountries": "Filtern nach insgesamt {count} Ländern",
     "regionsGroup": "Regionen",
     "nCountries": "{count} Länder",
-    "countryLimit": "Es werden nur die ersten 100 Länder verwendet. Wählen Sie weniger oder kleinere Regionen.",
+    "countryLimit": "Es werden nur die ersten {max} Länder verwendet. Wählen Sie weniger oder kleinere Regionen.",
     "addCountryFocus": "Länderfokus zur Suche hinzufügen",
     "searchFocusActive": "Suchfokus auf",
     "searchFocusDescription": "Die Suchergebnisse werden auf Artikel ausgerichtet, die folgende Begriffe erwähnen:",

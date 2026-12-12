@@ -1,15 +1,54 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@/components/icons";
 import { OptionPicker } from "@/components/shared/option-picker";
 import { CountryFlag } from "@/components/ui/country-flag";
-import { COUNTRY_NAME_CHANGES, PLACES, getCountryCodesForRegions } from "@/lib/constants";
+import { AUTHOR_COUNTRIES_MAX, COUNTRY_NAME_CHANGES, getCountryCodesForRegions, placeCatalog } from "@/lib/constants";
 import { getRegionDisplayName } from "@/lib/i18n/region-names";
 
 /** Lower case and without accents, so "cote" finds Côte d'Ivoire. */
 const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+function localizedPlaces(locale: string, tf: ReturnType<typeof useTranslations<"searchFilters">>) {
+  const { places } = placeCatalog();
+  const translate = (id: string) => getRegionDisplayName(id, locale, tf as (key: string) => string);
+  const names = new Map(Array.from(places.keys(), (id) => [id, translate(id)]));
+  const name = (id: string) => names.get(id) ?? translate(id);
+  const regionGroup = tf("regionsGroup");
+  const countryGroup = tf("countries");
+  const collator = new Intl.Collator(locale);
+  const options = Array.from(places.values(), ({ id, isCountry, parents }) => ({
+    id,
+    name: name(id),
+    group: isCountry ? countryGroup : regionGroup,
+    detail: parents.length ? name(parents[0]) : isCountry ? undefined : tf("nCountries", { count: getCountryCodesForRegions([id], true).totalCount }),
+    icon: isCountry ? <CountryFlag countryCode={id} className="shrink-0" /> : <Globe aria-hidden className="size-4 shrink-0 text-muted-foreground" />,
+    isCountry,
+    title: plain(name(id)),
+    code: plain(id),
+    words: [...(COUNTRY_NAME_CHANGES[id] ?? []), ...parents.map(name)].map(plain),
+  }));
+  const all = [
+    ...options.filter((option) => !option.isCountry),
+    ...options.filter((option) => option.isCountry).sort((a, b) => collator.compare(a.name, b.name)),
+  ];
+  return { all, name };
+}
+
+function matchingPlaces(all: ReturnType<typeof localizedPlaces>["all"], search: string) {
+  const query = plain(search.trim());
+  if (!query) return all;
+  // Direct matches precede matches through a former name or a parent region.
+  const direct = [];
+  const related = [];
+  for (const option of all) {
+    if (option.title.includes(query) || option.code === query) direct.push(option);
+    else if (option.words.some((word) => word.includes(query))) related.push(option);
+  }
+  return direct.concat(related);
+}
 
 /**
  * Regions and countries for a search filter. One searchable list, like the
@@ -33,44 +72,11 @@ export function CountrySelector({
 }) {
   const locale = useLocale();
   const tf = useTranslations("searchFilters");
-  const name = (id: string) => getRegionDisplayName(id, locale, (key) => (tf as (key: string) => string)(key));
-  const collator = new Intl.Collator(locale);
   const [search, setSearch] = useState("");
-
-  const regions = PLACES.filter((place) => !place.isCountry).map((place) => ({
-    id: place.id,
-    name: name(place.id),
-    group: tf("regionsGroup"),
-    detail: place.parents.length
-      ? name(place.parents[0])
-      : tf("nCountries", { count: getCountryCodesForRegions([place.id], true).totalCount }),
-    icon: <Globe aria-hidden className="size-4 shrink-0 text-muted-foreground" />,
-    words: place.parents.map(name),
-  }));
-  const countries = PLACES.filter((place) => place.isCountry)
-    .map((place) => ({
-      id: place.id,
-      name: name(place.id),
-      group: tf("countries"),
-      detail: place.parents.length ? name(place.parents[0]) : undefined,
-      icon: <CountryFlag countryCode={place.id} className="shrink-0" />,
-      // The names it had before, and the regions it is in.
-      words: [...(COUNTRY_NAME_CHANGES[place.id] ?? []), ...place.parents.map(name)],
-    }))
-    .sort((a, b) => collator.compare(a.name, b.name));
-
-  // Places named by what is typed come first, then those found by another word: a region's countries, an old name.
-  const query = plain(search.trim());
-  const all = [...regions, ...countries];
-  const options = !query
-    ? all
-    : [
-        ...all.filter((option) => plain(option.name).includes(query) || plain(option.id) === query),
-        ...all.filter((option) => !plain(option.name).includes(query) && plain(option.id) !== query && option.words.some((word) => plain(word).includes(query))),
-      ];
-
+  const { all, name } = useMemo(() => localizedPlaces(locale, tf), [locale, tf]);
+  const options = matchingPlaces(all, search);
   const picked = getCountryCodesForRegions(selectedRegions, bypassLimit);
-  const hasRegion = selectedRegions.some((id) => PLACES.some((place) => place.id === id && !place.isCountry));
+  const hasRegion = selectedRegions.some((id) => placeCatalog().places.get(id)?.isCountry === false);
 
   return (
     <div className="space-y-2">
@@ -92,7 +98,7 @@ export function CountrySelector({
         }
       />
       {picked.isLimitExceeded ? (
-        <p className="text-xs text-warning">{tf("countryLimit")}</p>
+        <p className="text-xs text-warning">{tf("countryLimit", { max: String(AUTHOR_COUNTRIES_MAX) })}</p>
       ) : hasRegion && !bypassLimit ? (
         <p className="text-xs text-subtle-foreground">{tf("filteringByCountries", { count: picked.countries.length })}</p>
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
+import { displayNames } from "@/lib/i18n/display-names";
 import { creativeCommons } from "@/lib/papers/licence";
 import { Fragment, useState, type ReactNode } from "react";
 import useSWR from "swr";
@@ -332,7 +333,7 @@ function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: P
   // As precisely as the work states it: a report's PDF may give only a month or a year.
   const dated = paper.publication_date ? dateMoment(paper.publication_date) : null;
   const license = licence ?? detail.copies.map((copy) => creativeCommons(copy.license)).find(Boolean);
-  const language = detail.language && detail.language !== locale.split("-")[0] ? new Intl.DisplayNames([locale], { type: "language" }).of(detail.language) : null;
+  const language = detail.language && detail.language !== locale.split("-")[0] ? displayNames(locale, "language").of(detail.language) : null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {detail.retracted ? <span className={`${CHIP} bg-destructive/10 text-destructive`}><TriangleAlert aria-hidden className="size-3.5" />{t("retracted")}</span> : null}

@@ -907,7 +907,7 @@
     "filteringByCountries": "Kuhlungwa ngamazwe angu-{count} wonke",
     "regionsGroup": "Izifunda",
     "nCountries": "{count} amazwe",
-    "countryLimit": "Amazwe angu-100 okuqala kuphela asetshenziswa. Khetha ambalwa noma izifunda ezincane.",
+    "countryLimit": "Amazwe angu-{max} okuqala kuphela asetshenziswa. Khetha ambalwa noma izifunda ezincane.",
     "addCountryFocus": "Engeza ukugxila ezweni ekusesheni",
     "searchFocusActive": "Ukusesha kugxila ku-",
     "searchFocusDescription": "Imiphumela yokusesha izothuthukiswa ukuze igxile emaphepheni akhomba ku:",
