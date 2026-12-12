@@ -779,14 +779,6 @@ export function ChipInput({
   );
 }
 
-export function EmptyList({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg border border-dashed border-border-subtle px-3 py-4 text-center text-sm text-muted-foreground">
-      {children}
-    </p>
-  );
-}
-
 /**
  * Child items under a list row (dropdown links under a nav link, links under
  * a footer section). A thin left rule and an indent instead of a box; the

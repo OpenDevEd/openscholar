@@ -17,7 +17,6 @@ import {
 import { Field } from "../section-card";
 import {
   AddButton,
-  EmptyList,
   FieldGroup,
   ListRow,
   move,
@@ -26,6 +25,7 @@ import {
   ToggleRow,
   UploadField,
 } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { SectionShell, type SectionProps } from "../section-shell";
 import { BlueskyIcon, XIcon } from "../social-icons";
 import { LinkEditor } from "./link-editor";

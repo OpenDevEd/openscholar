@@ -1,11 +1,9 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
-import { parseAsString, useQueryState } from "nuqs";
-import type { FunctionReturnType } from "convex/server";
 import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import { AddedPapersIcon, Check, Clock3, ExternalLink, Lock, Mail, PenLine, ReviewQueueIcon, Send, XCircle } from "@/components/icons";
@@ -18,48 +16,14 @@ import { FadeImage } from "@/components/ui/fade-image";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { useWorkspace, useWorkspaceMutation } from "@/lib/workspaces/url";
-import { APPLY_PARAM } from "@/lib/evidence-libraries/applications";
 import { cn } from "@/lib/utils";
+import { ownerLook } from "../community-identity";
+import { fromCard, useApplyParam, type AppliedCommunity, type ApplySeed, type Standing } from "./open-application";
 
 /** Longest message an application carries (convex/lib/queryBounds.ts). */
 const MESSAGE_MAX = 500;
 
-/** Every dialog about joining a community is this one, open while the address names it: `?apply=<community>`. */
-export const useApplyParam = () => useQueryState(APPLY_PARAM, parseAsString);
-
-type Card = NonNullable<FunctionReturnType<typeof api.evidenceLibraries.directory.card>>;
-/** Where the person stands with a community: in it already, and their application to it, if any. */
-export type Standing = FunctionReturnType<typeof api.evidenceLibraries.applications.standing>["page"][number];
 type Application = NonNullable<Standing["application"]>;
-/** The community an application is for, as its card and the sidebar draw it. */
-export type AppliedCommunity = {
-  libraryId: Card["_id"];
-  name: string;
-  faviconUrl: string | null;
-  address: string;
-  owner: { name: string; imageUrl: string | null; kind: "person" | "organization"; workspaceId?: string };
-  applicationsOpen: boolean;
-};
-export const fromCard = (card: Card): AppliedCommunity => ({
-  libraryId: card._id, name: card.name, faviconUrl: card.faviconUrl, address: card.address, applicationsOpen: card.applicationsOpen,
-  owner: { name: card.owner.name ?? "", imageUrl: card.owner.imageUrl, kind: card.owner.kind, workspaceId: card.owner.workspaceId },
-});
-
-/** What the card or row that opens the dialog knows, so it opens with everything in it rather than filling in. */
-export type ApplySeed = { community: AppliedCommunity; standing: Standing | null; returnTo?: HTMLElement | null };
-const Seeds = createContext<(seed: ApplySeed) => void>(() => {});
-export const ApplySeedProvider = Seeds.Provider;
-/** Opens the dialog for a community, with what the caller knows of it. */
-export function useOpenApply() {
-  const [, open] = useApplyParam();
-  const seed = useContext(Seeds);
-  // The button that opened it gets the focus back when it closes, as a dialog's own trigger would.
-  return (given: ApplySeed) => {
-    seed({ ...given, returnTo: document.activeElement instanceof HTMLElement ? document.activeElement : null });
-    void open(given.community.libraryId);
-  };
-}
-
 /** A message being written, kept in the tab: closing the dialog by mistake doesn't lose it. */
 const draftKey = (libraryId: string) => `apply-draft:${libraryId}`;
 function readDraft(libraryId: string) {
@@ -147,7 +111,7 @@ function CommunityHeader({ community }: { community: AppliedCommunity }) {
       <div className="min-w-0 flex-1 max-sm:@max-[17rem]:wrap-anywhere">
         <DialogTitle className="text-base leading-snug">{t("joinName", { name: community.name })}</DialogTitle>
         <DialogDescription className="mt-1 flex min-w-0 items-center gap-1.5 text-xs">
-          <WorkspaceTile workspace={{ kind: community.owner.kind === "organization" ? "organization" : "personal", name: community.owner.name, imageUrl: community.owner.imageUrl ?? undefined, workspaceId: community.owner.workspaceId }} size="xxs" />
+          <WorkspaceTile workspace={ownerLook(community.owner)} size="xxs" />
           <span className="min-w-0 truncate max-sm:@max-[17rem]:whitespace-normal">{t("runBy", { name: community.owner.name || t("anOpenscholarMember") })}</span>
         </DialogDescription>
       </div>

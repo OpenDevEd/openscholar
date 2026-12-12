@@ -5,7 +5,6 @@ import { type LinkDraft, newLink } from "@/lib/evidence-libraries/configuration/
 import { collectionOptions, newId, SCHEMA_LIMITS } from "@/lib/evidence-libraries/configuration/rules";
 import {
   AddButton,
-  EmptyList,
   FieldGroup,
   ListRow,
   move,
@@ -13,6 +12,7 @@ import {
   SortableList,
   ToggleRow,
 } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { SectionShell, type SectionProps } from "../section-shell";
 import { LinkEditor } from "./link-editor";
 import { MenuIcon } from "@/components/icons";

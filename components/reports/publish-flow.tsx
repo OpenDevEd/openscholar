@@ -73,7 +73,7 @@ import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddO
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
-import { refusalOr } from "@/components/evidence-libraries/added-papers/add-papers-dialog";
+import { refusalOr } from "@/lib/errors/refusal";
 import { StripeIcon } from "@/components/icons/stripe-icon";
 import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
 import { WayOnButton, WorkspaceChoice, type WayOn } from "@/components/reports/workspace-choice";

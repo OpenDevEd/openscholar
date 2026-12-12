@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/select";
 import { type Locale, LOCALES, settleFeatures } from "@/lib/evidence-libraries/configuration/rules";
 import { Field, FieldError } from "../section-card";
-import { ChoiceChips, EmptyList, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
+import { ChoiceChips, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { SectionShell, type SectionProps } from "../section-shell";
 import { LanguagesIcon } from "@/components/icons";
 

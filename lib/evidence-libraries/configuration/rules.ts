@@ -13,6 +13,7 @@
  */
 
 import { AI_PROVIDER, PLATFORM_FEATURE_KEYS } from "./ai";
+import { DEFAULT_THEME_COLOURS } from "./theme";
 import schema from "./generated/library-config.client.schema.json";
 import {
   HTTPS_URL,
@@ -343,9 +344,7 @@ export const THEME_DEFAULTS = {
   layout: schemaDefault("/theme/layout") as ThemeLayout,
   defaultMode: schemaDefault("/theme/defaultMode") as ThemeMode,
   colors: {
-    accent: "#e68124",
-    tertiary: "#2b4c7e",
-    link: "#c2410c",
+    ...DEFAULT_THEME_COLOURS,
     backgroundDark: schemaDefault("/theme/colors/backgroundDark"),
     backgroundLight: schemaDefault("/theme/colors/backgroundLight"),
     cardDark: schemaDefault("/theme/colors/cardDark"),

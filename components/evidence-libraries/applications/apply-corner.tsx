@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Clock3, UserPlus, XCircle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { applySignInPath } from "@/lib/evidence-libraries/applications";
-import { useOpenApply, type AppliedCommunity, type Standing } from "./apply-dialog";
+import { useOpenApply, type AppliedCommunity, type Standing } from "./open-application";
 
 /**
  * A public community's way in, on its card's corner: Apply, or where the person's application stands, which opens it.
