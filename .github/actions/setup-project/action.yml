@@ -9,7 +9,7 @@ runs:
     - name: Set up Node.js
       uses: actions/setup-node@v7
       with:
-        node-version: 22
+        node-version: "^22.22.2" # jsdom's minimum on Node 22
 
     # @swc/core, through next-intl, unpacks its native binary into a cache on first use. A
     # hard-linked install can't take it in place, and the default cache under the runner's

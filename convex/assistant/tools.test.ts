@@ -81,7 +81,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   fakeAutumn.reset();
   fetchMock.mockImplementation(fakeAutumnFetch());
-  return pauseWorkers(screeningPool, extractionPaperPool);
+  pauseWorkers(screeningPool, extractionPaperPool);
 });
 
 afterEach(async () => {

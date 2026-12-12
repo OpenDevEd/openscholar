@@ -25,7 +25,9 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     outputs:
+      base_sha: ${{ steps.detect.outputs.base_sha }}
       tested: ${{ steps.tested.outputs.passed }}
       instructions_only: ${{ steps.detect.outputs.instructions_only }}
       runtime_required: ${{ steps.detect.outputs.runtime_required }}
@@ -46,16 +48,22 @@ jobs:
           # Any lookup failure runs the full suite.
           passed=false
           tree="$(curl -fsS -H "$auth" "$api/git/commits/$GITHUB_SHA" | jq -r .tree.sha)" || tree=""
+          # A matching artifact name alone cannot identify who tested the tree.
+          # The merged PR also supplies the original head for squash merges.
+          head="$(curl -fsS -H "$auth" "$api/commits/$GITHUB_SHA/pulls" |
+            jq -er --arg sha "$GITHUB_SHA" --arg branch "$GITHUB_REF_NAME" \
+              '.[] | select(.merged_at and .merge_commit_sha == $sha and .base.ref == $branch) | .head.sha // empty')" || head=""
           runs=""
-          if [ -n "$tree" ]; then
+          if [[ "$tree" =~ ^[0-9a-f]{40}$ && "$head" =~ ^[0-9a-f]{40}$ ]]; then
             runs="$(curl -fsS -H "$auth" "$api/actions/artifacts?name=ci-passed-$tree" \
               | jq -r '.artifacts[] | select(.expired | not) | .workflow_run.id')" || runs=""
           fi
           # Only a successful pull request run of this workflow from this
           # repository counts. A fork could upload the same artifact name.
           for run in $runs; do
-            if curl -fsS -H "$auth" "$api/actions/runs/$run" | jq -e --arg repository "$GITHUB_REPOSITORY" \
-              '.path == ".github/workflows/ci.yml" and .event == "pull_request" and .conclusion == "success" and .head_repository.full_name == $repository' > /dev/null; then
+            if curl -fsS -H "$auth" "$api/actions/runs/$run" | jq -e --arg repository "$GITHUB_REPOSITORY" --arg head "$head" \
+              '.path == ".github/workflows/ci.yml" and .event == "pull_request" and .conclusion == "success"
+                and .head_sha == $head and .head_repository.full_name == $repository' > /dev/null; then
               passed=true
               echo "Pull request run $run already passed tree $tree."
               break
@@ -74,10 +82,15 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event.before }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Compare both path and rule changes against the base actually merged.
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            BASE_SHA="$(git rev-parse --verify HEAD^1)"
+          fi
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
 
           # Match internal guidance only. A rename must also check the old path.
           if [[ "$EVENT_NAME" == pull_request || ( "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/dev ) ]] &&
@@ -100,12 +113,6 @@ jobs:
           fi
 
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            echo "runtime_required=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if [[ -z "$BASE_SHA" ]] || ! git cat-file -e "$BASE_SHA^{commit}"; then
-            echo "Could not resolve the pull request base. Running runtime tests."
             echo "runtime_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -221,8 +228,7 @@ jobs:
       - name: Run unit and contract tests alongside rules and type checking
         shell: bash
         env:
-          # A pull request compares with its base; a push with the commit it moved from.
-          RULES_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          RULES_BASE: ${{ needs.changes.outputs.base_sha }}
         run: |
           (
             failed=()

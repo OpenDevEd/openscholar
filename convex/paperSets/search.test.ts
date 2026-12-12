@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.stubEnv("OPENALEX_API_KEY", "platform-key");
   vi.stubEnv("OPENALEX_CONTACT_EMAIL", "contact@example.test");
   vi.stubGlobal("fetch", openAlex);
-  return pauseWorkers(screeningPool);
+  pauseWorkers(screeningPool);
 });
 afterEach(async () => {
   try {
