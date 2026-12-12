@@ -48,6 +48,12 @@ npm run build             # production build
 npm run check:ui-rules    # the UI rules CI enforces
 ```
 
+Coolify builds a standalone server with `npm run build:standalone`. The
+runtime image contains that output and the worker launcher. To check it
+locally after building, run `HOSTNAME=localhost PORT=3000 node scripts/start.mjs --standalone`.
+Keep the regular build for Playwright because its test proxy requires files
+that Next.js omits from standalone output.
+
 `npm run dev` and `npm run convex:push` are for the core team: they only run against Openscholar's shared development deployment.
 
 ## How it works

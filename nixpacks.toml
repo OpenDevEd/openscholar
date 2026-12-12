@@ -1,3 +1,4 @@
+# Keep the runtime image below on the same Node release as this build.
 # Server and browser must format numbers alike. Node 22.11 with ICU 74 wrote Arabic digits
 # where browsers write Latin ones, and every Arabic page failed to hydrate.
 [phases.setup]
@@ -7,3 +8,12 @@ nixPkgs = ["nodejs_26"]
 # Keep the install layer across source changes. postinstall runs patch-package.
 [phases.install]
 onlyIncludeFiles = ["package.json", "package-lock.json", ".npmrc", "patches"]
+
+[phases.build]
+cmds = ["npm run build:standalone"]
+
+# Ship the traced server and the same worker launcher used by local builds.
+[start]
+runImage = "node:26.13.0-bookworm-slim@sha256:add5c17c14752c54d2f3d519ec46a3815684d41c33f198bcb09fb998f7dcbf68"
+onlyIncludeFiles = [".next/standalone", "scripts/start.mjs"]
+cmd = "HOSTNAME=0.0.0.0 exec node scripts/start.mjs --standalone"

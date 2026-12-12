@@ -12,6 +12,7 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 const earthScriptVersion = createHash("sha256").update(readFileSync(join(process.cwd(), "marketing/src/planet/earth.js"))).digest("hex").slice(0, 10);
 
 const nextConfig: NextConfig = {
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   reactCompiler: true,
   env: { QUESTION_STAGE_EARTH_VERSION: earthScriptVersion },
   serverExternalPackages: ["citeproc-ts"],
