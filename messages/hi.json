@@ -907,7 +907,7 @@
     "filteringByCountries": "कुल {count} देशों से फ़िल्टर कर रहे हैं",
     "regionsGroup": "क्षेत्र",
     "nCountries": "{count} देश",
-    "countryLimit": "केवल पहले 100 देश इस्तेमाल होते हैं। कम या छोटे क्षेत्र चुनें।",
+    "countryLimit": "केवल पहले {max} देश इस्तेमाल होते हैं। कम या छोटे क्षेत्र चुनें।",
     "addCountryFocus": "खोज में देश फोकस जोड़ें",
     "searchFocusActive": "खोज फोकस सक्रिय",
     "searchFocusDescription": "खोज परिणाम इन देशों का उल्लेख करने वाले पेपर पर केंद्रित होंगे:",

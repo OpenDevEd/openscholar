@@ -908,7 +908,7 @@
     "filteringByCountries": "Inachuja kwa jumla ya nchi {count}",
     "regionsGroup": "Mikoa",
     "nCountries": "nchi {count}",
-    "countryLimit": "Nchi 100 za kwanza pekee ndizo zinazotumika. Chagua chache au mikoa midogo.",
+    "countryLimit": "Nchi {max} za kwanza pekee ndizo zinazotumika. Chagua chache au mikoa midogo.",
     "addCountryFocus": "Ongeza kulenga nchi kwenye utafutaji",
     "searchFocusActive": "Lengo la utafutaji limewashwa",
     "searchFocusDescription": "Matokeo ya utafutaji yataimarishwa ili kulenga makala zinazotaja:",

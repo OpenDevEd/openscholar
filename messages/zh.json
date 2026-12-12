@@ -907,7 +907,7 @@
     "filteringByCountries": "共筛选 {count} 个国家",
     "regionsGroup": "地区",
     "nCountries": "{count} 个国家",
-    "countryLimit": "仅使用前 100 个国家。请选择更少或更小的地区。",
+    "countryLimit": "仅使用前 {max} 个国家。请选择更少或更小的地区。",
     "addCountryFocus": "添加国家重点到搜索",
     "searchFocusActive": "搜索重点已激活",
     "searchFocusDescription": "搜索结果将增强以专注于提及以下内容的论文：",

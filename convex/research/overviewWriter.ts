@@ -1,5 +1,6 @@
 import { generateText, isStepCount, streamText, tool } from "ai";
 import { z } from "zod";
+import { displayNames } from "../../lib/i18n/display-names";
 import type { resolveOpenRouterModel } from "../ai/provider";
 import { groupSearch, readSearchWorks, type SearchRequest } from "../paperSets/openalex";
 import { callOptions, type Effort } from "../../lib/ai/core/call-options";
@@ -59,7 +60,7 @@ export async function writeOverview(
   },
 ) {
   const { model, pricing } = resolved;
-  const language = new Intl.DisplayNames(["en"], { type: "language" }).of(locale) ?? "English";
+  const language = displayNames("en", "language").of(locale) ?? "English";
   let counts = 0;
   let lists = 0;
   const years = z.object({ from: z.number().int().optional(), to: z.number().int().optional() }).optional().describe("Only papers published in these years, both included.");

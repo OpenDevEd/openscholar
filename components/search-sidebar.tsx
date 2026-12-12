@@ -63,6 +63,7 @@ import { OptionPicker } from "@/components/shared/option-picker";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { WORK_LANGUAGES } from "@/lib/openalex/vocabulary";
+import { languageOptions } from "@/lib/i18n/display-names";
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 
 
@@ -567,8 +568,7 @@ const WorkLanguageFilterPanel = React.memo(function WorkLanguageFilterPanel() {
   const { workLanguages } = useCurrentSearchFormState();
   const updateFilter = useUpdateSearchFilter();
   const isActive = workLanguages.length > 0;
-  const names = new Intl.DisplayNames([locale], { type: "language" });
-  const options = WORK_LANGUAGES.map((code) => ({ id: code, name: names.of(code) ?? code }));
+  const options = React.useMemo(() => languageOptions(locale, WORK_LANGUAGES), [locale]);
   return (
     <FilterSection
       title={tf("writtenIn")}

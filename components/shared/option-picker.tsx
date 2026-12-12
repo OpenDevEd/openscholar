@@ -248,8 +248,9 @@ function OptionList({ options, selected, searchPlaceholder, emptyText, onSearch,
   // A list the caller searches can change under the highlighted row, as when a record named exactly as typed takes
   // the typed row's place: the first row is then highlighted, so Enter always picks something.
   const [chosen, setChosen] = useState("");
-  const values = options.map(rowValue);
-  const highlighted = values.some((value) => value.toLowerCase() === chosen.toLowerCase()) ? chosen : (values[0] ?? "");
+  const target = chosen.toLowerCase();
+  const highlighted = chosen && options.some((option) => rowValue(option).toLowerCase() === target)
+    ? chosen : options.length ? rowValue(options[0]) : "";
   return (
     <Command shouldFilter={!onSearch} {...(onSearch && { value: highlighted, onValueChange: setChosen })}>
       <CommandInput
@@ -275,39 +276,55 @@ function OptionRows({ options: shown, selected, onToggle }: {
   selected: readonly string[];
   onToggle: (id: string) => void;
 }) {
-  return [...new Set(shown.map((option) => option.group))].map((group) => (
+  const groups = new Map<string | undefined, PickerOption[]>();
+  for (const option of shown) {
+    const group = groups.get(option.group);
+    if (group) group.push(option);
+    else groups.set(option.group, [option]);
+  }
+  const picked = new Set(selected);
+  return Array.from(groups, ([group, options]) => (
     <CommandGroup key={group ?? ""} heading={group}>
-      {shown.filter((option) => option.group === group).map((option) => (
-        <CommandItem
-          key={option.id}
-          value={rowValue(option)}
-          disabled={option.disabled}
-          // The search box keeps the focus, so typing goes on after a click.
-          onMouseDown={(event) => event.preventDefault()}
-          onSelect={() => onToggle(option.id)}
-        >
-          <Check className={cn("size-4", selected.includes(option.id) ? "opacity-100" : "opacity-0")} />
-          {option.icon}
-          {/* Under 12rem, at large text on a phone, a name wraps rather than being cut, so two licences can be told
-              apart; the quieter line beneath stays one line, as at normal text. The list is its field's width: 13.5rem
-              at normal text on a 320px phone. */}
-          <span className="min-w-0 flex-1">
-            <TooltipHint label={option.name} onlyWhenClipped>
-              <span className="block truncate max-sm:@max-[12rem]:whitespace-normal max-sm:@max-[12rem]:wrap-break-word">
-                {option.name}
-              </span>
-            </TooltipHint>
-            {option.detail ? (
-              <TooltipHint label={option.detail} onlyWhenClipped>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {option.detail}
-                </span>
-              </TooltipHint>
-            ) : null}
-          </span>
-          {option.mark}
-        </CommandItem>
+      {options.map((option) => (
+        <OptionRow key={option.id} option={option} selected={picked.has(option.id)} onToggle={onToggle} />
       ))}
     </CommandGroup>
   ));
+}
+
+function OptionRow({ option, selected, onToggle }: {
+  option: PickerOption;
+  selected: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <CommandItem
+      value={rowValue(option)}
+      disabled={option.disabled}
+      // The search box keeps the focus, so typing goes on after a click.
+      onMouseDown={(event) => event.preventDefault()}
+      onSelect={() => onToggle(option.id)}
+    >
+      <Check className={cn("size-4", selected ? "opacity-100" : "opacity-0")} />
+      {option.icon}
+      {/* Under 12rem, at large text on a phone, a name wraps rather than being cut, so two licences can be told
+          apart; the quieter line beneath stays one line, as at normal text. The list is its field's width: 13.5rem
+          at normal text on a 320px phone. */}
+      <span className="min-w-0 flex-1">
+        <TooltipHint label={option.name} onlyWhenClipped>
+          <span className="block truncate max-sm:@max-[12rem]:whitespace-normal max-sm:@max-[12rem]:wrap-break-word">
+            {option.name}
+          </span>
+        </TooltipHint>
+        {option.detail ? (
+          <TooltipHint label={option.detail} onlyWhenClipped>
+            <span className="block truncate text-xs text-muted-foreground">
+              {option.detail}
+            </span>
+          </TooltipHint>
+        ) : null}
+      </span>
+      {option.mark}
+    </CommandItem>
+  );
 }

@@ -907,7 +907,7 @@
     "filteringByCountries": "Filtering by {count} countries total",
     "regionsGroup": "Regions",
     "nCountries": "{count} countries",
-    "countryLimit": "Only the first 100 countries are used. Pick fewer or smaller regions.",
+    "countryLimit": "Only the first {max} countries are used. Pick fewer or smaller regions.",
     "addCountryFocus": "Add country focus to search",
     "searchFocusActive": "Search focus on",
     "searchFocusDescription": "Search results will be enhanced to focus on papers mentioning:",

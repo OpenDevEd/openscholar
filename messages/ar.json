@@ -908,7 +908,7 @@
     "filteringByCountries": "التصفية حسب {count} دولة إجمالًا",
     "regionsGroup": "المناطق",
     "nCountries": "{count} دولة",
-    "countryLimit": "يُستخدم أول 100 دولة فقط. اختر عددًا أقل أو مناطق أصغر.",
+    "countryLimit": "يُستخدم أول {max} دولة فقط. اختر عددًا أقل أو مناطق أصغر.",
     "addCountryFocus": "أضف التركيز على الدولة إلى البحث",
     "searchFocusActive": "التركيز على البحث مفعّل",
     "searchFocusDescription": "ستُحسَّن نتائج البحث لتركّز على الأوراق التي تذكر:",
