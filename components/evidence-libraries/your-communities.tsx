@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { RoleLabel } from "@/components/ui/identity";
 import { useMutation, type Preloaded } from "convex/react";
 import { preloadedQueryResult } from "convex/nextjs";
-import { SIDEBAR_PER_PAGE } from "@/lib/evidence-libraries/directory";
+import { communitiesToReview, firstApplications, showsInvitationsAndApplications, sidebarArgs, SIDEBAR_PER_PAGE, type CommunityFilter } from "@/lib/evidence-libraries/directory";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -17,7 +17,6 @@ import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, Clock3, ExternalLink, Layers, MoreHorizontal, Move, RotateCcw, Settings2, Share2, UserPlus, UserRound, X, XCircle } from "@/components/icons";
 import { useWorkspace } from "@/lib/workspaces/url";
-import { APPLICATIONS_SHOWN } from "@/lib/evidence-libraries/applications";
 import { useOpenApply, type ApplySeed } from "./applications/open-application";
 import { MoveDialog } from "@/components/workspaces/move-dialog";
 import { Button } from "@/components/ui/button";
@@ -103,8 +102,6 @@ type Answer = (community: Community) => void;
 export type Accept = (community: Community, organization?: { organizationId: Id<"organizations">; name: string }) => void;
 type Actions = { onAccept: Accept; onDecline: Answer; answering: string | null; notify: (text: string) => void };
 type Organization = WorkspaceRow & { organizationId: Id<"organizations"> };
-/** What the list shows: everything, the person's own, one workspace's, or what's shared. In an organization, `here` is its own. */
-export type CommunityFilter = "all" | "own" | "here" | "shared" | Id<"workspaces">;
 
 /**
  * Every community you can open, in one list a page at a time, filtered on the server by where it's
@@ -129,14 +126,14 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
   const t = useTranslations("libraryList.sidebar");
   const workspaces = useWorkspaces();
   const organizations = (workspaces.list ?? []).filter((row): row is Organization => row.kind === "organization" && row.organizationId !== undefined);
-  const from = filter === "all" || filter === "here" ? undefined : filter;
   const read = useCursorPage(
     api.evidenceLibraries.queries.listLibraries,
-    waiting ? "skip" : { ...(search ? { search } : {}), ...(organization ? { organization } : {}), ...(from ? { from } : {}) },
+    waiting ? "skip" : sidebarArgs(filter, organization, search),
     PER_PAGE,
   );
   // Invitations are yours, in your own workspace, and wait for an answer: they come first.
-  const invitations = useProtectedQuery(api.evidenceLibraries.invitations.listInvitations, personal && !waiting && (filter === "all" || filter === "shared") ? {} : "skip");
+  const showsApplications = !waiting && showsInvitationsAndApplications(personal, filter);
+  const invitations = useProtectedQuery(api.evidenceLibraries.invitations.listInvitations, showsApplications ? {} : "skip");
   const needle = search.toLowerCase();
   // The server's first page, until the live one arrives: the rows are there from the first frame, so the card doesn't grow when they come.
   const fromServer = preloaded && preloaded.filter === filter && !search;
@@ -148,23 +145,20 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
   const invited = read.page === 1 ? (invitationRows?.page ?? []).filter((row) => `${row.name} ${row.organization.name}`.toLowerCase().includes(needle)).map(fromInvitation) : [];
   // The person's applications to join communities (OS-31), beside their invitations, from the page's server until the live ones arrive.
   const workspaceId = useWorkspace();
-  const showsApplications = personal && !waiting && (filter === "all" || filter === "shared");
-  // Every waiting one (a person has at most APPLICATIONS_SHOWN), then the newest declined, so no decline hides one that waits.
-  const first = { numItems: APPLICATIONS_SHOWN, cursor: null };
-  const waitingLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? { workspaceId, state: "waiting", paginationOpts: first } : "skip").data;
-  const declinedLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? { workspaceId, state: "declined", paginationOpts: first } : "skip").data;
+  const waitingLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? firstApplications(workspaceId, "waiting") : "skip").data;
+  const declinedLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? firstApplications(workspaceId, "declined") : "skip").data;
   const waitingRows = waitingLive ?? (fromServer && preloaded.applicationsWaiting ? preloadedQueryResult(preloaded.applicationsWaiting) : undefined);
   const declinedRows = declinedLive ?? (fromServer && preloaded.applicationsDeclined ? preloadedQueryResult(preloaded.applicationsDeclined) : undefined);
   const applicationRows = waitingRows && declinedRows ? [...waitingRows.page, ...declinedRows.page] : undefined;
   const applied = read.page === 1 ? (applicationRows ?? []).filter((row) => `${row.name} ${row.owner.name}`.toLowerCase().includes(needle)).map(fromApplication) : [];
   // How many wait on the communities the person answers for: their owners' and editors'.
-  const answered = items.filter((library) => (library.role === "owner" || library.role === "editor") && library.status === "active").map((library) => library._id);
+  const answered = communitiesToReview(items);
   const countsLive = useProtectedQuery(api.evidenceLibraries.applications.waitingCounts, workspaceId && answered.length ? { workspaceId, libraryIds: answered } : "skip").data;
   const counts = new Map(((countsLive ?? (fromServer && preloaded.waitingCounts ? preloadedQueryResult(preloaded.waitingCounts) : undefined))?.page ?? []).map((row) => [row.libraryId as string, row.waiting]));
   const reviewing = (community: Community): Community => (counts.get(community.id) ? { ...community, toReview: counts.get(community.id) } : community);
   // ponytail: a page is sorted by name here; the server pages place by place. Sorting across pages needs an index by name across workspaces.
   const rows = [...invited, ...applied, ...items.map(fromOverview).map(reviewing).sort((a, b) => a.name.localeCompare(b.name))];
-  const loading = !firstList && (waiting || read.isLoading || (invitationRows === undefined && personal && (filter === "all" || filter === "shared")) || (applicationRows === undefined && showsApplications));
+  const loading = !firstList && (waiting || read.isLoading || (showsApplications && (invitationRows === undefined || applicationRows === undefined)));
   const hasPages = firstList ? !firstList.isDone : read.hasPages;
   const shared = personal ? t("sharedWithYou") : t("sharedWith", { name: workspaceName });
   const filterName = filter === "own" ? t("yours") : organizations.find((row) => row.workspaceId === filter)?.name ?? workspaceName;
