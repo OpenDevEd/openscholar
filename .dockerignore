@@ -11,8 +11,6 @@ playwright-report
 test-results
 coverage
 .verify
-AGENTS.md
-CLAUDE.md
-README.md
-docs/agents
-docs/test-quality.md
+# The legal pages read Markdown at runtime. Keep only their content.
+**/*.md
+!content/**/*.md
