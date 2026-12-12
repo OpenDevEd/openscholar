@@ -24,7 +24,7 @@ import { ConsentAwareGoogleAnalytics } from "@/components/google-analytics";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleMessages } from "@/components/i18n/locale-messages";
-import { preloadQuery } from "convex/nextjs";
+import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { ProfileSetupGate } from "@/components/profile/profile-setup";
@@ -38,7 +38,6 @@ import { ItemHome, LastWorkspace, TabWorkspace, WorkspaceGone } from "@/componen
 import { WorkspacesProvider } from "@/components/workspaces/parts";
 import { QueryHighlightProvider } from "@/components/query-highlight";
 import { QUERY_HIGHLIGHT_COOKIE } from "@/lib/search/boolean-query";
-import { api } from "@/convex/_generated/api";
 import { previewDefaults, SITE_URL } from "@/lib/seo/page-metadata";
 import { isVerifiedCrawler } from "@/lib/verified-crawler";
 
@@ -75,8 +74,8 @@ export default async function RootLayout({
 }>) {
   const [locale, preloadedFlags, preloadedCatalog, { userId }, requestHeaders, requestCookies] = await Promise.all([
     getLocale(),
-    preloadQuery(api.featureFlags.queries.list),
-    preloadQuery(api.billing.catalog.get),
+    publicFlags(),
+    publicCatalog(),
     auth(),
     headers(),
     cookies(),
