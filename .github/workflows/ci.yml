@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Recheck the pinned email source and the full regular suite on dev.
+  schedule:
+    - cron: "41 8 * * 0"
   push:
     branches:
       - main
@@ -11,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -26,6 +29,7 @@ jobs:
       tested: ${{ steps.tested.outputs.passed }}
       instructions_only: ${{ steps.detect.outputs.instructions_only }}
       runtime_required: ${{ steps.detect.outputs.runtime_required }}
+      email_required: ${{ steps.detect.outputs.email_required }}
     steps:
       # A pull request run tests the merge result and, when every check ran and
       # passed, records the tree it tested. A push to dev with that tree has
@@ -76,7 +80,7 @@ jobs:
           set -euo pipefail
 
           # Match internal guidance only. A rename must also check the old path.
-          if [[ "$EVENT_NAME" == pull_request || "$GITHUB_REF" == refs/heads/dev ]] &&
+          if [[ "$EVENT_NAME" == pull_request || ( "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/dev ) ]] &&
             git diff --quiet --no-renames "$BASE_SHA" "$GITHUB_SHA" -- . \
               ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)docs/agents/project.md' ':(exclude)docs/test-quality.md'; then
             git diff --check "$BASE_SHA" "$GITHUB_SHA"
@@ -113,19 +117,38 @@ jobs:
           fi
 
           runtime_required=false
+          email_required=false
           while IFS= read -r changed_file; do
             [[ -z "$changed_file" ]] && continue
+            # The app serves the marketing site's planet script. Keep its build
+            # and browser checks even when the rest of a change is site-only.
             case "$changed_file" in
-              *.md|*.png|*.jpg|*.jpeg|*.webp|docs/*|plans/*|.agents/*|.claude/*|convex/_generated/*)
+              marketing/src/planet/*)
+                runtime_required=true
+                ;;
+              marketing/*|tests/*|*.md|*.png|*.jpg|*.jpeg|*.webp|docs/*|plans/*|.agents/*|.claude/*|convex/_generated/*)
                 ;;
               *)
                 runtime_required=true
-                break
+                ;;
+            esac
+            # Only skip the source checkout for known unrelated files. Changes
+            # to CI, dependencies, sync scripts and unknown paths always verify.
+            case "$changed_file" in
+              lib/emails/*|lib/escape-html.ts|lib/evidence-libraries/configuration/*)
+                email_required=true
+                ;;
+              app/*|components/*|convex/*|lib/*|messages/*|public/*|tests/*|e2e/*|marketing/*|docs/*|plans/*|*.md|\
+              scripts/user-actions-exempt.json|scripts/convex-rules.json)
+                ;;
+              *)
+                email_required=true
                 ;;
             esac
           done <<< "$changed_files"
 
           echo "runtime_required=$runtime_required" >> "$GITHUB_OUTPUT"
+          echo "email_required=$email_required" >> "$GITHUB_OUTPUT"
 
   unit-tests:
     name: Unit tests
@@ -165,12 +188,12 @@ jobs:
           fi
 
       - name: Read the pinned email source revision
-        if: steps.email-source-access.outputs.available == 'true'
+        if: needs.changes.outputs.email_required != 'false' && steps.email-source-access.outputs.available == 'true'
         id: email-source
         run: echo "commit=$(node -p 'require("./lib/emails/source-lock.json").commit')" >> "$GITHUB_OUTPUT"
 
       - name: Check out the shared email source
-        if: steps.email-source-access.outputs.available == 'true'
+        if: steps.email-source.outcome == 'success'
         uses: actions/checkout@v6
         with:
           repository: OpenDevEd/evidence-community
@@ -185,11 +208,11 @@ jobs:
           persist-credentials: false
 
       - name: Verify the shared email source
-        if: steps.email-source-access.outputs.available == 'true'
+        if: steps.email-source.outcome == 'success'
         run: npm run check:email-template -- .email-source
 
       - name: Remove the source checkout
-        if: always()
+        if: always() && steps.email-source.outcome == 'success'
         run: rm -rf .email-source
 
       # Run one analysis at a time alongside Vitest so the two TypeScript
@@ -234,10 +257,11 @@ jobs:
     if: needs.changes.outputs.runtime_required == 'true'
     outputs:
       ran: ${{ steps.auth-environment.outputs.available }}
-    # One test backend: each run pushes its own Convex functions, so runs take turns.
+    # One test backend. Queue different PRs instead of evicting the previous
+    # waiter. Workflow concurrency still replaces stale revisions of one PR.
     concurrency:
       group: e2e-auth-convex
-      cancel-in-progress: false
+      queue: max
     env:
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
       CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
@@ -285,7 +309,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
             printf '::error::Missing required auth secret/env: %s\n' "${missing_vars[*]}"
             exit 1
           fi
@@ -415,8 +439,7 @@ jobs:
             test "$AUTH" = skipped
           fi
 
-      # A check that skipped its steps for missing secrets proves nothing, so
-      # only a run where every check ran records its tree.
+      # Only record a tree when every selected check had its required secrets.
       - name: Name the tested tree
         id: tree
         if: >-
