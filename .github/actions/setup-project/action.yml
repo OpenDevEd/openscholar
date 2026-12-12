@@ -18,13 +18,31 @@ runs:
       shell: bash
       run: echo "SWC_NATIVE_BINDING_CACHE=/tmp/swc-native-$(id -u)" >> "$GITHUB_ENV"
 
-    # Each runner user keeps one finished install per dependency state. A
-    # hard-linked copy takes a few seconds; npm ci takes about 25.
+    # Each runner user keeps its last two installs. A build or test command
+    # can change without affecting the project's patch-package postinstall.
     - name: Install dependencies
       shell: bash
       run: |
         set -euo pipefail
-        key="$({ node --version; git ls-files -s .npmrc package.json package-lock.json patches; } | sha256sum | cut -c1-16)"
+        manifest="$(node <<'NODE'
+        const pkg = require("./package.json");
+        const hooks = Object.fromEntries(Object.entries(pkg.scripts ?? {}).filter(
+          ([name]) => /^(pre|post)?(install|prepare|publish|dependencies)$/.test(name)
+        ));
+        if (hooks.postinstall === "patch-package" && Object.keys(hooks).length === 1) {
+          pkg.scripts = hooks;
+          console.log(process.version, JSON.stringify(pkg));
+        }
+        NODE
+        )"
+        # Other hooks can read or generate files outside node_modules.
+        install=(npm ci --prefer-offline --no-audit --no-fund)
+        if [[ -z "$manifest" || -e binding.gyp ]]; then
+          exec "${install[@]}"
+        fi
+
+        # Keep install inputs in sync with nixpacks.toml.
+        key="$({ echo "$manifest"; git ls-files -s .npmrc package-lock.json patches; } | sha256sum | cut -c1-16)"
         cache_root="$HOME/.cache/openscholar-install"
         cache="$cache_root/$key"
 
@@ -38,7 +56,7 @@ runs:
         # A cancelled job can leave a half-copied install behind.
         rm -rf "$cache_root"/.staging-*
 
-        npm ci --prefer-offline --no-audit --no-fund
+        "${install[@]}"
 
         staging="$cache_root/.staging-$key"
         rm -rf "$staging"
