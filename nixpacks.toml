@@ -7,3 +7,12 @@ nixPkgs = ["nodejs_26"]
 # Keep the install layer across source changes. postinstall runs patch-package.
 [phases.install]
 onlyIncludeFiles = ["package.json", "package-lock.json", ".npmrc", "patches"]
+
+[phases.build]
+cmds = ["npm run build:standalone"]
+
+# Ship the traced server and the same worker launcher used by local builds.
+[start]
+runImage = "node:26-bookworm-slim"
+onlyIncludeFiles = [".next/standalone", "scripts/start.mjs"]
+cmd = "HOSTNAME=0.0.0.0 exec node scripts/start.mjs --standalone"

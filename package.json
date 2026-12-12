@@ -10,6 +10,7 @@
     "convex:push": "node scripts/run-remote-convex.mjs push",
     "logs:convex": "node scripts/run-remote-convex.mjs logs",
     "build": "next build",
+    "build:standalone": "NEXT_STANDALONE=1 npm run build && cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/",
     "icons:generate": "node scripts/generate-brand-icons.mjs",
     "start": "node scripts/start.mjs",
     "test": "vitest run --tags-filter=!size",
