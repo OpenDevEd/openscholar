@@ -16,11 +16,18 @@ const modules = import.meta.glob("/convex/**/*.ts");
 
 it("seeds every node across its 100-node chunks, with levels and ancestors", async () => {
   const t = convexTest(schema, modules);
+  const previous = await t.run(ctx => ctx.db.insert("topicCatalog", {
+    id: "T12260", name: "Previous name", parent: null, level: "topic", path: [], ancestors: [], childCount: 0,
+    revision: "previous", searchText: "Previous name", domainId: "", fieldId: "", subfieldId: "",
+  }));
   await t.action(api.topics.catalog.initialize, {});
   const rows = await t.run(ctx => ctx.db.query("topicCatalog").collect());
   const {default: tree} = await import("../../lib/topics/openalex-topics.json");
   expect(rows).toHaveLength(tree.length);
   expect(tree.length).toBeGreaterThan(200);
   expect(rows.filter(row => row.level === "domain")).toHaveLength(4);
-  expect(rows.find(row => row.id === "T12260")).toMatchObject({level: "topic", ancestors: ["domains/3", "fields/17", "subfields/1702"]});
+  expect(rows.find(row => row._id === previous)).toMatchObject({
+    id: "T12260", level: "topic", ancestors: ["domains/3", "fields/17", "subfields/1702"],
+    searchText: "Physical Sciences Computer Science Artificial Intelligence Educational Technology and Pedagogy T12260",
+  });
 });
