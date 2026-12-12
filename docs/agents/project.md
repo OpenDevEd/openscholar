@@ -167,7 +167,7 @@ and our search API turned real searches away. Since then a page runs no
 searches for a visitor we don't know:
 
 - A page never runs a search for a visitor it doesn't know.
-  `isKnownVisitor()` (`lib/known-visitor.ts`) is someone signed in, or a
+  `knownVisitor` (`lib/known-visitor.ts`) recognises someone signed in or a
   crawler Cloudflare has verified. A Cloudflare transform rule sets
   `x-openscholar-verified-bot` on every request to `discover` and `dev`, so a
   visitor can't send it. Anyone else's searches run from their browser as
