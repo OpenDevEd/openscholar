@@ -1,4 +1,4 @@
-import { test, expect } from "./test";
+import { test, expect } from "next/experimental/testmode/playwright";
 import type { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
 
 const paperTitle = "Deterministic citation fixture for result cards";
@@ -18,7 +18,7 @@ test("copies the selected citation from every result-card layout", async ({ page
   let servedServerSearch = false;
   next.onFetch((request) => {
     const url = new URL(request.url);
-    if (url.hostname !== "api.openalex.org") return;
+    if (url.hostname !== "api.openalex.org") return "continue";
     // The paper's own record, which its page reads when a card's link to it is prefetched.
     if (url.pathname === `/works/${paper.id.split("/").at(-1)}`) return Response.json(paper);
     if (url.pathname !== "/works") throw new Error(`Unexpected OpenAlex request: ${url.pathname}`);

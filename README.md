@@ -24,7 +24,7 @@ This repository holds the app, its [Convex](https://convex.dev) backend, and the
 
 ## Running your own copy
 
-You need Node.js 22 or later, a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)), and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
+Use Node.js 22.22.2 or newer on the 22.x line, 24.15.0 or newer on 24.x, or Node.js 26 or later for jsdom. You also need a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)) and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
 
 ```bash
 git clone https://github.com/OpenDevEd/openscholar.git
@@ -153,8 +153,8 @@ Playwright starts a fresh server with Next's test proxy enabled and does not reu
 a running preview. For another port, set both `E2E_BASE_URL` and
 `PLAYWRIGHT_WEB_SERVER_COMMAND`, for example `http://localhost:3478` and
 `npm run build && npm run start -- --hostname localhost --port 3478`.
-E2E specs import `test` and `expect` from `e2e/test.ts` so every test initializes
-the proxy. Responses stay real unless a spec supplies a network fixture.
+Import `test` and `expect` from `@playwright/test` to keep browser caching enabled.
+Only the citation spec uses Next's proxy to supply the server's OpenAlex response.
 
 The [CI workflow](.github/workflows/ci.yml) runs unit and contract tests
 alongside the repository rules and type check in `unit-tests`. The
