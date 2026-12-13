@@ -3,6 +3,7 @@ import { readAuthorRecord, readPairedPage, readPairedRecords } from "@/lib/opena
 import { pairedRecords, wholePerson } from "@/lib/openalex/whole-person";
 import { activeSearchSource } from "@/lib/search/active-source";
 import type { SearchSource } from "@/lib/search/source";
+import { waitUpTo } from "@/lib/wait-up-to";
 import { indexRow, type IndexAuthor } from "./index-row";
 
 /** Researchers under the empty search box. Their names are written here because a source's largest record can spell one oddly. */
@@ -36,9 +37,8 @@ async function exampleReader(source: SearchSource) {
 const WAIT_MS = 1_500;
 
 /** The examples as the active source has them. One it can't read is left out, and the page stands without any: the search is what it's for. */
-export async function readExampleAuthors(): Promise<IndexAuthor[]> {
-  const late = new Promise<IndexAuthor[]>((resolve) => setTimeout(resolve, WAIT_MS, []));
-  return await Promise.race([readAll(), late]);
+export function readExampleAuthors(): Promise<IndexAuthor[]> {
+  return waitUpTo(WAIT_MS, readAll, []);
 }
 
 async function readAll(): Promise<IndexAuthor[]> {

@@ -6,6 +6,7 @@
 // word or a changed setting all land on the page by themselves.
 
 import { EASE } from "@/lib/motion";
+import { waitUpTo } from "@/lib/wait-up-to";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import useSWR, { unstable_serialize } from "swr";
 import { CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
@@ -486,7 +487,7 @@ export function PublishFlow() {
       ),
     );
     // ponytail: a read slower than four seconds is left to the next page, which then shows its loading frame.
-    await Promise.race([all, new Promise((done) => setTimeout(done, 4_000))]);
+    await waitUpTo(4_000, () => all, undefined);
     followed = { key, until: Date.now() + 15_000 };
     router.replace(`${workspaceHref(to.slug, "/publish")}?report=${key}`);
   };

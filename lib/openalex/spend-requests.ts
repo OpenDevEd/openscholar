@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { fetchMutation } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { isVerifiedCrawler } from "@/lib/verified-crawler";
+import { waitUpTo } from "@/lib/wait-up-to";
 import { OPENALEX_REQUEST_LIMITS, RequestLimiter, type RequestLimit } from "./request-limiter";
 import { OPENALEX_LIMITED, type OpenAlexLimited } from "./limited";
 
@@ -64,13 +65,12 @@ async function spender(): Promise<Spender | null> {
  * instead, so a search neither waits nor goes uncounted.
  */
 async function spendAs(who: Spender, count: number): Promise<OpenAlexLimited | null> {
-  const timeout = new Promise<null>((resolve) => setTimeout(resolve, CONVEX_COUNT_TIMEOUT_MS, null));
-  const counted = who.inConvex(count).catch((error: unknown) => {
+  const counted = () => who.inConvex(count).catch((error: unknown) => {
     // Caught here, not around the race, so a call that fails after the timeout is caught too.
     console.error("[openalex] couldn't count requests in Convex", error);
     return null;
   });
-  const allowed = (await Promise.race([counted, timeout])) ?? limiter.take(who.key, who.limit, count);
+  const allowed = (await waitUpTo(CONVEX_COUNT_TIMEOUT_MS, counted, null)) ?? limiter.take(who.key, who.limit, count);
   return allowed ? null : OPENALEX_LIMITED;
 }
 
