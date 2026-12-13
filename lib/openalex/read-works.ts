@@ -74,6 +74,15 @@ export async function readOpenAlexWork(id: string) {
 /** A page of results in the form used by search, including the provider's own explanation of a refusal. */
 export type WorksPageResult = { ok: true; data: Works } | { ok: false; status: number | null; message: string };
 
+/** One public error shape for a failed search, including a non-JSON reply or a lost connection. */
+export function searchRefusal(source: SearchSource, status: number | null, data: unknown) {
+  console.error("[search] provider request failed", source, status ?? "no response");
+  const body = data as { message?: unknown; error?: unknown } | null;
+  const said = openAlexReason(body) || (typeof body?.error === "string" ? body.error : undefined);
+  const message = said || (status === null ? "Search request failed" : `Search request failed (${status})`);
+  return { ok: false, status, message } as const;
+}
+
 export function worksPage({ meta, results }: Works, form: "search" | "sdk" = "search"): Works {
   const abstract = form === "sdk" ? rawAbstract : abstractFromIndex;
   return { meta, results: (results ?? []).map(({ abstract_inverted_index, ...work }) => {
@@ -97,15 +106,10 @@ export async function fetchWorksPage(
     const position = "page" in at ? { page: String(at.page) } : { cursor: at.cursor ?? "*" };
     const url = worksUrl(parameters, { "per-page": String(at.perPage), ...position, ...extra }, source);
     response = await openAlexFetch(url, source === "openalex" ? OPENALEX_SEARCH_GET : { timeoutMs: OPENALEX_TIMEOUT_MS, visitor });
-  } catch (error) {
-    console.error("[search] provider didn't answer", source, error);
-    return { ok: false, status: null, message: "Search request failed" };
+  } catch {
+    return searchRefusal(source, null, null);
   }
   const body = (await response.json().catch(() => null)) as (Works & { message?: unknown; error?: unknown }) | null;
-  if (!response.ok || !body) {
-    console.error("[search] provider refused a search", source, response.status, JSON.stringify(body)?.slice(0, 500));
-    const said = openAlexReason(body) ?? (typeof body?.error === "string" ? body.error : undefined);
-    return { ok: false, status: response.status, message: said ?? `Search request failed (${response.status})` };
-  }
+  if (!response.ok || !body) return searchRefusal(source, response.status, body);
   return { ok: true, data: worksPage(body, source === "openalex" ? "sdk" : "search") };
 }

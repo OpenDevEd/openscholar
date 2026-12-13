@@ -1,5 +1,5 @@
 import OpenAlexClient from "@sickrin/openalex-sdk";
-import { worksPage } from "./openalex/read-works";
+import { searchRefusal, worksPage, type WorksPageResult } from "./openalex/read-works";
 import { withEncodedValues } from "./openalex/works-url";
 
 /**
@@ -16,13 +16,14 @@ const sdk = new OpenAlexClient(
   process.env.OPENALEX_API_KEY ?? null,
 );
 
-/** The SDK, with every search's text encoded before the SDK pastes it into a URL. */
-const client = {
-  async works(parameters: Parameters<typeof sdk.works>[0]) {
+/** A search or a numbered page from an older author tab. Only keep public
+ * response details on failure. The SDK error includes the authenticated URL. */
+export async function fetchNumberedWorks(parameters: Parameters<typeof sdk.works>[0]): Promise<WorksPageResult> {
+  try {
     const data = await sdk.works(withEncodedValues(parameters ?? {}));
-    return { ...data, results: worksPage(data, "sdk").results };
-  },
-  authors: (parameters: Parameters<typeof sdk.authors>[0]) => sdk.authors(withEncodedValues(parameters ?? {})),
-};
-
-export default client;
+    return { ok: true, data: { ...data, results: worksPage(data, "sdk").results } };
+  } catch (error) {
+    const response = (error as { response?: { status: number; data?: unknown } })?.response;
+    return searchRefusal("openalex", response?.status ?? null, response?.data);
+  }
+}

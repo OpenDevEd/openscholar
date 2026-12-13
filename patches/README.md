@@ -1,4 +1,13 @@
-# Export dependency fixes
+# Dependency fixes
+
+The OpenAlex SDK 1.1.0 patch makes all failed GETs throw with the final
+response after any retries. Only works searches use this client. The shared
+reader keeps the status and reason and drops the authenticated request.
+This lets the search page explain a failure without spending a second
+request. For older tabs that ask for a page number, the SDK reads only IDs
+on the way to the requested works page.
+That page still includes all its fields. `tests/app/actions/openalex.test.ts`
+exercises both paths through the installed SDK.
 
 The ExcelJS 4.4.0 patch encodes XML strings to UTF-8 before JSZip chunks them.
 Its browser build already does this. The Node build otherwise splits a Unicode
