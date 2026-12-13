@@ -45,7 +45,8 @@ import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
 import { CitationText } from "@/components/citation-text";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { loadPaperCitations } from "@/lib/citations/client";
+import { citationOptions, citationRequest, loadCitation } from "@/lib/citations/client";
+import { APA } from "@/lib/citations/formats";
 import { paperToCitationData } from "@/lib/citations/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { PriceInput, SavedInput } from "@/components/reports/saved-input";
@@ -721,7 +722,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
   // change to either shows here. It is made when the page opens, and the row slides to its height.
   const locale = useLocale();
   const record = paperToCitationData(reportPaper({ key: SAMPLE.key, doi: doi ?? "", pdfUrl: null, updatedAt: 0 }, SAMPLE_DETAILS, series));
-  const { data: cited } = useSWR(record ? (["paper-citations", record, locale] as const) : null, loadPaperCitations, { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false, keepPreviousData: true });
+  const { data: cited } = useSWR(record ? citationRequest(record, locale, APA) : null, loadCitation, { ...citationOptions, keepPreviousData: true });
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
   const Named = ({ children }: { children: React.ReactNode }) => <Chip className="text-foreground">{children}</Chip>;
   return (
@@ -738,7 +739,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
           <AutoHeight>
             {cited ? (
               <div className="text-sm animate-in fade-in duration-200">
-                <CitationText citation={cited.citations.apa} links={false} />
+                <CitationText citation={cited} links={false} />
               </div>
             ) : (
               <span aria-hidden className="block h-10" />

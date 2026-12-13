@@ -5,8 +5,8 @@
 import { Cite } from "@citation-js/core";
 import "@citation-js/plugin-bibtex";
 import "@citation-js/plugin-ris";
-import { formatCitation } from "@/lib/citations/formatter";
-import type { CitationData } from "@/lib/citations/formats";
+import { formatCsl } from "@/lib/citations/csl";
+import { APA, type CitationData } from "@/lib/citations/formats";
 import { doiWithin, LIST_NUMBER as NUMBER, referenceFrom, type Reference } from "./report";
 
 function fromRecords(text: string): Reference[] | null {
@@ -16,7 +16,7 @@ function fromRecords(text: string): Reference[] | null {
     return records.map((record, at) => {
       const data = { ...record, id: record.id ?? `ref${at}`, type: record.type ?? "document", title: record.title ?? "", "citation-key": record["citation-key"] ?? `ref${at}` } as CitationData;
       const doi = typeof record.DOI === "string" ? doiWithin(record.DOI) : undefined;
-      return { text: formatCitation(data, "en", "apa").text.replace(/\s+/g, " ").trim(), ...(doi && { doi }) };
+      return { text: formatCsl(data, "en", APA).text.replace(/\s+/g, " ").trim(), ...(doi && { doi }) };
     });
   } catch {
     // A file that only looks like one of the two is read as its lines.
