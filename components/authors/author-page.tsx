@@ -74,7 +74,7 @@ import {
 } from "@/components/evidence-libraries/configuration/section-card";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import type { AuthorCard } from "@/app/actions/author-card";
+import type { AuthorCard } from "@/lib/authors/card";
 import { InstitutionHoverCard, IntroGlow, Stat, TopTopics } from "@/components/entity-cards";
 import { useInstitutionFilter } from "@/components/paper-card/hooks";
 import { FilterName } from "@/components/paper-card/shared";

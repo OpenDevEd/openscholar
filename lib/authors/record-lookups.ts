@@ -2,7 +2,7 @@ import "server-only";
 import { fetchQuery } from "convex/nextjs";
 import { cache } from "react";
 import { api } from "@/convex/_generated/api";
-import { readPairedRecords } from "@/lib/openalex/author-record";
+import { readPairedRecords, type AuthorView } from "@/lib/openalex/author-record";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 
 // The address, the card and the first page of papers share only successful
@@ -19,8 +19,8 @@ export const authorLookups = cache(() => {
     return profile;
   }
 
-  async function pairedRecords(id: string) {
-    const records = await readPairedRecords(id);
+  async function pairedRecords(id: string, view: AuthorView = "card") {
+    const records = await readPairedRecords(id, view);
     paired.set(id, records.length > 0);
     return records;
   }
@@ -32,7 +32,7 @@ export const authorLookups = cache(() => {
     const missing = [...new Set(ids)].filter((id) => !paired.has(id));
     const over = await spendOpenAlexRequests(missing.length + 1);
     if (over) return over;
-    return (await Promise.all(missing.map(pairedRecords))).every((records) => !records.length);
+    return (await Promise.all(missing.map((id) => pairedRecords(id, "names")))).every((records) => !records.length);
   }
 
   return { linkedProfile, pairedRecords, unpairedAuthors };

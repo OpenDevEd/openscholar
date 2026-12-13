@@ -8,7 +8,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import { createError } from "../lib/errors";
 import { assistantAction, defineUserAction, userAction } from "../lib/userActions";
-import { wholePerson } from "../../lib/openalex/whole-person";
+import { authorFields, pairingFor, wholePerson } from "../../lib/openalex/whole-person";
 import { readAuthor, readPairedAuthors } from "../paperSets/openalex";
 import { spender } from "../paperSets/search";
 import { linkLabel } from "../assistant/links";
@@ -44,12 +44,11 @@ export const getAction = defineUserAction({
     const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
     if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
     const source = sourceForId(asked, await ctx.runQuery(internal.featureFlags.internal.searchSource, {}));
-    const fields = "id,display_name,orcid,works_count,cited_by_count,summary_stats,last_known_institutions,topics,ids";
-    const record = await readAuthor<OpenAlexAuthor>(asked, fields, spender(ctx, person.clerkId), source);
+    const record = await readAuthor<OpenAlexAuthor>(asked, authorFields.card, spender(ctx, person.clerkId), source);
     if (!record) throw createError("NOT_FOUND", `${SEARCH_SOURCE_NAMES[source]} has no author by that ID.`);
     // Our index splits a person into records: any of their IDs reads them whole, as their page does.
-    const pairedId = source === "openscholar" ? (asked.startsWith("A") ? asked : record.ids?.openalex?.split("/").at(-1)) : undefined;
-    const split = pairedId ? await readPairedAuthors<OpenAlexAuthor>(pairedId, fields, spender(ctx, person.clerkId)) : [];
+    const pairedId = source === "openscholar" ? pairingFor(asked, record) : undefined;
+    const split = pairedId ? await readPairedAuthors<OpenAlexAuthor>(pairedId, authorFields.card, spender(ctx, person.clerkId)) : [];
     const author = split.length ? wholePerson(split) : record;
     const name = author.display_name?.trim() || asked;
     return {
