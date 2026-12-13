@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useClosing } from "@/components/ui/hold-while-closing";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Spinner } from "@/components/ui/spinner";
 import { CITATION_FORMATS, type CitationStyle } from "@/lib/citations/formats";
@@ -61,17 +62,42 @@ function StyleOption({
   );
 }
 
-function StyleMenu({
-  selected,
-  onSelect,
-}: {
+type PickerProps = {
   selected: CitationStyle | undefined;
+  onPrepare: (style: CitationStyle) => void;
   onSelect: (style: CitationStyle) => void;
-}) {
+};
+
+function StyleMenu({ selected, onPrepare, onSelect, search }: PickerProps & { search: Ref<HTMLInputElement> }) {
   // TanStack Virtual measures rows outside React; its instance must stay reactive.
   "use no memo";
   const t = useTranslations("citation");
   const [query, setQuery] = useState("");
+  const closing = useClosing();
+  // Use the browser's idle queue for the common styles on view, one per turn.
+  // Searching or closing the menu cancels the rest.
+  useEffect(() => {
+    if (closing || query.trim()) return;
+    const choices = CITATION_FORMATS.filter((style) => style.id !== selected?.id);
+    let cancel: (() => void) | undefined;
+    function next() {
+      const choice = choices.shift();
+      if (!choice) return;
+      const run = () => {
+        onPrepare(choice);
+        next();
+      };
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(run);
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(run, 16);
+        cancel = () => window.clearTimeout(id);
+      }
+    }
+    next();
+    return () => cancel?.();
+  }, [closing, query, selected, onPrepare]);
   const [active, setActive] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -137,6 +163,7 @@ function StyleMenu({
         <div className="flex items-center gap-2 rounded-md bg-inset px-3">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
+            ref={search}
             autoFocus
             role="combobox"
             aria-label={t("searchStyles")}
@@ -228,17 +255,17 @@ function StyleMenu({
   );
 }
 
-export function CitationStylePicker({
-  selected,
-  onSelect,
-}: {
-  selected: CitationStyle | undefined;
-  onSelect: (style: CitationStyle) => void;
-}) {
+export function CitationStylePicker({ selected, onPrepare, onSelect }: PickerProps) {
   const t = useTranslations("citation");
   const [open, setOpen] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  function changeOpen(next: boolean) {
+    // WebKit scrolls to the top if the menu goes inert with its search field focused.
+    if (!next) search.current?.blur();
+    setOpen(next);
+  }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <TooltipHint label={selected?.label ?? t("style")} onlyWhenClipped>
         <PopoverTrigger asChild>
           <Button
@@ -262,10 +289,12 @@ export function CitationStylePicker({
       >
         {open && (
           <StyleMenu
+            search={search}
             selected={selected}
+            onPrepare={onPrepare}
             onSelect={(style) => {
               onSelect(style);
-              setOpen(false);
+              changeOpen(false);
             }}
           />
         )}
