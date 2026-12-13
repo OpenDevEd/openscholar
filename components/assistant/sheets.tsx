@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 import { OrbitMark } from "./orbit-mark";
 import { WorkingText } from "./parts";
 import { stepNameOf, withStepNames } from "./action-names";
-import { KIND, KindTile, type Waiting } from "./steps";
+import { KIND, KindTile, type Waiting } from "./step-parts";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation, useWorkspaceScope } from "@/lib/workspaces/url";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { SharePanel } from "@/components/shared/share-panel";

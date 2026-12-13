@@ -1,18 +1,9 @@
 "use client";
 
-// A new account's profile setup (convex/users/profileSetup.ts), and the same answers on Settings › Profile.
-//
-// The setup is the whole page while it's due: the app around it and the page the address names aren't drawn, so none
-// of their code runs, and the address stays as it is. On a page's first load the server decides, and leaves the page
-// out altogether (app/layout.tsx). Every way in (a redirect back, a sign-in in a dialog, an invitation, an app asking
-// to sign in) carries on once the setup is finished or skipped, and it never stands in front of a page in the middle
-// of such a flow (`inFlow`): it comes on the next page.
-
-import { useEffect, useState, useTransition, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useConvexAuth, useMutation } from "convex/react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { LogOut } from "@/components/icons";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -24,77 +15,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { showStyledToast, Toaster } from "@/components/ui/sonner";
+import { showStyledToast } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
-import { locales, type Locale } from "@/i18n/config";
-import { setLocale } from "@/i18n/locale";
-import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { EMAILS, NO_EMAILS, inFlow, type EmailKind } from "@/lib/profile/setup";
+import { useProfileSetup, type Person } from "./use-profile-setup";
+import { EMAILS, NO_EMAILS, type EmailKind } from "@/lib/profile/setup";
 import type { Affiliation } from "@/lib/reports/report";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
 
-type Person = { name: string; imageUrl: string | null };
 type Answers = { affiliations: Affiliation[]; orcid: string; emails: Record<EmailKind, boolean> };
 
-const useSetup = () => useProtectedQuery(api.users.profileSetup.get, {});
-
-/**
- * Stands in for everything the app draws while the setup is due. Before the person's answers are in, the server's
- * word for the first load holds; after, the answers decide, as for someone who signs up in a dialog. Finishing or
- * skipping asks the server for the page, and the setup stays until it is in, so the page takes its place in one step.
- * Mounted once, around the app's shell.
- */
-export function ProfileSetupGate({ due: dueOnLoad, person, children }: { due: boolean; person: Person | null; children: ReactNode }) {
-  const { user } = useUser();
-  const pathname = usePathname();
-  const router = useRouter();
-  const setup = useSetup();
-  const save = useMutation(api.users.profileSetup.save);
-  const skip = useMutation(api.users.profileSetup.skip);
-  // Who finished or skipped it here: another account signing in on this page is asked afresh.
-  const [doneFor, setDoneFor] = useState<string | null>(null);
-  const [leaving, startLeaving] = useTransition();
-  const done = !!user && doneFor === user.id;
-  // This browser keeps the language in a cookie, the outside system here. Signed in, the cookie follows the account:
-  // a language chosen on one device is the language on the next, and on this one from the moment it is chosen
-  // (LanguageSwitcher). An account that never chose one leaves each browser its own.
-  const locale = useLocale();
-  const chosen = setup.data?.locale;
-  useEffect(() => {
-    if (chosen && chosen !== locale && (locales as readonly string[]).includes(chosen)) void setLocale(chosen as Locale);
-  }, [chosen, locale]);
-  // A page the server left out stays the setup until the refreshed page replaces it, whatever the answers say
-  // meanwhile; otherwise the person's answers decide.
-  const due = !done && !setup.isAnonymous && (dueOnLoad || setup.data?.due === true) && !inFlow(pathname);
-  if (!due) return children;
-  const who: Person = user ? { name: user.fullName ?? "", imageUrl: user.imageUrl } : (person ?? { name: "", imageUrl: null });
-  const leave = () =>
-    startLeaving(() => {
-      setDoneFor(user?.id ?? null);
-      router.refresh();
-    });
-  return (
-    <>
-      <ProfileSetupScreen
-        person={who}
-        initial={setup.data?.profile}
-        leaving={leaving}
-        onSave={async (answers) => {
-          await save({ ...answers, first: true, locale });
-          leave();
-        }}
-        onSkip={async () => {
-          await skip({ locale });
-          leave();
-        }}
-      />
-      <Toaster />
-    </>
-  );
-}
-
 /** The setup, as the whole page. */
-function ProfileSetupScreen({ person, initial, leaving, onSave, onSkip }: { person: Person; initial?: Answers; /** The page it leads to is on its way. */ leaving: boolean; onSave: (answers: Answers) => Promise<void>; onSkip: () => Promise<void> }) {
+export function ProfileSetupScreen({ person, initial, leaving, onSave, onSkip }: { person: Person; initial?: Answers; /** The page it leads to is on its way. */ leaving: boolean; onSave: (answers: Answers) => Promise<void>; onSkip: () => Promise<void> }) {
   const t = useTranslations("profileSetup");
   const [start] = useState<Answers>(() => initial ?? { affiliations: [], orcid: "", emails: NO_EMAILS });
   const [answers, setAnswers] = useState<Answers>(start);
@@ -239,13 +170,13 @@ function EmailChoices({ value, onChange }: { value: Answers["emails"]; onChange:
 }
 
 /** Whether the person's answers are in, for a page that waits for them before it shows (Settings › Profile). */
-export const useProfileSetupReady = () => useSetup().data !== undefined;
+export const useProfileSetupReady = () => useProfileSetup().data !== undefined;
 
 /** The same answers on Settings › Profile, each saved as it changes. The page shows once they are in (`useProfileSetupReady`). */
 export function ProfileSetupSettings() {
   const { user } = useUser();
   const t = useTranslations("profileSetup");
-  const setup = useSetup();
+  const setup = useProfileSetup();
   // Shown at once, as saved: the server's copy replaces it when the save is in.
   const save = useMutation(api.users.profileSetup.save).withOptimisticUpdate((store, answers) => {
     const now = store.getQuery(api.users.profileSetup.get, {});

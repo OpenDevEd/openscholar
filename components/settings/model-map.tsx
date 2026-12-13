@@ -5,11 +5,10 @@
 
 import { EASE } from "@/lib/motion";
 import { type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { usePresetPicks } from "@/lib/ai/use-model-catalog";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowUpDown, Brain, ChevronsUpDown, Cloud, FileText, Filter, ListChecks, MessageSquare, PiggyBank, SlidersHorizontal, Search, PenLine, Scale, Zap, ExtractionIcon, TranslateIcon } from "@/components/icons";
-import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -525,8 +524,8 @@ export function PresetSwitch<T extends PresetKey | "custom">({
 }
 
 /** What each preset runs a task on, from the preset maps; undefined while loading. */
-export function usePresetModels() {
-  const presets = useQuery(api.aiModelConfig.queries.presetPicks, {});
+export function usePresetModels(enabled = true) {
+  const presets = usePresetPicks(enabled);
   if (!presets) return undefined;
   return (preset: PresetKey, task: AiTask): PickedModel | null => {
     const pick = presets[preset].find((r) => r.task === task);

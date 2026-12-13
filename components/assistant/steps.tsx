@@ -5,7 +5,7 @@
 // asks the person about first shows under the map as the mock's approval card.
 
 import { EASE } from "@/lib/motion";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import Link from "@/components/workspace-link";
 import { SearchHoverCard } from "@/components/search-tooltip-content";
 import { FilterChips } from "@/components/ui/filter-display";
@@ -18,9 +18,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useAction, useMutation, usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, AuthorsIcon, Check, ChevronDown, CircleAlert, Coins, Compass, FileSearch, Globe, Plus, Undo2, X, type AppIcon } from "@/components/icons";
-import { RECORD_KINDS } from "@/components/record-kinds";
-import { ZoteroIcon } from "@/components/icons/zotero-icon";
+import { ArrowRight, Check, ChevronDown, CircleAlert, Coins, Plus, Undo2, X } from "@/components/icons";
+import { AddCredits, KIND, KindTile } from "./step-parts";
 import { AnimatedNumber } from "@/components/screening/parts";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -29,7 +28,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { STEPS_SHOWN } from "@/lib/assistant/steps";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
-import { viewOf, type Kind } from "@/lib/assistant/actions";
+import { viewOf } from "@/lib/assistant/actions";
 import { askedGroups, runsOf, shownSteps, whyAsked } from "@/lib/assistant/step-cards";
 import { OrbitMark } from "./orbit-mark";
 import { CARD_SPRING, DockedJobs, JOB_STARTS, JobCard } from "./job-cards";
@@ -42,23 +41,6 @@ import { useCurrentWorkspace, WorkspaceTile } from "@/components/workspaces/part
 
 type Item = FunctionReturnType<typeof api.assistant.replies.messages>["page"][number];
 export type StepItem = Extract<Item, { role: "step" }>;
-
-/** Each kind's icon, the same as everywhere in the app, and its colour, which only the assistant uses (components/record-kinds.ts). `other` is an action on no one record. */
-export const KIND = {
-  web: { icon: Globe, tint: "var(--kind-web)" },
-  file: { icon: FileSearch, tint: "var(--kind-file)" },
-  search: RECORD_KINDS.search,
-  paper: RECORD_KINDS.paper,
-  collection: RECORD_KINDS.collection,
-  screening: RECORD_KINDS.screening,
-  extraction: RECORD_KINDS.extraction,
-  chat: RECORD_KINDS.chat,
-  library: RECORD_KINDS.library,
-  topic: RECORD_KINDS.topic,
-  zotero: { icon: ZoteroIcon, tint: "var(--kind-zotero)" },
-  author: { icon: AuthorsIcon, tint: "var(--kind-author)" },
-  other: { icon: Compass, tint: "var(--muted-foreground)" },
-} satisfies Record<Kind, { icon: AppIcon; tint: string }>;
 
 const CARD = 56;
 const GAP = 8;
@@ -122,22 +104,6 @@ function Unqueried({ step, chips, className }: { step: StepItem & { href: string
 
 /** Whether a step is a search that ran with no query. */
 const unqueried = (step: StepItem): step is StepItem & { href: string } => !step.subject && step.href !== undefined;
-
-/** A tinted icon square; the tile of the model cards, one size down. */
-export function KindTile({ kind, size = "md", working, className }: { kind: Kind; size?: "sm" | "md"; working?: boolean; className?: string }) {
-  const { icon: Icon, tint } = KIND[kind];
-  const reduceMotion = useReducedMotion();
-  return (
-    <motion.span
-      animate={working && !reduceMotion ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-      transition={working ? { duration: 1.1, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
-      className={cn("flex shrink-0 items-center justify-center", size === "sm" ? "size-5 rounded-md" : "size-9 rounded-xl", className)}
-      style={{ backgroundColor: `color-mix(in oklab, ${tint} 18%, transparent)`, color: tint }}
-    >
-      <Icon className={size === "sm" ? "size-3" : "size-4"} />
-    </motion.span>
-  );
-}
 
 /** A fact on a card: a number and a short label, instead of a sentence. */
 function Fact({ value, children }: { value?: ReactNode; children: ReactNode }) {
@@ -218,11 +184,6 @@ const NAMED = ["query", "file", "range", "thread", "collection", "user", "organi
 
 /** Arguments that are a setting turned on or off. */
 const SWITCHES = new Set(["prune", "inCollection", "usePdfs", "openAccessOnly", "withAbstractOnly", "reviewsOnly", "includeRetracted", "ratedOnly"]);
-
-/** What the credits a card's top-up is for: the call that waits, as the Add credits sheet names it. */
-export type Waiting = { kind: Kind; title: string; credits: number };
-/** Opens the Add credits sheet over the panel, for a call that waits on a balance too low for it. */
-export const AddCredits = createContext<(waiting: Waiting) => void>(() => {});
 
 /**
  * A step's title. One that waits for an answer, or was allowed or not, hasn't happened: it's

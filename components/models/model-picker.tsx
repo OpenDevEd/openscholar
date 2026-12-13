@@ -5,15 +5,15 @@
 // to what the task can use, and show intelligence, context and cost side by side.
 
 import { EASE } from "@/lib/motion";
-import { createContext, useContext, useDeferredValue, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useQuery } from "convex/react";
+import { useModelCatalog } from "@/lib/ai/use-model-catalog";
 import { useTranslations } from "next-intl";
 // ui-rules-allow: raw-primitive -- the picker draws its own search field and rows; the shared Command parts add an icon row and row padding
 import { Command as CommandPrimitive } from "cmdk";
 import { ArrowLeft, ArrowUpRight, Check, FileText, ImageIcon, Search } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
+import type { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -52,6 +52,32 @@ const vendorOf = (modelId: string) => {
 };
 const vendorName = (vendor: string) => VENDOR_NAMES[vendor] ?? vendor.charAt(0).toUpperCase() + vendor.slice(1);
 const featured = (vendor: string) => (FEATURED as readonly string[]).includes(vendor);
+const vendorRank = (vendor: string) => featured(vendor) ? FEATURED.indexOf(vendor as (typeof FEATURED)[number]) : FEATURED.length;
+const CHAT_TASKS = ["chat"] as const;
+
+function modelChoices(catalog: CatalogModel[], tasks: readonly AiTask[], provider?: string, exclude?: string[]) {
+  const excluded = new Set(exclude);
+  const rows = catalog.filter((row) =>
+    (!provider || (row.provider === provider && !isVariant(row.modelId))) &&
+    !excluded.has(row.modelId) &&
+    tasks.every((task) => usableFor(row, task)),
+  );
+  const byId = new Map<string, CatalogModel>();
+  const byVendor = new Map<string, CatalogModel[]>();
+  for (const row of rows) {
+    byId.set(row.modelId, row);
+    const vendor = vendorOf(row.modelId);
+    const group = byVendor.get(vendor);
+    if (group) group.push(row);
+    else byVendor.set(vendor, [row]);
+  }
+  // Featured vendors first, then the rest by name. Each group starts with its smartest model.
+  const sorted = [...byVendor].sort(([a], [b]) => vendorRank(a) - vendorRank(b) || vendorName(a).localeCompare(vendorName(b)));
+  for (const [, models] of sorted) {
+    models.sort((a, b) => (b.intelligenceIndex ?? -1) - (a.intelligenceIndex ?? -1) || (b.createdOnOpenRouter ?? 0) - (a.createdOnOpenRouter ?? 0));
+  }
+  return { byId, byVendor, sorted };
+}
 
 function contextLabel(tokens: number | undefined) {
   if (!tokens) return null;
@@ -241,7 +267,7 @@ export function ModelPicker({
   align = "end",
   side,
   presets,
-  tasks = [],
+  tasks,
   exclude,
   price,
   width = "w-[38rem]",
@@ -291,34 +317,13 @@ export function ModelPicker({
   };
   // Subscribed from mount, not on open, so the list is there the moment the picker opens.
   // Every picker shares this one subscription and filters for its own tasks.
-  const catalog = useQuery(api.models.queries.listCatalogOptions, {});
-  const needed = tasks.length > 0 ? tasks : (["chat"] as const);
-
-  // ponytail: filtered and grouped on every render; a few hundred rows is cheap.
-  const rows = (catalog ?? []).filter(
-    (row) =>
-      (!provider || (row.provider === provider && !isVariant(row.modelId))) &&
-      !exclude?.includes(row.modelId) &&
-      needed.every((task) => usableFor(row, task)),
+  const catalog = useModelCatalog();
+  const needed = tasks?.length ? tasks : CHAT_TASKS;
+  const { byId, byVendor, sorted } = useMemo(
+    () => modelChoices(catalog ?? [], needed, provider, exclude),
+    [catalog, needed, provider, exclude],
   );
-  const byId = new Map(rows.map((row) => [row.modelId, row]));
-  const present = new Set(rows.map((row) => vendorOf(row.modelId)));
-  // Featured vendors first in their order, then the rest by name; smartest first inside each.
-  const groups = (() => {
-    const shown = rows.filter((row) => {
-      const v = vendorOf(row.modelId);
-      return vendor === "all" || (vendor === "other" ? !featured(v) : v === vendor);
-    });
-    const map = new Map<string, CatalogModel[]>();
-    for (const row of shown) map.set(vendorOf(row.modelId), [...(map.get(vendorOf(row.modelId)) ?? []), row]);
-    const rank = (v: string) => (featured(v) ? FEATURED.indexOf(v as (typeof FEATURED)[number]) : FEATURED.length);
-    return [...map.entries()]
-      .sort(([a], [b]) => rank(a) - rank(b) || vendorName(a).localeCompare(vendorName(b)))
-      .map(([v, list]) => [
-        v,
-        list.sort((a, b) => (b.intelligenceIndex ?? -1) - (a.intelligenceIndex ?? -1) || (b.createdOnOpenRouter ?? 0) - (a.createdOnOpenRouter ?? 0)),
-      ] as const);
-  })();
+  const groups = vendor === "all" ? sorted : sorted.filter(([v]) => vendor === "other" ? !featured(v) : v === vendor);
 
   // Every opening starts on the full list. It resets here rather than on close, so
   // nothing inside the popover changes while it fades out.
@@ -354,7 +359,7 @@ export function ModelPicker({
   // Every filter shows from the first frame; one with nothing for these tasks is disabled once the list is in.
   const filters = provider ? [] : ["all", ...FEATURED, "other"];
   const empty = (v: string) =>
-    catalog !== undefined && v !== "all" && (v === "other" ? ![...present].some((p) => !featured(p)) : !present.has(v));
+    catalog !== undefined && v !== "all" && (v === "other" ? !sorted.some(([p]) => !featured(p)) : !byVendor.has(v));
 
   return (
     <PriceIn.Provider value={price}>
