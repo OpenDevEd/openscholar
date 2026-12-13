@@ -6,7 +6,7 @@ import { paperIdOf, paperKey, paperPage, parsePaperKey, toPaperKey } from "../pa
 import { autocompleteParameters } from "../openalex/autocomplete";
 import { authorFilterValue, indexAuthorAt, isAuthorId } from "../openalex/author-filter";
 import { fetchOqlWorks } from "../openalex/oql-works";
-import { fetchOwnWorks } from "../openalex/read-works";
+import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
 import { paperOfQuery, servedFilterText, servedOql, sourceForId } from "./source";
@@ -174,7 +174,7 @@ describe("sending OQL", () => {
 
   it("answers with a failed search, not a thrown error, when our index's address isn't set", async () => {
     vi.stubEnv("OPENSCHOLAR_API_URL", "");
-    await expect(fetchOwnWorks({ search: "kelp" }, { perPage: 1 })).resolves.toMatchObject({ ok: false, status: null });
+    await expect(fetchWorksPage("openscholar", { search: "kelp" }, { perPage: 1 })).resolves.toMatchObject({ ok: false, status: null });
     await expect(fetchOqlWorks("works where year is (2024)", { perPage: 1 }, "openscholar")).resolves.toMatchObject({ ok: false, status: null });
   });
 

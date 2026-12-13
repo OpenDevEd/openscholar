@@ -858,7 +858,7 @@ export default function AuthorPage({
                       disabled={loadingWorks}
                     >
                       {t("showMore")}
-                      {loadingWorks ? <Spinner /> : <ChevronRight className="size-3.5 rotate-90" />}
+                      {loadingWorks ? <Spinner className="size-3.5" /> : <ChevronRight className="size-3.5 rotate-90" />}
                     </Button>
                   </div>
                 )}

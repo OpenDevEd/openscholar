@@ -1,14 +1,19 @@
 import { z } from "zod";
+import { convertAbstractArrayToString } from "@sickrin/openalex-sdk/dist/src/utils/helpers";
 import { abstractFromIndex } from "@/lib/papers/abstract-text";
 import type { SearchParameters, Work, Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import type { SearchSource } from "../search/source";
-import { OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
+import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
 import { openAlexUrl, type Visitor } from "./request-url";
 import { SearchError } from "../search/search-error";
 import { appWork } from "./work-id";
 import { worksUrl } from "./works-url";
 
 const goals = z.array(z.object({id: z.string(), display_name: z.string(), score: z.number()})).optional();
+
+export function withGoals({ sustainable_development_goals, ...work }: Work) {
+  return { ...work, sustainable_development_goals: goals.parse(sustainable_development_goals) };
+}
 const workSchema = z.looseObject({
   id: z.string(),
   abstract_inverted_index: z.record(z.string(), z.array(z.number().int().nonnegative())).nullable().optional(),
@@ -19,9 +24,8 @@ const responseSchema = z.object({
 });
 
 /** A provider's work as the app holds one: its abstract as text, and its ID as the app names it. */
-function heldWork({abstract_inverted_index, sustainable_development_goals, ...fields}: z.infer<typeof workSchema>) {
-  const work: Work = appWork({...fields, ...(abstract_inverted_index ? {abstract: abstractFromIndex(abstract_inverted_index)} : {})});
-  return {...work, sustainable_development_goals: goals.parse(sustainable_development_goals)};
+function heldWork({ abstract_inverted_index, ...fields }: z.infer<typeof workSchema>) {
+  return withGoals(appWork({ ...fields, ...(abstract_inverted_index ? { abstract: abstractFromIndex(abstract_inverted_index) } : {}) }));
 }
 
 type CursorRequest = SearchParameters & {
@@ -55,37 +59,41 @@ export async function readOpenAlexWork(id: string) {
   return heldWork(workSchema.parse(await response.json()));
 }
 
-/** A page of works from our index, or why there is none, in its own words. */
-export type OwnWorksResult = { ok: true; data: Works } | { ok: false; status: number | null; message: string };
+/** A page of results in the form used by search, including the provider's own explanation of a refusal. */
+export type WorksPageResult = { ok: true; data: Works } | { ok: false; status: number | null; message: string };
 
-/**
- * A page of works from our index, shaped as the SDK shapes OpenAlex's, with the abstract as text. A fetch, not the SDK,
- * which only speaks to OpenAlex and drops the reason a request was refused. `at` is a numbered page, or the first page of a list that goes on by cursor.
- */
-export async function fetchOwnWorks(parameters: SearchParameters, at: { page: number; perPage: number } | { perPage: number }, extra: Record<string, string | undefined> = {}, visitor?: Visitor): Promise<OwnWorksResult> {
+export function worksPage({ meta, results }: Works, form: "search" | "sdk" = "search"): Works {
+  const abstract = form === "sdk" ? convertAbstractArrayToString : abstractFromIndex;
+  return { meta, results: (results ?? []).map(({ abstract_inverted_index, ...work }) => {
+    const fields = abstract_inverted_index ? { ...work, abstract: abstract(abstract_inverted_index) } : work;
+    // Direct OpenAlex pages retain the SDK's own IDs, abstract markup and journal names.
+    return form === "sdk" ? fields : appWork(fields);
+  }) };
+}
+
+/** Request one page by number or cursor. A cursor list starts with "*". */
+export async function fetchWorksPage(
+  source: SearchSource,
+  parameters: SearchParameters,
+  at: { page: number; perPage: number } | { cursor?: string; perPage: number },
+  extra: Record<string, string | undefined> = {},
+  visitor?: Visitor,
+): Promise<WorksPageResult> {
   let response: Response;
   try {
     // Inside the try: a request that can't be built, with our index's address unset, is answered like one that failed.
-    const url = worksUrl(parameters, { "per-page": String(at.perPage), ...("page" in at ? { page: String(at.page) } : { cursor: "*" }), ...extra }, "openscholar");
-    response = await openAlexFetch(url, { timeoutMs: OPENALEX_TIMEOUT_MS, visitor });
+    const position = "page" in at ? { page: String(at.page) } : { cursor: at.cursor ?? "*" };
+    const url = worksUrl(parameters, { "per-page": String(at.perPage), ...position, ...extra }, source);
+    response = await openAlexFetch(url, source === "openalex" ? OPENALEX_SEARCH_GET : { timeoutMs: OPENALEX_TIMEOUT_MS, visitor });
   } catch (error) {
-    console.error("[search] our index didn't answer", error);
+    console.error("[search] provider didn't answer", source, error);
     return { ok: false, status: null, message: "Search request failed" };
   }
   const body = (await response.json().catch(() => null)) as (Works & { message?: unknown; error?: unknown }) | null;
   if (!response.ok || !body) {
-    console.error("[search] our index refused a search", response.status, JSON.stringify(body)?.slice(0, 500));
+    console.error("[search] provider refused a search", source, response.status, JSON.stringify(body)?.slice(0, 500));
     const said = openAlexReason(body) ?? (typeof body?.error === "string" ? body.error : undefined);
     return { ok: false, status: response.status, message: said ?? `Search request failed (${response.status})` };
   }
-  return {
-    ok: true,
-    data: {
-      meta: body.meta,
-      results: (body.results ?? []).map(({ abstract_inverted_index, ...work }: Work) => appWork({
-        ...work,
-        ...(abstract_inverted_index ? { abstract: abstractFromIndex(abstract_inverted_index) } : {}),
-      })),
-    } as Works,
-  };
+  return { ok: true, data: worksPage(body, source === "openalex" ? "sdk" : "search") };
 }

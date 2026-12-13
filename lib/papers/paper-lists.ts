@@ -1,6 +1,6 @@
 import "server-only";
 import type { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
-import { fetchOwnWorks, readOpenAlexWorks } from "@/lib/openalex/read-works";
+import { fetchWorksPage, readOpenAlexWorks } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { selectWithIds } from "@/lib/openalex/work-id";
 import { ownIdOf } from "./page-address";
@@ -24,7 +24,8 @@ function rowOf(paper: Pick<Work, "id" | "title" | "display_name" | "publication_
 export type SimilarPaper = ReturnType<typeof rowOf>;
 
 export async function readSimilarRows(id: string, visitor?: Visitor) {
-  const read = await fetchOwnWorks(
+  const read = await fetchWorksPage(
+    "openscholar",
     { filter: { is_retracted: false } },
     { perPage: LIST_ROWS },
     { similar_to: id.split("/").at(-1)!, select: rowFields },
