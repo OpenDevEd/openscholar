@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { convertAbstractArrayToString } from "@sickrin/openalex-sdk/dist/src/utils/helpers";
-import { abstractFromIndex } from "@/lib/papers/abstract-text";
+import { abstractFromIndex, rawAbstract, type WordIndex } from "@/lib/papers/abstract-text";
 import type { SearchParameters, Work, Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import type { SearchSource } from "../search/source";
 import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
@@ -14,9 +13,22 @@ const goals = z.array(z.object({id: z.string(), display_name: z.string(), score:
 export function withGoals({ sustainable_development_goals, ...work }: Work) {
   return { ...work, sustainable_development_goals: goals.parse(sustainable_development_goals) };
 }
+
+// Check the provider's JSON in place. This index is only read once, so copying every
+// word and every list of positions costs more than reconstructing the abstract.
+const wordIndex = z.preprocess((value) => {
+  // Match z.record, which leaves out this reserved key even when its value is malformed.
+  if (!value || typeof value !== "object" || Array.isArray(value) || !Object.hasOwn(value, "__proto__")) return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== "__proto__"));
+}, z.custom<WordIndex>((value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value) &&
+  Object.values(value).every((places) => Array.isArray(places) && places.every((p) => Number.isSafeInteger(p) && p >= 0)),
+  "Expected an abstract with non-negative integer positions",
+));
+
 const workSchema = z.looseObject({
   id: z.string(),
-  abstract_inverted_index: z.record(z.string(), z.array(z.number().int().nonnegative())).nullable().optional(),
+  abstract_inverted_index: wordIndex.nullish(),
 });
 const responseSchema = z.object({
   meta: z.object({count: z.number().int().nonnegative(), next_cursor: z.string().nullable()}),
@@ -63,7 +75,7 @@ export async function readOpenAlexWork(id: string) {
 export type WorksPageResult = { ok: true; data: Works } | { ok: false; status: number | null; message: string };
 
 export function worksPage({ meta, results }: Works, form: "search" | "sdk" = "search"): Works {
-  const abstract = form === "sdk" ? convertAbstractArrayToString : abstractFromIndex;
+  const abstract = form === "sdk" ? rawAbstract : abstractFromIndex;
   return { meta, results: (results ?? []).map(({ abstract_inverted_index, ...work }) => {
     const fields = abstract_inverted_index ? { ...work, abstract: abstract(abstract_inverted_index) } : work;
     // Direct OpenAlex pages retain the SDK's own IDs, abstract markup and journal names.

@@ -8,7 +8,7 @@
  * JSON blob and we only depend on the fields we read.
  */
 
-import { reconstructAbstract } from "./reconstruct-abstract";
+import { rawAbstract } from "../papers/abstract-text";
 import { trimPaperData } from "../library/trim-paper-data";
 import { sourceMetadata, type PaperSourceMetadata } from "../library/paper-metadata";
 import { toPaperKey } from "../papers/paper-ref";
@@ -44,7 +44,7 @@ export type PaperDataOut = PaperSourceMetadata & {
 
 export function mapOpenAlexWorkToPaperData(work: OpenAlexWork): PaperDataOut {
   const abstract = work.abstract_inverted_index
-    ? reconstructAbstract(work.abstract_inverted_index)
+    ? rawAbstract(work.abstract_inverted_index, "last")
     : undefined;
 
   const paper = trimPaperData({ ...work, id: work.id ?? "", abstract });

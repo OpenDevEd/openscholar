@@ -1,4 +1,5 @@
 import OpenAlexClient from "@sickrin/openalex-sdk";
+import { worksPage } from "./openalex/read-works";
 import { withEncodedValues } from "./openalex/works-url";
 
 /**
@@ -17,7 +18,10 @@ const sdk = new OpenAlexClient(
 
 /** The SDK, with every search's text encoded before the SDK pastes it into a URL. */
 const client = {
-  works: (parameters: Parameters<typeof sdk.works>[0]) => sdk.works(withEncodedValues(parameters ?? {})),
+  async works(parameters: Parameters<typeof sdk.works>[0]) {
+    const data = await sdk.works(withEncodedValues(parameters ?? {}));
+    return { ...data, results: worksPage(data, "sdk").results };
+  },
   authors: (parameters: Parameters<typeof sdk.authors>[0]) => sdk.authors(withEncodedValues(parameters ?? {})),
 };
 

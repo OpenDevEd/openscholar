@@ -327,7 +327,6 @@ const workFilterValue = (id: string) => (id.startsWith('https://') || id.startsW
 export function createSearchParameters(rawQuery: string, filters: SearchFilters) {
   interface OpenAlexSearchParams {
     perPage: number;
-    AbstractArrayToString: boolean;
     search?: string;
     filter?: Record<string, unknown>;
     sortBy?: SortByWork;
@@ -337,10 +336,7 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters)
     similar?: string;
   }
 
-  const searchParams: OpenAlexSearchParams = {
-    perPage: 200,
-    AbstractArrayToString: true
-  };
+  const searchParams: OpenAlexSearchParams = { perPage: 200 };
 
   // Build filter object
   const apiFilters: Record<string, unknown> = {};
