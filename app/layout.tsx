@@ -27,6 +27,7 @@ import { LocaleMessages } from "@/components/i18n/locale-messages";
 import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
+import type { InitialState } from "@clerk/nextjs/types";
 import { ProfileSetupGate } from "@/components/profile/profile-setup-gate";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { ResearchStateProvider } from "@/lib/research/provider";
@@ -72,7 +73,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, preloadedFlags, preloadedCatalog, { userId }, requestHeaders, requestCookies] = await Promise.all([
+  const [locale, preloadedFlags, preloadedCatalog, session, requestHeaders, requestCookies] = await Promise.all([
     getLocale(),
     publicFlags(),
     publicCatalog(),
@@ -80,6 +81,12 @@ export default async function RootLayout({
     headers(),
     cookies(),
   ]);
+  const { userId } = session;
+  // Who is signed in, as the server read it, for Clerk in the browser. Without it every check reads "not known yet" until
+  // Clerk's script loads, and a signed-in person's press in that first second went the signed-out way. Clerk's own server
+  // provider passes the same fields, and casts as here: the type has no signed-out shape, whose nulls say "signed out".
+  const { sessionId, sessionStatus, sessionClaims, actor, orgId, orgRole, orgSlug, orgPermissions, factorVerificationAge } = session;
+  const clerkState = { userId, sessionId, sessionStatus, sessionClaims, actor, orgId, orgRole, orgSlug, orgPermissions, factorVerificationAge } as InitialState;
   // The rail as this browser last saw it, drawn from the first frame: the person and the address's workspace. None signed out.
   const { me, looks, last } = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId);
   // A page in no workspace, such as a paper's, is drawn in the organization the rail drew last (`TabWorkspace`).
@@ -113,7 +120,7 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={{}}>
         <LocaleMessages>
           <ThemeProvider>
-            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkLocalization={clerkLocalization}>
+            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkLocalization={clerkLocalization} clerkState={clerkState}>
               <ConfigProvider>
                 <NuqsAdapter>
                   <TooltipProvider>
