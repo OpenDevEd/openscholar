@@ -12,6 +12,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ConfirmationHost } from "@/lib/confirmation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNavbar } from "@/components/mobile-navbar";
+import { LogoArtwork } from "@/components/logo";
 import { AlphaStrip } from "@/components/alpha-notices";
 import { cn } from "@/lib/utils";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -147,6 +148,8 @@ export default async function RootLayout({
                   {/* While a new account's profile setup is due, it is the whole page: nothing below it runs, not even the
                       app's own providers, analytics or research state. */}
                   {signingOut ? children : (
+                  <>
+                  <LogoArtwork />
                   <ProfileSetupGate due={setupFirst} person={setupPerson}>
                   <TabWorkspace first={kept}>
                   <PostHogIdentify />
@@ -184,6 +187,7 @@ export default async function RootLayout({
                   </ResearchStateProvider>
                   </TabWorkspace>
                   </ProfileSetupGate>
+                  </>
                   )}
                   </TooltipProvider>
                 </NuqsAdapter>

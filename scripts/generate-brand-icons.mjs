@@ -1,17 +1,29 @@
 #!/usr/bin/env node
 
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { MARK_PATHS, MARK_SHADE, MARK_VIEW_BOX } from "../lib/brand-mark.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = await readFile(path.join(root, "public/icon.svg"));
-// The browser-tab icon follows the browser's theme: its network is dark on a light tab bar and light on a dark one.
-const adaptive = source
-  .toString()
-  .replace(/(<svg[^>]*>)/, "$1<style>@media (prefers-color-scheme: dark){.network{fill:#f5f5f5}}</style>")
-  .replace('<path fill="#141414"', '<path class="network" fill="#141414"');
+const lightNetwork = "#141414";
+const darkNetwork = "#f5f5f5";
+
+function icon(network, adaptive = false) {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MARK_VIEW_BOX}" width="120" height="120">`,
+    adaptive ? `<style>@media (prefers-color-scheme: dark){.network{fill:${darkNetwork}}}</style>` : "",
+    `<path fill="#ff6b35" fill-rule="evenodd" d="${MARK_PATHS.sea}"/>`,
+    `<path fill="#fff1e0" fill-rule="evenodd" d="${MARK_PATHS.land}"/>`,
+    `<path fill="${MARK_SHADE.fill}" fill-opacity="${MARK_SHADE.fillOpacity}" fill-rule="evenodd" d="${MARK_PATHS.shade}"/>`,
+    `<path ${adaptive ? 'class="network" ' : ""}fill="${network}" fill-rule="evenodd" d="${MARK_PATHS.network}"/>`,
+    "</svg>\n",
+  ].join("");
+}
+
+const source = Buffer.from(icon(lightNetwork));
+const dark = icon(darkNetwork);
 
 async function transparentPng(size) {
   return sharp(source).resize(size, size, { fit: "contain" }).png().toBuffer();
@@ -63,7 +75,12 @@ const faviconFrames = await Promise.all(
 );
 
 const outputs = [
-  ["app/icon0.svg", adaptive],
+  ["public/icon.svg", source],
+  ["public/icon-black.svg", dark],
+  ["marketing/public/favicon.svg", source],
+  ["marketing/public/favicon-dark.svg", dark],
+  ["marketing/src/data/mark.svg", dark],
+  ["app/icon0.svg", icon(lightNetwork, true)],
   ["app/icon1.png", await transparentPng(96)],
   ["app/favicon.ico", ico(faviconFrames)],
   ["app/apple-icon.png", await whiteCanvasPng(180)],
