@@ -27,7 +27,7 @@ import { LocaleMessages } from "@/components/i18n/locale-messages";
 import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { ProfileSetupGate } from "@/components/profile/profile-setup";
+import { ProfileSetupGate } from "@/components/profile/profile-setup-gate";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { ResearchStateProvider } from "@/lib/research/provider";
 import { SETUP_HEADER } from "@/lib/profile/setup";

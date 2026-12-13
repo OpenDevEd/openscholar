@@ -1,6 +1,7 @@
 "use client";
 
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation } from "convex/react";
+import { useModelCatalog } from "@/lib/ai/use-model-catalog";
 import { ChevronDown, Plus, AiIcon } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -44,10 +45,7 @@ export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProp
   const t = useTranslations("evidenceLibraryConfiguration.ai");
   const enabled = draft.features.ai;
   const { keySaved, models, defaultModel } = draft.ai;
-  const displayCatalog = useQuery(
-    api.models.queries.listCatalogOptions,
-    enabled && models.length > 0 ? {} : "skip",
-  );
+  const displayCatalog = useModelCatalog(enabled && models.length > 0);
   const displayNames = new Map(
     (displayCatalog ?? []).map((model) => [model.modelId, model.name]),
   );

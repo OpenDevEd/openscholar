@@ -20,7 +20,7 @@ import { paperHref } from "@/lib/evidence-libraries/added-papers";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { cn } from "@/lib/utils";
-import { KindTile } from "./steps";
+import { KindTile } from "./step-parts";
 
 /** The papers the card names one by one; past them, how many more. */
 const SHOWN = 5;

@@ -19,7 +19,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { WorkingText } from "./parts";
-import { KindTile } from "./steps";
+import { KindTile } from "./step-parts";
 
 type Read = NonNullable<FunctionReturnType<typeof api.assistant.jobs.card>>;
 type Extraction = Extract<Read["card"], { kind: "extraction" }>;

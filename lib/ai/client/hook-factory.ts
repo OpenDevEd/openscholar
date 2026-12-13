@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useCallback, useEffect, useMemo } from 'react'
-import { useAction, useQuery } from 'convex/react'
+import { useAction } from 'convex/react'
+import { usePresetPicks } from '../use-model-catalog'
 import type { FunctionReference } from 'convex/server'
 import type { Id } from '@/convex/_generated/dataModel'
 import { api } from '@/convex/_generated/api'
@@ -70,7 +71,7 @@ function useKeyConfigs(isAuthenticated: boolean, signedOut: boolean, creditsEnab
   // the address, so nothing runs on someone's own key while the organization loads.
   const inOrganization = useWorkspaceSlug() !== undefined
   const settings = useOptionalAuthQuery(api.userAiConfig.queries.get, {})
-  const presets = useQuery(api.aiModelConfig.queries.presetPicks, {})
+  const presets = usePresetPicks()
   return useMemo(() => {
     const keys: Record<string, string> = { ...providerApiKeys, [provider]: apiKey }
     const saved = settings.data?.choice

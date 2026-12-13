@@ -162,6 +162,9 @@ vi.mock("@/lib/hooks/use-history-count", () => ({
 vi.mock("@/components/providers/convex-provider", () => ({
   useAuthReadiness: () => ({ canRunProtectedQueries: true, phase: "ready" }),
 }));
+vi.mock("convex-helpers/react/cache/hooks", async () => ({
+  useQuery: (await import("convex/react")).useQuery,
+}));
 vi.mock("convex/react", () => ({
   useConvex: () => ({ query: async () => [] }),
   useMutation: (mutation: unknown) => mutationMock(mutation),
