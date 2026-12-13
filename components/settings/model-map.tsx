@@ -13,7 +13,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { getModelIcon } from "@/components/icons/provider-icons";
-import { stripProviderPrefix } from "@/lib/ai/model-display";
+import { modelInputs, stripProviderPrefix } from "@/lib/ai/model-display";
 import type { LongPrompt } from "@/lib/pricing/estimate";
 import { BROWSER_TASKS, CLOUD_TASKS, PRESET_KEYS, type AiTask, type PresetKey } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
@@ -104,7 +104,7 @@ export function toMapModel(
     reasoningEfforts: row.reasoningEfforts,
     defaultEffort: row.defaultEffort,
     intelligenceIndex: row.intelligenceIndex,
-    inputs: row.inputModalities ?? row.modality?.split("->")[0]?.split("+"),
+    inputs: modelInputs(row),
     ...(effort && { effort }),
   };
 }
