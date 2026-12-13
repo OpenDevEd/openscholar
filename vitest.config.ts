@@ -43,7 +43,11 @@ function sharingModules(project: Project) {
 // worker and run in forks: code that calls Node's webcrypto, which refuses typed arrays made in
 // a VM context, and code that loads html-react-parser, whose CommonJS build requires an ES
 // module, which a VM context can't.
-const workerTests = ["tests/components/library-page-client.test.tsx", "tests/citation-text.test.tsx"];
+const workerTests = [
+  "tests/components/library-page-client.test.tsx",
+  "tests/citation-text.test.tsx",
+  "tests/components/citation-control.test.tsx",
+];
 
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
