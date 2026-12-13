@@ -14,19 +14,18 @@ import { DocidLine } from "@/components/reports/docid-line";
 import { LandingNotice, OfficialLine } from "@/components/reports/doi-landing";
 import { handleUrl } from "@/lib/reports/report";
 import { readReport } from "@/lib/reports/paper-data";
-import { VIA_DOI, fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
+import { fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
 import { citeFilePath, paperPageId, paperPath } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
-import { completePaperPage, copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
+import { completePaperPage, copyKeysOf, paperDestination, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
 import { knownVisitor } from "@/lib/known-visitor";
 import { topicHref } from "@/lib/topics/links";
 import type { PaperResult } from "@/lib/types/search.types";
 
 type Params = { params: Promise<{ id: string; slug?: string[] }> };
 
-// Pass strings so the metadata and page share the same read even when Next gives them separate params objects.
-const paperOf = cache(async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound());
+const paperOf = async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound();
 const detailsOf = cache(completePaperPage);
 
 async function myReport(id: string, session: Awaited<ReturnType<typeof auth>>) {
@@ -53,7 +52,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return { title: `Withdrawn: ${report.title}`, robots: { index: false, follow: false } };
   const route = await paperOf(asked, slug?.join("/") ?? "");
-  if ("redirect" in route) return {};
+  if (route.redirect !== undefined) return {};
   const { paper, id, detail } = await detailsOf(route);
   const t = await getTranslations("metadata");
   const { title, path } = route;
@@ -91,12 +90,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function Page({ params, searchParams }: Params & { searchParams: Promise<{ via?: string | string[] }> }) {
   const { id: asked, slug } = await params;
-  // A report's DOI that leads on to its official page arrives marked, and keeps the mark through the move to its one address.
-  const via = (await searchParams).via === VIA_DOI ? `?via=${VIA_DOI}` : "";
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
   const route = await paperOf(asked, slug?.join("/") ?? "");
-  if ("redirect" in route) permanentRedirect(route.redirect + via);
+  if (route.redirect !== undefined) permanentRedirect(paperDestination(route.redirect, (await searchParams).via));
   const { id, work } = route;
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.

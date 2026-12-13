@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { ourPaperPage, paperPageId, paperPath, paperSlug } from "./page-address";
+import { barePaperRequest, ourPaperPage, paperPageId, paperPath, paperSlug } from "./page-address";
 
 describe("paper page addresses", () => {
+  it("only checks bare work addresses early, keeping the requested case and a single via value", () => {
+    expect(barePaperRequest("/papers/os2", "?q=1&via=%64oi")).toEqual({ id: "os2", via: "doi" });
+    expect(barePaperRequest("/papers/W3", "?via=doi&via=doi")).toEqual({ id: "W3", via: undefined });
+    expect(barePaperRequest("/papers/OS2/", "")).toEqual({ id: "OS2", via: undefined });
+    for (const path of ["/", "/papers/", "/papers/R2", "/papers/r2", "/papers/OSA2", "/papers/OS2/title", "/papers/OS2/cite.ris", "/papers/doi/OS2", "/authors/W1"]) {
+      expect(barePaperRequest(path, "")).toBeNull();
+    }
+  });
+
   it("links to the indexed record, keeps reports on their own page and leaves outside items alone", () => {
     const work = { id: "https://openalex.org/W1", display_name: "Fallback name" };
     expect(ourPaperPage(work)).toBe("/papers/W1/fallback-name");
