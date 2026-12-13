@@ -3,7 +3,8 @@ import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { readPublicationCard } from "@/lib/evidence-libraries/publication-card";
 import { topicIdSchema } from "@/lib/topics/contract";
-import { MAX_LOCATIONS, readTopicPublicationsWith, type TopicPublicationPage } from "@/lib/topics/publications";
+import { MAX_LOCATIONS } from "@/lib/topics/identity";
+import { readTopicPublicationsWith, type TopicPublicationPage } from "@/lib/topics/publications";
 import { TOPIC_PUBLICATIONS_PAGE } from "@/convex/topics/validators";
 
 export async function readTopicPublications(topicId: string, query: string, cursor: string | null): Promise<TopicPublicationPage> {

@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { paperHref, recordHref, SUBMISSIONS_COUNTED } from "@/lib/evidence-libraries/added-papers";
+import { paperHref, SUBMISSIONS_COUNTED } from "@/lib/evidence-libraries/added-papers";
+import { recordHref } from "@/lib/evidence-libraries/record-address";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspaces/url";

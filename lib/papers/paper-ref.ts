@@ -1,3 +1,5 @@
+import { recordHref } from "../evidence-libraries/record-address";
+
 // A paper named by where it comes from (plans/evidence-library-sources): an OpenAlex work, a record
 // of an Evidence Library, an item in Zotero, a PDF someone uploaded, or a report published on Openscholar. OpenAlex is one source among
 // them; its ID and a DOI are cross-references that find the same paper across sources, never keys.
@@ -134,7 +136,7 @@ export const saveablePaper = (paper: string) => {
 export function paperPage(paper: string, { file, libraryAddress }: { file?: string | null; libraryAddress?: string | null } = {}): string | null {
   const ref = legacyPaperRef(paper);
   if (ref?.source === "openalex") return `https://openalex.org/${ref.work}`;
-  if (ref?.source === "library") return libraryAddress ? new URL(`/lib/${encodeURIComponent(ref.key)}`, libraryAddress).href : null;
+  if (ref?.source === "library") return libraryAddress ? recordHref(libraryAddress, ref.key) : null;
   if (ref?.source === "zotero") return `zotero://select/${ref.library === "group" ? "groups" : "users"}/${ref.owner}/items/${ref.key}`;
   if (ref?.source === "upload") return file ?? null;
   return null;

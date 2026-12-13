@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { publicLibraryHeaders } from "./library-shield";
+import { recordHref } from "./record-address";
 
 const cardSchema = z.object({
   key: z.string(), title: z.string().nullable(), itemType: z.string(),
@@ -27,7 +28,7 @@ export const publicationOf = (card: PublicationCard, itemKey: string, libraryUrl
   authors: (card.creators ?? []).map(creator => creator.name ?? [creator.firstName, creator.lastName].filter(Boolean).join(" ")).join(", "),
   cover: card.PDFCoverPageImage ?? undefined,
   pages: card.numPages && Number.isFinite(Number(card.numPages)) ? Number(card.numPages) : undefined,
-  url: new URL(`/lib/${itemKey}`, libraryUrl).href,
+  url: recordHref(libraryUrl, itemKey),
 });
 
 const attachmentsSchema = z.object({

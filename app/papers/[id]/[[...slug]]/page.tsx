@@ -105,12 +105,13 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   const official = live?.metadata.landing && landingPlaceOf(live.metadata) !== "page" ? live.metadata.landing : null;
   const [session, list] = await Promise.all([auth(), headers()]);
   const visitor = knownVisitor(session.userId, list);
+  const copyKeys = copyKeysOf(route.paper.doi ?? null, work);
   // Lists and community copies need only the indexed record. Start them as
   // soon as the address is canonical, alongside the OpenAlex details.
   const [{ paper, detail }, lists, communities, mine] = await Promise.all([
     detailsOf(route),
     visitor ? readPaperLists(route.paper, visitor) : null,
-    readCommunityCopies(route.paper.doi ?? null, work).catch(quietly("community copies", id, [])),
+    readCommunityCopies(copyKeys).catch(quietly("community copies", id, [])),
     live ? myReport(id, session) : null,
   ]);
   const { title } = route;
@@ -169,7 +170,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
       {detail.copies.find((copy) => copy.pdf) && <link rel="item" type="application/pdf" href={detail.copies.find((copy) => copy.pdf)!.url} />}
       {detail.authors.flatMap((author) => author.orcid ? [<link key={author.orcid} rel="author" href={author.orcid} />] : [])}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...((live.docid || official) && { identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}{official ? <OfficialLine landing={official} /> : null}{official?.place === "notice" ? <LandingNotice url={official.url} /> : null}</> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
+      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeys} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...((live.docid || official) && { identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}{official ? <OfficialLine landing={official} /> : null}{official?.place === "notice" ? <LandingNotice url={official.url} /> : null}</> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
     </PageWrapper>
   );
 }

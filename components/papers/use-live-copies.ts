@@ -2,27 +2,18 @@
 
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { copyOf, type CommunityCopy } from "@/lib/papers/community-copies";
-import { MAX_LOCATIONS } from "@/lib/topics/publications";
+import { useHeld } from "@/lib/hooks/use-held";
+import { copyOf, copyRequest, locationsOf, type CommunityCopy } from "@/lib/papers/community-copies";
 
-const FIRST_PAGE = { cursor: null, numItems: MAX_LOCATIONS };
-
-/**
- * The paper's records in communities as they change: one published while the page is open joins the list, and a
- * record's PDF and cover arrive once its community sends them. Until both of its keys answer, the list the server read
- * stands.
- */
+/** Use the server list only until the first complete live answer for this paper. */
 export function useLiveCopies(initial: CommunityCopy[], keys: readonly string[]) {
-  const first = useQuery(api.topics.publications.listLocations, keys[0] ? { groupKey: keys[0], paginationOpts: FIRST_PAGE } : "skip");
-  const second = useQuery(api.topics.publications.listLocations, keys[1] ? { groupKey: keys[1], paginationOpts: FIRST_PAGE } : "skip");
-  if ((keys[0] && !first) || (keys[1] && !second)) return initial;
+  const first = useQuery(api.topics.locations.paperLocations, copyRequest(keys));
+  const second = useQuery(api.topics.locations.paperLocations, first ? copyRequest(keys, first) : "skip");
+  // If the second group grows and needs its own subscription, show the current
+  // first group while it connects. The server list can contain a removed copy.
+  const { value: liveFor } = useHeld(first && (!first.separate || second) ? keys[0] : undefined);
+  if (!keys.length) return [];
+  if (!first || liveFor !== keys[0]) return initial;
   const read = new Map(initial.map((copy) => [copy.id, copy]));
-  const live = new Map([...(first?.page ?? []), ...(second?.page ?? [])].map((location) => [location.id, location]));
-  // Named, placed and with its PDF and cover as the community says now; a runtime that doesn't say keeps the server's.
-  return [...live.values()].map((location) => {
-    const sent = location.metadata.pdf;
-    return sent !== undefined
-      ? { ...copyOf(location), pdf: sent?.url ?? null, cover: sent?.cover ?? null }
-      : { ...copyOf(location), pdf: read.get(location.id)?.pdf ?? null, cover: read.get(location.id)?.cover ?? null };
-  });
+  return locationsOf(first, second).map((location) => copyOf(location, read.get(location.id)));
 }

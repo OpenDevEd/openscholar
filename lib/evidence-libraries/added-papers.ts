@@ -52,6 +52,3 @@ export const paperHref = (paper: { openalexId: string | null; doi: string | null
   const own = paper.openalexId ?? reportKeyOf(paper.doi);
   return own ? paperPath(own, paper.title) : `https://doi.org/${paper.doi}`;
 };
-
-/** The record's page on the community. */
-export const recordHref = (address: string, itemKey: string) => new URL(`/lib/${encodeURIComponent(itemKey)}`, address).toString();
