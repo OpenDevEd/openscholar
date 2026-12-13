@@ -97,7 +97,7 @@ function forgetRemoval(userId: string | null | undefined, paperId: string) {
 const NO_PENDING_COLLECTIONS: Record<string, Pending> = {};
 
 /** A paper as the library mutations take it: its metadata plus the full result for rich cards. */
-/** A Save pressed before signing in, by the paper's id, kept with the tab: after signing in its button asks to finish. */
+/** A Save pressed before signing in or before the library was read, by the paper's id, kept with the tab: once it's read, its button asks to finish. */
 const SAVE_AFTER_SIGN_IN = "library:save-after-sign-in";
 const pendingSave = () => {
   try {
@@ -141,7 +141,8 @@ export function useSavePaper(paper: WorkInput | undefined) {
   const restore = useWorkspaceMutation(api.library.mutations.restoreLibraryItem);
 
   const isSaved = pendingSaved ?? Boolean(saved);
-  // Save was pressed before signing in, on this paper: now signed in, its button asks to finish it, and one press does.
+  // Save was pressed before signing in, or before the library was read, on this paper: now it's read, its button asks to
+  // finish it, and one press does.
   const pending = useSyncExternalStore(unwatched, pendingSave, () => null);
   const finishing = !!isSignedIn && ready && !!paper && saved !== undefined && !isSaved && pending === paper.id;
 
@@ -177,18 +178,27 @@ export function useSavePaper(paper: WorkInput | undefined) {
   // A click's `detail`: the second click of a double click lands on the pressed button and would take the save back.
   const toggle = (event?: { detail: number }) => {
     if (event && event.detail > 1) return;
-    if (!isSignedIn) {
+    const keep = () => {
       try {
         if (paper) window.sessionStorage.setItem(SAVE_AFTER_SIGN_IN, paper.id);
       } catch {
-        // Without the tab's storage, Save is simply pressed again after signing in.
+        // Without the tab's storage, Save is simply pressed again.
       }
+    };
+    if (!isSignedIn) {
+      keep();
       openSignIn();
+      return;
+    }
+    // Signed in, but the library isn't read yet, nor the workspace a save goes to: the press is kept as a signed-out
+    // one is, and once both are read the button asks to finish it.
+    if (!ready) {
+      keep();
       return;
     }
     // Only this paper's press is used up: another paper's Save, pressed meanwhile, leaves it waiting.
     if (paper && pending === paper.id) forgetPendingSave();
-    if (!ready || !paper) return;
+    if (!paper) return;
     const key = `${userId}:${paper.id}`;
     if (!isSaved) {
       // Saved again: the note that it was removed no longer holds.
