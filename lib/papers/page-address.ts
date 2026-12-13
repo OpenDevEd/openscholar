@@ -10,6 +10,16 @@ export function paperPageId(raw: string): string | null {
   return match ? `${match[1]!.toUpperCase()}${match[2]}` : null;
 }
 
+/** Bare work pages normally move to their titled address. Reports need the page's withdrawal check first. */
+export function barePaperRequest(pathname: string, search: string) {
+  if (!pathname.startsWith("/papers/")) return null;
+  const id = pathname.slice("/papers/".length, pathname.endsWith("/") ? -1 : undefined);
+  const kind = PAGE_ID.exec(id)?.[1]?.toUpperCase();
+  if (kind !== "OS" && kind !== "W") return null;
+  const via = new URLSearchParams(search).getAll("via");
+  return { id, via: via.length === 1 ? via[0] : undefined };
+}
+
 /** The words of a title as they read in an address: letters and digits of any script, joined by dashes, cut at a word. */
 export function paperSlug(title: string | null | undefined): string {
   const words = (title ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);

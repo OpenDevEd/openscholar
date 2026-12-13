@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
@@ -13,6 +14,7 @@ import { ownIdOf, paperAddress, paperPageId } from "./page-address";
 import { paperDetail } from "@/lib/papers/paper-detail";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
+import { VIA_DOI } from "@/lib/reports/report";
 import { copyOf, copyRequest, locationsOf, type CommunityCopy } from "./community-copies";
 
 /** How long a paper page reuses what it read: a paper's record barely changes, and crawlers read many pages once each. */
@@ -126,14 +128,19 @@ function slugOf(given: string) {
 
 const pageRecord = (paper: PaperResult, id: string) => ({ paper, id, work: openalexIdOf(paper) });
 
-/** Only the HTML page has a title in its address. Extra segments retain a slash, which a title slug never has. */
-export async function readPaperRoute(raw: string, slug: string) {
+/** Preserve the DOI mark exactly once on the way to a report's official page. */
+export function paperDestination(path: string, via: string | string[] | undefined) {
+  return via === VIA_DOI ? `${path}?via=${VIA_DOI}` : path;
+}
+
+/** The layout, metadata and page share a read. Extra segments retain a slash, which a title slug never has. */
+export const readPaperRoute = cache(async function readPaperRoute(raw: string, slug: string) {
   const paper = await readAskedPaper(paperPageId(raw));
   if (!paper) return null;
   const address = paperAddress(paper);
   if (raw !== address.id || slugOf(slug) !== address.slug) return { redirect: address.path };
   return { ...pageRecord(paper, address.id), title: address.title, path: address.path };
-}
+});
 
 /** Covers and citation files need the full record regardless of the address used. */
 export async function readPaperPage(raw: string) {

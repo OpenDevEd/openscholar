@@ -26,6 +26,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleMessages } from "@/components/i18n/locale-messages";
 import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
+import { permanentRedirect } from "next/navigation";
+import { barePaperRequest } from "@/lib/papers/page-address";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { InitialState } from "@clerk/nextjs/types";
 import { ProfileSetupGate } from "@/components/profile/profile-setup-gate";
@@ -81,6 +83,16 @@ export default async function RootLayout({
     headers(),
     cookies(),
   ]);
+  // Avoid rendering the whole shell for an address that only redirects. A missing, untitled or failed
+  // lookup stays with the page, which sees the same value or error from React's request cache.
+  const address = requestHeaders.get(ADDRESS_HEADER) ?? "/";
+  const [pathname = "/"] = address.split("?", 1);
+  const bare = barePaperRequest(pathname, address.slice(pathname.length));
+  if (bare && !requestHeaders.has(SETUP_HEADER) && !requestHeaders.has("next-action")) {
+    const { readPaperRoute, paperDestination } = await import("@/lib/papers/paper-page-data");
+    const route = await readPaperRoute(bare.id, "").catch(() => null);
+    if (route?.redirect) permanentRedirect(paperDestination(route.redirect, bare.via));
+  }
   const { userId } = session;
   // Who is signed in, as the server read it, for Clerk in the browser. Without it every check reads "not known yet" until
   // Clerk's script loads, and a signed-in person's press in that first second went the signed-out way. Clerk's own server
@@ -90,13 +102,13 @@ export default async function RootLayout({
   // The rail as this browser last saw it, drawn from the first frame: the person and the address's workspace. None signed out.
   const { me, looks, last } = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId);
   // A page in no workspace, such as a paper's, is drawn in the organization the rail drew last (`TabWorkspace`).
-  const kept = addressWorkspace(requestHeaders.get(ADDRESS_HEADER)?.split("?")[0] ?? "/") === undefined ? (last ?? null) : null;
+  const kept = addressWorkspace(pathname) === undefined ? (last ?? null) : null;
   const slug = requestHeaders.get(WORKSPACE_HEADER) || kept;
   const look = looks[lookKey(slug)];
   // Whether this page is a new account's profile setup instead, as the proxy decided before anything was rendered.
   const setupFirst = !!userId && requestHeaders.get(SETUP_HEADER) === "due";
   // Signing out (app/sign-out) is the whole page too: the rail and everything else signed in would change under it as the session ends.
-  const signingOut = requestHeaders.get(ADDRESS_HEADER)?.split("?")[0] === "/sign-out";
+  const signingOut = pathname === "/sign-out";
   const setupUser = setupFirst ? await currentUser() : null;
   const setupPerson = setupUser ? { name: setupUser.fullName ?? "", imageUrl: setupUser.imageUrl } : null;
 

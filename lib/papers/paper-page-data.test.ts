@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { readOpenAlexWork } from "@/lib/openalex/read-works";
-import { completePaperPage, readPaperRoute } from "./paper-page-data";
+import { completePaperPage, paperDestination, readPaperRoute } from "./paper-page-data";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (read: unknown) => read }));
@@ -10,6 +10,12 @@ vi.mock("@/lib/openalex/read-works", () => ({
   })),
   readOpenAlexWork: vi.fn(async (id) => ({ id, title: "Outside", abstract: "Only in OpenAlex" })),
 }));
+
+it("only carries a single DOI mark to the titled address", () => {
+  const path = "/papers/R42/report";
+  expect(paperDestination(path, "doi")).toBe(path + "?via=doi");
+  for (const via of [undefined, "", "DOI", ["doi", "doi"]]) expect(paperDestination(path, via)).toBe(path);
+});
 
 it("redirects to the indexed title before fetching details, then enriches the canonical page", async () => {
   const slug = encodeURIComponent("cafe-教育");
