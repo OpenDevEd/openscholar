@@ -11,20 +11,26 @@ import { readPublicationPdf } from "@/lib/evidence-libraries/publication-card";
 import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } from "./paper-lists";
 import type { PaperResult } from "@/lib/types/search.types";
 import { ownIdOf, paperAddress, paperPageId } from "./page-address";
-import { paperDetail } from "@/lib/papers/paper-detail";
+import { openalexWork } from "./paper-ref";
+import { paperDetail, paperDetailFields } from "@/lib/papers/paper-detail";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { VIA_DOI } from "@/lib/reports/report";
 import { copyOf, copyRequest, locationsOf, type CommunityCopy } from "./community-copies";
 
-/** How long a paper page reuses what it read: a paper's record barely changes, and crawlers read many pages once each. */
-const DAY = 60 * 60 * 24;
+/** Next includes the function text in its key. The page and download bundles give imports
+ * different names, so keep them out of that text. Each read has its own key plus its arguments.
+ * Change the key if the cached result changes shape. */
+function daily<Args extends unknown[], T>(key: string, read: (...args: Args) => Promise<T>) {
+  return unstable_cache((...args: Args) => read(...args), [key], { revalidate: 86_400 });
+}
 
-// ponytail: paper pages read our index without the per-visitor request limits, so crawlers can read them; each ID is
-// read once a day at most, and an ID that isn't ours costs one read. Rate-limit at Cloudflare if someone walks the IDs.
+// Paper pages let crawlers read our index without the per-visitor request limits.
+// Keep successful reads for a day and rate-limit at Cloudflare if someone walks the IDs.
 
 /** A paper as our index holds it, by our ID or its OpenAlex ID. Null when our index has none. */
-const readPaperForPage = unstable_cache(
+const readPaperForPage = daily(
+  "paper-page",
   async (id: string): Promise<PaperResult | null> => {
     // Our index answers 400 for an ID no work can have (an OS number past its range): no such paper, so the page is a 404.
     // Anything else it can't answer still throws, so an outage is never kept as a missing paper.
@@ -34,13 +40,11 @@ const readPaperForPage = unstable_cache(
     });
     return (read?.results[0] as PaperResult | undefined) ?? null;
   },
-  ["paper-page"],
-  { revalidate: DAY },
 );
 
 /** Cache the page's lists separately for crawlers and people. Focus mode reads on demand. */
-const readSimilarForPage = unstable_cache(readSimilarRows, ["paper-page-similar"], { revalidate: DAY });
-const readReferencesForPage = unstable_cache(readReferenceRows, ["paper-page-references"], { revalidate: DAY });
+const readSimilarForPage = daily("paper-page-similar", readSimilarRows);
+const readReferencesForPage = daily("paper-page-references", readReferenceRows);
 
 export type PaperLists = { similar: SimilarPaper[]; references: SimilarPaper[] };
 
@@ -56,11 +60,10 @@ export async function readPaperLists(paper: PaperResult, visitor: Visitor): Prom
   return { similar, references };
 }
 
-/** The paper as OpenAlex holds it, for what our index leaves out: authors' institutions and ORCID iDs, keywords, citations by year, copies, grants, MeSH. */
-const readOpenAlexForPage = unstable_cache(
-  async (work: string): Promise<PaperResult | null> => (await readOpenAlexWork(work)) as PaperResult | null,
-  ["paper-page-openalex"],
-  { revalidate: DAY },
+/** Keep a full fallback record and each selection of extra fields under distinct cache keys. */
+const readOpenAlexForPage = daily(
+  "paper-page-openalex",
+  async (work: string, select?: string): Promise<PaperResult | null> => (await readOpenAlexWork(work, select)) as PaperResult | null,
 );
 
 
@@ -87,14 +90,13 @@ export async function readCommunityCopies(keys: readonly string[]): Promise<Comm
 }
 
 /** The paper our index holds for a DOI, as the address of its page, or null. Kept a day, as the page's own read is. */
-export const readPaperPathByDoi = unstable_cache(
+export const readPaperPathByDoi = daily(
+  "paper-page-by-doi",
   async (doi: string): Promise<string | null> => {
     const read = await readOpenAlexWorks({ filter: { doi }, cursor: "*", perPage: 1, select: addressFields }, "openscholar");
     const paper = read.results[0];
     return paper ? paperAddress(paper).path : null;
   },
-  ["paper-page-by-doi"],
-  { revalidate: DAY },
 );
 
 /** Logs a read that failed and gives the page what it can show without it. */
@@ -105,16 +107,20 @@ export const quietly = <T,>(what: string, id: string, fallback: T) => (error: un
  * no OpenAlex result's link ends in a 404. So is one whose index read fails (the index is down, or not set up where search
  * runs on OpenAlex); an OS ID has nowhere else to come from.
  */
-export async function readAskedPaper(asked: string | null): Promise<PaperResult | null> {
+export async function readPageRecord(raw: string) {
+  const asked = paperPageId(raw);
   if (!asked) return null;
   // A report published on Openscholar (R…) is Convex's to give, and only while it is live.
   if (asked.startsWith("R")) {
     const report = await readReport(asked);
-    return report?.state === "live" ? reportPaper(report, report.metadata, report.series) : null;
+    return report?.state === "live" ? pageRecord(reportPaper(report, report.metadata, report.series)) : null;
   }
   const openalexId = asked.startsWith("W") ? asked : null;
   const indexed = await readPaperForPage(asked).catch((error: unknown) => { if (!openalexId) throw error; return quietly("our index's record", asked, null)(error); });
-  return indexed ?? (openalexId ? await readOpenAlexForPage(openalexId).catch(quietly("OpenAlex record", openalexId, null)) : null);
+  if (indexed) return pageRecord(indexed);
+  if (!openalexId) return null;
+  const fallback = await readOpenAlexForPage(openalexId).catch(quietly("OpenAlex record", openalexId, null));
+  return fallback && pageRecord(fallback, openalexId);
 }
 
 /** The slug as the title gives it: Next passes some slugs still percent-encoded, and a stray `%` mustn't throw. */
@@ -126,7 +132,12 @@ function slugOf(given: string) {
   }
 }
 
-const pageRecord = (paper: PaperResult, id: string) => ({ paper, id, work: openalexIdOf(paper) });
+function pageRecord(paper: PaperResult, readFromOpenAlex?: string) {
+  const id = ownIdOf(paper);
+  const work = openalexWork((paper.ids as { openalex?: string } | undefined)?.openalex ?? "");
+  // A live report and a full OpenAlex fallback already supply their own details.
+  return { paper, id, work, hasDetails: work ? work === readFromOpenAlex : id.startsWith("R") };
+}
 
 /** Preserve the DOI mark exactly once on the way to a report's official page. */
 export function paperDestination(path: string, via: string | string[] | undefined) {
@@ -135,27 +146,25 @@ export function paperDestination(path: string, via: string | string[] | undefine
 
 /** The layout, metadata and page share a read. Extra segments retain a slash, which a title slug never has. */
 export const readPaperRoute = cache(async function readPaperRoute(raw: string, slug: string) {
-  const paper = await readAskedPaper(paperPageId(raw));
-  if (!paper) return null;
-  const address = paperAddress(paper);
+  const record = await readPageRecord(raw);
+  if (!record) return null;
+  const address = paperAddress(record.paper);
   if (raw !== address.id || slugOf(slug) !== address.slug) return { redirect: address.path };
-  return { ...pageRecord(paper, address.id), title: address.title, path: address.path };
+  return { ...record, title: address.title, path: address.path };
 });
 
 /** Covers and citation files need the full record regardless of the address used. */
 export async function readPaperPage(raw: string) {
-  const paper = await readAskedPaper(paperPageId(raw));
-  return paper && completePaperPage(pageRecord(paper, ownIdOf(paper)));
+  const record = await readPageRecord(raw);
+  return record && completePaperPage(record);
 }
 
-export async function completePaperPage({ paper, id, work }: ReturnType<typeof pageRecord>) {
-  // A report is its own fullest record, so its goals and grant numbers show as OpenAlex's would.
-  const openalex = work ? await readOpenAlexForPage(work).catch(quietly("OpenAlex record", id, null)) : id.startsWith("R") ? paper : null;
+export async function completePaperPage({ paper, id, work, hasDetails }: ReturnType<typeof pageRecord>) {
+  const openalex = hasDetails ? paper : work
+    ? await readOpenAlexForPage(work, paperDetailFields(paper)).catch(quietly("OpenAlex record", id, null))
+    : null;
   // What kind of work it is and whether it's free to read, as OpenAlex says when it says: our index has called journal
   // articles book chapters and left open ones closed, which the badges and the citation then repeated.
   const shown = openalex ? { ...paper, type: openalex.type ?? paper.type, open_access: openalex.open_access ?? paper.open_access } : paper;
   return { paper: shown, id, work, detail: paperDetail(shown, openalex, id, new Date().getUTCFullYear()) };
 }
-
-/** The OpenAlex work a record of ours is paired with, bare, if any. */
-export const openalexIdOf = (paper: PaperResult) => (paper.ids as { openalex?: string } | undefined)?.openalex?.split("/").at(-1) ?? null;

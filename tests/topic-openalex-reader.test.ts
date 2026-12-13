@@ -1,7 +1,29 @@
 import {afterEach, expect, it, vi} from "vitest";
-import {readOpenAlexWorks} from "../lib/openalex/read-works";
+import {readOpenAlexWork, readOpenAlexWorks} from "../lib/openalex/read-works";
 vi.mock("server-only", () => ({}));
 afterEach(() => vi.unstubAllGlobals());
+it("limits the fields on a single work only when asked", async () => {
+  const fetchMock = vi.fn(async (_url: URL) => Response.json({ id: "https://openalex.org/W123", ids: { pmid: "42" } }));
+  vi.stubGlobal("fetch", fetchMock);
+  await readOpenAlexWork("W123", "id,ids");
+  await readOpenAlexWork("W123");
+  expect(fetchMock.mock.calls.map(([url]) => new URL(url).searchParams.get("select"))).toEqual(["id,ids", null]);
+});
+it("keeps the paper's details if OpenAlex stops accepting a field", async () => {
+  const fetchMock = vi.fn(async (url: URL) => new URL(url).searchParams.has("select")
+    ? new Response("Unknown field", { status: 400 })
+    : Response.json({ id: "https://openalex.org/W123", title: "Still available" }));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(readOpenAlexWork("W123", "id,former_field")).resolves.toMatchObject({ title: "Still available" });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+it("does not retry a missing work or a request that had no selection", async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 })).mockResolvedValueOnce(new Response(null, { status: 400 }));
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(readOpenAlexWork("W123", "id,ids")).resolves.toBeNull();
+  await expect(readOpenAlexWork("W123")).rejects.toThrow("400");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
 it("reads exactly the supplied cursor and preserves card metadata and abstracts", async () => {
   const fetchMock = vi.fn(async (_url: URL) => Response.json({meta: {count: 40001, next_cursor: "next-page"}, results: [{id: "https://openalex.org/W123", title: "A paper", publication_year: 2026, abstract_inverted_index: {Good: [0], evidence: [1]}, sustainable_development_goals: []}]}));
   vi.stubGlobal("fetch", fetchMock);

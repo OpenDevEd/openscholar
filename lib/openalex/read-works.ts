@@ -64,8 +64,15 @@ export async function readOpenAlexWorks(parameters: CursorRequest, source: Searc
  * OpenAlex charges nothing for: the same work asked for as a list of one costs a credit of the day's 2,000,000, and
  * every paper page asks (2.2 million a day while browsers crawled them on 18 November 2026).
  */
-export async function readOpenAlexWork(id: string) {
-  const response = await openAlexFetch(openAlexUrl(`works/${id}`), {timeoutMs: OPENALEX_TIMEOUT_MS, next: {revalidate: 60}} as RequestInit & {timeoutMs: number});
+export async function readOpenAlexWork(id: string, select?: string) {
+  const read = (fields?: string) => openAlexFetch(openAlexUrl(`works/${id}`, { select: fields }), { timeoutMs: OPENALEX_TIMEOUT_MS, next: { revalidate: 60 } });
+  let response = await read(select);
+  // One retired field makes OpenAlex refuse the entire selection. The record itself can still be read.
+  if (select && response.status === 400) {
+    console.warn("[OpenAlex] Work field selection refused, requesting the full record", select);
+    await response.body?.cancel();
+    response = await read();
+  }
   if (response.status === 404) return null;
   if (!response.ok) throw new SearchError(`Publication unavailable: ${response.status}`, response.status);
   return heldWork(workSchema.parse(await response.json()));
