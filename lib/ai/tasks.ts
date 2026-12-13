@@ -22,7 +22,8 @@ export type ModelChoice = PresetKey | "custom";
 /** The preset a user starts on, and the fallback when a pick is gone. */
 export const DEFAULT_PRESET: PresetKey = "balanced";
 
-export const presetConfigKey = (preset: PresetKey, task: AiTask) => `preset.${preset}.${task}`;
+export const PRESET_PREFIX = "preset.";
+export const presetConfigKey = (preset: PresetKey, task: AiTask) => `${PRESET_PREFIX}${preset}.${task}`;
 
 /** What a user runs on: their choice, or Custom when credits are off (presets need credits). */
 export const effectiveChoice = (creditsEnabled: boolean, saved: ModelChoice | undefined): ModelChoice =>
@@ -35,6 +36,15 @@ export const fallbackPreset = (saved: ModelChoice | undefined): PresetKey =>
 /** Tasks a decision model (Jev) can do: yes/no screening. */
 export const DECISION_TASKS: readonly AiTask[] = ["screening", "screenAll"];
 
+// Overviews use tools to read their papers. Other tasks except chat need a JSON schema.
+const requiredParameter = (task: AiTask) =>
+  task === "chat" ? null : task === "overview" ? "tools" : "structured_outputs";
+const pickerParameters = new Set<string | null>(AI_TASKS.map(requiredParameter));
+
+/** The only provider switches the model picker needs to decide what can run. */
+export const parametersForPicker = (parameters: string[] | undefined) =>
+  parameters?.filter(parameter => pickerParameters.has(parameter));
+
 /**
  * Whether a model can do a task: a decision model (Jev) only screens, and every
  * task but chat and overviews asks for a JSON-schema answer, which needs `structured_outputs`
@@ -43,7 +53,6 @@ export const DECISION_TASKS: readonly AiTask[] = ["screening", "screenAll"];
  */
 export function usableFor(model: { modelId: string; supportedParameters?: string[] }, task: AiTask) {
   if (isDecisionModel(model.modelId)) return DECISION_TASKS.includes(task);
-  // An overview reads its numbers and papers through tools, and a run that reads nothing is refused.
-  if (task === "overview") return model.supportedParameters?.includes("tools") === true;
-  return task === "chat" || model.supportedParameters?.includes("structured_outputs") === true;
+  const required = requiredParameter(task);
+  return required === null || model.supportedParameters?.includes(required) === true;
 }

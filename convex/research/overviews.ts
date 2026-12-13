@@ -14,7 +14,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { accountMutation, accountQuery, assistantMutation, assistantQuery, defineUserMutation, defineUserQuery, type Acting } from "../lib/userActions";
 import { createError } from "../lib/errors";
 import { planLimit } from "../billing/accounts";
-import { organizationPreset, resolveTaskPick, userAiConfig } from "../ai/serverModel";
+import { workspaceModels, type WorkspaceModels } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { requestOf } from "../paperSets/search";
 import { searchRequestValidator } from "../paperSets/openalex";
@@ -123,9 +123,9 @@ const storedOf = (ctx: QueryCtx, workspaceId: Id<"workspaces">, request: string,
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** What one overview paid in credits costs, at the price of the model it would run on for this person; null without one. */
-async function paidCredits(ctx: QueryCtx, actor: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
-  const pick = await resolveTaskPick(ctx, actor, "overview");
-  const model = pick ? await ctx.db.get("models", pick.modelId) : null;
+async function paidCredits(models: WorkspaceModels) {
+  const pick = await models.resolve("overview");
+  const model = pick ? await models.row(pick.modelId) : null;
   return model ? estimateCredits({ input: model.inputPricePerMillion, output: model.outputPricePerMillion }, CALL_TOKENS.overview) : null;
 }
 
@@ -133,9 +133,9 @@ async function paidCredits(ctx: QueryCtx, actor: { userId: Id<"users">; workspac
  * Free overviews a person gets a day: the plan's, or none on Custom. An organization's work always runs on its preset,
  * so only a person's own workspace can be on Custom. Undefined when the plan has no limit.
  */
-async function freePerDay(ctx: QueryCtx, { userId, workspaceId }: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
-  const onCustom = (await organizationPreset(ctx, workspaceId)) === null && (await userAiConfig(ctx, userId))?.choice === "custom";
-  return onCustom ? 0 : await planLimit(ctx, workspaceId, "overviews_per_day");
+async function freePerDay(ctx: QueryCtx, workspaceId: Id<"workspaces">, models: WorkspaceModels) {
+  if (await models.custom()) return 0;
+  return planLimit(ctx, workspaceId, "overviews_per_day");
 }
 
 export const viewAction = defineUserQuery({
@@ -147,7 +147,8 @@ export const viewAction = defineUserQuery({
   run: async (ctx, { userId, workspaceId }) => {
     const prefs = await prefsOf(ctx, workspaceId, userId);
     const lenses = lensesOn(prefs, await sharedOf(ctx, workspaceId), userId);
-    const perDay = await freePerDay(ctx, { userId, workspaceId });
+    const models = await workspaceModels(ctx, { userId, workspaceId });
+    const [perDay, credits] = await Promise.all([freePerDay(ctx, workspaceId, models), paidCredits(models)]);
     return {
       lenses,
       open: lenses.some((lens) => lens.id === prefs?.open) ? prefs!.open : DEFAULT_LENS,
@@ -157,7 +158,7 @@ export const viewAction = defineUserQuery({
       paid: prefs?.paid ?? 0,
       perDay: perDay ?? null,
       paidPerDay: PAID_PER_DAY,
-      credits: await paidCredits(ctx, { userId, workspaceId }),
+      credits,
     };
   },
 });
@@ -196,7 +197,7 @@ export const ensureAction = defineUserMutation({
   spendsCredits: true,
   outsideEffect: false,
   undoable: false,
-  estimate: async (ctx, actor, { pay }) => (pay ? ((await paidCredits(ctx, actor)) ?? 0) : 0),
+  estimate: async (ctx, actor, { pay }) => (pay ? ((await paidCredits(await workspaceModels(ctx, actor))) ?? 0) : 0),
   run: async (ctx, actor, { searchId, lens: lensId, locale, pay, again }): Promise<Infer<typeof ensured>> => {
     const search = await searchFor(ctx, actor, searchId);
     if ("reason" in search) return "unavailable";
@@ -208,11 +209,12 @@ export const ensureAction = defineUserMutation({
     const prefs = await ownPrefs(ctx, actor);
     const day = today();
     const counts = prefs.day === day ? { free: prefs.free ?? 0, paid: prefs.paid ?? 0 } : { free: 0, paid: 0 };
-    const perDay = await freePerDay(ctx, actor);
+    const models = await workspaceModels(ctx, actor);
+    const perDay = await freePerDay(ctx, actor.workspaceId, models);
     const free = perDay === undefined || counts.free < perDay;
     if (!free && !pay) return "ask";
     if (!free && counts.paid >= PAID_PER_DAY) return "limit";
-    const pick = await resolveTaskPick(ctx, actor, "overview");
+    const pick = await models.resolve("overview");
     if (!pick) throw createError("VALIDATION_ERROR", "No model writes overviews right now. Try again later.");
     await ctx.db.patch("overviewPrefs", prefs._id, { day, ...(free ? { free: counts.free + 1, paid: counts.paid } : { free: counts.free, paid: counts.paid + 1 }) });
     const startedAt = Date.now();

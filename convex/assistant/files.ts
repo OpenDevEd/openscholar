@@ -29,13 +29,12 @@ import { requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { httpAction } from "../_generated/server";
 import { internalMutation, internalQuery, mutation, query } from "../lib/functions";
-import { SERVER_MODEL_SLUG } from "../ai/config";
+import { modelOrDefault } from "../models/catalog";
 import { detectEvidenceLibraryUploadContent } from "../../lib/evidence-libraries/configuration/uploads";
 import { rateLimit } from "../lib/rateLimit";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { FILE_IDLE_MS, MAX_FILE_NAME, MAX_FILES_PER_MESSAGE, MAX_IMAGE_BYTES, MAX_IMAGE_MB, MAX_PDF_BYTES, MAX_PDF_CHUNKS, MAX_PDF_MB, MAX_PENDING_FILES, PDF_CHUNK_BYTES, PDF_CUTS_PER_HOUR, MAX_TEXT_BYTES, MAX_TEXT_MB, PDF_PAGE_TOKENS, PDF_PAGES_PER_READ, PENDING_FILE_MS, TEXT_CHARS_PER_READ, TEXT_LINES_PER_READ, isPdf, isText, linesIn, pagesIn, readsImages, readsPdfs } from "../../lib/assistant/files";
 import { convertUsdToCredits } from "../../lib/pricing";
-import { pricingOf } from "../ai/serverModel";
 import { assistantAction, defineUserAction, userAction } from "../lib/userActions";
 import { requireThread } from "./access";
 import { actorFor } from "../workspaces/actor";
@@ -481,7 +480,7 @@ export const stored = internalQuery({
   handler: async (ctx, { fileIds, modelId }) => {
     const ids = [...new Set(fileIds)];
     const files = await Promise.all(ids.map((id) => ctx.db.get("assistantFiles", id)));
-    const model = modelId ? await ctx.db.get("models", modelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+    const model = await modelOrDefault(ctx, modelId);
     return { files: ids.map((fileId, i) => ({ fileId, storageId: files[i]?.storageId ?? null })), images: readsImages(model?.inputModalities), pdfs: readsPdfs(model?.inputModalities) };
   },
 });
@@ -578,8 +577,7 @@ export const addPart = internalMutation({
 });
 
 /** Refuses a read of a PDF, attached or a paper's, before the person is asked about it, when the chat's model can't read one. */
-export async function requirePdfModel(ctx: QueryCtx, modelId: Id<"models"> | null) {
-  const model = modelId ? await ctx.db.get("models", modelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+export function requirePdfModel(model: Doc<"models"> | null) {
   if (!readsPdfs(model?.inputModalities)) throw createError("VALIDATION_ERROR", "The model this chat runs on can't read PDFs. Tell the person to pick one that can.");
 }
 
@@ -595,13 +593,12 @@ async function readable(ctx: QueryCtx, userId: Id<"users">, { file: fileId, rang
   const pdf = file ? isPdf(file.mediaType) : false;
   if (!file || !thread || file.parentId || !(pdf || isText(file.mediaType))) throw createError("NOT_FOUND", "No PDF or text file attached to this chat has that file ID.");
   if (!file.storageId) throw createError("NOT_FOUND", `"${file.name}" has expired. Ask the person to attach it again.`);
-  const { modelId } = await chatModel(ctx, thread, userId);
-  const price = (await pricingOf(ctx, modelId)).input;
+  const { model, inputPrice: price } = await chatModel(ctx, thread, userId);
   if (pdf) {
     const of = file.pages ?? 0;
     const pages = pagesIn(range, of);
     if (!pages) throw createError("VALIDATION_ERROR", `"${file.name}" has ${of} pages. Ask for a range within them, such as "1-${Math.min(of, PDF_PAGES_PER_READ)}", at most ${PDF_PAGES_PER_READ} pages at a time.`);
-    await requirePdfModel(ctx, modelId);
+    requirePdfModel(model);
     return { file, of, ...pages, credits: convertUsdToCredits({ usd: ((pages.last - pages.first + 1) * PDF_PAGE_TOKENS * price) / 1_000_000 }) };
   }
   const of = file.lines ?? 0;

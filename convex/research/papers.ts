@@ -15,8 +15,7 @@ import { readPage, short } from "./searches";
 import { workUrl } from "../../lib/openalex/work-id";
 import { abstractFromIndex } from "../../lib/papers/abstract-text";
 import { AUTHORS_LISTED, countValidator, FUNDERS_LISTED, GROUPINGS, GROUPS_MAX, INSTITUTIONS_LISTED, pageValidator, paperPdfValidator, paperRecordValidator, RESULTS_PAGE, resultsValidator, searchSettings, SETTINGS, type Grouping } from "./searchValidators";
-import { assistantPick, chatModel } from "../assistant/threads";
-import { pricingOf } from "../ai/serverModel";
+import { chatModel } from "../assistant/threads";
 import { convertUsdToCredits, PAPER_PDF_CREDITS } from "../../lib/pricing";
 import { PDF_PAGE_TOKENS } from "../../lib/assistant/files";
 import { paperPdf } from "../lib/paperPdfs";
@@ -224,9 +223,8 @@ export const readPdfAction = defineUserAction({
   // What a paper of typical length costs to read on the chat's model, its tokens in the reply, with the most its PDF may cost: a copy from the store or from OpenAlex.
   estimate: async (ctx, { userId, workspaceId }, _args, chat) => {
     const thread = chat ? await ctx.db.get("assistantThreads", chat.threadId) : null;
-    const { modelId } = thread ? await chatModel(ctx, thread, userId) : { modelId: (await assistantPick(ctx, { userId, workspaceId }))?.modelId ?? null };
-    await requirePdfModel(ctx, modelId);
-    const price = (await pricingOf(ctx, modelId)).input;
+    const { model, inputPrice: price } = await chatModel(ctx, thread ?? workspaceId, userId);
+    requirePdfModel(model);
     return convertUsdToCredits({ usd: (PAPER_PAGES * PDF_PAGE_TOKENS * price) / 1_000_000 }) + PAPER_PDF_CREDITS;
   },
   run: async (ctx, { userId, workspaceId }, { id, title: asked }, call): Promise<Infer<typeof paperPdfValidator>> => {

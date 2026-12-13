@@ -2,6 +2,7 @@ import { internalMutation, type MutationCtx } from "../lib/functions";
 import { v } from "convex/values";
 import { AI_TASKS, DECISION_TASKS, PRESET_KEYS, presetConfigKey, type AiTask, type PresetKey } from "../../lib/ai/tasks";
 import { JEV_MODEL } from "../../lib/ai/decisions";
+import { presetSetting } from "./settings";
 import type { Effort } from "../../lib/ai/core/call-options";
 
 type Pick = { modelId: string; effort?: Effort };
@@ -33,10 +34,7 @@ function defaultPick(preset: PresetKey, task: AiTask): Pick {
 /** Writes a preset pick unless one exists; returns whether it wrote. */
 async function insertPickIfMissing(ctx: MutationCtx, preset: PresetKey, task: AiTask, pick: Pick) {
   const key = presetConfigKey(preset, task);
-  const existing = await ctx.db
-    .query("aiModelConfig")
-    .withIndex("by_key", (q) => q.eq("key", key))
-    .unique();
+  const existing = await presetSetting(ctx, key);
   if (existing) return false;
   await ctx.db.insert("aiModelConfig", { key, ...pick, updatedAt: Date.now() });
   return true;
@@ -54,7 +52,7 @@ export const seed = internalMutation({
       }
     }
     // Overviews start on what they've always run on, the Cheap preset's chat model, in every preset.
-    const cheapChat = await ctx.db.query("aiModelConfig").withIndex("by_key", (q) => q.eq("key", presetConfigKey("cheap", "chat"))).unique();
+    const cheapChat = await presetSetting(ctx, presetConfigKey("cheap", "chat"));
     if (cheapChat) {
       const pick = { modelId: cheapChat.modelId, ...(cheapChat.effort ? { effort: cheapChat.effort } : {}) };
       for (const preset of PRESET_KEYS) if (await insertPickIfMissing(ctx, preset, "overview", pick)) written++;

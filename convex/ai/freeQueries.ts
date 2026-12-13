@@ -9,7 +9,7 @@ import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validat
 import { FLAG_REGISTRY } from "../../lib/feature-flags/registry";
 import { FREE_QUERY_DEFAULTS, FREE_QUESTIONS_FLAG } from "../../lib/ai/free-queries";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { modelSummary, slugPick } from "./serverModel";
+import { slugPick, taskModels } from "./serverModel";
 import { refuseApps } from "../lib/auth";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -103,14 +103,15 @@ export const settings = query({
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const { modelId, effort, perAddress, perPerson, signedOutPerDay, signedInPerDay } = await settingsOf(ctx);
-    const pick = await slugPick(ctx, modelId, effort, TASK);
+    const models = taskModels(ctx);
+    const pick = await models.slug(modelId, effort, TASK);
     const of = async (audience: "signedIn" | "signedOut") => {
       const row = await ctx.db.query("freeQueryDays").withIndex("by_day_and_audience", (q) => q.eq("day", day).eq("audience", audience)).unique();
       return { calls: row?.calls ?? 0, failed: row?.failed ?? 0, costUsd: row?.costUsd ?? 0 };
     };
     return {
       perAddress, perPerson, signedOutPerDay, signedInPerDay,
-      model: await modelSummary(ctx, pick?.modelId ?? null),
+      model: await models.summary(pick?.modelId ?? null),
       ...(pick?.effort && { effort: pick.effort }),
       signedIn: await of("signedIn"),
       signedOut: await of("signedOut"),

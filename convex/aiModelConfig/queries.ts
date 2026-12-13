@@ -1,26 +1,20 @@
-import { query, type QueryCtx } from "../_generated/server";
-import { modelSummary, presetPick } from "../ai/serverModel";
-import { AI_TASKS, type PresetKey } from "../../lib/ai/tasks";
+import { query } from "../_generated/server";
+import { taskModels } from "../ai/serverModel";
+import { PRESET_KEYS, type PresetKey } from "../../lib/ai/tasks";
 import { presetPicksValidator } from "./validators";
+import { presetSettings } from "./settings";
 import { refuseApps } from "../lib/auth";
 
-/** What a preset runs every task on. A null model means nothing live is set. */
-const picksOf = (ctx: QueryCtx, preset: PresetKey) =>
-  Promise.all(
-    AI_TASKS.map(async (task) => {
-      const pick = await presetPick(ctx, preset, task);
-      return { task, model: await modelSummary(ctx, pick?.modelId ?? null), effort: pick?.effort ?? null };
-    }),
-  );
-
-/** What each preset runs every task on, a field per preset. */
+/** What each preset runs every task on. A missing or unavailable model shows as null. */
 export const presetPicks = query({
   args: {},
   returns: presetPicksValidator,
   handler: async (ctx) => {
     await refuseApps(ctx);
-    const [cheap, fast, balanced, intelligent] = await Promise.all((["cheap", "fast", "balanced", "intelligent"] as const).map((preset) => picksOf(ctx, preset)));
-    return { cheap, fast, balanced, intelligent };
+    const models = taskModels(ctx, await presetSettings(ctx));
+    const picks = await Promise.all(PRESET_KEYS.map(async preset =>
+      [preset, await models.summaries(task => models.preset(preset, task))] as const,
+    ));
+    return Object.fromEntries(picks) as Record<PresetKey, (typeof picks)[number][1]>;
   },
 });
-

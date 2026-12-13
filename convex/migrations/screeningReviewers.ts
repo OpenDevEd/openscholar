@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { SERVER_MODEL_SLUG } from "../ai/config";
+import { modelOrDefault } from "../models/catalog";
 import { internalMutation } from "../lib/functions";
 import { defaultStars, shortOf, type Answer } from "../../lib/screening/rules";
 import { unglued } from "../../lib/papers/abstract-sections";
@@ -53,7 +53,7 @@ async function bring(ctx: MutationCtx, job: Doc<"screeningJobs">) {
   const thresholds = [1, 2, 3, 4, 5].map((stars) => job.scoringConfig.starThresholds.find((one) => one.stars === stars)?.minScore);
   const stars = thresholds.every((one): one is number => one !== undefined) ? thresholds : defaultStars(criteria.length);
   const ended = job.completedAt ?? job.updatedAt;
-  const model = job.serverModelId ? await ctx.db.get("models", job.serverModelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+  const model = await modelOrDefault(ctx, job.serverModelId);
   // A run cut short is taken up again: what it made is used, and the papers it placed are passed over (`papers`).
   const made = {
     reviewer: (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", job._id)).first())?._id,

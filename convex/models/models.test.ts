@@ -184,7 +184,7 @@ describe("models.queries.listCatalogOptions", () => {
       provider: "anthropic",
       inputPricePerMillion: 3.0,
       outputPricePerMillion: 15.0,
-      description: "Balanced reasoning model" as never,
+      description: "Balanced reasoning model",
       contextLength: 200000,
       category: "flagship",
       modality: "text+image->text",
@@ -211,7 +211,7 @@ describe("models.queries.listCatalogOptions", () => {
     });
   });
 
-  it("omits catalog fields the pickers don't use, and keeps what they filter on", async () => {
+  it("sends the picker only the settings it can show or filter on, without changing a full lookup", async () => {
     const t = convexTest(schema);
     await seedModel(t, {
       modelId: "openai/gpt-4o",
@@ -220,17 +220,31 @@ describe("models.queries.listCatalogOptions", () => {
       costMarkup: 2.1,
       sortOrder: 5,
       isServed: true,
-      supportedParameters: ["tools"],
+      description: "A model for several tasks.",
+      category: "flagship",
+      tokenizer: "GPT",
+      supportedParameters: ["temperature", "tools", "structured_outputs", "seed"],
     });
 
-    const models = await t.query(api.models.queries.listCatalogOptions, {});
+    const models = await t.query(api.models.queries.listCatalogOptions, { forPicker: true });
 
     expect(models).toHaveLength(1);
     expect(models[0]).toHaveProperty("_id", expect.any(String));
     expect(models[0]).not.toHaveProperty("costMarkup");
     expect(models[0]).not.toHaveProperty("sortOrder");
     expect(models[0]).not.toHaveProperty("isServed");
-    expect(models[0]).toHaveProperty("supportedParameters", ["tools"]);
+    expect(models[0]).toHaveProperty("supportedParameters", ["tools", "structured_outputs"]);
+    expect(models[0]).not.toHaveProperty("description");
+    expect(models[0]).not.toHaveProperty("category");
+    expect(models[0]).not.toHaveProperty("tokenizer");
+    const full = await t.query(api.models.queries.getCatalogOption, { modelId: "openai/gpt-4o" });
+    expect(full).toMatchObject({
+      description: "A model for several tasks.",
+      category: "flagship",
+      tokenizer: "GPT",
+      supportedParameters: ["temperature", "tools", "structured_outputs", "seed"],
+    });
+    expect(await t.query(api.models.queries.listCatalogOptions, {})).toEqual([full]);
   });
 });
 
@@ -306,6 +320,23 @@ describe("models.queries.getServedByModelId", () => {
 // ─── Internal query: getPricing ──────────────────────────────
 
 describe("models.queries.getPricing", () => {
+  it("prices a new run only when allowed, while retaining past prices", async () => {
+    const t = convexTest(schema);
+    const modelId = "acme/model";
+    const args = { modelId, forRun: true } as const;
+    const pricing = internal.models.queries.getPricing;
+    expect(await t.query(pricing, args)).toBeNull();
+    const id = await seedModel(t, { modelId, inputPricePerMillion: 1, outputPricePerMillion: 2 });
+    const price = { input: 1, output: 2 };
+    expect(await t.query(pricing, args)).toEqual(price);
+    await expect(t.withIdentity({ subject: "reader", client_id: "app" }).query(pricing, args)).rejects.toThrow(/Apps can't/);
+    for (const change of [{ hidden: true }, { hidden: false, retiredAt: 1 }]) {
+      await t.run(ctx => ctx.db.patch("models", id, change));
+      await expect(t.query(pricing, args)).rejects.toThrow(/no longer available/);
+      expect(await t.query(pricing, { modelId })).toEqual(price);
+    }
+  });
+
   it("returns pricing for existing model", async () => {
     const t = convexTest(schema);
     await seedModel(t, {

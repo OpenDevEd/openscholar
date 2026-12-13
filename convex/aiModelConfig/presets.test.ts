@@ -2,10 +2,10 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import schema from "../schema";
-import { usableFor, type AiTask } from "../../lib/ai/tasks";
+import { AI_TASKS, PRESET_KEYS, presetConfigKey, usableFor, type AiTask } from "../../lib/ai/tasks";
 import type { Id } from "../_generated/dataModel";
 import { ensureWorkspace } from "../workspaces/create";
-import { assistantPick, chatModel } from "../assistant/threads";
+import { chatModel } from "../assistant/threads";
 
 async function setup() {
   const t = convexTest(schema);
@@ -37,6 +37,58 @@ async function setup() {
 }
 
 describe("presets", () => {
+  it("shares a model across tasks but checks each task and effort against the current catalog", async () => {
+    const { t, user, sonnet, flash, mine } = await setup();
+    await t.run(async (ctx) => {
+      const picks = [
+        ["chat", "anthropic/sonnet", "high"],
+        ["extraction", "anthropic/sonnet", "low"],
+        ["overview", "anthropic/sonnet", "medium"],
+        ["translate", "google/flash", "high"],
+        ["refine", "missing/model", "high"],
+        ["screening", "acme/mine", "medium"],
+      ] as const;
+      for (const [task, modelId, effort] of picks) {
+        await ctx.db.insert("aiModelConfig", { key: presetConfigKey("fast", task), modelId, effort, updatedAt: 1 });
+      }
+      await ctx.db.patch("models", mine, { retiredAt: 1 });
+    });
+    const read = async () => (await user.query(api.aiModelConfig.queries.presetPicks, {})).fast;
+    const first = await read();
+    expect(first.map(pick => pick.task)).toEqual(AI_TASKS);
+    expect(first.filter(pick => pick.model).map(pick => [pick.task, pick.model?._id, pick.effort])).toEqual([
+      ["chat", sonnet, "high"], ["extraction", sonnet, "low"], ["translate", flash, null],
+    ]);
+    await t.run(ctx => ctx.db.patch("models", sonnet, { hidden: true }));
+    const second = await read();
+    expect(second.filter(pick => pick.model).map(pick => pick.task)).toEqual(["translate"]);
+    expect(second.every(pick => pick.effort === null)).toBe(true);
+  });
+
+  it("still finds the last preset when obsolete keys fill the range", async () => {
+    const { t, user, mine } = await setup();
+    const key = presetConfigKey("intelligent", "translate");
+    const row = { key, modelId: "acme/mine", updatedAt: 1 };
+    await t.run(async (ctx) => {
+      for (let n = 0; n < PRESET_KEYS.length * AI_TASKS.length; n++) {
+        await ctx.db.insert("aiModelConfig", { ...row, key: "preset.former." + n });
+      }
+      await ctx.db.insert("aiModelConfig", row);
+    });
+    const picks = await user.query(api.aiModelConfig.queries.presetPicks, {});
+    expect(picks.intelligent.find(pick => pick.task === "translate")?.model?._id).toEqual(mine);
+  });
+
+  it("refuses duplicate picks even when both fit in the range", async () => {
+    const { t, user } = await setup();
+    const row = { key: presetConfigKey("fast", "chat"), modelId: "acme/mine", updatedAt: 1 };
+    await t.run(async ctx => {
+      await ctx.db.insert("aiModelConfig", row);
+      await ctx.db.insert("aiModelConfig", row);
+    });
+    await expect(user.query(api.aiModelConfig.queries.presetPicks, {})).rejects.toThrow(/unique/i);
+  });
+
   it("runs each task on the user's preset pick with its effort, Balanced by default", async () => {
     const { admin, user, sonnet, flash, runsOn } = await setup();
     await expect(user.mutation(api.aiModelConfig.admin.setPresetPick, { preset: "balanced", task: "chat", modelId: sonnet })).rejects.toThrow(/Admins only/);
@@ -77,7 +129,7 @@ describe("presets", () => {
     // A chat there that kept a model of its own runs on what the organization's preset gives chats all the same.
     const { kept, preset } = await t.run(async (ctx) => {
       const threadId = await ctx.db.insert("assistantThreads", { workspaceId: lab, createdBy: userId, title: "Chat", agentThreadId: "agent_1", lastMessageAt: 1, modelId: mine, createdAt: 1, updatedAt: 1 });
-      return { kept: (await chatModel(ctx, (await ctx.db.get("assistantThreads", threadId))!, userId)).modelId, preset: (await assistantPick(ctx, { userId, workspaceId: lab }))?.modelId ?? null };
+      return { kept: (await chatModel(ctx, (await ctx.db.get("assistantThreads", threadId))!, userId)).modelId, preset: (await chatModel(ctx, lab, userId)).modelId };
     });
     expect(kept).not.toBe(mine);
     expect(kept).toBe(preset);

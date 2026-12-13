@@ -9,7 +9,7 @@ import type { Id } from "../_generated/dataModel";
 import { accountQuery, assistantQuery, defineUserQuery } from "../lib/userActions";
 import { planLimit } from "../billing/accounts";
 import { rateLimit } from "../lib/rateLimit";
-import { presetPick } from "../ai/serverModel";
+import { taskModels } from "../ai/serverModel";
 import { effortValidator } from "../aiModelConfig/validators";
 import { currentSearch } from "../../lib/research/records";
 import { FROM_MAX, QUESTION_MAX, SUGGESTIONS_SHOWN, suggestionValidator, suggestionsValidator } from "./suggestionValidators";
@@ -58,7 +58,8 @@ export const startRefresh = internalMutation({
       .map((search) => { const current = currentSearch(search.data); return (current.latestQuestion || current.query).trim().slice(0, SEARCH_MAX); })
       .filter((text, index, all) => text && all.indexOf(text) === index)
       .slice(0, RECENT_SEARCHES);
-    const pick = await presetPick(ctx, "cheap", "questionToQuery");
+    const models = taskModels(ctx);
+    const pick = await models.preset("cheap", "questionToQuery");
     const perDay = await planLimit(ctx, workspaceId, "suggestions_per_day");
     if (!searches.length || !pick || perDay === 0) return null;
     if (perDay !== undefined) {
@@ -69,7 +70,7 @@ export const startRefresh = internalMutation({
     // ponytail: a run that dies without finishing leaves the set dimmed until the next search starts another.
     await ctx.db.patch("searchSuggestions", row._id, { running: dueAt });
     // The lowest effort the model takes, whatever the preset sets.
-    const effort = (await ctx.db.get("models", pick.modelId))?.reasoningEfforts?.[0];
+    const effort = (await models.row(pick.modelId))?.reasoningEfforts?.[0];
     return { searches, modelId: pick.modelId, ...(effort && { effort }) };
   },
 });
