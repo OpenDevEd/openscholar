@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { copyText } from "@/components/copy-text";
 import Link from "@/components/workspace-link";
 import { ArrowUpRight, Share2 } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useCloseFocus } from "@/components/focus-mode/close-context";
@@ -81,7 +82,7 @@ export function PaperShare({ paper, href, compact = true, className, labelClassN
     <Control compact={compact} label={t("share")} className={className}>
       {(button) => (
         <Button {...button} type="button" onKeyDown={keepKeys} onClick={(event) => { keepClick(event); void share(); }}>
-          <Share2 aria-hidden className="size-4" />
+          <PaperIcon icon={Share2} className="size-4" />
           {compact ? null : <span className={labelClassName}>{t("share")}</span>}
         </Button>
       )}

@@ -28,6 +28,7 @@ import {
 } from "@/lib/store";
 import { ViewMode, type PaperResult } from "@/lib/types";
 import { PaperCard } from "./paper-card";
+import { PaperCardList } from "@/components/papers/list-icons";
 import type { PaperCardHide } from "./paper-card/shared";
 import { useSearch } from "@/lib/search";
 import { SearchCommandCenter } from "./search-command-center";
@@ -129,7 +130,7 @@ function PapersGrid({
 
   return (
     <div ref={resultsContainerRef}>
-      <div className={cn(gridClasses[viewMode])}>
+      <PaperCardList count={paginatedResults.length} className={cn(gridClasses[viewMode])}>
         {paginatedResults.map((result, index) => {
           const originalIndex = results.findIndex(
             (r) => r.id === result.id
@@ -146,7 +147,7 @@ function PapersGrid({
             />
           );
         })}
-      </div>
+      </PaperCardList>
 
       {filteredResults.length > ITEMS_PER_PAGE && (
         <div className="flex justify-center pt-8">

@@ -52,6 +52,7 @@ import { MoveDialog } from "@/components/workspaces/move-dialog";
 import { ItemPresence } from "@/components/workspaces/presence";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PaperCard } from "@/components/paper-card";
+import { PaperCardList } from "@/components/papers/list-icons";
 import { FocusMode } from "@/components/ui/focus-mode";
 import { useUIStore } from "@/lib/store";
 import type { PaperResult } from "@/lib/types";
@@ -828,7 +829,7 @@ export default function AuthorPage({
                   onDownloadItem={downloadLibraryItem}
                   onDownloadEssentialItem={downloadLibraryEssentialItem}
                 />
-                <div className="flex flex-col gap-4 p-4">
+                <PaperCardList count={works.length} className="flex flex-col gap-4 p-4">
 {!works.length && (loadingWorks ? <ListLoading label={t("loadingPublications")} /> : <ListEmpty icon={SourceIcon}>{t("noPublicationsToDisplay", {source: SEARCH_SOURCE_NAMES[source]})}</ListEmpty>)}
                   {works
                     .map((paper, index) => (
@@ -844,7 +845,7 @@ export default function AuthorPage({
                         />
                       </div>
                     ))}
-                </div>
+                </PaperCardList>
                 {hasMoreWorks && (
                   <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-4 py-3">
                     <span className="text-xs text-muted-foreground">

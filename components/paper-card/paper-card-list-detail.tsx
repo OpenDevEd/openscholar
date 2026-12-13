@@ -36,6 +36,7 @@ import {
   Network,
   BookOpen,
   TranslateIcon, Compass } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useAuthorFilter, useJournalFilter, useTranslate } from "./hooks";
 import { cn } from "@/lib/utils";
@@ -255,7 +256,7 @@ export function PaperCardListDetail({
                 {/* Subfield */}
                 {result.primary_topic?.subfield && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Layers className="h-3.5 w-3.5 text-primary/70" />
+                    <PaperIcon icon={Layers} className="h-3.5 w-3.5 text-primary/70" />
                     <span className="font-medium">{tp("subfieldLabel")}</span>
                     <span className="text-foreground">
                       <TopicLink topic={result.primary_topic.subfield} />
@@ -325,7 +326,7 @@ export function PaperCardListDetail({
                 {/* Additional metrics */}
                 <div className="flex items-center gap-4 pt-2 text-xs text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <Quote className="h-3.5 w-3.5" />
+                    <PaperIcon icon={Quote} className="h-3.5 w-3.5" />
                     <span className="font-medium">{tp("referencesLabel")}</span>
                     <span className="text-foreground">
                       {result.referenced_works_count || 0}
@@ -416,7 +417,7 @@ export function PaperCardListDetail({
                 className="bg-cites/10 hover:bg-cites/15 border border-cites/30 rounded-xl p-3 text-start transition-all group/cite relative"
               >
                 <div className="flex items-center gap-1.5 ink-cites mb-1">
-                  <Quote className="h-3.5 w-3.5" />
+                  <PaperIcon icon={Quote} className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{tp("citedBy")}</span>
                 </div>
                 <div className="text-lg font-bold ink-cites">
@@ -430,7 +431,7 @@ export function PaperCardListDetail({
                 className="bg-cited-by/10 hover:bg-cited-by/15 border border-cited-by/30 rounded-xl p-3 text-start transition-all group/cite relative"
               >
                 <div className="flex items-center gap-1.5 ink-cited-by mb-1">
-                  <Quote className="h-3.5 w-3.5" />
+                  <PaperIcon icon={Quote} className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{tp("cites")}</span>
                 </div>
                 <div className="text-lg font-bold ink-cited-by">

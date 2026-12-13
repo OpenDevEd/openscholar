@@ -15,6 +15,7 @@ import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Quote, Network, Users, BookOpen } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { SimilarIconButton } from "./similar-button";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { useAuthorFilter, useJournalFilter, useTranslate, useScreening, useCitationHandlers } from "./hooks";
@@ -243,7 +244,7 @@ export function PaperCardGrid({
                     isCompact ? "px-1.5 py-0.5 text-xs" : "px-2 py-1 text-sm"
                   )}
                 >
-                  <Quote className={cn(isCompact ? "h-3 w-3" : "h-3.5 w-3.5")} />
+                  <PaperIcon icon={Quote} className={cn(isCompact ? "h-3 w-3" : "h-3.5 w-3.5")} />
                   <span>{format.number(result.cited_by_count ?? 0)}</span>
                 </button>
               </TooltipHint>

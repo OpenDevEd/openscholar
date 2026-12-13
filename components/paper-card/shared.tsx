@@ -18,6 +18,7 @@ import {
   Table,
   AiIcon,
   TranslateIcon, Compass } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { cn } from "@/lib/utils";
 import { authorValue, useScreening, type FilterValue } from "./hooks";
 import { institutionId, sourceId } from "@/lib/openalex/ids";
@@ -463,7 +464,7 @@ export function CitationBadge({
             colorClasses[color]
           )}
         >
-          <Icon className="h-3 w-3" />
+          <PaperIcon icon={Icon} className="h-3 w-3" />
           {count !== undefined && <span>{format.number(count)}</span>}
         </button>
       </TooltipHint>
@@ -477,7 +478,7 @@ export function CitationBadge({
       onClick={onClick}
       className={cn("flex items-center gap-2 flex-shrink-0", colorClasses[color])}
     >
-      <Icon className="h-4 w-4" />
+      <PaperIcon icon={Icon} className="h-4 w-4" />
       <span className="text-sm">
         {label}{count !== undefined && <> <span className="font-semibold tabular-nums">{format.number(count)}</span></>}
       </span>
