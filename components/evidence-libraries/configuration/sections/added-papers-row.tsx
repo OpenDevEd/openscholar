@@ -19,7 +19,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useWithPage } from "../preloads";
-import { recordHref } from "@/lib/evidence-libraries/added-papers";
+import { recordHref } from "@/lib/evidence-libraries/record-address";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { DisclosureButton, DisclosureContent } from "../disclosure-button";

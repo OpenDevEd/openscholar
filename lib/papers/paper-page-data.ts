@@ -5,8 +5,7 @@ import { api } from "@/convex/_generated/api";
 import { readOpenAlexWork, readOpenAlexWorks } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { SearchError } from "@/lib/search/search-error";
-import { MAX_LOCATIONS } from "@/lib/topics/publications";
-import { normalizeDoi } from "@/lib/topics/identity";
+import { MAX_LOCATIONS, normalizeDoi } from "@/lib/topics/identity";
 import { readPublicationPdf } from "@/lib/evidence-libraries/publication-card";
 import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } from "./paper-lists";
 import type { PaperResult } from "@/lib/types/search.types";
@@ -14,7 +13,7 @@ import { ownIdOf, paperAddress, paperPageId } from "./page-address";
 import { paperDetail } from "@/lib/papers/paper-detail";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { copyOf, type CommunityCopy } from "./community-copies";
+import { copyOf, copyRequest, locationsOf, type CommunityCopy } from "./community-copies";
 
 /** How long a paper page reuses what it read: a paper's record barely changes, and crawlers read many pages once each. */
 const DAY = 60 * 60 * 24;
@@ -63,29 +62,26 @@ const readOpenAlexForPage = unstable_cache(
 );
 
 
-/** The keys a paper's records in communities are found by, as topic pages find them: its DOI's and its OpenAlex work's. */
-export const copyKeysOf = (doi: string | null, openalexId: string | null) =>
-  [normalizeDoi(doi) && `doi:${normalizeDoi(doi)}`, openalexId && `openalex:${openalexId}`].filter((key): key is string => !!key);
+/** The keys a paper's records in communities are found by, as topic pages find them. */
+export function copyKeysOf(doi: string | null, openalexId: string | null) {
+  const normalized = normalizeDoi(doi);
+  return [normalized && `doi:${normalized}`, openalexId && `openalex:${openalexId}`].filter((key): key is string => !!key);
+}
 
-
-/**
- * The paper's published records in public Evidence Communities, read as they stand, so one just published shows on the
- * next load. Only each record's PDF is kept, for a minute.
- */
-export async function readCommunityCopies(doi: string | null, openalexId: string | null): Promise<CommunityCopy[]> {
-  const pages = await Promise.all(copyKeysOf(doi, openalexId).map((groupKey) => fetchQuery(api.topics.publications.listLocations, { groupKey, paginationOpts: { cursor: null, numItems: MAX_LOCATIONS } })));
-  // ponytail: a paper's first 100 copies per key, as topic pages read them. One with more says so in the logs; page through when a paper ever has that many.
-  if (pages.some((page) => !page.isDone)) console.error("[paper page] a paper has more community copies than one page lists", { doi, openalexId, listed: MAX_LOCATIONS });
-  const locations = [...new Map(pages.flatMap((page) => page.page).map((location) => [location.id, location])).values()];
-  // The community says each record's PDF and the picture of its first page; one from a runtime that doesn't is asked.
-  // One that can't be read just has neither.
-  const pdfs = await Promise.allSettled(locations.map((location) => (location.metadata.pdf !== undefined ? location.metadata.pdf : readPublicationPdf(location.library.id, location.itemKey, location.library.url))));
-  return locations.map((location, index) => {
-    const read = pdfs[index]!;
-    if (read.status === "rejected") console.error("[paper page] community record unavailable", { library: location.library.id, item: location.itemKey, error: read.reason });
-    const pdf = read.status === "fulfilled" ? read.value : null;
-    return { ...copyOf(location), pdf: pdf?.url ?? null, cover: pdf?.cover ?? null };
-  });
+/** Read currently published records. Only the fallback PDF read from an older community is cached for a minute. */
+export async function readCommunityCopies(keys: readonly string[]): Promise<CommunityCopy[]> {
+  const request = copyRequest(keys);
+  if (request === "skip") return [];
+  const first = await fetchQuery(api.topics.locations.paperLocations, request);
+  const other = copyRequest(keys, first);
+  const second = other === "skip" ? undefined : await fetchQuery(api.topics.locations.paperLocations, other);
+  if (!first.isDone || first.extraAtLimit || second?.isDone === false) console.error("[paper page] a paper has more community copies than one page lists", { keys, listed: MAX_LOCATIONS });
+  return Promise.all(locationsOf(first, second).map(async (location) => {
+    if (location.pdf !== undefined) return copyOf(location);
+    const { library, itemKey } = location;
+    const pdf = await readPublicationPdf(library.id, itemKey, library.url).catch(quietly("community record", `${library.id}/${itemKey}`, null));
+    return copyOf({ ...location, pdf });
+  }));
 }
 
 /** The paper our index holds for a DOI, as the address of its page, or null. Kept a day, as the page's own read is. */

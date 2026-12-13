@@ -4,8 +4,8 @@ import type { MutationCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
 import { internalMutation } from "../lib/functions";
 import { listCounts, workspaceLibrariesOf } from "../lib/listCounts";
-import { publicationGroupKey } from "../../lib/topics/identity";
-import { changeDoiLink, changeGroups, linkedDois, pendingReconciliation } from "../topics/publications";
+import { changeDoiLink, changeGroups, pendingReconciliation } from "../topics/publications";
+import { groupOf } from "../topics/locations";
 
 /**
  * What copying a community's rows to prod doesn't keep up to date, because an import runs no triggers
@@ -86,7 +86,7 @@ export const countTopicGroups = internalMutation({
   handler: async (ctx, { cursor }) => {
     const page = await ctx.db.query("topicLocations").paginate({ cursor, numItems: GROUP_BATCH });
     for (const row of page.page) {
-      const groupKey = publicationGroupKey(row.libraryId, row.itemKey, row.doi, row.openalexId, await linkedDois(ctx, row.openalexId));
+      const groupKey = await groupOf(ctx, row);
       if (groupKey !== row.groupKey) await ctx.db.patch("topicLocations", row._id, { groupKey });
       await changeGroups(ctx, { ...row, groupKey }, 1);
     }

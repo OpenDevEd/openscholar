@@ -1,3 +1,6 @@
+/** Most records of each bibliographic identity shown at once on paper and topic pages. */
+export const MAX_LOCATIONS = 100;
+
 /** Bibliographic identifiers, never labels, define cross-library identity. */
 export function normalizeDoi(value: string | null): string | null {
   if (!value) return null;
