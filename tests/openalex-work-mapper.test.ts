@@ -39,6 +39,14 @@ describe("mapOpenAlexWorkToPaperData — abstract reconstruction", () => {
     expect(paper.abstract).toBe("Hello world");
   });
 
+  it("keeps the publisher's markup and the last word at a shared position", () => {
+    const paper = mapOpenAlexWorkToPaperData({
+      id: "https://openalex.org/W1",
+      abstract_inverted_index: { "<p>First": [0], old: [1], "new</p>": [1] },
+    });
+    expect(paper.abstract).toBe("<p>First new</p>");
+  });
+
   it("leaves abstract undefined when no inverted index is present", () => {
     const paper = mapOpenAlexWorkToPaperData({
       id: "https://openalex.org/W1",

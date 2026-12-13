@@ -8,7 +8,7 @@ import { calculateCostInDollars, usageOf } from "../../lib/ai/core/cost";
 import { pickProviderCostUsd } from "../../lib/ai/pick-provider-cost";
 import { GROUPINGS, type Grouping } from "./searchValidators";
 import { GROUPS_KEPT, PAPERS_KEPT } from "./overviewValidators";
-import { plainAbstract } from "../../lib/papers/abstract-text";
+import { plainAbstract, rawAbstract } from "../../lib/papers/abstract-text";
 
 /** Model steps one overview may take: a few counts and paper reads, then the writing. */
 const STEPS = 6;
@@ -31,9 +31,7 @@ const SORTS = { cited: "cited_by_count:desc", newest: "publication_date:desc" } 
 type Work = { id: string; display_name?: string; publication_year?: number; cited_by_count?: number; abstract_inverted_index?: Record<string, number[]> | null };
 const abstractOf = (index: Work["abstract_inverted_index"]) => {
   if (!index) return undefined;
-  const words: string[] = [];
-  for (const [word, places] of Object.entries(index)) for (const place of places) words[place] = word;
-  return plainAbstract(words.join(" ")).slice(0, ABSTRACT_READ);
+  return plainAbstract(rawAbstract(index, "slots")).slice(0, ABSTRACT_READ);
 };
 
 /** What a run tells its page as it goes: a step, a count or a paper list it read, or the whole lines written so far. */

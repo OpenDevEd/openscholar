@@ -11,6 +11,7 @@ import { callOptions, type Effort } from "../../lib/ai/core/call-options";
 import { DecisionsError, decideYesNo, fitText, isDecisionModel } from "../../lib/ai/decisions";
 import { openAlexFetch } from "../../lib/openalex/fetch";
 import { openAlexUrl, searchUrl } from "../../lib/openalex/request-url";
+import { rawAbstract } from "../../lib/papers/abstract-text";
 import { CHECK_WHERE, sameStudySaid, type Metadata } from "../../lib/reports/report";
 
 /** The model a check runs on, as the server resolved it, the effort it runs at, and the language it says why in: its author's. */
@@ -60,12 +61,6 @@ const longer = (a: string, b: string) => (b.length > a.length ? b : a);
 const namesOf = (w: Work) => (w.authorships ?? []).map((a) => a.author.display_name).join(", ");
 // Letters, digits, spaces, apostrophes and hyphens: OpenAlex refuses a quoted phrase with Markdown or other symbols in it.
 const quoted = (s: string) => `"${s.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200)}"`;
-const abstractOf = (inverted: Record<string, number[]> | null | undefined) =>
-  Object.entries(inverted ?? {})
-    .flatMap(([word, places]) => places.map((at) => [at, word] as const))
-    .sort((a, b) => a[0] - b[0])
-    .map(([, word]) => word)
-    .join(" ");
 
 /** Where a search couldn't be made: a check that missed one can't say the report is new. */
 type Missed = string[];
@@ -84,7 +79,7 @@ async function onOpenAlex(m: Report, ownDoi: string, missed: Missed): Promise<Ca
         const response = await openAlexFetch(openAlexUrl("works", { filter, select: "title,doi,id,publication_year,authorships,abstract_inverted_index", "per-page": "5" }), { timeoutMs: 12000 });
         if (!response.ok) throw new Error(`OpenAlex works ${response.status}`);
         const { results } = (await response.json()) as { results: Work[] };
-        return results.filter((w) => !isReport(w.doi, ownDoi)).map((w) => ({ title: w.title ?? "", abstract: abstractOf(w.abstract_inverted_index), url: w.doi ?? w.id, where: "OpenAlex", year: String(w.publication_year ?? ""), authors: namesOf(w) }));
+        return results.filter((w) => !isReport(w.doi, ownDoi)).map((w) => ({ title: w.title ?? "", abstract: rawAbstract(w.abstract_inverted_index), url: w.doi ?? w.id, where: "OpenAlex", year: String(w.publication_year ?? ""), authors: namesOf(w) }));
       } catch (error) {
         console.error(JSON.stringify({ event: "report-openalex-search-failed", detail: { filter, error: String(error) } }));
         if (!missed.includes("OpenAlex")) missed.push("OpenAlex");
@@ -102,7 +97,7 @@ async function inOurIndex(m: Report, ownDoi: string, missed: Missed, ownKey?: st
     if (!response.ok) throw new Error(`our index ${response.status}: ${(await response.text()).slice(0, 200)}`);
     const { results } = (await response.json()) as { results: Work[] };
     return results.flatMap((w) => {
-      const text = abstractOf(w.abstract_inverted_index);
+      const text = rawAbstract(w.abstract_inverted_index);
       // The report itself, once our index holds it: by its DOI, or by its key for one that only has a DOCiD.
       return !isReport(w.doi, ownDoi) && w.id.split("/").at(-1) !== ownKey ? [{ title: w.title, abstract: text, url: w.doi ?? `/papers/${w.id.split("/").at(-1)}`, where: CHECK_WHERE.ourIndex, year: String(w.publication_year ?? ""), authors: namesOf(w) }] : [];
     });

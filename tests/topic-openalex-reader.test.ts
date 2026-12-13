@@ -16,3 +16,22 @@ it("returns a provider failure instead of an empty completed page", async () => 
   vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {status: 503})));
   await expect(readOpenAlexWorks({cursor: "*"})).rejects.toThrow("503");
 });
+
+function readWithIndex(index: unknown) {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+    meta: { count: 1, next_cursor: null },
+    results: [{ id: "https://openalex.org/W123", abstract_inverted_index: index }],
+  })));
+  return readOpenAlexWorks({ cursor: "*" });
+}
+
+it("leaves out the reserved key and keeps ordinary words, including constructor", async () => {
+  const page = await readWithIndex({ ["__proto__"]: "ignored", constructor: [0], design: [1] });
+  expect(page.results[0].abstract).toBe("constructor design");
+});
+
+it("rejects malformed abstract positions instead of dropping words from a result", async () => {
+  for (const index of ["text", [], { word: 1 }, { word: ["0"] }, { word: [1.5] }, { word: [-1] }, { word: [2 ** 53] }]) {
+    await expect(readWithIndex(index)).rejects.toThrow("abstract_inverted_index");
+  }
+});

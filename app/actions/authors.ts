@@ -97,7 +97,7 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
   // An older client can still ask for page N without the preceding cursor.
   // On a normal next-page request the SDK would download every preceding paper again.
   if (page > 1 && !cursor) {
-    const data = await client.works({ ...parameters, page, perPage, AbstractArrayToString: true });
+    const data = await client.works({ ...parameters, page, perPage });
     return papers(data, "openalex");
   }
   const read = await fetchWorksPage("openalex", parameters, { cursor, perPage });
