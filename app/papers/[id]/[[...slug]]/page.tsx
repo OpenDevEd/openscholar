@@ -56,10 +56,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if ("redirect" in route) return {};
   const { paper, id, detail } = await detailsOf(route);
   const t = await getTranslations("metadata");
-  const title = paper.title ?? paper.display_name ?? "";
+  const { title, path } = route;
   const journal = paper.primary_location?.source?.display_name;
   const description = detail.abstract ? snippet(detail.abstract) : [title, journal, paper.publication_year].filter(Boolean).join(", ");
-  const page = await indexedPage({ path: paperPath(id, title), title: `${title || id} | ${t("siteName")}`, description });
+  const page = await indexedPage({ path, title: `${title || id} | ${t("siteName")}`, description });
   const live = await isLiveSite();
   // A report's PDF is at an address of ours, which the tags name in full.
   const copy = detail.copies.find((found) => found.pdf)?.url;
@@ -84,7 +84,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       citation_issn: detail.ids.issn,
       citation_publisher: detail.publisher,
       citation_language: detail.language,
-      citation_abstract_html_url: `${SITE_URL}${paperPath(id, title)}`,
+      citation_abstract_html_url: `${SITE_URL}${path}`,
     }).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && !value.length))) as Record<string, string | string[]>,
   };
 }
@@ -113,8 +113,8 @@ export default async function Page({ params, searchParams }: Params & { searchPa
     readCommunityCopies(route.paper.doi ?? null, work).catch(quietly("community copies", id, [])),
     live ? myReport(id, session) : null,
   ]);
-  const title = paper.title ?? paper.display_name ?? "";
-  const address = `${SITE_URL}${paperPath(id, title)}`;
+  const { title } = route;
+  const address = `${SITE_URL}${route.path}`;
   const topic = paper.primary_topic;
   const structured = {
     "@context": "https://schema.org",

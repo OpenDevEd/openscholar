@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Opening } from "@/components/ui/opening";
 import Link from "@/components/workspace-link";
 import { unlessLimited } from "@/lib/openalex/limited";
+import { ownIdOf } from "@/lib/papers/page-address";
 import { useSearchOptional } from "@/lib/search";
 import { similarSearchHref } from "@/lib/search/similar-href";
 import { DISLIKED_RATING, LIKED_RATING, MOST_SEEDS, useLikelyOrder } from "@/lib/search/likely-order";
@@ -18,7 +19,6 @@ import { useRatingsStore } from "@/lib/store";
 import { useAppToast } from "@/lib/toast";
 
 const QUIET = "h-8 gap-1.5 rounded-lg px-2 text-muted-foreground hover:text-foreground";
-const shortId = (id: string) => id.split("/").at(-1)!;
 
 /**
  * What the papers rated so far can do, on our index only: find more like the ones rated well, and put the results most
@@ -52,9 +52,8 @@ export function RatedActions() {
     setOrdering(true);
     search.setPage(1);
     try {
-      const ownId = (paper: { id: string; openscholar_id?: string }) => shortId(paper.openscholar_id ?? paper.id);
-      const closest = await unlessLimited(orderByCloseness(papers.map(ownId), liked.map(ownId), disliked.map(ownId)));
-      const byOwn = new Map(papers.map((paper) => [ownId(paper), paper.id]));
+      const closest = await unlessLimited(orderByCloseness(papers.map(ownIdOf), liked.map(ownIdOf), disliked.map(ownIdOf)));
+      const byOwn = new Map(papers.map((paper) => [ownIdOf(paper), paper.id]));
       const ids = closest.flatMap((id) => byOwn.get(id) ?? []);
       // Papers not rated yet first, the likeliest first: the rest have had their turn. It stays put while you rate.
       setOrder(searchId, { ids: [...ids.filter((id) => ratings[id] === undefined), ...ids.filter((id) => ratings[id] !== undefined)], ratings: madeFrom });

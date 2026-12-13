@@ -1,5 +1,5 @@
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
-import { legacyPaperRef } from "./paper-ref";
+import { legacyPaperRef, paperTitle, type PaperNames } from "./paper-ref";
 
 /** A paper page's ID: one of our index (OS…), an OpenAlex work (W…), which redirects to ours, or a report published on Openscholar (R…). */
 const PAGE_ID = /^(OS|W|R)(\d+)$/i;
@@ -21,10 +21,30 @@ export function paperSlug(title: string | null | undefined): string {
   return slug;
 }
 
-/** A paper page's own address: its ID, then its title's words when it has any, percent-encoded, as a redirect's header must carry them. */
-export function paperPath(id: string, title: string | null | undefined): string {
-  const slug = paperSlug(title);
+type PaperId = { id: string; openscholar_id?: string };
+type PaperName = PaperId & PaperNames;
+
+/** Link to our own ID even when the work also carries an OpenAlex ID. */
+export function ownIdOf(paper: PaperId) {
+  const id = paper.openscholar_id ?? paper.id;
+  return id.slice(id.lastIndexOf("/") + 1);
+}
+
+/** Headers need the encoded slug. Next may give the page the decoded one. */
+function pathForSlug(id: string, slug: string) {
   return slug ? `/papers/${id}/${encodeURIComponent(slug)}` : `/papers/${id}`;
+}
+
+export function paperPath(id: string, title: string | null | undefined) {
+  return pathForSlug(id, paperSlug(title));
+}
+
+/** Resolve the address once for the redirect, metadata and structured data. */
+export function paperAddress(paper: PaperName) {
+  const id = ownIdOf(paper);
+  const title = paperTitle(paper);
+  const slug = paperSlug(title);
+  return { id, title, slug, path: pathForSlug(id, slug) };
 }
 
 /**
@@ -32,11 +52,11 @@ export function paperPath(id: string, title: string | null | undefined): string 
  * for one that lives elsewhere (a community's record, Zotero, an upload). Named by our ID when the paper carries it, so
  * the link needs no redirect.
  */
-export function ourPaperPage(paper: { id: string; title?: string | null; display_name?: string | null; openscholar_id?: string }): string | null {
+export function ourPaperPage(paper: PaperName): string | null {
   const ref = legacyPaperRef(paper.id);
-  if (ref?.source === "report") return paperPath(ref.key, paper.title ?? paper.display_name);
+  if (ref?.source === "report") return paperPath(ref.key, paperTitle(paper));
   if (ref?.source !== "openalex" && ref?.source !== "openscholar") return null;
-  return paperPath(paper.openscholar_id?.split("/").at(-1) ?? ref.work, paper.title ?? paper.display_name);
+  return paperPath(ownIdOf({ id: ref.work, openscholar_id: paper.openscholar_id }), paperTitle(paper));
 }
 
 /** Where a paper's citation file is served: beside its page, named by its kind. */

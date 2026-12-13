@@ -20,7 +20,7 @@ it("redirects to the indexed title before fetching details, then enriches the ca
   expect(readOpenAlexWork).not.toHaveBeenCalled();
   const route = await readPaperRoute("OS2", slug);
   if (!route || "redirect" in route) throw new Error("Expected the canonical paper");
-  expect(route).toMatchObject({ id: "OS2", work: "W1" });
+  expect(route).toMatchObject({ id: "OS2", work: "W1", title: "Café 教育", path: `/papers/OS2/${slug}` });
   expect(readOpenAlexWork).not.toHaveBeenCalled();
   expect(await completePaperPage(route)).toMatchObject({ id: "OS2", detail: { abstract: "Only in OpenAlex" } });
   expect(readOpenAlexWork).toHaveBeenCalledWith("W1");

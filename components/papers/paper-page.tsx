@@ -36,6 +36,7 @@ import { topicHref } from "@/lib/topics/links";
 import { buildShareableUrl } from "@/lib/search-params";
 import { similarSearchHref } from "@/lib/search/similar-href";
 import { paperPath } from "@/lib/papers/page-address";
+import { paperTitle } from "@/lib/papers/paper-ref";
 import { abstractSections } from "@/lib/papers/abstract-sections";
 import { cn } from "@/lib/utils";
 import { readPaperListsLater } from "@/app/actions/paper-lists";
@@ -74,7 +75,7 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
   const tTopics = useTranslations("topics");
   const tAuthors = useTranslations("authorPages");
   const tp = useTranslations("paperCard");
-  const title = paper.title ?? paper.display_name ?? "";
+  const title = paperTitle(paper);
   const communities = useLiveCopies(read, copyKeys);
   // A record published while the page is open fades in; the ones the page opened with are just there.
   const atOpen = new Set(read.map((copy) => copy.id));
@@ -259,12 +260,12 @@ function Lists({ paper, lists: { similar, references } }: { paper: PaperResult; 
     <>
       {similar.length ? (
         <Section id="paper-similar" title={tSimilar("title")} action={<SeeAll href={similarSearchHref([paper.id]) ?? "/results"} />}>
-          <PaperRows papers={similar} link={(row) => ({ href: paperPath(row.id, row.title) })} />
+          <PaperRows papers={similar} />
         </Section>
       ) : null}
       {references.length ? (
         <Section id="paper-references" title={t("references")} count={paper.referenced_works_count ?? references.length} action={<SeeAll href={buildShareableUrl("", { citedBy: paper.id.split("/").at(-1)! })} />}>
-          <PaperRows papers={references} link={(row) => ({ href: paperPath(row.id, row.title) })} />
+          <PaperRows papers={references} />
         </Section>
       ) : null}
     </>

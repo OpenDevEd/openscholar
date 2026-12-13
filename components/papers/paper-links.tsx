@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useCloseFocus } from "@/components/focus-mode/close-context";
 import { ourPaperPage } from "@/lib/papers/page-address";
+import { suppliedTitle } from "@/lib/papers/paper-ref";
 import { cn } from "@/lib/utils";
 
 type Paper = Parameters<typeof ourPaperPage>[0];
@@ -57,7 +58,7 @@ export function usePaperShare(paper: Paper | undefined, href?: string): (() => P
   if (!paper || !path) return null;
   return async () => {
     const url = new URL(path, location.origin).href;
-    const title = paper.title ?? paper.display_name ?? undefined;
+    const title = suppliedTitle(paper);
     // A touch screen's share sheet reaches its apps; a desktop's mostly duplicates copying, so the link is copied there.
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
       try {

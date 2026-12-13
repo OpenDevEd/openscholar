@@ -169,6 +169,12 @@ export function crossRefsOf(ref: PaperRef, given: { openalexId?: string | null; 
   return { ...(openalexId ? { openalexId } : {}), ...(doi ? { doi } : {}) };
 }
 
+export type PaperNames = { title?: string | null; display_name?: string | null };
+
+/** The share sheet can omit a missing title. Labels and stored rows need a string. */
+export const suppliedTitle = (paper: PaperNames) => paper.title ?? paper.display_name ?? undefined;
+export const paperTitle = (paper: PaperNames) => suppliedTitle(paper) ?? "";
+
 /**
  * A title as two sources of one paper would both give it: its letters and digits, in lower case, without the accents
  * Latin, Greek and Cyrillic letters take ("é" is "e"). The marks of other scripts are letters' own: a Devanagari vowel

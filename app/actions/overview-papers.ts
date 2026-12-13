@@ -16,7 +16,7 @@ export async function readCitedPapers(ids: string[]) {
   const source = valid.some(isOwnId) ? "openscholar" : await activeSearchSource();
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const { results } = await readOpenAlexWorks({ filter: { openalex: valid.join("|") }, perPage: valid.length, cursor: "*" } as never, source);
+  const { results } = await readOpenAlexWorks({ filter: { openalex: valid.join("|") }, perPage: valid.length, cursor: "*" }, source);
   const byId = new Map(results.map((work) => [work.id.split("/").at(-1)!, work as unknown as PaperResult]));
   return valid.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
