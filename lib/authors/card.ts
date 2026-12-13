@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { AUTHOR_IDS_LOOKED_UP } from "@/convex/authors/validators";
 import { isAuthorId } from "@/lib/openalex/author-filter";
 import { readAuthorRecord } from "@/lib/openalex/author-record";
+import { unlessLimited } from "@/lib/openalex/limited";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 import { pairedOpenAlexId, pairingFor, wholePerson } from "@/lib/openalex/whole-person";
 import { chosenSource } from "@/lib/search/active-source";
@@ -65,9 +67,8 @@ async function resolveAuthor(id: string, given: SearchSource | undefined, purpos
   return { author, paired, destination, record, split, institution: institution?.display_name ? { ...institution, display_name: institution.display_name } : null };
 }
 
-/** The same published record for cards and pages. An automatic page follows linked profiles and paired addresses first. */
-export async function authorCardFor(id: string, given?: SearchSource, redirectTo?: (id: string) => never) {
-  const result = await resolveAuthor(id, given, redirectTo ? "page" : "card");
+async function authorRecord(id: string, given: SearchSource | undefined, purpose: "card" | "page") {
+  const result = await resolveAuthor(id, given, purpose);
   if (!result || !("author" in result)) return result;
   const { author, paired, destination, record, split, institution } = result;
   const known = [...new Set([id, lastPart(record.id), ...(paired ? [paired] : []), ...split.map((one) => lastPart(one.id))])].slice(0, AUTHOR_IDS_LOOKED_UP);
@@ -75,9 +76,7 @@ export async function authorCardFor(id: string, given?: SearchSource, redirectTo
     console.error("[authors] couldn't look up an author's profile", id, error);
     return null;
   });
-  const target = profileId ?? destination;
-  if (redirectTo && target) redirectTo(target);
-  return {
+  const card: AuthorCard = {
     id,
     name: author.display_name,
     orcid: author.orcid?.replace("https://orcid.org/", "") ?? null,
@@ -89,8 +88,24 @@ export async function authorCardFor(id: string, given?: SearchSource, redirectTo
     paired,
     records: known,
     profileId,
-  } satisfies AuthorCard;
+  };
+  return { card, target: profileId ?? destination };
 }
+
+export async function authorCardFor(id: string, given?: SearchSource) {
+  const record = await authorRecord(id, given, "card");
+  return record && "card" in record ? record.card : record;
+}
+
+/** The layout and page share a lookup and its allowance. Both redirect temporarily as an author can link a profile later. */
+export const readAuthorRoute = cache(async function readAuthorRoute(id: string) {
+  // A linked ID opens its profile even when the index is unavailable.
+  const linked = await authorLookups().linkedProfile([id]);
+  const record = linked ? null : await unlessLimited(authorRecord(id, undefined, "page"));
+  const target = linked ?? record?.target;
+  if (target) return { redirect: `/authors/${target}` };
+  return record ? { card: record.card } : null;
+});
 
 /** A pasted ID needs the summary the author list shows, without looking up a profile. */
 export async function authorSummary(id: string, source: SearchSource) {

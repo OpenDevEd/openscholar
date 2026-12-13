@@ -26,7 +26,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleMessages } from "@/components/i18n/locale-messages";
 import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
-import { permanentRedirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
+import { indexAuthorAt } from "@/lib/openalex/author-filter";
 import { barePaperRequest } from "@/lib/papers/page-address";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { InitialState } from "@clerk/nextjs/types";
@@ -83,15 +84,22 @@ export default async function RootLayout({
     headers(),
     cookies(),
   ]);
-  // Avoid rendering the whole shell for an address that only redirects. A missing, untitled or failed
-  // lookup stays with the page, which sees the same value or error from React's request cache.
+  // Skip the shell for common redirects. The page handles any missing record or error,
+  // sharing the lookup and its request allowance through React's request cache.
   const address = requestHeaders.get(ADDRESS_HEADER) ?? "/";
   const [pathname = "/"] = address.split("?", 1);
-  const bare = barePaperRequest(pathname, address.slice(pathname.length));
-  if (bare && !requestHeaders.has(SETUP_HEADER) && !requestHeaders.has("next-action")) {
-    const { readPaperRoute, paperDestination } = await import("@/lib/papers/paper-page-data");
-    const route = await readPaperRoute(bare.id, "").catch(() => null);
-    if (route?.redirect) permanentRedirect(paperDestination(route.redirect, bare.via));
+  if (!requestHeaders.has(SETUP_HEADER) && !requestHeaders.has("next-action")) {
+    const bare = barePaperRequest(pathname, address.slice(pathname.length));
+    const author = indexAuthorAt(pathname);
+    if (bare) {
+      const { readPaperRoute, paperDestination } = await import("@/lib/papers/paper-page-data");
+      const route = await readPaperRoute(bare.id, "").catch(() => null);
+      if (route?.redirect) permanentRedirect(paperDestination(route.redirect, bare.via));
+    } else if (author) {
+      const { readAuthorRoute } = await import("@/lib/authors/card");
+      const route = await readAuthorRoute(author).catch(() => null);
+      if (route?.redirect) redirect(route.redirect);
+    }
   }
   const { userId } = session;
   // Who is signed in, as the server read it, for Clerk in the browser. Without it every check reads "not known yet" until

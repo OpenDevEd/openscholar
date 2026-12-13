@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { OPENALEX_LIMITED } from "@/lib/openalex/limited";
+import { OPENALEX_LIMITED, OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { readAuthorCard, searchIndexAuthors } from "@/app/actions/author-card";
-import { authorCardFor } from "./card";
+import { readAuthorRoute } from "./card";
 import { readExampleAuthors } from "./example-authors";
 import { authorLookups } from "./record-lookups";
 
@@ -80,12 +80,38 @@ function selected(url: URL, records: typeof split) {
   return records.map((record) => Object.fromEntries(Object.entries(record).filter(([key]) => !fields || fields.includes(key))));
 }
 
+it("opens an explicitly linked profile without using the visitor's allowance", async () => {
+  expect(await readAuthorRoute("OSA2")).toEqual({ redirect: "/authors/profile2" });
+  expect(charge).not.toHaveBeenCalled();
+  expect(index).not.toHaveBeenCalled();
+});
+
+it("keeps the request limit in front of an unlinked author lookup", async () => {
+  charge.mockResolvedValueOnce(false);
+  await expect(readAuthorRoute("OSA1")).rejects.toBeInstanceOf(OpenAlexLimitedError);
+  expect(index).not.toHaveBeenCalled();
+});
+
+it("redirects an unclaimed index entry to its OpenAlex author", async () => {
+  index.mockResolvedValueOnce(Response.json(split[0]));
+  expect(await readAuthorRoute("OSA1")).toEqual({ redirect: "/authors/A1" });
+  expect(index).toHaveBeenCalledTimes(2);
+});
+
+it("keeps an unpaired index entry on its own page and a missing author on the not-found path", async () => {
+  index.mockResolvedValueOnce(Response.json({ id: "OSA1", display_name: "One", ids: {} }));
+  expect(await readAuthorRoute("OSA1")).toMatchObject({ card: { id: "OSA1", name: "One", paired: null } });
+  index.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  expect(await readAuthorRoute("OSA3")).toBeNull();
+  expect(index).toHaveBeenCalledTimes(2);
+});
+
 it("checks split IDs for a linked profile before redirecting, and still aggregates the full card on request", async () => {
   for (const read of ["address", "card"]) {
     index.mockImplementationOnce(async (url) => Response.json(selected(url, split)[0]));
     index.mockImplementationOnce(async (url) => Response.json({ results: selected(url, split) }));
     if (read === "address") {
-      await expect(authorCardFor("OSA1", "openscholar", (id) => { throw new Error(id); })).rejects.toThrow("profile2");
+      expect(await readAuthorRoute("OSA1")).toEqual({ redirect: "/authors/profile2" });
       expect(index.mock.calls[1][0].searchParams.get("select")?.split(",")).not.toContain("topics");
     } else {
       expect(await readAuthorCard("OSA1", "openscholar")).toMatchObject({
