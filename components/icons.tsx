@@ -16,6 +16,7 @@ import { StarIcon as StarOutline } from "@solar-icons/react/linear/star";
 
 /** Any icon component the app can place. */
 export type AppIcon = ComponentType<ComponentPropsWithoutRef<"svg"> & { size?: string | number }>;
+export { default as IconFrame } from "@solar-icons/react/lib/IconBase";
 
 // AI: the animated AI mark and its lettered forms, never a sparkle, wand or robot. Translate is for
 // reading text in another language, SearchLanguage for searching in one. Set `working` while AI acts; the

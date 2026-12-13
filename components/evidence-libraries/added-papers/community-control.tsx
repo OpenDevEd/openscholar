@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CheckCircle2, CircleX, EvidenceLibrariesIcon, Globe, ReviewQueueIcon, Search, Undo2 } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,7 +135,7 @@ function CommunityButton({ trigger, signIn, prepare, inCommunity }: {
   inCommunity?: boolean;
 }) {
   const t = useTranslations("addedPapers");
-  const icon = <EvidenceLibrariesIcon className={inCommunity ? "text-primary" : "text-muted-foreground"} />;
+  const icon = <PaperIcon icon={EvidenceLibrariesIcon} className={inCommunity ? "text-primary" : "text-muted-foreground"} />;
   const button = trigger ? (
     cloneElement(trigger(icon), signIn ? { onClick: signIn } : {})
   ) : (

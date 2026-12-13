@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import useSWR, { preload } from "swr";
 import { Check, Copy, Download, Quote } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -226,7 +227,7 @@ export function CitationControl({
               className={iconOnly ? undefined : compact ? "size-8" : "max-sm:w-8 max-sm:px-0"}
               aria-label={t("cite")}
             >
-              <Quote className={iconOnly ? "h-3 w-3" : "size-4"} />
+              <PaperIcon icon={Quote} className={iconOnly ? "h-3 w-3" : "size-4"} />
               {/* Phones show the icon alone, as the rest of the focus mode header does. */}
               {!compact && !iconOnly && <span className="hidden sm:inline">{t("cite")}</span>}
             </Button>

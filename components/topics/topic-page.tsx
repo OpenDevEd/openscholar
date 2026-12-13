@@ -16,6 +16,7 @@ import { LogoMark } from "@/components/logo";
 import { SEARCH_SOURCE_NAMES } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { PaperCard } from "@/components/paper-card";
+import { PaperCardList } from "@/components/papers/list-icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -87,9 +88,9 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
         <FocusMode isOpen={isFocusModeOpen} onClose={() => useUIStore.getState().setIsFocusModeOpen(false)} papers={papers} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />
         {works.error && <div role="alert" className="flex items-center gap-3 p-6 text-sm">{works.error instanceof OpenAlexLimitedError ? tToast("tooManyRequestsDescription") : t("publicationsFailed")}<Button variant="outline" size="sm" onClick={() => void works.mutate()}>{t("tryAgain")}</Button></div>}
         {loadingPapers && !papers.length && <ListLoading label={t("loadingPublications")} />}
-        {papers.length > 0 && <div className="space-y-4 p-4 sm:p-6">
+        {papers.length > 0 && <PaperCardList count={papers.length} className="space-y-4 p-4 sm:p-6">
           {papers.map((paper, index) => <PaperCard key={paper.id} result={paper} resultIndex={index} viewMode="list-simple" onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />)}
-        </div>}
+        </PaperCardList>}
         {!loadingPapers && !works.error && !papers.length && <ListEmpty icon={SourceIcon}>{t("noPublications", {source: SEARCH_SOURCE_NAMES[source]})}</ListEmpty>}
         {works.data?.at(-1)?.meta.next_cursor && <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-6 py-3">
           <span className="text-sm text-muted-foreground">{t("progress", { loaded: papers.length, total })}</span>

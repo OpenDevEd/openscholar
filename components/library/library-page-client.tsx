@@ -47,6 +47,7 @@ import {
 import { AddedBy, CollectionRatings, MembersAverage, useRateInCollection } from "@/components/workspaces/collection-ratings";
 import { useCurrentWorkspace } from "@/components/workspaces/parts";
 import { PaperCard } from "@/components/paper-card";
+import { PaperCardList } from "@/components/papers/list-icons";
 import { FocusMode } from "@/components/ui/focus-mode";
 import { SidebarLayout } from "@/components/shared/sidebar-layout";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -618,7 +619,7 @@ export function LibraryPageClient() {
                     {/* The page shown stays, dimmed and still, until the one it steps to arrives. */}
                     {/* Only the cards rate in the open collection. Focus mode keeps the person's own rating, on its stars, its shortcuts and its phone control alike. */}
                     <CollectionRatingContext.Provider value={collectionScope}>
-                    <div className={cn(GRID_CLASSES[effectiveViewMode], paged.isStale && STALE_ROWS)}>
+                    <PaperCardList count={pageResults.length} className={cn(GRID_CLASSES[effectiveViewMode], paged.isStale && STALE_ROWS)}>
                       {pageResults.map((paper, index) => {
                         const globalIndex = pageStart + index;
                         return (
@@ -646,7 +647,7 @@ export function LibraryPageClient() {
                           />
                         );
                       })}
-                    </div>
+                    </PaperCardList>
                     </CollectionRatingContext.Provider>
 
                     <CommandCenterContainer>
