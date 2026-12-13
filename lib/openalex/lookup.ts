@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SearchSource } from "../search/source";
 import { openAlexFetch } from "./fetch";
 import { searchUrl } from "./request-url";
-import { autocompleteOptions, autocompleteParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "./autocomplete";
+import { autocompleteOptions, autocompleteParameters, namesParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "./autocomplete";
 
 const namesSchema = z.object({
   results: z.array(z.object({ id: z.string(), display_name: z.string(), ids: z.object({ openalex: z.string().nullish() }).nullish() })),
@@ -44,9 +44,7 @@ export async function readOpenAlexAuthorTopics(ids: readonly string[], source: S
 
 /** Names by ID. Our index answers an OpenAlex ID with its own record, so a name goes under both, for a saved filter that holds the OpenAlex ID. */
 export async function readOpenAlexNames(entity: LookupEntity, ids: readonly string[], source: SearchSource = "openalex"): Promise<Record<string, string>> {
-  const body = namesSchema.parse(
-    await readOpenAlex(entity, { filter: `openalex_id:${ids.join("|")}`, select: source === "openscholar" ? "id,display_name,ids" : "id,display_name", "per-page": "100" }, source),
-  );
+  const body = namesSchema.parse(await readOpenAlex(entity, namesParameters(ids, source), source));
   return Object.fromEntries(body.results.flatMap((record) => {
     const paired = record.ids?.openalex?.split("/").at(-1);
     return [...(paired ? [[paired, record.display_name]] : []), [record.id.split("/").at(-1)!, record.display_name]];

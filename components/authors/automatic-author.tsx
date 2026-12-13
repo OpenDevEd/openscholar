@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import useSWRInfinite from "swr/infinite";
 import { readProfileAuthorWorks, type AuthorWorksPage } from "@/app/actions/authors";
-import type { AuthorCard } from "@/app/actions/author-card";
+import type { AuthorCard } from "@/lib/authors/card";
 import { UserPlus } from "@/components/icons";
 import { BAR_ACTION, BAR_LABEL } from "@/components/evidence-libraries/configuration/panel-header";
 import { Button } from "@/components/ui/button";

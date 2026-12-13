@@ -2,7 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import { preloadedQueryResult, preloadQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
-import { readAuthorCard, type AuthorCard } from "@/app/actions/author-card";
+import { authorCardFor, type AuthorCard } from "@/lib/authors/card";
 import { readProfileAuthorWorks, type AuthorWorksPage } from "@/app/actions/authors";
 import { AutomaticAuthor } from "@/components/authors/automatic-author";
 import { PreloadedAuthorProfile } from "@/components/authors/author-profile";
@@ -13,8 +13,8 @@ import { isAuthorId } from "@/lib/openalex/author-filter";
 import { workspaceHref } from "@/lib/workspaces/paths";
 
 /** An author's record. Null for one the source doesn't have. A read that failed, or a visitor at their limit, goes to the error page, which says to try again. */
-const cardOf = async (id: string): Promise<AuthorCard | null> => {
-  const card = await readAuthorCard(id);
+const cardOf = async (id: string, redirectTo?: (id: string) => never): Promise<AuthorCard | null> => {
+  const card = await authorCardFor(id, undefined, redirectTo);
   if (card && !("id" in card)) throw new Error("Too many requests");
   return card;
 };
@@ -43,10 +43,8 @@ export default async function Page({params}: {params: Promise<{profileId: string
     // Asked first: a linked ID opens its profile whether or not the source can read the record just now.
     const linked = await authorLookups().linkedProfile([profileId]);
     if (linked) redirect(workspaceHref(slug, `/authors/${linked}`));
-    const card = await cardOf(profileId);
+    const card = await cardOf(profileId, (id) => redirect(workspaceHref(slug, `/authors/${id}`)));
     if (!card) notFound();
-    if (card.profileId) redirect(workspaceHref(slug, `/authors/${card.profileId}`));
-    if (card.paired && card.paired !== profileId) redirect(workspaceHref(slug, `/authors/${card.paired}`));
     return <AutomaticAuthor card={card} firstWorks={await firstWorksOf(profileId)} />;
   }
   // The profile renders with the page. The viewer's token keeps their role,

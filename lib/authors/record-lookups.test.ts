@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OPENALEX_LIMITED } from "@/lib/openalex/limited";
+import { readAuthorCard, searchIndexAuthors } from "@/app/actions/author-card";
+import { authorCardFor } from "./card";
+import { readExampleAuthors } from "./example-authors";
 import { authorLookups } from "./record-lookups";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: null }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("@/lib/search/active-source", () => ({
+  chosenSource: async (source: string) => source ?? "openscholar",
+  activeSearchSource: async () => "openscholar",
+}));
 
 const { profiles, charge } = vi.hoisted(() => ({
   profiles: vi.fn(async (_query: unknown, { ids }: { ids: string[] }) => ids.includes("OSA2") ? "profile2" : null),
@@ -61,4 +68,61 @@ it("checks the allowance before reading an author on a fresh page", async () => 
   charge.mockResolvedValueOnce(false);
   expect(await authorLookups().unpairedAuthors(["A1"])).toEqual(OPENALEX_LIMITED);
   expect(index).not.toHaveBeenCalled();
+});
+
+const split = [
+  { id: "OSA1", display_name: "One", ids: { openalex: "A1" }, works_count: 2, cited_by_count: 3, orcid: "123" },
+  { id: "OSA2", display_name: "Two", ids: { openalex: "A1" }, works_count: 7, cited_by_count: 4, topics: [{ id: "T1", display_name: "Water", count: 6 }] },
+];
+
+function selected(url: URL, records: typeof split) {
+  const fields = url.searchParams.get("select")?.split(",");
+  return records.map((record) => Object.fromEntries(Object.entries(record).filter(([key]) => !fields || fields.includes(key))));
+}
+
+it("checks split IDs for a linked profile before redirecting, and still aggregates the full card on request", async () => {
+  for (const read of ["address", "card"]) {
+    index.mockImplementationOnce(async (url) => Response.json(selected(url, split)[0]));
+    index.mockImplementationOnce(async (url) => Response.json({ results: selected(url, split) }));
+    if (read === "address") {
+      await expect(authorCardFor("OSA1", "openscholar", (id) => { throw new Error(id); })).rejects.toThrow("profile2");
+      expect(index.mock.calls[1][0].searchParams.get("select")?.split(",")).not.toContain("topics");
+    } else {
+      expect(await readAuthorCard("OSA1", "openscholar")).toMatchObject({
+        name: "Two", works: 9, citations: 7, orcid: "123", profileId: "profile2", topics: [{ id: "T1", name: "Water", papers: 6 }],
+      });
+    }
+  }
+});
+
+it("combines counts by name or pasted ID without a profile or topic lookup", async () => {
+  for (const text of ["Two", "A1"]) {
+    index.mockImplementationOnce(async (url) => Response.json({ results: selected(url, split), meta: { count: 2 } }));
+    expect(await searchIndexAuthors(text, 1, "openscholar")).toMatchObject({
+      authors: [{ id: "A1", name: "Two", works: 9, citations: 7, largest: text === "Two" ? 7 : 9 }], more: false,
+    });
+  }
+  expect(profiles).not.toHaveBeenCalled();
+  for (const [url] of index.mock.calls) expect(url.searchParams.get("select")?.split(",")).not.toContain("topics");
+});
+
+it("keeps the OpenAlex card's counts and finds a profile by an alias without reading its topics", async () => {
+  const record = { ...split[0], id: "A1" };
+  index.mockImplementationOnce(async (url) => Response.json(selected(url, [record])[0]));
+  index.mockImplementationOnce(async (url) => Response.json({ results: selected(url, split) }));
+  expect(await readAuthorCard("A1", "openalex")).toMatchObject({
+    name: "One", works: 2, citations: 3, profileId: "profile2", records: ["A1", "OSA1", "OSA2"],
+  });
+  expect(index.mock.calls[1][0].searchParams.get("select")?.split(",")).not.toContain("topics");
+});
+
+it.each(["complete", "truncated", "failed"])("shows only exact example matches when the combined lookup is %s", async (outcome) => {
+  const records = split.map((row) => ({ ...row, ids: { openalex: "A5015565298" } }));
+  index.mockResolvedValueOnce(outcome === "failed" ? new Response(null, { status: 400 }) : Response.json({
+    meta: { count: 3 },
+    results: outcome === "truncated" ? records.slice(0, 1) : [...records, split[0]],
+  }));
+  if (outcome !== "complete") index.mockImplementationOnce(async () => Response.json({ results: records }));
+  expect(await readExampleAuthors()).toMatchObject([{ id: "A5015565298", name: "Esther Duflo", works: 9, citations: 7 }]);
+  expect(index).toHaveBeenCalledTimes(outcome === "complete" ? 1 : 6);
 });

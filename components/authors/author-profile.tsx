@@ -14,7 +14,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { readProfileAuthor, readProfileAuthorWorks, searchProfileAuthors } from "@/app/actions/authors";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import type { AuthorCard } from "@/app/actions/author-card";
+import type { AuthorCard } from "@/lib/authors/card";
 import AuthorPage from "./author-page";
 import { LinkedRecords } from "./linked-records";
 import { ProfileAccess } from "./profile-access";
