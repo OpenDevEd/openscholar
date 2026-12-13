@@ -4,11 +4,11 @@ import { OPENALEX_REQUEST_LIMITS } from "@/lib/openalex/request-limiter";
 import { DEFAULT_FILTERS } from "@/lib/utils";
 
 const { works, caller } = vi.hoisted(() => ({
-  works: vi.fn(async () => ({ results: [], meta: { count: 0 } })),
+  works: vi.fn(async () => ({ ok: true, data: { results: [], meta: { count: 0 } } })),
   caller: { userId: null as string | null, address: "203.0.113.7" },
 }));
 vi.mock("@/lib/search/active-source", () => ({ chosenSource: async () => "openalex", activeSearchSource: async () => "openalex" }));
-vi.mock("@/lib/openalex", () => ({ default: { works } }));
+vi.mock("@/lib/openalex", () => ({ fetchNumberedWorks: works }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: caller.userId }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-connecting-ip": caller.address }) }));
 

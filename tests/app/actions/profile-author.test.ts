@@ -5,7 +5,7 @@ import { OPENALEX_LIMITED } from "@/lib/openalex/limited";
 const spend = vi.hoisted(() => vi.fn());
 const unpaired = vi.hoisted(() => vi.fn());
 const sdk = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/openalex", () => ({ default: { works: sdk } }));
+vi.mock("@/lib/openalex", () => ({ fetchNumberedWorks: sdk }));
 vi.mock("@/lib/authors/record-lookups", () => ({ authorLookups: () => ({ unpairedAuthors: unpaired }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/search/active-source", () => ({ chosenSource: async (source: string) => source }));
@@ -164,7 +164,7 @@ describe("author papers", () => {
   });
 
   it("keeps a numbered request with no cursor working", async () => {
-    sdk.mockResolvedValueOnce({ meta: { count: 21 }, results: [] });
+    sdk.mockResolvedValueOnce({ ok: true, data: { meta: { count: 21 }, results: [] } });
     await readProfileAuthorWorks("A12", 3, "openalex");
     expect(sdk).toHaveBeenCalledWith(expect.objectContaining({ page: 3, perPage: 10 }));
   });

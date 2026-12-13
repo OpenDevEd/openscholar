@@ -1,5 +1,5 @@
 "use server";
-import client from "@/lib/openalex";
+import { fetchNumberedWorks } from "@/lib/openalex";
 import { lookupRequests, readOpenAlexAuthor, readOpenAlexAuthorTopics, searchOpenAlex, topicNames } from "@/lib/openalex/lookup";
 import { authorLookups } from "@/lib/authors/record-lookups";
 import { fetchWorksPage, withGoals } from "@/lib/openalex/read-works";
@@ -95,12 +95,9 @@ export async function readProfileAuthorWorks(id: string, page: number, given?: S
   }
 
   // An older client can still ask for page N without the preceding cursor.
-  // On a normal next-page request the SDK would download every preceding paper again.
-  if (page > 1 && !cursor) {
-    const data = await client.works({ ...parameters, page, perPage });
-    return papers(data, "openalex");
-  }
-  const read = await fetchWorksPage("openalex", parameters, { cursor, perPage });
+  const read = page > 1 && !cursor
+    ? await fetchNumberedWorks({ ...parameters, page, perPage })
+    : await fetchWorksPage("openalex", parameters, { cursor, perPage });
   if (!read.ok) throw new Error(read.message);
   return papers({ ...read.data, meta: { ...read.data.meta, page } }, "openalex");
 }

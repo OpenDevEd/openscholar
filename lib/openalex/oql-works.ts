@@ -1,9 +1,9 @@
 import type { Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import { describeQueryError, type QueryErrorDetail } from "@/lib/search/search-error";
-import { OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
+import { OPENALEX_TIMEOUT_MS, openAlexFetch } from "./fetch";
 import { servedOql, type SearchSource } from "../search/source";
 import { searchUrl } from "./request-url";
-import { worksPage } from "./read-works";
+import { searchRefusal, worksPage } from "./read-works";
 import { isOqlSentence, OQL_SENTENCE_REFUSAL, oqlForOwnIndex } from "./oql-for-own-index";
 
 type OqlResponse = Works & {
@@ -40,22 +40,16 @@ export async function fetchOqlWorks(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ oql: sent }),
     });
-  } catch (error) {
-    console.error("OpenAlex OQL request failed:", error);
-    return { ok: false, status: null, message: "Search request failed" };
+  } catch {
+    return searchRefusal(source, null, null);
   }
   const body = (await response.json().catch(() => null)) as OqlResponse | null;
 
   if (!response.ok || !body) {
     const errors = body?.validation?.errors ?? [];
-    console.error("OpenAlex OQL error:", response.status, JSON.stringify(body)?.slice(0, 1000));
-    const message = openAlexReason(body) ?? body?.error ?? `Search request failed (${response.status})`;
-    return {
-      ok: false,
-      status: response.status,
-      message,
-      ...(response.status === 400 ? { detail: describeQueryError(sent, errors[0] ?? { message }) } : {}),
-    };
+    const refused = searchRefusal(source, response.status, body);
+    if (response.status !== 400) return refused;
+    return { ...refused, detail: describeQueryError(sent, errors[0] ?? { message: refused.message }) };
   }
 
   // `group by` answers with groups, which a list of works cannot show.
