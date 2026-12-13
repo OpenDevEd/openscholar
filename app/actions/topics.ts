@@ -28,6 +28,6 @@ export async function readWork(id: string) {
   const source = sourceForId(work, await activeSearchSource());
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const read = await readOpenAlexWorks({filter: {openalex_id: work} as never, cursor: "*", perPage: 1}, source);
+  const read = await readOpenAlexWorks({filter: {openalex_id: work}, cursor: "*", perPage: 1}, source);
   return read.results[0] ?? null;
 }

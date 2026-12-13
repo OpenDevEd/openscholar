@@ -21,7 +21,7 @@ import { findSearch, ratingsAmong, shortcutExpansions } from "../research/record
 import { personalWorkspaceOf, type InWorkspace } from "../workspaces/actor";
 import { readSearchRun, searchRequestValidator, type SearchSnapshot } from "./openalex";
 import { activeSource } from "../lib/searchSource";
-import { toPaperKey } from "../../lib/papers/paper-ref";
+import { paperTitle, toPaperKey } from "../../lib/papers/paper-ref";
 import { onceEach } from "../../lib/papers/paper-detail";
 
 /** The fields a screening paper keeps. */
@@ -143,7 +143,7 @@ export function toPaper(work: Work): SearchPaper {
   const authors = onceEach(work.authorships ?? []).flatMap((a) => (a.author?.display_name ? [a.author.display_name] : []));
   return {
     paper: toPaperKey(work.id)!,
-    title: work.title ?? work.display_name ?? "",
+    title: paperTitle(work),
     ...(work.abstract_inverted_index ? { abstract: abstractFromIndex(work.abstract_inverted_index) } : {}),
     ...(authors.length ? { authors } : {}),
     ...(typeof work.publication_year === "number" ? { publicationYear: work.publication_year } : {}),

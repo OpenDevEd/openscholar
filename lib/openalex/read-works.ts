@@ -24,12 +24,19 @@ function heldWork({abstract_inverted_index, sustainable_development_goals, ...fi
   return {...work, sustainable_development_goals: goals.parse(sustainable_development_goals)};
 }
 
+type CursorRequest = SearchParameters & {
+  cursor: string;
+  select?: string;
+  // The SDK omits the two top-level work ID filters our callers use.
+  filter?: SearchParameters["filter"] & { openalex_id?: string; openalex?: string };
+};
+
 /**
  * One provider page per request. The SDK's numbered pages replay all earlier cursors.
  * Server side only: it reads the source's key.
  */
-export async function readOpenAlexWorks(parameters: SearchParameters & {cursor: string}, source: SearchSource = "openalex", visitor?: Visitor) {
-  const url = worksUrl(parameters, { cursor: parameters.cursor, "per-page": String(parameters.perPage ?? 10) }, source);
+export async function readOpenAlexWorks(parameters: CursorRequest, source: SearchSource = "openalex", visitor?: Visitor) {
+  const url = worksUrl(parameters, { cursor: parameters.cursor, "per-page": String(parameters.perPage ?? 10), select: parameters.select }, source);
   const response = await openAlexFetch(url, {timeoutMs: OPENALEX_TIMEOUT_MS, visitor, next: {revalidate: 60}} as RequestInit & {timeoutMs: number});
   if (!response.ok) throw new SearchError(`Publications unavailable: ${response.status}`, response.status);
   const parsed = responseSchema.parse(await response.json());

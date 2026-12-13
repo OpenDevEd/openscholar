@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { ImageResponse } from "next/og";
 import { readPaperPage } from "@/lib/papers/paper-page-data";
+import { paperTitle } from "@/lib/papers/paper-ref";
 
 /** The shapes Google asks an article's images in (16:9, 4:3 and 1:1), and the one link previews use. */
 const SIZES = { "16x9": [1200, 675], "4x3": [1200, 900], "1x1": [1200, 1200], share: [1200, 630] } as const;
@@ -20,7 +21,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const ratio = new URL(request.url).searchParams.get("ratio") as keyof typeof SIZES | null;
   const [width, height] = SIZES[ratio && Object.hasOwn(SIZES, ratio) ? ratio : "share"];
   const { paper, detail } = read;
-  const title = paper.title ?? paper.display_name ?? "";
+  const title = paperTitle(paper);
   const meta = [detail.journal?.name, paper.publication_year].filter(Boolean).join(", ");
   const headers = {
     // A report can be corrected or withdrawn at any time, so nothing keeps its picture; any other paper's is kept 30 days.

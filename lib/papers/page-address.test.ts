@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { paperPageId, paperPath, paperSlug } from "./page-address";
+import { ourPaperPage, paperPageId, paperPath, paperSlug } from "./page-address";
 
 describe("paper page addresses", () => {
+  it("links to the indexed record, keeps reports on their own page and leaves outside items alone", () => {
+    const work = { id: "https://openalex.org/W1", display_name: "Fallback name" };
+    expect(ourPaperPage(work)).toBe("/papers/W1/fallback-name");
+    expect(ourPaperPage({ ...work, openscholar_id: "https://openscholar.ai/OS2", title: "First" })).toBe("/papers/OS2/first");
+    expect(ourPaperPage({ id: "openalex:W1" })).toBe("/papers/W1");
+    expect(ourPaperPage({ id: "R100001", openscholar_id: "OS2" })).toBe("/papers/R100001");
+    expect(ourPaperPage({ id: "library:example:ABCDEFGH" })).toBeNull();
+  });
+
   it("takes our IDs and OpenAlex's, in any case, and nothing else", () => {
     expect(paperPageId("os257997330")).toBe("OS257997330");
     expect(paperPageId("W4362640605")).toBe("W4362640605");
