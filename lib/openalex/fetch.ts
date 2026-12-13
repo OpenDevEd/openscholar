@@ -11,6 +11,22 @@ const RETRY_SPREAD_MS = 300;
 /** How long to wait before asking our index again after a passing failure. */
 const PASSING_FAILURE_WAIT_S = 0.5;
 
+/** Public searches previously handled by the SDK get its five GET attempts, one second apart.
+ * Keep these reads fresh and leave the existing timeouts for other requests alone. */
+export const OPENALEX_SEARCH_GET = { retry: "search", next: { revalidate: 0 } } as const;
+type FetchOptions = RequestInit & { timeoutMs?: number; visitor?: Visitor; retry?: "search" };
+
+function retryDelay(response: Response, tries: number, ownIndex: boolean, retry: FetchOptions["retry"]) {
+  const status = response.status;
+  const gateway = status === 502 || status === 503 || status === 504;
+  if (retry === "search") {
+    return tries < 5 && (status === 429 || status === 500 || gateway) ? 1000 : null;
+  }
+  if (tries === TRIES || (status !== 429 && !(ownIndex && gateway))) return null;
+  const wait = gateway ? PASSING_FAILURE_WAIT_S : Number(response.headers.get("retry-after"));
+  return wait <= RETRY_WAIT_MAX_S ? wait * 1000 + Math.random() * RETRY_SPREAD_MS : null;
+}
+
 /**
  * A request to OpenAlex, made again when OpenAlex throttles it. A search with more than 5
  * boolean operators is refused (429) when it arrives within about 0.04 s of another such
@@ -20,18 +36,16 @@ const PASSING_FAILURE_WAIT_S = 0.5;
  * Each try gets its own `timeoutMs`. A request to our index carries its key, the crawler key for a `visitor` that is
  * one, and Access's token (`searchHeaders`).
  */
-export async function openAlexFetch(url: URL | string, { timeoutMs, visitor, ...init }: RequestInit & { timeoutMs?: number; visitor?: Visitor } = {}): Promise<Response> {
+export async function openAlexFetch(url: URL | string, { timeoutMs, visitor, retry, ...init }: FetchOptions = {}): Promise<Response> {
   const { headers: own, redirect } = searchHeaders(url, visitor);
   const headers = new Headers(init.headers);
   for (const [name, value] of Object.entries(own)) headers.set(name, value);
   for (let tries = 1; ; tries += 1) {
     const response = await fetch(url, { ...init, headers, ...(redirect ? { redirect } : {}), ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}) });
-    // Our index can also answer with a passing failure while a node restarts, which is worth asking again a moment later.
-    const passing = redirect !== undefined && (response.status === 502 || response.status === 503 || response.status === 504);
-    const wait = passing ? PASSING_FAILURE_WAIT_S : Number(response.headers.get("retry-after"));
-    if ((response.status !== 429 && !passing) || tries === TRIES || !(wait <= RETRY_WAIT_MAX_S)) return response;
+    const delay = retryDelay(response, tries, redirect !== undefined, retry);
+    if (delay === null) return response;
     await response.body?.cancel();
-    await new Promise((resolve) => setTimeout(resolve, wait * 1000 + Math.random() * RETRY_SPREAD_MS));
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
 }
 

@@ -1,15 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-
-const { worksMock } = vi.hoisted(() => ({ worksMock: vi.fn() }));
-
-vi.mock("@/lib/openalex", () => ({
-  default: { works: worksMock },
-}));
-
-import { fetchOpenAlexCount } from "@/lib/openalex/count";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchOpenAlexCount, fetchOpenAlexQueryCounts } from "@/lib/openalex/count";
+import { OQL_FIELD } from "@/lib/openalex/oql";
 import { toSearchFilters } from "@/lib/openalex/to-search-filters";
-import type { SearchFilters } from "@/lib/types";
-import type { SearchResult } from "@/lib/types";
+import type { SearchFilters, SearchResult } from "@/lib/types";
 
 function filters(overrides: Partial<SearchFilters> = {}): SearchFilters {
   return {
@@ -42,67 +35,118 @@ function filters(overrides: Partial<SearchFilters> = {}): SearchFilters {
   };
 }
 
+const send = vi.fn<typeof fetch>();
+
 beforeEach(() => {
-  worksMock.mockReset();
+  send.mockReset();
+  vi.stubGlobal("fetch", send);
+  vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.example/");
 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function answer(count: number) {
+  send.mockResolvedValueOnce(Response.json({ meta: { count }, results: [{ id: "W1" }] }));
+}
+
+function request(i = 0) {
+  const [input] = send.mock.calls[i];
+  const url = new URL(String(input));
+  expect(url.searchParams.get("per-page")).toBe("1");
+  expect(url.searchParams.get("select")).toBe("id");
+  return url;
+}
+
 describe("fetchOpenAlexCount", () => {
-  it("returns { count } from SDK response meta", async () => {
-    worksMock.mockResolvedValueOnce({
-      meta: {
-        count: 4217,
-        db_response_time_ms: 12,
-        page: 1,
-        per_page: 1,
-        groups_count: null,
-        next_cursor: "",
-      },
-      results: [{ id: "W1" }],
-    });
-    const result = await fetchOpenAlexCount(
-      "cancer",
-      filters({ yearRange: [2020, 2024] }),
-    );
-    expect(result).toEqual({ count: 4217 });
+  it.each(["openalex", "openscholar"] as const)("asks %s for just one ID and keeps the keyword and year filters", async (source) => {
+    answer(4217);
+    await expect(fetchOpenAlexCount("C# & R+D", filters({ yearRange: [2020, 2024] }), source)).resolves.toEqual({ count: 4217 });
+    expect(send).toHaveBeenCalledTimes(1);
+    const url = request();
+    expect(url.hostname).toBe(source === "openalex" ? "api.openalex.org" : "index.example");
+    expect(url.searchParams.get("cursor")).toBe("*");
+    const filter = url.searchParams.get("filter");
+    expect(filter).toContain("from_publication_date:2020-01-01");
+    expect(filter).toContain("to_publication_date:2024-12-31");
+    expect(filter).toContain("C# & R+D");
+    if (source === "openscholar") expect(url.searchParams.has("sort")).toBe(false);
   });
 
-  it("calls client.works with perPage: 1 (not the default 200)", async () => {
-    worksMock.mockResolvedValueOnce({
-      meta: { count: 0 },
-      results: [],
-    });
-    await fetchOpenAlexCount("x", filters());
-    expect(worksMock).toHaveBeenCalledTimes(1);
-    const params = worksMock.mock.calls[0][0];
-    expect(params.perPage).toBe(1);
+  it.each(["openalex", "openscholar"] as const)("keeps the %s OQL request and uses meta even for zero matches", async (source) => {
+    answer(0);
+    const query = "works where type is article";
+    await expect(fetchOpenAlexCount(query, filters({ searchField: OQL_FIELD }), source)).resolves.toEqual({ count: 0 });
+    expect(request().hostname).toBe(source === "openalex" ? "api.openalex.org" : "index.example");
+    expect(send.mock.calls[0][1]?.method).toBe("POST");
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body)).oql).toContain(source === "openalex" ? "type is article" : "type is (article)");
   });
 
-  it("passes the filter shape through (spot check: yearRange → from/to_publication_date)", async () => {
-    worksMock.mockResolvedValueOnce({
-      meta: { count: 5 },
-      results: [],
-    });
-    await fetchOpenAlexCount(
-      "neural networks",
-      filters({ yearRange: [2020, 2024] }),
-    );
-    const params = worksMock.mock.calls[0][0];
-    expect(params.filter?.from_publication_date).toBe("2020-01-01");
-    expect(params.filter?.to_publication_date).toBe("2024-12-31");
+  it("passes through stored searches, filters and OQL and keeps each count in place", async () => {
+    answer(17);
+    answer(9);
+    expect(await fetchOpenAlexQueryCounts([{ search: "R&D", filter: "type:article" }, { oql: "works where type is article" }])).toEqual([17, 9]);
+    expect(request().searchParams.get("search")).toBe("R&D");
+    expect(request().searchParams.get("filter")).toBe("type:article");
+    expect(request(1).pathname).toBe("/");
+    expect(send.mock.calls[1][1]?.method).toBe("POST");
   });
 
-  it("wraps SDK errors with an 'OpenAlex API error' prefix", async () => {
-    worksMock.mockRejectedValueOnce(new Error("boom"));
-    await expect(fetchOpenAlexCount("x", filters())).rejects.toThrow(
-      /OpenAlex API error.*boom/,
-    );
+  it("keeps a question on our index, with the equivalent keyword search on OpenAlex", async () => {
+    const byMeaning = filters({ searchField: "semantic" });
+    answer(44);
+    answer(21);
+    await expect(fetchOpenAlexCount("Find (kelp)?", byMeaning, "openscholar")).resolves.toEqual({ count: 44 });
+    await expect(fetchOpenAlexCount("Find (kelp)?", byMeaning, "openalex")).resolves.toEqual({ count: 21 });
+    expect(request().searchParams.get("search.semantic")).toBe("Find (kelp)?");
+    expect(request(1).searchParams.has("search.semantic")).toBe(false);
+    expect(request(1).searchParams.get("filter")).toContain("Find kelp");
+  });
+
+  it("sends the similarity filter only to the provider that supports it", async () => {
+    const similar = filters({ similarTo: ["OS1", "W2"] });
+    answer(0);
+    await expect(fetchOpenAlexCount("", similar, "openscholar")).resolves.toEqual({ count: 0 });
+    await expect(fetchOpenAlexCount("", similar, "openalex")).rejects.toThrow(/OpenAlex API error/);
+    expect(request().searchParams.get("similar_to")).toBe("OS1|W2");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an OQL grouping error instead of reporting an empty count", async () => {
+    send.mockResolvedValueOnce(Response.json({ meta: { count: 8 }, group_by: [] }));
+    await expect(fetchOpenAlexCount("works group by type", filters({ searchField: OQL_FIELD }))).rejects.toThrow(/group by/);
+  });
+
+  it("preserves a refused request's status and source", async () => {
+    send.mockResolvedValueOnce(Response.json({}, { status: 400, statusText: "Bad Request" }));
+    await expect(fetchOpenAlexCount("x", filters())).rejects.toThrow(/OpenAlex API error.*400/);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the five OpenAlex attempts for a temporary failure", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const status of [500, 502, 503, 504]) send.mockResolvedValueOnce(new Response(null, { status }));
+      answer(8);
+      const done = expect(fetchOpenAlexCount("x", filters())).resolves.toEqual({ count: 8 });
+      await vi.advanceTimersByTimeAsync(4000);
+      await done;
+      expect(send).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wraps fetch errors with an 'OpenAlex API error' prefix", async () => {
+    send.mockRejectedValueOnce(new Error("boom"));
+    await expect(fetchOpenAlexCount("x", filters())).rejects.toThrow(/OpenAlex API error.*boom/);
   });
 
   it("wraps non-Error throws with an 'OpenAlex API error' prefix", async () => {
-    worksMock.mockRejectedValueOnce("network down");
-    await expect(fetchOpenAlexCount("x", filters())).rejects.toThrow(
-      /OpenAlex API error/,
-    );
+    send.mockRejectedValueOnce("network down");
+    await expect(fetchOpenAlexCount("x", filters())).rejects.toThrow(/OpenAlex API error/);
   });
 });
 

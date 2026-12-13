@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { SearchSource } from "../search/source";
-import { openAlexFetch } from "./fetch";
+import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch } from "./fetch";
 import { searchUrl } from "./request-url";
 import { autocompleteOptions, autocompleteParameters, namesParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "./autocomplete";
 
@@ -16,8 +16,8 @@ const topicsSchema = z.object({
 export const topicNames = (topics?: readonly { display_name: string }[] | null) =>
   topics?.slice(0, 3).map((topic) => topic.display_name).join(", ") ?? "";
 
-async function readOpenAlex(path: string, parameters: Record<string, string>, source: SearchSource): Promise<unknown> {
-  const response = await openAlexFetch(searchUrl(source, path, parameters), { timeoutMs: 12000, next: { revalidate: 3600 } } as RequestInit & { timeoutMs: number });
+async function readOpenAlex(path: string, parameters: Record<string, string>, source: SearchSource, options?: Parameters<typeof openAlexFetch>[1]): Promise<unknown> {
+  const response = await openAlexFetch(searchUrl(source, path, parameters), options ?? { timeoutMs: OPENALEX_TIMEOUT_MS, next: { revalidate: 3600 } });
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     console.error("OpenAlex lookup failed", { path, status: response.status, body: body.slice(0, 500) });
@@ -51,7 +51,8 @@ export async function readOpenAlexNames(entity: LookupEntity, ids: readonly stri
   }));
 }
 
-/** One author's whole record, by their ID. */
-export async function readOpenAlexAuthor(id: string, source: SearchSource): Promise<unknown> {
-  return readOpenAlex(`authors/${id}`, {}, source);
+/** The fields shown when matching a profile to an author, by name or pasted ID. */
+export async function readOpenAlexAuthor(id: string, source: SearchSource, purpose: "pasted" | "profile"): Promise<unknown> {
+  const options = source === "openalex" && purpose === "profile" ? OPENALEX_SEARCH_GET : undefined;
+  return readOpenAlex(`authors/${id}`, { select: "id,display_name,last_known_institutions,topics" }, source, options);
 }
