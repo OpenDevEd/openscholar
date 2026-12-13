@@ -58,6 +58,7 @@
       "MAX_SOURCE_ROWS": "convex/screening/screenings.ts:addSource"
     },
     "refused": {
+      "MAX_PRESET_PICKS": "refuse the combined read if more than one row per task and preset could be present, then look up each current key individually so obsolete keys never hide a pick",
       "MAX_ROLLOUT_COMMUNITIES": "reads one past it and refuses to list or update communities, naming why",
       "MAX_ACCOUNTS_PER_EMAIL": "reads one past it and refuses the invitation, naming why",
       "MAX_ACTIVE_OPERATIONS_READ": "reads one past it and refuses the change until operations finish",

@@ -5,7 +5,7 @@ import { fileRefValidator } from "../files/validators";
 import { internalMutation } from "../lib/functions";
 import { requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
-import { slugPick } from "../ai/serverModel";
+import { taskModels } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
 import { OWNERS_ONLY, checkedDetails, detailsOf, mayChange, requireLanding, touch } from "./flow";
 import { RUN_STUCK_MS, changeStageOf, licenceOf, pdfChangeableUntil, printedOf, stageOf, withFoundDois } from "../../lib/reports/report";
@@ -99,6 +99,7 @@ export const start = internalMutation({
       await touch(ctx, report, { run: { id: runId, at: Date.now(), checks: named }, title: metadata.title.trim(), reopened: undefined });
     }
     const series = await seriesFor(ctx, report);
+    const models = taskModels(ctx);
     return {
       reportId: report._id,
       key: report.key,
@@ -108,7 +109,7 @@ export const start = internalMutation({
       // Changes with a new PDF are checked against it.
       text: (changes ? report.nextPdf?.text : undefined) ?? report.pdf?.text ?? null,
       version,
-      checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await slugPick(ctx, check.modelId, check.effort, "screening"))?.modelId ?? null }))),
+      checks: await Promise.all(on.map(async (check) => ({ ...check, model: (await models.slug(check.modelId, check.effort, "screening"))?.modelId ?? null }))),
       changes,
       licence: licenceOf(report),
       ...(!changes && report.pdf?.stamped && { page: { file: report.pdf.file, name: report.pdf.name, ...(report.pdf.original && { original: report.pdf.original }), at: report.pdf.at, line: report.byline, series: series.name, publisher: series.publisher } }),

@@ -1,4 +1,5 @@
 import { hasPublicationProviderChanges } from "./publicationProviders";
+import { modelBySlug } from "../models/catalog";
 import { readTopicsEnabled } from "./activeTopics";
 import { requireCommunityWorkspace } from "../organizationFeatures";
 import {
@@ -367,10 +368,7 @@ export async function saveEvidenceLibraryDraftSections(
     modelCatalogReady = (await ctx.db.query("models").first()) !== null;
     allowedAiModels = new Set<string>();
     for (const modelId of selectedAiModelIds(effectiveAi)) {
-      const model = await ctx.db
-        .query("models")
-        .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-        .unique();
+      const model = await modelBySlug(ctx, modelId);
       if (model && model.retiredAt === undefined)
         allowedAiModels.add(model.modelId);
     }

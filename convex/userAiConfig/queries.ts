@@ -1,10 +1,8 @@
 import { query } from "../_generated/server";
 import { v } from "convex/values";
-import { modelChoiceValidator } from "../aiModelConfig/validators";
-import { taskPicksValidator } from "../aiModelConfig/validators";
-import { livePick, modelSummary, userAiConfig } from "../ai/serverModel";
+import { modelChoiceValidator, taskPicksValidator } from "../aiModelConfig/validators";
+import { taskModels, userAiConfig } from "../ai/serverModel";
 import { getCurrentUser, refuseApps } from "../lib/auth";
-import { AI_TASKS } from "../../lib/ai/tasks";
 
 /**
  * The signed-in user's choice and Custom picks, or null when signed out or
@@ -18,14 +16,10 @@ export const get = query({
     const user = await getCurrentUser(ctx);
     const cfg = user ? await userAiConfig(ctx, user._id) : null;
     if (!cfg) return null;
+    const models = taskModels(ctx);
     return {
       choice: cfg.choice,
-      custom: await Promise.all(
-        AI_TASKS.map(async (task) => {
-          const pick = await livePick(ctx, cfg.custom?.[task], task);
-          return { task, model: await modelSummary(ctx, pick?.modelId ?? null), effort: pick?.effort ?? null };
-        }),
-      ),
+      custom: await models.summaries(task => models.stored(cfg.custom?.[task], task)),
     };
   },
 });

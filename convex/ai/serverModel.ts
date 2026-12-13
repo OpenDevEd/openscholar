@@ -2,48 +2,83 @@ import { internalQuery } from "../_generated/server";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
-import { DEFAULT_PRESET, presetConfigKey, usableFor, type AiTask, type PresetKey } from "../../lib/ai/tasks";
+import { AI_TASKS, DEFAULT_PRESET, presetConfigKey, usableFor, type AiTask, type PresetKey } from "../../lib/ai/tasks";
 import type { Effort } from "../../lib/ai/core/call-options";
 import { isDecisionModel } from "../../lib/ai/decisions";
 import { aiTaskValidator, taskPickValidator } from "../aiModelConfig/validators";
 import type { ExtractionPricing, Pricing } from "../../lib/pricing";
 import { pricingOf as catalogPricing } from "../../lib/pricing/estimate";
-import { SERVER_MODEL_SLUG } from "./config";
+import { availableModel, modelBySlug, modelOrDefault } from "../models/catalog";
+import { presetSetting } from "../aiModelConfig/settings";
 
 /** A model a task runs on, and its reasoning effort (none: the model's default). */
 export type TaskPick = { modelId: Id<"models">; effort?: Effort };
 
-/** A model users can pick that can do the task. */
-const offered = (model: Doc<"models"> | null, task: AiTask): model is Doc<"models"> =>
-  model !== null && model.retiredAt === undefined && !model.hidden && usableFor(model, task);
+type Model = Doc<"models">;
+type Settings = ReadonlyMap<string, Doc<"aiModelConfig">>;
+type Choice = Pick<Doc<"userAiConfig">, "choice" | "custom"> | null;
+type Working = { userId: Id<"users">; workspaceId: Id<"workspaces"> };
 
-/** The effort, if the model still takes it; otherwise the model's own default. */
-function withEffort(model: Doc<"models">, effort: Effort | undefined): TaskPick {
+/** Recheck every task and effort, even when several choices share a catalog row. */
+function offeredPick(model: Model | null, effort: Effort | undefined, task: AiTask): TaskPick | null {
+  if (!availableModel(model) || !usableFor(model, task)) return null;
   return effort && model.reasoningEfforts?.includes(effort) ? { modelId: model._id, effort } : { modelId: model._id };
 }
 
-/** A preset's pick for a task, if it points at a model users can pick for it. */
-export async function presetPick(ctx: QueryCtx | MutationCtx, preset: PresetKey, task: AiTask): Promise<TaskPick | null> {
-  const cfg = await ctx.db
-    .query("aiModelConfig")
-    .withIndex("by_key", (q) => q.eq("key", presetConfigKey(preset, task)))
-    .unique();
-  return cfg ? await slugPick(ctx, cfg.modelId, cfg.effort, task) : null;
+/** Share rows only within one read of the settings. Concurrent tasks share the
+ * pending read too. The caller still decides which settings the viewer may see. */
+export function taskModels(ctx: QueryCtx, settings: Settings | null = null) {
+  const byId = new Map<Id<"models">, Promise<Model | null>>();
+  const bySlug = new Map<string, Promise<Model | null>>();
+
+  function row(id: Id<"models"> | null) {
+    if (!id) return null;
+    const read = byId.get(id) ?? ctx.db.get("models", id);
+    byId.set(id, read);
+    return read;
+  }
+
+  async function slug(name: string, effort: Effort | undefined, task: AiTask) {
+    const read = bySlug.get(name) ?? modelBySlug(ctx, name);
+    bySlug.set(name, read);
+    const model = await read;
+    if (model) byId.set(model._id, read);
+    return offeredPick(model, effort, task);
+  }
+
+  async function preset(key: PresetKey, task: AiTask) {
+    const name = presetConfigKey(key, task);
+    const cfg = settings ? settings.get(name) : await presetSetting(ctx, name);
+    return cfg ? slug(cfg.modelId, cfg.effort, task) : null;
+  }
+
+  async function stored(pick: TaskPick | undefined, task: AiTask) {
+    return pick ? offeredPick(await row(pick.modelId), pick.effort, task) : null;
+  }
+
+  /** A missing or unavailable choice gives way to the default preset. */
+  async function choose(cfg: Choice, task: AiTask) {
+    const choice = cfg?.choice ?? DEFAULT_PRESET;
+    const picked = choice === "custom" ? await stored(cfg?.custom?.[task], task) : await preset(choice, task);
+    return picked ?? (choice === DEFAULT_PRESET ? null : preset(DEFAULT_PRESET, task));
+  }
+
+  const summary = async (id: Id<"models"> | null) => modelSummary(await row(id));
+  const summaries = (read: (task: AiTask) => Promise<TaskPick | null>) =>
+    Promise.all(AI_TASKS.map(async task => {
+      const pick = await read(task);
+      return { task, model: await summary(pick?.modelId ?? null), effort: pick?.effort ?? null };
+    }));
+
+  return { row, slug, preset, stored, choose, summary, summaries };
 }
 
-/** The model a catalog slug names and the effort it runs at, if users can pick it for the task. */
-export async function slugPick(ctx: QueryCtx | MutationCtx, modelId: string, effort: Effort | undefined, task: AiTask): Promise<TaskPick | null> {
-  const model = await ctx.db
-    .query("models")
-    .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-    .unique();
-  return offered(model, task) ? withEffort(model, effort) : null;
+export function presetPick(ctx: QueryCtx, preset: PresetKey, task: AiTask) {
+  return taskModels(ctx).preset(preset, task);
 }
 
-/** A stored pick, if its model is still offered for the task. */
-export async function livePick(ctx: QueryCtx | MutationCtx, pick: TaskPick | undefined, task: AiTask): Promise<TaskPick | null> {
-  const model = pick ? await ctx.db.get("models", pick.modelId) : null;
-  return offered(model, task) ? withEffort(model, pick?.effort) : null;
+export function slugPick(ctx: QueryCtx, modelId: string, effort: Effort | undefined, task: AiTask) {
+  return taskModels(ctx).slug(modelId, effort, task);
 }
 
 export async function userAiConfig(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
@@ -53,17 +88,6 @@ export async function userAiConfig(ctx: QueryCtx | MutationCtx, userId: Id<"user
     .unique();
 }
 
-/**
- * What a person's own `task` runs on: their Custom pick, else their preset's, else
- * the default preset's. Null only when nothing is configured at all.
- */
-export async function ownTaskPick(ctx: QueryCtx | MutationCtx, userId: Id<"users">, task: AiTask): Promise<TaskPick | null> {
-  const cfg = await userAiConfig(ctx, userId);
-  const choice = cfg?.choice ?? DEFAULT_PRESET;
-  const picked = choice === "custom" ? await livePick(ctx, cfg?.custom?.[task], task) : await presetPick(ctx, choice, task);
-  return picked ?? (choice === DEFAULT_PRESET ? null : await presetPick(ctx, DEFAULT_PRESET, task));
-}
-
 /** The preset an organization's work runs on, which its admins pick (#651); null in a person's own workspace, which runs on their own settings. */
 export async function organizationPreset(ctx: QueryCtx | MutationCtx, workspaceId: Id<"workspaces">): Promise<PresetKey | null> {
   const workspace = await ctx.db.get("workspaces", workspaceId);
@@ -71,12 +95,20 @@ export async function organizationPreset(ctx: QueryCtx | MutationCtx, workspaceI
   return (await ctx.db.get("organizations", workspace.organizationId))?.aiPreset ?? DEFAULT_PRESET;
 }
 
-/** What `task` runs on for someone working in a workspace: an organization's preset there, else their own settings. */
-export async function resolveTaskPick(ctx: QueryCtx | MutationCtx, { userId, workspaceId }: { userId: Id<"users">; workspaceId: Id<"workspaces"> }, task: AiTask): Promise<TaskPick | null> {
-  const preset = await organizationPreset(ctx, workspaceId);
-  if (preset === null) return await ownTaskPick(ctx, userId, task);
-  return (await presetPick(ctx, preset, task)) ?? (preset === DEFAULT_PRESET ? null : await presetPick(ctx, DEFAULT_PRESET, task));
+/** An organization's preset takes precedence over a person's own settings. */
+export async function workspaceModels(ctx: QueryCtx, { userId, workspaceId }: Working) {
+  const choice = await organizationPreset(ctx, workspaceId);
+  const models = taskModels(ctx);
+  // A personal chat with a pinned model doesn't need the person's settings.
+  let own: ReturnType<typeof userAiConfig> | undefined;
+  const config = () => choice ? { choice } : (own ??= userAiConfig(ctx, userId));
+  const resolve = async (task: AiTask) => models.choose(await config(), task);
+  const custom = async () => (await config())?.choice === "custom";
+  const { row, summary, preset } = models;
+  return { row, summary, preset, organization: choice !== null, resolve, custom };
 }
+
+export type WorkspaceModels = Awaited<ReturnType<typeof workspaceModels>>;
 
 /** Job fields that record what a background run uses. */
 export const serverStamp = (pick: TaskPick | null) =>
@@ -86,25 +118,25 @@ export const serverStamp = (pick: TaskPick | null) =>
  * Job fields for an extraction run: what its questions run on, and the decision
  * model (Jev) its yes/no questions go to when the user screens with one.
  */
-export async function extractionStamp(ctx: QueryCtx | MutationCtx, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
-  const screen = await resolveTaskPick(ctx, working, "screenAll");
-  const screenModel = screen ? await ctx.db.get("models", screen.modelId) : null;
+export async function extractionStamp(ctx: QueryCtx, working: Working) {
+  const models = await workspaceModels(ctx, working);
+  const [screen, extraction] = await Promise.all([models.resolve("screenAll"), models.resolve("extraction")]);
+  const screenModel = screen ? await models.row(screen.modelId) : null;
   return {
-    ...serverStamp(await resolveTaskPick(ctx, working, "extraction")),
+    ...serverStamp(extraction),
     ...(screenModel && isDecisionModel(screenModel.modelId) && { decisionModelId: screenModel._id }),
   };
 }
 
-/** Action-callable wrapper around resolveTaskPick (actions have no ctx.db). */
+/** Resolve one workspace task on behalf of an action, which has no ctx.db. */
 export const resolveForUser = internalQuery({
   args: { userId: v.id("users"), workspaceId: v.id("workspaces"), task: aiTaskValidator },
   returns: v.union(taskPickValidator, v.null()),
-  handler: async (ctx, { userId, workspaceId, task }) => resolveTaskPick(ctx, { userId, workspaceId }, task),
+  handler: async (ctx, { userId, workspaceId, task }) => (await workspaceModels(ctx, { userId, workspaceId })).resolve(task),
 });
 
 /** The fields the settings map shows for a model, or null when there's none. */
-export async function modelSummary(ctx: QueryCtx, id: Id<"models"> | null) {
-  const model = id ? await ctx.db.get("models", id) : null;
+function modelSummary(model: Model | null) {
   if (!model) return null;
   const { _id, modelId, name, inputPricePerMillion, outputPricePerMillion, longPrompt, contextLength, reasoningEfforts, defaultEffort, reasoningMandatory, intelligenceIndex, inputModalities } = model;
   return { _id, modelId, name, inputPricePerMillion, outputPricePerMillion, longPrompt, contextLength, reasoningEfforts, defaultEffort, reasoningMandatory, intelligenceIndex, inputModalities };
@@ -112,13 +144,16 @@ export async function modelSummary(ctx: QueryCtx, id: Id<"models"> | null) {
 
 /** A model's price for an estimate (lib/pricing/estimate.ts `pricingOf`), or the server model's when there's none: what `resolveOpenRouterModel` runs. */
 export async function pricingOf(ctx: QueryCtx | MutationCtx, id: Id<"models"> | null | undefined): Promise<Pricing> {
-  const model = id ? await ctx.db.get("models", id) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+  const model = await modelOrDefault(ctx, id);
   return model ? catalogPricing(model) : { input: 0, output: 0 };
 }
 
 /** The price of what `task` runs on for someone working in a workspace. */
-export async function taskPricing(ctx: QueryCtx | MutationCtx, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }, task: AiTask): Promise<Pricing> {
-  return await pricingOf(ctx, (await resolveTaskPick(ctx, working, task))?.modelId);
+export async function taskPricing(ctx: QueryCtx, working: Working, task: AiTask): Promise<Pricing> {
+  const models = await workspaceModels(ctx, working);
+  const picked = await models.resolve(task);
+  const model = picked && await models.row(picked.modelId);
+  return model ? catalogPricing(model) : pricingOf(ctx, null);
 }
 
 /** The prices of the models an extraction sends its questions to (`extractionStamp`, or a job stamped with it). */

@@ -7,6 +7,7 @@ import { paginationOptsValidator, paginationResultValidator } from "convex/serve
 import { stream } from "convex-helpers/server/stream";
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
+import { availableModel } from "../models/catalog";
 import type { QueryCtx } from "../_generated/server";
 import { itemKey, moreValidator } from "../activity/validators";
 import { availableCredits } from "../billing/accounts";
@@ -135,7 +136,7 @@ async function reviewerView(ctx: Pick<QueryCtx, "db">, job: Doc<"screeningJobs">
   const base = { row: reviewer._id, addedAt: reviewer.addedAt, ...(reviewer.left === undefined ? {} : { left: reviewer.left }), ...(reviewer.discarded === undefined ? {} : { discarded: reviewer.discarded }), ...(reviewer.reminded === undefined ? {} : { reminded: reviewer.reminded }), dealt: reviewer.dealt, ...tally, waiting };
   if (reviewer.kind === "model") {
     const model = reviewer.modelId ? await ctx.db.get("models", reviewer.modelId) : null;
-    return { ...base, id: reviewer._id, kind: "model", name: modelName(model), ...(model ? { model: { _id: model._id, modelId: model.modelId, name: modelName(model), inputPricePerMillion: model.inputPricePerMillion, outputPricePerMillion: model.outputPricePerMillion, ...(model.longPrompt ? { longPrompt: model.longPrompt } : {}), ...(model.contextLength === undefined ? {} : { contextLength: model.contextLength }), ...(reviewer.effort ? { effort: reviewer.effort } : {}), available: model.retiredAt === undefined && !model.hidden, files: readsPdfs(model.inputModalities) } } : {}) };
+    return { ...base, id: reviewer._id, kind: "model", name: modelName(model), ...(model ? { model: { _id: model._id, modelId: model.modelId, name: modelName(model), inputPricePerMillion: model.inputPricePerMillion, outputPricePerMillion: model.outputPricePerMillion, ...(model.longPrompt ? { longPrompt: model.longPrompt } : {}), ...(model.contextLength === undefined ? {} : { contextLength: model.contextLength }), ...(reviewer.effort ? { effort: reviewer.effort } : {}), available: availableModel(model), files: readsPdfs(model.inputModalities) } } : {}) };
   }
   const user = reviewer.userId ? await ctx.db.get("users", reviewer.userId) : null;
   if (!user) return { ...base, id: reviewer._id, kind: "person", name: SOMEONE };

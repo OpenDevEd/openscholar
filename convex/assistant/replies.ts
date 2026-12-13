@@ -16,7 +16,6 @@ import { getConvexSize, v, type Infer, type Value } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { SERVER_MODEL_SLUG } from "../ai/config";
 import { effortValidator } from "../aiModelConfig/validators";
 import { capReached, spendingRoom } from "../billing/memberCaps";
 import { requireFeature } from "../featureFlags/guard";
@@ -27,7 +26,7 @@ import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery, mutation, query } from "../lib/functions";
 import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
-import { requireAvailableModel } from "../models/catalog";
+import { requireAvailable } from "../models/catalog";
 import { errorCodeValidator, parseChatError } from "../../lib/errors/taxonomy";
 import { NEW_CHAT_TITLE, titleFrom } from "../../lib/assistant/title";
 import { notePart, viewOf } from "../../lib/assistant/view";
@@ -128,9 +127,9 @@ export const send = mutation({
     // The model reads what the person attached with the message: images as they are, PDFs a range of pages at a time.
     const attached = files.length ? await partsFor(ctx, userId, files) : { parts: [], images: false, pdfs: false };
     const images = attached.parts;
-    if (attached.images || attached.pdfs) {
-      const { modelId } = await chatModel(ctx, thread, userId);
-      const model = modelId ? await ctx.db.get("models", modelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+    const selected = attached.images || attached.pdfs ? await chatModel(ctx, thread, userId) : undefined;
+    if (selected) {
+      const { model } = selected;
       const name = model ? stripProviderPrefix(model.name) : "This chat's model";
       if (attached.images && !readsImages(model?.inputModalities)) throw createError("VALIDATION_ERROR", `${name} can't read images. Pick another model for this chat to send them.`);
       if (attached.pdfs && !readsPdfs(model?.inputModalities)) throw createError("VALIDATION_ERROR", `${name} can't read PDFs. Pick another model for this chat to send them.`);
@@ -183,7 +182,7 @@ export const send = mutation({
     // A chat made before it had a message, to share it or to set what it may spend, is named by its first.
     // ponytail: told apart by its title alone, so a chat renamed to exactly the default before its first message is named over. A flag on the chat for "named by hand" if that ever matters.
     const title = thread.preview === undefined && thread.title === NEW_CHAT_TITLE ? titleFrom(text) : "";
-    await startReply(ctx, thread, userId, workspaceId, { messageId, order: message.order }, { ...(title ? { title } : {}), preview: previewOf(text), ...(moved ? { view: { ...((view ?? said?.address) === undefined ? {} : { address: view ?? said?.address }), day: today, userId, order: message.order } } : {}) });
+    await startReply(ctx, thread, userId, workspaceId, { messageId, order: message.order, selected }, { ...(title ? { title } : {}), preview: previewOf(text), ...(moved ? { view: { ...((view ?? said?.address) === undefined ? {} : { address: view ?? said?.address }), day: today, userId, order: message.order } } : {}) });
     return null;
   },
 });
@@ -194,13 +193,15 @@ export const send = mutation({
  * they let a reply spend here. `patch` goes to the chat with the lock. The caller has
  * admitted the reply (`admit`) and settled what the last one left (`settleAsked`, `healCalls`).
  */
-export async function startReply(ctx: MutationCtx, thread: Doc<"assistantThreads">, userId: Id<"users">, workspaceId: Id<"workspaces">, { messageId, order }: { messageId: string; order: number }, patch: Partial<Doc<"assistantThreads">> = {}) {
-  const { modelId, effort } = await chatModel(ctx, thread, userId);
+export async function startReply(
+  ctx: MutationCtx, thread: Doc<"assistantThreads">, userId: Id<"users">, workspaceId: Id<"workspaces">,
+  { messageId, order, selected }: { messageId: string; order: number; selected?: Awaited<ReturnType<typeof chatModel>> },
+  patch: Partial<Doc<"assistantThreads">> = {},
+) {
+  const { modelId, effort, model } = selected ?? await chatModel(ctx, thread, userId);
   // The model the chat falls back on, or one picked before the rule, is held to it too. So is
   // the server's own default, which runs when nothing picks a model, where the catalog has it.
-  const model = modelId
-    ? await requireAvailableModel(ctx, modelId)
-    : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+  if (modelId) requireAvailable(model);
   if (model) requireAssistantModel(model);
   const now = Date.now();
   const attemptId = `${now}:${Math.random().toString(36).slice(2)}`;

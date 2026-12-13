@@ -8,14 +8,14 @@ import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { ActionCtx, QueryCtx } from "../_generated/server";
 import { availableCredits } from "../billing/accounts";
-import { pricingOf, resolveTaskPick } from "../ai/serverModel";
+import { workspaceModels } from "../ai/serverModel";
 import { createError } from "../lib/errors";
 import { internalQuery } from "../lib/functions";
 import { workspaceAction, workspaceMutation, workspaceQuery } from "../lib/userActions";
 import { readSearchPage, readWork } from "../paperSets/openalex";
 import { SCREENING_FIELDS, spender, toPaper, type SearchPaper, type Work } from "../paperSets/search";
 import { readsPdfs } from "../../lib/assistant/files";
-import { pdfLookCredits } from "../../lib/pricing/estimate";
+import { pdfLookCredits, pricingOf } from "../../lib/pricing/estimate";
 import { normalDoi, paperKey } from "../../lib/papers/paper-ref";
 import { plainTitle, sameTitle } from "../../lib/papers/paper-ref";
 import { FILE_MAX_BYTES, REFERENCES, itemRecords, readTable, tableRecords, type FileRecord, type ImportedItem } from "../../lib/screening/files";
@@ -192,11 +192,13 @@ export const reader = internalQuery({
 
 /** The model that reads a PDF's own first pages for whoever works in a workspace: the one they have for overviews, with what it costs and whether it takes a PDF as a file. */
 async function lookModel(ctx: Pick<QueryCtx, "db">, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
-  const pick = await resolveTaskPick(ctx as QueryCtx, working, "overview");
-  const model = pick ? await ctx.db.get("models", pick.modelId) : null;
-  const pricing = model ? await pricingOf(ctx as QueryCtx, model._id) : null;
+  const models = await workspaceModels(ctx as QueryCtx, working);
+  const pick = await models.resolve("overview");
+  const model = pick ? await models.row(pick.modelId) : null;
+  if (!model) return null;
+  const pricing = pricingOf(model);
   // A PDF's first pages are a short prompt: the model's price for a long one never applies to them.
-  return model && pricing ? { slug: model.modelId, input: pricing.input, output: pricing.output, files: readsPdfs(model.inputModalities) } : null;
+  return { slug: model.modelId, input: pricing.input, output: pricing.output, files: readsPdfs(model.inputModalities) };
 }
 
 /**
