@@ -135,3 +135,14 @@ it("appends another page, disables Show more while loading, and ends the hold on
   expect(screen.getByText(messages.authorPages.couldNotSearchAuthors)).toBeTruthy();
   expect(screen.queryByText("Adele")).toBeNull();
 });
+
+it("retries a failed author page without asking for the following page as well", async () => {
+  await firstSearch();
+  const more = screen.getByRole("button", { name: messages.authorPages.showMore });
+  search.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(answer);
+  await act(async () => more.click());
+  expect(screen.getByText(messages.authorPages.couldNotSearchAuthors)).toBeTruthy();
+  await act(async () => more.click());
+  expect(screen.queryByText(messages.authorPages.couldNotSearchAuthors)).toBeNull();
+  expect(search.mock.calls.map(([, page]) => page)).toEqual([1, 2, 2]);
+});

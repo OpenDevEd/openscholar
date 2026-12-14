@@ -21,6 +21,7 @@ function wrapper({ children }: { children: ReactNode }) {
 afterEach(() => {
   cleanup();
   read.mockReset();
+  vi.useRealTimers();
 });
 
 it("continues directly from the server page on Show more, then stops at the last short page", async () => {
@@ -90,11 +91,52 @@ it("can still refresh a linked profile after an append", async () => {
   expect(read).toHaveBeenLastCalledWith("A4", 1, "openalex", undefined);
 });
 
-it("keeps the initial papers when the next page hits the request allowance", async () => {
+it("takes one request per append and keeps a late answer on its original profile", async () => {
+  const pending = Promise.withResolvers<AuthorWorksPage>();
+  const other = page("other", "openalex", "B");
+  read.mockResolvedValueOnce(page("a", "openalex", "A"))
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(other);
+  const { result, rerender } = renderHook((ids: string) => useAuthorWorks(ids, "openalex"), { wrapper, initialProps: "A4" });
+  await waitFor(() => expect(result.current.hasMoreWorks).toBe(true));
+  act(() => {
+    void result.current.onLoadMoreWorks();
+    void result.current.onLoadMoreWorks();
+  });
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith("A4", 2, "openalex", "A"));
+  rerender("A5");
+  await waitFor(() => expect(result.current.openAlexPapers).toEqual(other.results));
+  await act(async () => pending.resolve(page("late", "openalex", "C")));
+  expect(result.current.openAlexPapers).toEqual(other.results);
+  expect(read).toHaveBeenCalledTimes(3);
+});
+
+function withRetries({ children }: { children: ReactNode }) {
+  return <SWRConfig value={{ provider: () => new Map() }}>{children}</SWRConfig>;
+}
+
+it("can still recover from an allowance refusal on the first load", async () => {
+  vi.useFakeTimers();
   const first = page("one", "openscholar");
-  read.mockResolvedValueOnce(OPENALEX_LIMITED);
-  const { result } = renderHook(() => useAuthorWorks("OSA4", "openscholar", first), { wrapper });
+  read.mockResolvedValueOnce(OPENALEX_LIMITED).mockResolvedValue(first);
+  const { result } = renderHook(() => useAuthorWorks("OSA4", "openscholar"), { wrapper: withRetries });
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  expect(result.current.openAlexPapers).toEqual(first.results);
+  expect(read.mock.calls.map(([, n]) => n)).toEqual([1, 1]);
+});
+
+it("keeps a limited page for a manual retry without spending more in the background", async () => {
+  vi.useFakeTimers();
+  const first = page("one", "openscholar");
+  const last = page("last", "openscholar", undefined, 4);
+  read.mockResolvedValueOnce(OPENALEX_LIMITED).mockResolvedValue(last);
+  const { result } = renderHook(() => useAuthorWorks("OSA4", "openscholar", first), { wrapper: withRetries });
   await act(() => result.current.onLoadMoreWorks());
   expect(result.current.error).toBeInstanceOf(OpenAlexLimitedError);
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  expect(read).toHaveBeenCalledTimes(1);
   expect(result.current.openAlexPapers).toEqual(first.results);
+  await act(() => result.current.onLoadMoreWorks());
+  expect(result.current.openAlexPapers).toEqual([...first.results, ...last.results]);
+  expect(read.mock.calls.map(([, n]) => n)).toEqual([2, 2]);
 });
