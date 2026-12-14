@@ -13,6 +13,7 @@ import { collectionSortName } from "../library/collections";
 const COLLECTIONS = 500;
 import { MAX_CATALOG_MODELS } from "../models/catalog";
 import { MAX_SIZE, insertMany, seedAccount, seedExtractionJob, seedLibrary, text } from "../lib/maxSize.test-support";
+import { LIBRARY_SEARCH_RESULTS_MAX } from "../../lib/library/limits";
 import { createReadySetupFixture } from "../../tests/helpers/evidence-library-setup-fixture";
 import { assertApprovedQueriesUnchanged } from "../evidenceLibraries/approvedQueries";
 import { isAcceptableSavedConfigurationTarget } from "../evidenceLibraries/operationState";
@@ -79,6 +80,9 @@ describe("at the largest sizes the product allows", { tags: ["size"] }, () => {
     const page = await as.query(api.library.queries.browseLibrary, { sortBy: "savedAt", sortOrder: "desc", paginationOpts: { cursor: null, numItems: 20 } });
     expect(page.page).toHaveLength(20);
     expect(await as.query(api.library.queries.getLibraryCount, {})).toBe(MAX_SIZE.libraryItems);
+    const search = await as.query(api.library.queries.searchLibrary, { searchText: "tutoring", paginationOpts: { cursor: null, numItems: 20 } });
+    expect(search.total).toEqual({ count: LIBRARY_SEARCH_RESULTS_MAX, capped: true });
+    expect(search.isDone).toBe(false);
   }, 300_000);
 
   it("a person's 500 collections page by name, each checked for a saved paper", async () => {
