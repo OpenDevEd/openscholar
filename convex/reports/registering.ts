@@ -22,6 +22,7 @@ export async function register(ctx: MutationCtx, report: Pick<Doc<"reports">, "_
     registrationRev: rev,
     registrationError: undefined,
     registrationTries: undefined,
+    zenodoVerification: undefined,
     depositSent: undefined,
   });
   // A lookup of its references' DOIs still going on is waited for, so the registrars get the DOIs it finds: it sends the

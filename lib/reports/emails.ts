@@ -129,6 +129,12 @@ const EVENTS = {
     heading: "A PDF's details couldn't be read",
     rows: (r, origin) => [["PDF", r.pdfName ?? "Unknown"], ["What happened", "Openscholar couldn't read the details from the PDF. The author is filling them in."], reviewLink(r, origin)],
   },
+  "zenodo-unverified": {
+    to: "team",
+    label: "Zenodo verification incomplete",
+    heading: "Zenodo published the record, but verification is still incomplete",
+    rows: (r, origin) => [["What happened", "Openscholar couldn't confirm the published details after several checks. Retry verification from the report."], reviewLink(r, origin)],
+  },
   "registration-refused": {
     to: "team",
     label: "Registration refused",
