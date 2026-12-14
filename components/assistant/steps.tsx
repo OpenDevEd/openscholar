@@ -29,7 +29,7 @@ import { STEPS_SHOWN } from "@/lib/assistant/steps";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { viewOf } from "@/lib/assistant/actions";
-import { askedGroups, runsOf, shownSteps, whyAsked } from "@/lib/assistant/step-cards";
+import { askedGroups, runsOf, shownSteps, titleCountsCalls, whyAsked } from "@/lib/assistant/step-cards";
 import { OrbitMark } from "./orbit-mark";
 import { CARD_SPRING, DockedJobs, JOB_STARTS, JobCard } from "./job-cards";
 import { WorkingText } from "./parts";
@@ -194,10 +194,10 @@ const SWITCHES = new Set(["prune", "inCollection", "usePdfs", "openAccessOnly", 
 function useStepTitle() {
   const t = useTranslations("assistant");
   const formOf = (step: Pick<StepItem, "status">) => (step.status === "asking" || step.status === "allowed" || step.status === "declined" ? "ask" : step.status === "running" || step.status === "failed" ? "doing" : "did");
-  /** Whether the words have a title for many calls in this form that says how many: "Saved 5 papers", not "Removed all your searches". Without one, a card for many says how many beside its title. */
+  // Compiled messages have no raw ICU string. The catalog test checks which titles take a count.
   const saysMany = (words: string, step: Pick<StepItem, "status">) => {
     const many = `steps.${words}.${formOf(step)}Many` as "steps.other.askMany";
-    return t.has(many) && String(t.raw(many)).includes("{count");
+    return t.has(many) && titleCountsCalls(words);
   };
   /** `calls`: how many calls one card stands for, folded or asked together. */
   const title = (words: string, step: Pick<StepItem, "status" | "batch" | "count">, calls = 1): string => {

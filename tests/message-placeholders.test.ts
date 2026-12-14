@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { titleCountsCalls } from "@/lib/assistant/step-cards";
 
 // A translation that renames a placeholder ({organization} spelt {organisation}, say) fails to format, and the page
 // shows the message's key instead. A translation may leave an argument out (a language without plurals drops the
@@ -44,6 +45,17 @@ function argumentsOf(message: string) {
 const english = new Map(flat(JSON.parse(readFileSync(join(dir, "en-US.json"), "utf8"))));
 
 describe("translated messages", () => {
+  it("shows the number of grouped calls exactly once, in the title or beside it", () => {
+    const wrong = [];
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
+      for (const [key, message] of flat(JSON.parse(readFileSync(join(dir, file), "utf8")))) {
+        const step = /^assistant\.steps\.([^.]+)\.(ask|doing|did)Many$/.exec(key);
+        if (step && argumentsOf(message).includes("count") !== titleCountsCalls(step[1])) wrong.push(`${file} ${key}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   for (const file of readdirSync(dir).filter((name) => name.endsWith(".json") && name !== "en-US.json")) {
     it(`use only English's arguments in ${file}`, () => {
       const wrong = flat(JSON.parse(readFileSync(join(dir, file), "utf8"))).flatMap(([key, message]) => {
