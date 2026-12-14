@@ -23,7 +23,7 @@ import {
   useCurrentQueryStore,
   useKeywordExpansionDialogStore,
 } from "@/lib/store";
-import { useEffectiveSearchId, useQueryHistory } from "@/lib/hooks";
+import type { ModeProps } from "./types";
 import { useAppToast, getErrorMessage } from "@/lib/toast";
 import { useEnhanceSearchQuery, useTranslateQuery } from "@/lib/ai/client/router";
 import { useQuestionToQuery } from "@/lib/ai/client/question-query";
@@ -33,17 +33,12 @@ import { cn } from "@/lib/utils";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 import posthog from "posthog-js";
 
-interface SearchModeProps {
-  isLoading?: boolean;
-  isValidating?: boolean;
-}
-
 // Every translation a search has made, mapped back to the keywords it came from. It outlives switching modes,
 // browser history and the query history arrows: while the box holds any of those translations, another
 // language starts from the person's own keywords and clearing the language puts them back.
 const originals = new Map<string, Map<string, string>>();
 
-export function SearchMode({ isLoading, isValidating }: SearchModeProps) {
+export function SearchMode({ history, isLoading, isValidating }: ModeProps) {
   const toast = useAppToast();
   const t = useTranslations("searchCommand");
   const ts = useTranslations('similarPapers');
@@ -53,7 +48,7 @@ export function SearchMode({ isLoading, isValidating }: SearchModeProps) {
   const locale = useLocale();
   const search = useSearchOptional();
   const router = useRouter();
-  const effectiveSearchId = useEffectiveSearchId();
+  const effectiveSearchId = history.searchId;
 
   // Research question state
   const { currentQuestion, setCurrentQuestion } = useCurrentQuestionStore();
@@ -111,11 +106,6 @@ export function SearchMode({ isLoading, isValidating }: SearchModeProps) {
     setCurrentQuery(value); // Update global store for real-time tooltip updates
     setSuggestedQuery(validateAndExpandKeywordsSilently(value).expandedQuery);
   }, [setCurrentQuery, setSuggestedQuery]);
-
-  // Query history navigation (shared with AdjustMode)
-  const {
-    historyIndex, historyLength, canGoPrevious, canGoNext, goToPrevious, goToNext,
-  } = useQueryHistory(effectiveSearchId, search?.setQuery);
 
   // Handle keyword search submit
   const handleSearchSubmit = useCallback(
@@ -302,17 +292,7 @@ export function SearchMode({ isLoading, isValidating }: SearchModeProps) {
       <form onSubmit={handleSearchSubmit} className="@container">
         <FloatingInput
           label={isOql ? t('oqlQuery') : byMeaning ? ts('yourQuestion') : t('keywords')}
-          labelAddon={
-            <QueryHistoryNav
-              historyIndex={historyIndex}
-              historyLength={historyLength}
-              canGoPrevious={canGoPrevious}
-              canGoNext={canGoNext}
-              onPrevious={goToPrevious}
-              onNext={goToNext}
-              disabled={isFormDisabled}
-            />
-          }
+          labelAddon={<QueryHistoryNav history={history} disabled={isFormDisabled} />}
           placeholder={isTranslating ? tc('translating') : byMeaning ? ts('questionPlaceholder') : t(isOql ? 'placeholder.oql' : 'placeholder.keywords')}
           value={localInputValue.replace(/[\r\n]+/g, " ")}
           highlightQuery={!isOql && !byMeaning}

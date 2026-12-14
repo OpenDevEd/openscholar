@@ -63,7 +63,7 @@ function searchOf(href: string) {
 /**
  * What a step was about, as its card shows it. A query it looked up opens that query's
  * results in this tab, as a new search, and the panel stays up with its chat. Hovered, it
- * shows the search's card out to the left, over the page, as the sidebar's history does.
+ * shows the search's card out to the left, over the page.
  */
 function Subject({ text, step, chips, unqueried = false, className = "truncate" }: { text: string; step: Pick<StepItem, "id" | "href" | "opens" | "count" | "at">; /** The settings that tell this search from the others on its card, as chips after its query. */ chips?: FilterParams; /** `text` stands in for a query the search didn't have: written as the search history writes it, and never cut to make room for its chips. */ unqueried?: boolean; className?: string }) {
   const underlined = "underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-foreground hover:decoration-foreground";
@@ -78,7 +78,7 @@ function Subject({ text, step, chips, unqueried = false, className = "truncate" 
   const search = searchOf(step.href);
   const at = new Date(step.at).toISOString();
   return (
-    <SearchHoverCard side="left" delay={300} id={step.id} query={search.query} count={step.count} filters={search} createdAt={at} updatedAt={at}>
+    <SearchHoverCard side="left" delay={300} query={search.query} count={step.count} filters={search} createdAt={at}>
       {chips ? (
         <Link href={step.href} className={cn(className, "group flex items-center gap-1.5")}>
           {text ? <span className={unqueried ? "shrink-0 italic" : cn("min-w-0 truncate", underlined)}>{text}</span> : null}

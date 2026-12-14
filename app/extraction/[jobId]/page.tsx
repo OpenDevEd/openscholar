@@ -74,7 +74,7 @@ import { NowProcessing } from "@/components/extraction/now-processing";
 import { MixedSuccessSummary } from "@/components/extraction/mixed-success-summary";
 import { RetrySummary } from "@/components/extraction/retry-summary";
 import { useSelection } from "@/lib/hooks/use-selection";
-import { useIsMobile, usePhoneView } from "@/lib/hooks";
+import { useIsMobile, usePhoneView } from "@/lib/hooks/use-media-query";
 import { useUrlState } from "@/lib/hooks/use-url-state";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { openAnswerKey, type OpenAnswer } from "@/components/extraction/answer-panel";

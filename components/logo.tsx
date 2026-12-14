@@ -2,7 +2,7 @@
 import Link from "@/components/workspace-link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { MARK_PATHS, MARK_SHADE, MARK_VIEW_BOX } from "@/lib/brand-mark";
 
 const MARK_ID = "openscholar-mark";

@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "Delete search",
     "deleteConfirm": "Are you sure you want to delete this search entry?",
     "queryHistory": "Query history",
-    "queryEvolution": "Query evolution",
     "bookmarkNamePlaceholder": "bookmark-name",
     "recentSearches": "Recent searches",
     "clearAllHistoryConfirmWhole": "Are you sure you want to delete your whole search history? This action can't be undone."

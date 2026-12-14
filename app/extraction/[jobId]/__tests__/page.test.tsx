@@ -431,7 +431,7 @@ vi.mock("@/lib/feature-flags/hook", () => ({
   useFeatureFlag: () => false,
 }));
 
-vi.mock("@/lib/hooks", () => ({
+vi.mock("@/lib/hooks/use-media-query", () => ({
   useIsMobile: () => false,
   usePhoneView: (picked: string) => picked,
 }));

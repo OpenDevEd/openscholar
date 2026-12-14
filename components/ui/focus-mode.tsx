@@ -14,7 +14,7 @@ import {
   useUIStore,
 } from "@/lib/store";
 import { useTheme } from "next-themes";
-import { useIsMobile, useIsTablet } from "@/lib/hooks";
+import { useIsMobile, useIsTablet } from "@/lib/hooks/use-media-query";
 import { useTranslations } from "next-intl";
 
 import { useTranslate } from "../paper-card";

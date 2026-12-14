@@ -1077,7 +1077,6 @@
     "deleteSearchEntry": "Suche löschen",
     "deleteConfirm": "Möchten Sie diesen Sucheintrag wirklich löschen?",
     "queryHistory": "Abfrageverlauf",
-    "queryEvolution": "Entwicklung der Abfrage",
     "bookmarkNamePlaceholder": "bookmark-name",
     "recentSearches": "Letzte Suchen",
     "clearAllHistoryConfirmWhole": "Möchtest du deinen gesamten Suchverlauf wirklich löschen? Das lässt sich nicht rückgängig machen."

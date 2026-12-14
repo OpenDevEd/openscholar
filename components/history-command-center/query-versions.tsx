@@ -2,21 +2,91 @@
 
 import { useState, type FocusEvent } from "react";
 import { useTranslations, useFormatter, useNow } from "next-intl";
-import { BookmarkPlus, Copy, Trash2 } from "@/components/icons";
+import { BookmarkPlus, Copy, History, Trash2 } from "@/components/icons";
 import { BookmarkForm, bookmarkable } from "@/components/command-center";
 import { EntryAction, EntryAside } from "@/components/command-center/entry";
 import { useSearchHistoryStore } from "@/lib/store";
 import { useAppToast } from "@/lib/toast";
-import type { QueryHistoryEntry } from "@/lib/types";
+import type { QueryHistoryEntry, SearchResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { QueryText } from "@/components/ui/query-text";
 import { OQL_FIELD } from "@/lib/openalex/oql";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TooltipHint } from "@/components/ui/tooltip";
+import { useSearchHistoryEntries } from "@/lib/research/history";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
+
+export function QueryVersions({ item, open, setOpen, readOnly }: {
+  item: SearchResult;
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  readOnly: boolean;
+}) {
+  const th = useTranslations("historyPage");
+  const label = th("queryHistory");
+  const [wanted, setWanted] = useState(false);
+  const prepare = usePrepareControl(() => setWanted(true), () => setWanted(false));
+  // Keep the same read through the closing animation while Radix hands focus
+  // back to the trigger. A click elsewhere lets it go when the list unmounts.
+  const [present, setPresent] = useState(false);
+  const history = useSearchHistoryEntries(item, "query", wanted || open || present);
+
+  return (
+    <Popover open={open && !history.isLoading} onOpenChange={(next) => !next && setOpen(false)}>
+      <TooltipHint label={label}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={label}
+            className="relative z-10 inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
+            {...prepare}
+            // WebKit would blur a focused trigger before the click, dropping the read.
+            onMouseDown={(event) => {
+              if (event.button === 0 && event.currentTarget === document.activeElement) event.preventDefault();
+            }}
+            // Release the tap and open in the same update to keep the subscription.
+            // A second click must still cancel while the queries load.
+            onClick={(event) => {
+              event.preventDefault();
+              prepare.onClick(event);
+              setOpen(!open);
+            }}
+          >
+            <History aria-hidden className="size-3.5" />
+            {item.queryHistoryCount}
+          </button>
+        </PopoverTrigger>
+      </TooltipHint>
+      <PopoverContent
+        align="start"
+        collisionPadding={16}
+        className="w-[min(36rem,calc(100vw-2rem))] overflow-hidden p-0"
+        // Focus the list itself, not its first action, so no row looks pointed at on opening.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          setPresent(true);
+          (event.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={() => setPresent(false)}
+      >
+        <VersionList
+          similarTo={item.similarTo}
+          queryHistory={history.entries}
+          total={history.total}
+          onLoadOlder={history.hasOlder ? history.loadOlder : undefined}
+          searchId={item.id}
+          readOnly={readOnly}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 /**
  * The queries a search has had, newest first and numbered in the order they
  * were made; the highest number is the query the search has now.
  */
-export function QueryVersions({
+function VersionList({
   queryHistory,
   total,
   onLoadOlder,

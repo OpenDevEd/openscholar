@@ -10,7 +10,7 @@ import Link from "@/components/workspace-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { localSearchHistoryStore, useSearchHistoryStore, useUIStore } from "@/lib/store";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { restoreFromHistory } from "@/lib/search/actions";
 import {
   downloadAsFile,

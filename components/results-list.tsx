@@ -42,7 +42,7 @@ import { generateMissingScreeningCombinationsByPaper } from "@/lib/screening-uti
 import { ScreeningContext, TranslationContext } from "@/components/results-contexts";
 import { QueryMatchProvider } from "@/components/query-highlight";
 import { FocusMode } from "./ui/focus-mode";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { useBatchScreening } from "@/hooks/use-batch-screening";
 import { useBatchTranslation } from "@/hooks/use-batch-translation";
 import { useAppToast } from "@/lib/toast";

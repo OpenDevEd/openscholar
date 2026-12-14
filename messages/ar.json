@@ -1077,7 +1077,6 @@
     "deleteSearchEntry": "حذف البحث",
     "deleteConfirm": "هل أنت متأكد أنك تريد حذف إدخال البحث هذا؟",
     "queryHistory": "سجل الاستعلامات",
-    "queryEvolution": "تطور الاستعلام",
     "bookmarkNamePlaceholder": "bookmark-name",
     "recentSearches": "عمليات البحث الأخيرة",
     "clearAllHistoryConfirmWhole": "هل تريد بالتأكيد حذف سجل البحث بالكامل؟ لا يمكن التراجع عن ذلك."
