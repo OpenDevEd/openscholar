@@ -6,7 +6,7 @@ import { createError } from "../lib/errors";
 import { rateLimit } from "../lib/rateLimit";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
-import { FLAG_REGISTRY } from "../../lib/feature-flags/registry";
+import { readSwitch } from "../featureFlags/queries";
 import { FREE_QUERY_DEFAULTS, FREE_QUESTIONS_FLAG } from "../../lib/ai/free-queries";
 import type { Effort } from "../../lib/ai/core/call-options";
 import { slugPick, taskModels } from "./serverModel";
@@ -29,11 +29,6 @@ async function settingsOf(ctx: QueryCtx) {
   return { row, ...FREE_QUERY_DEFAULTS, effort: FREE_QUERY_DEFAULTS.effort as Effort | undefined, ...row };
 }
 
-async function switchedOn(ctx: QueryCtx) {
-  const flag = await ctx.db.query("featureFlags").withIndex("by_key", (q) => q.eq("key", FREE_QUESTIONS_FLAG)).unique();
-  return flag?.enabled ?? FLAG_REGISTRY[FREE_QUESTIONS_FLAG].enabled;
-}
-
 const whoValidator = v.union(v.object({ person: v.string() }), v.object({ address: v.string() }));
 
 /**
@@ -47,7 +42,7 @@ export const claim = internalMutation({
     v.object({ kind: v.union(v.literal("off"), v.literal("limit"), v.literal("unavailable")) }),
   ),
   handler: async (ctx, { who }) => {
-    if (!(await switchedOn(ctx))) return { kind: "off" as const };
+    if (!(await readSwitch(ctx, FREE_QUESTIONS_FLAG))) return { kind: "off" as const };
     const settings = await settingsOf(ctx);
     const pick = await slugPick(ctx, settings.modelId, settings.effort, TASK);
     if (!pick) {
