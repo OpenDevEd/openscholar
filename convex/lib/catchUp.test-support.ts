@@ -5,7 +5,7 @@
  * moment between batches, so they run on fake timers.
  */
 import type { convexTest } from "convex-test";
-import { vi } from "vitest";
+import { finishWorkers } from "./workerClock.test-support";
 import { internal } from "../_generated/api";
 import { foldCounts } from "../extraction/counts.test-support";
 
@@ -16,11 +16,5 @@ export async function catchUp(t: ReturnType<typeof convexTest>) {
     if (!changes.length) break;
     await t.mutation(internal.extraction.talliesWorker.fold, { changes });
   }
-  const faked = vi.isFakeTimers();
-  if (!faked) vi.useFakeTimers();
-  try {
-    await t.finishAllScheduledFunctions(vi.runAllTimers, 10_000);
-  } finally {
-    if (!faked) vi.useRealTimers();
-  }
+  await finishWorkers(t);
 }

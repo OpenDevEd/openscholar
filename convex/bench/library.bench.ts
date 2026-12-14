@@ -1,23 +1,18 @@
 // What reading a library costs as it grows (#631, #633): its first page, a page of one collection,
 // a rating filter, and filtered counts, and whether a view of one collection reaches every paper in it.
 import { convexTest } from "convex-test";
-import { afterAll, afterEach, beforeEach, describe, it, vi } from "vitest";
+import { describe, it, vi } from "vitest";
 import schema from "../schema";
 import { countPapersAction, papersAction } from "../library/queries";
 import { insertMany, seedAccount, seedLibrary } from "../lib/maxSize.test-support";
-import { measure, now, record, save } from "./measure.test-support";
+import { measure, now, record, setUpBenchmark } from "./measure.test-support";
 import { PAPERS_PAGE } from "../library/validators";
 import { ownActor } from "../workspaces/actor.test-support";
 
 const SIZES = (process.env.BENCH_LIBRARY_SIZES ?? "1000,12000,25000").split(",").map(Number);
 
 describe("library reads by size", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-  });
-  afterAll(() => save(__filename));
+  setUpBenchmark(__filename);
 
   for (const size of SIZES) {
     it(`${size} saved papers`, async () => {

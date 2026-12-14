@@ -1,21 +1,16 @@
 // What the fixed caps cost (#631, #632, #637): making a collection when a person has many, and
 // saving a search with the answers it came with, at each size.
 import { convexTest } from "convex-test";
-import { afterAll, afterEach, beforeEach, describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 import schema from "../schema";
 import { createCollectionAction } from "../library/collections";
 import { seedAnswers } from "../research/answers";
 import { insertMany, seedAccount } from "../lib/maxSize.test-support";
-import { measure, save } from "./measure.test-support";
+import { measure, setUpBenchmark } from "./measure.test-support";
 import { ownActor } from "../workspaces/actor.test-support";
 
 describe("fixed caps", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-  });
-  afterAll(() => save(__filename));
+  setUpBenchmark(__filename);
 
   for (const size of [10, 499, 500, 2000]) {
     it(`a new collection beside ${size}`, async () => {
