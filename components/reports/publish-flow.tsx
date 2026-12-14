@@ -90,6 +90,7 @@ import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
+import { embargoDate } from "@/lib/reports/file-dates";
 import { useBytes } from "@/lib/files/use-bytes";
 import { cn, finePointer } from "@/lib/utils";
 
@@ -3566,7 +3567,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
     // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
     // screen shows both itself: who gets the file, and the archive's chip.
-    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: format.dateTime(new Date(`${report.fileAccess.until}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
+    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
     ...(report?.registration.zenodo && !live ? [{ id: "archive", label: t("archive.label"), value: t(report.archiveIn === "openscholar" ? "archive.openscholar" : report.archiveIn === "mine" ? "archive.own" : "archive.signers") }] : []),
   ];
   return (
