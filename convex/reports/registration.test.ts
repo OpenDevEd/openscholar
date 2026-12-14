@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
+import { ZenodoPublishedLookupError, ProviderHttpError, CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
@@ -227,6 +227,86 @@ describe("registering a live report", () => {
     // Sent again with nothing connected, it is refused again; with nothing refused there is nothing to send.
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { deposit: "deposited" }));
     await expect(world.reviewer.mutation(api.reports.registration.retry, { key })).rejects.toMatchObject(refused("CONFLICT"));
+  });
+
+  it("only queues a historical Zenodo verification for the failed revision and its own record", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    const rev = await revOf(world, reportId);
+    const host = "zenodo.org" as const;
+    const recordId = "25210389";
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, {
+      registration: { crossref: true, zenodo: true, policy: "reuse-crossref" },
+      deposit: "deposited", archive: "failed", zenodoRecordId: recordId, zenodoHost: host,
+    }));
+    const verify = internal.reports.registration.verifyPublished;
+    await expect(world.t.mutation(verify, { key, rev: rev - 1, host, recordId })).rejects.toMatchObject(refused("CONFLICT"));
+    await expect(world.t.mutation(verify, { key, rev, host, recordId: "123" })).rejects.toMatchObject(refused("CONFLICT"));
+    await world.t.mutation(verify, { key, rev, host, recordId });
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev })).toMatchObject({
+      waiting: ["zenodo"], zenodoVerification: { recordId, host, part: "report" },
+    });
+  });
+
+  it.each(["automatic", "manual", "access check", "lost response"] as const)("verifies a published correction after HTTP 500 without sending it again on %s retry", async (retry) => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    const recordId = "638432";
+    const sent = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockRejectedValue(new ZenodoPublishedLookupError(recordId, new ProviderHttpError({ provider: "zenodo", status: 500, body: "lookup unavailable" })));
+    const reads: string[] = [];
+    let matches = false;
+    let first: ReturnType<typeof buildZenodoRecordPayload> | undefined;
+    if (retry === "access check") sent.mockResolvedValueOnce({ latestRecordId: recordId, parentId: "638431", publishedAt: new Date(), links: {} });
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname;
+      reads.push(`${init.method ?? "GET"} ${path}`);
+      if (retry === "access check" && reads.length === 1) return new Response(null, { status: 500 });
+      if (path === `/api/deposit/depositions/${recordId}`) return Response.json({ submitted: true, state: "done", files: [{ id: "42", filename: `${key}.pdf`, filesize: 128, checksum: "md5:0123456789abcdef0123456789abcdef" }] });
+      const expected = first ?? buildZenodoRecordPayload(sent.mock.calls[0]![0]);
+      return Response.json({ ...expected, id: recordId, parent: { id: "638431" }, created: "2026-11-20T10:00:00Z", pids: { doi: { identifier: "10.5072/zenodo.638432" } }, metadata: matches ? { ...expected.metadata, description: String(expected.metadata.description).replace("R&D", "R&amp;D") } : { ...expected.metadata, title: "Old title" }, access: { files: "public", record: "public", embargo: { active: false } } });
+    });
+    try {
+      await world.t.run(async (ctx) => {
+        const data = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+        await ctx.db.patch("reportDetails", data._id, { metadata: { ...data.metadata!, abstract: "R&D in education", authors: [{ name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] } });
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } }, encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: true }, deposit: "none", archive: "queued", zenodoRecordId: recordId, zenodoHost: "sandbox.zenodo.org", registrationError: undefined });
+      });
+      if (retry === "lost response") {
+        const rev = await revOf(world, reportId);
+        await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoRecordId: undefined, zenodoDraftId: recordId, zenodoDraftRev: rev }));
+        const job = (await world.t.mutation(internal.reports.registration.begin, { reportId, rev }))!;
+        await world.t.mutation(internal.reports.registration.end, { reportId });
+        const { landingUrl, doi: _, ...metadata } = zenodoRecord(registrationRecord({ ...job, hasPdf: !!job.pdf, pages: job.pdf?.pages }, job.metadata, job.series, "https://openscholar.test"), job.metadata);
+        first = buildZenodoRecordPayload({ doiPolicy: "dual", metadata, resourceUrl: landingUrl });
+      }
+      const attempt = async () => world.t.action(internal.reports.registrar.register, { reportId, rev: await revOf(world, reportId) });
+      await attempt();
+      expect(await row(world.t, key)).toMatchObject({ archive: "queued", registrationTries: 1 });
+      if (retry === "manual") {
+        for (let tries = 1; tries < REGISTRATION_TRIES; tries++) await attempt();
+        expect(await row(world.t, key)).toMatchObject({ archive: "failed", registrationError: expect.stringContaining("metadata.title") });
+        await settled(world);
+        await world.reviewer.mutation(api.reports.registration.retry, { key });
+      }
+      matches = true;
+      await settled(world);
+      const emails = await world.t.run((ctx) => ctx.db.query("reportEmails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).take(20));
+      expect(emails.filter((email) => email.event === "Zenodo verification incomplete")).toHaveLength(retry === "manual" ? 1 : 0);
+      expect(await row(world.t, key)).toMatchObject({ archive: "archived", zenodoDoi: "10.5072/zenodo.638432" });
+      expect(sent).toHaveBeenCalledTimes(first ? 0 : 1);
+      expect(reads).toContain("GET /api/records/638432");
+      expect(reads.every((read) => read.startsWith("GET "))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps each registrar's answer, tries one that couldn't be reached again, and ignores an answer about an older record", async () => {
@@ -518,7 +598,7 @@ describe("registering a live report", () => {
       return { api: "legacy_deposition", depositionId: "d-1", draftRecordId: "700001" } as never;
     });
     vi.spyOn(ZenodoApiClient.prototype, "publishDraft").mockResolvedValue(archived);
-    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockImplementation(async (input) => (input.latestRecordId === "638432" ? { latestRecordId: "638432", parentId: "638431", publishedAt: at, links: {} } : archived));
+    const metadata = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockImplementation(async (input) => (input.latestRecordId === "638432" ? { latestRecordId: "638432", parentId: "638431", publishedAt: at, links: {} } : { ...archived, latestRecordId: input.latestRecordId }));
     const files = vi.spyOn(ZenodoApiClient.prototype, "updateRecordFiles").mockResolvedValue(archived);
     const version = vi.spyOn(ZenodoApiClient.prototype, "createNewVersion").mockResolvedValue({ ...archived, latestRecordId: "700002", versionDoi: "10.5072/zenodo.700002" });
     try {
@@ -560,10 +640,17 @@ describe("registering a live report", () => {
       expect(files).toHaveBeenCalledOnce();
       expect(version).not.toHaveBeenCalled();
       vi.setSystemTime(new Date(at.getTime() + 31 * 24 * 60 * 60 * 1000));
+      version.mockRejectedValueOnce(new ZenodoPublishedLookupError("700002", new Error("lookup unavailable")));
       await withSupplement("survey-v3.csv");
       await registerNow();
       expect(version).toHaveBeenCalledOnce();
       expect((await row(world.t, key)).supplementArchive).toMatchObject({ recordId: "700002" });
+      // A correction supersedes the failed lookup. Its edit must use the new version, not publish another.
+      expect((await row(world.t, key)).zenodoVerification).toMatchObject({ part: "supplements", recordId: "700002" });
+      metadata.mockClear();
+      await registerNow();
+      expect(version).toHaveBeenCalledOnce();
+      expect(metadata.mock.calls.map(([input]) => input.latestRecordId)).toEqual(["700002", "638432"]);
       // Withdrawn, its supplements are held back from everyone on Zenodo too.
       await world.t.run((ctx) => ctx.db.patch("reports", reportId, { withdrawnAt: Date.now() }));
       metadata.mockClear();

@@ -6,9 +6,10 @@
 // (./registration.ts). Every attempt is logged with what the registrar said, since it is the only record of a refusal.
 import { fileBlob, fileBytes } from "../files/read";
 import { archiveSupplements, docidSupplements } from "./supplementArchive";
-import type { ZenodoHost } from "./validators";
+import { verifyPublication } from "./zenodoVerification";
+import type { ZenodoHost, ZenodoVerification } from "./validators";
 import { v } from "convex/values";
-import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
+import { CrossrefApiClient, DOCID_MAX_FILE_BYTES, ProviderHttpError, ZenodoApiClient, ZenodoPublishedLookupError, buildDocidDeposit, buildDocidFile, mapCrossrefRecord, type CrossrefDiagnosticResult } from "@opendeved/doi-sync-core";
 import { internal } from "../_generated/api";
 import { zenodoAccessToken } from "../zenodo/connectionActions";
 import { internalAction } from "../_generated/server";
@@ -84,7 +85,7 @@ export const register = internalAction({
       const said = error instanceof ProviderHttpError ? `${error.provider} answered ${error.status}: ${error.body.slice(0, 300)}` : String(error);
       return Object.values(secrets).reduce((text, secret) => (secret ? text.replaceAll(secret, "[hidden]") : text), said).slice(0, 500);
     };
-    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string; zenodoPublishedAt?: number }) =>
+    const settle = (provider: "crossref" | "zenodo" | "docid", answer: { verification?: ZenodoVerification; outcome: "done" | "refused" | "unreached"; error?: string; zenodoRecordId?: string; zenodoHost?: ZenodoHost; zenodoDoi?: string; zenodoPublishedAt?: number }) =>
       ctx.runMutation(internal.reports.registration.settle, { reportId, rev, provider, ...answer });
     // The DOI Zenodo gave the report, as it stands after Zenodo's step in this run: DOCiD's deposit carries it.
     let zenodoDoi = job.zenodoDoi;
@@ -96,6 +97,8 @@ export const register = internalAction({
     try {
       // A report Zenodo already holds is changed there first: a restriction on its file never waits on Crossref.
       for (const provider of job.zenodoRecordId ? [...job.waiting].sort((a, b) => (a === "zenodo" ? -1 : b === "zenodo" ? 1 : 0)) : job.waiting) {
+        let verification = provider === "zenodo" ? job.zenodoVerification : undefined;
+        let publishing: Pick<ZenodoVerification, "part" | "host"> | undefined;
         try {
           // Inside the attempt, so settings that can't be read are a refusal a reviewer sees, never a report left queued.
           const key = process.env.ENCRYPTION_KEY;
@@ -181,14 +184,18 @@ export const register = internalAction({
             // The copy carries the report's Crossref DOI: one from Crossref's test system (shared dev) is never published as
             // a real record in someone's own account. It leaves a draft there, which they may discard.
             const draftOnly = own && crossref.mode !== "custom";
+            const host = new URL(endpoint).host as ZenodoHost;
+            if (verification && (draftOnly || verification.host !== host)) throw new Error("The Zenodo account changed before verification.");
             const client = new ZenodoApiClient({
               endpoint,
               // zenodo.org answers 403 to an unknown User-Agent, so every call says who is asking.
               fetch: (url, init) => fetch(url, { ...init, headers: { ...init.headers, "User-Agent": userAgent } }),
             });
             // Its supplements' record first, so the report's own record points at it from the start (a draft-only copy has none).
-            if (!draftOnly) {
-              const archived = await archiveSupplements(ctx, { reportId, key: job.key, client, token, host: new URL(endpoint).host as ZenodoHost, record, metadata: job.metadata, held: job.supplementArchive });
+            if (!draftOnly && verification?.part !== "report") {
+              publishing = { part: "supplements", host };
+              const archived = await archiveSupplements(ctx, { reportId, key: job.key, client, token, host, record, metadata: job.metadata, held: job.supplementArchive, verifyId: verification?.recordId });
+              verification = undefined;
               if (archived && archived !== supplementsDoi) {
                 supplementsDoi = archived;
                 record = recordNow();
@@ -217,47 +224,58 @@ export const register = internalAction({
               continue;
             }
             // A record published by a try whose answer never arrived is found under the report's DOI, not made again.
-            const found = job.zenodoRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
+            publishing = { part: "report", host };
+            // A lost POST response can leave a submitted deposition behind, even without a Crossref DOI.
+            const recovered = !verification && !job.zenodoRecordId && job.zenodoDraftId
+              ? await client.readPublishedRecord({ token, recordId: job.zenodoDraftId })
+              : null;
+            if (recovered && job.zenodoDraftRev === rev) verification = { ...publishing, recordId: recovered.latestRecordId };
+            const found = verification?.recordId ?? job.zenodoRecordId ?? recovered?.latestRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
             // A PDF that replaced the report's is sent in place of the one Zenodo holds, under the same DOI: Zenodo lets
             // a record's files change for 30 days after it published it, which is when the page offers a new PDF.
             // Its file first, kept the moment Zenodo has it so a later try never sends it again; then its details,
             // which a file update leaves as they were.
-            if (found && job.filePending?.zenodo) {
+            if (!verification && found && job.filePending?.zenodo) {
               const replacing = job.pdf && (await fileBytes(ctx, job.pdf.file));
               if (!replacing) throw new Error("The report's new PDF is missing, so Zenodo can't be sent it.");
               const replaced = await client.updateRecordFiles({ ...shared, latestRecordId: found, files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: replacing }] });
               await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
               console.info(JSON.stringify({ event: "report-zenodo-file-replaced", reportId, key: job.key, record: replaced.latestRecordId, bytes: replacing.length }));
             }
-            const identifiers = found
-              ? await client.updateRecordMetadata({ ...shared, latestRecordId: found })
-              : await (async () => {
-                  const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
-                  if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
-                  return client.createRecord({
-                    ...shared,
-                    ...(job.zenodoDraftId && { draftDepositionId: job.zenodoDraftId }),
-                    files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await blob.arrayBuffer()) }],
-                    // Kept the moment Zenodo has a draft, so a later failure carries on from it and never makes another.
-                    onPreparedDraft: async (draft) => void (await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, zenodoDraftId: draft.depositionId })),
-                  });
-                })();
+            let identifiers;
+            if (verification) {
+              identifiers = await verifyPublication(client, verification.recordId, shared);
+            } else if (found) {
+              identifiers = await client.updateRecordMetadata({ ...shared, latestRecordId: found });
+            } else {
+              const blob = job.pdf && (await fileBlob(ctx, job.pdf.file));
+              if (!blob) throw new Error("The report's PDF is missing, so there is nothing to archive.");
+              identifiers = await client.createRecord({
+                ...shared,
+                ...(job.zenodoDraftId && { draftDepositionId: job.zenodoDraftId }),
+                files: [{ key: job.key, filename: `${job.key}.pdf`, contentType: "application/pdf", bytes: new Uint8Array(await blob.arrayBuffer()) }],
+                // Kept the moment Zenodo has a draft, so a later failure carries on from it and never makes another.
+                onPreparedDraft: async (draft) => void (await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, zenodoDraftId: draft.depositionId })),
+              });
+            }
             console.info(JSON.stringify({ event: "report-zenodo-archive", reportId, key: job.key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null }));
             // Made with it: a record Zenodo had no copy of takes the new PDF from the start.
-            if (!found && job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
-            // Who may get the file, as Zenodo now shows it: a write it answered without taking is tried again, never
-            // counted done while a file meant to be private is still public there.
-            const wanted = record.fileAccess ? "restricted" : "public";
-            const shown = await fetch(`${endpoint}/api/records/${identifiers.latestRecordId}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.inveniordm.v1+json", "User-Agent": userAgent } })
-              .then(async (answer) => (answer.ok ? ((await answer.json()) as { access?: { files?: string } }).access?.files : undefined))
-              .catch(() => undefined);
-            if (shown !== wanted) {
-              console.error(JSON.stringify({ event: "report-zenodo-access-mismatch", reportId, key: job.key, record: identifiers.latestRecordId, wanted, shown: shown ?? null }));
-              await settle(provider, { outcome: "unreached", error: `Zenodo shows the file as ${shown ?? "unknown"}, not ${wanted}.` });
-              return null;
+            if ((!found || verification) && job.filePending?.zenodo) await ctx.runMutation(internal.reports.registration.noted, { reportId, rev, fileSent: { to: "zenodo", at: job.filePending.at } });
+            if (!verification) {
+              // Who may get the file, as Zenodo now shows it: a write it answered without taking is tried again, never
+              // counted done while a file meant to be private is still public there.
+              const wanted = record.fileAccess ? "restricted" : "public";
+              const shown = await fetch(`${endpoint}/api/records/${identifiers.latestRecordId}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.inveniordm.v1+json", "User-Agent": userAgent } })
+                .then(async (answer) => (answer.ok ? ((await answer.json()) as { access?: { files?: string } }).access?.files : undefined))
+                .catch(() => undefined);
+              if (shown !== wanted) {
+                console.error(JSON.stringify({ event: "report-zenodo-access-mismatch", reportId, key: job.key, record: identifiers.latestRecordId, wanted, shown: shown ?? null }));
+                await settle(provider, { outcome: "unreached", zenodoRecordId: identifiers.latestRecordId, zenodoHost: host, ...(shown === undefined && { verification: { part: "report", recordId: identifiers.latestRecordId, host } }), error: `Zenodo shows the file as ${shown ?? "unknown"}, not ${wanted}.` });
+                return null;
+              }
             }
             zenodoDoi = identifiers.versionDoi ?? zenodoDoi;
-            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: new URL(endpoint).host as ZenodoHost, zenodoPublishedAt: identifiers.publishedAt.getTime(), ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
+            if (!(await settle(provider, { outcome: "done", zenodoRecordId: identifiers.latestRecordId, zenodoHost: host, zenodoPublishedAt: identifiers.publishedAt.getTime(), ...(identifiers.versionDoi && { zenodoDoi: identifiers.versionDoi }) }))) return null;
           } else {
             // DOCiD (plans/identifier-services): the Africa PID Alliance's Handle. Minted, then deposited under it with
             // the DOI the report registered, each kept the moment DOCiD gives it, so a later try carries on and never
@@ -385,7 +403,16 @@ export const register = internalAction({
           }
         } catch (error) {
           console.error(JSON.stringify({ event: "report-registration-failed", reportId, key: job.key, provider, error: words(error) }));
-          await settle(provider, { outcome: unreached(error) ? "unreached" : "refused", error: words(error) });
+          if (publishing && error instanceof ZenodoPublishedLookupError) verification = { ...publishing, recordId: error.recordId };
+          if (verification) {
+            await settle(provider, {
+              outcome: "unreached", verification,
+              ...(verification.part === "report" && { zenodoRecordId: verification.recordId, zenodoHost: verification.host }),
+              error: `Zenodo published ${verification.recordId}. Verification pending. ${words(error)}`,
+            });
+          } else {
+            await settle(provider, { outcome: unreached(error) ? "unreached" : "refused", error: words(error) });
+          }
           // The registrar after this one waits for it.
           return null;
         }
