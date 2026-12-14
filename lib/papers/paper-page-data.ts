@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import type { createFormatter } from "next-intl";
 import { unstable_cache } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
@@ -12,10 +13,11 @@ import { addressFields, readReferenceRows, readSimilarRows, type SimilarPaper } 
 import type { PaperResult } from "@/lib/types/search.types";
 import { ownIdOf, paperAddress, paperPageId } from "./page-address";
 import { openalexWork } from "./paper-ref";
-import { paperDetail, paperDetailFields } from "@/lib/papers/paper-detail";
+import { paperDetail, paperDetailFields, type PaperDetail } from "@/lib/papers/paper-detail";
+import { displayNames } from "@/lib/i18n/display-names";
 import { readReport } from "@/lib/reports/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
-import { VIA_DOI } from "@/lib/reports/report";
+import { dateMoment, dateStyleOf, VIA_DOI } from "@/lib/reports/report";
 import { copyOf, copyRequest, locationsOf, type CommunityCopy } from "./community-copies";
 
 /** Next includes the function text in its key. The page and download bundles give imports
@@ -168,3 +170,19 @@ export async function completePaperPage({ paper, id, work, hasDetails }: ReturnT
   const shown = openalex ? { ...paper, type: openalex.type ?? paper.type, open_access: openalex.open_access ?? paper.open_access } : paper;
   return { paper: shown, id, work, detail: paperDetail(shown, openalex, id, new Date().getUTCFullYear()) };
 }
+
+/** Even capitalisation of a language name can differ across browsers. Send the labels we rendered so
+ * React can reuse the page. Metadata and downloads keep the original values. */
+export function pageDetailOf(paper: PaperResult, detail: PaperDetail, locale: string, format: ReturnType<typeof createFormatter>) {
+  const { language, charge, ...fields } = detail;
+  // Keep the precision the paper gives. A report may state only a month or a year.
+  const dated = paper.publication_date ? dateMoment(paper.publication_date) : null;
+  return {
+    ...fields,
+    dateLabel: dated ? format.dateTime(dated.at, dateStyleOf(dated.parts, "short")) : paper.publication_year ? String(paper.publication_year) : null,
+    languageLabel: language && language !== locale.split("-")[0] ? displayNames(locale, "language").of(language) ?? null : null,
+    chargeLabel: charge && format.number(charge.amount, { style: "currency", currency: charge.currency, maximumFractionDigits: 0 }),
+  };
+}
+
+export type PageDetail = ReturnType<typeof pageDetailOf>;

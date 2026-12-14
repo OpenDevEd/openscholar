@@ -1,13 +1,11 @@
 "use client";
 
 import { useVocabulary } from "@/lib/openalex/use-vocabulary";
-import { displayNames } from "@/lib/i18n/display-names";
 import { creativeCommons } from "@/lib/papers/licence";
 import { Fragment, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { useAuth, useClerk } from "@clerk/nextjs";
-import { dateMoment, dateStyleOf } from "@/lib/reports/report";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { copyText } from "@/components/copy-text";
 import Link from "@/components/workspace-link";
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
@@ -41,10 +39,9 @@ import { abstractSections } from "@/lib/papers/abstract-sections";
 import { cn } from "@/lib/utils";
 import { readPaperListsLater } from "@/app/actions/paper-lists";
 import { PassNotEarned } from "@/lib/visitor-pass";
-import type { PaperLists } from "@/lib/papers/paper-page-data";
+import type { PageDetail, PaperLists } from "@/lib/papers/paper-page-data";
 import type { CommunityCopy } from "@/lib/papers/community-copies";
 import { useLiveCopies } from "@/components/papers/use-live-copies";
-import type { PaperDetail } from "@/lib/papers/paper-detail";
 import type { PaperResult } from "@/lib/types/search.types";
 import { plainAbstract } from "@/lib/papers/abstract-text";
 
@@ -57,7 +54,7 @@ const MESH_SHOWN = 12;
 type Props = {
   paper: PaperResult;
   id: string;
-  detail: PaperDetail;
+  detail: PageDetail;
   /** The papers like it and the ones it cites. Null for a visitor the server ran no searches for: their browser reads them. */
   lists: PaperLists | null;
   /** The paper's records in communities as the server read them, with their PDFs. */
@@ -326,19 +323,15 @@ function SeeAll({ href }: { href: string }) {
   );
 }
 
-function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: PaperDetail; licence?: { name: string; url: string } | undefined }) {
+function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: PageDetail; licence?: { name: string; url: string } | undefined }) {
   const { workType } = useVocabulary();
   const t = useTranslations("paperPage");
-  const format = useFormatter();
-  const locale = useLocale();
-  // As precisely as the work states it: a report's PDF may give only a month or a year.
-  const dated = paper.publication_date ? dateMoment(paper.publication_date) : null;
+  const { dateLabel, languageLabel } = detail;
   const license = licence ?? detail.copies.map((copy) => creativeCommons(copy.license)).find(Boolean);
-  const language = detail.language && detail.language !== locale.split("-")[0] ? displayNames(locale, "language").of(detail.language) : null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {detail.retracted ? <span className={`${CHIP} bg-destructive/10 text-destructive`}><TriangleAlert aria-hidden className="size-3.5" />{t("retracted")}</span> : null}
-      {dated || paper.publication_year ? <span className={CHIP}><Calendar aria-hidden className="size-3.5" />{dated ? format.dateTime(dated.at, dateStyleOf(dated.parts, "short")) : paper.publication_year}</span> : null}
+      {dateLabel ? <span className={CHIP}><Calendar aria-hidden className="size-3.5" />{dateLabel}</span> : null}
       {paper.type ? <span className={CHIP}><FileText aria-hidden className="size-3.5" />{workType(paper.type)}</span> : null}
       {/* Bronze is free to read without a licence that lets anyone share it: "Open access" read as leave to pass it on. */}
       {paper.open_access?.is_oa ? <span className={`${CHIP} bg-success/15 ink-success`}><LockOpen aria-hidden className="size-3.5" />{t(paper.open_access.oa_status === "bronze" ? "freeToRead" : "openAccess")}</span> : null}
@@ -347,14 +340,14 @@ function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: P
       ) : license ? (
         <span className={CHIP}>{license.name}</span>
       ) : null}
-      {language ? <span className={CHIP}><Globe aria-hidden className="size-3.5" />{language}</span> : null}
+      {languageLabel ? <span className={CHIP}><Globe aria-hidden className="size-3.5" />{languageLabel}</span> : null}
     </div>
   );
 }
 
 
 /** The first few authors under the title; the rest are in the Authors part below. */
-function AuthorLine({ detail, fallback }: { detail: PaperDetail; fallback?: string }) {
+function AuthorLine({ detail, fallback }: { detail: PageDetail; fallback?: string }) {
   const t = useTranslations("paperPage");
   const [all, setAll] = useState(false);
   const shown = all ? detail.authors : detail.authors.slice(0, 6);
@@ -375,7 +368,7 @@ function AuthorLine({ detail, fallback }: { detail: PaperDetail; fallback?: stri
 }
 
 /** The citation count and where it stands, how it grew year by year, and how the field and Semantic Scholar weigh it. */
-function Impact({ detail, citations, references, fwci, year, citingHref }: { detail: PaperDetail; citations: number; references: number | null; fwci: number | null; year: number | null; citingHref: string }) {
+function Impact({ detail, citations, references, fwci, year, citingHref }: { detail: PageDetail; citations: number; references: number | null; fwci: number | null; year: number | null; citingHref: string }) {
   const t = useTranslations("paperPage");
   const tCard = useTranslations("entityCards");
   const format = useFormatter();
@@ -443,7 +436,7 @@ function Impact({ detail, citations, references, fwci, year, citingHref }: { det
 }
 
 /** Every author, with their ORCID iD and institutions; the first few show, the rest on request. */
-function Authors({ detail }: { detail: PaperDetail }) {
+function Authors({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
   const [all, setAll] = useState(false);
   if (!detail.authors.length && !detail.institutions.length) return null;
@@ -494,7 +487,7 @@ function Authors({ detail }: { detail: PaperDetail }) {
 }
 
 /** Every place the paper can be read: the journal, repositories and indexes, with which hold a PDF and under what licence. */
-function Copies({ copies }: { copies: PaperDetail["copies"] }) {
+function Copies({ copies }: { copies: PageDetail["copies"] }) {
   const t = useTranslations("paperPage");
   // A copy that keeps its file back says so as a report's page does under its cover (ReportFileNote).
   const tFile = useTranslations("publishReports.page");
@@ -536,7 +529,7 @@ function Copies({ copies }: { copies: PaperDetail["copies"] }) {
 }
 
 /** What the paper is about: its topics by how closely they fit, the goals it serves and its MeSH terms. */
-function Subjects({ detail }: { detail: PaperDetail }) {
+function Subjects({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
   const { sdg } = useVocabulary();
   const [allMesh, setAllMesh] = useState(false);
@@ -573,17 +566,16 @@ function Subjects({ detail }: { detail: PaperDetail }) {
 }
 
 /** The paper's identifiers, each opening where it leads, and what the journal charges to publish. */
-function Details({ detail }: { detail: PaperDetail }) {
+function Details({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
-  const format = useFormatter();
-  const { ids } = detail;
+  const { ids, chargeLabel } = detail;
   const rows: { label: string; value: string; href?: string; icon?: ReactNode }[] = [
     ids.pmid ? { label: "PubMed", value: ids.pmid, href: `https://pubmed.ncbi.nlm.nih.gov/${ids.pmid}/` } : null,
     ids.pmcid ? { label: "PubMed Central", value: ids.pmcid, href: `https://pmc.ncbi.nlm.nih.gov/articles/${ids.pmcid}/` } : null,
     ids.issn ? { label: "ISSN", value: ids.issn } : null,
     ids.openalex ? { label: "OpenAlex", value: ids.openalex, href: `https://openalex.org/${ids.openalex}`, icon: <OpenAlexIcon className="size-3.5" /> } : null,
     { label: t("openscholarId"), value: ids.openscholar },
-    detail.charge ? { label: t("charge"), value: format.number(detail.charge.amount, { style: "currency", currency: detail.charge.currency, maximumFractionDigits: 0 }) } : null,
+    chargeLabel ? { label: t("charge"), value: chargeLabel } : null,
   ].filter((row) => row !== null);
   return (
     <Section id="paper-details" title={t("details")}>
