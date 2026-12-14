@@ -225,7 +225,12 @@ export const register = internalAction({
             }
             // A record published by a try whose answer never arrived is found under the report's DOI, not made again.
             publishing = { part: "report", host };
-            const found = verification?.recordId ?? job.zenodoRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
+            // A lost POST response can leave a submitted deposition behind, even without a Crossref DOI.
+            const recovered = !verification && !job.zenodoRecordId && job.zenodoDraftId
+              ? await client.readPublishedRecord({ token, recordId: job.zenodoDraftId })
+              : null;
+            if (recovered && job.zenodoDraftRev === rev) verification = { ...publishing, recordId: recovered.latestRecordId };
+            const found = verification?.recordId ?? job.zenodoRecordId ?? recovered?.latestRecordId ?? (doiPolicy === "external-crossref" ? await client.findRecordByDoi({ token, doi }).then((looked) => (looked.status === "found" ? looked.record.identifiers.latestRecordId : undefined)) : undefined);
             // A PDF that replaced the report's is sent in place of the one Zenodo holds, under the same DOI: Zenodo lets
             // a record's files change for 30 days after it published it, which is when the page offers a new PDF.
             // Its file first, kept the moment Zenodo has it so a later try never sends it again; then its details,
@@ -265,7 +270,7 @@ export const register = internalAction({
                 .catch(() => undefined);
               if (shown !== wanted) {
                 console.error(JSON.stringify({ event: "report-zenodo-access-mismatch", reportId, key: job.key, record: identifiers.latestRecordId, wanted, shown: shown ?? null }));
-                await settle(provider, { outcome: "unreached", ...(shown === undefined && { verification: { part: "report", recordId: identifiers.latestRecordId, host }, zenodoRecordId: identifiers.latestRecordId, zenodoHost: host }), error: `Zenodo shows the file as ${shown ?? "unknown"}, not ${wanted}.` });
+                await settle(provider, { outcome: "unreached", zenodoRecordId: identifiers.latestRecordId, zenodoHost: host, ...(shown === undefined && { verification: { part: "report", recordId: identifiers.latestRecordId, host } }), error: `Zenodo shows the file as ${shown ?? "unknown"}, not ${wanted}.` });
                 return null;
               }
             }

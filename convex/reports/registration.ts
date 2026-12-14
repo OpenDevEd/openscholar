@@ -65,6 +65,7 @@ export const begin = internalMutation({
       zenodoDoi: v.optional(v.string()),
       /** A draft Zenodo already made for this report and never published: it is carried on from, not made again. */
       zenodoDraftId: v.optional(v.string()),
+      zenodoDraftRev: v.optional(v.number()),
       /** Crossref took this record's deposit, and hasn't shown the record yet. */
       depositSent: v.boolean(),
       /** Whose own Zenodo account it is archived in, when not Openscholar's (#1237). */
@@ -113,7 +114,7 @@ export const begin = internalMutation({
       ...(report.zenodoVerification && { zenodoVerification: report.zenodoVerification }),
       ...(report.zenodoRecordId && { zenodoRecordId: report.zenodoRecordId }),
       ...(report.zenodoDoi && { zenodoDoi: report.zenodoDoi }),
-      ...(report.zenodoDraftId && { zenodoDraftId: report.zenodoDraftId }),
+      ...(report.zenodoDraftId && { zenodoDraftId: report.zenodoDraftId, zenodoDraftRev: report.zenodoDraftRev }),
       depositSent: report.depositSent === true,
       ...(report.fileAccess && { fileAccess: report.fileAccess }),
       ...(report.archiveOwnerId && { archiveOwnerId: report.archiveOwnerId }),
@@ -184,7 +185,7 @@ export const noted = internalMutation({
       await ctx.db.patch("reports", reportId, { filePending: Object.keys(left).length ? { at, ...left } : undefined });
     }
     // A draft is the report's whichever asking made it; a deposit is of the record as that asking had it.
-    await ctx.db.patch("reports", reportId, { ...(zenodoDraftId && { zenodoDraftId }), ...(depositSent && report.registrationRev === rev && { depositSent: true }) });
+    await ctx.db.patch("reports", reportId, { ...(zenodoDraftId && { zenodoDraftId, zenodoDraftRev: rev }), ...(depositSent && report.registrationRev === rev && { depositSent: true }) });
     // A DOCiD and its record are the report's whichever asking made them: kept at once, never made twice. A Handle
     // is part of what the report's page and the search index show, so it counts as a change.
     if (docidHandle !== undefined || docidPublicationId !== undefined || docidRetired !== undefined || docidDepositTried !== undefined || docidFileHandle !== undefined) {
@@ -213,7 +214,7 @@ export const settle = internalMutation({
     if (zenodoPublishedAt !== undefined && report.zenodoPublishedAt === undefined) await ctx.db.patch("reports", reportId, { zenodoPublishedAt });
     // Zenodo's record is the report's whichever asking made it: kept even when a newer asking has replaced this one.
     if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost || (zenodoDoi && report.zenodoDoi !== zenodoDoi))) {
-      const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };
+      const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, zenodoDraftRev: undefined, ...(zenodoDoi && { zenodoDoi }) };
       // A DOI Zenodo minted is part of what the search index holds of the report (./searchIndex.ts): it counts as a change.
       if (zenodoDoi && zenodoDoi !== report.zenodoDoi) await touch(ctx, report, kept);
       else await ctx.db.patch("reports", reportId, kept);
