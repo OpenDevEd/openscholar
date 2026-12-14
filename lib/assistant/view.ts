@@ -1,3 +1,4 @@
+import { mentionToken } from "./mentions";
 import { topicHref } from "../topics/links";
 
 /**
@@ -90,14 +91,33 @@ export function viewOf(address: string): string | null {
   return `${path.replace(/;/g, "%3B")}${parameters.length ? `?${parameters.join("&")}` : ""}`;
 }
 
+/** A sanitized library view always puts col first. Read its ID without decoding a second time. */
+export const collectionInView = (page?: string) => page?.match(/^\/library\?col=([^&]+)/)?.[1];
+
+/** Only the bounded, escaped reference goes into the note and its deduplication key. */
+export const collectionReference = (id: string, name: string) => mentionToken({ kind: "collection", id, label: shown(name) });
+
 /**
  * The app's note to the model, after what the person typed: the page they're on, when it's
  * a page of the app, the date, and the chat. Without the date a model takes "the past year"
  * from when it was trained. Without the chat's ID, "share this chat" made it look through
  * the person's chats for one with a matching title.
  */
-export const notePart = ({ page, today, chat, undone }: { page?: string; today: string; chat: string; /** Changes of the assistant's the person undid and the model hasn't been told of. A record's name is theirs to choose, so each is encoded like a page's parameters. */ undone?: string[] }) =>
-  `<app_context>${page === undefined ? "" : `page: ${page}; `}today: ${today}; chat: ${chat}${undone?.length ? `; undone: ${undone.map((change) => shown(change, UNDONE_MAX)).join(" | ")}` : ""}</app_context>`;
+export function notePart({ page, collection, today, chat, undone }: {
+  page?: string;
+  collection?: string;
+  today: string;
+  chat: string;
+  /** Changes the person undid since the last note. */
+  undone?: string[];
+}) {
+  const parts = [];
+  if (page !== undefined) parts.push(`page: ${page}`);
+  if (collection) parts.push(`current collection: ${collection}`);
+  parts.push(`today: ${today}`, `chat: ${chat}`);
+  if (undone?.length) parts.push(`undone: ${undone.map((change) => shown(change, UNDONE_MAX)).join(" | ")}`);
+  return `<app_context>${parts.join("; ")}</app_context>`;
+}
 
 /** The record a reply's link is to, for the chip it shows as. `page` is the app's own page for one linked outside it. */
 export type LinkedRecord = { kind: "search" | "collection" | "paper" | "extraction" | "screening" | "library" | "topic" | "chat"; paperId?: string; page?: string };

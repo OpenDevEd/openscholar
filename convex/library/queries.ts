@@ -10,10 +10,9 @@ import { createError } from "../lib/errors";
 import { findItem } from "./find";
 import { collectionRaters, keptRaters, personalRatingRow, placeOf, raterValidator, shownRater } from "../ratings";
 import type { InWorkspace } from "../workspaces/actor";
-import { guestRole } from "../sharing/items";
 import { authorDisplay } from "../../lib/library/paper-metadata";
 import { libraryCount } from "./counter";
-import { livePlaces } from "./collectionMembership";
+import { collectionAt, livePlaces, readableCollection } from "./collectionMembership";
 import { JoinStream } from "../lib/joinStream";
 import { countInRange } from "./facets";
 import { libraryRanges, type LibraryRange } from "../../lib/library/filters";
@@ -183,25 +182,14 @@ function along(ctx: QueryCtx, scope: Scope, field: LibrarySortBy, order: "asc" |
  * collection's papers are in its own workspace's library.
  */
 export async function libraryOf(ctx: QueryCtx, actor: InWorkspace, collectionId: string | undefined) {
-  const collection = await collectionAt(ctx, collectionId);
-  if (!collection || collection.workspaceId === actor.workspaceId) return actor.workspaceId;
-  return (await guestRole(ctx, actor, collection)) ? collection.workspaceId : actor.workspaceId;
+  const found = await readableCollection(ctx, actor, collectionId);
+  return found?.collection.workspaceId ?? actor.workspaceId;
 }
 
 /** The workspace's collection, or null when it's gone or in another. */
 async function ownCollection(ctx: QueryCtx, workspaceId: Id<"workspaces">, collectionId: string | undefined) {
   const collection = await collectionAt(ctx, collectionId);
   return collection?.workspaceId === workspaceId ? collection : null;
-}
-
-/**
- * The collection an ID names, or null: for none given, for one that is gone, and for text that is
- * no collection's ID at all. A page reads the ID from its address, where a link cut short or
- * mistyped leaves anything (#826).
- */
-async function collectionAt(ctx: QueryCtx, collectionId: string | undefined) {
-  const id = collectionId ? ctx.db.normalizeId("collections", collectionId) : null;
-  return id ? await ctx.db.get("collections", id) : null;
 }
 
 /** Which of these papers are in the collection: one point read each. */
