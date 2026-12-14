@@ -267,7 +267,7 @@ export function PaperCardListDetail({
                 {/* Field */}
                 {result.primary_topic?.field && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <BookOpen className="h-3.5 w-3.5 text-primary/70" />
+                    <PaperIcon icon={BookOpen} className="h-3.5 w-3.5 text-primary/70" />
                     <span className="font-medium">{tp("fieldLabel")}</span>
                     <span className="text-foreground">
                       <TopicLink topic={result.primary_topic.field} />
@@ -445,7 +445,7 @@ export function PaperCardListDetail({
                 className="bg-related/10 hover:bg-related/15 border border-related/30 rounded-xl p-3 text-start transition-all group/cite relative"
               >
                 <div className="flex items-center gap-1.5 ink-related mb-1">
-                  {ownIndex ? <Compass className="h-3.5 w-3.5" /> : <Network className="h-3.5 w-3.5" />}
+                  <PaperIcon icon={ownIndex ? Compass : Network} className="h-3.5 w-3.5" />
                   <span className="text-xs font-medium">{ownIndex ? ts("similar") : tc("related")}</span>
                 </div>
                 {/* Our index names no related papers on a paper: its button finds the closest in meaning, which has no number to show. */}

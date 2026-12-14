@@ -38,7 +38,7 @@ export function PaperPageLink({ paper, compact = true, className, labelClassName
       {(button) => (
         <Button {...button} asChild>
           <Link href={href} onClick={keepClick} onKeyDown={keepKeys} onNavigate={closeFocus}>
-            <ArrowUpRight aria-hidden className="size-4" />
+            <PaperIcon icon={ArrowUpRight} className="size-4" />
             {compact ? null : <span className={labelClassName}>{t("paperPage")}</span>}
           </Link>
         </Button>

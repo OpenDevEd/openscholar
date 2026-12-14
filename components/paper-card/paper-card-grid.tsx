@@ -151,7 +151,7 @@ export function PaperCardGrid({
               "flex items-center gap-1.5 text-muted-foreground mb-1.5",
               isCompact ? "text-xs" : "text-sm"
             )}>
-              <Users className={cn(isCompact ? "h-3 w-3" : "h-3.5 w-3.5", "flex-shrink-0")} />
+              <PaperIcon icon={Users} className={cn(isCompact ? "h-3 w-3" : "h-3.5 w-3.5", "flex-shrink-0")} />
               <span className="line-clamp-1">
                 {/* The first author; "et al." stands for the rest. */}
                 <AuthorNames
@@ -168,7 +168,7 @@ export function PaperCardGrid({
           {/* Journal - hidden in compact mode */}
           {journal && !isCompact && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
-              <BookOpen className="h-3 w-3 flex-shrink-0" />
+              <PaperIcon icon={BookOpen} className="h-3 w-3 flex-shrink-0" />
               <JournalName source={result.primary_location?.source} selected={journalFilter.selected} onToggle={journalFilter.toggle} className="line-clamp-1 italic" />
             </div>
           )}
@@ -260,7 +260,7 @@ export function PaperCardGrid({
                     }}
                     className="flex items-center gap-1 px-2 py-1 rounded-lg text-sm font-medium ink-related hover:bg-related/10 transition-colors"
                   >
-                    <Network className="h-3.5 w-3.5" />
+                    <PaperIcon icon={Network} className="h-3.5 w-3.5" />
                     <span>{format.number(result.related_works?.length ?? 0)}</span>
                   </button>
                 </TooltipHint>
