@@ -6,7 +6,8 @@ import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexQueryCacheProvider } from "convex-helpers/react/cache/provider";
 import { readConsent } from "@/lib/consent-cookie";
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
-import type { InitialState, LocalizationResource } from "@clerk/nextjs/types";
+import type { InitialState } from "@clerk/nextjs/types";
+import { ClerkLanguage } from "@/components/i18n/locale-messages";
 import { useTheme } from "next-themes";
 import {
   createContext,
@@ -51,18 +52,17 @@ export function ConvexClientProvider({
   children,
   preloadedFlags,
   preloadedCatalog,
-  clerkLocalization,
   clerkState,
 }: {
   children: ReactNode;
-  /** Clerk's screens in the page's language, read on the server. */
-  clerkLocalization: LocalizationResource | undefined;
+  /** Clerk's screens in the page's language. */
   /** Who is signed in, as the server read it: the first frame, and a press before Clerk's script loads, know it. */
   clerkState: InitialState;
   preloadedFlags: Preloaded<typeof api.featureFlags.queries.list>;
   preloadedCatalog: Preloaded<typeof api.billing.catalog.get>;
 }) {
   const { resolvedTheme } = useTheme();
+  const clerkLocalization = useContext(ClerkLanguage);
   const clerkAppearance = useMemo(
     () => resolveClerkAppearance(resolvedTheme),
     [resolvedTheme],

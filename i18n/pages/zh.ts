@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/zh.json";
+
+const account = {
  "locale": "zh-CN",
  "actionBlocked": {
   "subtitle": "出于安全考虑，无法完成此请求。",
@@ -951,4 +955,6 @@
   "continue": "使用 {{walletName}} 继续",
   "noneAvailable": "未检测到 Solana Web3 钱包。请安装支持 Web3 的 {{ solanaWalletsLink || link(\"wallet extension\") }}。"
  }
-}
+};
+
+export const clerk: LocalizationResource = account;

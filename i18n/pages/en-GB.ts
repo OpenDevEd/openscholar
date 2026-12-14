@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/en-GB.json";
+
+const account = {
  "locale": "en-GB",
  "backButton": "Back",
  "badge__default": "Default",
@@ -721,4 +725,6 @@
   "continue": "Continue with {{walletName}}",
   "noneAvailable": "No Solana Web3 wallets detected. Please install a Web3 supported {{ solanaWalletsLink || link(\"wallet extension\") }}."
  }
-}
+};
+
+export const clerk: LocalizationResource = account;

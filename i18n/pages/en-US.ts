@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/en-US.json";
+
+const account = {
   "organizationList": {
     "subtitle": "to continue to Openscholar"
   },
@@ -48,4 +52,6 @@
       "subtitleCombined": "Free during the public alpha. No card required."
     }
   }
-}
+};
+
+export const clerk: LocalizationResource = account;

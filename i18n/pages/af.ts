@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/af.json";
+
+const account = {
  "locale": "af-ZA",
  "actionBlocked": {
   "subtitle": "Tot jou veiligheid kon hierdie versoek nie voltooi word nie.",
@@ -951,4 +955,6 @@
   "continue": "Gaan voort met {{walletName}}",
   "noneAvailable": "Geen Solana-Web3-beursies is opgespoor nie. Installeer asseblief ’n Web3-ondersteunde {{ solanaWalletsLink || link(\"beursie-uitbreiding\") }}."
  }
-}
+};
+
+export const clerk: LocalizationResource = account;
