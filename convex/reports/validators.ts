@@ -482,6 +482,7 @@ export const reportFields = {
   registrationLease: v.optional(v.number()),
   /** A draft Zenodo made for it that isn't published yet: the next try carries on from it. */
   zenodoDraftId: v.optional(v.string()),
+  zenodoDraftRev: v.optional(v.number()),
   zenodoVerification: v.optional(zenodoVerificationValidator),
   activatedAt: v.optional(v.number()),
   correctedAt: v.optional(v.number()),
