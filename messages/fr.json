@@ -6869,7 +6869,11 @@
       "saveFailed": "Vos modifications n'ont pas pu être enregistrées",
       "agreementTitle": "Accord de publication pour {series}",
       "version": "Version {version}",
-      "agreementIntro": "{id, select, docid {Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOCiD.} other {Vous gardez le droit d’auteur et choisissez la licence, qui ne peut plus changer une fois signé. La signature réserve votre DOI.}}",
+      "agreementIntro": "Vous conservez vos droits et choisissez la licence. La signature réserve votre {id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Signez à nouveau pour modifier la licence de {key}. Votre identifiant et le PDF sont conservés. Si vous avez ajouté la mention de publication, vérifiez que la licence du PDF correspond. Soumettez à nouveau le rapport aux vérifications.",
+      "signAgain": "Signer à nouveau",
+      "signNew": "Signer et réserver un autre {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "Le PDF indique {found}. L’accord exige {expected}.",
       "signedBy": "Signé par",
       "agree": "J'accepte cet accord pour les auteurs du rapport, qui ont tous donné leur accord. Je suis l'un d'eux, ou ils m'ont demandé de signer",
       "untouched": "{id, select, docid {Vous avez déjà réservé un DOCiD pour <mono>{key}</mono> et n'avez pas téléversé son PDF.} other {Vous avez déjà réservé un DOI pour <mono>{key}</mono> et n'avez pas téléversé son PDF.}}",
@@ -7782,7 +7786,7 @@
         },
         "licence": {
           "title": "Licence",
-          "about": "La licence que vous avez choisie en signant l’accord. Elle ne peut plus changer."
+          "about": "La licence que vous avez choisie en signant l’accord."
         },
         "authors": {
           "title": "Auteurs",
@@ -7901,7 +7905,7 @@
         "agreement": {
           "title": "L’accord de publication",
           "about": "Ce que vous et Openscholar acceptez avant que votre rapport soit publié.",
-          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour chaque auteur du rapport. Vérifiez d’abord qu’ils sont d’accord. Un accord signé ne peut pas être modifié."
+          "note": "Vous gardez le droit d’auteur. Cocher la case vaut accord pour chaque auteur du rapport. Vérifiez d’abord qu’ils sont d’accord."
         },
         "doi": {
           "title": "DOI",

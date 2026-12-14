@@ -303,18 +303,18 @@ describe("the registrar accounts a report keeps", () => {
     expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId });
   });
 
-  it("are the ones in use, with a DOI of theirs, when the first can't do all the report is signed for again", async () => {
+  it("uses the new accounts for a separate reservation without moving the earlier DOI", async () => {
     const world = await setup();
-    const key = await sign(world.author, world.own);
+    const key = await sign(world.author, world.lab);
     const first = await row(world.t, key);
-    // Other accounts, and a Zenodo account the first never had: every report's copy now goes there.
     await save(world, "10.99999", { archives: "sandbox" });
-    expect(await sign(world.author, world.own)).toBe(key);
-    const again = await row(world.t, key);
+    const next = await world.author.mutation(api.reports.flow.sign, { workspaceId: world.lab, name: "Ada Author", onBehalfOfAll: true, version: 1, licence: "CC BY 4.0", newAfter: key });
+    const again = await row(world.t, next);
+    expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId, registration: first.registration });
     expect(again.registration).toMatchObject({ crossref: true, zenodo: true });
-    expect(again.doi).toBe(`10.99999/openscholar-r.${key.toLowerCase()}`);
+    expect(again.doi).toBe(`10.99999/openscholar-r.${next.toLowerCase()}`);
     expect(again.accountsId).not.toBe(first.accountsId);
-    expect((await accountsOf(world, key)).publication).toMatchObject({ crossref: { prefix: "10.99999" }, zenodo: { mode: "sandbox" } });
+    expect((await accountsOf(world, next)).publication).toMatchObject({ crossref: { prefix: "10.99999" }, zenodo: { mode: "sandbox" } });
   });
 
   it("are saved again when the first report was signed under them while new secrets were being verified", async () => {

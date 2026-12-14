@@ -6870,7 +6870,11 @@
       "saveFailed": "No se pudieron guardar tus cambios",
       "agreementTitle": "Acuerdo de publicación para {series}",
       "version": "Versión {version}",
-      "agreementIntro": "{id, select, docid {Conservas los derechos de autor y eliges la licencia, que no se puede cambiar después de firmar. Al firmar se reserva tu DOCiD.} other {Conservas los derechos de autor y eliges la licencia, que no se puede cambiar después de firmar. Al firmar se reserva tu DOI.}}",
+      "agreementIntro": "Conservas los derechos de autor y eliges la licencia. Al firmar se reserva tu {id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Vuelve a firmar para cambiar la licencia de {key}. Se conservan el identificador y el PDF. Si añadiste la línea de publicación, comprueba que la licencia del PDF coincida. Vuelve a enviar el informe para revisarlo.",
+      "signAgain": "Volver a firmar",
+      "signNew": "Firmar y reservar otro {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "El PDF dice {found}. El acuerdo exige {expected}.",
       "signedBy": "Firmado por",
       "agree": "Acepto este acuerdo en nombre de los autores del informe, que están todos de acuerdo. Soy uno de ellos, o me han pedido que firme",
       "untouched": "{id, select, docid {Ya reservaste un DOCiD para <mono>{key}</mono> y no has subido su PDF.} other {Ya reservaste un DOI para <mono>{key}</mono> y no has subido su PDF.}}",
@@ -7783,7 +7787,7 @@
         },
         "licence": {
           "title": "Licencia",
-          "about": "La licencia que elegiste al firmar el acuerdo. Ya no se puede cambiar."
+          "about": "La licencia que elegiste al firmar el acuerdo."
         },
         "authors": {
           "title": "Autores",
@@ -7902,7 +7906,7 @@
         "agreement": {
           "title": "El acuerdo de publicación",
           "about": "Lo que tú y Openscholar aceptáis antes de que se publique tu informe.",
-          "note": "Conservas los derechos de autor. Marcar la casilla vale como acuerdo de cada autor del informe, así que comprueba antes que están de acuerdo. Un acuerdo firmado no se puede cambiar."
+          "note": "Conservas los derechos de autor. Marcar la casilla vale como acuerdo de cada autor del informe, así que comprueba antes que están de acuerdo."
         },
         "doi": {
           "title": "DOI",

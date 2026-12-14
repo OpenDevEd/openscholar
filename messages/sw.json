@@ -6870,7 +6870,11 @@
       "saveFailed": "Mabadiliko yako hayakuweza kuhifadhiwa",
       "agreementTitle": "Makubaliano ya uchapishaji kwa {series}",
       "version": "Toleo {version}",
-      "agreementIntro": "{id, select, docid {Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOCiD yako.} other {Unabaki na hakimiliki na unachagua leseni, ambayo haiwezi kubadilishwa baada ya kutia saini. Kutia saini kunahifadhi DOI yako.}}",
+      "agreementIntro": "Unabaki na hakimiliki na unachagua leseni. Ukisaini, {id, select, docid {DOCiD} other {DOI}} yako inahifadhiwa.",
+      "signAgainIntro": "Saini tena ili ubadilishe leseni ya {key}. Kitambulisho na PDF vitabaki. Ikiwa uliongeza mstari wa uchapishaji mwenyewe, hakikisha leseni kwenye PDF inalingana. Wasilisha ripoti tena kwa ukaguzi.",
+      "signAgain": "Saini tena",
+      "signNew": "Saini na uhifadhi {id, select, docid {DOCiD} other {DOI}} mpya",
+      "bylineMismatch": "PDF inasema {found}. Makubaliano yanahitaji {expected}.",
       "signedBy": "Inasainiwa na",
       "agree": "Ninakubali makubaliano haya kwa niaba ya waandishi wa ripoti, ambao wote wamekubali. Mimi ni mmoja wao, au wameniomba nisaini",
       "untouched": "{id, select, docid {Tayari umehifadhi DOCiD kwa <mono>{key}</mono> na hujapakia PDF yake.} other {Tayari umehifadhi DOI kwa <mono>{key}</mono> na hujapakia PDF yake.}}",
@@ -7783,7 +7787,7 @@
         },
         "licence": {
           "title": "Leseni",
-          "about": "Leseni uliyochagua ulipotia saini makubaliano. Haiwezi kubadilishwa sasa."
+          "about": "Leseni uliyochagua ulipotia saini makubaliano."
         },
         "authors": {
           "title": "Waandishi",
@@ -7902,7 +7906,7 @@
         "agreement": {
           "title": "Makubaliano ya uchapishaji",
           "about": "Kile wewe na Openscholar mnakubaliana kabla ripoti yako haijachapishwa.",
-          "note": "Hakimiliki inabaki kwako. Kuweka alama kwenye kisanduku ni kukubali kwa niaba ya kila mwandishi wa ripoti, kwa hiyo hakikisha kwanza wamekubali. Makubaliano yaliyosainiwa hayawezi kubadilishwa."
+          "note": "Hakimiliki inabaki kwako. Kuweka alama kwenye kisanduku ni kukubali kwa niaba ya kila mwandishi wa ripoti, kwa hiyo hakikisha kwanza wamekubali."
         },
         "doi": {
           "title": "DOI",

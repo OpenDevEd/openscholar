@@ -6869,7 +6869,11 @@
       "saveFailed": "Izinguquko zakho azikwazanga ukulondolozwa",
       "agreementTitle": "Isivumelwano sokushicilela se-{series}",
       "version": "Inguqulo {version}",
-      "agreementIntro": "{id, select, docid {Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOCiD yakho.} other {Ugcina ilungelo lobunikazi futhi ukhetha ilayisense, engeke isashintshwa uma ususayinile. Ukusayina kubekisa i-DOI yakho.}}",
+      "agreementIntro": "Ugcina ilungelo lobunikazi bese ukhetha ilayisensi. Ukusayina kukugcinela i-{id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Sayina futhi ukuze ushintshe ilayisensi ye-{key}. Isihlonzi ne-PDF kuzogcinwa. Uma uzifakele umugqa wokushicilela, hlola ukuthi ilayisense eku-PDF iyafana. Thumela umbiko futhi ukuze uhlolwe.",
+      "signAgain": "Sayina futhi",
+      "signNew": "Sayina bese ugcina i-{id, select, docid {DOCiD} other {DOI}} entsha",
+      "bylineMismatch": "I-PDF ithi {found}. Isivumelwano sidinga {expected}.",
       "signedBy": "Kusayinwa ngu-",
       "agree": "Ngiyavumelana nalesi sivumelwano egameni lababhali bombiko, bonke abavumile. Ngingomunye wabo, noma bangicele ukuthi ngisayine",
       "untouched": "{id, select, docid {Usuvele uyigodlile i-DOCiD ye-<mono>{key}</mono> futhi awukayilayishi i-PDF yayo.} other {Usuvele uyigodlile i-DOI ye-<mono>{key}</mono> futhi awukayilayishi i-PDF yayo.}}",
@@ -7782,7 +7786,7 @@
         },
         "licence": {
           "title": "Ilayisensi",
-          "about": "Ilayisense oyikhethile ngesikhathi usayina isivumelwano. Ayisakwazi ukushintshwa manje."
+          "about": "Ilayisense oyikhethile ngesikhathi usayina isivumelwano."
         },
         "authors": {
           "title": "Ababhali",
@@ -7901,7 +7905,7 @@
         "agreement": {
           "title": "Isivumelwano sokushicilela",
           "about": "Lokho wena ne-Openscholar enivumelana ngakho ngaphambi kokuba umbiko wakho ushicilelwe.",
-          "note": "Ugcina amalungelo obunikazi. Ukumaka ibhokisi kuwukuvuma egameni lalowo nalowo mbhali wombiko, ngakho qala uqinisekise ukuthi bavumile. Isivumelwano esisayiniwe asikwazi ukushintshwa."
+          "note": "Ugcina amalungelo obunikazi. Ukumaka ibhokisi kuwukuvuma egameni lalowo nalowo mbhali wombiko, ngakho qala uqinisekise ukuthi bavumile."
         },
         "doi": {
           "title": "DOI",

@@ -6935,7 +6935,11 @@
       "version": "Version {version}",
       "agreementVersionWhy": "The wording of the agreement you signed. If the series changes its agreement later, yours stays this one.",
       "checksVersionWhy": "The set of checks your report was checked with. Changes to the series' checks later never re-check it.",
-      "agreementIntro": "{id, select, docid {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOCiD.} other {You keep the copyright and choose the licence, which can't change once you sign. Signing reserves your DOI.}}",
+      "agreementIntro": "You keep the copyright and choose the licence. Signing reserves your {id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Sign again to change the licence for {key}. Your identifier and PDF stay with this report. If you added the byline yourself, check that the licence in the PDF matches. Submit it again for checks.",
+      "signAgain": "Sign again",
+      "signNew": "Sign and reserve a new {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "The PDF says {found}. The agreement requires {expected}.",
       "signedBy": "Signed by",
       "agree": "I agree to this agreement for the report's authors, who have all agreed. I am one of them, or they asked me to sign",
       "untouched": "{id, select, docid {You already reserved a DOCiD for <mono>{key}</mono> and haven't uploaded its PDF.} other {You already reserved a DOI for <mono>{key}</mono> and haven't uploaded its PDF.}}",
@@ -7856,7 +7860,7 @@
         },
         "licence": {
           "title": "Licence",
-          "about": "The licence you chose when you signed the agreement. It can't change now."
+          "about": "The licence you chose when you signed the agreement."
         },
         "authors": {
           "title": "Authors",
@@ -7975,7 +7979,7 @@
         "agreement": {
           "title": "The publishing agreement",
           "about": "What you and Openscholar agree to before your report is published.",
-          "note": "You keep the copyright. Ticking the box agrees for every author of the report, so check they have agreed first. A signed agreement can't be changed."
+          "note": "You keep the copyright. Ticking the box agrees for every author of the report, so check they have agreed first."
         },
         "doi": {
           "title": "DOI",

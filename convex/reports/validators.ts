@@ -214,6 +214,7 @@ export const licenceValidator = v.union(literals(LICENCE_NAMES), v.object({ name
 export const PDF_COMMUNITIES_MAX = 200;
 /** What a community is asked about a report's PDF: its licence, and the communities that were already given it. */
 export const communityPdfQuestionValidator = v.union(v.null(), v.object({ key: v.string(), licence: v.string(), licenceUrl: v.string(), agreed: capped(v.array(v.id("evidenceLibraries")), PDF_COMMUNITIES_MAX) }));
+export const mismatchValidator = v.object({ expected: v.string(), found: v.string() });
 /** Who may get a report's PDF (`FileAccess`). */
 export const fileAccessValidator = v.union(
   v.object({ mode: v.literal("open") }),
@@ -233,6 +234,7 @@ export const checkResultValidator = v.object({
   confidence: v.optional(v.number()),
   threshold: v.optional(v.number()),
   reasoning: v.optional(v.string()),
+  mismatch: v.optional(mismatchValidator),
   detail: v.optional(v.string()),
   evidence: v.optional(v.object({ title: v.string(), url: v.string(), where: v.optional(v.string()) })),
   fix: v.optional(v.string()),
@@ -311,7 +313,7 @@ export const bylineByValidator = v.union(v.literal("self"), v.literal("added"));
 export const bylineTroubleValidator = v.union(v.literal("protected"), v.literal("damaged"));
 /** A PDF that replaced the report's (its `at`) and the registrars still to be sent it: Zenodo, under the same DOI, and DOCiD's record. */
 /** A live report's new PDF as those who may change the report see it, with the address it opens at for them. */
-export const nextPdfOutValidator = v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator), url: v.string() });
+export const nextPdfOutValidator = v.object({ name: v.string(), bytes: v.number(), at: v.number(), pages: v.optional(v.number()), trouble: v.optional(pdfTroubleValidator), lacksByline: v.optional(v.boolean()), mismatch: v.optional(mismatchValidator), bylineBy: v.optional(bylineByValidator), bylineTrouble: v.optional(bylineTroubleValidator), url: v.string() });
 export const filePendingValidator = v.object({ at: v.number(), zenodo: v.optional(v.literal(true)), docid: v.optional(v.literal(true)) });
 export const pdfValidator = v.object({
   file: fileRefValidator,
@@ -330,7 +332,7 @@ export const pdfValidator = v.object({
   /** It couldn't be opened as a PDF, it holds no text (a scan), or its details couldn't be read from it: the author is told which. */
   trouble: v.optional(pdfTroubleValidator),
   /** Its text doesn't carry the report's byline word for word, which the byline check looks for: said at the upload, before the checks. */
-  lacksByline: v.optional(v.boolean()),
+  lacksByline: v.optional(v.boolean()), mismatch: v.optional(mismatchValidator),
   /** Who its author said adds the byline, chosen at the upload. "added" with `lacksByline` is a page that couldn't be added. A PDF from before the choice has none. */
   bylineBy: v.optional(bylineByValidator),
   /** Its last page is the one Openscholar added, which says the report's details: written again when the checks read them. */
