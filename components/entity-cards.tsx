@@ -15,6 +15,7 @@ import { useAuthorFilter, useInstitutionFilter, useTopicFilter } from "@/compone
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import Link from "@/components/workspace-link";
 import { useNoHover } from "@/lib/hooks";
+import { usePointerApproach } from "@/lib/hooks/use-prepare-control";
 import { isOwnId } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { Button } from "@/components/ui/button";
@@ -67,14 +68,14 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
     clearTimeout(timer.current);
     timer.current = setTimeout(() => show(next), ms);
   };
+  const hover = usePointerApproach(() => {
+    void load?.();
+    after(OPEN_MS, true);
+  }, () => after(CLOSE_MS, false));
   const name = cloneElement(trigger as ReactElement<NameProps>, touch
     ? { onToggle: () => {}, onClick: () => show(!(open || wanted.current)), "aria-expanded": open, "aria-haspopup": "dialog" }
     : {
-        onPointerEnter: () => {
-          void load?.();
-          after(OPEN_MS, true);
-        },
-        onPointerLeave: () => after(CLOSE_MS, false),
+        ...hover,
         onKeyDown: (event) => {
           // Escape calls off a card that is still on its way. It goes on up, to whatever else it closes.
           if (event.key === "Escape" && !open) wanted.current = false;
@@ -127,7 +128,7 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
 type NameProps = {
   onToggle?: () => void;
   onClick?: (event: MouseEvent) => void;
-  onPointerEnter?: (event: PointerEvent) => void;
+  onPointerMove?: (event: PointerEvent) => void;
   onPointerLeave?: (event: PointerEvent) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
   "aria-expanded"?: boolean;

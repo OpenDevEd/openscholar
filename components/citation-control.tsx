@@ -16,12 +16,12 @@ import { CitationStylePicker } from "@/components/citation-style-picker";
 import { CitationText } from "@/components/citation-text";
 import { Spinner } from "@/components/ui/spinner";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { enrichPaperCitationMetadata } from "@/app/actions/citations";
 import { citationOptions, citationRequest, loadCitation } from "@/lib/citations/client";
 import { paperToCitationData } from "@/lib/citations/paper-data";
 import type { CitationData, CitationFile, CitationStyle } from "@/lib/citations/formats";
 import { preferredCitationStyle, useCitationStyle } from "@/lib/citations/use-citation-style";
 import { useAppToast } from "@/lib/toast/use-app-toast";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { toast as sonner } from "sonner";
 import type { PaperResult } from "@/lib/types";
 
@@ -29,8 +29,16 @@ function metadataRequest(data: CitationData) {
   return ["citation-metadata", data] as const;
 }
 
-function loadMetadata([, data]: ReturnType<typeof metadataRequest>) {
-  return enrichPaperCitationMetadata(data);
+// A publisher can take seconds to respond. Keep that wait out of the server
+// action queue so it cannot delay the next page of results.
+async function loadMetadata([, data]: ReturnType<typeof metadataRequest>): Promise<CitationData> {
+  const response = await fetch("/api/citations/metadata", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error(`Citation metadata returned ${response.status}`);
+  return response.json();
 }
 
 // SWR holds a preload until the first panel consumes it. From then on the
@@ -205,15 +213,16 @@ export function CitationControl({
   const locale = useLocale();
   const { cache } = useSWRConfig();
   const data = paperToCitationData(paper);
-  if (!data) return null;
-  const prepare = () => {
+  const prepare = usePrepareControl(() => {
+    if (!data) return;
     const record = data.DOI ? prepared(cache, metadataRequest(data), loadMetadata).prepare() ?? data : data;
     void preferredCitationStyle().then((style) => {
       prepared(cache, citationRequest(record, locale, style), loadCitation).prepare();
     }).catch(() => {
       // The style picker offers a retry if its catalog could not load.
     });
-  };
+  });
+  if (!data) return null;
   return (
     <div
       onClick={(event) => event.stopPropagation()}
@@ -224,8 +233,7 @@ export function CitationControl({
         <TooltipHint label={compact && !iconOnly ? t("cite") : undefined}>
           <PopoverTrigger asChild>
             <Button
-              onPointerEnter={prepare}
-              onFocus={prepare}
+              {...prepare}
               variant={compact && !iconOnly ? "ghost" : "outline"}
               size={iconOnly ? "icon-sm" : compact ? "icon" : "sm"}
               className={iconOnly ? undefined : compact ? "size-8" : "max-sm:w-8 max-sm:px-0"}

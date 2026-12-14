@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ExternalLink } from "@/components/icons";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
+import { onPointerMovement } from "@/lib/pointer-movement";
 import Link from "@/components/workspace-link";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { LinkSafetyDialog } from "@/components/ai-elements/link-safety-dialog";
@@ -134,7 +135,7 @@ function PaperLink({ paperId, tint, children }: { paperId: string; tint: string;
         className={CHIP_LINK}
         style={recordChipStyle(tint)}
         // Closing focus mode can put the link under a stationary pointer.
-        onPointerMove={prepare}
+        onPointerMove={onPointerMovement(prepare)}
         onPointerDown={event => { if (event.button === 0) prepare(); }}
         // A finger or pen can leave between pointerup and click. Only that click may use this read.
         onPointerLeave={event => {

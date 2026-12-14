@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, expect, it, vi } from "vitest";
 import { ReplyBody } from "@/components/assistant/reply-body";
+import { renderWithTooltip } from "../helpers/render-with-tooltip";
 import messages from "@/messages/en-GB.json";
 
 const { readWork, push } = vi.hoisted(() => ({ readWork: vi.fn(), push: vi.fn() }));
@@ -22,13 +23,22 @@ afterEach(() => {
 
 function chip(id: string) {
   const source = id.startsWith("OS") ? "openscholar.ai" : "openalex.org";
-  render(
+  renderWithTooltip(
     <NextIntlClientProvider messages={messages} locale="en-GB">
       <ReplyBody text={`[Read](https://${source}/${id})`} isAnimating={false} parseIncompleteMarkdown={false} />
     </NextIntlClientProvider>,
   );
   return screen.getByRole("link", { name: /Read/ });
 }
+
+it("ignores a mouse move that repeats the pointer's position after scrolling", () => {
+  const link = chip("W581");
+  const mouse = { pointerType: "mouse", clientX: 91, clientY: 53 };
+  fireEvent.pointerMove(document.body, mouse);
+  fireEvent.pointerEnter(link, mouse);
+  fireEvent.pointerMove(link, mouse);
+  expect(readWork).not.toHaveBeenCalled();
+});
 
 it("opens the paper already requested on hover and reads afresh on the next click", async () => {
   const first = Promise.withResolvers<{ id: string }>();

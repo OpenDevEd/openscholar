@@ -22,6 +22,7 @@ import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useGrowingPages } from "@/lib/hooks/use-cursor-page";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
 import type { WorkInput } from "@/lib/library/trim-paper-data";
 import { EASE, SHEET_SPRING } from "@/lib/motion";
@@ -135,6 +136,7 @@ function CommunityButton({ trigger, signIn, prepare, inCommunity }: {
   inCommunity?: boolean;
 }) {
   const t = useTranslations("addedPapers");
+  const approach = usePrepareControl(prepare);
   const icon = <PaperIcon icon={EvidenceLibrariesIcon} className={inCommunity ? "text-primary" : "text-muted-foreground"} />;
   const button = trigger ? (
     cloneElement(trigger(icon), signIn ? { onClick: signIn } : {})
@@ -144,9 +146,8 @@ function CommunityButton({ trigger, signIn, prepare, inCommunity }: {
       size="sm"
       aria-label={t("addToCommunity")}
       className="bg-transparent px-2 has-[>svg]:px-2"
-      onClick={signIn}
-      onPointerEnter={prepare}
-      onFocus={prepare}
+      {...approach}
+      onClick={signIn ?? approach.onClick}
     >
       {icon}
     </Button>
@@ -162,7 +163,8 @@ function CommunityPicker({ paper, trigger }: { paper: Paper; trigger?: NamedButt
   const search = useDebouncedValue(query.trim(), 300);
   // Warm a page's named button at once and a card's on hover or focus. Identical pages
   // share a subscription across cards. Only sentTo needs a separate read per paper.
-  const [prepared, setPrepared] = useState(Boolean(trigger));
+  const [near, setNear] = useState(Boolean(trigger));
+  const prepared = open || near;
   const yours = useGrowingPages(api.evidenceLibraries.queries.listLibraries, prepared ? (search ? { search } : {}) : "skip", STEP);
   const listed = useGrowingPages(api.evidenceLibraries.directory.directory, prepared ? { sort: "name", ...(search ? { search } : {}) } : "skip", STEP);
   const recentRead = useProtectedQuery(api.evidenceLibraries.submissions.recentCommunities, prepared ? {} : "skip").data;
@@ -184,7 +186,7 @@ function CommunityPicker({ paper, trigger }: { paper: Paper; trigger?: NamedButt
         if (!next) setQuery("");
       }}
     >
-      <CommunityButton trigger={trigger} prepare={() => setPrepared(true)} inCommunity={inCommunity} />
+      <CommunityButton trigger={trigger} prepare={() => setNear(true)} inCommunity={inCommunity} />
       <PopoverContent align="start" className="relative flex max-h-[min(30rem,var(--radix-popover-content-available-height))] w-80 flex-col overflow-visible p-2">
         <CommunitiesPanel
           paper={paper}
