@@ -4,11 +4,38 @@ import { gzipSync } from "node:zlib";
 import { CSL } from "citeproc-plus";
 import { CITATION_FORMATS } from "../lib/citations/formats.ts";
 
+// The bundled styles format one reference at a time. Keep both layouts:
+// citeproc uses the in-text layout to distinguish names in the bibliography.
+function singleReference(source) {
+  if (!source.children.some(child => child.name === "bibliography")) return source;
+  const style = structuredClone(source);
+  for (const section of style.children) {
+    if (section.name === "citation" || section.name === "bibliography") {
+      section.children = section.children.filter(child => child.name !== "sort");
+    }
+  }
+
+  const macros = new Map(style.children.filter(child => child.name === "macro").map(node => [node.attrs.name, node]));
+  const used = new Set();
+  function follow(node) {
+    if (typeof node === "string") return;
+    const name = node.attrs.macro;
+    if (macros.has(name) && !used.has(name)) {
+      used.add(name);
+      follow(macros.get(name));
+    }
+    node.children.forEach(follow);
+  }
+  for (const child of style.children) if (child.name !== "macro") follow(child);
+  style.children = style.children.filter(child => child.name !== "macro" || used.has(child.attrs.name));
+  return style;
+}
+
 // Node 22.18+ runs this TypeScript catalog through native type stripping.
 const catalog = new CSL();
 const styles = {};
 for (const { style } of CITATION_FORMATS) {
-  if (style) styles[style] = await catalog.getStyle(style);
+  if (style) styles[style] = singleReference(await catalog.getStyle(style));
 }
 const locales = {};
 for (const locale of ["en-US", "en-GB", "de-DE", "fr-FR", "hi-IN", "pt-PT", "zh-CN", "ja-JP", "ar"]) {

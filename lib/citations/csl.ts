@@ -16,7 +16,8 @@ export function formatCsl(data: CitationData, language: string, selected: Citati
   if (!style) throw new Error("Citation style not found");
   const locale = locales[language] ?? language;
   const availableLocales = extra ? { ...localeAssets, ...extra.locales } : localeAssets;
-  const engine = new CSL.Engine({ retrieveItem: () => structuredClone(data), retrieveLocale: requested => availableLocales[locales[requested] ?? requested] ?? assets.locales["en-US"] }, withoutCitationNumbers(style), locale);
+  // citeproc-ts makes its own JSON copy when it retrieves the record.
+  const engine = new CSL.Engine({ retrieveItem: () => data, retrieveLocale: requested => availableLocales[locales[requested] ?? requested] ?? assets.locales["en-US"] }, withoutCitationNumbers(style), locale);
   engine.opt.development_extensions.wrap_url_and_doi = true;
   engine.setOutputFormat("text");
   engine.updateItems([data.id]);

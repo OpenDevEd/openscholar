@@ -1,10 +1,12 @@
-OpenScholar citation styles and locales: authors and licence
+Openscholar citation styles and locales: authors and licence
 
 Every style and locale below is licensed under the Creative Commons
 Attribution-ShareAlike 3.0 License: https://creativecommons.org/licenses/by-sa/3.0/
 
-OpenScholar converts each file from XML to JSON. When it lists references, it
+Openscholar converts each file from XML to JSON. When it lists references, it
 removes the citation number from styles that number their entries.
+It uses the built-in styles for one reference at a time and omits
+their sorting instructions and unused macros.
 
 Styles: https://github.com/citation-style-language/styles/tree/439002f8dbcc44acd99e72c05fd6a6880c509d84
 Locales: https://github.com/citation-style-language/locales/tree/bc0a222b4ca526126faf892c35b2b7b1215c10eb

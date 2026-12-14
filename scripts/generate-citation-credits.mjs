@@ -51,6 +51,8 @@ try {
     "",
     "Openscholar converts each file from XML to JSON. When it lists references, it",
     "removes the citation number from styles that number their entries.",
+    "It uses the built-in styles for one reference at a time and omits",
+    "their sorting instructions and unused macros.",
     "",
     `Styles: https://github.com/citation-style-language/styles/tree/${provenance.styles}`,
     `Locales: https://github.com/citation-style-language/locales/tree/${provenance.locales}`,

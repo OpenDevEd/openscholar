@@ -12,6 +12,15 @@ const paper = { id: "https://openalex.org/W12345", title: "Schools in Kenya", pu
 afterEach(() => vi.unstubAllGlobals());
 
 describe("paper citations", () => {
+  it.each(["author", "editor"] as const)("distinguishes names with the same surname and initial in Harvard (%s)", async role => {
+    const data = paperToCitationData(paper)!;
+    const names = ["John", "Jane"].map(given => ({ given, family: "Smith" }));
+    const record = { ...data, author: undefined, [role]: names };
+    const result = await loadCitation(citationRequest(record, "en-GB", commonStyle("harvard")!));
+    expect(result.text).toContain("Smith, John and Smith, Jane");
+    expect(result.html).toContain("Smith, John and Smith, Jane");
+  });
+
   it("formats a loaded DOI record without waiting for any network request", async () => {
     const fetch = vi.fn(() => { throw new Error("Network unavailable"); }); vi.stubGlobal("fetch", fetch);
     const data = paperToCitationData({ ...paper, doi: "10.1234/education" })!;
