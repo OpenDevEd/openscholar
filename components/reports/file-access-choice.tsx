@@ -12,6 +12,7 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { embargoDate } from "@/lib/reports/file-dates";
 import { fileAccessModes, fileAccessOf, isCalendarDay, MORE_REPORT_CHOICES, utcDay, type FileAccess, type Licence } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
 import { FieldMessage, useStepForm } from "@/components/reports/form";
@@ -60,7 +61,7 @@ export function FileAccessChoice({ licence, registers, value, onChange, disabled
     access.mode === "embargo" && wrong
       ? t("embargoBody")
       : access.mode === "embargo"
-      ? t("meaning.embargo", { zenodo, date: format.dateTime(new Date(`${access.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })
+      ? t("meaning.embargo", { zenodo, date: embargoDate(format, access.until) })
       : t(access.mode === "private" && !modes.includes("open") ? "meaning.privateClosed" : `meaning.${access.mode}`);
   return (
     <div className="space-y-3">
@@ -114,7 +115,7 @@ export function FileAccessChoice({ licence, registers, value, onChange, disabled
             </label>
             {wrong ? (
               <FieldMessage id={`${date}-error`}>
-                {wrong === "past" ? t("untilPast") : t("untilNotSooner", { date: format.dateTime(new Date(`${(from as { until: string }).until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}
+                {wrong === "past" ? t("untilPast") : t("untilNotSooner", { date: embargoDate(format, (from as { until: string }).until) })}
               </FieldMessage>
             ) : null}
           </div>

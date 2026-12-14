@@ -8,12 +8,13 @@ import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PaperPage } from "@/components/papers/paper-page";
-import { CorrectReport, ReportFileNote, ReportMain, ReportSide } from "@/components/reports/report-extras";
+import { CorrectReport, ReportMain, ReportSide } from "@/components/reports/report-extras";
 import { WithdrawnReport } from "@/components/reports/withdrawn-report";
 import { DocidLine } from "@/components/reports/docid-line";
 import { LandingNotice, OfficialLine } from "@/components/reports/doi-landing";
 import { readReport } from "@/lib/reports/paper-data";
-import { fileHidden, handleUrl, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
+import { reportDisplay } from "@/lib/reports/report-display";
+import { handleUrl, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
 import { citeFilePath, paperPageId, paperPath } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
@@ -104,13 +105,14 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   const copyKeys = copyKeysOf(route.paper.doi ?? null, work);
   // Lists and community copies need only the indexed record. Start them as
   // soon as the address is canonical, alongside the OpenAlex details.
-  const [{ paper, detail }, lists, communities, mine, format, locale] = await Promise.all([
+  const [{ paper, detail }, lists, communities, mine, format, locale, sections] = await Promise.all([
     detailsOf(route),
     visitor ? readPaperLists(route.paper, visitor) : null,
     readCommunityCopies(copyKeys).catch(quietly("community copies", id, [])),
     live ? myReport(id, session) : null,
     getFormatter(),
     getLocale(),
+    live ? reportDisplay(live) : null,
   ]);
   const { title } = route;
   const address = `${SITE_URL}${route.path}`;
@@ -150,6 +152,22 @@ export default async function Page({ params, searchParams }: Params & { searchPa
     ].filter(Boolean),
   };
   const shown = pageDetailOf(paper, detail, locale, format);
+  const extra = live && sections ? {
+    licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) },
+    main: <ReportMain {...sections.main} />,
+    identifiers: live.docid || official ? (
+      <>
+        {live.docid ? <DocidLine handle={live.docid} /> : null}
+        {official ? <OfficialLine landing={official} /> : null}
+        {official?.place === "notice" ? <LandingNotice url={official.url} /> : null}
+      </>
+    ) : undefined,
+    side: <ReportSide {...sections.side} />,
+    held: sections.held,
+    cover: live.coverUrl,
+    coverShape: live.coverShape ?? null,
+    actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined,
+  } : undefined;
   return (
     <PageWrapper>
       {/* `<` escaped, so a title can't close the script. */}
@@ -169,7 +187,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
       {detail.copies.find((copy) => copy.pdf) && <link rel="item" type="application/pdf" href={detail.copies.find((copy) => copy.pdf)!.url} />}
       {detail.authors.flatMap((author) => author.orcid ? [<link key={author.orcid} rel="author" href={author.orcid} />] : [])}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <PaperPage paper={paper} id={id} detail={shown} lists={lists} communities={communities} copyKeys={copyKeys} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...((live.docid || official) && { identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}{official ? <OfficialLine landing={official} /> : null}{official?.place === "notice" ? <LandingNotice url={official.url} /> : null}</> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
+      <PaperPage paper={paper} id={id} detail={shown} lists={lists} communities={communities} copyKeys={copyKeys} extra={extra} />
     </PageWrapper>
   );
 }

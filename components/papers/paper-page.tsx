@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { readPaperListsLater } from "@/app/actions/paper-lists";
 import { PassNotEarned } from "@/lib/visitor-pass";
 import type { PageDetail, PaperLists } from "@/lib/papers/paper-page-data";
+import type { ReportDisplay } from "@/lib/reports/report-display";
 import type { CommunityCopy } from "@/lib/papers/community-copies";
 import { useLiveCopies } from "@/components/papers/use-live-copies";
 import type { PaperResult } from "@/lib/types/search.types";
@@ -62,7 +63,7 @@ type Props = {
   /** The keys they're found by, which the page follows for records published while it's open. */
   copyKeys: string[];
   /** What a report published on Openscholar has beyond a paper's record: sections under the authors and in the sidebar, its PDF's cover, and what only its workspace does. */
-  extra?: { main?: ReactNode; side?: ReactNode; /** Under the DOI: a report's other identifiers, such as its DOCiD. */ identifiers?: ReactNode; /** Under the cover: a report's PDF held back. */ fileNote?: ReactNode; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
+  extra?: { main?: ReactNode; side?: ReactNode; /** Under the DOI: a report's other identifiers, such as its DOCiD. */ identifiers?: ReactNode; /** Only the repository keeps a readers-only file back. */ held?: ReportDisplay["held"]; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
 };
 
 /** A paper's own page: everything our index and OpenAlex hold about it, at an address search engines and people can open. */
@@ -121,7 +122,12 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
               href={communityCover?.pdf ?? pdf ?? doi}
               pdf={!!communityCover?.pdf || !!pdf}
             />
-            {extra?.fileNote}
+            {extra?.held?.onCover ? (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Lock aria-hidden className="size-3.5 shrink-0" />
+                {extra.held.note}
+              </p>
+            ) : null}
           </div>
           <div className="flex min-w-0 flex-col">
             <HeaderChips paper={paper} detail={detail} licence={extra?.licence} />
@@ -195,7 +201,7 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
               <Impact detail={detail} citations={detail.citations} references={paper.referenced_works_count ?? null} fwci={paper.fwci ?? null} year={paper.publication_year ?? null} citingHref={buildShareableUrl("", { cites: appId })} />
             </div>
           )}
-          <Copies copies={detail.copies} />
+          <Copies copies={detail.copies} held={extra?.held?.note} />
           {detail.funding.length ? (
             <Section id="paper-funding" title={t("funding")}>
               <ul className="space-y-3">
@@ -487,11 +493,8 @@ function Authors({ detail }: { detail: PageDetail }) {
 }
 
 /** Every place the paper can be read: the journal, repositories and indexes, with which hold a PDF and under what licence. */
-function Copies({ copies }: { copies: PageDetail["copies"] }) {
+function Copies({ copies, held }: { copies: PageDetail["copies"]; held?: string }) {
   const t = useTranslations("paperPage");
-  // A copy that keeps its file back says so as a report's page does under its cover (ReportFileNote).
-  const tFile = useTranslations("publishReports.page");
-  const format = useFormatter();
   const [all, setAll] = useState(false);
   if (!copies.length) return null;
   const kind = { publisher: t("kindPublisher"), repository: t("kindRepository"), index: t("kindIndex") };
@@ -516,7 +519,7 @@ function Copies({ copies }: { copies: PageDetail["copies"] }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium group-hover:text-primary">{copy.name}</span>
                   <span className="block text-xs text-muted-foreground">{kind[copy.kind]}{copy.pdf ? <span className="ms-1.5 ink-success">{t("pdf")}</span> : null}{creativeCommons(copy.license) ? <span className="ms-1.5 whitespace-nowrap">{creativeCommons(copy.license)!.name}</span> : null}</span>
-                  {copy.restricted ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden className="size-3 shrink-0" />{copy.restricted.until ? tFile("fileUntil", { date: format.dateTime(new Date(`${copy.restricted.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) }) : tFile("filePrivate")}</span> : null}
+                  {copy.restricted && held ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden className="size-3 shrink-0" />{held}</span> : null}
                 </span>
                 <ArrowUpRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               </a>
