@@ -1,4 +1,5 @@
 import { test, expect } from "./test";
+import { sendsAnalytics } from "../lib/posthog-options";
 import type { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
 
 const paperTitle = "Deterministic citation fixture for result cards";
@@ -33,7 +34,7 @@ test("copies the selected citation from every result-card layout", async ({ page
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/results?q=${encodeURIComponent(paperTitle)}`);
-  if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
+  if (process.env.NEXT_PUBLIC_POSTHOG_KEY && sendsAnalytics(new URL(page.url()).hostname)) {
     await page.getByRole("button", { name: "Reject non-essential", exact: true }).click();
   }
   await expect(page.getByRole("heading", { name: new RegExp(paperTitle, "i") }).first()).toBeVisible();
@@ -48,6 +49,17 @@ test("copies the selected citation from every result-card layout", async ({ page
 
     for (const style of ["APA 7", "BibTeX"]) {
       await panel.getByRole("button", { name: /^Citation style/ }).click();
+      if (style === "BibTeX" && layout === "Detailed list") {
+        const field = page.getByRole("combobox", { name: /Search styles or journals/ });
+        // The common format and the catalogue style share a saved ID. A screen reader must follow the second row.
+        await field.fill(style);
+        const second = page.getByRole("option", { name: /^BibTeX/ }).nth(1);
+        await expect(second).toBeVisible();
+        await field.press("ArrowDown");
+        await expect
+          .poll(() => second.evaluate((option) => document.activeElement?.ariaActiveDescendantElement === option))
+          .toBe(true);
+      }
       await page.getByRole("option", { name: style, exact: true }).click();
       await expect(panel).toHaveCount(1);
       const copy = panel.getByRole("button", { name: "Copy", exact: true });

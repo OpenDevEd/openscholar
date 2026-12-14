@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useFocusedRange } from "@/lib/hooks/use-focused-range";
 import { Check, ChevronDown, Search } from "@/components/icons";
 import {
   Popover,
@@ -21,6 +22,11 @@ import {
   searchCitationStyles,
 } from "@/lib/citations/styles";
 
+// The common BibTeX format and the catalogue's generic style share a saved ID.
+function optionKey(style: CitationStyle) {
+  return style.asset === undefined ? `common:${style.id}` : style.id;
+}
+
 function StyleOption({
   style,
   selected,
@@ -28,16 +34,16 @@ function StyleOption({
   onSelect,
   onFocus,
   id,
-  position,
+  index,
   count,
 }: {
   style: CitationStyle;
   selected: boolean;
   active: boolean;
-  onSelect: () => void;
-  onFocus: () => void;
+  onSelect: (style: CitationStyle) => void;
+  onFocus: (index: number) => void;
   id: string;
-  position: number;
+  index: number;
   count: number;
 }) {
   return (
@@ -46,12 +52,12 @@ function StyleOption({
       role="option"
       id={id}
       aria-selected={selected}
-      aria-posinset={position}
+      aria-posinset={index + 1}
       aria-setsize={count}
       tabIndex={-1}
-      onPointerMove={onFocus}
+      onPointerMove={() => onFocus(index)}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={onSelect}
+      onClick={() => onSelect(style)}
       className={`flex min-h-10 w-full items-start gap-3 rounded-lg px-3 py-2 text-start text-sm leading-5 text-popover-foreground hover:bg-accent hover:text-accent-foreground ${active ? "bg-accent text-accent-foreground" : ""}`}
     >
       <span className="min-w-0 flex-1 whitespace-normal break-words">
@@ -121,31 +127,28 @@ function StyleMenu({ selected, onPrepare, onSelect, search }: PickerProps & { se
       ...(other.length ? [{ heading: t("otherStyles") }, ...other] : []),
     ];
   }, [matches, query, t]);
-  const activeRow = rows.findIndex(
-    (row) => "index" in row && row.index === active,
+  const rowFor = (index: number) =>
+    rows.findIndex((row) => "index" in row && row.index === index);
+  const selectedKey = selected && optionKey(selected);
+  // A new key function makes the virtualizer recalculate every row's position.
+  const getItemKey = useCallback(
+    (index: number) =>
+      "style" in rows[index] ? optionKey(rows[index].style) : rows[index].heading,
+    [rows],
   );
+  const rangeExtractor = useFocusedRange(rowFor(active));
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => ("heading" in rows[index] ? 32 : 40),
-    getItemKey: (index) =>
-      "style" in rows[index] ? rows[index].style.id : rows[index].heading,
+    getItemKey,
     overscan: 6,
-    rangeExtractor: (range) =>
-      [
-        ...new Set([
-          ...defaultRangeExtractor(range),
-          ...(activeRow >= 0 ? [activeRow] : []),
-        ]),
-      ].sort((a, b) => a - b),
+    rangeExtractor,
   });
   const move = (index: number) => {
     const next = Math.max(0, Math.min(matches.length - 1, index));
     setActive(next);
-    virtualizer.scrollToIndex(
-      rows.findIndex((row) => "index" in row && row.index === next),
-      { align: "auto" },
-    );
+    virtualizer.scrollToIndex(rowFor(next), { align: "auto" });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || !matches.length) return;
@@ -172,7 +175,7 @@ function StyleMenu({ selected, onPrepare, onSelect, search }: PickerProps & { se
             aria-autocomplete="list"
             aria-controls={listId}
             aria-activedescendant={
-              matches[active] ? `${listId}-${matches[active].id}` : undefined
+              matches[active] ? `${listId}-${optionKey(matches[active])}` : undefined
             }
             value={query}
             onChange={(event) => {
@@ -219,13 +222,13 @@ function StyleMenu({ selected, onPrepare, onSelect, search }: PickerProps & { se
                 ) : (
                   <StyleOption
                     style={row.style}
-                    selected={selected?.id === row.style.id}
+                    selected={selectedKey === virtual.key}
                     active={active === row.index}
-                    id={`${listId}-${row.style.id}`}
-                    position={row.index + 1}
+                    id={`${listId}-${virtual.key}`}
+                    index={row.index}
                     count={matches.length}
-                    onFocus={() => setActive(row.index)}
-                    onSelect={() => onSelect(row.style)}
+                    onFocus={setActive}
+                    onSelect={onSelect}
                   />
                 )}
               </div>
