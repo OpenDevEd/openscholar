@@ -766,8 +766,6 @@ export function PublishFlow() {
           />
           </IntakeShut.Provider>
           <ReportCover basics={report ? basics : (theirs ?? basics)} report={report} slot={setBeside} />
-          {/* The report's bill stays under its cover from signing until it is live. */}
-          {!revising && report && terms && beside ? <KeptBill report={report} terms={terms} humanReview={basics.humanReview} beside={beside} /> : null}
         </div>
       )}
     </LibraryPageShell>
@@ -917,6 +915,8 @@ function Screens({ revising, form, beside, preparing, onPrepared, onUnprepare, i
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.25, ease: EASE }}
         >
+          {/* Keep the bill with its step until the next step takes over the same space under the cover. */}
+          {!revising && report && terms && beside ? <KeptBill report={report} terms={terms} humanReview={basics.humanReview} beside={beside} /> : null}
           <Problem className="pb-4">{trouble.problem}</Problem>
           {!report && preparing ? (
             <Prepare picked={picked} basics={basics} starts={starts} workspaceId={workspaceId} into={into} onInto={onInto} onStart={() => (toTop(), onPrepared())} />
