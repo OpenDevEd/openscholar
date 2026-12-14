@@ -40,8 +40,8 @@ async function seedAndAuth() {
 }
 
 describe("SN-3 public queries resolve against a seeded job graph", () => {
-  test("getJobShell returns the job without questions or papers", async () => {
-    const { auth, ids } = await seedAndAuth();
+  test("a finished job opens with its counts and a running one keeps its live progress read", async () => {
+    const { t, auth, ids } = await seedAndAuth();
     const res = await auth.query(api.extraction.queries.getJobShell, {
       jobId: ids.jobId,
     });
@@ -50,6 +50,12 @@ describe("SN-3 public queries resolve against a seeded job graph", () => {
     expect(res.job.name).toBe("Test Job");
     expect("questions" in res).toBe(false);
     expect("papers" in res).toBe(false);
+    expect(res.progress).toEqual({ totalPapers: 1, processedPapers: 1, failedPapers: 0 });
+
+    await t.run((ctx) => ctx.db.patch("extractionJobs", ids.jobId, { status: "extracting" }));
+    const running = await auth.query(api.extraction.queries.getJobShell, { jobId: ids.jobId });
+    expect(running.status).toBe("ok");
+    expect(running).not.toHaveProperty("progress");
   });
 
   test("getJobShell answers no_access to an address's ID that is no extraction's, instead of failing", async () => {
