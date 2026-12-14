@@ -7,8 +7,11 @@ import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { recomputePaperListProjection } from "./listProjection";
 import { catchUp } from "../lib/catchUp.test-support";
+import { runWorkersOnTestClock } from "../lib/workerClock.test-support";
 import { runUntriggered } from "../../tests/convex-test-with-limits";
 import { paperOf } from "../lib/paperRef.test-support";
+
+runWorkersOnTestClock();
 
 const PAPERS = 1_500;
 const COUNTRIES = ["Kenya", "Ghana", "Peru"];
@@ -89,13 +92,8 @@ it("deleting a job takes its tallies with it, and its rows queue no tally change
   const t = convexTest(schema);
   const { userId, jobId } = await seedJob(t);
   expect(await t.run((ctx) => ctx.db.query("extractionAnswerTallies").take(1))).toHaveLength(1);
-  vi.useFakeTimers();
-  try {
-    await t.mutation(internal.extraction.mutations.internal.admin.deleteExtractionInternal, { jobId });
-    await t.finishAllScheduledFunctions(vi.runAllTimers, 1_000);
-  } finally {
-    vi.useRealTimers();
-  }
+  await t.mutation(internal.extraction.mutations.internal.admin.deleteExtractionInternal, { jobId });
+  await t.finishAllScheduledFunctions(vi.runAllTimers, 1_000);
   const left = await t.run(async (ctx) => ({
     papers: await ctx.db.query("extractionPapers").take(1),
     tallies: await ctx.db.query("extractionAnswerTallies").take(1),

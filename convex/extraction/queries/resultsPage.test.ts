@@ -1,10 +1,11 @@
 import { convexTest } from "convex-test";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
 import schema from "../../schema";
 import { foldCounts } from "../counts.test-support";
 import { catchUp } from "../../lib/catchUp.test-support";
+import { runWorkersOnTestClock } from "../../lib/workerClock.test-support";
 import { readExtractionExport } from "../../../lib/extraction/export";
 import { buildQuestionAnswerToken, recomputePaperListProjection } from "../listProjection";
 import { madeBy } from "../../workspaces/actor.test-support";
@@ -139,6 +140,8 @@ const countMatching = (auth: ReturnType<ReturnType<typeof convexTest>["withIdent
   auth.query(api.extraction.queries.countJobResults, { jobId: jobId as never, filters, includeRevision: true });
 
 describe("listJobResults", () => {
+  runWorkersOnTestClock();
+
   it("distinguishes Cyrillic answers and long answers with the same prefix", async () => {
     const t = convexTest(schema);
     const { jobId } = await seedJobWithProjectionCorpus(t);
@@ -357,8 +360,6 @@ describe("listJobResults", () => {
   });
 
   it("keeps counts readable but refuses a snapshot while more changes are waiting than it can count", async () => {
-    vi.useFakeTimers();
-    try {
     const t = convexTest(schema);
     const { jobId } = await seedJobWithProjectionCorpus(t);
     const auth = t.withIdentity(OWNER_IDENTITY);
@@ -368,7 +369,6 @@ describe("listJobResults", () => {
     expect(await countMatching(auth, jobId)).toEqual({ all: 60, matching: 60, revision: null });
     await expect(readExtractionExport(cursor => listResults(auth, jobId, { cursor }), () => countMatching(auth, jobId), async () => ({})))
       .rejects.toMatchObject({ code: "exportChanged" });
-    } finally { vi.useRealTimers(); }
   });
 
   it("is read again from the start when a paper moves between pages mid-export", async () => {

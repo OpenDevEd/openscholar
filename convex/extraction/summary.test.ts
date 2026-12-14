@@ -5,7 +5,10 @@ import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { recomputePaperListProjection } from "./listProjection";
 import { catchUp } from "../lib/catchUp.test-support";
+import { runWorkersOnTestClock } from "../lib/workerClock.test-support";
 import { paperOf } from "../lib/paperRef.test-support";
+
+runWorkersOnTestClock();
 
 type Row = { title: string; country: string | null; outcomes: string[]; confidence?: number; status?: "completed" };
 

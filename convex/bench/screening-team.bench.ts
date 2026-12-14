@@ -2,12 +2,12 @@
 // with its tabs and filters, a paper, the screening's header), the counts beside them, and what the rail and the
 // list of screenings read. Seeded through the real mutations, so its cards, counts and settled results are the ones
 // the product writes. `npm run bench`, BENCH_SIZES to change the sizes, BENCH_LABEL to name a run.
-import { afterAll, afterEach, beforeEach, describe, it, vi } from "vitest";
+import { describe, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { text } from "../lib/maxSize.test-support";
 import { paper, papersOf, started, team } from "../screening/reviewers.test-support";
-import { measure, save } from "./measure.test-support";
+import { measure, setUpBenchmark } from "./measure.test-support";
 import { tallyOfReviewer, tallyUnder } from "../screening/facets";
 import * as view from "../screening/view";
 import * as paperViews from "../screening/paperViews";
@@ -26,12 +26,7 @@ const rows = (read: unknown) => `${(read as { page?: unknown[] } | null)?.page?.
 const said = (read: unknown) => JSON.stringify(read, read && typeof read === "object" ? Object.keys(read).sort() : undefined);
 
 describe("a screening with reviewers, read by its pages", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-  });
-  afterAll(() => save(__filename));
+  setUpBenchmark(__filename);
 
   for (const size of SIZES) {
     it(`${size} papers, two people on each`, async () => {

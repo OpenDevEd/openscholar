@@ -1,12 +1,12 @@
 // What reading an extraction job costs as it grows (#631, #634): its results page with and without
 // filters, a search, a filtered count, a per-question summary, and an export, at each size.
 import { convexTest } from "convex-test";
-import { afterAll, afterEach, beforeEach, describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 import schema from "../schema";
 import type { Id } from "../_generated/dataModel";
 import { countJobResultsAction, listJobResultsAction, summarizeJobResultsAction } from "../extraction/queries/results";
 import { seedAccount, seedExtractionJob, text } from "../lib/maxSize.test-support";
-import { measure, now, record, save } from "./measure.test-support";
+import { measure, now, record, setUpBenchmark } from "./measure.test-support";
 import { writeAnswerRows, writePaperFacts } from "../extraction/listProjection";
 import { catchUp } from "../lib/catchUp.test-support";
 import { ownActor } from "../workspaces/actor.test-support";
@@ -31,12 +31,7 @@ const EXPORT_PAGE = 200;
 const all = { searchQuery: "", confidenceRange: [0, 100], statusFilters: [] as string[], questionFilters: [] as Array<{ questionKey: string; value: string }> };
 
 describe("extraction reads by job size", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-  });
-  afterAll(() => save(__filename));
+  setUpBenchmark(__filename);
 
   for (const size of SIZES) {
     it(`${size} papers`, async () => {
@@ -57,10 +52,12 @@ describe("extraction reads by job size", () => {
       // A filter nothing matches reads as far as the page can go: the worst case for a filter applied in code.
       // Nothing matches: the right answer is an empty last page.
       await measure(t, at("results page, filter matching none"), page({ ...all, confidenceRange: [0, 10] }), (r) => `${rows(r)}${r?.isDone ? "" : ", not done"}`, (r) => r.page.length === 0 && r.isDone);
-      // About one paper in ten gives each answer.
-      await measure(t, at("results page, answer filter"), page({ ...all, questionFilters: [{ questionKey: "q0", value: text(120, 0).trim() }] }), rows, (r) => r.page.length === PAGE);
+      // Small runs may have fewer than a page of papers with this answer.
+      const answer = text(120, 0).trim();
+      const matching = paperIds.filter((_, i) => text(120, i).trim() === answer).length;
+      await measure(t, at("results page, answer filter"), page({ ...all, questionFilters: [{ questionKey: "q0", value: answer }] }), rows, (r) => r.page.length === Math.min(PAGE, matching));
       await measure(t, at("results page, sorted by title"), page(all, "title-asc"), rows);
-      await measure(t, at("results page, text search"), page({ ...all, searchQuery: "tutoring" }), rows, (r) => r.page.length === PAGE);
+      await measure(t, at("results page, text search"), page({ ...all, searchQuery: "tutoring" }), rows, (r) => r.page.length === Math.min(PAGE, size));
       await measure(t, at("filtered count"), (ctx) => countJobResultsAction.run(ctx, actor, { jobId, filters: { ...all, confidenceRange: [0, 10] } }), (r) => `${r.matching} of ${r.all}`, (r) => r.all === size && r.matching === 0);
       await measure(t, at("summary of one question"), (ctx) => summarizeJobResultsAction.run(ctx, actor, { jobId, questionKey: "q0" }), (r) => `${r.papers} papers`, (r) => r.papers === size);
 
