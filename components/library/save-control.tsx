@@ -7,6 +7,7 @@ import { useAuth, useClerk } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { BookCheck, BookPlus, Building2, Folder, FolderCheck, Plus, Search, UserRound } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -283,7 +284,7 @@ export function SaveControl({
       {inCollection ? (
         <FolderCheck className="text-primary" />
       ) : (
-        <Folder className="text-muted-foreground" />
+        <PaperIcon icon={Folder} className="text-muted-foreground" />
       )}
       {named ? <span className={NAME}>{t("addToCollection")}</span> : null}
     </Button>
@@ -313,7 +314,7 @@ export function SaveControl({
           {isSaved ? (
             <BookCheck />
           ) : (
-            <BookPlus className={finishing ? undefined : "text-muted-foreground"} />
+            <PaperIcon icon={BookPlus} className={finishing ? undefined : "text-muted-foreground"} />
           )}
           {!compact && (
             <span className={cn("inline-grid [&>*]:col-start-1 [&>*]:row-start-1", named && NAME)}>

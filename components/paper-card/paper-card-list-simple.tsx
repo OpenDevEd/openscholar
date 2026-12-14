@@ -124,7 +124,7 @@ export function PaperCardListSimple({
                 ) : null}
                 {journal && (
                   <span className="flex min-w-3 shrink-[100] items-center gap-1.5 italic">
-                    <BookOpen aria-hidden className="h-3 w-3 shrink-0" />
+                    <PaperIcon icon={BookOpen} className="h-3 w-3 shrink-0" />
                     <JournalName source={result.primary_location?.source} selected={journalFilter.selected} onToggle={journalFilter.toggle} className="min-w-0 truncate" />
                   </span>
                 )}

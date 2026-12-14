@@ -1,9 +1,19 @@
 "use client";
 
 import { createContext, useContext, useId, useMemo, type ReactNode } from "react";
-import { Download, EvidenceLibrariesIcon, IconFrame, Quote, Share2, type AppIcon } from "@/components/icons";
+import {
+  ArrowUpRight, BookOpen, BookPlus, Compass, Download, EvidenceLibrariesIcon, ExternalLink,
+  Folder, IconFrame, Network, Quote, Share2, Users, type AppIcon,
+} from "@/components/icons";
+import { useSearchSource } from "@/lib/search/use-search-source";
 
 const Drawings = createContext<ReadonlyMap<AppIcon, string> | null>(null);
+const controls: AppIcon[] = [Quote, Download, Share2, EvidenceLibrariesIcon];
+const common = [...controls, BookPlus, Folder, Users, BookOpen, ExternalLink, ArrowUpRight];
+const cardIcons = {
+  openscholar: [...common, Compass],
+  openalex: [...common, Network],
+};
 
 // These controls repeat on every paper. Keep the drawings with the list so
 // separate lists can mount, paginate and disappear independently.
@@ -13,12 +23,13 @@ export function PaperCardList({ count, className, children }: {
   children: ReactNode;
 }) {
   const id = useId();
-  const repeated = count > 1;
+  const source = useSearchSource();
+  // Only the four largest drawings paid for themselves below five papers in the compressed HTML.
+  const icons = count < 2 ? null : count < 5 ? controls : cardIcons[source];
   const drawings = useMemo(() => {
-    if (!repeated) return null;
-    const icons: AppIcon[] = [Quote, Download, Share2, EvidenceLibrariesIcon];
+    if (!icons) return null;
     return new Map(icons.map((icon, i) => [icon, `${id}-${i}`]));
-  }, [id, repeated]);
+  }, [id, icons]);
 
   return (
     <Drawings.Provider value={drawings}>
