@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
+import { ZenodoPublishedLookupError, ProviderHttpError, CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
 import { REGISTRATION_TRIES } from "./registration";
@@ -227,6 +227,75 @@ describe("registering a live report", () => {
     // Sent again with nothing connected, it is refused again; with nothing refused there is nothing to send.
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { deposit: "deposited" }));
     await expect(world.reviewer.mutation(api.reports.registration.retry, { key })).rejects.toMatchObject(refused("CONFLICT"));
+  });
+
+  it("only queues a historical Zenodo verification for the failed revision and its own record", async () => {
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    const rev = await revOf(world, reportId);
+    const host = "zenodo.org" as const;
+    const recordId = "25210389";
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, {
+      registration: { crossref: true, zenodo: true, policy: "reuse-crossref" },
+      deposit: "deposited", archive: "failed", zenodoRecordId: recordId, zenodoHost: host,
+    }));
+    const verify = internal.reports.registration.verifyPublished;
+    await expect(world.t.mutation(verify, { key, rev: rev - 1, host, recordId })).rejects.toMatchObject(refused("CONFLICT"));
+    await expect(world.t.mutation(verify, { key, rev, host, recordId: "123" })).rejects.toMatchObject(refused("CONFLICT"));
+    await world.t.mutation(verify, { key, rev, host, recordId });
+    expect(await world.t.mutation(internal.reports.registration.begin, { reportId, rev })).toMatchObject({
+      waiting: ["zenodo"], zenodoVerification: { recordId, host, part: "report" },
+    });
+  });
+
+  it.each(["automatic", "manual"] as const)("verifies a published correction after HTTP 500 without sending it again on %s retry", async (retry) => {
+    const KEY = "11".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", KEY);
+    const world = await setup();
+    const { key, reportId } = await live(world);
+    await settled(world);
+    const recordId = "638432";
+    const sent = vi.spyOn(ZenodoApiClient.prototype, "updateRecordMetadata").mockRejectedValue(new ZenodoPublishedLookupError(recordId, new ProviderHttpError({ provider: "zenodo", status: 500, body: "lookup unavailable" })));
+    const reads: string[] = [];
+    let matches = false;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname;
+      reads.push(`${init.method ?? "GET"} ${path}`);
+      if (path === `/api/deposit/depositions/${recordId}`) return Response.json({ submitted: true, state: "done", files: [] });
+      const expected = buildZenodoRecordPayload(sent.mock.calls[0]![0]);
+      return Response.json({ ...expected, id: recordId, parent: { id: "638431" }, created: "2026-11-20T10:00:00Z", pids: { doi: { identifier: "10.5072/zenodo.638432" } }, metadata: matches ? expected.metadata : { ...expected.metadata, title: "Old title" }, access: { files: "public", record: "public", embargo: { active: false } } });
+    });
+    try {
+      await world.t.run(async (ctx) => {
+        const data = (await ctx.db.query("reportDetails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).unique())!;
+        await ctx.db.patch("reportDetails", data._id, { metadata: { ...data.metadata!, authors: [{ name: "Plato", orcid: "", openalexId: null, affiliations: [], corresponding: false, roles: [] }] } });
+        const settings = (await ctx.db.query("reportSettings").first())!;
+        await ctx.db.patch("reportSettings", settings._id, { publication: { ...settings.publication, zenodo: { ...settings.publication.zenodo, mode: "sandbox" } }, encryptedCredentials: encrypt(JSON.stringify({ zenodoToken: "zen" }), KEY) });
+        const report = (await ctx.db.get("reports", reportId))!;
+        await ctx.db.patch("reports", reportId, { accountsId: undefined, registration: { ...report.registration, crossref: false, zenodo: true }, deposit: "none", archive: "queued", zenodoRecordId: recordId, zenodoHost: "sandbox.zenodo.org", registrationError: undefined });
+      });
+      const attempt = async () => world.t.action(internal.reports.registrar.register, { reportId, rev: await revOf(world, reportId) });
+      await attempt();
+      expect(await row(world.t, key)).toMatchObject({ archive: "queued", registrationTries: 1 });
+      if (retry === "manual") {
+        for (let tries = 1; tries < REGISTRATION_TRIES; tries++) await attempt();
+        expect(await row(world.t, key)).toMatchObject({ archive: "failed", registrationError: expect.stringContaining("metadata.title") });
+        await settled(world);
+        await world.reviewer.mutation(api.reports.registration.retry, { key });
+      }
+      matches = true;
+      await settled(world);
+      const emails = await world.t.run((ctx) => ctx.db.query("reportEmails").withIndex("by_reportId", (q) => q.eq("reportId", reportId)).take(20));
+      expect(emails.filter((email) => email.event === "Zenodo verification incomplete")).toHaveLength(retry === "manual" ? 1 : 0);
+      expect(await row(world.t, key)).toMatchObject({ archive: "archived", zenodoDoi: "10.5072/zenodo.638432" });
+      expect(sent).toHaveBeenCalledOnce();
+      expect(reads).toContain("GET /api/records/638432");
+      expect(reads.every((read) => read.startsWith("GET "))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 
   it("keeps each registrar's answer, tries one that couldn't be reached again, and ignores an answer about an older record", async () => {

@@ -16,7 +16,7 @@ import { notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings, seriesFor } from "./settings";
 import { PENDING_DOCID, bylineWith, docidPlaceholder } from "../../lib/reports/settings";
-import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
+import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, zenodoVerificationValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
 
@@ -59,6 +59,7 @@ export const begin = internalMutation({
       series: v.object({ name: v.string(), issn: v.string(), publisher: v.string() }),
       registration: registrationValidator,
       waiting: v.array(providerValidator),
+      zenodoVerification: v.optional(zenodoVerificationValidator),
       zenodoRecordId: v.optional(v.string()),
       /** The DOI Zenodo gave it, when it minted its own. */
       zenodoDoi: v.optional(v.string()),
@@ -109,6 +110,7 @@ export const begin = internalMutation({
       series: await seriesFor(ctx, report),
       registration: report.registration,
       waiting,
+      ...(report.zenodoVerification && { zenodoVerification: report.zenodoVerification }),
       ...(report.zenodoRecordId && { zenodoRecordId: report.zenodoRecordId }),
       ...(report.zenodoDoi && { zenodoDoi: report.zenodoDoi }),
       ...(report.zenodoDraftId && { zenodoDraftId: report.zenodoDraftId }),
@@ -202,15 +204,15 @@ export const noted = internalMutation({
  * carry a note, kept as the registration's error: a part the registrar couldn't take, which doesn't stop the rest.
  */
 export const settle = internalMutation({
-  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()), /** When Zenodo published its record, which its files can change for 30 days after. */ zenodoPublishedAt: v.optional(v.number()) },
+  args: { reportId: v.id("reports"), rev: v.number(), provider: providerValidator, verification: v.optional(zenodoVerificationValidator), outcome: v.union(v.literal("done"), v.literal("refused"), v.literal("unreached")), error: v.optional(v.string()), zenodoRecordId: v.optional(v.string()), zenodoHost: v.optional(zenodoHostValidator), zenodoDoi: v.optional(v.string()), /** When Zenodo published its record, which its files can change for 30 days after. */ zenodoPublishedAt: v.optional(v.number()) },
   returns: v.boolean(),
-  handler: async (ctx, { reportId, rev, provider, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi, zenodoPublishedAt }) => {
+  handler: async (ctx, { reportId, rev, provider, verification, outcome, error, zenodoRecordId, zenodoHost, zenodoDoi, zenodoPublishedAt }) => {
     const report = await ctx.db.get("reports", reportId);
     if (!report) return false;
     // Its first publication, which a later edit's answer repeats: kept once.
     if (zenodoPublishedAt !== undefined && report.zenodoPublishedAt === undefined) await ctx.db.patch("reports", reportId, { zenodoPublishedAt });
     // Zenodo's record is the report's whichever asking made it: kept even when a newer asking has replaced this one.
-    if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost)) {
+    if (zenodoRecordId && (report.zenodoRecordId !== zenodoRecordId || report.zenodoHost !== zenodoHost || (zenodoDoi && report.zenodoDoi !== zenodoDoi))) {
       const kept = { zenodoRecordId, zenodoHost, zenodoDraftId: undefined, ...(zenodoDoi && { zenodoDoi }) };
       // A DOI Zenodo minted is part of what the search index holds of the report (./searchIndex.ts): it counts as a change.
       if (zenodoDoi && zenodoDoi !== report.zenodoDoi) await touch(ctx, report, kept);
@@ -218,6 +220,7 @@ export const settle = internalMutation({
     }
     // Asked to register again since this attempt began: this answer is about an older record.
     if (report.registrationRev !== rev || stateOf(report, provider) !== "queued") return false;
+    if (provider === "zenodo") await ctx.db.patch("reports", reportId, { zenodoVerification: verification });
     const mark = (state: "done" | "failed") => (provider === "docid" ? { registrations: { ...report.registrations, docid: { ...report.registrations?.docid, state: state === "done" ? ("registered" as const) : ("failed" as const) } } } : { [provider === "crossref" ? "deposit" : "archive"]: state === "failed" ? "failed" : provider === "crossref" ? "deposited" : "archived" });
     if (outcome === "done") {
       await ctx.db.patch("reports", reportId, { ...mark("done"), registrationError: error?.slice(0, ERROR_MAX), registrationTries: undefined, ...(provider === "crossref" && { depositSent: undefined }) });
@@ -226,12 +229,29 @@ export const settle = internalMutation({
     const tries = (report.registrationTries ?? 0) + 1;
     if (outcome === "unreached" && tries < REGISTRATION_TRIES) {
       await ctx.db.patch("reports", reportId, { registrationTries: tries, ...(error && { registrationError: error.slice(0, ERROR_MAX) }) });
-      await ctx.scheduler.runAfter(RETRY_AFTER_MS, internal.reports.registrar.register, { reportId, rev });
+      await ctx.scheduler.runAfter(verification ? 30_000 * 2 ** (tries - 1) : RETRY_AFTER_MS, internal.reports.registrar.register, { reportId, rev });
       return false;
     }
     await ctx.db.patch("reports", reportId, { ...mark("failed"), registrationTries: undefined, registrationError: (error ?? "The registrar refused it.").slice(0, ERROR_MAX) });
-    await notify(ctx, reportId, "registration-refused");
+    await notify(ctx, reportId, verification ? "zenodo-unverified" : "registration-refused");
     return false;
+  },
+});
+
+/** Recover a known successful publish from before readback was tracked. Only queue a check of that exact revision. */
+export const verifyPublished = internalMutation({
+  args: { key: v.string(), rev: v.number(), recordId: v.string(), host: zenodoHostValidator },
+  returns: v.null(),
+  handler: async (ctx, { key, rev, recordId, host }) => {
+    const report = await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
+    if (!report?.activatedAt || report.registrationRev !== rev || report.archive !== "failed" || report.zenodoVerification ||
+        report.zenodoRecordId !== recordId || report.zenodoHost !== host || report.filePending?.zenodo ||
+        providersOf(report.registration).some((p) => p !== "zenodo" && ["queued", "failed"].includes(stateOf(report, p)))) {
+      throw createError("CONFLICT", "This report isn't waiting for verification of that Zenodo record.");
+    }
+    await ctx.db.patch("reports", report._id, { zenodoVerification: { part: "report", recordId, host }, archive: "queued", registrationTries: undefined, registrationError: undefined });
+    await ctx.scheduler.runAfter(0, internal.reports.registrar.register, { reportId: report._id, rev });
+    return null;
   },
 });
 
