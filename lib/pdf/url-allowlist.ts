@@ -15,6 +15,7 @@
  */
 
 import { MAX_PDF_BYTES } from "../files/limits";
+import { readBodyUpTo } from "../files/read-body";
 
 export const MAX_PDF_URL_LENGTH = 2048;
 const MAX_REDIRECTS = 5;
@@ -134,43 +135,11 @@ export function validatePdfUrl(raw: string, allowHttp = false): URL {
   return parsed;
 }
 
-/** A response's body, read no further than `maxBytes`: past it, the read stops and throws. */
-export async function readCappedBody(
-  response: Response,
-  maxBytes: number,
-): Promise<Blob> {
-  const contentLengthHeader = response.headers.get("content-length");
-  if (contentLengthHeader) {
-    const contentLength = Number(contentLengthHeader);
-    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-      throw new UnsafeUrlError(`Response body exceeds ${maxBytes} byte cap`);
-    }
-  }
-  if (!response.body) {
-    return new Blob([], {
-      type: response.headers.get("content-type") ?? undefined,
-    });
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      try {
-        await reader.cancel();
-      } catch {
-        /* best effort */
-      }
-      throw new UnsafeUrlError(`Response body exceeds ${maxBytes} byte cap`);
-    }
-    chunks.push(value);
-  }
-  return new Blob(chunks as BlobPart[], {
-    type: response.headers.get("content-type") ?? undefined,
-  });
+/** Keep download size failures in the same category as a refused URL. */
+export async function readCappedBody(response: Response, maxBytes: number): Promise<Blob> {
+  const body = await readBodyUpTo(response, maxBytes);
+  if (!body) throw new UnsafeUrlError(`Response body exceeds ${maxBytes} byte cap`);
+  return body;
 }
 
 /** The first `count` bytes of a body, however its chunks split them, or all of a shorter one. */

@@ -166,7 +166,6 @@
     "app/actions/authors:readProfileAuthor": "research/authors:get",
     "app/actions/authors:readProfileAuthorWorks": "research/papers:search",
     "app/actions/authors:searchProfileAuthors": "research/lookup:find",
-    "app/actions/citations:enrichPaperCitationMetadata": "research/citations:cite",
     "app/actions/openalex-count:countOpenAlexQueries": "research/papers:count",
     "app/actions/openalex-count:searchOpenAlexCount": "research/papers:count",
     "app/actions/openalex-lookup:readOpenAlexRecordNames": "research/lookup:names",

@@ -30,6 +30,7 @@ import { useRunBy } from "@/components/workspaces/run-by";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { listDraws, useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { nameHas } from "@/lib/screening/rules";
 import { cn } from "@/lib/utils";
@@ -399,11 +400,12 @@ function RowMenu({ id, name, onOpen }: { id: string; name: string; onOpen: (what
   const t = useTranslations("screening.list");
   // The pointer over the button or the keyboard on it: the screening is read from then, so the menu opens with its items.
   const [near, setNear] = useState(false);
+  const prepare = usePrepareControl(() => setNear(true));
   return (
     <DropdownMenu>
       {near ? <ReadAhead id={id} /> : null}
       <TooltipHint label={t("more")}>
-        <DropdownMenuTrigger asChild onPointerEnter={() => setNear(true)} onFocus={() => setNear(true)}>
+        <DropdownMenuTrigger asChild {...prepare}>
           <Button variant="ghost" size="icon" className="relative size-8 text-muted-foreground" aria-label={t("moreFor", { name })}><MoreHorizontal /></Button>
         </DropdownMenuTrigger>
       </TooltipHint>

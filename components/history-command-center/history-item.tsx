@@ -18,6 +18,7 @@ import { QueryText } from "@/components/ui/query-text";
 import { FilterChips } from "@/components/ui/filter-display";
 import { languageOptions } from "@/components/language-selector";
 import { useSearchHistoryEntries } from "@/lib/research/history";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { QueryVersions } from "./query-versions";
 
 interface HistoryItemProps {
@@ -45,6 +46,7 @@ export function HistoryItem({ item, viewMode, onSearchClick, choosing = false, r
   // Read from when the pointer reaches the versions button; the list waits for it, so it
   // opens at its full size.
   const [isHistoryWanted, setIsHistoryWanted] = useState(false);
+  const prepare = usePrepareControl(() => setIsHistoryWanted(true), () => setIsHistoryWanted(false));
   const history = useSearchHistoryEntries(item, "query", isQueryHistoryOpen || isHistoryWanted);
   const removeSearchResult = useSearchHistoryStore((state) => state.removeSearchResult);
   const queryText = useFullText<HTMLSpanElement>(`${viewMode}|${item.query}`);
@@ -120,15 +122,14 @@ export function HistoryItem({ item, viewMode, onSearchClick, choosing = false, r
             type="button"
             aria-label={th("queryHistory")}
             className="relative z-10 inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
-            // Toggled here, not by the popover: it isn't open yet while the queries load, and a second click must still cancel.
+            {...prepare}
+            // Release the tap and open in the same update to keep the subscription.
+            // A second click must still cancel while the queries load.
             onClick={(event) => {
               event.preventDefault();
+              prepare.onClick(event);
               setIsQueryHistoryOpen(!isQueryHistoryOpen);
             }}
-            onPointerEnter={() => setIsHistoryWanted(true)}
-            onPointerLeave={() => setIsHistoryWanted(false)}
-            onFocus={() => setIsHistoryWanted(true)}
-            onBlur={() => setIsHistoryWanted(false)}
           >
             <History aria-hidden className="size-3.5" />
             {item.queryHistoryCount}
