@@ -5,7 +5,7 @@ import Link from "@/components/workspace-link";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import useSWR from "swr";
-import useSWRInfinite from "swr/infinite";
+import { useResultPages } from "@/lib/hooks/use-result-pages";
 import { ArrowUpRight, BookOpen, ChevronRight, Copy, Network, Search, TopicsIcon } from "@/components/icons";
 import { toast } from "sonner";
 import { readTopic, readTopicWorks } from "@/app/actions/topics";
@@ -29,7 +29,9 @@ import { TopicLibraryResults, useTopicLibraryResults } from "./topic-library-res
 import type { TopicPublicationPage } from "@/lib/topics/publications";
 import { ListEmpty, ListLoading, ListSearch, ListViewTabs } from "@/components/evidence-libraries/list-controls";
 import { buildShareableUrl } from "@/lib/search-params";
-import { OpenAlexLimitedError, unlessLimited } from "@/lib/openalex/limited";
+import { type OpenAlexLimited, OpenAlexLimitedError, unlessLimited } from "@/lib/openalex/limited";
+
+type TopicWorksPage = Exclude<Awaited<ReturnType<typeof readTopicWorks>>, OpenAlexLimited>;
 
 export function TopicPage({ topic, path, related, detail: initialDetail, publications }: { topic: TopicNode; path: TopicNode[]; related: TopicNode[]; detail: Awaited<ReturnType<typeof readTopic>> | null; publications: TopicPublicationPage | null }) {
   const t = useTranslations("topics");
@@ -43,7 +45,7 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
   const [showRelated, setShowRelated] = useState(false);
   // The server sends the saved description; the browser only asks when that failed.
   const detail = useSWR(["topic", topic.id, source], ([, id]) => readTopic(id), {fallbackData: initialDetail ?? undefined, revalidateOnMount: !initialDetail, revalidateOnFocus: false});
-  const works = useSWRInfinite((_page, previous) => {
+  const { pages: works, showMore } = useResultPages((_page, previous: TopicWorksPage | null) => {
     if (tab !== "openalex" || (previous && !previous.meta.next_cursor)) return null;
     return ["topic-works", topic.id, previous?.meta.next_cursor ?? "*", source] as const;
   }, ([, id, cursor, reading]) => unlessLimited(readTopicWorks(id, cursor, reading)));
@@ -94,7 +96,7 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
         {!loadingPapers && !works.error && !papers.length && <ListEmpty icon={SourceIcon}>{t("noPublications", {source: SEARCH_SOURCE_NAMES[source]})}</ListEmpty>}
         {works.data?.at(-1)?.meta.next_cursor && <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-6 py-3">
           <span className="text-sm text-muted-foreground">{t("progress", { loaded: papers.length, total })}</span>
-          <Button variant="ghost" size="sm" disabled={works.isValidating} onClick={() => void works.setSize(works.size + 1)}>{works.isValidating && <Spinner />}{t("showMore")}</Button>
+          <Button variant="ghost" size="sm" disabled={works.isValidating} onClick={() => void showMore()}>{works.isValidating && <Spinner />}{t("showMore")}</Button>
         </div>}
     </div>}
     </div>

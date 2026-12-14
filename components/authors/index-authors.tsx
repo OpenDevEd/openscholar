@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from "react";
 import { usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import useSWRInfinite from "swr/infinite";
+import { useResultPages } from "@/lib/hooks/use-result-pages";
 import { searchIndexAuthors } from "@/app/actions/author-card";
 import type { IndexAuthor } from "@/lib/authors/index-row";
 import { ListLoading } from "@/components/evidence-libraries/list-controls";
@@ -132,8 +132,8 @@ function IndexResults({ search, profiles, examples, source }: AuthorSearch & { s
   const debounced = useDebouncedValue(typed);
   // Clearing the box goes back at once.
   const query = typed ? debounced : "";
-  const pages = useSWRInfinite(
-    (page, previous: { more: boolean } | null) => (query && (!previous || previous.more) ? (["index-authors", query, page + 1, source] as const) : null),
+  const { pages, showMore } = useResultPages(
+    (page, previous: { authors: IndexAuthor[]; more: boolean } | null) => (query && (!previous || previous.more) ? (["index-authors", query, page + 1, source] as const) : null),
     ([, value, page, reading]) => unlessLimited(searchIndexAuthors(value, page, reading)),
     { revalidateFirstPage: false, revalidateOnFocus: false },
   );
@@ -167,7 +167,7 @@ function IndexResults({ search, profiles, examples, source }: AuthorSearch & { s
           {pages.error && <p className="px-4 py-3 text-sm text-muted-foreground">{t("couldNotSearchAuthors")}</p>}
           {results && !authors.length && <p className="fade-enter px-4 py-3 text-sm text-muted-foreground">{t("noAuthorsMatchYourSearch")}</p>}
           {!!authors.length && <ul className="divide-y divide-border-subtle">{authors.map((author) => <AuthorRow key={author.id} author={author} />)}</ul>}
-          {more && <ShowMore loading={!pending && pages.isValidating} onClick={() => void pages.setSize(pages.size + 1)} />}
+          {more && <ShowMore loading={!pending && pages.isValidating} onClick={() => void showMore()} />}
         </section>
       ) : null}
     </Matches>
