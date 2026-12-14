@@ -16,7 +16,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import {
   endOfDayTimestampFromParam,
   dateToParam,

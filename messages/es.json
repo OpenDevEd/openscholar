@@ -1077,7 +1077,6 @@
     "deleteSearchEntry": "Eliminar búsqueda",
     "deleteConfirm": "¿Seguro que quiere eliminar esta búsqueda?",
     "queryHistory": "Historial de consultas",
-    "queryEvolution": "Evolución de la consulta",
     "bookmarkNamePlaceholder": "nombre-del-marcador",
     "recentSearches": "Búsquedas recientes",
     "clearAllHistoryConfirmWhole": "¿Seguro que quieres borrar todo tu historial de búsqueda? Esta acción no se puede deshacer."

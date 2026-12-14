@@ -6,11 +6,11 @@ import { SearchMode } from "./search-mode";
 import { AdjustMode } from "./adjust-mode";
 import type { CommandCenterMode } from "./types";
 import { subtleSpring } from "@/lib/animation-config";
+import { useQueryHistory } from "@/lib/hooks/use-query-history";
 
 interface SearchCommandBodyProps {
   mode: CommandCenterMode;
   searchId: string;
-  currentQuery: string;
   isLoading?: boolean;
   isValidating?: boolean;
 }
@@ -36,10 +36,11 @@ const slideVariants = {
 export function SearchCommandBody({
   mode,
   searchId,
-  currentQuery,
   isLoading,
   isValidating,
 }: SearchCommandBodyProps) {
+  const history = useQueryHistory(searchId);
+  const fields = { history, isLoading, isValidating };
   // search → adjust = going right (1), adjust → search = going left (-1)
   const direction: Direction = mode === "adjust" ? 1 : -1;
 
@@ -55,18 +56,7 @@ export function SearchCommandBody({
           exit="exit"
           transition={subtleSpring}
         >
-          {mode === "search" ? (
-            <SearchMode
-              isLoading={isLoading}
-              isValidating={isValidating}
-            />
-          ) : (
-            <AdjustMode
-              searchId={searchId}
-              isLoading={isLoading}
-              isValidating={isValidating}
-            />
-          )}
+          {mode === "search" ? <SearchMode {...fields} /> : <AdjustMode {...fields} />}
         </motion.div>
       </AnimatePresence>
     </div>

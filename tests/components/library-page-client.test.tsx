@@ -145,7 +145,7 @@ vi.mock("@/lib/hooks/use-debounced-value", () => ({
   useDebouncedValue: (value: string) => value,
 }));
 
-vi.mock("@/lib/hooks", () => ({
+vi.mock("@/lib/hooks/use-media-query", () => ({
   usePhoneView: (picked: string) => picked,
 }));
 

@@ -15,20 +15,14 @@ import { OQL_FIELD } from "@/lib/openalex/oql";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/lib/search";
 import { paperOfQuery } from "@/lib/search/source";
-import { useQueryHistory } from "@/lib/hooks";
+import type { ModeProps } from "./types";
 import { useAppToast } from "@/lib/toast";
 import { useEnhanceSearchQuery } from "@/lib/ai/client/router";
 import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from "@/lib/keyword-validation-browser";
 import { languageOptions } from "@/lib/ai/core/languages";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 
-interface AdjustModeProps {
-  searchId: string;
-  isLoading?: boolean;
-  isValidating?: boolean;
-}
-
-export function AdjustMode({ searchId, isLoading, isValidating }: AdjustModeProps) {
+export function AdjustMode({ history, isLoading, isValidating }: ModeProps) {
   const toast = useAppToast();
   const t = useTranslations();
   const tv = useTranslations("validation");
@@ -53,11 +47,6 @@ export function AdjustMode({ searchId, isLoading, isValidating }: AdjustModeProp
   const [aiInstructions, setAiInstructions] = useState("");
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [queryFlash, setQueryFlash] = useState(false);
-
-  // Query history navigation (shared with SearchMode)
-  const {
-    historyIndex, historyLength, canGoPrevious, canGoNext, goToPrevious, goToNext,
-  } = useQueryHistory(searchId, search.setQuery);
 
   const isFormDisabled = isLoading || isValidating || isEnhancing;
   const isOql = search.params.field === OQL_FIELD;
@@ -152,17 +141,7 @@ Please enhance this academic search query according to the user's specific instr
       {/* Editable query, with the same box the import search dialog uses */}
       <QueryTextarea
         label={isOql ? t("searchCommand.oqlQuery") : t("searchCommand.currentQuery")}
-        labelAddon={
-          <QueryHistoryNav
-            historyIndex={historyIndex}
-            historyLength={historyLength}
-            canGoPrevious={canGoPrevious}
-            canGoNext={canGoNext}
-            onPrevious={goToPrevious}
-            onNext={goToNext}
-            disabled={isFormDisabled}
-          />
-        }
+        labelAddon={<QueryHistoryNav history={history} disabled={isFormDisabled} />}
         value={editableQuery}
         highlightQuery={!isOql}
         onChange={setEditableQuery}

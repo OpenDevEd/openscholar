@@ -10,7 +10,7 @@ import {
   useKeywordExpansionStore,
   useUIStore,
 } from "@/lib/store";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { downloadExport } from "@/lib/export";
 import { useWorkspace } from "@/lib/workspaces/url";
 import {

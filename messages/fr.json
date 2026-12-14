@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "Supprimer l'entrée de recherche",
     "deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette entrée de recherche ?",
     "queryHistory": "Historique des requêtes",
-    "queryEvolution": "Évolution de la requête",
     "bookmarkNamePlaceholder": "nom-du-favori",
     "recentSearches": "Recherches récentes",
     "clearAllHistoryConfirmWhole": "Voulez-vous vraiment supprimer tout votre historique de recherche ? Cette action est irréversible."

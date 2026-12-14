@@ -14,7 +14,7 @@ import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { workToCoins } from "@/lib/utils";
 import { useResultsStore, useUIStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
-import { useIsTablet } from "@/lib/hooks";
+import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
 import { createCitationSearch } from "@/lib/search";
 import { RatingSelector } from "@/components/rating-selector";

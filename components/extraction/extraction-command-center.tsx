@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Database, Plus, ExtractionIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useUIStore } from "@/lib/store";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { COMMAND_CENTER_ITEMS_PER_PAGE } from "@/lib/constants/view-modes";
 import type { ExtractionSortBy } from "@/lib/types";

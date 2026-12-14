@@ -3,7 +3,7 @@
 import React, { Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSidebarStore } from "@/lib/store";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { Button } from "@/components/ui/button";
 import { focusContent } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";

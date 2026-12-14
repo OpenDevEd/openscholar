@@ -10,7 +10,7 @@ import { useTranslations, useFormatter } from "next-intl";
 import { workToCoins } from "@/lib/utils";
 import { useUIStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
-import { useIsTablet } from "@/lib/hooks";
+import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";

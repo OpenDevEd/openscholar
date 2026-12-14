@@ -3,27 +3,14 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { hasEarlierQueries } from "@/lib/research/history";
+import { useQueryHistoryArrows, type QueryHistory } from "@/lib/hooks/use-query-history";
+import { useSearch } from "@/lib/search";
 
-interface QueryHistoryNavProps {
-  historyIndex: number;
-  historyLength: number;
-  canGoPrevious: boolean;
-  canGoNext: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
-  disabled?: boolean;
-}
-
-export function QueryHistoryNav({
-  historyIndex,
-  historyLength,
-  canGoPrevious,
-  canGoNext,
-  onPrevious,
-  onNext,
-  disabled,
-}: QueryHistoryNavProps) {
-  if (historyLength <= 1) return null;
+export function QueryHistoryNav({ history, disabled }: { history: QueryHistory; disabled?: boolean }) {
+  const search = useSearch();
+  const { historyIndex, historyLength, canGoPrevious, canGoNext, goToPrevious, goToNext } = useQueryHistoryArrows(history, search.setQuery);
+  if (!hasEarlierQueries(historyLength)) return null;
 
   return (
     <div className="flex items-center gap-0.5 bg-background rounded px-1">
@@ -31,7 +18,7 @@ export function QueryHistoryNav({
         type="button"
         variant="ghost"
         size="icon"
-        onClick={onPrevious}
+        onClick={goToPrevious}
         disabled={!canGoPrevious || disabled}
         className="h-5 w-5"
       >
@@ -44,7 +31,7 @@ export function QueryHistoryNav({
         type="button"
         variant="ghost"
         size="icon"
-        onClick={onNext}
+        onClick={goToNext}
         disabled={!canGoNext || disabled}
         className="h-5 w-5"
       >

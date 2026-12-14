@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "検索エントリを削除",
     "deleteConfirm": "この検索エントリを削除しますか？",
     "queryHistory": "クエリ履歴",
-    "queryEvolution": "クエリの進化",
     "bookmarkNamePlaceholder": "bookmark-name",
     "recentSearches": "最近の検索",
     "clearAllHistoryConfirmWhole": "検索履歴をすべて削除してもよろしいですか?この操作は元に戻せません。"

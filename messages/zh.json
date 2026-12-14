@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "删除搜索条目",
     "deleteConfirm": "您确定要删除此搜索条目吗？",
     "queryHistory": "查询历史",
-    "queryEvolution": "查询演变",
     "bookmarkNamePlaceholder": "书签名称",
     "recentSearches": "最近搜索",
     "clearAllHistoryConfirmWhole": "确定要删除全部搜索历史吗?此操作无法撤销。"

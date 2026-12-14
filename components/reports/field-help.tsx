@@ -14,7 +14,7 @@ import { AiIcon, Check, CircleCheck, ExternalLink, Globe, ListChecks, Lock, Minu
 import { OpenAlexIcon } from "@/components/icons/openalex-icon";
 import { OrcidIcon, RorIcon } from "@/components/icons/author-service-icons";
 import { LogoMark } from "@/components/logo";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 
 /** How a part was filled in before its author saw it. */

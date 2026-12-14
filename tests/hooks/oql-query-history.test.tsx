@@ -4,7 +4,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { useSearch } from "@/lib/search";
 import { SearchProvider } from "@/lib/search/provider";
-import { useQueryHistory } from "@/lib/hooks";
+import { useQueryHistory, useQueryHistoryArrows } from "@/lib/hooks/use-query-history";
 import { useSearchHistoryStore, localSearchHistoryStore, localKeywordExpansionStore, localRatingsStore } from "@/lib/store";
 import { ResearchContext } from "@/lib/research/binding";
 import type { SearchResult } from "@/lib/types";
@@ -77,7 +77,7 @@ function renderSearch(searchParams: string, onUrlUpdate: (event: UrlUpdateEvent)
   );
   return renderHook(() => {
     const search = useSearch();
-    return { search, history: useQueryHistory(searchId, search.setQuery) };
+    return { search, history: useQueryHistoryArrows(useQueryHistory(searchId), search.setQuery) };
   }, { wrapper });
 }
 

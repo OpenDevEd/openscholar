@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { TwoColumnLayout } from "@/components/layout/two-column-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { motion } from "motion/react";
 import { subtleSpring } from "@/lib/animation-config";
 import { FileText, ListFilter } from "@/components/icons";

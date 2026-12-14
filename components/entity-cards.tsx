@@ -14,7 +14,7 @@ import { FadeRow } from "@/components/ui/fade-row";
 import { useAuthorFilter, useInstitutionFilter, useTopicFilter } from "@/components/paper-card/hooks";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import Link from "@/components/workspace-link";
-import { useNoHover } from "@/lib/hooks";
+import { useNoHover } from "@/lib/hooks/use-media-query";
 import { usePointerApproach } from "@/lib/hooks/use-prepare-control";
 import { isOwnId } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
