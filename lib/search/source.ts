@@ -1,3 +1,5 @@
+import type { FlagRows } from "@/convex/featureFlags/queries";
+import { flagIn } from "../feature-flags/resolve";
 import { openalexWork, ownWork, reportKey } from "../papers/paper-ref";
 
 /**
@@ -14,6 +16,10 @@ export const SEARCH_SOURCE_FLAG = "search.openscholar";
 export const SEARCH_SOURCE_NAMES: Record<SearchSource, string> = { openalex: "OpenAlex", openscholar: "Openscholar" };
 
 export const sourceFromFlag = (on: boolean | undefined): SearchSource => (on ? "openscholar" : "openalex");
+
+export function searchSourceIn(flags: FlagRows | undefined): SearchSource {
+  return sourceFromFlag(flagIn(flags, SEARCH_SOURCE_FLAG)?.enabled);
+}
 
 /** A record's ID on our index, such as OS79563844, OSA2259683 or OSV1, bare or as its address. */
 const OWN_ID = /^(?:https?:\/\/openscholar\.ai\/)?OS[AV]?\d+$/i;

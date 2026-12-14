@@ -55,7 +55,6 @@ export function ConvexClientProvider({
   clerkState,
 }: {
   children: ReactNode;
-  /** Clerk's screens in the page's language. */
   /** Who is signed in, as the server read it: the first frame, and a press before Clerk's script loads, know it. */
   clerkState: InitialState;
   preloadedFlags: Preloaded<typeof api.featureFlags.queries.list>;

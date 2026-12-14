@@ -1,5 +1,6 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
+import { api, internal } from "../_generated/api";
 import schema from "../schema";
 import { requireFeature } from "./guard";
 
@@ -33,6 +34,17 @@ async function seed(t: ReturnType<typeof convexTest>, features: string[]) {
     return userId;
   });
 }
+
+it("sends the plan requirement to public pages without the flag's admin details", async () => {
+  const t = convexTest(schema);
+  const flag = { key: "extraction.start", enabled: true, planFeature: "extraction" };
+  await t.mutation(internal.featureFlags.internal.upsert, { ...flag, description: "For the dashboard" });
+  const off = { key: "assistant.enabled", enabled: false };
+  await t.mutation(internal.featureFlags.internal.upsert, off);
+
+  const { page } = await t.query(api.featureFlags.queries.list, {});
+  expect(page).toEqual([flag, off]);
+});
 
 describe("a flag that requires a plan feature", () => {
   it("lets users whose plan grants the feature through", async () => {

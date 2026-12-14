@@ -16,7 +16,7 @@ import { ModelPicker } from "@/components/models/model-picker";
 import { FreeQuestionsZone } from "@/components/settings/free-questions-zone";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { FREE_QUESTIONS_FLAG } from "@/lib/ai/free-queries";
-import { FLAG_REGISTRY } from "@/lib/feature-flags/registry";
+import { configuredSwitch } from "@/lib/feature-flags/resolve";
 
 /** Each preset's model and effort for every task, drawn as the map users see. Click a task or a model card to change it. */
 export default function AdminAiModelsPage() {
@@ -54,7 +54,7 @@ export default function AdminAiModelsPage() {
   return (
     <Enter ready={presetModel !== undefined && free !== undefined && flags !== undefined}>
       <div className="space-y-6">
-        <FreeQuestionsZone key={free ? "read" : "reading"} settings={free} on={flags?.page.find((flag) => flag.key === FREE_QUESTIONS_FLAG)?.enabled ?? FLAG_REGISTRY[FREE_QUESTIONS_FLAG].enabled} />
+        <FreeQuestionsZone key={free ? "read" : "reading"} settings={free} on={configuredSwitch(flags?.page, FREE_QUESTIONS_FLAG)} />
         <PresetSwitch value={preset} onChange={setPreset} modelsOf={(p) => AI_TASKS.flatMap((task) => presetModel?.(p, task) ?? [])} />
         <MapSummary
           routing={routing}

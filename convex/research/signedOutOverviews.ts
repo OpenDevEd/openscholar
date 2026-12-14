@@ -16,7 +16,7 @@ import { presetPick } from "../ai/serverModel";
 import { resolveOpenRouterModel } from "../ai/provider";
 import { searchRequestValidator } from "../paperSets/openalex";
 import { spender } from "../paperSets/search";
-import { FLAG_REGISTRY } from "../../lib/feature-flags/registry";
+import { readSwitch } from "../featureFlags/queries";
 import { DEFAULT_PRESET } from "../../lib/ai/tasks";
 import { parseSearchParamsFromUrl } from "../../lib/search-params/parsers";
 import { paramsToBucketSearchFilters } from "../../lib/bucket/search-filters";
@@ -59,8 +59,7 @@ export const claim = internalMutation({
     v.object({ kind: v.union(v.literal("off"), v.literal("limit"), v.literal("unavailable")) }),
   ),
   handler: async (ctx, { address }) => {
-    const flag = await ctx.db.query("featureFlags").withIndex("by_key", (q) => q.eq("key", SIGNED_OUT_OVERVIEWS_FLAG)).unique();
-    if (!(flag?.enabled ?? FLAG_REGISTRY[SIGNED_OUT_OVERVIEWS_FLAG].enabled)) return { kind: "off" as const };
+    if (!(await readSwitch(ctx, SIGNED_OUT_OVERVIEWS_FLAG))) return { kind: "off" as const };
     const pick = await presetPick(ctx, DEFAULT_PRESET, "overview");
     if (!pick) {
       console.error(JSON.stringify({ event: "signed-out-overview-model-unavailable", preset: DEFAULT_PRESET }));

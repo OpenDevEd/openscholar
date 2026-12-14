@@ -1,6 +1,6 @@
 import { preloadedQueryResult } from "convex/nextjs";
 import { publicFlags } from "@/lib/public-settings";
-import { SEARCH_SOURCE_FLAG, sourceFromFlag, type SearchSource } from "./source";
+import { searchSourceIn, type SearchSource } from "./source";
 
 // Searches on their own check at least every ten seconds. A fresh page read
 // updates the same snapshot sooner.
@@ -17,7 +17,7 @@ export const chosenSource = async (given: unknown): Promise<SearchSource> => (gi
 export async function activeSearchSource(): Promise<SearchSource> {
   try {
     const flags = preloadedQueryResult(await publicFlags(KEPT_MS));
-    known = sourceFromFlag(flags.page.find((flag) => flag.key === SEARCH_SOURCE_FLAG)?.enabled);
+    known = searchSourceIn(flags.page);
   } catch (error) {
     console.error("[search source] couldn't read the active source", error);
   }

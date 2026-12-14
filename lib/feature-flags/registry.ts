@@ -34,3 +34,8 @@ export const FLAG_REGISTRY = {
 } as const satisfies Record<string, FlagDefault>;
 
 export type FlagName = keyof typeof FLAG_REGISTRY;
+
+/** Settings screens and switches with a registry default can work before seeding. */
+export function switchSetting(key: FlagName, enabled: boolean | undefined) {
+  return enabled ?? FLAG_REGISTRY[key].enabled;
+}
