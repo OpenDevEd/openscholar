@@ -5,11 +5,9 @@ import { completePaperPage, paperDestination, readPaperPage, readPaperRoute } fr
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (read: unknown) => read }));
 vi.mock("@/lib/openalex/read-works", () => ({
-  readOpenAlexWorks: vi.fn(async ({ filter }) => ({
-    results: filter.openalex_id === "W3" ? [] : [{
-      id: "https://openalex.org/W1", openscholar_id: "OS2", ids: { openalex: "https://openalex.org/W1" },
-      title: "Café 教育", abstract: filter.openalex_id === "OS4" ? "Already here" : "",
-    }],
+  readWorkById: vi.fn(async (id) => id === "W3" ? null : ({
+    id: "https://openalex.org/W1", openscholar_id: "OS2", ids: { openalex: "https://openalex.org/W1" },
+    title: "Café 教育", abstract: id === "OS4" ? "Already here" : "",
   })),
   readOpenAlexWork: vi.fn(async (id) => ({ id, ids: { openalex: id }, title: "Outside", abstract: "Only in OpenAlex" })),
 }));
