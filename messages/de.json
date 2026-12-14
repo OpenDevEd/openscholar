@@ -6869,7 +6869,11 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
-      "agreementIntro": "{id, select, docid {Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihre DOCiD reserviert.} other {Sie behalten das Urheberrecht und wählen die Lizenz, die sich nach der Unterschrift nicht mehr ändern lässt. Mit der Unterschrift wird Ihr DOI reserviert.}}",
+      "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz. Mit Ihrer Unterschrift wird Ihre {id, select, docid {DOCiD} other {DOI}} reserviert.",
+      "signAgainIntro": "Unterschreiben Sie erneut, um die Lizenz für {key} zu ändern. Kennung und PDF bleiben erhalten. Haben Sie den Veröffentlichungshinweis selbst eingefügt, prüfen Sie die Lizenz im PDF. Reichen Sie den Bericht erneut zur Prüfung ein.",
+      "signAgain": "Erneut unterschreiben",
+      "signNew": "Unterschreiben und neue {id, select, docid {DOCiD} other {DOI}} reservieren",
+      "bylineMismatch": "Im PDF steht {found}. Die Vereinbarung verlangt {expected}.",
       "signedBy": "Unterzeichnet von",
       "agree": "Ich stimme dieser Vereinbarung für die Autorinnen und Autoren des Berichts zu, die alle zugestimmt haben. Ich gehöre zu ihnen, oder sie haben mich gebeten zu unterschreiben",
       "untouched": "{id, select, docid {Sie haben bereits eine DOCiD für <mono>{key}</mono> reserviert und sein PDF noch nicht hochgeladen.} other {Sie haben bereits einen DOI für <mono>{key}</mono> reserviert und sein PDF noch nicht hochgeladen.}}",
@@ -7782,7 +7786,7 @@
         },
         "licence": {
           "title": "Lizenz",
-          "about": "Die Lizenz, die Sie beim Unterschreiben der Vereinbarung gewählt haben. Sie lässt sich jetzt nicht mehr ändern."
+          "about": "Die Lizenz, die Sie beim Unterschreiben der Vereinbarung gewählt haben."
         },
         "authors": {
           "title": "Autorinnen und Autoren",
@@ -7901,7 +7905,7 @@
         "agreement": {
           "title": "Die Veröffentlichungsvereinbarung",
           "about": "Worauf Sie und Openscholar sich einigen, bevor Ihr Bericht erscheint.",
-          "note": "Sie behalten das Urheberrecht. Das Häkchen stimmt für alle Autorinnen und Autoren des Berichts zu, prüfen Sie also vorher, dass sie zugestimmt haben. Eine unterschriebene Vereinbarung lässt sich nicht ändern."
+          "note": "Sie behalten das Urheberrecht. Das Häkchen stimmt für alle Autorinnen und Autoren des Berichts zu, prüfen Sie also vorher, dass sie zugestimmt haben."
         },
         "doi": {
           "title": "DOI",

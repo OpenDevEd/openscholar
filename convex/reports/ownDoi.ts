@@ -13,7 +13,7 @@ import { createError } from "../lib/errors";
 import { workspaceAction } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { typedDoi } from "../../lib/reports/settings";
-import { MOVED_ON, changing, doiBackOf, doiEditOf, doiHolder, forget, paymentOf, readPdfAgain, touch } from "./flow";
+import { MOVED_ON, changing, doiBackOf, doiEditOf, doiHolder, changeByline, paymentOf } from "./flow";
 import { doiStanding, type DoiStanding } from "./references";
 import { reportSettings } from "./settings";
 
@@ -76,13 +76,7 @@ export const asked = internalQuery({
 async function give(ctx: MutationCtx, report: Doc<"reports">, doi: string) {
   const reserved = reservedOf(report);
   const patch = { doi, reservedDoi: doi === reserved ? undefined : reserved, doiTaken: undefined, byline: report.byline.replaceAll(`https://doi.org/${report.doi}`, `https://doi.org/${doi}`) };
-  const { pdf } = report;
-  if (!pdf) return await touch(ctx, report, { ...patch, reopened: undefined });
-  // A page Openscholar added prints the DOI it had: the PDF goes back to the one uploaded, and its reading adds the page
-  // again with the new line. One stamped before the upload was kept is written again by its checks (./checks.ts `restamp`).
-  const restamp = pdf.stamped && pdf.original ? pdf.original : null;
-  if (restamp) await forget(ctx, pdf.file);
-  await readPdfAgain(ctx, report, restamp ? { ...pdf, file: restamp, stamped: undefined, original: undefined } : pdf, patch);
+  await changeByline(ctx, report, patch);
 }
 
 /**

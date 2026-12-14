@@ -6869,7 +6869,11 @@
       "saveFailed": "Não foi possível guardar as suas alterações",
       "agreementTitle": "Acordo de publicação para {series}",
       "version": "Versão {version}",
-      "agreementIntro": "{id, select, docid {Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOCiD.} other {Você mantém os direitos autorais e escolhe a licença, que não pode mudar depois de assinar. Assinar reserva o seu DOI.}}",
+      "agreementIntro": "Você mantém os direitos autorais e escolhe a licença. A assinatura reserva seu {id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Assine novamente para mudar a licença de {key}. O identificador e o PDF serão mantidos. Se adicionou a linha de publicação, confirme que a licença no PDF corresponde à escolhida. Envie o relatório novamente para verificação.",
+      "signAgain": "Assinar novamente",
+      "signNew": "Assinar e reservar outro {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "O PDF indica {found}. O acordo exige {expected}.",
       "signedBy": "Assinado por",
       "agree": "Aceito este acordo em nome dos autores do relatório, que concordaram todos. Sou um deles, ou eles me pediram para assinar",
       "untouched": "{id, select, docid {Já reservou um DOCiD para <mono>{key}</mono> e ainda não carregou o PDF.} other {Já reservou um DOI para <mono>{key}</mono> e ainda não carregou o PDF.}}",
@@ -7782,7 +7786,7 @@
         },
         "licence": {
           "title": "Licença",
-          "about": "A licença que você escolheu ao assinar o acordo. Não pode mais mudar."
+          "about": "A licença que você escolheu ao assinar o acordo."
         },
         "authors": {
           "title": "Autores",
@@ -7901,7 +7905,7 @@
         "agreement": {
           "title": "O acordo de publicação",
           "about": "O que você e a Openscholar aceitam antes de o seu relatório ser publicado.",
-          "note": "Mantém os direitos de autor. Marcar a caixa vale como acordo de cada autor do relatório, por isso confirme antes que eles concordaram. Um acordo assinado não pode ser alterado."
+          "note": "Mantém os direitos de autor. Marcar a caixa vale como acordo de cada autor do relatório, por isso confirme antes que eles concordaram."
         },
         "doi": {
           "title": "DOI",

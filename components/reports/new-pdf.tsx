@@ -25,7 +25,7 @@ export type NewPdfReport = {
   bylineOff?: boolean;
   /** Until when its PDF can be replaced; none for a report that isn't live. */
   pdfUntil?: number;
-  nextPdf?: { name: string; bytes: number; at: number; pages?: number; trouble?: string; lacksByline?: boolean; bylineBy?: BylineBy; bylineTrouble?: string; url: string };
+  nextPdf?: { name: string; bytes: number; at: number; pages?: number; trouble?: string; lacksByline?: boolean; mismatch?: { expected: string; found: string }; bylineBy?: BylineBy; bylineTrouble?: string; url: string };
   nextRead?: Metadata;
 };
 
@@ -168,7 +168,7 @@ export function NewPdf({ report, start, attach, remove, onUseDetails, disabled =
       ) : next?.lacksByline && !report.bylineOff ? (
         <p role="alert" className="mt-3 flex items-start gap-2 ps-1 text-sm text-destructive">
           <CircleX className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{flow(next.bylineBy !== "added" ? "lacksByline" : next.bylineTrouble === "protected" ? "bylineBy.failedProtected" : next.bylineTrouble === "damaged" ? "bylineBy.failedDamaged" : "bylineBy.failed", { name: next.name })}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{next.mismatch ? flow("bylineMismatch", next.mismatch) : flow(next.bylineBy !== "added" ? "lacksByline" : next.bylineTrouble === "protected" ? "bylineBy.failedProtected" : next.bylineTrouble === "damaged" ? "bylineBy.failedDamaged" : "bylineBy.failed", { name: next.name })}</span>
         </p>
       ) : next && !held && !ended ? (
         <p className="mt-2 ps-1 text-xs text-pretty text-muted-foreground">{t("goesWith")}</p>

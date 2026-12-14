@@ -303,18 +303,18 @@ describe("the registrar accounts a report keeps", () => {
     expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId });
   });
 
-  it("are the ones in use, with a DOI of theirs, when the first can't do all the report is signed for again", async () => {
+  it("uses the new accounts for a separate reservation without moving the earlier DOI", async () => {
     const world = await setup();
-    const key = await sign(world.author, world.own);
+    const key = await sign(world.author, world.lab);
     const first = await row(world.t, key);
-    // Other accounts, and a Zenodo account the first never had: every report's copy now goes there.
     await save(world, "10.99999", { archives: "sandbox" });
-    expect(await sign(world.author, world.own)).toBe(key);
-    const again = await row(world.t, key);
+    const next = await world.author.mutation(api.reports.flow.sign, { workspaceId: world.lab, name: "Ada Author", onBehalfOfAll: true, version: 1, licence: "CC BY 4.0", newAfter: key });
+    const again = await row(world.t, next);
+    expect(await row(world.t, key)).toMatchObject({ doi: first.doi, accountsId: first.accountsId, registration: first.registration });
     expect(again.registration).toMatchObject({ crossref: true, zenodo: true });
-    expect(again.doi).toBe(`10.99999/openscholar-r.${key.toLowerCase()}`);
+    expect(again.doi).toBe(`10.99999/openscholar-r.${next.toLowerCase()}`);
     expect(again.accountsId).not.toBe(first.accountsId);
-    expect((await accountsOf(world, key)).publication).toMatchObject({ crossref: { prefix: "10.99999" }, zenodo: { mode: "sandbox" } });
+    expect((await accountsOf(world, next)).publication).toMatchObject({ crossref: { prefix: "10.99999" }, zenodo: { mode: "sandbox" } });
   });
 
   it("are saved again when the first report was signed under them while new secrets were being verified", async () => {
@@ -359,5 +359,43 @@ describe("limits on new reports", () => {
     expect(await begin("author", world.own, mine.key)).toBeTruthy();
     // Its own place is then taken: its next report waits.
     await expect(sign(world.orgAdmin, world.lab)).rejects.toMatchObject({ data: expect.objectContaining({ code: "FEATURE_DISABLED", reason: "intake" }) });
+  });
+});
+
+it("uses the workspace's own series when the signer updates an earlier agreement", async () => {
+  const world = await setup();
+  const { author, lab: workspaceId } = world;
+  const key = await sign(author, workspaceId);
+  await switchTo(world, ["series"]);
+  await labSeries(world, { name: "Technical reports" });
+  const before = await read(author, workspaceId, key);
+  await author.mutation(api.reports.flow.sign, { workspaceId, licence: "CC BY-SA 4.0", name: "Ada", version: 1, onBehalfOfAll: true, revise: { key, updatedAt: before.updatedAt } });
+  expect(await row(world.t, key)).toMatchObject({ ownSeries: true, seriesName: "Technical reports", doi: before.doi });
+});
+
+it("versions the research question once and keeps the old checks for live corrections", async () => {
+  const { t } = await setup();
+  const old = "Is this a research output, rather than an advertisement, a sales brochure or a page that mostly links to unrelated sites? Judge its title and abstract as well as its text: a title or abstract that advertises or sells something is not a research output's.";
+  const original = await t.run(async (ctx) => {
+    const site = (await ctx.db.query("reportSettings").first())!;
+    const saved = (await ctx.db.query("reportCheckVersions").first())!;
+    const checks = site.checks.map((check) => check.id === "research" ? { ...check, question: old } : check);
+    await ctx.db.patch("reportSettings", site._id, { checks });
+    await ctx.db.patch("reportCheckVersions", saved._id, { checks });
+    return { version: site.checksVersion, checks };
+  });
+  const upgrade = (dryRun: boolean) => t.mutation(internal.reports.settings.upgradeResearch, { dryRun });
+  const from = original.version;
+  const to = from + 1;
+  expect(await upgrade(true)).toEqual({ from, to });
+  expect(await upgrade(false)).toEqual({ from, to });
+  expect(await upgrade(false)).toEqual({ from: to, to });
+  await t.run(async (ctx) => {
+    const site = (await ctx.db.query("reportSettings").first())!;
+    const version = (number: number) => ctx.db.query("reportCheckVersions").withIndex("by_version", (q) => q.eq("version", number)).unique();
+    expect((await version(from))?.checks).toEqual(original.checks);
+    expect(site.checksVersion).toBe(to);
+    expect((await version(to))?.checks).toEqual(site.checks);
+    expect(site.checks.find((check) => check.id === "research")?.question).toContain("technical contribution");
   });
 });

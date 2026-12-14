@@ -132,7 +132,7 @@ export const DEFAULT_CHECKS: Check[] = [
   {
     id: "research",
     name: "Research, not advertising",
-    question: "Is this a research output, rather than an advertisement, a sales brochure or a page that mostly links to unrelated sites? Judge its title and abstract as well as its text: a title or abstract that advertises or sells something is not a research output's.",
+    question: "Is the primary purpose to present research or a substantive technical contribution? Judge the title, abstract and text together. Answer yes for reports presenting methods, analysis, findings or technical contributions, even if they mention product features, pricing or access. Answer unclear for informational, institutional or project overviews without a clear contribution so a reviewer can decide. Answer no for advertising, sales pitches, spam or pages mostly linking to unrelated sites.",
     // Names no series: a workspace with a series of its own runs this check too.
     fix: "Only research is published here. If yours is, ask for a review and say what the check missed.",
     modelId: DEFAULT_TEXT_MODEL,
@@ -142,6 +142,12 @@ export const DEFAULT_CHECKS: Check[] = [
     enabled: true,
   },
 ];
+
+// Use the current wording for new submissions and the editor. Keep custom questions and frozen check versions intact.
+export function currentCheck(check: Check): Check {
+  if (check.id !== "research" || check.question !== "Is this a research output, rather than an advertisement, a sales brochure or a page that mostly links to unrelated sites? Judge its title and abstract as well as its text: a title or abstract that advertises or sells something is not a research output's.") return check;
+  return { ...check, question: DEFAULT_CHECKS.find((item) => item.id === "research")!.question };
+}
 
 const adviceOf = (id: string) => DEFAULT_CHECKS.find((check) => check.id === id)!.fix!;
 /** A question a shipped check asked before, by what it asks now: settings saved then still ask the old one until migrations/seriesWords rewords them. */

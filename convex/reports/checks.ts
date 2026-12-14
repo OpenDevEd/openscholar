@@ -19,7 +19,7 @@ import { createError } from "../lib/errors";
 import { callOptions } from "../../lib/ai/core/call-options";
 import { isDecisionModel, paperState } from "../../lib/ai/decisions";
 import type { Answer, ChangeStage, CheckResult, Metadata } from "../../lib/reports/report";
-import { CHECK_SAID, carries, licenceName } from "../../lib/reports/report";
+import { CHECK_SAID, bylineMismatch, carries, licenceName } from "../../lib/reports/report";
 import { DEFAULT_CHECKS, type Check } from "../../lib/reports/settings";
 import { storedBytes } from "./pdfBytes";
 import { alreadyPublished, decide, reportSays, type Candidate, type CheckModel, type Community } from "./published";
@@ -63,8 +63,10 @@ async function runCheck(check: Check, on: CheckModel & { name: string }, report:
   }
   // The byline is text the PDF has or hasn't: found word for word (line breaks and spacing aside), it passes without a
   // model, whose confidence in a line that's plainly there can sit either side of the threshold.
-  if (check.id === "byline" && check.question === BYLINE_QUESTION && carries(text, report.byline)) {
-    return { ...base, answer: "yes", confidence: 1, threshold: check.threshold, reasoning: CHECK_SAID.bylineFound, pass: true };
+  if (check.id === "byline" && check.question === BYLINE_QUESTION) {
+    if (carries(text, report.byline)) return { ...base, answer: "yes", confidence: 1, threshold: check.threshold, reasoning: CHECK_SAID.bylineFound, pass: true };
+    const mismatch = bylineMismatch(text, report.byline);
+    if (mismatch) return { ...base, ...failed, answer: "no", confidence: 0, threshold: check.threshold, pass: false, mismatch };
   }
   const question = fill(check.question);
   if (isDecisionModel(on.slug)) {

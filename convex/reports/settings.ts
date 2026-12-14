@@ -10,7 +10,7 @@ import type { PublicationSettings } from "../evidenceLibraries/publicationValida
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { requireAdmin } from "../admins/access";
 import { getCurrentUser, refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
@@ -21,7 +21,7 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, currentCheck, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
 import { checkSummariesValidator, identifiersValidator, intakeValidator, landingsValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
@@ -666,6 +666,22 @@ async function saveChecks(ctx: MutationCtx, kept: Awaited<ReturnType<typeof edit
   await ctx.db.insert("reportCheckVersions", { version, checks });
   await kept.save({ checks, version });
 }
+
+/** Upgrade only the shipped research question. Existing reports continue to use their frozen checks.
+ * Run reports/settings:upgradeResearch with dryRun first, once per scope with its own checks. */
+export const upgradeResearch = internalMutation({
+  args: { workspace: v.optional(v.id("workspaces")), dryRun: v.boolean() },
+  returns: v.object({ from: v.number(), to: v.number() }),
+  handler: async (ctx, { workspace, dryRun }) => {
+    const settings = await reportSettings(ctx, workspace);
+    const from = settings.checksVersion;
+    const checks = settings.checks.map(currentCheck);
+    if ((workspace && !settings.own.includes("checks")) || checks.every((check, i) => check === settings.checks[i])) return { from, to: from };
+    const to = await nextVersion(ctx, "reportCheckVersions", from);
+    if (!dryRun) await saveChecks(ctx, await editing(ctx, workspace, "checks"), checks, to);
+    return { from, to };
+  },
+});
 
 /** Adds a check, or changes the one with `id`. A new one goes last. */
 export const saveCheck = mutation({
