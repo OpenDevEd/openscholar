@@ -354,6 +354,9 @@ export const zenodoHostValidator = v.union(v.literal("zenodo.org"), v.literal("s
 export const supplementArchiveValidator = v.object({ recordId: v.optional(v.string()), host: zenodoHostValidator, doi: v.optional(v.string()), conceptDoi: v.optional(v.string()), publishedAt: v.optional(v.number()), files: v.optional(v.string()), sent: v.optional(v.string()), draftId: v.optional(v.string()) });
 /** Each supplement DOCiD holds as a file of its record: which of the report's files it is, and DOCiD's file and Handle. */
 export const docidSupplementsValidator = v.array(v.object({ id: v.string(), file: v.string(), fileId: v.number(), handle: v.string(), /** Its title and what it holds as DOCiD's file says them. */ said: v.optional(v.string()) }));
+/** A successful publish awaiting readback. Its record must not be published again. */
+export const zenodoVerificationValidator = v.object({ recordId: v.string(), host: zenodoHostValidator, part: v.union(v.literal("report"), v.literal("supplements")) });
+export type ZenodoVerification = Infer<typeof zenodoVerificationValidator>;
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
 export const reportFields = {
@@ -479,6 +482,7 @@ export const reportFields = {
   registrationLease: v.optional(v.number()),
   /** A draft Zenodo made for it that isn't published yet: the next try carries on from it. */
   zenodoDraftId: v.optional(v.string()),
+  zenodoVerification: v.optional(zenodoVerificationValidator),
   activatedAt: v.optional(v.number()),
   correctedAt: v.optional(v.number()),
   /** When a reviewer withdrew it after it had gone live. Its address then shows a page saying so. */
