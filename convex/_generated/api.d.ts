@@ -452,6 +452,7 @@ import type * as reports_stamping from "../reports/stamping.js";
 import type * as reports_supplementArchive from "../reports/supplementArchive.js";
 import type * as reports_supplements from "../reports/supplements.js";
 import type * as reports_validators from "../reports/validators.js";
+import type * as reports_zenodoVerification from "../reports/zenodoVerification.js";
 import type * as research_answers from "../research/answers.js";
 import type * as research_authors from "../research/authors.js";
 import type * as research_citationFormat from "../research/citationFormat.js";
@@ -1032,6 +1033,7 @@ declare const fullApi: ApiFromModules<{
   "reports/supplementArchive": typeof reports_supplementArchive;
   "reports/supplements": typeof reports_supplements;
   "reports/validators": typeof reports_validators;
+  "reports/zenodoVerification": typeof reports_zenodoVerification;
   "research/answers": typeof research_answers;
   "research/authors": typeof research_authors;
   "research/citationFormat": typeof research_citationFormat;

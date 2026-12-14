@@ -5,7 +5,7 @@
 // that record's files may still change (30 days from the version's publication) they change in place, and after that
 // a new version holds them. A removed supplement is left out of the record's next files. Where the report has DOCiD
 // and no Zenodo, each is a file of DOCiD's record instead, and a removed one is taken off it.
-import { DOCID_MAX_FILE_BYTES, buildDocidFile, type DocidApiClient, type ZenodoApiClient, type ZenodoRecordIdentifiers } from "@opendeved/doi-sync-core";
+import { ZenodoPublishedLookupError, DOCID_MAX_FILE_BYTES, buildDocidFile, type DocidApiClient, type ZenodoApiClient, type ZenodoRecordIdentifiers } from "@opendeved/doi-sync-core";
 import type { Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
@@ -14,6 +14,7 @@ import { fileBytes, fileSource } from "../files/read";
 import { ZENODO_FILE_DAYS, liveSupplements, type Metadata } from "../../lib/reports/report";
 import { supplementsRecord, type registrationRecord } from "../../lib/reports/registration-record";
 import type { docidSupplementsValidator, supplementArchiveValidator, ZenodoHost } from "./validators";
+import { verifyPublication } from "./zenodoVerification";
 
 type Archive = Infer<typeof supplementArchiveValidator>;
 const DAY = 24 * 60 * 60 * 1000;
@@ -26,7 +27,7 @@ const filesOf = (m: Metadata) => liveSupplements(m).filter((supplement) => suppl
  * Returns the DOI its report's records cite it by (its concept DOI, which stays across versions), or undefined while
  * there is none. Each step is kept the moment Zenodo answers, so a try that fails part-way carries on, never twice.
  */
-export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"reports">; key: string; client: ZenodoApiClient; token: string; host: ZenodoHost; record: ReturnType<typeof registrationRecord>; metadata: Metadata; held: Archive | undefined }): Promise<string | undefined> {
+export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"reports">; key: string; client: ZenodoApiClient; token: string; host: ZenodoHost; record: ReturnType<typeof registrationRecord>; metadata: Metadata; verifyId?: string; held: Archive | undefined }): Promise<string | undefined> {
   const { reportId, key, client, token, host } = o;
   let held = o.held;
   const files = filesOf(o.metadata);
@@ -39,7 +40,7 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
   if (held?.recordId && held.sent === sent) return cited(held);
   const keep = (archive: Archive) => ctx.runMutation(internal.reports.registration.supplementsNoted, { reportId, supplementArchive: archive });
   // A draft a try published without hearing back is a record now: carried on from as one, never prepared again.
-  if (!held?.recordId && held?.draftId) {
+  if (!o.verifyId && !held?.recordId && held?.draftId) {
     const published = await client.readPublishedRecord({ token, recordId: held.draftId });
     if (published) {
       held = { host, recordId: published.latestRecordId, ...(published.versionDoi && { doi: published.versionDoi }), ...(published.conceptDoi && { conceptDoi: published.conceptDoi }), publishedAt: published.publishedAt.getTime() };
@@ -49,7 +50,7 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
   if (!files.length && !held?.recordId) return undefined;
   // ponytail: one action sends every file, so all of them must go in its 15 minutes: about 8 for Zenodo's 50 GB at the
   // 100 MB/s measured to its sandbox. A per-file, resumable step if real transfers run slower.
-  const uploads = await Promise.all(
+  const uploads = o.verifyId ? [] : await Promise.all(
     files.map(async (supplement) => {
       const source = await fileSource(ctx, supplement.file!.id);
       if (!source) throw new Error(`The supplement "${supplement.title}" is missing, so Zenodo can't be sent it.`);
@@ -60,31 +61,51 @@ export async function archiveSupplements(ctx: ActionCtx, o: { reportId: Id<"repo
   const shared = { token, doiPolicy: "dual" as const, metadata: files.length ? metadata : { ...metadata, fileAccess: { restricted: true as const } }, resourceUrl: landingUrl };
   let identifiers: ZenodoRecordIdentifiers;
   let published = held?.publishedAt;
-  if (!held?.recordId) {
-    identifiers = await client.publishDraft({
-      token,
-      draft: await client.prepareCreateRecord({
-        ...shared,
-        ...(held?.draftId && { draftDepositionId: held.draftId }),
-        files: uploads,
-        onPreparedDraft: async ({ depositionId }) => void (await keep({ host, draftId: depositionId })),
-      }),
-    });
-    published = identifiers.publishedAt.getTime();
-    console.info(JSON.stringify({ event: "report-supplements-archived", reportId, key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null, files: uploads.length }));
-  } else if (held.files !== fileSet && files.length) {
-    // Its files changed: in place while Zenodo still lets this version's files change, in a new version after.
-    if (Date.now() <= (held.publishedAt ?? 0) + ZENODO_FILE_DAYS * DAY) {
-      await client.updateRecordFiles({ ...shared, latestRecordId: held.recordId, files: uploads });
-      identifiers = await client.updateRecordMetadata({ ...shared, latestRecordId: held.recordId });
-    } else {
-      identifiers = await client.createNewVersion({ ...shared, latestRecordId: held.recordId, files: uploads });
+  try {
+    if (o.verifyId) {
+      identifiers = await verifyPublication(client, o.verifyId, shared);
       published = identifiers.publishedAt.getTime();
+    } else if (!held?.recordId) {
+      identifiers = await client.publishDraft({
+        token,
+        draft: await client.prepareCreateRecord({
+          ...shared,
+          ...(held?.draftId && { draftDepositionId: held.draftId }),
+          files: uploads,
+          onPreparedDraft: async ({ depositionId }) => void (await keep({ host, draftId: depositionId })),
+        }),
+      });
+      published = identifiers.publishedAt.getTime();
+      console.info(JSON.stringify({ event: "report-supplements-archived", reportId, key, record: identifiers.latestRecordId, doi: identifiers.versionDoi ?? null, files: uploads.length }));
+    } else if (held.files !== fileSet && files.length) {
+      // Its files changed: in place while Zenodo still lets this version's files change, in a new version after.
+      if (published === undefined) {
+        const version = await client.readPublishedRecord({ token, recordId: held.recordId });
+        if (!version) throw new Error("The previous Zenodo version is not available yet.");
+        published = version.publishedAt.getTime();
+      }
+      if (Date.now() <= published + ZENODO_FILE_DAYS * DAY) {
+        await client.updateRecordFiles({ ...shared, latestRecordId: held.recordId, files: uploads });
+        identifiers = await client.updateRecordMetadata({ ...shared, latestRecordId: held.recordId });
+      } else {
+        identifiers = await client.createNewVersion({ ...shared, latestRecordId: held.recordId, files: uploads });
+        published = identifiers.publishedAt.getTime();
+      }
+      console.info(JSON.stringify({ event: "report-supplements-files-sent", reportId, key, record: identifiers.latestRecordId, files: uploads.length, version: identifiers.latestRecordId !== held.recordId }));
+    } else {
+      identifiers = await client.updateRecordMetadata({ ...shared, latestRecordId: held.recordId });
     }
-    console.info(JSON.stringify({ event: "report-supplements-files-sent", reportId, key, record: identifiers.latestRecordId, files: uploads.length, version: identifiers.latestRecordId !== held.recordId }));
-  } else {
-    identifiers = await client.updateRecordMetadata({ ...shared, latestRecordId: held.recordId });
+  } catch (error) {
+    if (error instanceof ZenodoPublishedLookupError) {
+      // The version belongs to the report even if a newer correction superseded this attempt.
+      // Keep the uploaded files, but don't mark the metadata verified until readback.
+      const same = held?.recordId === error.recordId;
+      await keep({ host, recordId: error.recordId, files: fileSet, conceptDoi: held?.conceptDoi,
+        ...(same && { publishedAt: held?.publishedAt, doi: held?.doi }) });
+    }
+    throw error;
   }
+  published ??= identifiers.publishedAt.getTime();
   const archive = { host, recordId: identifiers.latestRecordId, ...(identifiers.versionDoi && { doi: identifiers.versionDoi }), ...((identifiers.conceptDoi ?? held?.conceptDoi) && { conceptDoi: identifiers.conceptDoi ?? held?.conceptDoi }), ...(published !== undefined && { publishedAt: published }), files: fileSet, sent };
   await keep(archive);
   return cited(archive);
