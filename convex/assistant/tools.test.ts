@@ -577,6 +577,20 @@ describe("the assistant's tools", () => {
     expect(JSON.stringify((requests.at(-2) as Sent).at(-1))).toMatch(/undone: library\/mutations:saveToLibrary, 30 changes, luna test, 3 of these couldn't be put back/);
     expect(await held()).toEqual({ saved: 5, collected: 0 });
     expect((await steps()).at(-1)).toMatchObject({ path: "library/mutations:saveToLibrary", status: "done", batch: 2, count: 2 });
+
+    // Resuming an approved change must keep the chosen destination, including library only.
+    for (const destination of ["library", collectionId]) {
+      const ids = Array.from({ length: 11 }, (_, i) => `W${200 + i}`);
+      mockDoStream.mockImplementationOnce(calling({ id: `save-${destination}`, name: "change_papers", input: { papers: { kind: "ids", ids }, do: "save", collectionId: destination } }));
+      await asAda.mutation(api.assistant.replies.send, { threadId, text: destination === "library" ? "Save these to my library only" : "Add them to this collection", view: `/library?col=${collectionId}` });
+      await finishReply(t, threadId);
+      const pending = (await steps()).at(-1)!;
+      expect(pending).toMatchObject({ status: "asking", batch: 11 });
+      mockDoStream.mockImplementationOnce(finishingDoStream(["Done."]));
+      await asAda.mutation(api.assistant.replies.answer, { threadId, stepIds: [pending._id], allow: true });
+      await settled();
+      expect(await held()).toEqual({ saved: 16, collected: destination === "library" ? 0 : 11 });
+    }
     vi.unstubAllEnvs();
   });
 
@@ -629,6 +643,54 @@ describe("the assistant's tools", () => {
     expect(await t.run(async (ctx) => (await ctx.db.query("libraryItems").take(total + 1)).length)).toBe(total);
     expect((await steps())[0]).toMatchObject({ status: "done", count: total });
     vi.unstubAllEnvs();
+  });
+
+  it("keeps this collection explicit across saves, a page switch and a library-only request", async () => {
+    const t = convexTest(schema);
+    const { asAda, asBen, ben, threadId, settled } = await chatOf(t);
+    const { id: first } = await asAda.mutation(api.library.collections.createCollection, { name: "test 14th" });
+    const { id: next } = await asAda.mutation(api.library.collections.createCollection, { name: "Second" });
+    const { id: foreign } = await asBen.mutation(api.library.collections.createCollection, { name: "Ben private" });
+    const send = async (id: string, text: string) => {
+      await asAda.mutation(api.assistant.replies.send, { threadId, text, view: `/library?col=${id}&sort=year` });
+      await settled();
+    };
+    const lookup = (id: string, search: string, options = {}) => ({ id, name: "library_collections_listCollections", input: { paginationOpts: firstPage, search, ...options } });
+    const paper = { paper: "https://openalex.org/W1", title: "Rainfall" };
+    const name = "library/mutations:saveToLibrary";
+    const save = (id: string, args: typeof paper & { collectionId?: string }) => ({ id, name: "run_action", input: { name, arguments: args } });
+    mockDoStream
+      .mockImplementationOnce(calling(
+        lookup("id", first),
+        lookup("foreign", foreign),
+        lookup("by", first, { by: ben }),
+        lookup("later", first, { paginationOpts: { ...firstPage, cursor: "past" } }),
+      ))
+      .mockImplementationOnce(calling(
+        { id: "bulk", name: "change_papers", input: { do: "save", papers: { kind: "ids", ids: ["W1"] } } },
+        { id: "one", name: "library_papers_save", input: { id: "W1", collectionId: null } },
+        save("record", paper),
+        { id: "many", name: "run_many", input: { name, each: [{ ...paper, collectionId: "" }] } },
+      ))
+      .mockImplementationOnce(finishingDoStream(["Which collection?"]));
+    await send(first, "find more papers that are relevant to this collection and add them");
+    expect(JSON.stringify(requests[0])).toContain(`@[test 14th](collection:${first})`);
+    expect(told(1, "id")).toMatchObject({ page: [{ _id: first, name: "test 14th" }] });
+    for (const id of ["by", "later"]) {
+      expect(told(1, id)).toMatchObject({ page: [], isDone: true });
+      expect(told(1, id)).not.toHaveProperty("note");
+    }
+    expect(JSON.stringify(requests)).not.toContain("Ben private");
+    for (const id of ["bulk", "one", "record", "many"]) expect(told(2, id)).toMatchObject({ error: expect.stringContaining("collectionId") });
+    expect(await t.run((ctx) => ctx.db.query("libraryItems").first())).toBeNull();
+
+    mockDoStream.mockImplementationOnce(calling(save("place", { ...paper, collectionId: next }))).mockImplementationOnce(finishingDoStream(["Added."]));
+    await send(next, "Add it here");
+    expect(JSON.stringify((requests[3] as Sent).at(-1))).toContain(`@[Second](collection:${next})`);
+    mockDoStream.mockImplementationOnce(calling(save("only", { paper: "W2", title: "Rivers", collectionId: "library" }))).mockImplementationOnce(finishingDoStream(["Saved."]));
+    await send(next, "Save the other one only to my general library");
+    expect(await t.run((ctx) => ctx.db.query("libraryItems").collect())).toHaveLength(2);
+    expect(await t.run((ctx) => ctx.db.query("libraryItemCollections").collect())).toMatchObject([{ collectionId: next }]);
   });
 
   it("tell the model that a place it found no collection by may be a community, and where to look", async () => {

@@ -7,6 +7,21 @@ import { guestRole } from "../sharing/items";
 import type { InWorkspace } from "../workspaces/actor";
 import { placeFacets } from "./facets";
 
+/** An ID from a page can be missing, mistyped or cut short (#826). Check access before returning its record. */
+export async function collectionAt(ctx: QueryCtx, value: string | undefined) {
+  const id = value ? ctx.db.normalizeId("collections", value) : null;
+  return id ? await ctx.db.get("collections", id) : null;
+}
+
+/** Resolve a page or tool reference with the same access as opening the collection. */
+export async function readableCollection(ctx: QueryCtx, actor: InWorkspace, id: string | undefined) {
+  const collection = await collectionAt(ctx, id);
+  if (!collection) return null;
+  if (collection.workspaceId === actor.workspaceId) return { collection, role: null };
+  const role = await guestRole(ctx, actor, collection);
+  return role ? { collection, role } : null;
+}
+
 /**
  * The collection, for someone who may change which papers are in it: it's in the workspace they
  * act in, or it's shared with them to edit (#653). Its papers are its own workspace's library's,
