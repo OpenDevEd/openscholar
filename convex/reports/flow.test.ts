@@ -4,11 +4,56 @@ import { DEFAULT_CHECKS } from "../../lib/reports/settings";
 import { api, internal } from "../_generated/api";
 import { stageOf, type Metadata } from "../../lib/reports/report";
 import { startsLeft } from "./limits";
-import { activate, atDetails, checked, details, passed, read, refused, row, setup, sign, uploaded, fileRow } from "./reports.test-support";
+import { activate, live, atDetails, checked, details, passed, read, refused, row, setup, sign, uploaded, fileRow } from "./reports.test-support";
 import { purgeWorkspace } from "../workspaces/purge";
 import { ensureWorkspace } from "../workspaces/create";
 
 describe("starting a report", () => {
+  it("starts separately from a displayed reservation and rejects a replay without revising either licence", async () => {
+    const { author, lab: workspaceId } = await setup();
+    const fields = { workspaceId, name: "Ada", onBehalfOfAll: true, version: 1 };
+    const key = await author.mutation(api.reports.flow.sign, { ...fields, licence: "CC BY-SA 4.0" });
+    const first = await read(author, workspaceId, key);
+    expect(await author.query(api.reports.flow.starts, { workspaceId, now: Date.now() })).toMatchObject({ lastLicence: "CC BY-SA 4.0", untouched: key });
+    const next = { ...fields, licence: "CC BY 4.0" as const, newAfter: key };
+    const other = await author.mutation(api.reports.flow.sign, next);
+    expect((await read(author, workspaceId, other)).doi).not.toBe(first.doi);
+    expect(await read(author, workspaceId, key)).toMatchObject({ licence: "CC BY-SA 4.0", signedAt: first.signedAt });
+    await expect(author.mutation(api.reports.flow.sign, next)).rejects.toMatchObject(refused("CONFLICT"));
+  });
+
+  it("lets the signer correct a licence without losing the PDF, DOI or metadata, and invalidates old checks", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => { vi.useRealTimers(); });
+    const world = await setup();
+    const { author, own: workspaceId } = world;
+    const { key } = await checked(world, [passed("byline", false)]);
+    const before = await read(author, workspaceId, key);
+    const file = (await row(world.t, key)).pdf!.file;
+    const change = { workspaceId, name: "Ada", onBehalfOfAll: true, version: 1, licence: "CC BY-SA 4.0" as const, revise: { key, updatedAt: before.updatedAt } };
+    expect(await author.mutation(api.reports.flow.sign, change)).toBe(key);
+    expect(await row(world.t, key)).toMatchObject({ status: "draft", step: "upload", doi: before.doi, pdf: { file } });
+    const after = await read(author, workspaceId, key);
+    expect(after).toMatchObject({ licence: change.licence, asked: false, metadata: { title: before.metadata!.title, licence: change.licence } });
+    expect(after.byline).toContain(change.licence);
+    expect(after.results).toBeUndefined();
+    await expect(author.mutation(api.reports.flow.sign, change)).rejects.toMatchObject(refused("CONFLICT"));
+  });
+
+  it("does not let a workspace administrator sign for another author or a signer change a live agreement", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => { vi.useRealTimers(); });
+    const world = await setup();
+    const { author, lab: workspaceId } = world;
+    const key = await sign(author, workspaceId);
+    const before = await read(author, workspaceId, key);
+    const args = { workspaceId, name: "Ada", onBehalfOfAll: true, version: 1, licence: "CC BY-SA 4.0" as const, revise: { key, updatedAt: before.updatedAt } };
+    await expect(world.orgAdmin.mutation(api.reports.flow.sign, args)).rejects.toMatchObject(refused("FORBIDDEN"));
+    const published = await live(world);
+    const current = await read(author, world.own, published.key);
+    await expect(author.mutation(api.reports.flow.sign, { ...args, workspaceId: world.own, revise: { key: current.key, updatedAt: current.updatedAt } })).rejects.toMatchObject(refused("CONFLICT"));
+  });
+
   it("reserves a key and a DOI, and counts against the workspace's day", async () => {
     const world = await setup();
     const key = await sign(world.author, world.own);

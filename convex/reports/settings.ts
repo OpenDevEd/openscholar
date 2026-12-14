@@ -21,7 +21,7 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
+import { AGREEMENT_MAX, CHECK_NAME_MAX, CHECK_TEXT_MAX, MAX_CHECKS, MAX_OWN_WORKSPACES, REPORT_DEFAULTS, SECTIONS, allowedPlaces, type Landings, SERIES_TEXT_MAX, canRegister, currentCheck, checkSkipped, numberedDoi, numberedUnder, seriesOf, seriesProblem, type Check, type Section, type Series, type SeriesProblem } from "../../lib/reports/settings";
 import { PRICE_MAX, isPrice, nothingCosts, offeredOf, type Prices } from "../../lib/reports/report";
 import { checkSummariesValidator, identifiersValidator, intakeValidator, landingsValidator, nthsValidator, numbersValidator, pricesValidator, scopeValidator, sectionsValidator, seriesValidator } from "./validators";
 import { latestActivations } from "./intake";
@@ -137,7 +137,7 @@ const flat = ({ publishing, intake, prices, series, registration, identifiers, l
   landing,
   metadataModelId: metadata.modelId,
   metadataEffort: metadata.effort,
-  checks: checks.checks,
+  checks: checks.checks.map(currentCheck),
   checksVersion: checks.version,
   agreement,
 });

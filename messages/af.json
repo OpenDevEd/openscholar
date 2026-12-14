@@ -6869,7 +6869,11 @@
       "saveFailed": "Jou wysigings kon nie gestoor word nie",
       "agreementTitle": "Publikasie-ooreenkoms vir {series}",
       "version": "Weergawe {version}",
-      "agreementIntro": "{id, select, docid {Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOCiD bespreek.} other {Jy behou die kopiereg en kies die lisensie, wat nie kan verander nadat jy geteken het nie. Deur te teken word jou DOI bespreek.}}",
+      "agreementIntro": "Jy behou die kopiereg en kies die lisensie. Jou handtekening reserveer jou {id, select, docid {DOCiD} other {DOI}}.",
+      "signAgainIntro": "Teken weer om die lisensie vir {key} te verander. Die identifiseerder en PDF bly behoue. As jy die reël self bygevoeg het, maak seker die lisensie in die PDF stem ooreen. Dien die verslag weer in vir kontrole.",
+      "signAgain": "Teken weer",
+      "signNew": "Teken en reserveer ’n nuwe {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "Die PDF sê {found}. Die ooreenkoms vereis {expected}.",
       "signedBy": "Onderteken deur",
       "agree": "Ek stem in tot hierdie ooreenkoms namens die verslag se skrywers, wat almal ingestem het. Ek is een van hulle, of hulle het my gevra om te teken",
       "untouched": "{id, select, docid {Jy het reeds 'n DOCiD vir <mono>{key}</mono> gereserveer en nog nie sy PDF opgelaai nie.} other {Jy het reeds 'n DOI vir <mono>{key}</mono> gereserveer en nog nie sy PDF opgelaai nie.}}",
@@ -7782,7 +7786,7 @@
         },
         "licence": {
           "title": "Lisensie",
-          "about": "Die lisensie wat jy gekies het toe jy die ooreenkoms geteken het. Dit kan nie nou meer verander nie."
+          "about": "Die lisensie wat jy gekies het toe jy die ooreenkoms geteken het."
         },
         "authors": {
           "title": "Skrywers",
@@ -7901,7 +7905,7 @@
         "agreement": {
           "title": "Die publikasie-ooreenkoms",
           "about": "Waartoe jy en Openscholar instem voordat jou verslag gepubliseer word.",
-          "note": "Jy behou die kopiereg. Om die blokkie te merk stem in namens elke skrywer van die verslag, so maak eers seker dat hulle ingestem het. ’n Getekende ooreenkoms kan nie verander word nie."
+          "note": "Jy behou die kopiereg. Om die blokkie te merk stem in namens elke skrywer van die verslag, so maak eers seker dat hulle ingestem het."
         },
         "doi": {
           "title": "DOI",

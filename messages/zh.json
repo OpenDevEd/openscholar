@@ -6868,7 +6868,11 @@
       "saveFailed": "无法保存您的修改",
       "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
-      "agreementIntro": "{id, select, docid {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOCiD。} other {版权仍归你所有，许可由你选择，签署后不能更改。签署即预留你的 DOI。}}",
+      "agreementIntro": "你保留版权并选择许可。签署后将预留 {id, select, docid {DOCiD} other {DOI}}。",
+      "signAgainIntro": "重新签署以更改 {key} 的许可。标识符和 PDF 将保留。如果你自行添加了出版声明，请确认 PDF 中的许可与所选许可一致。请重新提交报告进行检查。",
+      "signAgain": "重新签署",
+      "signNew": "签署并预留新的 {id, select, docid {DOCiD} other {DOI}}",
+      "bylineMismatch": "PDF 中为 {found}，协议要求使用 {expected}。",
       "signedBy": "签署人",
       "agree": "我代表报告的全体作者同意此协议，全体作者均已同意。我是作者之一，或受作者委托签署",
       "untouched": "{id, select, docid {您已为 <mono>{key}</mono> 预留了 DOCiD，但尚未上传其 PDF。} other {您已为 <mono>{key}</mono> 预留了 DOI，但尚未上传其 PDF。}}",
@@ -7781,7 +7785,7 @@
         },
         "licence": {
           "title": "许可",
-          "about": "你签署协议时选择的许可。现在不能更改。"
+          "about": "你签署协议时选择的许可。"
         },
         "authors": {
           "title": "作者",
@@ -7900,7 +7904,7 @@
         "agreement": {
           "title": "出版协议",
           "about": "在报告发布前，你和 Openscholar 达成一致的内容。",
-          "note": "你保留版权。勾选此框即代表报告的每位作者同意，请先确认他们已经同意。签署后的协议不能更改。"
+          "note": "你保留版权。勾选此框即代表报告的每位作者同意，请先确认他们已经同意。"
         },
         "doi": {
           "title": "DOI",

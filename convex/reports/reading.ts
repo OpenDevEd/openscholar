@@ -12,7 +12,7 @@ import { resolveOpenRouterModel } from "../ai/provider";
 import { extractPdfJsTextPages } from "../extraction/pdfjs_extract";
 import { buildPageTextFromItems } from "../../lib/extraction/pdfjs-text";
 import type { BylineTrouble } from "../../lib/reports/byline-page";
-import { blankDetails, carries, DETAILS_MAX_BYTES, DETAIL_CAPS, DETAIL_TEXT, type Metadata } from "../../lib/reports/report";
+import { blankDetails, bylineMismatch, carries, DETAILS_MAX_BYTES, DETAIL_CAPS, DETAIL_TEXT, type Metadata } from "../../lib/reports/report";
 import { storedBytes } from "./pdfBytes";
 import { FILE_LIMIT, SCAN_LIMIT, SCAN_PAGES, readDetails, transcribe, type Read, type Reader } from "./reader";
 
@@ -165,8 +165,9 @@ export const read = internalAction({
     const lacksByline = (job.byline !== null && !textless && !carries(text, job.byline)) || (job.added && !carries(text, job.line));
     // A scan holds no text for the checks to read, which matters more to its author than a reading that fell short.
     const trouble = textless ? ("textless" as const) : details && !metadata ? ("unread" as const) : undefined;
-    if (next) await ctx.runMutation(internal.reports.nextPdf.finish, { reportId, at, pages, text: textFile, ...(metadata && { metadata }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
-    else await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, bytes: size, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
+    const mismatch = lacksByline && !job.added ? bylineMismatch(text, job.line) : undefined;
+    if (next) await ctx.runMutation(internal.reports.nextPdf.finish, { reportId, at, pages, text: textFile, ...(metadata && { metadata }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(mismatch && { mismatch }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
+    else await ctx.runMutation(internal.reports.readingState.finish, { reportId, at, pages, bytes: size, text: textFile, ...(details && { metadata: details }), ...(titles.length && { titles }), ...(trouble && { trouble }), ...(lacksByline && { lacksByline }), ...(mismatch && { mismatch }), ...(details && !metadata && { unread: true }), ...(withByline && { withByline }), ...(bylineTrouble && { bylineTrouble }) });
     return null;
   },
 });

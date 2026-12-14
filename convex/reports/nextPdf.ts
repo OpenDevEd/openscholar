@@ -22,7 +22,7 @@ import { FILE_NAME_MAX, keptFileAddress, licenceOf, pdfChangeableUntil } from ".
 import { BYLINE_CHECK } from "../../lib/reports/settings";
 import { byKey, changing, COVER_MAX_BYTES, detailsOf, forget, keepFor } from "./flow";
 import { reportSettings, seriesFor } from "./settings";
-import { bylineByValidator, bylineTroubleValidator, licenceValidator, metadataValidator } from "./validators";
+import { bylineByValidator, bylineTroubleValidator, mismatchValidator, licenceValidator, metadataValidator } from "./validators";
 
 /** Why a live report can't take a new PDF now; null when it can. */
 function refusal(report: Doc<"reports">) {
@@ -41,7 +41,7 @@ export const nextPdfOut = (key: string, pdf: NonNullable<Doc<"reports">["nextPdf
   at: pdf.at,
   ...(pdf.pages !== undefined && { pages: pdf.pages }),
   ...(pdf.trouble && { trouble: pdf.trouble }),
-  ...(pdf.lacksByline && { lacksByline: true }),
+  ...(pdf.lacksByline && { lacksByline: true }), ...(pdf.mismatch && { mismatch: pdf.mismatch }),
   ...(pdf.bylineBy && { bylineBy: pdf.bylineBy }),
   ...(pdf.bylineTrouble && { bylineTrouble: pdf.bylineTrouble }),
   url: keptFileAddress(key, "next", pdf.at),
@@ -199,9 +199,9 @@ export const begin = internalQuery({
  * kept to be offered. A reading of a PDF replaced or given up meanwhile saves nothing.
  */
 export const finish = internalMutation({
-  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(fileRefValidator), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), lacksByline: v.optional(v.boolean()), withByline: v.optional(v.object({ file: fileRefValidator, bytes: v.number() })), bylineTrouble: v.optional(bylineTroubleValidator) },
+  args: { reportId: v.id("reports"), at: v.number(), pages: v.optional(v.number()), text: v.optional(fileRefValidator), metadata: v.optional(metadataValidator), trouble: v.optional(v.union(v.literal("textless"), v.literal("unread"))), lacksByline: v.optional(v.boolean()), mismatch: v.optional(mismatchValidator), withByline: v.optional(v.object({ file: fileRefValidator, bytes: v.number() })), bylineTrouble: v.optional(bylineTroubleValidator) },
   returns: v.null(),
-  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, withByline, bylineTrouble }) => {
+  handler: async (ctx, { reportId, at, pages, text, metadata, trouble, lacksByline, mismatch, withByline, bylineTrouble }) => {
     const report = await ctx.db.get("reports", reportId);
     const next = report?.nextPdf;
     if (!report || !next || next.at !== at || report.status !== "live") {
@@ -217,7 +217,7 @@ export const finish = internalMutation({
     }
     if (text) await keepFor(ctx, reportId, text);
     if (metadata) await ctx.db.patch("reportDetails", (await detailsOf(ctx, reportId))._id, { nextRead: metadata });
-    await ctx.db.patch("reports", reportId, { nextPdf: { ...pdf, pages, text, trouble, ...(lacksByline && { lacksByline }), ...(lacksByline && bylineTrouble && { bylineTrouble }) } });
+    await ctx.db.patch("reports", reportId, { nextPdf: { ...pdf, pages, text, trouble, ...(lacksByline && { lacksByline }), ...(mismatch && { mismatch }), ...(lacksByline && bylineTrouble && { bylineTrouble }) } });
     return null;
   },
 });

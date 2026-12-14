@@ -22,6 +22,7 @@ export type CheckResult = {
   threshold?: number;
   /** An LLM's reason for its answer, or the judge's for a match. */
   reasoning?: string;
+  mismatch?: { expected: string; found: string };
   /** What a search found or didn't. */
   detail?: string;
   evidence?: { title: string; url: string; where?: string };
@@ -575,6 +576,17 @@ export const carries = (text: string, line: string) => {
   return chars.length > 0 && new RegExp(`${chars.join("\\s*")}(?![\\p{L}\\p{N}])`, "iu").test(text);
 };
 
+
+/** Only diagnose another licence when the rest of the required byline matches too.
+ * An unrelated licence in the references is not evidence about this report. */
+export function bylineMismatch(text: string, line: string) {
+  if (carries(text, line)) return;
+  const expected = LICENCE_NAMES.find((name) => line.includes(name));
+  if (expected) {
+    const found = LICENCE_NAMES.find((name) => name !== expected && carries(text, line.replace(expected, name)));
+    if (found) return { expected, found };
+  }
+}
 
 export const STEPS = ["doi", "upload", "details", "done"] as const;
 /** Where a report is in being made: its DOI just reserved, its PDF going up or being read, its details open, or checked. */
