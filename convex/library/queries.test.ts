@@ -366,6 +366,7 @@ describe("searchLibrary", () => {
       "Alpha machine paper",
       "Beta machine paper",
     ]);
+    expect(firstPage.total).toEqual({ count: 3, capped: false });
     expect(firstPage.isDone).toBe(false);
 
     const secondPage = await asUser.query(api.library.queries.searchLibrary, {
@@ -378,6 +379,7 @@ describe("searchLibrary", () => {
     expect(secondPage.page.map((item) => item.title)).toEqual([
       "Gamma machine paper",
     ]);
+    expect(secondPage.total).toEqual(firstPage.total);
     expect(secondPage.isDone).toBe(true);
   });
 
@@ -432,6 +434,7 @@ describe("searchLibrary", () => {
       paginationOpts: { numItems: 10, cursor: null },
     });
 
+    expect(result.total).toEqual({ count: 1, capped: false });
     expect(result.page.every((item: { rating?: number; title: string }) => item.rating! >= 4)).toBe(true);
   });
 

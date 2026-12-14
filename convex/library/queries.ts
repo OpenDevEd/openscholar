@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { searchTerms } from "../lib/searchText";
 import { paginationOptsValidator, paginationResultValidator, type Cursor, type PaginationOptions } from "convex/server";
-import { v, type ObjectType } from "convex/values";
+import { v, type Infer, type ObjectType } from "convex/values";
 import { stream, type QueryStream } from "convex-helpers/server/stream";
 import schema from "../schema";
 import { createError } from "../lib/errors";
@@ -15,7 +15,8 @@ import { authorDisplay } from "../../lib/library/paper-metadata";
 import { libraryCount } from "./counter";
 import { livePlaces } from "./collectionMembership";
 import { JoinStream } from "../lib/joinStream";
-import { countInRange, type CountedField, type Range } from "./facets";
+import { countInRange } from "./facets";
+import { libraryRanges, type LibraryRange } from "../../lib/library/filters";
 import { assistantQuery, defineUserQuery, userQuery, workspaceQuery } from "../lib/userActions";
 import { LIBRARY_SEARCH_RESULTS_MAX as SEARCH_RESULTS_MAX } from "../../lib/library/limits";
 import { libraryFilterFields, libraryPapersValidator, librarySortOrderValidator, librarySortValidator, PAPERS_PAGE, type LibraryView } from "./validators";
@@ -37,6 +38,7 @@ const FILTERED_BYTES = 8 * 1024 * 1024;
 
 /** People named beside a paper's ratings in an organization; the rest open from them. */
 const RATERS_SHOWN = 3;
+const libraryTotal = v.object({ count: v.number(), capped: v.boolean() });
 
 /**
  * A page of the library view, each paper with `myRating`: the person's own rating of it, where `rating` is its people's average (#655).
@@ -63,17 +65,6 @@ const SORT_INDEX_MAP = {
   title: "by_workspace_title",
 } as const;
 
-type SharedLibraryFilterArgs = {
-  /** Only papers with no rating. The library page has no such filter; the assistant is asked for them. */
-  unrated?: boolean;
-  minRating?: number;
-  maxRating?: number;
-  savedAfter?: number;
-  savedBefore?: number;
-  yearFrom?: number;
-  yearTo?: number;
-};
-
 type ManualPaginationOptions = {
   numItems: number;
   cursor: string | null;
@@ -82,22 +73,17 @@ type ManualPaginationOptions = {
 /** What a filter reads of a paper, or of a membership, which copies it (./facets.ts). */
 type Filtered = { rating?: number; savedAt?: number; publicationYear?: number };
 
-function matchesLibraryFilters(item: Filtered, args: SharedLibraryFilterArgs): boolean {
-  if (args.unrated && item.rating !== undefined) return false;
-
-  if (args.minRating !== undefined || args.maxRating !== undefined) {
-    // A rating filter only matches rated papers.
-    if (item.rating === undefined) return false;
-    if (args.minRating !== undefined && item.rating < args.minRating) return false;
-    if (args.maxRating !== undefined && item.rating > args.maxRating) return false;
+function matchesLibraryFilters(item: Filtered, filters: LibraryRange[]) {
+  for (const { field, range } of filters) {
+    const value = item[field];
+    if (range === null) {
+      if (value !== undefined) return false;
+      continue;
+    }
+    if (value == null) return false;
+    if (range.lower !== undefined && value < range.lower) return false;
+    if (range.upper !== undefined && value > range.upper) return false;
   }
-
-  if (args.savedAfter !== undefined && (item.savedAt === undefined || item.savedAt < args.savedAfter)) return false;
-  if (args.savedBefore !== undefined && (item.savedAt === undefined || item.savedAt > args.savedBefore)) return false;
-
-  if (args.yearFrom !== undefined && (item.publicationYear == null || item.publicationYear < args.yearFrom)) return false;
-  if (args.yearTo !== undefined && (item.publicationYear == null || item.publicationYear > args.yearTo)) return false;
-
   return true;
 }
 
@@ -156,27 +142,7 @@ function sortLibraryItems(
   });
 }
 
-function hasNonCollectionLibraryFilters(args: SharedLibraryFilterArgs): boolean {
-  return (
-    args.unrated === true ||
-    args.minRating !== undefined ||
-    args.maxRating !== undefined ||
-    args.savedAfter !== undefined ||
-    args.savedBefore !== undefined ||
-    args.yearFrom !== undefined ||
-    args.yearTo !== undefined
-  );
-}
-
 type LibrarySortBy = keyof typeof SORT_INDEX_MAP;
-
-/** The bounds a filter puts on each sort field that has a range filter. */
-function filterRange(field: LibrarySortBy, args: SharedLibraryFilterArgs): [number | undefined, number | undefined] {
-  if (field === "rating") return [args.minRating, args.maxRating];
-  if (field === "publicationYear") return [args.yearFrom, args.yearTo];
-  if (field === "savedAt") return [args.savedAfter, args.savedBefore];
-  return [undefined, undefined];
-}
 
 /** The same sorts over one collection's memberships. */
 const COLLECTION_SORT_INDEX = {
@@ -194,12 +160,13 @@ type Scope = { workspaceId: Id<"workspaces"> } | { collectionId: Id<"collections
  * A library's papers, or a collection's memberships, in `field`'s index order, narrowed to
  * the filter's range on that field, with every other filter applied as they're read.
  */
-function along(ctx: QueryCtx, scope: Scope, field: LibrarySortBy, order: "asc" | "desc", args: SharedLibraryFilterArgs) {
-  const [lower, upper] = filterRange(field, args);
+function along(ctx: QueryCtx, scope: Scope, field: LibrarySortBy, order: "asc" | "desc", filters: LibraryRange[]) {
+  const bounds = filters.find((filter) => filter.field === field)?.range;
+  const { lower, upper } = bounds ?? {};
   // One builder for every index whose second field is `field`.
   type Range = { eq(f: string, v: unknown): Range; gt(f: string, v: number): Range; gte(f: string, v: number): Range; lte(f: string, v: number): Range };
   const narrow = (range: Range) => {
-    if (field === "rating" && args.unrated) return range.eq("rating", undefined);
+    if (bounds === null) return range.eq(field, undefined);
     // An upper bound alone starts past the unset values, which sort first and never match it.
     const from = lower !== undefined ? range.gte(field, lower) : upper !== undefined ? range.gt(field, null as never) : range;
     return upper === undefined ? from : from.lte(field, upper);
@@ -207,7 +174,7 @@ function along(ctx: QueryCtx, scope: Scope, field: LibrarySortBy, order: "asc" |
   const rows = "collectionId" in scope
     ? stream(ctx.db, schema).query("libraryItemCollections").withIndex(COLLECTION_SORT_INDEX[field], (q) => narrow(q.eq("collectionId", scope.collectionId) as unknown as Range) as never)
     : stream(ctx.db, schema).query("libraryItems").withIndex(SORT_INDEX_MAP[field], (q) => narrow(q.eq("workspaceId", scope.workspaceId) as unknown as Range) as never);
-  return (rows as typeof rows & { order(o: "asc" | "desc"): typeof rows }).order(order).filterWith(async (row: Filtered) => matchesLibraryFilters(row, args));
+  return (rows as typeof rows & { order(o: "asc" | "desc"): typeof rows }).order(order).filterWith(async (row: Filtered) => matchesLibraryFilters(row, filters));
 }
 
 /**
@@ -246,12 +213,14 @@ async function inThatCollection(ctx: QueryCtx, collectionId: Id<"collections">, 
 /** A paper as a collection lists it: with the rating it has there, which in an organization is the collection's own (../ratings.ts). */
 const inPlace = (item: LibraryItem, place: Doc<"libraryItemCollections">): LibraryItem => ({ ...item, rating: place.rating });
 
-/** The workspace's papers matching a text search, most relevant first. */
-async function searchLibraryItems(ctx: QueryCtx, workspaceId: Id<"workspaces">, searchText: string): Promise<LibraryItem[]> {
-  return await ctx.db
+/** A text search already reads every match up to the index limit. Count after filtering, but check the limit before it. */
+async function searchLibraryItems(ctx: QueryCtx, workspaceId: Id<"workspaces">, searchText: string, collectionId: Id<"collections"> | undefined, filters: LibraryRange[]) {
+  const found = await ctx.db
     .query("libraryItems")
     .withSearchIndex("search_library", (q) => q.search("searchableText", searchTerms(searchText) ?? "").eq("workspaceId", workspaceId))
     .take(SEARCH_RESULTS_MAX);
+  const items = (collectionId ? await inThatCollection(ctx, collectionId, found) : found).filter((item) => matchesLibraryFilters(item, filters));
+  return { items, total: { count: items.length, capped: found.length === SEARCH_RESULTS_MAX } };
 }
 
 function paginateLibraryItems(
@@ -273,7 +242,7 @@ function paginateLibraryItems(
   };
 }
 
-export type LibraryPage = { page: LibraryItem[]; isDone: boolean; continueCursor: Cursor };
+export type LibraryPage = { page: LibraryItem[]; isDone: boolean; continueCursor: Cursor; total?: Infer<typeof libraryTotal> };
 
 const emptyPage: LibraryPage = { page: [], isDone: true, continueCursor: "" as Cursor };
 
@@ -287,36 +256,37 @@ export async function readLibraryPage(ctx: QueryCtx, workspaceId: Id<"workspaces
   const collection = await ownCollection(ctx, workspaceId, view.collectionId);
   if (view.collectionId && !collection) return emptyPage;
 
+  const filters = libraryRanges(view);
   if (view.searchText !== undefined) {
     const searchText = view.searchText.trim();
     if (!searchText) return emptyPage;
-    const found = await searchLibraryItems(ctx, workspaceId, searchText);
-    const items = (collection ? await inThatCollection(ctx, collection._id, found) : found).filter((item) => matchesLibraryFilters(item, view));
-    return paginateLibraryItems(
+    const { items, total } = await searchLibraryItems(ctx, workspaceId, searchText, collection?._id, filters);
+    const page = paginateLibraryItems(
       sortLibraryItems(items, view.sortBy, view.sortOrder),
       // Every match is read anyway, so a caller may take them all in one page.
       { ...paginationOpts, numItems: Math.min(paginationOpts.numItems, SEARCH_RESULTS_MAX) },
     );
+    return { ...page, total };
   }
 
   const page = { ...paginationOpts, numItems: Math.min(paginationOpts.numItems, LIBRARY_PAGE_MAX) };
   if (collection) {
     // Each membership joined to its paper, whose bytes count toward the page's.
-    const memberships = along(ctx, { collectionId: collection._id }, view.sortBy, view.sortOrder, view) as unknown as QueryStream<Doc<"libraryItemCollections">>;
+    const memberships = along(ctx, { collectionId: collection._id }, view.sortBy, view.sortOrder, filters) as unknown as QueryStream<Doc<"libraryItemCollections">>;
     return (await new JoinStream(memberships, async (membership) => {
       const item = await ctx.db.get("libraryItems", membership.libraryItemId);
       return item && inPlace(item, membership);
     })
       .paginate({ ...page, maximumRowsRead: FILTERED_PAGE_ROWS, maximumBytesRead: FILTERED_BYTES })) as LibraryPage;
   }
-  if (!hasNonCollectionLibraryFilters(view)) {
+  if (!filters.length) {
     return await ctx.db
       .query("libraryItems")
       .withIndex(SORT_INDEX_MAP[view.sortBy], (q) => q.eq("workspaceId", workspaceId))
       .order(view.sortOrder)
       .paginate(page);
   }
-  return (await along(ctx, { workspaceId }, view.sortBy, view.sortOrder, view)
+  return (await along(ctx, { workspaceId }, view.sortBy, view.sortOrder, filters)
     .paginate({ ...page, maximumRowsRead: FILTERED_PAGE_ROWS, maximumBytesRead: FILTERED_BYTES })) as LibraryPage;
 }
 
@@ -327,7 +297,7 @@ export async function readLibraryPage(ctx: QueryCtx, workspaceId: Id<"workspaces
  * own. In an organization's library outside a collection, a rated paper comes with how its
  * members rated it themselves.
  */
-async function withOwnRatings(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, read: LibraryPage, given: string | undefined, guest: boolean) {
+async function withOwnRatings(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { total: _total, ...read }: LibraryPage, given: string | undefined, guest: boolean) {
   const collectionId = (given && ctx.db.normalizeId("collections", given)) || undefined;
   const workspace = await ctx.db.get("workspaces", workspaceId);
   const own = workspace?.kind === "personal" && workspace.userId === userId;
@@ -387,10 +357,12 @@ export const searchLibrary = workspaceQuery({
     ...libraryFilterFields,
     paginationOpts: paginationOptsValidator,
   },
-  returns: libraryPageValidator,
+  returns: libraryPageValidator.extend({ total: libraryTotal }),
   handler: async (ctx, actor, { paginationOpts, sortBy = "savedAt", sortOrder = "desc", ...view }) => {
     const workspaceId = await libraryOf(ctx, actor, view.collectionId);
-    return withOwnRatings(ctx, { userId: actor.userId, workspaceId }, await readLibraryPage(ctx, workspaceId, { ...view, sortBy, sortOrder }, paginationOpts), view.collectionId, workspaceId !== actor.workspaceId);
+    const read = await readLibraryPage(ctx, workspaceId, { ...view, sortBy, sortOrder }, paginationOpts);
+    const page = await withOwnRatings(ctx, { userId: actor.userId, workspaceId }, read, view.collectionId, workspaceId !== actor.workspaceId);
+    return { ...page, total: read.total ?? { count: 0, capped: false } };
   },
 });
 
@@ -407,19 +379,9 @@ export const getLibraryFilteredCount = workspaceQuery({
     ...libraryFilterFields,
     searchText: v.optional(v.string()),
   },
-  returns: v.object({ count: v.number(), capped: v.boolean() }),
+  returns: libraryTotal,
   handler: async (ctx, actor, args) => countLibraryView(ctx, await libraryOf(ctx, actor, args.collectionId), args),
 });
-
-/** Each filter on a counted field: its range, or null for unrated papers. */
-function filtersOf(args: SharedLibraryFilterArgs): { field: CountedField; range: Range | null }[] {
-  const range = (lower: number | undefined, upper: number | undefined) => (lower === undefined && upper === undefined ? [] : [{ lower, upper }]);
-  return [
-    ...(args.unrated ? [{ field: "rating" as const, range: null }] : range(args.minRating, args.maxRating).map((r) => ({ field: "rating" as const, range: r }))),
-    ...range(args.yearFrom, args.yearTo).map((r) => ({ field: "publicationYear" as const, range: r })),
-    ...range(args.savedAfter, args.savedBefore).map((r) => ({ field: "savedAt" as const, range: r })),
-  ];
-}
 
 /** How many papers a view of someone's library shows, and whether the count stopped short (see getLibraryFilteredCount). */
 async function countLibraryView(ctx: QueryCtx, workspaceId: Id<"workspaces">, args: Omit<LibraryView, "sortBy" | "sortOrder"> & { unrated?: boolean }) {
@@ -427,13 +389,9 @@ async function countLibraryView(ctx: QueryCtx, workspaceId: Id<"workspaces">, ar
   if (args.collectionId && !collection) return { count: 0, capped: false };
 
   const searchText = args.searchText?.trim();
-  if (searchText) {
-    const found = await searchLibraryItems(ctx, workspaceId, searchText);
-    const count = (collection ? await inThatCollection(ctx, collection._id, found) : found).filter((item) => matchesLibraryFilters(item, args)).length;
-    return { count, capped: found.length === SEARCH_RESULTS_MAX };
-  }
+  const filters = libraryRanges(args);
+  if (searchText) return (await searchLibraryItems(ctx, workspaceId, searchText, collection?._id, filters)).total;
 
-  const filters = filtersOf(args);
   if (filters.length === 0) return { count: collection ? collection.itemCount : await libraryCount(ctx, workspaceId), capped: false };
   const scope: Scope = collection ? { collectionId: collection._id } : { workspaceId };
   const counts = await Promise.all(filters.map(({ field, range }) => countInRange(ctx, collection?._id ?? workspaceId, field, range)));
@@ -441,7 +399,7 @@ async function countLibraryView(ctx: QueryCtx, workspaceId: Id<"workspaces">, ar
   // Several filters: read the papers the narrowest one matches, applying the rest, to the end
   // or the read budget. The counts only choose the index; they may be a moment behind.
   const narrowest = filters[counts.indexOf(Math.min(...counts))].field;
-  const counted = await along(ctx, scope, narrowest, "asc", args)
+  const counted = await along(ctx, scope, narrowest, "asc", filters)
     .paginate({ cursor: null, numItems: FILTERED_COUNT_ROWS, maximumRowsRead: FILTERED_COUNT_ROWS, maximumBytesRead: FILTERED_BYTES });
   return { count: counted.page.length, capped: !counted.isDone };
 }
@@ -518,7 +476,7 @@ export const papersAction = defineUserQuery({
     const library = await libraryOf(ctx, { userId, workspaceId }, view.collectionId);
     const read = await readLibraryPage(ctx, library, { ...view, sortBy: SORTS[given.sort ?? "saved"], sortOrder: given.ascending ? "asc" : "desc" }, { cursor: given.cursor || null, numItems: PAPERS_PAGE });
     // A narrowed view is counted by reading it, which a page of it leaves no room for in one read: its count is its own action.
-    const kept = view.searchText === undefined && !hasNonCollectionLibraryFilters(view);
+    const kept = view.searchText === undefined && !libraryRanges(view).length;
     // In a collection shared from another workspace the rows are that library's: what the person can act on is their own copy of each paper, if they saved one.
     const own = library === workspaceId ? read.page : await Promise.all(read.page.map((item) => findItem(ctx, workspaceId, item.paperKey)));
     // Asked paper by paper, finding the ones in no collection took a library of sixty a hundred reads.

@@ -14,8 +14,12 @@ type PageQuery = FunctionReference<"query", "public", { paginationOpts: Paginati
 type PageArgs<Query extends PageQuery> = Omit<Query["_args"], "paginationOpts">;
 type PageItem<Query extends PageQuery> = Query["_returnType"]["page"][number];
 type Read = { cursor: string | null; numItems: number };
-type Result<Query extends PageQuery> = { page: PageItem<Query>[]; isDone: boolean; continueCursor: string };
-type Shown<Query extends PageQuery> = Result<Query> & { key: string; list: string | undefined; number: number; offset: number; from: Result<Query>[] };
+type Result<Query extends PageQuery> = {
+  page: PageItem<Query>[];
+  isDone: boolean;
+  continueCursor: string;
+};
+type Shown<Query extends PageQuery> = Result<Query> & { key: string; list: string | undefined; number: number; offset: number; from: Query["_returnType"][] };
 /** Where a page after the first starts, and how many rows the pages before it held. */
 type Start = { cursor: string; offset: number };
 /** The first page's place: one array, so a list at its first page is the same place on every draw. */
@@ -112,11 +116,12 @@ const invalidCursor = (error: Error) =>
  */
 /**
  * `open`: a query anyone may read, signed in or not, which doesn't wait for sign-in.
+ * `exactEnd`: the query knows when even a full page ends the list and updates it when more rows arrive.
  * `list`: what makes it another list rather than another page, search or order of the same one, such as a tab or a
  * filter. While the rows up are of another list than the one asked for, `isOther` says so: a page shows skeletons
  * then, never the last list's rows under the new tab, and only dims rows of the same list (`isStale`).
  */
-type Options = { open?: boolean; list?: string };
+type Options = { open?: boolean; list?: string; exactEnd?: boolean };
 /** `scroll: false` for a list that is one part of a long page: its next page opens where the list is, not at the page's top. */
 type PlacedOptions = Options & { scroll?: boolean };
 
@@ -164,7 +169,7 @@ export function useCursorPageAt<Query extends PageQuery>(name: string, query: Qu
   return usePages({ placed, setPlaced: (next) => void setPlaced(next) }, query, args, pageSize, options);
 }
 
-function usePages<Query extends PageQuery>(place: Place | null, query: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list }: Options) {
+function usePages<Query extends PageQuery>(place: Place | null, query: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list, exactEnd = false }: Options) {
   const { canRunProtectedQueries } = useAuthReadiness();
   // A page of another size starts somewhere else, so the size is part of what the pages are of.
   const key = JSON.stringify([args, pageSize]);
@@ -218,7 +223,7 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const [shown, setShown] = useState<Shown<Query> | undefined>(undefined);
   let data: Shown<Query> | undefined;
   if (args !== "skip" && !error && read.every((result) => result !== undefined)) {
-    const from = read as Result<Query>[];
+    const from = read as Query["_returnType"][];
     const last = from[from.length - 1];
     const count = from.reduce((sum, result) => sum + result.page.length, 0);
     if (count > pageSize || from.some((result, i) => result.page.length > reads[i].numItems || (i + 1 < from.length && !follows(result, reads[i + 1])))) {
@@ -252,8 +257,11 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const emptied = data !== undefined && data.page.length === 0 && data.isDone && starts.length > 0;
   // A page on the way to the one the place names: read on from where it stops, and show nothing of it.
   const passing = data !== undefined && !emptied && starts.length < want && !data.isDone;
-  if (emptied) setState({ ...current, want: starts.length - 1, starts: starts.slice(0, -1), reads: [{ cursor: starts.at(-2)?.cursor ?? null, numItems: pageSize }], end: { page: starts.length - 1, cursor: starts[starts.length - 1].cursor } });
-  else if (passing) setState({ ...from([...starts, { cursor: data!.continueCursor, offset: data!.offset + data!.page.length }], known, want), id });
+  if (emptied) {
+    // A search updates its own end with the results. A cursor over a live range still needs the read just beyond it.
+    const end = exactEnd ? undefined : { page: starts.length - 1, cursor: starts[starts.length - 1].cursor };
+    setState({ ...current, want: starts.length - 1, starts: starts.slice(0, -1), reads: [{ cursor: starts.at(-2)?.cursor ?? null, numItems: pageSize }], end });
+  } else if (passing) setState({ ...from([...starts, { cursor: data!.continueCursor, offset: data!.offset + data!.page.length }], known, want), id });
   else if (data !== undefined) {
     // The list ends before the page the place names: this is the page to show, and it stays the one shown when rows
     // added after it make it no longer the last.
@@ -261,7 +269,7 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
     if (data !== shown) setShown(data);
   }
   if (passing) data = undefined;
-  const peekAt = data !== undefined && !data.isDone && data.page.length >= pageSize && ended === undefined ? data.continueCursor : undefined;
+  const peekAt = data !== undefined && !exactEnd && !data.isDone && data.page.length >= pageSize && ended === undefined ? data.continueCursor : undefined;
   if (data !== undefined && !emptied && peekAt !== peek) setState({ ...current, peek: peekAt });
 
   // Past the page the list ended on there is more once the read after it finds a row, or stops short of the end.
@@ -284,6 +292,8 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const items = useMemo(() => (visible?.page ?? []).slice(0, pageSize), [visible, pageSize]);
   return {
     items,
+    /** The last read that supplied these rows, including any counts the query returned with them. */
+    lastRead: visible?.from.at(-1),
     /** Nothing has loaded yet, or a first full page still waits, the first time only, to know whether a page comes after it: the pager comes with the rows, never after them. */
     isLoading: visible === undefined || (page === 1 && peek !== undefined && ended === undefined && after === undefined && foundBefore === undefined),
     /** What's shown is an earlier page or earlier arguments, still waiting for the new one. */
