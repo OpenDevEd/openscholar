@@ -118,8 +118,14 @@ function PaperLink({ paperId, tint, children }: { paperId: string; tint: string;
   const page = `/papers/${paperId}`;
   const [reading, setReading] = useState<{ work: PaperResult; open: boolean; Viewer: Awaited<ReturnType<typeof loadFocus>> } | null>(null);
   const read = () => unlessLimited(readWork(paperId)).catch(() => null);
-  const preview = useRef<ReturnType<typeof read> | null>(null);
+  const preview = useRef<{ paper: ReturnType<typeof read>; left: boolean } | null>(null);
   const opening = useRef(false);
+  const prepare = () => {
+    if (opening.current || (preview.current && !preview.current.left)) return;
+    void loadFocus().catch(() => {});
+    preview.current = { paper: read(), left: false };
+  };
+  const discard = () => { preview.current = null; };
 
   return (
     <>
@@ -127,12 +133,15 @@ function PaperLink({ paperId, tint, children }: { paperId: string; tint: string;
         href={page}
         className={CHIP_LINK}
         style={recordChipStyle(tint)}
-        onPointerEnter={() => {
-          if (opening.current) return;
-          void loadFocus().catch(() => {});
-          preview.current ??= read();
+        // Closing focus mode can put the link under a stationary pointer.
+        onPointerMove={prepare}
+        onPointerDown={event => { if (event.button === 0) prepare(); }}
+        // A finger or pen can leave between pointerup and click. Only that click may use this read.
+        onPointerLeave={event => {
+          if (event.pointerType === "mouse") discard();
+          else if (preview.current) preview.current.left = true;
         }}
-        onPointerLeave={() => { preview.current = null; }}
+        onPointerCancel={discard}
         onClick={async (event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
           event.preventDefault();
@@ -140,8 +149,8 @@ function PaperLink({ paperId, tint, children }: { paperId: string; tint: string;
           opening.current = true;
           try {
             // Retry a failed preview. If the paper or the viewer can't load, its page still opens.
-            const warm = preview.current;
-            preview.current = null;
+            const warm = preview.current?.left && event.detail === 0 ? null : preview.current?.paper;
+            discard();
             const [work, Viewer] = await Promise.all([warm ? warm.then(paper => paper ?? read()) : read(), loadFocus()]);
             if (work) setReading({ work, Viewer, open: true });
             else router.push(page);
