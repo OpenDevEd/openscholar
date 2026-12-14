@@ -3,7 +3,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
-import { readOpenAlexWork, readOpenAlexWorks } from "@/lib/openalex/read-works";
+import { readOpenAlexWork, readOpenAlexWorks, readWorkById } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { SearchError } from "@/lib/search/search-error";
 import { MAX_LOCATIONS, normalizeDoi } from "@/lib/topics/identity";
@@ -34,11 +34,11 @@ const readPaperForPage = daily(
   async (id: string): Promise<PaperResult | null> => {
     // Our index answers 400 for an ID no work can have (an OS number past its range): no such paper, so the page is a 404.
     // Anything else it can't answer still throws, so an outage is never kept as a missing paper.
-    const read = await readOpenAlexWorks({ filter: { openalex_id: id }, cursor: "*", perPage: 1 }, "openscholar").catch((error: unknown) => {
+    const work = await readWorkById(id, "openscholar").catch((error: unknown) => {
       if (error instanceof SearchError && error.status === 400) return null;
       throw error;
     });
-    return (read?.results[0] as PaperResult | undefined) ?? null;
+    return work as PaperResult | null;
   },
 );
 

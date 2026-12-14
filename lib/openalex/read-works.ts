@@ -3,7 +3,7 @@ import { abstractFromIndex, rawAbstract, type WordIndex } from "@/lib/papers/abs
 import type { SearchParameters, Work, Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import type { SearchSource } from "../search/source";
 import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
-import { openAlexUrl, type Visitor } from "./request-url";
+import { searchUrl, type Visitor } from "./request-url";
 import { SearchError } from "../search/search-error";
 import { appWork } from "./work-id";
 import { worksUrl } from "./works-url";
@@ -47,16 +47,36 @@ type CursorRequest = SearchParameters & {
   filter?: SearchParameters["filter"] & { openalex_id?: string; openalex?: string };
 };
 
+function requestWorks(url: URL, visitor?: Visitor) {
+  return openAlexFetch(url, { timeoutMs: OPENALEX_TIMEOUT_MS, visitor, next: { revalidate: 60 } });
+}
+
 /**
  * One provider page per request. The SDK's numbered pages replay all earlier cursors.
  * Server side only: it reads the source's key.
  */
 export async function readOpenAlexWorks(parameters: CursorRequest, source: SearchSource = "openalex", visitor?: Visitor) {
   const url = worksUrl(parameters, { cursor: parameters.cursor, "per-page": String(parameters.perPage ?? 10), select: parameters.select }, source);
-  const response = await openAlexFetch(url, {timeoutMs: OPENALEX_TIMEOUT_MS, visitor, next: {revalidate: 60}} as RequestInit & {timeoutMs: number});
+  const response = await requestWorks(url, visitor);
   if (!response.ok) throw new SearchError(`Publications unavailable: ${response.status}`, response.status);
   const parsed = responseSchema.parse(await response.json());
   return {meta: parsed.meta, results: parsed.results.map(heldWork)};
+}
+
+async function singleWork(response: Response) {
+  if (response.status === 404) return null;
+  if (!response.ok) throw new SearchError(`Publication unavailable: ${response.status}`, response.status);
+  return heldWork(workSchema.parse(await response.json()));
+}
+
+/** Our index can read a corpus ID directly. Several records can share a W ID, so keep the first
+ * search result for those. Leave out-of-range numbers to the search endpoint's validation. */
+export async function readWorkById(id: string, source: SearchSource) {
+  if (source === "openscholar" && /^OS[1-9]\d{0,14}$/.test(id)) {
+    return singleWork(await requestWorks(searchUrl(source, `works/${id}`)));
+  }
+  const page = await readOpenAlexWorks({ filter: { openalex_id: id }, cursor: "*", perPage: 1 }, source);
+  return page.results[0] ?? null;
 }
 
 /**
@@ -65,7 +85,7 @@ export async function readOpenAlexWorks(parameters: CursorRequest, source: Searc
  * every paper page asks (2.2 million a day while browsers crawled them on 18 November 2026).
  */
 export async function readOpenAlexWork(id: string, select?: string) {
-  const read = (fields?: string) => openAlexFetch(openAlexUrl(`works/${id}`, { select: fields }), { timeoutMs: OPENALEX_TIMEOUT_MS, next: { revalidate: 60 } });
+  const read = (fields?: string) => requestWorks(searchUrl("openalex", `works/${id}`, { select: fields }));
   let response = await read(select);
   // One retired field makes OpenAlex refuse the entire selection. The record itself can still be read.
   if (select && response.status === 400) {
@@ -73,9 +93,7 @@ export async function readOpenAlexWork(id: string, select?: string) {
     await response.body?.cancel();
     response = await read();
   }
-  if (response.status === 404) return null;
-  if (!response.ok) throw new SearchError(`Publication unavailable: ${response.status}`, response.status);
-  return heldWork(workSchema.parse(await response.json()));
+  return singleWork(response);
 }
 
 /** A page of results in the form used by search, including the provider's own explanation of a refusal. */
