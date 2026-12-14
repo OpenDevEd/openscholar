@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/de.json";
+
+const account = {
  "locale": "de-DE",
  "actionBlocked": {
   "subtitle": "Aus Sicherheitsgründen konnte diese Anfrage nicht abgeschlossen werden.",
@@ -951,4 +955,6 @@
   "continue": "Weiter mit {{walletName}}",
   "noneAvailable": "Keine Solana-Web3-Wallets erkannt. Bitte installieren Sie eine Web3-unterstützte {{ solanaWalletsLink || link(\"wallet extension\") }}."
  }
-}
+};
+
+export const clerk: LocalizationResource = account;

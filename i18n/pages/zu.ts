@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/zu.json";
+
+const account = {
  "locale": "zu-ZA",
  "actionBlocked": {
   "subtitle": "Ngokuphepha kwakho, lesi sicelo asikwazanga ukuqedwa.",
@@ -951,4 +955,6 @@
   "continue": "Qhubeka nge-{{walletName}}",
   "noneAvailable": "Azikho izikhwama ze-Solana Web3 ezitholakele. Sicela ufake {{ solanaWalletsLink || link(\"i-wallet extension\") }} exhasa i-Web3."
  }
-}
+};
+
+export const clerk: LocalizationResource = account;

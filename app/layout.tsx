@@ -4,7 +4,6 @@ import { QUESTION_STAGE_SCRIPT } from "@/lib/search/question-stage-script";
 import { Ubuntu } from "next/font/google";
 import { DirectionProvider } from "@/components/ui/direction";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
-import { clerkLocalizationFor } from "@/lib/auth/clerk-localization";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QuerySyncProvider } from "@/components/query-sync-provider";
@@ -125,7 +124,6 @@ export default async function RootLayout({
   // the visitor's first search isn't held for the check (lib/visitor-pass.ts). A crawler never searches.
   const passWanted = !userId && requestHeaders.has("cf-ray") && !requestCookies.has("cf_clearance") && !isVerifiedCrawler(requestHeaders);
 
-  const clerkLocalization = await clerkLocalizationFor(locale);
   const direction = isRightToLeft(locale) ? "rtl" : "ltr";
 
   return (
@@ -141,7 +139,7 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={{}}>
         <LocaleMessages>
           <ThemeProvider>
-            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkLocalization={clerkLocalization} clerkState={clerkState}>
+            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkState={clerkState}>
               <ConfigProvider>
                 <NuqsAdapter>
                   <TooltipProvider>

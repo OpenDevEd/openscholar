@@ -1,4 +1,8 @@
-{
+import type { LocalizationResource } from "@clerk/nextjs/types";
+
+export { default as messages } from "@/messages/sw.json";
+
+const account = {
  "locale": "sw",
  "actionBlocked": {
   "subtitle": "Kwa usalama wako, ombi hili halikuweza kukamilika.",
@@ -951,4 +955,6 @@
   "continue": "Endelea na {{walletName}}",
   "noneAvailable": "Hakuna pochi za Solana Web3 zilizogunduliwa. Tafadhali sakinisha {{ solanaWalletsLink || link(\"kiendelezi cha pochi\") }} kinachotumia Web3."
  }
-}
+};
+
+export const clerk: LocalizationResource = account;

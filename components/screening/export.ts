@@ -12,6 +12,7 @@ import { csvCell } from "@/lib/export";
 import type { Id } from "@/convex/_generated/dataModel";
 import { sentencesOf } from "@/lib/screening/passages";
 import { createFormatter, createTranslator } from "next-intl";
+import { englishForFile } from "@/i18n/page-language";
 import { changeSays } from "./activity-words";
 import type { EffectsSay } from "./effects";
 import { wordsOf } from "./words";
@@ -495,16 +496,15 @@ export async function recordOf(convex: ConvexReactClient, workspaceId: Id<"works
   const { criteria, rule, scoring, destination } = screening;
   const of = { workspaceId, jobId: screening.id };
   // Its papers, what its reviewers wrote to each other, what was changed, and what each source held that it didn't take or merged.
-  const [papers, said, logged, leftOut, merged, versions] = await Promise.all([
+  const [papers, said, logged, leftOut, merged, versions, { messages }] = await Promise.all([
     everyPaper(convex, of),
     allOf((paginationOpts) => convex.query(api.screening.discussion.all, { ...of, paginationOpts })),
     allOf((paginationOpts) => convex.query(api.screening.view.activity, { ...of, paginationOpts })),
     Promise.all(screening.sources.map((source) => (leftOf(source) ? allOf((paginationOpts) => convex.query(api.screening.view.leftOut, { ...of, sourceId: source.id as Id<"screeningSources">, paginationOpts })) : []))),
     Promise.all(screening.sources.map((source) => (source.read?.duplicates ? allOf((paginationOpts) => convex.query(api.screening.view.merged, { ...of, sourceId: source.id as Id<"screeningSources">, paginationOpts })) : []))),
     allOf((paginationOpts) => convex.query(api.screening.view.versions, { ...of, paginationOpts })),
+    englishForFile(),
   ]);
-  // A file's words are English whoever downloads it: the activity's sentences are made from the English messages, which are read when a record is asked for and at no other time.
-  const messages = (await import("@/messages/en-GB.json")).default;
   const english: EffectsSay = { words: wordsOf({ t: createTranslator({ locale: "en-GB", messages, namespace: "screening.words" }), format: createFormatter({ locale: "en-GB" }) }), t: createTranslator({ locale: "en-GB", messages, namespace: "screening.effects" }) };
   const rows = voteRows(screening, papers);
   const hidden = { votes: rows.filter((row) => row.kept).length, papers: new Set(rows.flatMap((row) => (row.kept ? [row.paper.id] : []))).size };
