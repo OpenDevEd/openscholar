@@ -378,6 +378,7 @@ export const sign = workspaceMutation({
     const { voucher, voucherOff } = keptVoucher(applied);
     // An agreement that names its own licence binds the author to it: the choice is only the agreement's to offer.
     if (licence !== DEFAULT_LICENCE && !choosesLicence(settings.agreement.text)) throw createError("CONFLICT", `This agreement publishes under ${DEFAULT_LICENCE} only.`);
+    const series = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, ownSeries: settings.own.includes("series") || undefined };
     if (revise) {
       const report = await changing(ctx, actor, revise.key);
       if (report.ownerId !== userId) throw createError("FORBIDDEN", "Only the original signer can sign again.");
@@ -391,7 +392,7 @@ export const sign = workspaceMutation({
       await changeByline(ctx, report, {
         licence, ...keptAccess(fileAccess), agreementVersion: version, signedAt: changedAt(report), signedBy: { name: signer, onBehalfOfAll },
         byline: bylineOf(settings.series, printedOf(report)!.url, licence),
-        seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined,
+        ...series,
         feeOff: costOf({ licence, registration: report.registration }, settings) === 0 || undefined,
         step: report.pdf ? "upload" : "doi", status: "draft", checksVersion: undefined, approved: undefined,
         flagged: undefined, asked: undefined, run: undefined,
@@ -423,7 +424,7 @@ export const sign = workspaceMutation({
     const bylineFor = (doi: string, handle?: string) => bylineOf(settings.series, cited === "crossref" ? (doi ? `https://doi.org/${doi}` : PENDING_DOI) : handle ? `https://hdl.handle.net/${handle}` : PENDING_DOCID, licence);
     // What it keeps of the settings it is signed under: its series and publisher, whether a byline is asked for, and
     // the registrar accounts it registers with.
-    const signedUnder = { seriesName: settings.series.name, publisher: settings.series.publisher, bylineOff: settings.series.bylineOff || undefined, feeOff: costOf({ licence, registration: route }, settings) === 0 || undefined, ownSeries: settings.own.includes("series") || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
+    const signedUnder = { ...series, feeOff: costOf({ licence, registration: route }, settings) === 0 || undefined, accountsId: await accountsFor(ctx, workspaceId, settings) };
     // Only create alongside the reservation shown to the signer. A replay or a second tab
     // cannot overwrite an earlier agreement or silently consume another daily start.
     const { untouched } = await recentOf(ctx, workspaceId, userId);
