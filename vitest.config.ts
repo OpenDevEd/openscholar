@@ -10,17 +10,32 @@ const domTests = [
   "tests/*.test.tsx",
 ];
 
+// Follow each test's own path through the imports. In a cycle, a mock can be
+// reachable through a parent whose other imports we haven't visited yet.
+const imports = new Map<string, string[] | "mock">();
+
+function localImports(file: string) {
+  const source = readFileSync(file, "utf8");
+  if (/\bvi\.(mock|doMock)\(/.test(source)) return "mock";
+  const paths: string[] = [];
+  for (const [, specifier] of source.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)) {
+    const base = path.join(path.dirname(file), specifier);
+    const local = [base, `${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+    if (local) paths.push(local);
+  }
+  return paths;
+}
+
 /** Whether a test file replaces a module with vi.mock, itself or through a local file it imports. */
 function mocksModules(file: string, seen = new Set<string>()): boolean {
   if (seen.has(file)) return false;
   seen.add(file);
-  const source = readFileSync(file, "utf8");
-  if (/\bvi\.(mock|doMock)\(/.test(source)) return true;
-  return [...source.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)].some(([, specifier]) => {
-    const base = path.join(path.dirname(file), specifier);
-    const local = [base, `${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
-    return local !== undefined && mocksModules(local, seen);
-  });
+  let local = imports.get(file);
+  if (!local) {
+    local = localImports(file);
+    imports.set(file, local);
+  }
+  return local === "mock" || local.some((dependency) => mocksModules(dependency, seen));
 }
 
 type Project = { name: string; environment: string; include: string[]; exclude?: string[]; setupFiles?: string[] };

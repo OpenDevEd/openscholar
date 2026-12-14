@@ -8,12 +8,9 @@ import { isFinal, type Result } from "../../lib/screening/rules";
 import { auditJob } from "./audit";
 import { runAll, settleAll, started, team, type Team } from "./reviewers.test-support";
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
-
 type T = Team["t"];
 type Each = number | "all";
-type Settle = "all" | "most" | "one";
+type Settle = (typeof agreements)[number][0];
 const DECISIONS = ["include", "maybe", "exclude"] as const;
 const PAPERS = 9;
 
@@ -51,6 +48,7 @@ type Scenario = {
 };
 
 const assignments = [[1, "one person a paper"], [2, "two people a paper"], ["all", "everyone on each paper"]] as const;
+// Each starting rule has a changes-<rule>.test.ts file. Every rule is also a change target.
 const agreements = [["all", "settled when all agree"], ["most", "settled when most agree"], ["one", "the first vote decides"]] as const;
 const changes: Scenario[] = [
   { name: "a person joins", make: ({ ids }) => ({ addPeople: [ids.dan!] }) },
@@ -62,7 +60,15 @@ const changes: Scenario[] = [
   { name: "a person joins and everyone reads every paper", make: ({ ids }, { settle }) => ({ addPeople: [ids.dan!], rule: { each: "all", settle, blind: "after" } }) },
 ];
 
-describe.each(agreements.flatMap(([rule]) => assignments.map(([each]) => ({ rule, each }))))("settled when $rule, $each on each paper", ({ rule, each }) => {
+// A separate file for each starting rule lets the three sets run on different
+// workers. Register the clock for each file, even when a worker reuses this module.
+export function checkChanges(rule: Settle) {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  describe.each(assignments.map(([each]) => ({ rule, each })))("settled when $rule, $each on each paper", afterChange);
+}
+
+function afterChange({ rule, each }: { rule: Settle; each: Each }) {
   const scenarios: Scenario[] = [...changes];
   for (const [next, name] of assignments) {
     if (next !== each) scenarios.push({ name, make: () => ({ rule: { each: next, settle: rule, blind: "after" } }) });
@@ -126,4 +132,4 @@ describe.each(agreements.flatMap(([rule]) => assignments.map(([each]) => ({ rule
     const held = await made.t.run(async (ctx) => (await ctx.db.query("screeningReviewers").withIndex("by_job", (q) => q.eq("jobId", jobId)).collect()).filter((one) => one.kind === "person" && one.left === undefined).map((one) => one.dealt));
     expect(said.loads).toEqual({ least: Math.min(...held), most: Math.max(...held) });
   });
-});
+}
