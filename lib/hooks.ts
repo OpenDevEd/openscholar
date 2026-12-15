@@ -1,184 +1,33 @@
 "use client";
 
-import { useCallback } from "react";
-import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import type { DateRange } from "react-day-picker";
 import { calendarDay } from "./calendar-day";
-import { timeframeFromParams } from "./search-params/converters";
-import { getEffectiveSearchId, DEFAULT_FILTERS } from "@/lib/utils";
-import { useSearchHistoryStore } from "@/lib/store";
-import { DateRange } from "react-day-picker";
-import type { SearchField, SearchFilters } from '@/lib/types';
+import { buildShareableUrl, paramsToFilters } from "./search-params";
+import type { SearchContextValue, SearchParams } from "./search/types";
+import { DEFAULT_FILTERS } from "./utils";
+import { useWorkspaceRouter } from "./workspaces/href";
 
-import { useSearchOptional } from './search/context';
-import type { SearchParams } from './search/types';
+// Both a new search from a paper and a change to the sidebar use these address fields.
+const recordParams = {
+  selectedRegions: "reg",
+  researchAreas: "area",
+  authors: "author",
+  journals: "journal",
+  institutions: "inst",
+} as const;
+type RecordField = keyof typeof recordParams;
+const recordFields = Object.keys(recordParams) as RecordField[];
 
-// Custom hook to handle query changes without keyword expansion
-// The keyword expansion and setSuggestedQuery is now handled centrally by QuerySyncProvider
-export function useQueryChangeHandler(setQuery: (query: string) => void) {
-  return (newQuery: string) => {
-    setQuery(newQuery);
-  };
-}
-
-/**
- * Custom hook to get the effective search ID.
- * Combines the store's currentSearchId with route-based fallback.
- * 
- * This is useful when components need the search ID but the store might not be populated yet
- * (e.g., when users land directly on a results page through a URL).
- * 
- * @returns The effective search ID or undefined if not on a results page
- * 
- * @example
- * ```tsx
- * function MyComponent() {
- *   const pathname = usePathname();
- *   const effectiveSearchId = useEffectiveSearchId();
- *   const isOnResultsPage = pathname?.startsWith('/results');
- *   
- *   const keywordPageUrl = isOnResultsPage && effectiveSearchId 
- *     ? `/results/${effectiveSearchId}/keyword-expansion` 
- *     : '/keyword-expansion';
- *   
- *   return <Link href={keywordPageUrl}>Keywords</Link>;
- * }
- * ```
- */
-export function useEffectiveSearchId(): string | undefined {
-  const pathname = usePathname();
-  // A search running away from the results page names itself.
-  const search = useSearchOptional();
-
-  return getEffectiveSearchId(pathname, search?.searchId || undefined);
-}
-
-/**
- * The current search's form state: from the search provider's address when there is one
- * (it reads nuqs, which needs a Suspense boundary), otherwise from the store.
- */
-export function useCurrentSearchFormState() {
-  // Every hook runs on every render, whatever the page: a component kept across pages, such
-  // as focus mode in the assistant's panel, moves between results pages and the rest. A search
-  // provider, on the results page or mounted elsewhere, owns the state; without one, the store.
-  const search = useSearchOptional();
-  const fromStore = useCurrentSearchFormStateFromStore();
-  return search ? formStateOf(search.params) : fromStore;
-}
-
-/** A search provider's address state in the form's shape. */
-function formStateOf(params: NonNullable<ReturnType<typeof useSearchOptional>>["params"]) {
-  const defaultYearRange = DEFAULT_FILTERS.yearRange();
-  const timeframe = timeframeFromParams(params);
-  return {
-    currentSearchField: params.field as SearchField,
-    currentQuery: params.q,
-    currentLanguage: params.lang ?? '',
-    ...timeframe,
-    sortBy: params.sort,
-    yearRange: timeframe.yearRange ?? defaultYearRange,
-    yearFromInput: params.yf?.toString() || defaultYearRange[0].toString(),
-    yearToInput: params.yt?.toString() || defaultYearRange[1].toString(),
-    ratingRange: [params.rmin, params.rmax] as [number, number],
-    onlyRatedPapers: params.rated,
-    selectedRegions: params.reg,
-    selectedCountryFocus: params.focus,
-    citesItemId: params.cites,
-    citedByItemId: params.citedBy,
-    relatedToItemId: params.rel,
-    similarTo: params.like,
-    reviewFilter: params.review,
-    researchAreas: params.area,
-    sdgs: params.sdg,
-    openAccessOnly: params.oa,
-    workTypes: params.type,
-    workLanguages: params.wlang,
-    institutionTypes: params.itype,
-    funders: params.funder,
-    authors: params.author,
-    journals: params.journal,
-    institutions: params.inst,
-    studyDesigns: params.design,
-    topCitedOnly: params.top10,
-    venuesOnly: params.venue,
-    minCitations: params.mincite,
-    hasAbstract: params.abs,
-    includeRetracted: params.retracted,
-  };
-}
-
-/**
- * Internal hook that uses store-based state (for non-results pages)
- */
-function useCurrentSearchFormStateFromStore() {
-  const effectiveSearchId = useEffectiveSearchId();
-  const { getSearchResult } = useSearchHistoryStore();
-  const searchResult = effectiveSearchId ? getSearchResult(effectiveSearchId) : null;
-  
-  const defaultYearRange = DEFAULT_FILTERS.yearRange();
-  
-  return {
-    currentSearchField: (searchResult?.field || 'title_and_abstract') as SearchField,
-    currentQuery: searchResult?.query ?? '',
-    currentLanguage: searchResult?.language ?? '',
-    dateRange: searchResult?.dateRange || DEFAULT_FILTERS.dateRange,
-    sortBy: searchResult?.sortBy || 'relevance_score:desc',
-    filterType: (searchResult?.filterType || 'year') as 'date' | 'year',
-    yearRange: searchResult?.yearRange || defaultYearRange,
-    isYearRangeEnabled: searchResult?.isYearRangeEnabled || false,
-    yearFromInput: searchResult?.yearRange?.[0]?.toString() || defaultYearRange[0].toString(),
-    yearToInput: searchResult?.yearRange?.[1]?.toString() || defaultYearRange[1].toString(),
-    ratingRange: (searchResult?.ratingRange || [0, 5]) as [number, number],
-    onlyRatedPapers: searchResult?.onlyRatedPapers || false,
-    selectedRegions: searchResult?.selectedRegions || [],
-    selectedCountryFocus: searchResult?.selectedCountryFocus || [],
-    citesItemId: searchResult?.citesItemId || '',
-    citedByItemId: searchResult?.citedByItemId || '',
-    relatedToItemId: searchResult?.relatedToItemId || '',
-    similarTo: searchResult?.similarTo ?? [],
-    reviewFilter: searchResult?.reviewFilter || false,
-    researchAreas: searchResult?.researchAreas ?? [],
-    sdgs: searchResult?.sdgs ?? [],
-    openAccessOnly: searchResult?.openAccessOnly ?? false,
-    workTypes: searchResult?.workTypes ?? [],
-    workLanguages: searchResult?.workLanguages ?? [],
-    institutionTypes: searchResult?.institutionTypes ?? [],
-    funders: searchResult?.funders ?? [],
-    authors: searchResult?.authors ?? [],
-    journals: searchResult?.journals ?? [],
-    institutions: searchResult?.institutions ?? [],
-    studyDesigns: searchResult?.studyDesigns ?? [],
-    topCitedOnly: searchResult?.topCitedOnly ?? false,
-    venuesOnly: searchResult?.venuesOnly ?? false,
-    minCitations: searchResult?.minCitations ?? null,
-    hasAbstract: searchResult?.hasAbstract ?? false,
-    includeRetracted: searchResult?.includeRetracted ?? false,
-  };
-}
-
-/** Updates the search provider's filters in its address. Without a search provider it changes nothing. */
-export function useUpdateSearchFilter() {
-  // The same hooks on every page, so a component kept across pages keeps its hook order.
-  return useUpdateSearchFilterFromUrl();
-}
-
-/**
- * Internal hook that uses URL-based state updates
- */
-function useUpdateSearchFilterFromUrl() {
-  const search = useSearchOptional();
-  
+// Build the form once per search provider, so each name, country and filter
+// can read it without subscribing to changes in the whole search history.
+export function useSearchForm(params: SearchParams, updateParams: SearchContextValue["updateParams"]) {
   const updateFilter = useCallback((updates: Record<string, unknown>) => {
-    // If not inside SearchProvider, do nothing
-    if (!search) {
-      console.warn('useUpdateSearchFilter called outside of SearchProvider - no-op');
-      return;
-    }
-
     const batchUpdates: Partial<SearchParams> = {};
     let shouldResetPage = false;
     const currentYearRange =
-      search.params.yf !== null && search.params.yt !== null
-        ? ([search.params.yf, search.params.yt] as [number, number])
+      params.yf !== null && params.yt !== null
+        ? ([params.yf, params.yt] as [number, number])
         : null;
 
     if ('currentSearchField' in updates || 'field' in updates) {
@@ -235,9 +84,11 @@ function useUpdateSearchFilterFromUrl() {
       batchUpdates.rated = updates.onlyRatedPapers as boolean;
       shouldResetPage = true;
     }
-    if ('selectedRegions' in updates) {
-      batchUpdates.reg = updates.selectedRegions as string[];
-      shouldResetPage = true;
+    for (const field of recordFields) {
+      if (field in updates) {
+        batchUpdates[recordParams[field]] = updates[field] as string[];
+        shouldResetPage = true;
+      }
     }
     if ('selectedCountryFocus' in updates) {
       batchUpdates.focus = updates.selectedCountryFocus as string[];
@@ -262,10 +113,6 @@ function useUpdateSearchFilterFromUrl() {
       batchUpdates.review = updates.reviewFilter as boolean;
       shouldResetPage = true;
     }
-    if ('researchAreas' in updates) {
-      batchUpdates.area = updates.researchAreas as string[];
-      shouldResetPage = true;
-    }
     if ('sdgs' in updates) {
       batchUpdates.sdg = updates.sdgs as string[];
       shouldResetPage = true;
@@ -288,18 +135,6 @@ function useUpdateSearchFilterFromUrl() {
     }
     if ('funders' in updates) {
       batchUpdates.funder = updates.funders as string[];
-      shouldResetPage = true;
-    }
-    if ('authors' in updates) {
-      batchUpdates.author = updates.authors as string[];
-      shouldResetPage = true;
-    }
-    if ('journals' in updates) {
-      batchUpdates.journal = updates.journals as string[];
-      shouldResetPage = true;
-    }
-    if ('institutions' in updates) {
-      batchUpdates.inst = updates.institutions as string[];
       shouldResetPage = true;
     }
     if ('studyDesigns' in updates) {
@@ -336,83 +171,57 @@ function useUpdateSearchFilterFromUrl() {
     }
 
     if (Object.keys(batchUpdates).length > 0) {
-      search.updateParams(batchUpdates);
+      updateParams(batchUpdates);
     }
-  }, [search]);
-  
-  return updateFilter;
+  }, [params, updateParams]);
+
+  return useMemo(() => {
+    const defaults = DEFAULT_FILTERS.yearRange();
+    const { searchField, ...values } = paramsToFilters(params);
+    const yearRange = values.yearRange ?? defaults;
+    return {
+      updateFilter,
+      state: {
+        ...values,
+        yearRange,
+        currentSearchField: searchField,
+        currentQuery: params.q,
+        currentLanguage: params.lang ?? "",
+        yearFromInput: params.yf?.toString() || defaults[0].toString(),
+        yearToInput: params.yt?.toString() || defaults[1].toString(),
+      },
+      filters: { searchField, ...values, yearRange },
+    };
+  }, [params, updateFilter]);
 }
 
-/**
- * Create a SearchFilters object from current form state with optional overrides
- */
-export function useCreateSearchFilters() {
-  const {
-    currentSearchField,
-    dateRange,
-    sortBy,
-    filterType,
-    yearRange,
-    isYearRangeEnabled,
-    selectedRegions,
-    selectedCountryFocus,
-    ratingRange,
-    onlyRatedPapers,
-    citesItemId,
-    citedByItemId,
-    relatedToItemId,
-    similarTo,
-    reviewFilter,
-    researchAreas,
-    sdgs,
-    openAccessOnly,
-    workTypes,
-    workLanguages,
-    institutionTypes,
-    funders,
-    authors,
-    journals,
-    institutions,
-    studyDesigns,
-    topCitedOnly,
-    venuesOnly,
-    minCitations,
-    hasAbstract,
-    includeRetracted,
-  } = useCurrentSearchFormState();
+export const SearchFormContext = createContext<ReturnType<typeof useSearchForm> | null>(null);
 
-  return (overrides: Partial<SearchFilters> = {}): SearchFilters => ({
-    searchField: currentSearchField,
-    sortBy: sortBy || 'relevance_score:desc',
-    filterType: filterType || 'year',
-    dateRange,
-    yearRange,
-    isYearRangeEnabled,
-    ratingRange,
-    onlyRatedPapers,
-    selectedRegions: selectedRegions || [],
-    selectedCountryFocus: selectedCountryFocus || [],
-    citesItemId: citesItemId || '',
-    citedByItemId: citedByItemId || '',
-    relatedToItemId: relatedToItemId || '',
-    similarTo: similarTo ?? [],
-    reviewFilter: reviewFilter || false,
-    researchAreas,
-    sdgs,
-    openAccessOnly,
-    workTypes,
-    workLanguages,
-    institutionTypes,
-    funders,
-    authors,
-    journals,
-    institutions,
-    studyDesigns,
-    topCitedOnly,
-    venuesOnly,
-    minCitations,
-    hasAbstract,
-    includeRetracted,
-    ...overrides, // Override any fields passed in
-  });
-} 
+function useForm() {
+  const form = useContext(SearchFormContext);
+  if (!form) throw new Error("Search controls need a SearchProvider");
+  return form;
+}
+
+export const useCurrentSearchFormState = () => useForm().state;
+export const useUpdateSearchFilter = () => useForm().updateFilter;
+export const useSearchFilters = () => useForm().filters;
+
+export type FilterValue = { value: string; name: string };
+
+/** Narrow the page's search, or start one from a library, a paper or a chat. */
+export function useRecordFilter(field: RecordField, remember?: (names: Record<string, string>) => void) {
+  const router = useWorkspaceRouter();
+  // The assistant's focus view can move between pages and has no form of its own.
+  const form = useContext(SearchFormContext);
+  const selected = form?.state[field] ?? [];
+  const toggle = ({ value, name }: FilterValue) => {
+    if (form && selected.includes(value)) {
+      return form.updateFilter({ [field]: selected.filter((one) => one !== value) });
+    }
+    remember?.({ [value]: name });
+    if (form) form.updateFilter({ [field]: [...selected, value] });
+    else router.push(buildShareableUrl("", { [recordParams[field]]: [value] }));
+  };
+  return { selected, toggle, canFilter: form !== null };
+}

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { workToCoins } from "@/lib/utils";
 import { ScreeningResponses } from "@/components/paper-card";
 import { AuthorNames, InstitutionsLine, JournalName } from "@/components/paper-card/shared";
-import type { FilterValue } from "@/components/paper-card/hooks";
+import type { FilterValue } from "@/lib/hooks";
 import { TooltipHint } from "@/components/ui/tooltip";
 import type { PaperResult } from "@/lib/types";
 import { plainAbstract } from "@/lib/papers/abstract-text";

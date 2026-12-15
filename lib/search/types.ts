@@ -75,22 +75,11 @@ export interface SearchContextValue {
   
   // Param setters (update URL → SWR auto-refetches)
   setQuery: (q: string, options?: SetQueryOptions) => void;
-  setField: (field: SearchField) => void;
-  setSort: (sort: string) => void;
   setPage: (page: number) => void;
-  setRatingRange: (min: number, max: number) => void;
-  setOnlyRated: (value: boolean) => void;
-  setRegions: (regions: string[]) => void;
-  setCountryFocus: (countries: string[]) => void;
-  setCites: (id: string) => void;
-  setCitedBy: (id: string) => void;
-  setRelatedTo: (id: string) => void;
-  setReviewOnly: (value: boolean) => void;
   setLanguage: (lang: string | null) => void;
   
   // Bulk operations
   updateParams: (updates: Partial<SearchParams>) => void;
-  resetFilters: () => void;
   
   // Utilities
   getShareableUrl: () => string;

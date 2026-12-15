@@ -76,34 +76,27 @@ export function timeframeFromParams(params: ParsedSearchParams) {
   };
 }
 
-/**
- * Convert URL params to SearchResult data
- * Used when creating a new history entry from shared URL
- * Returns object with required fields (query, field, count) always defined
- */
-export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResultData {
+// The sidebar, search requests and saved searches read the same filters from the address.
+function filterValues(params: ParsedSearchParams) {
   return {
-    query: params.q ?? '',
-    field: (params.field ?? 'title_and_abstract') as SearchField,
-    count: 0, // Will be updated after search
     sortBy: params.sort,
-    
+
     ...timeframeFromParams(params),
-    
+
     // Rating
-    ratingRange: [params.rmin, params.rmax],
+    ratingRange: [params.rmin, params.rmax] as [number, number],
     onlyRatedPapers: params.rated,
-    
+
     // Geographic
     selectedRegions: params.reg,
     selectedCountryFocus: params.focus,
-    
+
     // References
     citesItemId: params.cites,
     citedByItemId: params.citedBy,
     relatedToItemId: params.rel,
     similarTo: params.like,
-    
+
     // Content
     reviewFilter: params.review,
     researchAreas: params.area,
@@ -119,10 +112,25 @@ export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResul
     studyDesigns: params.design,
     topCitedOnly: params.top10,
     venuesOnly: params.venue,
-    minCitations: params.mincite ?? undefined,
+    minCitations: params.mincite,
     hasAbstract: params.abs,
     includeRetracted: params.retracted,
-    
+  };
+}
+
+/**
+ * Convert URL params to SearchResult data
+ * Used when creating a new history entry from shared URL
+ * Returns object with required fields (query, field, count) always defined
+ */
+export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResultData {
+  return {
+    query: params.q ?? '',
+    field: (params.field ?? 'title_and_abstract') as SearchField,
+    count: 0, // Will be updated after search
+    ...filterValues(params),
+    minCitations: params.mincite ?? undefined,
+
     // Language
     language: params.lang || undefined,
     
@@ -245,41 +253,8 @@ export function effectiveSort(
 /**
  * Convert URL params to SearchFilters for API calls
  */
-export function paramsToFilters(params: ParsedSearchParams): SearchFilters {
-  return {
-    searchField: params.field as SearchField,
-    sortBy: params.sort,
-    ...timeframeFromParams(params),
-    
-    ratingRange: [params.rmin, params.rmax],
-    onlyRatedPapers: params.rated,
-    
-    selectedRegions: params.reg,
-    selectedCountryFocus: params.focus,
-    
-    citesItemId: params.cites,
-    citedByItemId: params.citedBy,
-    relatedToItemId: params.rel,
-    similarTo: params.like,
-    
-    reviewFilter: params.review,
-    researchAreas: params.area,
-    sdgs: params.sdg,
-    openAccessOnly: params.oa,
-    workTypes: params.type,
-    workLanguages: params.wlang,
-    institutionTypes: params.itype,
-    funders: params.funder,
-    authors: params.author,
-    journals: params.journal,
-    institutions: params.inst,
-    studyDesigns: params.design,
-    topCitedOnly: params.top10,
-    venuesOnly: params.venue,
-    minCitations: params.mincite,
-    hasAbstract: params.abs,
-    includeRetracted: params.retracted,
-  };
+export function paramsToFilters(params: ParsedSearchParams) {
+  return { searchField: params.field as SearchField, ...filterValues(params) } satisfies SearchFilters;
 }
 
 /**

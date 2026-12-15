@@ -19,7 +19,8 @@ import { useTranslations } from "next-intl";
 
 import { useTranslate } from "../paper-card";
 import { ITEMS_PER_PAGE } from "@/lib/constants";
-import { useAuthorFilter, useInstitutionFilter, useJournalFilter, type FilterValue } from "../paper-card/hooks";
+import type { FilterValue } from "@/lib/hooks";
+import { useAuthorFilter, useInstitutionFilter, useJournalFilter } from "../paper-card/hooks";
 
 import { PaperContent } from "@/components/focus-mode/paper-content";
 import type { PaperContentProps } from "@/components/focus-mode/paper-content";

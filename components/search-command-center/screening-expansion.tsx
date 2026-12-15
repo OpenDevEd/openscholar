@@ -41,14 +41,11 @@ export function ScreeningExpansion({ isOpen, searchId, panelId }: ScreeningExpan
   const [isGenerating, setIsGenerating] = useState(false);
   const [isTestAllCooling, triggerTestAllCooldown] = useCooldown();
 
-  const {
-    getSearchResult,
-    addScreeningQuestion,
-    updateScreeningQuestion,
-    removeScreeningQuestion,
-    clearScreeningQuestions,
-    removeScreeningQuestionFromAllPapers,
-  } = useSearchHistoryStore();
+  const addScreeningQuestion = useSearchHistoryStore((state) => state.addScreeningQuestion);
+  const updateScreeningQuestion = useSearchHistoryStore((state) => state.updateScreeningQuestion);
+  const removeScreeningQuestion = useSearchHistoryStore((state) => state.removeScreeningQuestion);
+  const clearScreeningQuestions = useSearchHistoryStore((state) => state.clearScreeningQuestions);
+  const removeScreeningQuestionFromAllPapers = useSearchHistoryStore((state) => state.removeScreeningQuestionFromAllPapers);
   const {
     incrementTestIndexPerQuestion,
     clearTestIndexPerQuestion,
@@ -57,7 +54,7 @@ export function ScreeningExpansion({ isOpen, searchId, panelId }: ScreeningExpan
 
   const { execute: generateQuestions, isConfigured, credits } = useGenerateScreeningQuestions();
 
-  const searchResult = getSearchResult(searchId);
+  const searchResult = useSearchHistoryStore((state) => state.getSearchResult(searchId));
   const screeningQuestions = searchResult?.screeningQuestions || [];
 
   const lastQuestionFromHistory = searchResult?.latestQuestion;
