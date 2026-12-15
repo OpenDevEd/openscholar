@@ -168,13 +168,15 @@ const STRIPE_LOCALES: Record<string, string> = { "en-US": "en", "en-GB": "en-GB"
  * Pay, Link or Amazon Pay (the user's choice, 2026-11-12): the Stripe account's card-only payment method configuration
  * (STRIPE_CARD_ONLY_CONFIG, one per Stripe account), or without it cards with Link hidden.
  */
-function checkoutParams({ locale, saved }: { locale?: string; saved?: boolean }) {
+function checkoutParams({ locale, saved, note }: { locale?: string; saved?: boolean; note?: string }) {
   const only = process.env.STRIPE_CARD_ONLY_CONFIG;
   const methods = only ? { payment_method_configuration: only } : { payment_method_types: ["card"], wallet_options: { link: { display: "never" } } };
   // The customer's saved cards, offered beside a new one: Stripe's page lists those that carry a name, an email and a
   // country, as the ones saved through its own pages do (docs.stripe.com/payments/existing-customers).
   const cards = saved ? { saved_payment_method_options: { allow_redisplay_filters: ["always", "limited", "unspecified"] } } : {};
-  return { ...methods, ...cards, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
+  // The page names Autumn's plan, the same for every report: the note beside its Pay button says which report it pays for.
+  const text = note ? { custom_text: { submit: { message: note } } } : {};
+  return { ...methods, ...cards, ...text, locale: STRIPE_LOCALES[locale ?? ""] ?? "auto" };
 }
 
 async function call<T>(
@@ -370,7 +372,7 @@ export const autumn = {
      * A report's payment made on Stripe's checkout (a customer with no card on file): a typed card only, in the
      * person's language. Plans keep Stripe's default page.
      */
-    checkout?: { locale?: string; /** Always there, with the customer's saved cards to choose from: someone paying this once with a card other than their saved one. */ saved?: boolean };
+    checkout?: { locale?: string; /** Always there, with the customer's saved cards to choose from: someone paying this once with a card other than their saved one. */ saved?: boolean; /** Said beside the page's Pay button, as Markdown (reports/checkoutNote.ts). */ note?: string };
   }) {
     return call<AutumnCharge>(
       "billing.attach",
