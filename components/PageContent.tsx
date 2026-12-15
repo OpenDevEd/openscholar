@@ -3,7 +3,7 @@
 
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { useHydrated } from "@/lib/use-hydrated";
-import { useUIStore, useCurrentQueryStore } from "@/lib/store";
+import { useCurrentQueryStore } from "@/lib/store";
 import { useAppToast } from "@/lib/toast";
 import { useSearchFilters } from "@/lib/hooks";
 import { submitNewSearch } from "@/lib/search";
@@ -57,11 +57,6 @@ function PageContent({ navigated }: { navigated: boolean }) {
   // Leaving for the results: a second click before the page changes would save the search again. Both held by the frame.
   const { openFilters: onSearch, converting: isEnhancingQuestion, setConverting: setIsEnhancingQuestion, leaving, startLeaving } = useSearchFrame();
 
-  const { loadingResultIndex, setLoadingResultIndex } = useUIStore();
-
-  // Home page doesn't need SWR loading states - just local state
-  const isFormDisabled = loadingResultIndex !== null || isEnhancingQuestion;
-
   // Use shared current query state for navbar/home page synchronization
   const { currentQuery, setCurrentQuery } = useCurrentQueryStore();
 
@@ -87,7 +82,6 @@ function PageContent({ navigated }: { navigated: boolean }) {
       return;
     }
 
-    setLoadingResultIndex(null);
     onSearch();
 
     let searchQuery = text;
@@ -144,7 +138,7 @@ function PageContent({ navigated }: { navigated: boolean }) {
             onQueryChange={setCurrentQuery}
             onSubmit={handleSearchSubmit}
             isEnhancing={isEnhancingQuestion}
-            disabled={isFormDisabled}
+            disabled={isEnhancingQuestion}
             // Only someone who hasn't searched yet needs telling about research mode.
             hints={searched === false}
             filterChips={<SearchFilterChips />}
@@ -153,7 +147,7 @@ function PageContent({ navigated }: { navigated: boolean }) {
           <AutoHeight>
             <SuggestedSearches
               working={isEnhancingQuestion}
-              disabled={isFormDisabled || leaving}
+              disabled={isEnhancingQuestion || leaving}
               onPick={(question) => {
                 setCurrentQuery(question);
                 void handleSearchSubmit(undefined, "research", question);

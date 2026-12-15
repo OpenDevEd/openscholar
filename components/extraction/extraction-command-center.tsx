@@ -1,5 +1,6 @@
 "use client";
 
+import { useShallow } from "zustand/react/shallow";
 import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
 import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import { useState } from "react";
@@ -59,12 +60,9 @@ export function ExtractionCommandCenter() {
   const [searchFilter, setSearchFilter] = useState("");
   const text = useDebouncedValue(searchFilter.trim(), 300);
 
-  const {
-    extractionViewMode: pickedView,
-    setExtractionViewMode,
-    extractionSortBy,
-    setExtractionSortBy,
-  } = useUIStore();
+  const [pickedView, setExtractionViewMode, extractionSortBy, setExtractionSortBy] = useUIStore(
+    useShallow((s) => [s.extractionViewMode, s.setExtractionViewMode, s.extractionSortBy, s.setExtractionSortBy] as const),
+  );
   // On a phone or tablet each job is a card of its own: the only view with room for its chips.
   const extractionViewMode = usePhoneView(pickedView, "grid-2");
 

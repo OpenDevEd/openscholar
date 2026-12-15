@@ -22,7 +22,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { FocusMode } from "@/components/ui/focus-mode";
 import { downloadLibraryItem, downloadLibraryEssentialItem } from "@/lib/library/download-handlers";
-import { useUIStore } from "@/lib/store";
+import { closeListFocus, usePaperFocus } from "@/lib/store/focus";
 import type { TopicNode } from "@/lib/topics/catalog";
 import { topicHref } from "@/lib/topics/links";
 import { TopicLibraryResults, useTopicLibraryResults } from "./topic-library-results";
@@ -54,7 +54,7 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
   const papers = rated.papers;
   const loadingPapers = works.isLoading || rated.loading;
   const total = works.data?.[0]?.meta.count ?? 0;
-  const isFocusModeOpen = useUIStore(state => state.isFocusModeOpen);
+  const isFocusModeOpen = usePaperFocus((state) => state.open);
 
   return <LibraryPageShell icon={TopicsIcon} title={topic.name} backHref="/topics" backLabel={t("back")} actions={<>
     <TooltipHint label={tc("searchPapers")}><Button variant="outline" size="sm" className="w-8 px-0" aria-label={tc("searchPapers")} asChild><Link href={buildShareableUrl("", { area: [topic.id], sort: "cited_by_count:desc" })}><Search aria-hidden /></Link></Button></TooltipHint>
@@ -87,7 +87,7 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
     {/* Keyed by tab, so the new list fades in instead of popping. */}
     <div key={tab} className="fade-enter">
     {tab === "libraries" ? <TopicLibraryResults state={library} /> : <div>
-        <FocusMode isOpen={isFocusModeOpen} onClose={() => useUIStore.getState().setIsFocusModeOpen(false)} papers={papers} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />
+        <FocusMode isOpen={isFocusModeOpen} onClose={closeListFocus} papers={papers} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />
         {works.error && <div role="alert" className="flex items-center gap-3 p-6 text-sm">{works.error instanceof OpenAlexLimitedError ? tToast("tooManyRequestsDescription") : t("publicationsFailed")}<Button variant="outline" size="sm" onClick={() => void works.mutate()}>{t("tryAgain")}</Button></div>}
         {loadingPapers && !papers.length && <ListLoading label={t("loadingPublications")} />}
         {papers.length > 0 && <PaperCardList count={papers.length} className="space-y-4 p-4 sm:p-6">

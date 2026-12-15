@@ -2,7 +2,8 @@ import { bareWork } from './openalex/ids';
 import { calendarDay } from './calendar-day';
 import { DateRange } from 'react-day-picker';
 import posthog from 'posthog-js';
-import { useUIStore, useRatingsStore, useSearchHistoryStore } from './store';
+import { useRatingsStore, useSearchHistoryStore } from './store';
+import { openListFocus } from './store/focus';
 import { createSearchParameters, generateFilename, downloadWithMetadata, getRatingOrNull } from './utils';
 import { ensureQueryShortcuts, validateAndExpandKeywordsSilently } from './keyword-validation-browser';
 import type { SearchField, SearchFilters, ScreeningResponses, PaperResult } from './types';
@@ -276,22 +277,8 @@ export const downloadAll = async (
   }
 };
 
-export const openFocusMode = (
-  isMobile?: boolean,
-  initialIndex: number = 0,
-  paperId?: string
-) => {
-  const { setIsDialogOpen, setIsFocusModeOpen, setFocusModeIndex } = useUIStore.getState();
-
-  // If isMobile is provided, use it; otherwise fall back to window check for backward compatibility
-  const isDesktop = isMobile !== undefined ? !isMobile : window.matchMedia("(min-width: 768px)").matches;
-  if (!isDesktop) {
-    setIsDialogOpen(false);
-  }
-  setFocusModeIndex(initialIndex);
-  setIsFocusModeOpen(true);
-
-  // Track focus mode opened
+export const openFocusMode = (initialIndex: number = 0, paperId?: string) => {
+  openListFocus(initialIndex);
   posthog.capture("focus_mode_opened", {
     from_position: initialIndex,
     paper_id: paperId ?? null,

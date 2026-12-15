@@ -30,7 +30,7 @@ export function RatedActions() {
   const search = useSearchOptional();
   const source = useSearchSource();
   const toast = useAppToast();
-  const { ratings } = useRatingsStore();
+  const ratings = useRatingsStore((state) => state.ratings);
   const [ordering, setOrdering] = useState(false);
   const searchId = search?.searchId;
   const kept = useLikelyOrder((state) => (searchId ? state.orders[searchId] : undefined));

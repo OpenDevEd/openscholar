@@ -7,10 +7,7 @@ import React from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { usePathname } from "next/navigation";
 import { useTranslations, useFormatter } from "next-intl";
-import { workToCoins } from "@/lib/utils";
-import { useUIStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
-import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
@@ -30,6 +27,7 @@ import {
   DownloadMenuCompact,
   TranslationToggle,
   ScreeningResponses,
+  PaperCoins,
 } from "./shared";
 export function PaperCardListSimple({
   result,
@@ -42,8 +40,6 @@ export function PaperCardListSimple({
   const pathname = usePathname();
   const tp = useTranslations("paperCard");
   const format = useFormatter();
-  const { isFocusModeOpen } = useUIStore();
-  const isMobile = useIsTablet();
 
   const { handleCitesSearch } = useCitationHandlers(result.id);
 
@@ -65,20 +61,13 @@ export function PaperCardListSimple({
 
   return (
     <CardContainer className="overflow-hidden">
-      {/* COINS metadata span */}
-      {!isFocusModeOpen && (
-        <span
-          className="Z3988"
-          title={workToCoins(result)}
-          style={{ display: "none" }}
-        />
-      )}
+      <PaperCoins paper={result} />
       
       <div
         role={hide?.focusMode ? undefined : "button"}
         tabIndex={hide?.focusMode ? undefined : 0}
-        onClick={hide?.focusMode ? undefined : () => openFocusMode(isMobile, resultIndex, result.id)}
-        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(isMobile, resultIndex, result.id)}
+        onClick={hide?.focusMode ? undefined : () => openFocusMode(resultIndex, result.id)}
+        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(resultIndex, result.id)}
         className={cn("w-full text-start", !hide?.focusMode && "cursor-pointer")}
       >
         <div className="flex items-center gap-3 p-3 @sm/card:p-4">

@@ -1,7 +1,5 @@
 import { YearRangePreset } from "./types";
 
-export const ITEMS_PER_PAGE = 20;
-
 export const sortOptions = [
   { value: "relevance_score:desc", label: "Relevance" },
   { value: "cited_by_count:desc", label: "Citations (most cited)" },

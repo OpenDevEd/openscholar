@@ -34,7 +34,7 @@ import {
   downloadLibraryItem,
   downloadLibraryEssentialItem,
 } from "@/lib/library/download-handlers";
-import { useUIStore } from "@/lib/store";
+import { closeListFocus, usePaperFocus } from "@/lib/store/focus";
 import type { PaperResult } from "@/lib/types/search.types";
 import type { ViewMode } from "@/lib/types";
 import {
@@ -215,7 +215,7 @@ export function LibraryPageClient() {
 
   const pageItems = paged.items;
 
-  const { isFocusModeOpen } = useUIStore();
+  const isFocusModeOpen = usePaperFocus((state) => state.open);
   const isLoading = paged.isLoading;
   const effectiveViewMode = usePhoneView(params.view as ViewMode, "list-detail");
 
@@ -451,7 +451,7 @@ export function LibraryPageClient() {
         <ServerRatingsContext.Provider value={serverRatingsMap}>
         <FocusMode
           isOpen={isFocusModeOpen}
-          onClose={() => useUIStore.getState().setIsFocusModeOpen(false)}
+          onClose={closeListFocus}
           papers={paperResults}
           onDownloadItem={handleDownloadItem}
           onDownloadEssentialItem={handleDownloadEssentialItem}
@@ -581,12 +581,12 @@ export function LibraryPageClient() {
                     <CollectionRatingContext.Provider value={collectionScope}>
                     <PaperCardList count={pageResults.length} className={cn(GRID_CLASSES[effectiveViewMode], paged.isStale && STALE_ROWS)}>
                       {pageResults.map((paper, index) => {
-                        const globalIndex = pageStart + index;
+                        // Focus mode receives this page alone.
                         return (
                           <PaperCard
                             key={paper.id}
                             result={paper}
-                            resultIndex={globalIndex}
+                            resultIndex={index}
                             onDownloadItem={handleDownloadItem}
                             onDownloadEssentialItem={
                               handleDownloadEssentialItem

@@ -1,4 +1,5 @@
-import { test, expect } from "./test";
+import { test, expect, type Page } from "./test";
+import type { NextFixture } from "next/experimental/testmode/playwright";
 import { sendsAnalytics } from "../lib/posthog-options";
 import type { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
 
@@ -15,23 +16,23 @@ const paper: Work = {
   biblio: { volume: "1", issue: "2", first_page: "3", last_page: "4" },
 };
 
-test("copies the selected citation from every result-card layout", async ({ page, context, next }) => {
+async function showResults(page: Page, next: NextFixture, works: Work[]) {
   let servedServerSearch = false;
   next.onFetch((request) => {
     const url = new URL(request.url);
     if (url.hostname !== "api.openalex.org") return;
     // The paper's own record, which its page reads when a card's link to it is prefetched.
-    if (url.pathname === `/works/${paper.id.split("/").at(-1)}`) return Response.json(paper);
+    const record = works.find((work) => url.pathname === `/works/${work.id.split("/").at(-1)}`);
+    if (record) return Response.json(record);
     if (url.pathname !== "/works") throw new Error(`Unexpected OpenAlex request: ${url.pathname}`);
     // Next adds this header to requests intercepted on the server.
     if (request.headers.has("next-test-stack")) servedServerSearch = true;
     return Response.json({
-      meta: { count: 1, db_response_time_ms: 0, page: 1, per_page: 10, next_cursor: null },
-      results: [paper],
+      meta: { count: works.length, db_response_time_ms: 0, page: 1, per_page: 10, next_cursor: null },
+      results: works,
       group_by: [],
     });
   });
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/results?q=${encodeURIComponent(paperTitle)}`);
   if (process.env.NEXT_PUBLIC_POSTHOG_KEY && sendsAnalytics(new URL(page.url()).hostname)) {
@@ -39,6 +40,37 @@ test("copies the selected citation from every result-card layout", async ({ page
   }
   await expect(page.getByRole("heading", { name: new RegExp(paperTitle, "i") }).first()).toBeVisible();
   expect(servedServerSearch, "the search must use the fixed server response").toBe(true);
+}
+
+test("focus follows the filtered list and does not swap papers when a rating changes", async ({ page, next }) => {
+  const rated = (id: string, title: string): Work => ({ ...paper, id: `https://openalex.org/${id}`, title, display_name: title });
+  const first = "Distance learning in primary schools";
+  const second = "Distance learning in secondary schools";
+  await showResults(page, next, [paper, rated("W9999999998", first), rated("W9999999997", second)]);
+  const ratings = page.getByRole("combobox", { name: "Your rating" });
+  for (const index of [1, 2]) {
+    await ratings.nth(index).click();
+    await page.getByRole("option", { name: "4 stars" }).click();
+  }
+
+  await page.goto(`/results?q=${encodeURIComponent(paperTitle)}&rated=true`);
+  await expect(ratings).toHaveCount(2);
+  await page.getByRole("button", { name: new RegExp(first) }).click();
+  const focus = page.getByRole("dialog");
+  await expect(focus.getByRole("heading", { name: first })).toBeVisible();
+  await page.keyboard.press("x");
+  await page.keyboard.press("ArrowRight");
+  await expect(focus.getByRole("heading", { name: second })).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(focus.getByRole("heading", { name: first })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(ratings).toHaveCount(1);
+  await expect(page.getByRole("button", { name: new RegExp(second) })).toBeVisible();
+});
+
+test("copies the selected citation from every result-card layout", async ({ page, context, next }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await showResults(page, next, [paper]);
   const resultsUrl = page.url();
 
   for (const layout of ["Detailed list", "Simple list", "2-column grid", "3-column grid"]) {

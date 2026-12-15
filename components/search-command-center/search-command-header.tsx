@@ -99,7 +99,8 @@ export function SearchCommandHeader({
       }
     : null;
   const getShareableUrl = search?.getShareableUrl ?? (() => "");
-  const { viewMode, setViewMode } = useUIStore();
+  const viewMode = useUIStore((s) => s.viewMode);
+  const setViewMode = useUIStore((s) => s.setViewMode);
   // A phone has no room for the bar's icons: downloading and sharing share one menu, shown below md as useIsMobile counts a phone.
   const downloads = [
     { run: onDownloadAllJSON, label: tc("downloadAsJson") },

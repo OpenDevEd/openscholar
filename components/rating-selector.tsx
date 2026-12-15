@@ -65,7 +65,7 @@ import { cn } from "@/lib/utils";
  * also saves the paper to the library, and clearing the rating keeps it saved.
  */
 export function useRatePaper() {
-  const { setRating } = useRatingsStore();
+  const setRating = useRatingsStore((state) => state.setRating);
   const { phase } = useAuthReadiness();
   const saveToLibrary = useWorkspaceMutation(api.library.mutations.saveToLibrary);
   const setLibraryRating = useWorkspaceMutation(api.library.mutations.setLibraryRating);

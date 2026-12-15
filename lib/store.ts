@@ -49,9 +49,6 @@ const removeQuestionFromResponses = (
     ])
   );
 
-/** What had the keyboard when focus mode opened. */
-export const focusOpener: { element: HTMLElement | null } = { element: null };
-
 export interface RatingsState {
   ratings: Record<string, number>
   setRating: (paperId: string, rating: number | null) => void
@@ -92,11 +89,6 @@ export interface SearchHistoryState {
 }
 
 interface UIState {
-  isDialogOpen: boolean
-
-  loadingResultIndex: number | null
-  isFocusModeOpen: boolean
-  focusModeIndex: number
   viewMode: ViewMode
   historyViewMode: ViewMode
   historySortBy: HistorySortBy
@@ -106,10 +98,6 @@ interface UIState {
   extractionSortBy: ExtractionSortBy
   expandedScreeningDetails: Record<string, boolean>
   screeningPanelOpenBySearchId: Record<string, boolean>
-  setIsDialogOpen: (open: boolean) => void
-  setLoadingResultIndex: (index: number | null) => void
-  setIsFocusModeOpen: (open: boolean) => void
-  setFocusModeIndex: (index: number | ((prev: number) => number)) => void
   setViewMode: (mode: ViewMode) => void
   setHistoryViewMode: (mode: ViewMode) => void
   setHistorySortBy: (sort: HistorySortBy) => void
@@ -118,10 +106,7 @@ interface UIState {
   setExtractionViewMode: (mode: ViewMode) => void
   setExtractionSortBy: (sort: ExtractionSortBy) => void
   setScreeningDetailExpanded: (paperId: string, expanded: boolean) => void
-  getScreeningDetailExpanded: (paperId: string) => boolean
-  getScreeningPanelOpen: (searchId: string) => boolean
-  setScreeningPanelOpen: (searchId: string, open: boolean) => void
-  toggleScreeningPanel: (searchId: string) => void
+  toggleScreeningPanel: (key: string) => void
 }
 
 interface ResultsState {
@@ -634,11 +619,7 @@ export const localSearchHistoryStore = create<SearchHistoryState>()(
 
 export const useUIStore = create<UIState>()(
   persist(
-    (set, get) => ({
-      isDialogOpen: false,
-      loadingResultIndex: null,
-      isFocusModeOpen: false,
-      focusModeIndex: 0,
+    (set) => ({
       viewMode: 'list-detail',
       historyViewMode: 'list-detail',
       historySortBy: 'recent',
@@ -648,20 +629,6 @@ export const useUIStore = create<UIState>()(
       extractionSortBy: 'recent',
       expandedScreeningDetails: {},
       screeningPanelOpenBySearchId: {},
-      setIsDialogOpen: (open) => set({ isDialogOpen: open }),
-      setLoadingResultIndex: (index) => set({ loadingResultIndex: index }),
-      setIsFocusModeOpen: (open) => {
-        // What has the keyboard as it opens, whichever way it's opened, which focus goes back to when it closes.
-        if (open && !get().isFocusModeOpen) focusOpener.element = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        set({ isFocusModeOpen: open });
-      },
-      setFocusModeIndex: (indexOrUpdater) =>
-        set((state) => ({
-          focusModeIndex:
-            typeof indexOrUpdater === "function"
-              ? indexOrUpdater(state.focusModeIndex)
-              : indexOrUpdater,
-        })),
       setViewMode: (mode) => set({ viewMode: mode }),
       setHistoryViewMode: (mode) => set({ historyViewMode: mode }),
       setHistorySortBy: (sort) => set({ historySortBy: sort }),
@@ -675,29 +642,12 @@ export const useUIStore = create<UIState>()(
           [paperId]: expanded,
         },
       })),
-      getScreeningDetailExpanded: (paperId) => get().expandedScreeningDetails[paperId] || false,
-      getScreeningPanelOpen: (searchId) => {
-        const key = searchId || "__active";
-        return get().screeningPanelOpenBySearchId[key] || false;
-      },
-      setScreeningPanelOpen: (searchId, open) => {
-        const key = searchId || "__active";
-        set((state) => ({
-          screeningPanelOpenBySearchId: {
-            ...state.screeningPanelOpenBySearchId,
-            [key]: open,
-          },
-        }));
-      },
-      toggleScreeningPanel: (searchId) => {
-        const key = searchId || "__active";
-        set((state) => ({
-          screeningPanelOpenBySearchId: {
-            ...state.screeningPanelOpenBySearchId,
-            [key]: !(state.screeningPanelOpenBySearchId[key] || false),
-          },
-        }));
-      },
+      toggleScreeningPanel: (key) => set((state) => ({
+        screeningPanelOpenBySearchId: {
+          ...state.screeningPanelOpenBySearchId,
+          [key]: !state.screeningPanelOpenBySearchId[key],
+        },
+      })),
     }),
     {
       name: 'ui-store',

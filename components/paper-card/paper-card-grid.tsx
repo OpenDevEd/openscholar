@@ -7,9 +7,6 @@ import React from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { usePathname } from "next/navigation";
 import { useTranslations, useFormatter } from "next-intl";
-import { workToCoins } from "@/lib/utils";
-import { useUIStore } from "@/lib/store";
-import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
@@ -31,6 +28,7 @@ import {
   finalState,
   DownloadMenuCompact,
   TranslationToggle,
+  PaperCoins,
 } from "./shared";
 
 export function PaperCardGrid({
@@ -45,8 +43,6 @@ export function PaperCardGrid({
   const pathname = usePathname();
   const tp = useTranslations("paperCard");
   const format = useFormatter();
-  const { isFocusModeOpen } = useUIStore();
-  const isMobile = useIsTablet();
 
   const { handleCitesSearch, handleRelatedSearch } = useCitationHandlers(result.id);
   const ownIndex = useSearchSource() === "openscholar";
@@ -78,20 +74,13 @@ export function PaperCardGrid({
 
   return (
     <CardContainer className="overflow-hidden h-full flex flex-col">
-      {/* COINS metadata span */}
-      {!isFocusModeOpen && (
-        <span
-          className="Z3988"
-          title={workToCoins(result)}
-          style={{ display: "none" }}
-        />
-      )}
+      <PaperCoins paper={result} />
       
       <div
         role={hide?.focusMode ? undefined : "button"}
         tabIndex={hide?.focusMode ? undefined : 0}
-        onClick={hide?.focusMode ? undefined : () => openFocusMode(isMobile, resultIndex, result.id)}
-        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(isMobile, resultIndex, result.id)}
+        onClick={hide?.focusMode ? undefined : () => openFocusMode(resultIndex, result.id)}
+        onKeyDown={hide?.focusMode ? undefined : (e) => e.key === "Enter" && openFocusMode(resultIndex, result.id)}
         className={cn("flex-1 w-full text-start flex flex-col", !hide?.focusMode && "cursor-pointer")}
       >
         <div className={cn("flex flex-col h-full", isCompact ? "p-3" : "p-4")}>
