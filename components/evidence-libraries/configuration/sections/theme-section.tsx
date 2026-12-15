@@ -24,7 +24,7 @@ import {
 import { COLOUR_PRESETS } from "../colours";
 import { Field } from "../section-card";
 import { ChoiceCards, ColourField, FieldGroup, ToggleRow, UploadField } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { Disclosure } from "../disclosure-button";
 import { PaletteIcon } from "@/components/icons";
 
@@ -37,7 +37,12 @@ const ADVANCED_COLOURS = [
 
 const fontStack = (font: FontFamily) => `"${font}", sans-serif`;
 
-export function ThemeSection({ draft, saved, patch, reset }: SectionProps) {
+export const ThemeSection = sectionEditor(["identity", "theme"], function ThemeSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.theme");
   const theme = draft.theme;
   const assets = draft.identity.assets;
@@ -88,8 +93,7 @@ export function ThemeSection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="theme"
       icon={PaletteIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <div className="space-y-1.5">
@@ -305,7 +309,7 @@ export function ThemeSection({ draft, saved, patch, reset }: SectionProps) {
       </Disclosure>
     </SectionShell>
   );
-}
+});
 
 function FontSelect({
   label,

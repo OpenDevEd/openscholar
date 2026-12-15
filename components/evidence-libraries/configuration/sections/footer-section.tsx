@@ -26,7 +26,7 @@ import {
   UploadField,
 } from "../fields";
 import { EmptyList } from "@/components/ui/empty-list";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { BlueskyIcon, XIcon } from "../social-icons";
 import { LinkEditor } from "./link-editor";
 
@@ -40,7 +40,12 @@ const SOCIAL_ICONS: Record<SocialProvider, React.ComponentType<{ className?: str
   bluesky: BlueskyIcon,
 };
 
-export function FooterSection({ draft, saved, patch, reset }: SectionProps) {
+export const FooterSection = sectionEditor(["footer", "collections"], function FooterSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.footer");
   const tf = useTranslations("evidenceLibraryConfiguration.fields");
   const footer = draft.footer;
@@ -68,8 +73,7 @@ export function FooterSection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="footer"
       icon={FooterIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <FieldGroup
@@ -336,4 +340,4 @@ export function FooterSection({ draft, saved, patch, reset }: SectionProps) {
       />
     </SectionShell>
   );
-}
+});

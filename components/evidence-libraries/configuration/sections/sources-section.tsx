@@ -1,19 +1,24 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { SourcesField } from "./sources-field";
 import { SourcesIcon } from "@/components/icons";
 
-export function SourcesSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const SourcesSection = sectionEditor(["ai", "content", "features", "sources"], function SourcesSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.sources");
   return (
     <SectionShell
       sectionKey="sources"
       icon={SourcesIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <SourcesField
@@ -36,4 +41,4 @@ export function SourcesSection({ libraryId, draft, saved, patch, reset }: Sectio
       />
     </SectionShell>
   );
-}
+});
