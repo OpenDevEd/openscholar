@@ -198,6 +198,9 @@ for (const kind of ["history", "bookmarks"] as const) {
 }
 
 test.describe("clerk auth flows", () => {
+  // Sign-out affects only its own browser. Neither check changes the history counted by the import test.
+  test.describe.configure({ mode: "parallel" });
+
   test("an owner can save and reopen essential library configuration", async ({
     page,
   }) => {
