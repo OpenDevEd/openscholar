@@ -118,6 +118,7 @@ export const putKey = internalMutation({
 
 export const lifetime = 600;
 export const interval = 5;
+const recoveryDeadline = (row: Doc<"accessRequests">) => Math.max(row.expires, (row.lastPoll ?? 0) + 60_000);
 export const begin = internalMutation({
   args: { source: v.string(), deviceHash: v.string(), code: v.string(), client }, returns: v.null(),
   handler: async (ctx, { deviceHash, code, client, source }) => {
@@ -137,33 +138,46 @@ export const expire = internalMutation({
   handler: async (ctx, { id }) => {
     const request = await ctx.db.get("accessRequests", id);
     if (request) {
-      if (request.grant) await ctx.db.patch("accessGrants", request.grant, { revoked: Date.now() });
+      if (request.grant) {
+        const grant = await ctx.db.get("accessGrants", request.grant);
+        if (grant && grant.revoked === undefined && grant.lastUsed === undefined) {
+          // A last-second exchange still needs time to verify the credential.
+          if (grant.digest && recoveryDeadline(request) > Date.now()) {
+            await ctx.scheduler.runAt(recoveryDeadline(request), internal.access.grants.expire, { id });
+            return;
+          }
+          await ctx.db.patch("accessGrants", grant._id, { revoked: Date.now(), digest: undefined });
+        }
+      }
       await ctx.db.delete("accessRequests", id);
     }
     return null;
   },
 });
-async function pending(ctx: QueryCtx, code: string) {
-  const row = await ctx.db.query("accessRequests").withIndex("by_code", (q) => q.eq("code", code)).unique();
-  return row && !row.grant && !row.declined ? row : null;
-}
+const byCode = (ctx: QueryCtx, code: string) =>
+  ctx.db.query("accessRequests").withIndex("by_code", (q) => q.eq("code", code)).unique();
 export const request = query({
-  args: { code: v.string() }, returns: v.union(client, v.null()),
+  args: { code: v.string() }, returns: v.union(client, v.object({ grant: v.id("accessGrants") }), v.null()),
   handler: async (ctx, { code }) => {
     await refuseApps(ctx);
-    await requireAuth(ctx);
-    return (await pending(ctx, code))?.client ?? null;
+    const user = await requireAuth(ctx);
+    const row = await byCode(ctx, code);
+    if (!row || row.declined) return null;
+    if (!row.grant) return row.client;
+    const grant = await ctx.db.get("accessGrants", row.grant);
+    return grant?.owner === user._id && grant.revoked === undefined ? { grant: grant._id } : null;
   },
 });
 export const decide = mutation({
-  args: { code: v.string(), fields: v.union(scope, v.null()) }, returns: v.null(),
+  args: { code: v.string(), fields: v.union(scope, v.null()) }, returns: v.union(v.id("accessGrants"), v.null()),
   handler: async (ctx, { code, fields }) => {
     await refuseApps(ctx);
     await requireAuth(ctx);
-    const row = await pending(ctx, code);
-    if (!row || row.expires <= Date.now()) throw unavailable();
-    await ctx.db.patch("accessRequests", row._id, fields ? { grant: await issue(ctx, fields, { client: row.client }) } : { declined: true });
-    return null;
+    const row = await byCode(ctx, code);
+    if (!row || row.grant || row.declined || row.expires <= Date.now()) throw unavailable();
+    const grant = fields ? await issue(ctx, fields, { client: row.client }) : null;
+    await ctx.db.patch("accessRequests", row._id, grant ? { grant } : { declined: true });
+    return grant;
   },
 });
 
@@ -172,17 +186,20 @@ export const exchange = internalMutation({
   handler: async (ctx, { deviceHash, digest, source }) => {
     await rateLimit(ctx, { name: "access-poll", key: source, throws: true });
     const row = await ctx.db.query("accessRequests").withIndex("by_deviceHash", (q) => q.eq("deviceHash", deviceHash)).unique();
-    if (!row || row.expires <= Date.now()) return "expired_token";
+    if (!row || recoveryDeadline(row) <= Date.now()) return "expired_token";
     if (row.declined) return "access_denied";
     if (!row.grant) {
+      if (row.expires <= Date.now()) return "expired_token";
       if (row.lastPoll && Date.now() - row.lastPoll < interval * 1000) return "slow_down";
       await ctx.db.patch("accessRequests", row._id, { lastPoll: Date.now() });
       return "authorization_pending";
     }
     const grant = await ctx.db.get("accessGrants", row.grant);
     if (!grant || grant.revoked !== undefined) return "access_denied";
+    if (grant.digest) return grant.lastUsed === undefined && grant.digest === digest ? "ok" : "expired_token";
+    if (row.expires <= Date.now()) return "expired_token";
     await ctx.db.patch("accessGrants", grant._id, { digest });
-    await ctx.db.delete("accessRequests", row._id);
+    await ctx.db.patch("accessRequests", row._id, { lastPoll: Date.now() });
     return "ok";
   },
 });

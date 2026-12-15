@@ -20,7 +20,7 @@ export const DOC_SECTIONS = [
   ] },
   { title: "Agents and API", guides: [
     { id: "agents", icon: "spark", title: "Connect your agent",
-      intro: ["Paste the prompt into your agent. Open the link it gives you and check that the code matches. Choose workspaces and permissions, then return to your chat. You can change access or disconnect the agent in Settings under Connections."] },
+      intro: ["Paste the prompt into your agent. If a browser doesn’t open, follow the link in chat. Check that the codes match, choose workspaces and permissions, then return to your chat. Your agent remembers the connection. You can change access or disconnect in Settings under Connections."] },
     { id: "skills", icon: "layers", title: "Research skills",
       intro: ["Open a task to see a prompt you can give your agent and what to check in its answer."] },
     { id: "keys", icon: "key", title: "Personal API keys",
