@@ -11,8 +11,7 @@ import React, { useCallback } from "react";
 import { QueryMatchText } from "@/components/query-highlight";
 import { usePathname } from "next/navigation";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
-import { workToCoins } from "@/lib/utils";
-import { useResultsStore, useUIStore } from "@/lib/store";
+import { useResultsStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
 import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
@@ -49,6 +48,7 @@ import {
   OpenAccessBadge,
   DOIBadge,
   ScreeningResponses,
+  PaperCoins,
 } from "./shared";
 import posthog from "posthog-js";
 import { useTranslations, useFormatter } from "next-intl";
@@ -69,8 +69,8 @@ export function PaperCardListDetail({
   const format = useFormatter();
   const router = useWorkspaceRouter();
   const pathname = usePathname();
-  const { expandedAbstracts, toggleAbstract } = useResultsStore();
-  const { isFocusModeOpen } = useUIStore();
+  const isExpanded = useResultsStore((state) => state.expandedAbstracts[result.id]);
+  const toggleAbstract = useResultsStore((state) => state.toggleAbstract);
   const isMobile = useIsTablet();
 
   const searchId = getEffectiveSearchId(pathname, undefined);
@@ -108,7 +108,7 @@ export function PaperCardListDetail({
 
   // Handle paper opened
   const handlePaperOpened = () => {
-    openFocusMode(isMobile, resultIndex, result.id);
+    openFocusMode(resultIndex, result.id);
   };
 
   const {
@@ -118,20 +118,12 @@ export function PaperCardListDetail({
     setShowTranslated,
   } = useTranslate(result);
 
-  const isExpanded = expandedAbstracts[result.id];
   const TitleContainer = hide?.focusMode ? "div" : "button";
 
   return (
     <CardContainer className="overflow-hidden">
       <div className="p-5 @sm/card:p-6">
-        {/* COINS metadata span */}
-        {!isFocusModeOpen && (
-          <span
-            className="Z3988"
-            title={workToCoins(result)}
-            style={{ display: "none" }}
-          />
-        )}
+        <PaperCoins paper={result} />
 
         {/* Screening Questions */}
         <ScreeningResponses data={result} />

@@ -19,7 +19,8 @@ import {
   AiIcon,
   TranslateIcon, Compass } from "@/components/icons";
 import { PaperIcon } from "@/components/papers/list-icons";
-import { cn } from "@/lib/utils";
+import { cn, workToCoins } from "@/lib/utils";
+import { usePaperFocus } from "@/lib/store/focus";
 import type { FilterValue } from "@/lib/hooks";
 import { authorValue, useScreening, type TranslationContent } from "./hooks";
 import { institutionId, sourceId } from "@/lib/openalex/ids";
@@ -860,6 +861,12 @@ const cardContainerClasses = {
     "focus-within:border-primary/50"
   ),
 };
+
+/** A reference manager sees the list or the paper being read, never both. */
+export function PaperCoins({ paper, focused = false }: { paper: PaperResult; focused?: boolean }) {
+  const hidden = usePaperFocus((state) => !focused && state.open);
+  return hidden ? null : <span className="Z3988" title={workToCoins(paper)} style={{ display: "none" }} />;
+}
 
 export function CardContainer({
   children,

@@ -43,7 +43,7 @@ import { cn } from "@/lib/utils";
 import { lensCode, trackOverview } from "@/lib/posthog-overview";
 import { useWorkspaceHref } from "@/lib/workspaces/href";
 import { ChangeBars, PaperRows, ShareBars, YearBars } from "./charts";
-import { openCited, useCitedFocus } from "./focus";
+import { openListFocus, usePaperFocus } from "@/lib/store/focus";
 import { LensDialog, type Lens } from "./lens-dialog";
 import { ensureSignedOut, useSignedOutOverviews, utcDay } from "./signed-out";
 import { useTurnstile } from "./turnstile";
@@ -353,8 +353,10 @@ function Written({ blocks, overview, signedIn }: { blocks: Block[]; overview: Ov
     revalidateOnFocus: false,
     // Focus mode opened on these papers before their records were read takes the whole records once they are.
     onSuccess: (read) => {
-      const open = useCitedFocus.getState().papers;
-      if (Array.isArray(read) && read.length === ids.length && open?.every((paper, i) => paper.id === read[i].id)) useCitedFocus.setState({ papers: read });
+      const open = usePaperFocus.getState().cited;
+      if (Array.isArray(read) && read.length === ids.length && open?.length === read.length && open.every((paper, i) => paper.id === read[i].id)) {
+        usePaperFocus.setState({ cited: read });
+      }
     },
   });
   const works = Array.isArray(records) ? records : null;
@@ -362,7 +364,7 @@ function Written({ blocks, overview, signedIn }: { blocks: Block[]; overview: Ov
     trackOverview("overview_citation_opened", { signed_in: signedIn, from });
     // Until the records are read, a paper opens with what the overview knows of it.
     const papers: PaperResult[] = works?.length === cited.length ? works : cited.map((paper) => ({ id: paperIdOf(toPaperKey(paper.id) ?? paper.id), title: paper.title, display_name: paper.title, publication_year: paper.year, cited_by_count: paper.cited }) as PaperResult);
-    openCited(papers, index);
+    openListFocus(index, papers);
   };
   const openId = (id: string) => open(cited.findIndex((paper) => paper.id === id), "text");
   return (

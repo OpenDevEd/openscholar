@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { FocusMode } from "@/components/ui/focus-mode";
 import { downloadLibraryEssentialItem, downloadLibraryItem } from "@/lib/library/download-handlers";
 import { useRatedPapers } from "@/lib/research/reads";
-import { useUIStore } from "@/lib/store";
+import { closeListFocus, useFocusOrder, usePaperFocus } from "@/lib/store/focus";
 import type { PaperResult } from "@/lib/types";
 import { paperIdOf } from "@/lib/papers/paper-ref";
 
@@ -55,27 +55,16 @@ function storedPaperResult(paper: StoredPaper): PaperResult {
   };
 }
 
-/** Opens focus mode on the paper at `index` of the list a page shows. */
-export const openListFocus = (index: number) => {
-  const ui = useUIStore.getState();
-  ui.setFocusModeIndex(index);
-  ui.setIsFocusModeOpen(true);
-};
-
 /**
  * Focus mode over the papers a page lists: its arrows step through that list, in that order.
  * The order is held from the moment it opens, so a list that reorders as a job's results
  * arrive never swaps the paper being read; each paper still shows its newest data.
  */
 export function ListFocus({ papers }: { papers: StoredPaper[] }) {
-  const open = useUIStore((state) => state.isFocusModeOpen);
+  const open = usePaperFocus((state) => state.open);
   const read = useMemo(() => papers.map(storedPaperResult), [papers]);
   // Watched while the page shows, so a paper's rating is known when it opens.
   useRatedPapers(read);
-  // The list as it was when focus mode opened, kept while it slides out after closing.
-  const [held, setHeld] = useState<{ open: boolean; papers: PaperResult[] }>({ open: false, papers: [] });
-  if (open !== held.open) setHeld({ open, papers: open ? read : held.papers });
-  const latest = new Map(read.map((paper) => [paper.id, paper]));
-  const shown = held.papers.length ? held.papers.map((paper) => latest.get(paper.id) ?? paper) : read;
-  return <FocusMode isOpen={open} onClose={() => useUIStore.getState().setIsFocusModeOpen(false)} papers={shown} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />;
+  const shown = useFocusOrder(open, read) ?? read;
+  return <FocusMode isOpen={open} onClose={closeListFocus} papers={shown} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />;
 }

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/pagination";
 import { cn, getEffectiveSearchId } from "@/lib/utils";
 import { isRatingFilterActive } from "@/lib/search/rating-filter";
-import { ITEMS_PER_PAGE } from "@/lib/constants";
+import { pageContaining, pageCount, pageStart, papersOnPage } from "@/lib/search/result-page";
 import {
   useRatingsStore,
   useResultsTranslationSettingsStore,
@@ -56,25 +56,19 @@ import { browserExpand } from "@/lib/keyword-validation-browser";
 import { inLikelyOrder, useLikelyOrder } from "@/lib/search/likely-order";
 import { SEMANTIC_FIELD } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import { useCitedFocus } from "@/components/ai-overview/focus";
+import { closeListFocus, useFocusOrder, usePaperFocus } from "@/lib/store/focus";
 
 /** The most papers one search request gives. */
 const ONE_REQUEST = 200;
 
 interface PapersListProps {
-  /** How many the search found, of which `results` are what one request gave. */
+  /** How many the search found and how many came back in this request. */
   totalCount?: number | null;
-  results: PaperResult[];
-  filteredResults: PaperResult[];
+  returned: number;
   paginatedResults: PaperResult[];
-  ratingRange: [number, number];
-  onlyRatedPapers: boolean;
+  ratingActive: boolean;
   currentPage: number;
   totalPages: number;
-  isLoading?: boolean;
-  isValidating?: boolean;
-  currentQuery?: string;
-  onBackToHome?: () => void;
   onDownloadItem: (item: PaperResult, format: "json" | "csv") => void;
   onDownloadEssentialItem: (item: PaperResult, format: "json" | "csv") => void;
   onPageChange: (page: number) => void;
@@ -105,23 +99,22 @@ interface ResultsListProps {
 }
 
 function PapersGrid({
-  results,
+  returned,
   paginatedResults,
   currentPage,
   totalPages,
-  filteredResults,
   onDownloadItem,
   onDownloadEssentialItem,
   onPageChange,
   resultsContainerRef,
   viewMode,
   hide,
-  ratingRange,
-  onlyRatedPapers,
+  ratingActive,
   totalCount,
 }: PapersListProps) {
   const t = useTranslations("search");
   const format = useFormatter();
+  const start = pageStart(currentPage);
   const gridClasses = {
     "list-simple": "flex flex-col gap-2",
     "list-detail": "flex flex-col gap-4",
@@ -132,25 +125,20 @@ function PapersGrid({
   return (
     <div ref={resultsContainerRef}>
       <PaperCardList count={paginatedResults.length} className={cn(gridClasses[viewMode])}>
-        {paginatedResults.map((result, index) => {
-          const originalIndex = results.findIndex(
-            (r) => r.id === result.id
-          );
-          return (
-            <PaperCard
-              key={result.id}
-              result={result}
-              resultIndex={originalIndex}
-              onDownloadItem={onDownloadItem}
-              onDownloadEssentialItem={onDownloadEssentialItem}
-              viewMode={viewMode}
-              hide={hide}
-            />
-          );
-        })}
+        {paginatedResults.map((result, index) => (
+          <PaperCard
+            key={result.id}
+            result={result}
+            resultIndex={start + index}
+            onDownloadItem={onDownloadItem}
+            onDownloadEssentialItem={onDownloadEssentialItem}
+            viewMode={viewMode}
+            hide={hide}
+          />
+        ))}
       </PaperCardList>
 
-      {filteredResults.length > ITEMS_PER_PAGE && (
+      {totalPages > 1 && (
         <div className="flex justify-center pt-8">
           <Pagination>
             <PaginationContent className="flex-wrap justify-center">
@@ -269,8 +257,8 @@ function PapersGrid({
         </div>
       )}
       {/* A results page holds what one request can, which a big search outgrows: says so where the pages run out. */}
-      {currentPage === totalPages && results.length === ONE_REQUEST && (totalCount ?? 0) > ONE_REQUEST && !isRatingFilterActive(ratingRange, onlyRatedPapers) && (
-        <p className="pt-4 text-center text-sm text-muted-foreground">{t("firstOnly", { shown: format.number(results.length), total: format.number(totalCount ?? 0) })}</p>
+      {currentPage === totalPages && returned === ONE_REQUEST && (totalCount ?? 0) > ONE_REQUEST && !ratingActive && (
+        <p className="pt-4 text-center text-sm text-muted-foreground">{t("firstOnly", { shown: format.number(returned), total: format.number(totalCount ?? 0) })}</p>
       )}
     </div>
   );
@@ -323,11 +311,9 @@ export function ResultsList({
   // Get pagination from URL params (source of truth)
   const currentPage = search.params.page;
 
-  // Get rating filter values from params
-  const ratingRange: [number, number] = [search.params.rmin, search.params.rmax];
-  const onlyRatedPapers = search.params.rated;
-
-  const { ratings } = useRatingsStore();
+  const { rmin, rmax } = search.params;
+  const ratingActive = isRatingFilterActive([rmin, rmax], search.params.rated);
+  const ratings = useRatingsStore((s) => !preview && ratingActive ? s.ratings : null);
   const resultsContainerRef = useRef<HTMLDivElement>(null);
   const [canStartScreening, setCanStartScreening] = useState(false);
   const [showInitialLoading, setShowInitialLoading] = useState(true);
@@ -338,12 +324,8 @@ export function ResultsList({
     return () => clearTimeout(timer);
   }, []);
 
-  const { isFocusModeOpen, focusModeIndex, viewMode } = useUIStore();
-  // Opened from the AI overview (#967), focus mode steps through the papers it cites instead of the results, and
-  // takes their whole records once they're read. The list is held after it closes, so it stays the same while it slides out.
-  const cited = useCitedFocus((s) => s.papers);
-  const [focusFrom, setFocusFrom] = useState<{ open: boolean; cited: PaperResult[] | null }>({ open: false, cited: null });
-  if (isFocusModeOpen !== focusFrom.open) setFocusFrom({ open: isFocusModeOpen, cited: isFocusModeOpen ? cited : focusFrom.cited });
+  const viewMode = useUIStore((s) => s.viewMode);
+  const { open: isFocusModeOpen, index: focusModeIndex, cited } = usePaperFocus();
   const effectiveViewMode = usePhoneView(viewMode, "list-detail");
 
   useEffect(() => {
@@ -371,49 +353,27 @@ export function ResultsList({
   // Filter results based on rating filter
   const source = useSearchSource();
   const likelyOrder = useLikelyOrder((state) => (searchId ? state.orders[searchId]?.ids : undefined));
-  const filteredResults = inLikelyOrder(results.filter((result) => {
-    // Rating filter
-    if (!preview && isRatingFilterActive(ratingRange, onlyRatedPapers)) {
-      const paperRating = ratings[result.id];
+  const filteredResults = useMemo(() => {
+    const included = ratings ? results.filter(({ id }) => {
+      const rating = ratings[id];
+      return rating !== undefined && !(rating < rmin || rating > rmax);
+    }) : results;
+    return inLikelyOrder(included, source === "openscholar" ? likelyOrder : undefined);
+  }, [results, ratings, rmin, rmax, source, likelyOrder]);
 
-      if (paperRating === undefined) {
-        return false;
-      }
-
-      if (paperRating < ratingRange[0] || paperRating > ratingRange[1]) {
-        return false;
-      }
-    }
-
-    return true;
-  }), source === "openscholar" ? likelyOrder : undefined);
-
-  const totalPages = useMemo(
-    () => Math.ceil(filteredResults.length / ITEMS_PER_PAGE),
-    [filteredResults]
-  );
+  // An overview opens its own list. Keep a filtered list in order while the reader changes ratings.
+  const focusPapers = useFocusOrder(isFocusModeOpen, cited ?? (ratings ? filteredResults : null)) ?? filteredResults;
+  const totalPages = pageCount(filteredResults.length);
   const paginatedResults = useMemo(
-    () =>
-      filteredResults.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
-      ),
+    () => papersOnPage(filteredResults, currentPage),
     [filteredResults, currentPage]
   );
-
-  // Calculate which papers to batch screen
-  // In focus mode: batch the group of 20 containing the focused paper
-  // In normal mode: batch the current page
-  const papersForBatchScreening = useMemo(() => {
-    if (isFocusModeOpen) {
-      // Batch in groups of 20 based on focus index
-      const batchStart = Math.floor(focusModeIndex / ITEMS_PER_PAGE) * ITEMS_PER_PAGE;
-      const batchEnd = Math.min(batchStart + ITEMS_PER_PAGE, filteredResults.length);
-      return filteredResults.slice(batchStart, batchEnd);
-    }
-    return paginatedResults;
-  }, [isFocusModeOpen, focusModeIndex, filteredResults, paginatedResults]);
-
+  const screeningPage = isFocusModeOpen ? pageContaining(focusModeIndex) : currentPage;
+  const screeningList = isFocusModeOpen && !cited ? focusPapers : filteredResults;
+  const papersForBatchScreening = useMemo(
+    () => screeningList === filteredResults && screeningPage === currentPage ? paginatedResults : papersOnPage(screeningList, screeningPage),
+    [screeningList, filteredResults, screeningPage, currentPage, paginatedResults]
+  );
   const missingResponses = useMemo(() => {
     return generateMissingScreeningCombinationsByPaper(
       papersForBatchScreening,
@@ -542,11 +502,8 @@ export function ResultsList({
     >
       <FocusMode
         isOpen={isFocusModeOpen && !preview}
-        onClose={() => {
-          useUIStore.getState().setIsFocusModeOpen(false);
-          useCitedFocus.setState({ papers: null });
-        }}
-        papers={(isFocusModeOpen ? cited : focusFrom.cited) ?? filteredResults}
+        onClose={closeListFocus}
+        papers={focusPapers}
         onDownloadItem={onDownloadItem}
         onDownloadEssentialItem={onDownloadEssentialItem}
       />
@@ -556,7 +513,7 @@ export function ResultsList({
           <SearchCommandCenter
             searchId={searchId || ""}
             totalCount={totalCount}
-            shownCount={!preview && isRatingFilterActive(ratingRange, onlyRatedPapers) ? filteredResults.length : undefined}
+            shownCount={ratings ? filteredResults.length : undefined}
             currentQuery={urlQuery}
             isLoading={isLoading}
             isValidating={isValidating}
@@ -641,18 +598,12 @@ export function ResultsList({
                   )}
                   <div inert={showValidatingBanner} className={cn("transition-opacity duration-200", showValidatingBanner && "opacity-50")}>
                     <PapersGrid
-                      results={results}
+                      returned={results.length}
                       totalCount={totalCount}
-                      filteredResults={filteredResults}
                       paginatedResults={paginatedResults}
-                      ratingRange={ratingRange}
-                      onlyRatedPapers={onlyRatedPapers}
+                      ratingActive={ratingActive}
                       currentPage={currentPage}
                       totalPages={totalPages}
-                      isLoading={isLoading}
-                      isValidating={isValidating}
-                      currentQuery={currentQuery}
-                      onBackToHome={onBackToHome}
                       onDownloadItem={onDownloadItem}
                       onDownloadEssentialItem={onDownloadEssentialItem}
                       onPageChange={handlePageChange}

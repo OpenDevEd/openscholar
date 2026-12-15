@@ -1,4 +1,4 @@
-import { focusOpener } from "@/lib/store";
+import { focusOpener, setFocusIndex, usePaperFocus } from "@/lib/store/focus";
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import posthog from "posthog-js";
 
@@ -11,14 +11,13 @@ import {
 import { cn } from "@/lib/utils";
 import {
   useFocusModeSettingsStore,
-  useUIStore,
 } from "@/lib/store";
 import { useTheme } from "next-themes";
 import { useIsMobile, useIsTablet } from "@/lib/hooks/use-media-query";
 import { useTranslations } from "next-intl";
 
 import { useTranslate } from "../paper-card";
-import { ITEMS_PER_PAGE } from "@/lib/constants";
+import { pageContaining, papersOnPage } from "@/lib/search/result-page";
 import type { FilterValue } from "@/lib/hooks";
 import { useAuthorFilter, useInstitutionFilter, useJournalFilter } from "../paper-card/hooks";
 
@@ -52,9 +51,8 @@ export function FocusMode({
   onDownloadItem,
   onDownloadEssentialItem,
 }: FocusModeProps) {
-  const { focusModeIndex, setFocusModeIndex: setCurrentIndex } = useUIStore();
   // One paper, such as one a chat names, is read on its own: the index the page's list keeps is for that list.
-  const currentIndex = papers.length === 1 ? 0 : focusModeIndex;
+  const currentIndex = usePaperFocus((s) => papers.length === 1 ? 0 : s.index);
   const [showSettings, setShowSettings] = useState(false);
   const [translationMenuOpen, setTranslationMenuOpen] = useState(false);
   // It stays mounted while closed, so it can slide out: each opening starts on the paper, not on the settings left open.
@@ -89,8 +87,8 @@ export function FocusMode({
 
   const currentPaper = papers[currentIndex];
   // What the translation menu's run and auto-translate cover: the page of the list this paper is on.
-  const listedStart = Math.floor(currentIndex / ITEMS_PER_PAGE) * ITEMS_PER_PAGE;
-  const listedPapers = useMemo(() => papers.slice(listedStart, listedStart + ITEMS_PER_PAGE), [papers, listedStart]);
+  const listedPage = pageContaining(currentIndex);
+  const listedPapers = useMemo(() => papersOnPage(papers, listedPage), [papers, listedPage]);
   const savePaper = useSavePaper(currentPaper);
   // Any paper named by its source but an upload is rated and saved (a rating saves it; an upload's file stays with its job); it opens where its source keeps it, if anywhere.
   const saveable = currentPaper ? saveablePaper(currentPaper.id) : false;
@@ -255,7 +253,7 @@ export function FocusMode({
         setSwipeDirection("left");
       }
       const nextPaper = papers[currentIndex + 1];
-      setCurrentIndex((prev) => prev + 1);
+      setFocusIndex((prev) => prev + 1);
 
       // Track focus mode navigation
       posthog.capture("focus_mode_navigation", {
@@ -272,7 +270,7 @@ export function FocusMode({
         setSwipeDirection("right");
       }
       const previousPaper = papers[currentIndex - 1];
-      setCurrentIndex((prev) => prev - 1);
+      setFocusIndex((prev) => prev - 1);
 
       // Track focus mode navigation
       posthog.capture("focus_mode_navigation", {
@@ -423,7 +421,7 @@ export function FocusMode({
       if (isMobile) {
         setSwipeDirection(index > currentIndex ? "left" : "right");
       }
-      setCurrentIndex(index);
+      setFocusIndex(index);
     }
   };
 

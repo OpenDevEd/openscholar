@@ -1,6 +1,7 @@
 "use client";
 "use no memo"; // Date.now in posthog handler
 
+import { useShallow } from "zustand/react/shallow";
 import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
 import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import React, { useState } from "react";
@@ -85,12 +86,9 @@ export function HistoryCommandCenter({ pick }: HistoryCommandCenterProps = {}) {
   const importSearchHistory = useSearchHistoryStore((state) => state.importSearchHistory);
   const { ready: listReady, error, retry } = useResearchStatus();
   const settingsReady = usePersistedStoreReady(useUIStore);
-  const {
-    historyViewMode: pickedView,
-    setHistoryViewMode,
-    historySortBy,
-    setHistorySortBy,
-  } = useUIStore();
+  const [pickedView, setHistoryViewMode, historySortBy, setHistorySortBy] = useUIStore(
+    useShallow((s) => [s.historyViewMode, s.setHistoryViewMode, s.historySortBy, s.setHistorySortBy] as const),
+  );
   // On a phone or tablet each entry is a card of its own: the only view with room for its chips.
   const historyViewMode = usePhoneView(pickedView, "grid-2");
   // Read a page at a time: the page number can't be jumped to, so it stays out of the URL.
