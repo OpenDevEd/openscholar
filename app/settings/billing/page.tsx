@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { KINDS, type Kind } from "@/components/billing/charge-kinds";
+import { AgentCharges } from "@/components/settings/agent-charges";
 import Link from "@/components/workspace-link";
 import { useAction, useQuery } from "convex/react";
 import { useQueryState } from "nuqs";
@@ -12,16 +14,8 @@ import {
   CalendarClock,
   Coins,
   CreditCard,
-  FileSearch,
-  KeyRound,
-  ListFilter,
   Loader2,
-  MessageSquare,
   Repeat,
-  Search,
-  Undo2,
-  type AppIcon,
-  TranslateIcon,
 } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -40,16 +34,6 @@ import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { Enter, LIST, Paged, Tile, Zone } from "@/components/settings/parts";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 
-type Kind = "chat" | "extraction" | "screening" | "search" | "translation" | "wallet_api" | "refund";
-const KINDS: Record<Kind, { icon: AppIcon; tint: string }> = {
-  chat: { icon: MessageSquare, tint: "#a78bfa" },
-  extraction: { icon: FileSearch, tint: "#60a5fa" },
-  screening: { icon: ListFilter, tint: "#34d399" },
-  search: { icon: Search, tint: "#d9a27c" },
-  translation: { icon: TranslateIcon, tint: "#f472b6" },
-  wallet_api: { icon: KeyRound, tint: "#2dd4bf" },
-  refund: { icon: Undo2, tint: "#94a3b8" },
-};
 const DAY = 86_400_000;
 const DAYS = 30;
 const CHARGES_PER_PAGE = 8;
@@ -159,6 +143,7 @@ export default function BillingPage() {
     <Enter ready={ready}>
       <div className="space-y-8">
         <PaymentReceived />
+        <AgentCharges />
 
         {creditsEnabled ? (
           <section className="grid overflow-hidden rounded-2xl border border-border-subtle @min-[46rem]/configuration:grid-cols-[minmax(0,1fr)_17rem]">

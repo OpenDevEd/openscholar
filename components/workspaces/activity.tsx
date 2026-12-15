@@ -111,10 +111,14 @@ export function ActivityButton({ kind, id, name }: { kind: ItemKind; id: string;
 }
 
 export function ActivitySheet({ open, onOpenChange, kind, id, name }: { open: boolean; onOpenChange: (open: boolean) => void; kind: ItemKind; id: string; name: string }) {
-  const t = useTranslations("workspaces.activity");
   const workspaceId = useWorkspace();
   // Read here, while the sheet is shut, so it opens with its rows in it.
   const rows = usePaginatedQuery(api.activity.queries.list, inWorkspace(workspaceId, { kind, id }), { initialNumItems: PAGE });
+  return <ActivityPanel open={open} onOpenChange={onOpenChange} name={name}><ActivityRows rows={rows} /></ActivityPanel>;
+}
+
+export function ActivityPanel({ open, onOpenChange, name, children }: { open: boolean; onOpenChange: (open: boolean) => void; name: string; children: ReactNode }) {
+  const t = useTranslations("workspaces.activity");
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md">
@@ -122,7 +126,7 @@ export function ActivitySheet({ open, onOpenChange, kind, id, name }: { open: bo
           <SheetTitle>{t("title")}</SheetTitle>
           <SheetDescription className="truncate">{name}</SheetDescription>
         </SheetHeader>
-        <ActivityRows rows={rows} />
+        {children}
       </SheetContent>
     </Sheet>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentRequest } from "@/components/settings/agent-request";
+
 // The list of a workspace's screenings, as a table: the ones waiting on you first.
 
 import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
@@ -155,6 +157,7 @@ export function ScreeningsIndex() {
               </Button>
             }
           >
+            <AgentRequest route="screening" />
             {/* What waits elsewhere, the first-use block or the list: each slides to its height as the counts and the rows come. */}
             <AutoHeight>
               {draft && counts !== undefined ? (

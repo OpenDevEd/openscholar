@@ -98,6 +98,10 @@ it("starts the home page, a search and a new report in the organization used las
   expect(start("/publish?code=EVENT")).toBe("/o/lab/publish");
   expect(start("/publish?report=new&step=agreement")).toBe("/o/lab/publish");
   // A report under way is an item, opened where it is.
+  expect(start("/publish?view=reports&agent=report")).toBeNull();
+  expect(start("/publish?view=reports")).toBe("/o/lab/publish");
+  expect(start("/publish?view=reports&agent=report&back=1")).toBe("/o/lab/publish");
+  expect(start("/publish?view=reports&agent=report&report=new")).toBe("/o/lab/publish");
   expect(start("/publish?report=R100001")).toBeNull();
   expect(start("/results/abc")).toBeNull();
   // A person's own pages go by their bare address in the site's emails and payment pages.

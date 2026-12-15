@@ -28,3 +28,14 @@ export const agents = [
   { name: "OpenCode", mark: "opencode" },
   { name: "OpenClaw", mark: "openclaw-color" },
 ];
+
+// The scope and permission set are independent. A preset is only a shortcut
+// for the switches that the approval dialog shows before granting access.
+export const permissionPresets: Record<string, string[]> = {
+  "Read only": [permissions.read],
+  Screening: [permissions.read, permissions.screen, permissions.spend],
+  Extraction: [permissions.read, permissions.extract, permissions.spend],
+  Research: [permissions.read, permissions.organize, permissions.screen, permissions.extract, permissions.spend],
+  Publishing: [permissions.prepare, permissions.publish],
+  "All permissions": Object.values(permissions),
+};

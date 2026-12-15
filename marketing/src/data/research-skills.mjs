@@ -1,11 +1,11 @@
-import { permissions } from "../../../lib/agent-preview";
+import { permissions, permissionPresets } from "../../../lib/agent-preview";
 
 export const skills = [
   {
     icon: "sieve",
     name: "Screen papers",
     description: "Review criteria, collect votes and resolve disagreements.",
-    permission: permissions.screen,
+    permission: permissionPresets.Screening.join(", "),
     example: "Show me the criteria for my tutoring review. Check which papers still need votes and list disagreements separately. Show the cost before running any model.",
     verify: "Check individual votes and unresolved papers before reporting the final inclusion count.",
   },
@@ -13,8 +13,8 @@ export const skills = [
     icon: "pen",
     name: "Publish a report",
     description: "Prepare a PDF, check the byline and track registration.",
-    permission: permissions.prepare,
-    extra: `Submitting the report would also require **${permissions.publish}** and the user's approval.`,
+    permission: permissionPresets.Publishing.join(", "),
+    extra: "Submitting for review requires separate approval. The author signs the agreement.",
     example: "Help me publish my report. Check the agreement, licence, authors and PDF. Show me any issues and the total price. Ask before signing, submitting or publishing.",
     verify: "Check review and payment separately. Confirm the public link, DOI registration and archive status.",
   },
@@ -30,7 +30,7 @@ export const skills = [
     icon: "list",
     name: "Organize a library",
     description: "Save papers and build collections.",
-    permission: permissions.organize,
+    permission: [permissions.read, permissions.organize].join(", "),
     example: "Find duplicates in my tutoring collection using DOIs and titles. Show me the matches before changing the collection.",
     verify: "Leave uncertain matches for review and check the collection count after any change.",
   },
@@ -38,7 +38,7 @@ export const skills = [
     icon: "table",
     name: "Extract data",
     description: "Define fields and check answers against the source.",
-    permission: permissions.extract,
+    permission: permissionPresets.Extraction.join(", "),
     example: "Draft fields for sample size, intervention and effect size. Estimate the cost of a three-paper pilot and wait for approval.",
     verify: "Give a source passage for each value and mark missing evidence explicitly.",
   },

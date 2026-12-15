@@ -1,68 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { preload } from "react-dom";
-import { FadeImage } from "@/components/ui/fade-image";
-import { Check, ChevronRight, Copy, ExternalLink, KeyRound, Plus, RefreshCw } from "@/components/icons";
-import { LIST, Tile, Zone } from "@/components/settings/parts";
+import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, Plus, RefreshCw } from "@/components/icons";
+import { LIST, Zone } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
-import { agentLinks, agents, permissions } from "@/lib/agent-preview";
-import claude from "@/marketing/public/agents/claude-color.svg";
-import codex from "@/marketing/public/agents/codex-color.svg";
-import cursor from "@/marketing/public/agents/cursor.svg";
-import gemini from "@/marketing/public/agents/gemini-color.svg";
-import opencode from "@/marketing/public/agents/opencode.svg";
-import openclaw from "@/marketing/public/agents/openclaw-color.svg";
+import { agentLinks, permissions, permissionPresets } from "@/lib/agent-preview";
+import Link from "next/link";
+import { useWorkspaces } from "@/components/workspaces/parts";
+import { WorkspacePicker } from "@/components/workspaces/workspace-picker";
+import { useWorkspace } from "@/lib/workspaces/url";
+import { AgentMark, preloadAgents } from "./agent-mark";
+import { tasks, taskLink, useAgentSamples, type Access } from "./agent-samples";
+import { SampleActivity } from "./agent-request";
 
-const marks = { "claude-color": claude, "codex-color": codex, cursor, "gemini-color": gemini, opencode, "openclaw-color": openclaw };
-const workspaces = ["Personal", "Learning Lab"];
 const durations = ["30 days", "90 days", "1 year"];
 const { guide } = agentLinks();
-const standard = [permissions.read, permissions.organize];
-type Access = {
-  id: string;
-  name: string;
-  workspace: string;
-  permissions: string[];
-  requests: number;
-  lastUsed: string;
-  prefix?: string;
-  expiry?: string;
-  limit?: string;
-};
-const demo: Access[] = [
-  {
-    id: "claude",
-    name: "Claude Code",
-    workspace: workspaces[1],
-    permissions: [...standard, permissions.screen],
-    requests: 248,
-    lastUsed: "12 minutes ago",
-  },
-  { id: "cursor", name: "Cursor", workspace: workspaces[0], permissions: standard, requests: 36, lastUsed: "Yesterday" },
-  {
-    id: "key",
-    name: "Weekly literature search",
-    workspace: workspaces[1],
-    permissions: standard,
-    requests: 1240,
-    lastUsed: "2 hours ago",
-    prefix: "os_demo_37bf",
-    expiry: "In 27 days",
-  },
-];
-function AgentMark({ name }: { name: string }) {
-  const mark = agents.find((a) => a.name === name)!.mark as keyof typeof marks;
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-black/10 bg-white shadow-xs">
-      <FadeImage src={marks[mark].src} className="size-[26px]" />
-    </span>
-  );
-}
 function Choice({ label, value, items, onChange }: { label: string; value: string; items: string[]; onChange: (s: string) => void }) {
   return (
     <div className="grid min-w-0 gap-1.5 text-sm">
@@ -73,7 +32,7 @@ function Choice({ label, value, items, onChange }: { label: string; value: strin
         </SelectTrigger>
         <SelectContent>
           {items.map((s) => (
-            <SelectItem key={s} value={s}>
+            <SelectItem key={s} value={s} disabled={s === "Custom"}>
               {s}
             </SelectItem>
           ))}
@@ -84,18 +43,25 @@ function Choice({ label, value, items, onChange }: { label: string; value: strin
 }
 type Panel = { kind: "key" | "agent" } | { kind: "manage"; entry: Access };
 export default function ConnectionsPreview({ setup }: { setup: boolean }) {
-  for (const mark of Object.values(marks)) preload(mark.src, { as: "image" });
-  const [entries, setEntries] = useState(demo);
+  preloadAgents();
+  const samples = useAgentSamples();
+  const workspace = useWorkspace();
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
-  const [recent, setRecent] = useState<string[]>([]);
-  const available = agents.map((a) => a.name).filter((name) => !entries.some((e) => !e.prefix && e.name === name));
+  if (!samples || !workspace) return <div aria-busy className="min-h-[54rem] md:min-h-[46rem]" />;
+  const { entries, pending, label, href } = samples;
+  const connected = samples.access("pilot");
   const close = () => setPanel(null);
   return (
     <div className="space-y-8 border-b border-border-subtle pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-medium">Connections</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Sample agents and personal keys reset on reload.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Preview only. Changes stay in this tab.{" "}
+            <button className="cursor-pointer underline underline-offset-2" onClick={samples.reset}>
+              Reset preview
+            </button>
+          </p>
         </div>
         <Button variant="outline" size="sm" asChild>
           <a href={guide}>
@@ -103,6 +69,34 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
           </a>
         </Button>
       </div>
+      <Zone label="Requests for approval" aside={<SampleActivity />}>
+        {pending.length ? (
+          <ul className={LIST}>
+            {pending.map((id) => {
+              const entry = samples.access(id)!;
+              const task = tasks[id];
+              const target = samples.requestedIn(entry);
+              return (
+                <li key={id}>
+                  <Link prefetch={false} href={href(target, taskLink(id))} className="flex items-start gap-3 px-4 py-3 hover:bg-accent/50">
+                    <AgentMark name={entry.name} isKey={!!entry.prefix} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">{task.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {entry.name} in {label(target)}
+                      </p>
+                    </div>
+                    <span className="self-center text-xs tabular-nums">{task.credits ? task.credits + " credits" : "No charge"}</span>
+                    <ChevronRight className="size-4 self-center text-muted-foreground" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="ps-1 text-sm text-muted-foreground">All requests reviewed.</p>
+        )}
+      </Zone>
       {(["agent", "key"] as const).map((kind) => {
         const keys = kind === "key";
         const rows = entries.filter((e) => Boolean(e.prefix) === keys);
@@ -111,9 +105,9 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
             key={kind}
             label={keys ? "Personal API keys" : "Connected agents"}
             aside={
-              <Button size="sm" className="h-7" disabled={!keys && !available.length} onClick={() => setPanel({ kind })}>
-                <Plus />
-                {keys ? "Create key" : available.length ? "Connect agent" : "All connected"}
+              <Button size="sm" className="h-7" onClick={() => setPanel(!keys && connected ? { kind: "manage", entry: connected } : { kind })}>
+                {(keys || !connected) && <Plus />}
+                {keys ? "Create key" : connected ? "Manage Codex" : "Connect Codex"}
               </Button>
             }
           >
@@ -125,11 +119,11 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
                       className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset"
                       onClick={() => setPanel({ kind: "manage", entry: e })}
                     >
-                      {keys ? <Tile icon={KeyRound} tint="#8b84e8" /> : <AgentMark name={e.name} />}
+                      <AgentMark name={e.name} isKey={keys} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{e.name}</span>
                         <span className="block text-xs text-muted-foreground">
-                          {e.workspace}
+                          {e.allWorkspaces ? "All workspaces" : label(e.workspace)}
                           {keys && <span className="ms-2 inline-block font-mono">{e.prefix}…</span>}
                         </span>
                       </span>
@@ -148,24 +142,11 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
               </p>
             )}
             <p className="ps-1 text-xs text-muted-foreground">
-              {keys
-                ? "Keys give scripts access to one workspace."
-                : "Approve each agent separately. Select an agent to review or remove access."}
+              {keys ? "Select a key to edit access, rotate it or revoke it." : "Approve each agent separately. Select an agent to review or remove access."}
             </p>
           </Zone>
         );
       })}
-      {recent.length > 0 && (
-        <Zone label="Recent activity">
-          <ul className={LIST}>
-            {recent.map((line, i) => (
-              <li key={i} className="break-words px-4 py-3 text-sm">
-                {line}
-              </li>
-            ))}
-          </ul>
-        </Zone>
-      )}
       <Dialog
         open={panel !== null}
         onOpenChange={(open) => {
@@ -173,23 +154,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
         }}
       >
         <DialogContent aria-describedby={undefined}>
-          {panel && (
-            <AccessPanel
-              panel={panel}
-              requestingAgent={available[0]}
-              close={close}
-              save={(entry, event, remove = false) => {
-                setEntries((old) =>
-                  remove
-                    ? old.filter((e) => e.id !== entry.id)
-                    : old.some((e) => e.id === entry.id)
-                      ? old.map((e) => (e.id === entry.id ? entry : e))
-                      : [entry, ...old],
-                );
-                setRecent((old) => [`${event} ${entry.name} in ${entry.workspace}`, ...old]);
-              }}
-            />
-          )}
+          {panel && <AccessPanel panel={panel} defaultWorkspace={workspace} samples={samples} close={close} />}
         </DialogContent>
       </Dialog>
     </div>
@@ -197,29 +162,38 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
 }
 function AccessPanel({
   panel,
-  requestingAgent,
+  defaultWorkspace,
+  samples,
   close,
-  save,
 }: {
   panel: Panel;
-  requestingAgent: string;
+  defaultWorkspace: Access["workspace"];
+  samples: NonNullable<ReturnType<typeof useAgentSamples>>;
   close: () => void;
-  save: (e: Access, event: string, remove?: boolean) => void;
 }) {
+  const { save, label } = samples;
+  const { byId } = useWorkspaces();
   const current = panel.kind === "manage" ? panel.entry : null;
   const isKey = panel.kind === "key" || Boolean(current?.prefix);
-  const [name, setName] = useState(current?.name ?? (isKey ? "" : requestingAgent));
-  const [workspace, setWorkspace] = useState(current?.workspace ?? workspaces[0]);
+  const [name, setName] = useState(current?.name ?? (isKey ? "" : "Codex"));
+  const [workspace, setWorkspace] = useState(current?.workspace ?? defaultWorkspace);
+  const [allWorkspaces, setAllWorkspaces] = useState(current?.allWorkspaces ?? false);
+  const [picking, setPicking] = useState(false);
   const [expiry, setExpiry] = useState(durations[0]);
-  const [allowed, setAllowed] = useState(current?.permissions ?? (isKey ? [permissions.read] : standard));
+  const [allowed, setAllowed] = useState<string[]>(current?.permissions ?? (isKey ? [permissions.read] : [...tasks.pilot.permissions]));
   const [limit, setLimit] = useState(current?.limit ?? "100");
-  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done">("edit");
+  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied">(panel.kind === "agent" && samples.access("pilot") ? "done" : "edit");
   const [secret, setSecret] = useState("");
   const [copy, setCopy] = useState("Copy key");
+  const preset =
+    Object.keys(permissionPresets).find((key) => {
+      const set = permissionPresets[key];
+      return set.length === allowed.length && set.every((p) => allowed.includes(p));
+    }) ?? "Custom";
   const spends = allowed.includes(permissions.spend);
   const verb = isKey ? "Revoke" : "Disconnect";
   const approve = () => {
-    const id = crypto.randomUUID();
+    const id = isKey ? crypto.randomUUID() : "codex";
     const raw = isKey && (!current || step === "rotate") ? "os_demo_" + id : "";
     const entry: Access =
       current && raw
@@ -228,6 +202,7 @@ function AccessPanel({
             ...(current ?? { id, requests: 0, lastUsed: "Never used" }),
             name: name.trim(),
             workspace,
+            allWorkspaces,
             permissions: allowed,
             limit: spends ? limit : undefined,
             ...(raw ? { prefix: raw.slice(0, 12), expiry: "In " + expiry, requests: 0, lastUsed: "Never used" } : {}),
@@ -240,6 +215,21 @@ function AccessPanel({
     setSecret(raw);
     setStep("done");
   };
+  if (step === "denied")
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Access declined</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm">Codex has no access. You can return to your conversation or try again here.</p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setStep("edit")}>
+            Try again
+          </Button>
+          <Button onClick={close}>Done</Button>
+        </DialogFooter>
+      </>
+    );
   if (step === "done")
     return (
       <>
@@ -253,7 +243,8 @@ function AccessPanel({
           </>
         ) : (
           <p className="text-sm">
-            In this preview, {name} has access to {workspace}. You can review its permissions in Connections.
+            {name} has preview access to {samples.access("pilot")?.allWorkspaces ? "all workspaces" : label(samples.access("pilot")?.workspace ?? workspace)}.
+            Return to your conversation or review the pilot here.
           </p>
         )}
         <DialogFooter>
@@ -273,6 +264,11 @@ function AccessPanel({
               {copy}
             </Button>
           )}
+          {!secret && (
+            <Button asChild variant="outline">
+              <Link href={samples.href(samples.requestedIn(samples.access("pilot")!), taskLink("pilot"))}>Review pilot</Link>
+            </Button>
+          )}
           <Button onClick={close}>Done</Button>
         </DialogFooter>
       </>
@@ -288,7 +284,7 @@ function AccessPanel({
         <p className="text-sm">
           {step === "rotate"
             ? "The previous key will stop working. The replacement keeps the saved permissions and expiry. Unsaved changes will be discarded."
-            : `Access to ${workspace} will stop immediately.`}
+            : `Access to ${current.allWorkspaces ? "all workspaces" : label(current.workspace)} will stop immediately.`}
         </p>
         <DialogFooter>
           <Button variant="outline" onClick={() => setStep("edit")}>
@@ -313,13 +309,13 @@ function AccessPanel({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="wrap-anywhere">{current ? name : isKey ? "Create a personal API key" : "Connect an agent"}</DialogTitle>
+        <DialogTitle className="wrap-anywhere">{current ? name : isKey ? "Create a personal API key" : "Connect Codex"}</DialogTitle>
       </DialogHeader>
       {current ? (
         <div className="flex items-center gap-3 text-sm">
-          {isKey ? <Tile icon={KeyRound} tint="#8b84e8" /> : <AgentMark name={name} />}
+          <AgentMark name={name} isKey={isKey} />
           <div>
-            {workspace}
+            {current.allWorkspaces ? "All workspaces" : label(current.workspace)}
             <p className="text-xs text-muted-foreground">
               {current.requests.toLocaleString("en-US")} calls in 30 days{isKey && `. Expires ${current.expiry?.toLowerCase()}.`}
             </p>
@@ -336,21 +332,55 @@ function AccessPanel({
             <div className="flex items-center gap-3">
               <AgentMark name={name} />
               <p className="text-sm">
-                <strong>{name}</strong> is requesting access to your Openscholar account.
+                <strong>{name}</strong> wants to {tasks.pilot.title.toLowerCase()} on peer tutoring. You’ll review the {tasks.pilot.credits}-credit estimate before it runs.
               </p>
             </div>
           )}
-          <div className={isKey ? "grid grid-cols-2 gap-3" : ""}>
-            <Choice label="Workspace" items={workspaces} value={workspace} onChange={setWorkspace} />
-            {isKey && <Choice label="Expires after" items={durations} value={expiry} onChange={setExpiry} />}
-          </div>
+          {isKey && <Choice label="Expires after" items={durations} value={expiry} onChange={setExpiry} />}
         </>
       )}
+      <div className="space-y-2.5">
+        <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
+          All workspaces
+          <Switch aria-label="All workspaces" checked={allWorkspaces} onCheckedChange={setAllWorkspaces} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="grid min-w-0 gap-1.5 text-sm">
+            <span>Workspace</span>
+            <Popover open={picking} onOpenChange={setPicking}>
+              <PopoverTrigger asChild>
+                <Button aria-label="Workspace" variant="outline" disabled={allWorkspaces} className="w-full min-w-0 justify-between px-3 font-normal">
+                  <span className="truncate">{allWorkspaces ? "All workspaces" : label(workspace)}</span>
+                  <ChevronDown className="opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" aria-label="Choose workspace" className={`w-80 max-w-[calc(100vw-2rem)] p-1 ${AVATARS_FADE_IN}`}>
+                <ScrollArea shades className="max-h-[min(20rem,45dvh)]">
+                  <WorkspacePicker
+                    value={workspace}
+                    detail={(row) => (row.kind === "personal" ? "Personal workspace" : "Organization")}
+                    onChange={(id) => {
+                      setWorkspace(id);
+                      setPicking(false);
+                    }}
+                  />
+                </ScrollArea>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <Choice
+            label="Permission preset"
+            value={preset}
+            items={[...Object.keys(permissionPresets), ...(preset === "Custom" ? ["Custom"] : [])]}
+            onChange={(key) => { if (key !== "Custom") setAllowed(permissionPresets[key]); }}
+          />
+        </div>
+      </div>
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-xs font-medium text-muted-foreground">Permissions</legend>
+        <legend className="sr-only">Permissions</legend>
         <div className={LIST}>
           {Object.values(permissions).map((p) => (
-            <label key={p} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm">
+            <label key={p} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm">
               {p}
               <Switch
                 aria-label={p}
@@ -363,9 +393,12 @@ function AccessPanel({
       </fieldset>
       {spends && (
         <label className="grid gap-1.5 text-sm">
-          Monthly credit limit
+          {allWorkspaces ? "Shared monthly credit limit" : "Monthly credit limit"}
           <Input type="number" min={1} step={1} value={limit} onChange={(e) => setLimit(e.target.value)} />
         </label>
+      )}
+      {panel.kind === "agent" && (!tasks.pilot.permissions.every((p) => allowed.includes(p)) || +limit < tasks.pilot.credits) && (
+        <p className="text-sm text-muted-foreground">The pilot needs paper access, screening and permission to spend {tasks.pilot.credits} credits.</p>
       )}
       {!current && <p className="text-xs text-muted-foreground">Preview only. No real access will be granted.</p>}
       <DialogFooter className="flex-wrap">
@@ -380,11 +413,14 @@ function AccessPanel({
           </Button>
         )}
         {!current && (
-          <Button variant="outline" onClick={close}>
-            Cancel
+          <Button variant="outline" onClick={() => (isKey ? close() : setStep("denied"))}>
+            {isKey ? "Cancel" : "Decline"}
           </Button>
         )}
-        <Button disabled={!name.trim() || !allowed.length || (spends && (!Number.isSafeInteger(+limit) || +limit < 1))} onClick={approve}>
+        <Button
+          disabled={(!allWorkspaces && !byId.has(workspace)) || !name.trim() || !allowed.length || (spends && (!Number.isSafeInteger(+limit) || +limit < 1))}
+          onClick={approve}
+        >
           {current ? "Save changes" : isKey ? "Create key" : "Allow access"}
         </Button>
       </DialogFooter>

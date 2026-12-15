@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentRequest } from "@/components/settings/agent-request";
+
 import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
 import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import { useState } from "react";
@@ -100,6 +102,7 @@ export function ExtractionCommandCenter() {
         </Button>
       }
     >
+      <AgentRequest route="extraction" />
       {/* Extractions shared with the person that wait for their answer, above their own. */}
       <WaitingInvitations rows={invitationsFor(invitations, "extraction", searchFilter)} />
       <div className={cn(jobs.isStale && STALE_ROWS)}>

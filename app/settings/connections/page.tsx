@@ -35,7 +35,7 @@ export default function ConnectionsPage() {
   const [setup] = useQueryState("setup");
   return (
     <AutoHeight>
-      <ConnectionsPreview setup={setup === "1"} />
+      <AutoHeight><ConnectionsPreview setup={setup === "1"} /></AutoHeight>
       {/* Reserve the space occupied by the four existing groups while their account queries resolve. */}
       <div className="min-h-[58rem] pt-8">
         <AccountConnections />
