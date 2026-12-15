@@ -5141,7 +5141,7 @@
       "shared": "{count, plural, one {# Einladung wartet auf Ihre Antwort} other {# Einladungen warten auf Ihre Antwort}}",
       "sharedWhy": "Einladungen zu Screenings, Sammlungen, Suchen, Chats, Extraktionen und Autorenprofilen",
       "publish": "{count, plural, one {# Bericht ist bereit zur Veröffentlichung} other {# Berichte sind bereit zur Veröffentlichung}}",
-      "publishWhy": "{count, plural, one {Er geht online, sobald Sie ihn aktivieren} other {Sie gehen online, sobald Sie sie aktivieren}}"
+      "publishWhy": "{count, plural, one {Er geht online, sobald Sie ihn veröffentlichen} other {Sie gehen online, sobald Sie sie veröffentlichen}}"
     }
   },
   "models": {
@@ -6344,7 +6344,7 @@
     "stages": {
       "draft": "Entwurf",
       "review": "In Prüfung",
-      "ready": "Bereit zur Aktivierung",
+      "ready": "Bereit zur Veröffentlichung",
       "publishing": "Wird veröffentlicht",
       "live": "Veröffentlicht",
       "failed": "Prüfungen nicht bestanden",
@@ -6356,7 +6356,7 @@
         "all": "Jeder Status",
         "draft": "Entwürfe",
         "review": "In Prüfung",
-        "ready": "Bereit zur Aktivierung",
+        "ready": "Bereit zur Veröffentlichung",
         "live": "Veröffentlicht",
         "failed": "Prüfungen nicht bestanden",
         "declined": "Abgelehnt oder zurückgezogen"
@@ -6365,7 +6365,7 @@
         "all": "Noch keine Berichte",
         "draft": "Keine Entwürfe",
         "review": "Keine Berichte in Prüfung",
-        "ready": "Keine Berichte bereit zur Aktivierung",
+        "ready": "Keine Berichte zur Veröffentlichung bereit",
         "live": "Keine veröffentlichten Berichte",
         "failed": "Keine Berichte, die ihre Prüfungen nicht bestanden haben",
         "declined": "Keine abgelehnten Berichte"
@@ -6389,7 +6389,7 @@
       "action": {
         "openPage": "Seite öffnen",
         "open": "Öffnen",
-        "activate": "Bezahlen",
+        "activate": "Bericht veröffentlichen",
         "carryOn": "Weitermachen",
         "seeFailed": "Ansehen, was fehlschlug",
         "manage": "In Publizieren öffnen"
@@ -6421,7 +6421,7 @@
       "show": {
         "all": "Alle",
         "review": "In Prüfung",
-        "ready": "Bereit zur Aktivierung",
+        "ready": "Bereit zur Veröffentlichung",
         "live": "Veröffentlicht",
         "failed": "Nicht bestanden",
         "declined": "Abgelehnt oder zurückgezogen"
@@ -6499,18 +6499,18 @@
         "flagged": "Eine Prüfung hat diese Änderungen markiert.",
         "humanReview": "Die menschliche Prüfung ist aktiv, daher warten Änderungen auf eine Prüferin oder einen Prüfer."
       },
-      "approving": "Mit der Genehmigung kann die Autorin oder der Autor ihn aktivieren, und er geht online, sobald das geschieht.",
-      "approvingOrg": "Mit der Freigabe kann ein Admin von {organization} ihn aktivieren; live geht er, sobald das geschieht.",
+      "approving": "Mit der Genehmigung kann die Autorin oder der Autor ihn veröffentlichen, und er geht online, sobald das geschieht.",
+      "approvingOrg": "Mit der Freigabe kann ein Admin von {organization} ihn veröffentlichen; live geht er, sobald das geschieht.",
       "approvingFree": "Mit der Freigabe geht er sofort live, da nichts dafür zu zahlen ist.",
       "standing": {
         "failedAsked": "Eine Prüfung ist fehlgeschlagen. {approving}",
         "failed": "Eine Prüfung ist fehlgeschlagen, daher liegt der Bericht zur Korrektur bei der Autorin oder dem Autor. Sie können trotzdem entscheiden. {approving}",
         "reviewFlagged": "Eine Prüfung hat diesen Bericht markiert, daher wartet er auf eine Prüferin oder einen Prüfer. {approving}",
         "reviewOn": "Die menschliche Prüfung ist aktiv, daher wartet er auf eine Prüferin oder einen Prüfer. {approving}",
-        "readyApproved": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Er geht online, sobald die Autorin oder der Autor ihn aktiviert.",
-        "readyPassed": "Alle Prüfungen bestanden. Er geht online, sobald die Autorin oder der Autor ihn aktiviert.",
-        "readyPassedOrg": "Alle Prüfungen bestanden. Er geht online, sobald eine Administratorin oder ein Administrator von {organization} ihn aktiviert.",
-        "readyApprovedOrg": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Er geht online, sobald eine Administratorin oder ein Administrator von {organization} ihn aktiviert."
+        "readyApproved": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Er geht online, sobald die Autorin oder der Autor ihn veröffentlicht.",
+        "readyPassed": "Alle Prüfungen bestanden. Er geht online, sobald die Autorin oder der Autor ihn veröffentlicht.",
+        "readyPassedOrg": "Alle Prüfungen bestanden. Er geht online, sobald eine Administratorin oder ein Administrator von {organization} ihn veröffentlicht.",
+        "readyApprovedOrg": "Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Er geht online, sobald eine Administratorin oder ein Administrator von {organization} ihn veröffentlicht."
       },
       "authorAsked": "Die Autorin oder der Autor hat eine Prüfung angefragt",
       "noComment": "Kein Kommentar",
@@ -6666,7 +6666,7 @@
         "title": "Neue Berichte",
         "when": "Wann sie offen sind",
         "hint": {
-          "off": "Niemand in einem Arbeitsbereich, der der Reihe folgt, kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "off": "Niemand in einem Arbeitsbereich, der der Reihe folgt, kann einen Bericht beginnen oder veröffentlichen. Begonnene Berichte warten unter Ihre Berichte.",
           "on": "Alle in einem Arbeitsbereich, der der Reihe folgt, können Berichte beginnen, innerhalb der Grenzen unten.",
           "dates": "Offen zwischen diesen Daten, innerhalb der Grenzen unten."
         },
@@ -6688,11 +6688,11 @@
         "over": "Vorbei",
         "limits": "Grenzen",
         "addLimit": "Grenze hinzufügen",
-        "noLimits": "Keine Grenze. Jeder fertige Bericht kann aktiviert werden.",
-        "limitsHint": "Jede Grenze zählt Aktivierungen in allen Arbeitsbereichen, die der Reihe folgen. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
-        "limitsHintOwn": "Jede Grenze zählt die Aktivierungen dieses Arbeitsbereichs. Ist eine erreicht, warten neue Berichte und Aktivierungen auf ihren nächsten Zeitraum.",
-        "countLabel": "Erlaubte Aktivierungen",
-        "activations": "{count, plural, one {Aktivierung} other {Aktivierungen}}",
+        "noLimits": "Keine Grenze. Jeder fertige Bericht kann veröffentlicht werden.",
+        "limitsHint": "Jede Grenze zählt Veröffentlichungen in allen Arbeitsbereichen, die der Reihe folgen. Ist eine erreicht, warten neue Berichte und Veröffentlichungen auf ihren nächsten Zeitraum.",
+        "limitsHintOwn": "Jede Grenze zählt die Veröffentlichungen dieses Arbeitsbereichs. Ist eine erreicht, warten neue Berichte und Veröffentlichungen auf ihren nächsten Zeitraum.",
+        "countLabel": "Erlaubte Veröffentlichungen",
+        "activations": "{count, plural, one {Veröffentlichung} other {Veröffentlichungen}}",
         "periodLabel": "Zeitraum",
         "period": {
           "day": "pro Tag",
@@ -6713,7 +6713,7 @@
           "month": "Kalendermonat"
         },
         "remove": "Grenze entfernen",
-        "usedLabel": "Aktivierungen in diesem Zeitraum",
+        "usedLabel": "Veröffentlichungen in diesem Zeitraum",
         "used": "{used} von {count}",
         "full": "Voll",
         "startsAgain": "Beginnt neu {date}",
@@ -6777,7 +6777,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Niemand in diesem Arbeitsbereich kann einen Bericht beginnen oder aktivieren. Begonnene Berichte warten unter Ihre Berichte.",
+          "off": "Niemand in diesem Arbeitsbereich kann einen Bericht beginnen oder veröffentlichen. Begonnene Berichte warten unter Ihre Berichte.",
           "on": "Alle in diesem Arbeitsbereich können Berichte beginnen, innerhalb der Grenzen unten."
         }
       },
@@ -6869,10 +6869,10 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
-      "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz. Mit Ihrer Unterschrift wird Ihre {id, select, docid {DOCiD} other {DOI}} reserviert.",
+      "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz. Mit Ihrer Unterschrift wird Ihre {id, select, docid {DOCiD} other {DOI}} reserviert. Die Unterschrift veröffentlicht den Bericht noch nicht.",
       "signAgainIntro": "Unterschreiben Sie erneut, um die Lizenz für {key} zu ändern. Kennung und PDF bleiben erhalten. Haben Sie den Veröffentlichungshinweis selbst eingefügt, prüfen Sie die Lizenz im PDF. Reichen Sie den Bericht erneut zur Prüfung ein.",
       "signAgain": "Erneut unterschreiben",
-      "signNew": "Unterschreiben und neue {id, select, docid {DOCiD} other {DOI}} reservieren",
+      "signNew": "Für einen neuen Bericht unterschreiben",
       "bylineMismatch": "Im PDF steht {found}. Die Vereinbarung verlangt {expected}.",
       "signedBy": "Unterzeichnet von",
       "agree": "Ich stimme dieser Vereinbarung für die Autorinnen und Autoren des Berichts zu, die alle zugestimmt haben. Ich gehöre zu ihnen, oder sie haben mich gebeten zu unterschreiben",
@@ -6893,7 +6893,7 @@
         "workspaceClosed": "Der Plan dieses Arbeitsbereichs enthält kein Veröffentlichen. Wechseln Sie zu einem Plan, der es enthält."
       },
       "signFailed": "Die Vereinbarung konnte nicht unterzeichnet werden.",
-      "sign": "{id, select, docid {Unterzeichnen und DOCiD reservieren} other {Unterzeichnen und DOI reservieren}}",
+      "sign": "Die Veröffentlichungsvereinbarung unterzeichnen",
       "signIn": "Zum Veröffentlichen anmelden",
       "doiReserved": "Ihr DOI ist reserviert",
       "doiReservedBody": "Er bleibt bei Ihrem Bericht und geht online, wenn der Bericht online geht.",
@@ -6906,7 +6906,7 @@
       "reservedAgain": "Reservierten DOI verwenden",
       "doiChanged": "Ihr eigener DOI",
       "doiTakenStuck": "Dieser Bericht kann mit seinem DOI nicht veröffentlicht werden",
-      "doiTakenTitle": "DOI ändern, um zu aktivieren",
+      "doiTakenTitle": "DOI ändern, um zu veröffentlichen",
       "doiOwnBody": "Der auf Ihrem PDF gedruckte. Er wird aktiv, wenn der Bericht veröffentlicht wird.",
       "doiOwnTitle": "Ihr DOI",
       "doiReplaces": "Ersetzt {reserved}",
@@ -6927,7 +6927,7 @@
       "doiHeldElsewhere": "Ein anderer Bericht auf Openscholar hat diesen DOI. Prüfen Sie den DOI auf Ihrem PDF.",
       "doiPolicyChanged": "Was an diesem DOI geändert werden darf, hat sich inzwischen geändert. Prüfen Sie ihn und versuchen Sie es erneut.",
       "doiTakenElsewhere": "{doi} ist bereits anderswo registriert.",
-      "doiChangedSince": "Der DOI dieses Berichts hat sich geändert, seit diese Seite geladen wurde. Prüfen Sie ihn und aktivieren Sie erneut.",
+      "doiChangedSince": "Der DOI dieses Berichts hat sich geändert, seit diese Seite geladen wurde. Prüfen Sie ihn und veröffentlichen Sie erneut.",
       "doiUseFirst": "Verwenden Sie diesen DOI oder brechen Sie ab, bevor Sie fortfahren.",
       "reservedZenodo": "Bei Zenodo reserviert",
       "copyDoi": "DOI kopieren",
@@ -7006,15 +7006,15 @@
           }
         }
       },
-      "activateFailed": "Er konnte nicht aktiviert werden.",
+      "activateFailed": "Der Bericht konnte nicht veröffentlicht werden.",
       "running": "Prüfungen laufen",
       "ofTotal": "{done} von {total}",
       "runningHint": "Die Suche nach früheren Fassungen dauert ein paar Sekunden. Sie können diese Seite verlassen. Die Prüfungen laufen weiter.",
-      "ready": "Bereit zur Aktivierung",
+      "ready": "Bereit zur Veröffentlichung",
       "approved": "Genehmigt",
       "passed": "Bestanden",
-      "readyApproved": "{id, select, docid {Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Aktivieren Sie ihn, um seine DOCiD online zu bringen und seine Seite zu öffnen.} other {Eine Prüferin oder ein Prüfer hat diesen Bericht genehmigt. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.}}",
-      "readyPassed": "{id, select, docid {Dieser Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seine DOCiD online zu bringen und seine Seite zu öffnen.} other {Dieser Bericht hat seine Prüfungen bestanden. Aktivieren Sie ihn, um seinen DOI online zu bringen und seine Seite zu öffnen.}}",
+      "readyApproved": "Ihr Bericht wurde nach einer Prüfung freigegeben. Sie können ihn jetzt veröffentlichen.",
+      "readyPassed": "Ihr Bericht hat die Prüfungen bestanden. Sie können ihn jetzt veröffentlichen.",
       "waiting": "Wartet auf Prüfung",
       "inReview": "In Prüfung",
       "waitingFlagged": "Eine Prüfung hat Ihren Bericht markiert, daher sieht ihn sich ein Gutachter an, bevor er online gehen kann. Sie erhalten eine E-Mail, und er wartet unter Publizieren auf Sie.",
@@ -7026,7 +7026,7 @@
       "withdrawnBody": "Eine Prüferin oder ein Prüfer hat diesen Bericht zurückgezogen. Seine Seite gibt das nun an.",
       "declinedBody": "Eine Prüferin oder ein Prüfer hat diesen Bericht abgelehnt.",
       "declinedFix": "Sie können die Angaben ändern oder ein neues PDF hochladen und die Prüfungen erneut ausführen.",
-      "activatingNow": "Ihr Bericht wird aktiviert. Das dauert einige Sekunden.",
+      "activatingNow": "Ihr Bericht wird veröffentlicht…",
       "notYet": "Noch nicht veröffentlicht",
       "aCheckFailed": "Eine Prüfung ist fehlgeschlagen",
       "failedAsked": "Sie haben eine menschliche Prüfung angefragt. Sie können auch die Angaben ändern oder ein neues PDF hochladen und die Prüfungen erneut laufen lassen.",
@@ -7038,14 +7038,14 @@
       "changeDetails": "Angaben ändern",
       "uploadNew": "Ein neues PDF hochladen",
       "publishAnother": "Noch einen veröffentlichen",
-      "activate": "{id, select, docid {Bezahlen und DOCiD aktivieren} other {Bezahlen und DOI aktivieren}}",
+      "activate": "Bezahlen und veröffentlichen",
       "needsApproval": "Er muss zuerst genehmigt werden",
       "untitled": "Bericht ohne Titel",
       "startedBy": "{name} hat diesen Bericht begonnen. Nur diese Person und die Admins des Arbeitsbereichs können ihn ändern.",
       "startedBySomeone": "Jemand in diesem Arbeitsbereich hat diesen Bericht begonnen. Nur diese Person und die Admins des Arbeitsbereichs können ihn ändern.",
       "openPage": "Seite öffnen",
-      "waitingIn": "{count, plural, one {# Bericht in {name} wartet darauf, von Ihnen aktiviert zu werden.} other {# Berichte in {name} warten darauf, von Ihnen aktiviert zu werden.}}",
-      "waitingOwn": "{count, plural, one {# Bericht in Ihrem eigenen Arbeitsbereich wartet darauf, von Ihnen aktiviert zu werden.} other {# Berichte in Ihrem eigenen Arbeitsbereich warten darauf, von Ihnen aktiviert zu werden.}}",
+      "waitingIn": "{count, plural, one {# Bericht in {name} wartet darauf, von Ihnen veröffentlicht zu werden.} other {# Berichte in {name} warten darauf, von Ihnen veröffentlicht zu werden.}}",
+      "waitingOwn": "{count, plural, one {# Bericht in Ihrem eigenen Arbeitsbereich wartet darauf, von Ihnen veröffentlicht zu werden.} other {# Berichte in Ihrem eigenen Arbeitsbereich warten darauf, von Ihnen veröffentlicht zu werden.}}",
       "waitingOpen": "{count, plural, one {Öffnen} other {Öffnen}}",
       "registering": "{id, select, docid {Die Seite ist jetzt offen und kann geteilt werden. Die DOCiD funktioniert, sobald sie registriert ist, meist innerhalb weniger Minuten.} other {Die Seite ist jetzt offen und kann geteilt werden. Der DOI funktioniert, sobald er registriert ist, meist innerhalb weniger Minuten.}}",
       "requestFailed": "Die Anfrage konnte nicht gesendet werden.",
@@ -7082,16 +7082,12 @@
       "seePlans": "Pläne ansehen",
       "activation": {
         "waitingAdmin": "Wartet auf einen Admin",
-        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
-        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen aktiviert ihn.",
-        "notForSale": "Die Aktivierung kann gerade nicht bezahlt werden",
-        "payTitle": "{price} zahlen, um {key} zu aktivieren",
+        "waitingAdminPassed": "Ihr Bericht hat seine Prüfungen bestanden. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen veröffentlicht ihn.",
+        "waitingAdminApproved": "Eine Gutachterin oder ein Gutachter hat Ihren Bericht freigegeben. Die Admins von {organization} erhalten eine E-Mail, und eine oder einer von ihnen veröffentlicht ihn.",
+        "notForSale": "Die Veröffentlichung kann gerade nicht bezahlt werden",
+        "payTitle": "Ihren Bericht veröffentlichen",
         "orgCardCharged": "Die Karte von {organization} wird belastet.",
         "dueNow": "Jetzt fällig",
-        "doiNow": "{id, select, docid {Seine DOCiD jetzt} other {Sein DOI jetzt}}",
-        "after": "Danach",
-        "reserved": "Reserviert",
-        "live": "Live",
         "codeLine": "Code {code}",
         "promo": {
           "add": "Gutscheincode hinzufügen",
@@ -7104,7 +7100,7 @@
           "nothingOff": "{code} senkt den Preis für die Veröffentlichung eines Berichts nicht.",
           "codeTooLong": "Dieser Code ist zu lang, um einer von unseren zu sein.",
           "codeUsed": "Sie haben {code} bereits verwendet.",
-          "applyFirst": "Wenden Sie den Code an oder löschen Sie ihn, um zu aktivieren.",
+          "applyFirst": "Wenden Sie den Code an oder löschen Sie ihn, um zu veröffentlichen.",
           "typeFirst": "Geben Sie zuerst einen Code ein."
         },
         "card": {
@@ -7119,11 +7115,11 @@
         },
         "declined": "Ihre Karte wurde abgelehnt. Es wurde nichts belastet. Versuchen Sie es erneut oder zahlen Sie auf anderem Weg.",
         "paused": "Die Veröffentlichung ist vorerst pausiert, daher kann nichts online gehen. Ihr Bericht behält seinen Platz.",
-        "kept": "Was für diesen Bericht bezahlt wurde, ging in Ihr Publikationsguthaben. Der nächste Bericht, den Sie aktivieren, nutzt es.",
-        "keptOrg": "Was für diesen Bericht bezahlt wurde, ging in das Publikationsguthaben von {organization}. Der nächste dort aktivierte Bericht nutzt es.",
+        "kept": "Was für diesen Bericht bezahlt wurde, ging in Ihr Publikationsguthaben. Der nächste Bericht, den Sie veröffentlichen, nutzt es.",
+        "keptOrg": "Was für diesen Bericht bezahlt wurde, ging in das Publikationsguthaben von {organization}. Der nächste dort veröffentlichte Bericht nutzt es.",
         "balanceLine": "Publikationsguthaben",
         "onStripe": "Die Seite von Stripe öffnet sich für die Zahlung.",
-        "changed": "Der fällige Betrag hat sich geändert, seit diese Seite ihn gelesen hat. Prüfen Sie ihn und aktivieren Sie erneut.",
+        "changed": "Der fällige Betrag hat sich geändert, seit diese Seite ihn gelesen hat. Prüfen Sie ihn und veröffentlichen Sie erneut.",
         "toStripe": "Weiter zur Zahlung"
       },
       "back": "Zurück",
@@ -7164,9 +7160,9 @@
           "body": "Sie behalten das Urheberrecht und wählen die Lizenz."
         },
         "doi": {
-          "title": "{id, select, docid {Ihre DOCiD erhalten} other {Ihre DOI erhalten}}",
-          "body": "Reserviert, sobald Sie unterzeichnen. Sie wird mit dem Bericht aktiv.",
-          "bodyPrinted": "Reserviert, sobald Sie unterzeichnen. Sie wird mit dem Bericht aktiv. Steht in Ihrem PDF bereits eine DOI von uns, können Sie stattdessen diese verwenden."
+          "title": "Kennungen reservieren",
+          "body": "Mit Ihrer Unterschrift reservieren Sie Ihre Kennung. Wir registrieren sie bei der Veröffentlichung.",
+          "bodyPrinted": "Mit Ihrer Unterschrift reservieren Sie Ihre Kennung. Wir registrieren sie bei der Veröffentlichung. Steht in Ihrem PDF bereits eine DOI von uns, können Sie stattdessen diese verwenden."
         },
         "pdf": {
           "title": "Ihr PDF hochladen",
@@ -7183,15 +7179,15 @@
           "bodyAsIs": "Etwa eine Minute. Sie suchen nach allem, was bereits veröffentlicht wurde."
         },
         "activate": {
-          "title": "Aktivieren",
+          "title": "Bericht veröffentlichen",
           "every": "{price} unter jeder Lizenz",
           "standard": "{price} unter CC BY oder CC BY-SA",
           "other": "{price} unter einer anderen Lizenz",
           "closed": "{price} unter Ihrer eigenen, nicht offenen Lizenz",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Die DOCiD wird registriert und der Bericht geht live.} other {{prices}. Bezahlt aus Ihrem Publikationsguthaben oder per Karte. Der DOI wird registriert und der Bericht geht live.}}",
-          "paidByCard": "{id, select, docid {{prices}, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Die DOCiD wird registriert und der Bericht geht live.} other {{prices}, bezahlt per Karte. Ein Gutscheincode kann den Preis senken oder decken. Der DOI wird registriert und der Bericht geht live.}}",
-          "free": "{id, select, docid {Die DOCiD wird registriert und der Bericht geht live.} other {Der DOI wird registriert und der Bericht geht live.}}",
+          "paid": "{prices}. Zahlen Sie mit Publikationsguthaben oder Karte.",
+          "paidByCard": "{prices}. Zahlen Sie per Karte. Ein Gutschein kann die Gebühr ganz oder teilweise decken.",
+          "free": "Kostenlos veröffentlichen.",
           "byAdmin": "Diesen Schritt übernimmt ein Admin von {organization}."
         }
       },
@@ -7243,8 +7239,8 @@
         "payWith": "Bezahlen mit",
         "balance": "Publikationsguthaben",
         "card": "Karte",
-        "due": "Fällig bei Aktivierung",
-        "later": "Nichts wird belastet, bis der Bericht aktiviert wird, und die Zahlungsart lässt sich noch ändern.",
+        "due": "Bei Veröffentlichung fällig",
+        "later": "Beim Unterschreiben wird nichts abgebucht. Sie können die Zahlungsart bis zur Veröffentlichung ändern.",
         "code": "Code {code}",
         "dueNow": "Jetzt fällig",
         "title": "Zahlung",
@@ -7261,9 +7257,11 @@
         "saveCard": "Karte speichern",
         "codeOff": "{off} auf die {amount}, die eine Karte zahlt",
         "charged": "Der Karte belastet",
-        "voucher": "Gutschein"
+        "voucher": "Gutschein",
+        "fee": "Publikationsgebühr",
+        "feeFor": "Publikationsgebühr ({licence})"
       },
-      "activateFree": "{id, select, docid {DOCiD aktivieren} other {DOI aktivieren}}",
+      "activateFree": "Bericht veröffentlichen",
       "paid": {
         "receipt": "Beleg",
         "receiptFailed": "Der Beleg ließ sich nicht öffnen. Versuchen Sie es erneut."
@@ -7932,8 +7930,8 @@
           "about": "Die Nummer, die die Reihe kennzeichnet, wie die einer Zeitschrift."
         },
         "activation": {
-          "title": "Aktivieren",
-          "about": "Aktivieren macht Ihren Bericht öffentlich. Seine Seite öffnet sich, sein DOI funktioniert, und er wird registriert.",
+          "title": "Bericht veröffentlichen",
+          "about": "Ihr Bericht erhält eine öffentliche Seite. Wir registrieren die Kennungen bei der Veröffentlichung.",
           "note": "Der fällige Betrag wird zuerst bezahlt. Aus dem Publikationsguthaben Ihres Arbeitsbereichs, mit Karte oder beidem. Ein Gutscheincode senkt, was die Karte zahlt. Eine Kartenzahlung wird Ihnen zuerst zur Bestätigung angezeigt; dort können Sie auch mit einer anderen Karte zahlen."
         },
         "family": {

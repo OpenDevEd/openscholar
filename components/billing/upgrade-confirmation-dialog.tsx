@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Loader2, ArrowRight, ArrowUpRight, Zap, CreditCard } from "@/components/icons";
-import { StatusChip, type StatusTone } from "@/components/evidence-libraries/configuration/status-chip";
+import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { Segmented } from "@/components/settings/parts";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -49,10 +49,10 @@ type UpgradeConfirmationDialogProps = {
   preview: UpgradePreview | null;
   cardBrand?: string;
   cardLast4?: string;
+  /** A one-off purchase identifies the work instead of comparing subscription plans. */
+  purchase?: React.ReactNode;
   /** Under the total: a purchase's own controls, such as a promo code. */
   extra?: React.ReactNode;
-  /** How what it changes to is drawn: green where that is a good state reached, such as a report going live. */
-  toTone?: StatusTone;
   /** Opens Stripe's portal, where the saved cards are added, removed and made the default. */
   onManageBilling?: () => void;
   /** Pays this once with a card other than the one shown, on Stripe's page: it offers the saved cards and takes a new one. */
@@ -72,8 +72,8 @@ export function UpgradeConfirmationDialog({
   preview,
   cardBrand,
   cardLast4,
+  purchase,
   extra,
-  toTone = "neutral",
   onManageBilling,
   onOtherCard,
 }: UpgradeConfirmationDialogProps) {
@@ -131,12 +131,14 @@ export function UpgradeConfirmationDialog({
         <div className="space-y-4 py-2">
           {/* What it changes and what it comes to, in one panel: the step from one state to the next, over its bill. */}
           <div className="rounded-2xl bg-inset/60 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="me-auto text-xs font-medium text-muted-foreground">{labels?.from ?? t("currentPlan")}</span>
-              <StatusChip tone="neutral">{preview.currentPlan}</StatusChip>
-              <ArrowRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
-              <StatusChip tone={toTone}>{preview.targetPlan}</StatusChip>
-            </div>
+            {purchase ?? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="me-auto text-xs font-medium text-muted-foreground">{labels?.from ?? t("currentPlan")}</span>
+                <StatusChip tone="neutral">{preview.currentPlan}</StatusChip>
+                <ArrowRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
+                <StatusChip tone="neutral">{preview.targetPlan}</StatusChip>
+              </div>
+            )}
             {/* Lines that change while it's open, such as a promo code's, slide in. */}
             <AutoHeight>
               <div className="pt-4">

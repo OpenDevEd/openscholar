@@ -1654,7 +1654,7 @@ function AgreementStep({ revision, basics: ours, starts: here, workspaceId: page
               }))
             }
           >
-            {revision ? t("signAgain") : day?.untouched ? t("signNew", { id: called }) : t("sign", { id: called })}
+            {revision ? t("signAgain") : day?.untouched ? t("signNew") : t("sign")}
           </NextButton>
         }
       />
@@ -2131,7 +2131,7 @@ function Overview({ series, bylineOff, doiEdit, reviewed, prices, identifiers, b
     { id: "checks", icon: ShieldCheck },
     { id: "activate", icon: spendable || !costs.length ? BadgeCheck : CreditCard },
   ] as const;
-  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { id: called, prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free", { id: called });
+  const activation = costs.length ? t(`activate.${spendable ? "paid" : "paidByCard"}`, { prices: t("activate.list", { count: costs.length, a: costs[0] ?? "", b: costs[1] ?? "", c: costs[2] ?? "" }) }) : t("activate.free");
   // A member of the organization picked doesn't do the last step: its admins activate, since a published DOI can't be
   // undone. Said here, before anything is signed: a member learned it only once their checks had passed.
   const picked = workspace?.list.find((listed) => listed.workspaceId === workspace.value);
@@ -2688,7 +2688,7 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
     </StepHead>
   ) : stage === "ready" ? (
     <StepHead key="ready" title={t("ready")} aside={<StatusChip tone="success" icon={CircleCheck}>{t(report.approved ? "approved" : "passed")}</StatusChip>}>
-      {t(report.approved ? "readyApproved" : "readyPassed", { id: called })}
+      {t(report.approved ? "readyApproved" : "readyPassed")}
     </StepHead>
   ) : stage === "review" ? (
     <StepHead key="review" title={t("waiting")} help="checks" aside={<StatusChip tone="running" icon={ReviewQueueIcon}>{t("inReview")}</StatusChip>}>
@@ -2854,20 +2854,20 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
                     // its Stripe account's currency. A code typed and not applied is a field's: Activate goes there.
                     <TooltipHint label={shut}>
                       <span tabIndex={0}>
-                        <ActivateButton label={t(due === 0 ? "activateFree" : "activate", { id: called })} amount={null} busy={false} disabled onClick={() => {}} />
+                        <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={null} busy={false} disabled onClick={() => {}} />
                       </span>
                     </TooltipHint>
                   ) : (
                     // With nothing due there is nothing to pay: the button activates, and no dialog asks. With
                     // something due, it pays, and says how much.
-                    <ActivateButton label={t(due === 0 ? "activateFree" : "activate", { id: called })} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
+                    <ActivateButton label={t(due === 0 ? "activateFree" : "activate")} amount={due > 0 ? dollars(due) : null} busy={activating} disabled={false} onClick={() => go([unapplied && codeField], due === 0 ? () => activateNow() : askToPay)} />
                   )}
                 </FieldHelp>
               ) : stage === "review" ? (
                 <TooltipHint label={t("needsApproval")}>
                   <span tabIndex={0}>
                     <Button disabled>
-                      <BadgeCheck /> {t("activateFree", { id: called })}
+                      <BadgeCheck /> {t("activateFree")}
                     </Button>
                   </span>
                 </TooltipHint>
@@ -2883,12 +2883,17 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           // New reports closed while it was open (the last place taken): nothing is left to confirm.
           open={paying && !intakeShut}
           onOpenChange={setPaying}
-          title={t("activation.payTitle", { price: dollars(due), key: report.key })}
+          title={t("activation.payTitle")}
           // Who pays and where, in a few words: an organisation's card, or Stripe's page with no card saved.
           description={!card ? t("activation.onStripe") : organization ? t("activation.orgCardCharged", { organization }) : undefined}
-          confirmLabel={t(card ? "activate" : "activation.toStripe", { id: called })}
+          confirmLabel={t(card ? "activate" : "activation.toStripe")}
           totalLabel={t("activation.dueNow")}
-          labels={{ from: t("activation.doiNow", { id: called }), to: t("activation.after") }}
+          purchase={
+            <div className="space-y-1">
+              <p dir="auto" className="text-sm font-medium">{report.metadata?.title}</p>
+              <p className="text-xs text-muted-foreground"><bdi>{report.key}</bdi></p>
+            </div>
+          }
           isConfirming={false}
           onConfirm={() => {
             setPaying(false);
@@ -2896,7 +2901,6 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           }}
           cardBrand={card?.brand}
           cardLast4={card?.last4}
-          toTone="success"
           onManageBilling={manageBilling}
           // This once on Stripe's page, which offers the saved cards and takes a new one: the saved card is left as it is.
           onOtherCard={
@@ -2911,21 +2915,16 @@ function Checks({ beside = null, rows, report, humanReview, terms, onActivate, o
           preview={{
             currency: "USD",
             immediateChargeCents: due,
-            currentPlan: t("activation.reserved"),
-            targetPlan: t("activation.live"),
+            currentPlan: "",
+            targetPlan: "",
             targetPlanCreditsPerMonth: 0,
-            // Listed where there is more to say than the total: identifiers that add to it, or something that pays part.
-            lineItems:
-              bill.extras.length > 0 || sum.fromBalance > 0 || sum.discount > 0 || fromCredit > 0
-                ? [
-                    // What is paid for, a line each, as the bill beside it lists them.
-                    ...(bill.price > 0 ? [{ description: licenceName(report.licence), amountCents: Math.round(bill.price * 100), currency: "USD" }] : []),
-                    ...bill.extras.map((extra) => ({ description: extra.label, amountCents: Math.round(extra.price * 100), currency: "USD" })),
-                    ...(sum.fromBalance > 0 ? [{ description: t("activation.balanceLine"), amountCents: -Math.round(sum.fromBalance * 100), currency: "USD" }] : []),
-                    ...(code && sum.discount > 0 ? [{ description: t("activation.codeLine", { code: code.code }), amountCents: -Math.round(sum.discount * 100), currency: "USD" }] : []),
-                    ...(fromCredit > 0 ? [{ description: t("payment.credit"), amountCents: -fromCredit, currency: "USD" }] : []),
-                  ]
-                : [],
+            lineItems: [
+              ...(bill.price > 0 ? [{ description: t("payment.fee"), amountCents: Math.round(bill.price * 100), currency: "USD" }] : []),
+              ...bill.extras.map((extra) => ({ description: extra.label, amountCents: Math.round(extra.price * 100), currency: "USD" })),
+              ...(sum.fromBalance > 0 ? [{ description: t("activation.balanceLine"), amountCents: -Math.round(sum.fromBalance * 100), currency: "USD" }] : []),
+              ...(code && sum.discount > 0 ? [{ description: t("activation.codeLine", { code: code.code }), amountCents: -Math.round(sum.discount * 100), currency: "USD" }] : []),
+              ...(fromCredit > 0 ? [{ description: t("payment.credit"), amountCents: -fromCredit, currency: "USD" }] : []),
+            ],
           }}
         />
       ) : null}

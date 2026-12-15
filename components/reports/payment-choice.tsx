@@ -75,9 +75,10 @@ export const billOf = ({ price, addOns }: { price: number; addOns: Array<{ label
  */
 function PriceLines({ licence, price, extras }: { licence: string; /** The licence's own price, in dollars. */ price: number; extras: Array<{ label: string; price: number }> }) {
   const money = useMoney();
+  const t = useTranslations("publishReports.flow.payment");
   return (
     <>
-      {price > 0 ? <Line label={licence} amount={money(price)} /> : null}
+      {price > 0 ? <Line label={t("feeFor", { licence })} amount={money(price)} /> : null}
       {extras.map((extra) => (
         <Line key={extra.label} label={extra.label} amount={price > 0 ? `+${money(extra.price)}` : money(extra.price)} />
       ))}
