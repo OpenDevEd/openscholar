@@ -8,13 +8,14 @@
 
 import { isNavbarIconId } from "./icons";
 
-/** Pages every Evidence Library has, with their runtime paths. */
+/** Built-in community pages and their runtime paths. */
 export const BUILT_IN_PAGES = [
   { key: "home", path: "/" },
   { key: "library", path: "/lib" },
   { key: "digests", path: "/digests" },
   { key: "map", path: "/map" },
   { key: "evidence", path: "/evidence" },
+  { key: "statistics", path: "/statistics" },
   { key: "contact", path: "/contact" },
   { key: "privacy", path: "/privacy" },
   { key: "cookiePolicy", path: "/cookie-policy" },
