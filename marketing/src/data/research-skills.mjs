@@ -2,6 +2,14 @@ import { permissions, permissionPresets } from "../../../lib/agent-preview";
 
 export const skills = [
   {
+    icon: "layers",
+    name: "Estimate costs",
+    description: "Compare credit estimates without starting a job.",
+    permission: permissionPresets["Read only"].join(", "),
+    example: "For three papers, estimate the credits to extract sample size, intervention and effect size. Compare abstracts with full PDFs. Only show me the estimates.",
+    verify: "Check the workspace, paper count, field types and whether PDFs are included. No credits are needed to look up an estimate.",
+  },
+  {
     icon: "sieve",
     name: "Screen papers",
     description: "Review criteria, collect votes and resolve disagreements.",
@@ -14,8 +22,8 @@ export const skills = [
     name: "Publish a report",
     description: "Prepare a PDF, check the byline and track registration.",
     permission: permissionPresets.Publishing.join(", "),
-    extra: "Submitting for review requires separate approval. The author signs the agreement.",
-    example: "Help me publish my report. Check the agreement, licence, authors and PDF. Show me any issues and the total price. Ask before signing, submitting or publishing.",
+    extra: "The author signs the agreement in Openscholar.",
+    example: "Help me publish my report. Check the agreement, licence, authors and PDF. Look up the base price for my licence and list any additional fees.",
     verify: "Check review and payment separately. Confirm the public link, DOI registration and archive status.",
   },
   {
@@ -39,7 +47,7 @@ export const skills = [
     name: "Extract data",
     description: "Define fields and check answers against the source.",
     permission: permissionPresets.Extraction.join(", "),
-    example: "Draft fields for sample size, intervention and effect size. Estimate the cost of a three-paper pilot and wait for approval.",
+    example: "Extract sample size, intervention and effect size from these three papers. Include the supporting passages in the table.",
     verify: "Give a source passage for each value and mark missing evidence explicitly.",
   },
   {

@@ -77,15 +77,8 @@ export function startIn(slug: string, pathname: string, params: URLSearchParams)
   return isStart(pathname, params) ? workspaceHref(slug, pathname) : null;
 }
 
-// Only the sample request bypasses payment settlement and last-workspace routing.
-export function isReportPreview({ agent, view, report, back }: { agent?: string | null; view?: string | null; report?: string | null; back?: string | null }) {
-  return agent === "report" && view === "reports" && report == null && back == null;
-}
-
 /** Whether an address starts something new and names no workspace: the home page, a search not yet run, a report not yet started. */
-export const isStart = (pathname: string, params: URLSearchParams) => STARTS.includes(pathname) && !pageItem(pathname, params) &&
-  // The preview link opens a specific personal request, even when an organization was visited last.
-  !(pathname === "/publish" && isReportPreview({ agent: params.get("agent"), view: params.get("view"), report: params.get("report"), back: params.get("back") }));
+export const isStart = (pathname: string, params: URLSearchParams) => STARTS.includes(pathname) && !pageItem(pathname, params);
 
 /** Where each kind of item's section starts. */
 const SECTION_OF: Record<Item["kind"], string> = { search: "/", screening: "/screening", extraction: "/extraction", collection: "/library", library: "/evidence-communities", profile: "/authors", report: "/publish" };

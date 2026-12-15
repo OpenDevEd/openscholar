@@ -5,7 +5,6 @@ import { fetchAction } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PublishFlow } from "@/components/reports/publish-flow";
 import { pageToken } from "@/lib/auth/server";
-import { isReportPreview } from "@/lib/workspaces/paths";
 import { pageWorkspace } from "@/lib/workspaces/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,11 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * report: one given in Autumn's dashboard reaches the page no other way. The page still renders if Autumn is slow or
  * down; the webhooks catch up.
  */
-export default async function PublishPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ report?: string; back?: string; agent?: string; view?: string }> }) {
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const { report, back } = query;
+export default async function PublishPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ report?: string; back?: string }> }) {
+  const [{ slug }, { report, back }] = await Promise.all([params, searchParams]);
   const token = await pageToken();
-  if (token && !isReportPreview(query)) {
+  if (token) {
     const settle = async () => {
       const workspaceId = await pageWorkspace(token, slug);
       if (!workspaceId) return;

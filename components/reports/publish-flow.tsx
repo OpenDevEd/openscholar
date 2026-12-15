@@ -1,7 +1,5 @@
 "use client";
 
-import { AgentRequest } from "@/components/settings/agent-request";
-
 // Publishing a work in Openscholar Reports (plans/publish-reports). Sign the agreement, which reserves the DOI;
 // upload the PDF with the byline on it; correct the details read from it; the checks run; activate it, or wait for
 // review. Everything shown is read live from Convex (convex/reports/flow.ts), so a reload, another tab, a reviewer's
@@ -642,7 +640,6 @@ export function PublishFlow() {
         ) : undefined
       }
     >
-      <AgentRequest route="publish" />
       {listing ? (
         <div className={cn("transition-opacity", (!list || opening) && "opacity-60")} aria-busy={!list || opening || undefined} inert={opening || undefined}>
           <AutoHeight>{basics.open && !intake.open ? <div className="px-4 pt-4"><IntakeNotice /></div> : null}</AutoHeight>

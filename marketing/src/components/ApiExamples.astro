@@ -1,6 +1,8 @@
 ---
 import Icon from "./Icon.astro";
+import { estimates } from "../data/agent-estimates.mjs";
 const examples = [
+  ...estimates,
   { title: "Screenings", fn: "screening.view.list", description: "List up to five open screenings, newest first, with the number of papers in each.",
     args: `{
     workspaceId, show: "open", sort: "newest",
@@ -22,6 +24,7 @@ if (!workspaceId) throw new Error("Sign in to Openscholar first.");
 const result = await client.query(
   anyApi.${example.fn}, ${example.args ?? "{ workspaceId }"}
 );
+if (result == null) throw new Error("No result for this workspace.");
 console.log(${example.output ?? "result"});` }));
 ---
 <div class="choices" role="group" aria-label="Example query">

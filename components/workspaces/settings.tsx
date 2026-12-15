@@ -1,7 +1,5 @@
 "use client";
 
-import { AgentCharges } from "@/components/settings/agent-charges";
-
 // An organization's settings (#651): the organization itself, its members and invitations, and
 // its plan and credits. Your own workspace is just you, so its plan sits with your account.
 
@@ -732,7 +730,6 @@ export function WorkspaceBilling() {
     <Enter ready>
       <div className="space-y-8">
         <PaymentReceived />
-        <AgentCharges />
         {account.pastDue ? (
           // A failed payment, the day the plan ends if it isn't paid, and where to pay it (#40), as a person's billing page has it.
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/5 py-2 ps-3 pe-2 text-sm text-destructive">

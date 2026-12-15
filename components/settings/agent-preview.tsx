@@ -12,13 +12,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { agentLinks, permissions, permissionPresets } from "@/lib/agent-preview";
-import Link from "next/link";
 import { useWorkspaces } from "@/components/workspaces/parts";
 import { WorkspacePicker } from "@/components/workspaces/workspace-picker";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { AgentMark, preloadAgents } from "./agent-mark";
-import { tasks, taskLink, useAgentSamples, type Access } from "./agent-samples";
-import { SampleActivity } from "./agent-request";
+import { useAgentSamples, type Access } from "./agent-samples";
 
 const agentId = "codex";
 const findConnection = (entries: Access[]) => entries.find((entry) => entry.id === agentId);
@@ -49,8 +47,8 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
   const samples = useAgentSamples();
   const workspace = useWorkspace();
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
-  if (!samples || !workspace) return <div aria-busy className="min-h-[54rem] md:min-h-[46rem]" />;
-  const { entries, pending, label, href } = samples;
+  if (!samples || !workspace) return <div aria-busy className="min-h-[37rem] md:min-h-[29rem]" />;
+  const { entries, label } = samples;
   const connected = findConnection(entries);
   const close = () => setPanel(null);
   return (
@@ -71,34 +69,6 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
           </a>
         </Button>
       </div>
-      <Zone label="Requests for approval" aside={<SampleActivity />}>
-        {pending.length ? (
-          <ul className={LIST}>
-            {pending.map((id) => {
-              const entry = samples.access(id)!;
-              const task = tasks[id];
-              const target = samples.requestedIn(entry);
-              return (
-                <li key={id}>
-                  <Link prefetch={false} href={href(target, taskLink(id))} className="flex items-start gap-3 px-4 py-3 hover:bg-accent/50">
-                    <AgentMark name={entry.name} isKey={!!entry.prefix} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{task.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {entry.name} in {label(target)}
-                      </p>
-                    </div>
-                    <span className="self-center text-xs tabular-nums">{task.credits ? task.credits + " credits" : "No charge"}</span>
-                    <ChevronRight className="size-4 self-center text-muted-foreground" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="ps-1 text-sm text-muted-foreground">All requests reviewed.</p>
-        )}
-      </Zone>
       {(["agent", "key"] as const).map((kind) => {
         const keys = kind === "key";
         const rows = entries.filter((e) => Boolean(e.prefix) === keys);
@@ -144,7 +114,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
               </p>
             )}
             <p className="ps-1 text-xs text-muted-foreground">
-              {keys ? "Select a key to edit access, rotate it or revoke it." : "Approve each agent separately. Select an agent to review or remove access."}
+              {keys ? "Select a key to edit access, rotate it or revoke it." : "Select an agent to change or remove its access."}
             </p>
           </Zone>
         );
@@ -195,7 +165,7 @@ function AccessPanel({
     }) ?? "Custom";
   const spends = allowed.includes(permissions.spend);
   const verb = isKey ? "Revoke" : "Disconnect";
-  const approve = () => {
+  const saveAccess = () => {
     const id = isKey ? crypto.randomUUID() : agentId;
     const raw = isKey && (!current || step === "rotate") ? "os_demo_" + id : "";
     const entry: Access =
@@ -210,7 +180,7 @@ function AccessPanel({
             limit: spends ? limit : undefined,
             ...(raw ? { prefix: raw.slice(0, 12), expiry: "In " + expiry, requests: 0, lastUsed: "Never used" } : {}),
           };
-    save(entry, current ? (raw ? "Rotated" : "Updated") : isKey ? "Created" : "Connected");
+    save(entry);
     if (current && !raw) {
       close();
       return;
@@ -247,7 +217,7 @@ function AccessPanel({
         ) : (
           <p className="text-sm">
             {name} has preview access to {connected?.allWorkspaces ? "all workspaces" : label(connected?.workspace ?? workspace)}.
-            You can change or remove access in Connections.
+            Return to your conversation to continue.
           </p>
         )}
         <DialogFooter>
@@ -292,14 +262,14 @@ function AccessPanel({
             <Button
               variant="destructive"
               onClick={() => {
-                save(current, isKey ? "Revoked" : "Disconnected", true);
+                samples.remove(current);
                 close();
               }}
             >
               {verb}
             </Button>
           ) : (
-            <Button onClick={approve}>Rotate key</Button>
+            <Button onClick={saveAccess}>Rotate key</Button>
           )}
         </DialogFooter>
       </>
@@ -410,7 +380,7 @@ function AccessPanel({
         )}
         <Button
           disabled={(!allWorkspaces && !byId.has(workspace)) || !name.trim() || !allowed.length || (spends && (!Number.isSafeInteger(+limit) || +limit < 1))}
-          onClick={approve}
+          onClick={saveAccess}
         >
           {current ? "Save changes" : isKey ? "Create key" : "Allow access"}
         </Button>

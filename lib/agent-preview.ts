@@ -10,7 +10,7 @@ export function agentLinks(url?: URL) {
 }
 
 export const permissions = {
-  read: "Search and read papers",
+  read: "Read papers and cost estimates",
   organize: "Organize saved papers",
   screen: "Run screenings",
   extract: "Extract data",
@@ -30,7 +30,7 @@ export const agents = [
 ];
 
 // The scope and permission set are independent. A preset is only a shortcut
-// for the switches that the approval dialog shows before granting access.
+// for the switches that the connection dialog shows before granting access.
 export const permissionPresets: Record<string, string[]> = {
   "Read only": [permissions.read],
   Screening: [permissions.read, permissions.screen, permissions.spend],
