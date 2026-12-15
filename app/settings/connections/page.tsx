@@ -2,7 +2,7 @@
 
 import { EASE } from "@/lib/motion";
 import { ZenodoMark, preloadZenodoMark } from "@/components/icons/zenodo-mark";
-import ConnectionsPreview from "@/components/settings/agent-preview";
+import AgentAccess from "@/components/settings/agent-access";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -35,7 +35,7 @@ export default function ConnectionsPage() {
     <AutoHeight>
       <Integrations />
       <AutoHeight>
-        <ConnectionsPreview />
+        <AgentAccess />
       </AutoHeight>
       {/* Reserve space for connected apps, developer apps and sites while their queries resolve. */}
       <div className="min-h-[46rem] pt-8">

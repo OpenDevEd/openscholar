@@ -6,8 +6,7 @@ import AgentMarks from "../../components/AgentMarks.astro";
 import ResearchSkills from "../../components/ResearchSkills.astro";
 import ApiExamples from "../../components/ApiExamples.astro";
 import Arrow from "../../components/Arrow.astro";
-import { connections, connectionPreview } from "../../data/site.mjs";
-import { exampleAgent } from "../../../../lib/agent-preview";
+import { connections } from "../../data/site.mjs";
 import { group } from "../../data/features.mjs";
 import Art from "../../components/Art.astro";
 import Icon from "../../components/Icon.astro";
@@ -34,10 +33,10 @@ const topics = guides.filter(guide => guide.topic);
           <div class="g-text"><h2>{g.title}</h2>
           {g.intro.map((p) => <p class="p">{p}</p>)}
           {g.steps && <ol class="steps">{g.steps.map((s) => <li>{s}</li>)}</ol>}
-          {g.id === "agents" && <a class="next" href={connectionPreview(exampleAgent)}>Preview the access request <Arrow /></a>}
+          {g.id === "agents" && <a class="next" href="/install.md">Read the setup instructions <Arrow /></a>}
           {g.id === "keys" && <a class="next" href={connections}>Manage connections <Arrow /></a>}
           {g.id === "skills" && <ResearchSkills />}
-          {g.id === "reference" && <><a class="next" href={connections}>Open developer apps in Connections <Arrow /></a><ApiExamples /></>}
+          {g.id === "reference" && <><a class="next" href="/api.md">All operations and arguments <Arrow /></a><ApiExamples /></>}
           {g.group && <details class="more" data-block><summary>Everything in this area</summary>{g.group.map((id) => { const f = group(id); return (<div class="block">{g.group.length > 1 && <h3>{f.name}</h3>}<dl>{f.items.map(([n, t]) => <div data-text={`${n} ${t}`.toLowerCase()}><dt>{n}</dt><dd>{t}</dd></div>)}</dl></div>); })}</details>}
           </div>
           {g.shot && <button type="button" class="fig" data-zoom={`/img/screens/${g.shot}-laptop-light.avif`} aria-label={`See it larger: ${g.alt}`}><img src={`/img/screens/${g.shot}-laptop-light-1000.avif`} width="1000" height="625" loading="lazy" decoding="async" alt={g.alt} /></button>}

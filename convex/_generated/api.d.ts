@@ -8,6 +8,12 @@
  * @module
  */
 
+import type * as access_budget from "../access/budget.js";
+import type * as access_calls from "../access/calls.js";
+import type * as access_grants from "../access/grants.js";
+import type * as access_http from "../access/http.js";
+import type * as access_keys from "../access/keys.js";
+import type * as access_validators from "../access/validators.js";
 import type * as activity_notes from "../activity/notes.js";
 import type * as activity_queries from "../activity/queries.js";
 import type * as activity_validators from "../activity/validators.js";
@@ -589,6 +595,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "access/budget": typeof access_budget;
+  "access/calls": typeof access_calls;
+  "access/grants": typeof access_grants;
+  "access/http": typeof access_http;
+  "access/keys": typeof access_keys;
+  "access/validators": typeof access_validators;
   "activity/notes": typeof activity_notes;
   "activity/queries": typeof activity_queries;
   "activity/validators": typeof activity_validators;

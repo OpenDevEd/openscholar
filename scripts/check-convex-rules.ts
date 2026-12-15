@@ -699,6 +699,7 @@ for (const kind of ["enforced", "refused", "windows", "batches"] as const) {
         let scope: ts.Node | undefined = fn ? undefined : tree;
         const find = (node: ts.Node) => {
           if ((ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) && node.name && ts.isIdentifier(node.name) && node.name.text === fn) scope = node;
+          if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.name.elements.some(el => ts.isIdentifier(el.name) && el.name.text === fn)) scope = node;
           ts.forEachChild(node, find);
         };
         if (fn) find(tree);

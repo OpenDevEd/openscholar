@@ -1,6 +1,6 @@
 ---
 import AgentMark from "./AgentMark.astro";
-import { agents } from "../../../lib/agent-preview";
+import { agents } from "../../../lib/agent-access";
 const { ribbon = false } = Astro.props;
 ---
 <ul class:list={["marks", ribbon ? "line" : "grid"]} aria-label="Research agents" data-in={ribbon ? "edge" : undefined} style={{"--columns":agents.length}}>

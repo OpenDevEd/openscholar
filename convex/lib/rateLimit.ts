@@ -17,6 +17,10 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export const { checkRateLimit, rateLimit, resetRateLimit } = defineRateLimits({
+  "access-device": { kind: "token bucket", rate: 30, period: MINUTE, capacity: 12 },
+  "access-device-total": { kind: "token bucket", rate: 1200, period: MINUTE, capacity: 600 },
+  "access-poll": { kind: "token bucket", rate: 240, period: MINUTE, capacity: 120 },
+  "access-call": { kind: "token bucket", rate: 120, period: MINUTE, capacity: 60 },
   "library-digest": { kind: "token bucket", rate: 3, period: HOUR, capacity: 3 },
   "profile-invitation": { kind: "token bucket", rate: 20, period: HOUR, capacity: 20 },
   "library-invitation": { kind: "token bucket", rate: 20, period: HOUR, capacity: 20 },

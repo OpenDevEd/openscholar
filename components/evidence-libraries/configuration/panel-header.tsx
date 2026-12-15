@@ -75,6 +75,7 @@ export function PanelHeader({
           ) : null}
           {image !== undefined ? (
             <LibraryImage
+              fadeIn
               src={image ?? "/icon.svg"}
               className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md"
               imageClassName={image ? "size-full object-cover" : "size-5 object-contain"}

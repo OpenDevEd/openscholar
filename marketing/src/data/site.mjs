@@ -1,7 +1,7 @@
 // APP_URL points a local copy of this site at a local copy of the app.
 export const APP = process.env.APP_URL ?? "https://discover.openscholar.ai";
 export const connections = new URL("/settings/connections", import.meta.env?.DEV && !process.env.APP_URL ? "http://localhost:3748" : APP).href;
-export const connectionPreview = (agent) => connections + "?setup=" + encodeURIComponent(agent.id);
+export const discovery = new URL("/.well-known/openscholar.json", connections).href;
 // The Turnstile widget the contact form proves a visitor is a person with: production's, whose secret the app checks it with.
 // A local copy pointed at another app sets the key that app checks.
 export const TURNSTILE_SITE_KEY = process.env.TURNSTILE_SITE_KEY ?? "0x4AAAAAAF1cTpm8gRNzExmz";

@@ -20,14 +20,14 @@ export const DOC_SECTIONS = [
   ] },
   { title: "Agents and API", guides: [
     { id: "agents", icon: "spark", title: "Connect your agent",
-      intro: ["Paste the prompt into your agent. It will give you a link to preview the access request. Choose one workspace or all of them, pick a permission preset, then return to your chat. You can change or disconnect the sample connection in Settings under Connections. The preview grants no real access."] },
+      intro: ["Paste the prompt into your agent. Open the link it gives you and check that the code matches. Choose workspaces and permissions, then return to your chat. You can change access or disconnect the agent in Settings under Connections."] },
     { id: "skills", icon: "layers", title: "Research skills",
       intro: ["Open a task to see a prompt you can give your agent and what to check in its answer."] },
     { id: "keys", icon: "key", title: "Personal API keys",
-      intro: ["Try creating a key for a script in Connections. Choose one workspace or all workspaces. Pick a permission preset, adjust the switches and set an expiry. A spending limit applies across all workspaces the key can access. The sample key cannot authenticate requests."],
+      intro: ["Create a key for a script in Connections. Choose individual workspaces or all current and future workspaces. Set an expiry and choose only the permissions the script needs. An optional monthly credit limit applies across the selected workspaces."],
       steps: ["Choose Create key and name it after the script that will use it.", "Copy the key before closing the dialog. Return to Connections to rotate or revoke it."] },
     { id: "reference", icon: "cite", title: "API reference",
-      intro: ["Developer apps use OAuth to call Openscholar’s Convex functions. With a developer app access token, an agent can look up costs in the conversation without starting a job or spending credits. The figures below are examples."],
-      steps: ["In Settings, open Connections and register a developer app with its redirect URL. Follow the app’s setup guide to sign in and exchange the authorization code using PKCE.", "Install convex with npm install convex. Set OPENSCHOLAR_URL to the Convex URL from the setup guide and OPENSCHOLAR_ACCESS_TOKEN to the access token returned by OAuth.", "Run an example as a Node.js module. Keep tokens out of your source code. Sample keys and wallet keys won’t work here."] },
+      intro: ["Use a personal key for scripts. Agents get their own credential when you connect them. Each example reads data without starting a job or spending credits."],
+      steps: ["Save the key as OPENSCHOLAR_API_KEY in your environment. Run the examples as JavaScript modules with Node.js 22 or later.", "List workspaces first, then set OPENSCHOLAR_WORKSPACE_ID to the workspaceId you want. The figures below are examples."] },
   ] },
 ];

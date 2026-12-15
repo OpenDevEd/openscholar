@@ -94,7 +94,7 @@ function Shell({ children }: { children: ReactNode }) {
   const showUpgrade = (byRequest === true && !subscription.account?.card) || (subscription.onDefaultPlan !== false && !subscription.account?.hasPaid);
   // A workspace on Free can move up: your own is yours to change, and an organization's is its admins'.
   const canUpgrade = subscriptionsEnabled && subscription.catalog !== null && subscription.onDefaultPlan === true && (!inOrganization || current?.role === "admin");
-  const hideBilling = !subscriptionsEnabled && !creditsEnabled && showUpgrade && !subscription.isSettling;
+  const hideBilling = !subscriptionsEnabled && !creditsEnabled && showUpgrade;
   // With subscriptions off, a Free account has no plan worth naming.
   const showPlan = subscriptionsEnabled || subscription.onDefaultPlan === false;
   const planLabel = showPlan ? (plan && subscription.catalog && findPlan(subscription.catalog, plan)?.name) || plan || "" : "";

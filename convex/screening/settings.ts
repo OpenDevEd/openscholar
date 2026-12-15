@@ -199,6 +199,7 @@ async function apply(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId
 
   // Settled papers keep their result from here on, unless this save checks them again: said before any paper is stamped, so the worker holds them.
   await ctx.db.patch("screeningJobs", jobId, {
+    ...(change.addModels?.length && { accessCall: undefined }),
     ...(name ? { name } : {}),
     ...(change.question !== undefined ? { question: change.question.trim() || undefined } : {}),
     ...(change.criteria || change.stars ? { criteria: plan.criteria, stars: plan.stars, ...legacyOf(plan.criteria, plan.stars), retiredCriteria: retiredOf(job, plan.criteria) } : {}),

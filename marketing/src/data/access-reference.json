@@ -1,0 +1,741 @@
+[
+  {
+    "operation": "research/papers:search",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ query?: string, field?: \"default\" | \"semantic\" | \"title_and_abstract\" | \"title\" | \"abstract\" | \"fulltext\" | \"oql\", fromYear?: number | null, toYear?: number | null, fromDate?: string | null, toDate?: string | null, authorsIn?: Array<string> | null, about?: Array<string> | null, types?: Array<string> | null, languages?: Array<string> | null, institutionTypes?: Array<string> | null, sdgs?: Array<number> | null, authors?: Array<string> | null, funders?: Array<string> | null, journals?: Array<string> | null, institutions?: Array<string> | null, studyDesigns?: Array<string> | null, researchAreas?: Array<string> | null, citationsOf?: string | null, referencesOf?: string | null, relatedTo?: string | null, similarTo?: Array<string> | null, openAccessOnly?: boolean, withAbstractOnly?: boolean, reviewsOnly?: boolean, topCitedOnly?: boolean, venuesOnly?: boolean, includeRetracted?: boolean, minCitations?: number | null, ratedOnly?: boolean, minRating?: number | null, maxRating?: number | null, sort?: \"relevance\" | \"most_cited\" | \"newest\" | \"oldest\", page?: number | null }",
+    "contract": "f6847e0f920a7491"
+  },
+  {
+    "operation": "research/papers:get",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ id: string }",
+    "contract": "c08eb60adfd58e9b"
+  },
+  {
+    "operation": "research/papers:count",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ query?: string, field?: \"default\" | \"semantic\" | \"title_and_abstract\" | \"title\" | \"abstract\" | \"fulltext\" | \"oql\", fromYear?: number | null, toYear?: number | null, fromDate?: string | null, toDate?: string | null, authorsIn?: Array<string> | null, about?: Array<string> | null, types?: Array<string> | null, languages?: Array<string> | null, institutionTypes?: Array<string> | null, sdgs?: Array<number> | null, authors?: Array<string> | null, funders?: Array<string> | null, journals?: Array<string> | null, institutions?: Array<string> | null, studyDesigns?: Array<string> | null, researchAreas?: Array<string> | null, citationsOf?: string | null, referencesOf?: string | null, relatedTo?: string | null, similarTo?: Array<string> | null, openAccessOnly?: boolean, withAbstractOnly?: boolean, reviewsOnly?: boolean, topCitedOnly?: boolean, venuesOnly?: boolean, includeRetracted?: boolean, minCitations?: number | null, ratedOnly?: boolean, minRating?: number | null, maxRating?: number | null, sort?: \"relevance\" | \"most_cited\" | \"newest\" | \"oldest\", by?: \"year\" | \"language\" | \"type\" | \"openAccess\" | \"country\" | \"author\" | \"institution\" | \"funder\" | \"journal\" | \"field\" | \"sdg\" | null }",
+    "contract": "afe9c9081ff032fd"
+  },
+  {
+    "operation": "library/collections:listCollections",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number }, search?: string, paper?: string, by?: Id<users> }",
+    "contract": "70bc70d29d60e257"
+  },
+  {
+    "operation": "library/collections:countCollections",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{  }",
+    "contract": "cddf8275afa15408"
+  },
+  {
+    "operation": "library/collections:getCollection",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ collectionId: string }",
+    "contract": "a436e245363b4179"
+  },
+  {
+    "operation": "library/queries:papers",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ search?: string | null, collectionId?: Id<collections> | null, rated?: boolean | null, minRating?: number | null, maxRating?: number | null, yearFrom?: number | null, yearTo?: number | null, savedFrom?: string | null, savedTo?: string | null, sort?: \"saved\" | \"rating\" | \"year\" | \"citations\" | \"title\" | null, ascending?: boolean | null, cursor?: string | null }",
+    "contract": "7d2540bd421176ee"
+  },
+  {
+    "operation": "library/queries:countPapers",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ search?: string | null, collectionId?: Id<collections> | null, rated?: boolean | null, minRating?: number | null, maxRating?: number | null, yearFrom?: number | null, yearTo?: number | null, savedFrom?: string | null, savedTo?: string | null }",
+    "contract": "eac533a4bb78428b"
+  },
+  {
+    "operation": "library/queries:savedPaper",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ paper: string }",
+    "contract": "12c9f0872f0a5144"
+  },
+  {
+    "operation": "library/collections:createCollection",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ name: string }",
+    "contract": "80b5afed754f3ced"
+  },
+  {
+    "operation": "library/collections:renameCollection",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ collectionId: Id<collections>, name: string, expect?: string }",
+    "contract": "224478a3f2fc531a"
+  },
+  {
+    "operation": "library/collections:addToCollection",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ collectionId: Id<collections>, libraryItemId: Id<libraryItems>, assignedAt?: number }",
+    "contract": "425f08edb1947b54"
+  },
+  {
+    "operation": "library/collections:removeFromCollection",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ collectionId: Id<collections>, libraryItemId: Id<libraryItems>, assignedAt?: number }",
+    "contract": "e570301d5a25e9d8"
+  },
+  {
+    "operation": "library/papers:save",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ id: string, rating?: number | null, collectionId?: Id<collections> | null }",
+    "contract": "53e3683a7f03faa8"
+  },
+  {
+    "operation": "library/papers:collect",
+    "write": true,
+    "needs": [
+      "organize"
+    ],
+    "args": "{ id: string, collectionId: Id<collections>, inCollection: boolean }",
+    "contract": "9b02d99248d198b1"
+  },
+  {
+    "operation": "screening/view:list",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ show: \"all\" | \"open\" | \"finished\", sort: \"active\" | \"newest\" | \"oldest\" | \"name\", by?: Id<users>, text?: string, included?: true, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "bdc6c54174c65b22"
+  },
+  {
+    "operation": "screening/view:get",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs> }",
+    "contract": "b49e1c703f1e308a"
+  },
+  {
+    "operation": "screening/view:figures",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, since: number }",
+    "contract": "bf5401788edf9781"
+  },
+  {
+    "operation": "screening/view:checks",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "84ffd81c55996a78"
+  },
+  {
+    "operation": "screening/view:activity",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "3f0504c9ac551de1"
+  },
+  {
+    "operation": "screening/view:versions",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "88d8971bf109abda"
+  },
+  {
+    "operation": "screening/view:leftOut",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, sourceId: Id<screeningSources>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "d5a93c9224549fef"
+  },
+  {
+    "operation": "screening/view:merged",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, sourceId: Id<screeningSources>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "b59e6bab0ff662e4"
+  },
+  {
+    "operation": "screening/view:setup",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{  }",
+    "contract": "45a77b0e7c0ff608"
+  },
+  {
+    "operation": "screening/paperViews:list",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, result?: \"include\" | \"maybe\" | \"exclude\" | \"conflict\" | \"waiting\", source?: Id<screeningSources>, check?: Id<screeningChecks> | \"start\", reason?: string, reviewer?: string, voted?: \"include\" | \"maybe\" | \"exclude\" | \"none\" | \"failed\" | \"settled\", also?: Array<string>, text?: string, sort?: \"added\" | \"title\" | \"title-desc\" | \"result\" | \"newest\" | \"split\" | \"points\", paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "958cfecc30c23fb2"
+  },
+  {
+    "operation": "screening/paperViews:paper",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperId: Id<screeningResults> }",
+    "contract": "b7a0da37fcf76f5f"
+  },
+  {
+    "operation": "screening/paperViews:queue",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, queue: \"todo\" | \"again\" | \"done\" | \"conflicts\", order?: \"dealt\" | \"fresh\" | \"lean\", voted?: \"include\" | \"maybe\" | \"exclude\", text?: string, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "958cfecc30c23fb2"
+  },
+  {
+    "operation": "screening/discussion:all",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "4bdaf078e7889feb"
+  },
+  {
+    "operation": "screening/discussion:thread",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperId: Id<screeningResults>, paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "d9344a28f6c04848"
+  },
+  {
+    "operation": "screening/discussion:say",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperId: Id<screeningResults>, text: string, to?: Id<users> }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "screening/voting:vote",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperId: Id<screeningResults>, decision: \"include\" | \"maybe\" | \"exclude\" | null, answers?: Record<string, \"yes\" | \"no\" | \"unclear\">, reason?: string, note?: string, onlyWaiting?: boolean, onlyAt?: number, answered?: { key: string, answer: \"yes\" | \"no\" | \"unclear\" | null } }",
+    "contract": "1c2357983d4be541"
+  },
+  {
+    "operation": "screening/voting:voteMany",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperIds: Array<Id<screeningResults>>, decision: \"include\" | \"maybe\" | \"exclude\" | null, reason?: string, note?: string, onlyAt?: number }",
+    "contract": "456477251bdf6882"
+  },
+  {
+    "operation": "screening/voting:resolve",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs>, paperId: Id<screeningResults>, decision: \"include\" | \"maybe\" | \"exclude\" | null, reason?: string, note?: string, onlyAt?: number }",
+    "contract": "1c2357983d4be541"
+  },
+  {
+    "operation": "screening/screenings:sync",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ draft?: Id<screeningJobs>, sources: Array<{ set: { kind: \"search\", searchId: string } | { kind: \"collection\", collectionId: Id<collections> } | { kind: \"saved\" } | { kind: \"screening\", jobId: Id<screeningJobs> } | { kind: \"evidenceLibrary\", libraryId: Id<evidenceLibraries>, source: { readerCollection: string } | { libraryCollection: string } | { library: true } | { search: string, readerCollection?: string } | { records: Array<string> } } | { kind: \"zotero\", collectionKey?: string, groupId?: string, deep?: boolean } | { kind: \"upload\", file: Id<_storage>, columns?: Record<string, string> } | { kind: \"pdf\", batch: string } | { kind: \"dois\", file: Id<_storage> }, name: string, detail?: string, facts?: Array<string>, first?: number, last?: number }> }",
+    "contract": "6fdcb8858693010b"
+  },
+  {
+    "operation": "screening/screenings:pause",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs> }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "screening/screenings:finish",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "args": "{ jobId: Id<screeningJobs> }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "screening/screenings:create",
+    "write": true,
+    "needs": [
+      "screen"
+    ],
+    "condition": "With models supply a gathered draft, spend and maxCredits. A destination other than none requires organize.",
+    "args": "{ hold?: boolean, guests?: number, name: string, question?: string, criteria: Array<{ key?: string, text: string, short?: string, must: boolean, note?: string, terms?: Array<string>, points?: { yes: number, no: number, unclear: number } }>, stars?: Array<number>, rule: { each: number | \"all\", settle: \"all\" | \"most\" | \"one\", resolver?: Id<users>, blind: \"after\" | \"always\", models?: \"vote\" | \"advice\" }, sources: Array<{ set: { kind: \"search\", searchId: string } | { kind: \"collection\", collectionId: Id<collections> } | { kind: \"saved\" } | { kind: \"screening\", jobId: Id<screeningJobs> } | { kind: \"evidenceLibrary\", libraryId: Id<evidenceLibraries>, source: { readerCollection: string } | { libraryCollection: string } | { library: true } | { search: string, readerCollection?: string } | { records: Array<string> } } | { kind: \"zotero\", collectionKey?: string, groupId?: string, deep?: boolean } | { kind: \"upload\", file: Id<_storage>, columns?: Record<string, string> } | { kind: \"pdf\", batch: string } | { kind: \"dois\", file: Id<_storage> }, name: string, detail?: string, facts?: Array<string>, first?: number, last?: number }>, people: Array<Id<users>>, models: Array<{ model: string, effort?: \"none\" | \"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\" }>, saveTo: { kind: \"none\" } | { kind: \"new\", name: string } | { kind: \"collection\", collectionId: Id<collections> } | { kind: \"libraryCollection\", libraryId: Id<evidenceLibraries>, collection: string } | { kind: \"newLibraryCollection\", libraryId: Id<evidenceLibraries>, name: string, private: boolean, requestId: string }, prune?: boolean, living?: \"day\" | \"week\" | \"month\", draft?: Id<screeningJobs> }",
+    "contract": "9a19098ae7e0c9f8"
+  },
+  {
+    "operation": "screening/screenings:resume",
+    "write": true,
+    "needs": [
+      "screen",
+      "spend"
+    ],
+    "condition": "Supply a new maxCredits for the remaining model readings.",
+    "args": "{ jobId: Id<screeningJobs> }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "screening/screenings:estimate",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ models: Array<{ model: string, effort?: \"none\" | \"minimal\" | \"low\" | \"medium\" | \"high\" | \"xhigh\" | \"max\" }>, draft?: Id<screeningJobs>, abstracts?: number, pdfPages?: Array<number> }",
+    "contract": "6541154b389fafc4"
+  },
+  {
+    "operation": "screening/screenings:models",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "c8fd13fd282271aa"
+  },
+  {
+    "operation": "extraction/queries:listJobs",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number }, sort: \"recent\" | \"oldest\" | \"name\" | \"status\", text?: string, by?: Id<users> }",
+    "contract": "b7a1a83ca78420de"
+  },
+  {
+    "operation": "extraction/queries:countJobs",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{  }",
+    "contract": "cddf8275afa15408"
+  },
+  {
+    "operation": "extraction/queries:getJobDetails",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs> }",
+    "contract": "d327e217f8f51ee9"
+  },
+  {
+    "operation": "extraction/queries:listJobResults",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs>, filters: { searchQuery: string, confidenceRange: Array<number>, statusFilters: Array<string>, questionFilters: Array<{ questionKey: string, value: string | boolean | number | Array<string> | null }> }, selectedPaperIds?: Array<Id<extractionPapers>>, sortBy: \"default\" | \"title-asc\" | \"title-desc\" | \"confidence-high\" | \"confidence-low\", paginationOpts: { numItems: number, cursor: string | null, endCursor?: string | null, id?: number, maximumRowsRead?: number, maximumBytesRead?: number } }",
+    "contract": "18aa78f4f8016245"
+  },
+  {
+    "operation": "extraction/queries:countJobResults",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs>, filters: { searchQuery: string, confidenceRange: Array<number>, statusFilters: Array<string>, questionFilters: Array<{ questionKey: string, value: string | boolean | number | Array<string> | null }> }, selectedPaperIds?: Array<Id<extractionPapers>>, includeRevision?: boolean }",
+    "contract": "b0eb383d839d2975"
+  },
+  {
+    "operation": "extraction/queries:summarizeJobResults",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs>, questionKey: string, filters?: { searchQuery: string, confidenceRange: Array<number>, statusFilters: Array<string>, questionFilters: Array<{ questionKey: string, value: string | boolean | number | Array<string> | null }> } }",
+    "contract": "2c576574e0f0c6bf"
+  },
+  {
+    "operation": "extraction/queries:countJobFailures",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs> }",
+    "contract": "704fe476f190c4cd"
+  },
+  {
+    "operation": "extraction/queries/costs:estimateJob",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ papers: number, questions: Array<\"string\" | \"boolean\" | \"number\" | \"array\">, usePdfs: boolean }",
+    "contract": "1c2357983d4be541"
+  },
+  {
+    "operation": "extraction/queries/costs:getJobCost",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ jobId: Id<extractionJobs> }",
+    "contract": "c0ec1eca90d2f721"
+  },
+  {
+    "operation": "extraction/start:extract",
+    "write": true,
+    "needs": [
+      "extract",
+      "spend"
+    ],
+    "condition": "Supply maxCredits for the extraction hold.",
+    "args": "{ name: string, set: { kind: \"search\", searchId: string } | { kind: \"collection\", collectionId: Id<collections> } | { kind: \"saved\" } | { kind: \"screening\", jobId: Id<screeningJobs> } | { kind: \"evidenceLibrary\", libraryId: Id<evidenceLibraries>, source: { readerCollection: string } | { libraryCollection: string } | { library: true } | { search: string, readerCollection?: string } | { records: Array<string> } } | { kind: \"zotero\", collectionKey?: string, groupId?: string }, first: number, last: number, questions: Array<{ question: string, type: \"string\" | \"boolean\" | \"number\" | \"array\", description?: string }>, usePdfs?: boolean }",
+    "contract": "17d6642735941cc8"
+  },
+  {
+    "operation": "reports/settings:forAuthors",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{  }",
+    "contract": "ba957a1811321c91"
+  },
+  {
+    "operation": "reports/flow:page",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ page: number, show?: \"draft\" | \"review\" | \"ready\" | \"live\" | \"failed\" | \"declined\" }",
+    "contract": "c90729e3fbb97303"
+  },
+  {
+    "operation": "reports/flow:get",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ key: string }",
+    "contract": "edf52288c6dea95c"
+  },
+  {
+    "operation": "reports/flow:starts",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ now: number }",
+    "contract": "52c675d72dda3f39"
+  },
+  {
+    "operation": "reports/flow:counts",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{  }",
+    "contract": "3513a17c3535048e"
+  },
+  {
+    "operation": "reports/flow:agreement",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ key: string }",
+    "contract": "79e42dfcfd9d1697"
+  },
+  {
+    "operation": "reports/flow:sign",
+    "write": true,
+    "needs": [
+      "prepare",
+      "sign"
+    ],
+    "args": "{ newAfter?: string | null, revise?: { key: string, updatedAt: number }, name: string, onBehalfOfAll: boolean, version: number, licence: \"CC BY 4.0\" | \"CC BY-SA 4.0\" | \"CC BY-NC 4.0\" | \"CC BY-ND 4.0\" | \"CC BY-NC-SA 4.0\" | \"CC BY-NC-ND 4.0\" | { name: string, url: string, open?: boolean }, voucher?: { code: string, off: number }, payWith?: \"balance\" | \"card\", fileAccess?: { mode: \"open\" } | { mode: \"private\" } | { mode: \"readers\" } | { mode: \"embargo\", until: string }, archive?: \"openscholar\" | \"own\", services?: Array<\"crossref\" | \"zenodo\" | \"docid\"> }",
+    "contract": "00404e686415370f"
+  },
+  {
+    "operation": "reports/flow:mintAgain",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:startUpload",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:attachPdf",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, file: Id<storedFiles>, name: string, cover?: Id<storedFiles>, coverShape?: number, bylineBy?: \"self\" | \"added\" }",
+    "contract": "02ae020c2c22586e"
+  },
+  {
+    "operation": "reports/flow:saveDetails",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, changes: { title?: string, subtitle?: string, type?: string, degree?: string, language?: string, date?: string, licence?: \"CC BY 4.0\" | \"CC BY-SA 4.0\" | \"CC BY-NC 4.0\" | \"CC BY-ND 4.0\" | \"CC BY-NC-SA 4.0\" | \"CC BY-NC-ND 4.0\" | { name: string, url: string, open?: boolean }, authors?: Array<{ name: string, orcid: string, orcidFound?: string, openalexId: string | null, affiliations: Array<{ id: string | null, name: string, country: string, ror?: string }>, corresponding: boolean, roles: Array<string>, kind?: \"author\" | \"editor\" | \"chair\" | \"translator\" | \"supervisor\" | \"reviewer\" | \"review-assistant\" | \"reviewer-external\" | \"stats-reviewer\" | \"reader\" | \"other\", organisation?: boolean, given?: string, family?: string }>, abstract?: string, topics?: Array<{ id: string, name: string, score: number }>, keywords?: Array<string>, sdgs?: Array<string>, studyDesigns?: Array<string>, countries?: Array<string>, funding?: Array<{ funder: { id: string | null, name: string, ror?: string }, awards: Array<string>, type?: \"grantor\" | \"investor\" | \"corporation\" }>, references?: Array<string>, citations?: Array<{ text: string, doi?: string }>, relations?: Array<{ kind: \"data\" | \"code\" | \"version\" | \"supplement\", target: string }>, supplements?: Array<{ id: string, title: string, description: string, file?: { id: string, name: string, bytes: number, type: string }, url?: string, removedAt?: number }>, landing?: { place: \"page\" | \"notice\" | \"official\", url: string } }, pdfAt: number }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:chooseLanding",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, landing: { place: \"page\" | \"notice\" | \"official\", url: string } }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:setFileAccess",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, fileAccess: { mode: \"open\" } | { mode: \"private\" } | { mode: \"readers\" } | { mode: \"embargo\", until: string } }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:goTo",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, step: \"doi\" | \"upload\" | \"details\" }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:readAgain",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:addByline",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:backToChecks",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:choosePayment",
+    "write": true,
+    "needs": [
+      "publish"
+    ],
+    "args": "{ key: string, payWith?: \"balance\" | \"card\", voucher?: { code: string, off: number } | null }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:requestReview",
+    "write": true,
+    "needs": [
+      "publish"
+    ],
+    "args": "{ key: string, comment: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:typeChanges",
+    "write": true,
+    "needs": [
+      "publish"
+    ],
+    "args": "{ key: string, since: number, changes: { title?: string, subtitle?: string, type?: string, degree?: string, language?: string, date?: string, licence?: \"CC BY 4.0\" | \"CC BY-SA 4.0\" | \"CC BY-NC 4.0\" | \"CC BY-ND 4.0\" | \"CC BY-NC-SA 4.0\" | \"CC BY-NC-ND 4.0\" | { name: string, url: string, open?: boolean }, authors?: Array<{ name: string, orcid: string, orcidFound?: string, openalexId: string | null, affiliations: Array<{ id: string | null, name: string, country: string, ror?: string }>, corresponding: boolean, roles: Array<string>, kind?: \"author\" | \"editor\" | \"chair\" | \"translator\" | \"supervisor\" | \"reviewer\" | \"review-assistant\" | \"reviewer-external\" | \"stats-reviewer\" | \"reader\" | \"other\", organisation?: boolean, given?: string, family?: string }>, abstract?: string, topics?: Array<{ id: string, name: string, score: number }>, keywords?: Array<string>, sdgs?: Array<string>, studyDesigns?: Array<string>, countries?: Array<string>, funding?: Array<{ funder: { id: string | null, name: string, ror?: string }, awards: Array<string>, type?: \"grantor\" | \"investor\" | \"corporation\" }>, references?: Array<string>, citations?: Array<{ text: string, doi?: string }>, relations?: Array<{ kind: \"data\" | \"code\" | \"version\" | \"supplement\", target: string }>, supplements?: Array<{ id: string, title: string, description: string, file?: { id: string, name: string, bytes: number, type: string }, url?: string, removedAt?: number }>, landing?: { place: \"page\" | \"notice\" | \"official\", url: string } } | null }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/flow:requestChangesReview",
+    "write": true,
+    "needs": [
+      "publish"
+    ],
+    "args": "{ key: string, seenAt: number, comment: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/ownDoi:change",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string, rest: string | null }",
+    "contract": "1df797a07f33e570"
+  },
+  {
+    "operation": "reports/ownDoi:recheck",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/nextPdf:startNextUpload",
+    "write": true,
+    "needs": [
+      "prepare",
+      "publish"
+    ],
+    "args": "{ key: string }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/nextPdf:attachNextPdf",
+    "write": true,
+    "needs": [
+      "prepare",
+      "publish"
+    ],
+    "args": "{ key: string, file: Id<storedFiles>, name: string, cover?: Id<storedFiles>, coverShape?: number, bylineBy?: \"self\" | \"added\" }",
+    "contract": "02ae020c2c22586e"
+  },
+  {
+    "operation": "files/uploads:start",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ purpose: \"report-pdf\" | \"report-cover\" | \"report-supplement\", name: string, contentType: string, bytes: number }",
+    "contract": "85529cb3b2bee75c"
+  },
+  {
+    "operation": "files/uploads:finish",
+    "write": true,
+    "needs": [
+      "prepare"
+    ],
+    "args": "{ fileId: Id<storedFiles>, etags?: Array<string> }",
+    "contract": "bcde375ebd4cbacf"
+  },
+  {
+    "operation": "reports/checks:run",
+    "write": true,
+    "needs": [
+      "prepare",
+      "publish"
+    ],
+    "args": "{ key: string, metadata: { title: string, subtitle: string, type: string, degree?: string, language: string, date: string, licence: \"CC BY 4.0\" | \"CC BY-SA 4.0\" | \"CC BY-NC 4.0\" | \"CC BY-ND 4.0\" | \"CC BY-NC-SA 4.0\" | \"CC BY-NC-ND 4.0\" | { name: string, url: string, open?: boolean }, authors: Array<{ name: string, orcid: string, orcidFound?: string, openalexId: string | null, affiliations: Array<{ id: string | null, name: string, country: string, ror?: string }>, corresponding: boolean, roles: Array<string>, kind?: \"author\" | \"editor\" | \"chair\" | \"translator\" | \"supervisor\" | \"reviewer\" | \"review-assistant\" | \"reviewer-external\" | \"stats-reviewer\" | \"reader\" | \"other\", organisation?: boolean, given?: string, family?: string }>, abstract: string, topics: Array<{ id: string, name: string, score: number }>, keywords: Array<string>, sdgs: Array<string>, studyDesigns: Array<string>, countries: Array<string>, funding: Array<{ funder: { id: string | null, name: string, ror?: string }, awards: Array<string>, type?: \"grantor\" | \"investor\" | \"corporation\" }>, references: Array<string>, citations?: Array<{ text: string, doi?: string }>, relations: Array<{ kind: \"data\" | \"code\" | \"version\" | \"supplement\", target: string }>, supplements?: Array<{ id: string, title: string, description: string, file?: { id: string, name: string, bytes: number, type: string }, url?: string, removedAt?: number }>, landing?: { place: \"page\" | \"notice\" | \"official\", url: string } }, from: { pdfAt: number } | { changesSince: number }, locale: \"en-US\" | \"en-GB\" | \"zh\" | \"fr\" | \"hi\" | \"ja\" | \"ar\" | \"sw\" | \"pt\" | \"es\" | \"de\" | \"af\" | \"zu\" }",
+    "contract": "58f1137b839ca266"
+  },
+  {
+    "operation": "reports/activation:quoteCode",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ code: string, amount: number }",
+    "contract": "b9a4a773df9b619b"
+  },
+  {
+    "operation": "reports/activation:estimate",
+    "write": false,
+    "needs": [
+      "read"
+    ],
+    "args": "{ key: string, payWith: \"balance\" | \"card\", code?: string }",
+    "contract": "bbf02945ba6f8c7a"
+  },
+  {
+    "operation": "reports/activation:activate",
+    "write": true,
+    "needs": [
+      "publish"
+    ],
+    "condition": "Positive expect requires card unless otherCard is true for hosted checkout.",
+    "args": "{ key: string, payWith: \"balance\" | \"card\", code?: string, price: number, expect: number, locale?: string, card?: string | null, otherCard?: boolean }",
+    "contract": "9fc1a37d77a3c999"
+  }
+]

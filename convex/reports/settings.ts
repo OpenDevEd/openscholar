@@ -1,3 +1,5 @@
+import { signedInAs as accessContext } from "../lib/userActions";
+import { internalQuery as accessQuery } from "../lib/functions";
 // Openscholar Reports' settings (plans/publish-reports): whether publishing is on, whether a person reviews every
 // report, the series, the model that reads a PDF's details, the checks and the agreement. Admins change them at
 // Settings > Admin > Publishing. Registrar accounts are saved by ./publicationActions.ts.
@@ -462,8 +464,9 @@ export const open = query({
  * series, the agreement to sign, and the checks a report runs, by name. Nothing here is an admin's alone: no account,
  * no model, no question, no limit of anyone's.
  */
-export const forAuthors = query({
-  args: { workspaceId: v.optional(v.id("workspaces")) },
+const forAuthorsArgs = v.object({ workspaceId: v.optional(v.id("workspaces")) });
+const forAuthorsDefinition = {
+  args: forAuthorsArgs.fields,
   returns: v.object({
     open: v.boolean(),
     humanReview: v.boolean(),
@@ -479,7 +482,7 @@ export const forAuthors = query({
     intake: intakeValidator,
     nths: nthsValidator,
   }),
-  handler: async (ctx, { workspaceId }) => {
+  handler: async (ctx: QueryCtx, { workspaceId }: typeof forAuthorsArgs.type) => {
     const { settings, limits } = await settingsHere(ctx, workspaceId);
     return {
       open: openOf(settings),
@@ -492,6 +495,12 @@ export const forAuthors = query({
       nths: nthsOf(settings.intake.limits, await latestActivations(ctx, settings.intake, limitsOf(settings, limits))),
     };
   },
+};
+export const forAuthors = query({ args: forAuthorsArgs.fields, returns: forAuthorsDefinition.returns, handler: forAuthorsDefinition.handler });
+export const forAuthorsForAccess = accessQuery({
+  args: { ...forAuthorsArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
+  returns: forAuthorsDefinition.returns,
+  handler: async (ctx, { userId, ...args }) => forAuthorsDefinition.handler(await accessContext(ctx, userId), args),
 });
 
 /** Checks as an author's page names them (`checkNamesValidator`): nothing of what each asks, how sure it must be or what runs it. */

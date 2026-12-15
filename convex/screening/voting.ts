@@ -7,7 +7,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
-import { workspaceMutation } from "../lib/userActions";
+import { sharedMutation } from "../lib/userActions";
 import { givenReason, NAMED_REASONS, NO_REASON, type Answer } from "../../lib/screening/rules";
 import { requireReviewer, standingOn } from "./access";
 import { bookkeepLater } from "./bookkeeping";
@@ -81,7 +81,7 @@ async function cast(ctx: MutationCtx, { job, reviewer }: { job: Doc<"screeningJo
  * exclude (a criterion's key, `duplicate` or `other`), their answers to its criteria if they gave any, and a note.
  * `decision: null` takes their vote back.
  */
-export const vote = workspaceMutation({
+export const { browser: vote, delegated: voteForAccess } = sharedMutation({
   args: voteArgs,
   // When the vote it cast was cast, for an Undo to name (`onlyAt`); null where it took a vote back or changed nothing.
   returns: v.union(v.number(), v.null()),
@@ -102,7 +102,7 @@ export const VOTE_MANY = 100;
  * the votes a selection cast at that moment, where each is still that vote. Returns the papers it changed, and the
  * moment its votes were cast.
  */
-export const voteMany = workspaceMutation({
+export const { browser: voteMany, delegated: voteManyForAccess } = sharedMutation({
   args: { jobId: v.id("screeningJobs"), paperIds: v.array(v.id("screeningResults")), decision: v.union(decisionValidator, v.null()), reason: v.optional(v.string()), note: v.optional(v.string()), onlyAt: v.optional(v.number()) },
   returns: v.object({ changed: v.array(v.id("screeningResults")), at: v.number() }),
   handler: async (ctx, actor, { jobId, paperIds, decision, onlyAt, ...same }) => {
@@ -126,7 +126,7 @@ export const voteMany = workspaceMutation({
  * whatever its votes say, with a reason on exclude and a note. `decision: null` takes it back, and the paper stands
  * where its votes put it.
  */
-export const resolve = workspaceMutation({
+export const { browser: resolve, delegated: resolveForAccess } = sharedMutation({
   args: { jobId: v.id("screeningJobs"), paperId: v.id("screeningResults"), decision: v.union(decisionValidator, v.null()), reason: v.optional(v.string()), note: v.optional(v.string()), /** A settlement taken back by Undo: only while it is still the one made at that moment. */ onlyAt: v.optional(v.number()) },
   // When the settlement was made, for an Undo to name; null where nothing changed.
   returns: v.union(v.number(), v.null()),

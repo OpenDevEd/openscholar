@@ -17,5 +17,8 @@ export async function retryOnConflict<T>(write: () => Promise<T>, attempts = 5, 
 }
 
 export function isWriteConflict(error: unknown): boolean {
-  return String((error as Error | undefined)?.message ?? error).includes("OptimisticConcurrencyControlFailure");
+  const message = String((error as Error | undefined)?.message ?? error);
+  // Hosted Convex also returns the plain message without the JSON code.
+  return message.includes("OptimisticConcurrencyControlFailure") ||
+    /Documents read from or written to the ".+" table changed while this mutation was being run and on every subsequent retry\./.test(message);
 }

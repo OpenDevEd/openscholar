@@ -1,3 +1,6 @@
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
+import { pricingOf, screeningPdfCredits, pdfsFor, screeningPdfsCredits } from "../../lib/pricing/estimate";
+import { screeningPaperCredits } from "../../lib/pricing";
 /**
  * Making a screening with reviewers and running it (plans/screening-reviewers): starting one, pausing its models and
  * letting them go on, finishing it and opening it again. Its settings are changed in ./settings.ts, its people and
@@ -5,21 +8,21 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import { availableModel, rowsForSlug } from "../models/catalog";
+import { activeModels, availableModel, rowsForSlug } from "../models/catalog";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { effortValidator } from "../aiModelConfig/validators";
 import { requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
-import { internalMutation } from "../lib/functions";
+import { internalMutation, internalQuery } from "../lib/functions";
 import type { Doc } from "../_generated/dataModel";
 import { MAX_QUESTIONS, MAX_STARS } from "../lib/listCaps";
-import { workspaceAction, workspaceMutation } from "../lib/userActions";
+import { sharedMutation, workspaceAction, workspaceMutation } from "../lib/userActions";
 import { actorIn, requireMakerOrAdmin } from "../workspaces/actor";
 import { usableFor } from "../../lib/ai/tasks";
 import { defaultPoints, defaultStars, EVERY_MS, MAX_SOURCES, shortOf, type Criterion } from "../../lib/screening/rules";
 import { requireMember } from "./access";
-import { MAX_REVIEWERS, MAX_SOURCE_ROWS, countDealt, firstCheck, keepVersion, placeGuests, dealNew, readingModel, readsOf, reviewersOf, sourcesOf, touched, votesOf, papersOf, papersAStep } from "./dealing";
+import { MAX_REVIEWERS, MAX_SOURCE_ROWS, countDealt, firstCheck, keepVersion, placeGuests, dealNew, readingModel, readOf, readsOf, reviewersOf, sourcesOf, touched, votesOf, papersOf, papersAStep } from "./dealing";
 import { own } from "./files";
 import { readInTurn } from "./living";
 import { modelsLimit, startWaitingVotes } from "./slots";
@@ -91,7 +94,7 @@ export const legacyOf = (criteria: Criterion[], stars: number[]) => ({
 });
 
 /** A model as a screening runs it: one of the catalogue's that can screen, by its slug. */
-export async function modelFor(ctx: Pick<MutationCtx, "db">, slug: string) {
+export async function modelFor(ctx: Pick<QueryCtx, "db">, slug: string) {
   const model = await rowsForSlug(ctx, slug).first();
   if (!availableModel(model) || !usableFor(model, "screenAll")) throw createError("VALIDATION_ERROR", "That model can't screen papers. Pick another.");
   return model;
@@ -151,7 +154,7 @@ async function draftOf(ctx: Pick<QueryCtx, "db">, actor: { userId: Id<"users">; 
  * taken out and read again (`rewind`). A draft whose first source changed is made again from the start, and the old
  * one goes.
  */
-export const sync = workspaceMutation({
+export const { browser: sync, delegated: syncForAccess } = sharedMutation({
   args: { draft: v.optional(v.id("screeningJobs")), sources: v.array(sourceInput) },
   returns: v.union(v.null(), v.object({ jobId: v.id("screeningJobs"), sources: v.array(v.id("screeningSources")) })),
   handler: async (ctx, actor, { draft, sources }) => {
@@ -296,9 +299,9 @@ export const sweepDrafts = internalMutation({
  * (`sync`), that one is started: its papers are there already, and are given to the reviewers.
  */
 export const open = internalMutation({
-  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), author: v.union(v.literal("user"), v.literal("assistant")), ...setup, draft: v.optional(v.id("screeningJobs")), libraryDestination: v.optional(libraryDestinationValidator), pruneName: v.optional(v.string()) },
+  args: { accessCall: v.optional(v.id("accessCalls")), userId: v.id("users"), workspaceId: v.id("workspaces"), author: v.union(v.literal("user"), v.literal("assistant")), ...setup, draft: v.optional(v.id("screeningJobs")), libraryDestination: v.optional(libraryDestinationValidator), pruneName: v.optional(v.string()) },
   returns: v.object({ jobId: v.id("screeningJobs") }),
-  handler: async (ctx, { userId, workspaceId, author, hold, guests, name, question, criteria: sent, stars: sentStars, rule, sources, people, models, saveTo, prune, living, draft, libraryDestination, pruneName }) => {
+  handler: async (ctx, { userId, workspaceId, author, accessCall, hold, guests, name, question, criteria: sent, stars: sentStars, rule, sources, people, models, saveTo, prune, living, draft, libraryDestination, pruneName }) => {
     const user = await requireActiveUser(ctx, userId);
     const writer = { userId, workspaceId };
     const title = name.trim();
@@ -328,6 +331,7 @@ export const open = internalMutation({
     const later = saveTo.kind === "new" ? saveTo.name.trim() : undefined;
     if (later === "") throw createError("VALIDATION_ERROR", "Collection name cannot be empty");
     const settings = {
+      ...(accessCall && models.length && { accessCall }),
       ...(hold && models.length ? { paused: true as const } : {}),
       status: "processing" as const,
       name: title,
@@ -348,6 +352,12 @@ export const open = internalMutation({
     const read = await draftOf(ctx, writer, draft);
     const rows = read ? await sourcesOf(ctx, read._id) : [];
     const adopted = read && rows.length === sources.length && rows.every((row, at) => sameSource(row, sources[at]!)) ? read : null;
+    if (accessCall && models.length) {
+      if (!adopted) throw createError("CONFLICT", "Gather these sources with screening/screenings:sync and estimate the draft first.");
+      const quote = await draftQuote(ctx, adopted, models);
+      const call = await ctx.db.get("accessCalls", accessCall);
+      if (!call?.maximum || quote.maxCredits > call.maximum) throw createError("VALIDATION_ERROR", "The gathered papers exceed maxCredits.");
+    }
     if (read && !adopted) await letGo(ctx, read._id);
     const jobId = adopted?._id ?? (await ctx.db.insert("screeningJobs", { workspaceId, createdBy: user._id, totalPapers: 0, reading: true, shape: 2, screeningId: await ctx.db.insert("screenings", { workspaceId, version: 0, createdAt: now }), ...settings }));
     if (adopted) await ctx.db.patch("screeningJobs", jobId, settings);
@@ -411,7 +421,7 @@ const byId = { jobId: v.id("screeningJobs") };
  * Holds a screening's models where they are: the papers they are reading are finished and paid for, and no more are
  * started until someone lets them go on. People go on voting.
  */
-export const pause = workspaceMutation({
+export const { browser: pause, delegated: pauseForAccess } = sharedMutation({
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -430,21 +440,31 @@ export const pause = workspaceMutation({
 export const resume = workspaceMutation({
   args: { ...byId, /** The form letting its models go once its invitations are out: nothing to say in Activity, since nobody paused it. */ quiet: v.optional(v.boolean()) },
   returns: v.null(),
-  handler: async (ctx, actor, { jobId, quiet }) => {
-    const job = await requireMember(ctx, actor, jobId);
-    if ((!job.paused && !job.outOfCredits) || job.finishedAt !== undefined) return null;
-    await ctx.db.patch("screeningJobs", jobId, { paused: undefined, outOfCredits: undefined, ...touched() });
-    await ctx.scheduler.runAfter(0, internal.screening.readings.release, { jobId, cursor: null });
-    if (!quiet) await logChange(ctx, actor, job, "resumed");
-    return null;
-  },
+  handler: (ctx, actor, { jobId, quiet }) => resumeModels(ctx, actor, jobId, quiet),
 });
+
+export const resumeForAccess = internalMutation({
+  args: { ...byId, userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls") },
+  returns: v.null(),
+  handler: (ctx, { userId, workspaceId, jobId, accessCall }) => resumeModels(ctx, { userId, workspaceId, author: "assistant" }, jobId, false, accessCall),
+});
+
+// Resuming accepts responsibility for subsequent readings. In the browser the
+// workspace pays directly. A credential supplies its own new spending ceiling.
+async function resumeModels(ctx: MutationCtx, actor: { userId: Id<"users">; workspaceId: Id<"workspaces">; author?: "assistant" | "user" }, jobId: Id<"screeningJobs">, quiet?: boolean, accessCall?: Id<"accessCalls">) {
+  const job = await requireMember(ctx, actor, jobId);
+  if ((!job.paused && !job.outOfCredits) || job.finishedAt !== undefined) return null;
+  await ctx.db.patch("screeningJobs", jobId, { paused: undefined, outOfCredits: undefined, accessCall, ...touched() });
+  await ctx.scheduler.runAfter(0, internal.screening.readings.release, { jobId, cursor: null });
+  if (!quiet) await logChange(ctx, actor, job, "resumed");
+  return null;
+}
 
 /**
  * Finishes a screening: nobody votes on it any more, its models stop, and a living one stops looking in its sources.
  * Its papers and votes are kept, and it can be opened again.
  */
-export const finish = workspaceMutation({
+export const { browser: finish, delegated: finishForAccess } = sharedMutation({
   args: byId,
   returns: v.null(),
   handler: async (ctx, actor, { jobId }) => {
@@ -560,5 +580,70 @@ export const erase = internalMutation({
     await ctx.scheduler.runAfter(0, internal.paperSets.libraryKeys.drop, { job: jobId });
     await ctx.db.delete("screeningJobs", jobId);
     return null;
+  },
+});
+
+
+export const createForAccess = internalMutation({
+  args: { ...setup, draft: v.optional(v.id("screeningJobs")), userId: v.id("users"), workspaceId: v.id("workspaces"), accessCall: v.id("accessCalls") },
+  returns: v.object({ jobId: v.id("screeningJobs") }),
+  handler: async (ctx, args): Promise<{ jobId: Id<"screeningJobs"> }> => {
+    if (args.prune || args.living || args.hold || args.guests || args.saveTo.kind === "libraryCollection" || args.saveTo.kind === "newLibraryCollection") {
+      throw createError("VALIDATION_ERROR", "Use a single run with workspace reviewers and a workspace destination.");
+    }
+    return ctx.runMutation(internal.screening.screenings.open, { ...args, author: "assistant" });
+  },
+});
+
+// The draft is the same deduplicated, plan-limited set the browser starts.
+// Count every model on every paper it can read, even when the vote may settle early.
+async function draftQuote(ctx: QueryCtx, draft: Doc<"screeningJobs">, models: Infer<typeof modelInput>[]) {
+  const sources = await sourcesOf(ctx, draft._id);
+  if (draft.reading || sources.some(s => s.state !== "done" || s.removedAt !== undefined)) {
+    throw createError("CONFLICT", "The draft is still gathering papers or a source failed. Check screening/view:get.");
+  }
+  const papers = draft.totalPapers;
+  const abstracts = Math.max(0, papers - sources.reduce((sum, s) => sum + (s.filed ?? 0), 0));
+  let maxCredits = 0;
+  for (const { model, effort } of models) {
+    const row = await modelFor(ctx, model);
+    const price = pricingOf(row);
+    maxCredits += abstracts * screeningPaperCredits(price, effort);
+    for (const s of sources) {
+      if (!s.filed) continue;
+      const pdfs = pdfsFor(readOf(row), { papers: s.filed, pages: s.filePages ?? 0, spread: s.fileSpread });
+      if (pdfs.papers) maxCredits += screeningPdfsCredits(price, pdfs, effort);
+    }
+  }
+  return { papers, maxCredits };
+}
+
+// Upper bound when every listed reviewer reads every paper once. Missing abstracts
+// are priced page by page, just as reading.ts charges them.
+export const estimateForAccess = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), models: v.array(modelInput), draft: v.optional(v.id("screeningJobs")), abstracts: v.optional(v.number()), pdfPages: v.optional(v.array(v.number())) },
+  returns: v.object({ papers: v.number(), maxCredits: v.number() }),
+  handler: async (ctx, { userId, workspaceId, models, draft, abstracts, pdfPages = [] }) => {
+    if (draft) {
+      const job = await draftOf(ctx, { userId, workspaceId }, draft);
+      if (!job || models.length > MAX_REVIEWERS) throw createError("VALIDATION_ERROR", "Check the draft and models.");
+      return draftQuote(ctx, job, models);
+    }
+    if (abstracts === undefined || !Number.isSafeInteger(abstracts) || abstracts < 0 || pdfPages.some(n => !Number.isSafeInteger(n) || n <= 0) || models.length > MAX_REVIEWERS) throw createError("VALIDATION_ERROR", "Check the reviewers and paper counts.");
+    let maxCredits = 0;
+    for (const { model, effort } of models) {
+      const pricing = pricingOf(await modelFor(ctx, model));
+      maxCredits += abstracts * screeningPaperCredits(pricing, effort) + pdfPages.reduce((sum, pages) => sum + screeningPdfCredits(pricing, pages, effort), 0);
+    }
+    return { papers: abstracts + pdfPages.length, maxCredits };
+  },
+});
+
+export const modelsForAccess = internalQuery({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(v.string()),
+  handler: async (ctx, { paginationOpts }) => {
+    const page = await activeModels(ctx).paginate(paginationOpts);
+    return { ...page, page: page.page.filter(m => availableModel(m) && usableFor(m, "screenAll")).map(m => m.modelId) };
   },
 });

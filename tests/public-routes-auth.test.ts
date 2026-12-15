@@ -60,6 +60,7 @@ describe("public route auth matrix", () => {
     const pages = appRoutes().map(({ path }) => path);
     expect(pages.filter(isPublicPath).sort()).toEqual([
       "/",
+      "/.well-known/openscholar.json",
       "/api/citations/metadata",
       // The contact form on openscholar.ai, which proves its visitors are people with Turnstile.
       "/api/contact",

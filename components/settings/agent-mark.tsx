@@ -2,7 +2,7 @@
 
 import { preload } from "react-dom";
 import { FadeImage } from "@/components/ui/fade-image";
-import { agents } from "@/lib/agent-preview";
+import { agents } from "@/lib/agent-access";
 import { Tile } from "./parts";
 import { KeyRound, Plug } from "@/components/icons";
 import claude from "@/marketing/public/agents/claude-color.svg";
@@ -20,6 +20,7 @@ export function preloadAgents() {
 export function AgentMark({ id, isKey }: { id: string; isKey?: boolean }) {
   if (isKey) return <Tile icon={KeyRound} tint="#8b84e8" />;
   const agent = agents.find((a) => a.id === id);
+  if (/^\p{Extended_Pictographic}\uFE0F?$/u.test(id)) return <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl border text-xl">{id}</span>;
   if (!agent) return <Tile icon={Plug} tint="#60a5fa" />;
   return (
     <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-black/10 bg-white shadow-xs">

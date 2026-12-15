@@ -48,6 +48,7 @@ import { LogoMark } from "@/components/logo";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { Segmented } from "@/components/settings/parts";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
+import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Link from "@/components/workspace-link";
@@ -405,7 +406,7 @@ function CardIdentity({ me, organization, open }: { me: CachedMe | undefined; or
   const [flies] = useState(organization);
   if (!organization) {
     return (
-      <motion.span layoutId="rail-account-avatar" layoutDependency={open} transition={CARD_SPRING} className="flex rounded-full">
+      <motion.span layoutId="rail-account-avatar" layoutDependency={open} transition={CARD_SPRING} className={cn("flex rounded-full", AVATARS_FADE_IN)}>
         <IdentityAvatar name={me?.name ?? ""} imageUrl={me?.imageUrl} className="size-10" />
       </motion.span>
     );
@@ -627,7 +628,7 @@ const AccountButton = React.forwardRef<
           className="relative mt-2 flex size-11 items-center justify-center rounded-xl transition-colors hover:bg-foreground/[0.06]"
         >
           {open && !organizationCard ? null : (
-            <motion.span layoutId="rail-account-avatar" layoutDependency={open} transition={CARD_SPRING} className="flex rounded-full">
+            <motion.span layoutId="rail-account-avatar" layoutDependency={open} transition={CARD_SPRING} className={cn("flex rounded-full", AVATARS_FADE_IN)}>
               <IdentityAvatar name={name} imageUrl={me?.imageUrl} className="size-8" />
             </motion.span>
           )}

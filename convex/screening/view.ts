@@ -14,7 +14,7 @@ import { availableCredits } from "../billing/accounts";
 import { modelsLimit, paperLimit, papersLimit } from "./slots";
 import { countOf, screeningsOf } from "../lib/listCounts";
 import { personName } from "../lib/people";
-import { assistantQuery, defineUserQuery, userQuery, workspaceQuery } from "../lib/userActions";
+import { sharedQuery, assistantQuery, defineUserQuery, userQuery, workspaceQuery } from "../lib/userActions";
 import schema from "../schema";
 import { grantOf, itemGuestsOf } from "../sharing/items";
 import { hidesVotes, modelsProgress, NAMED_REASONS, nameHas, readersFor, showsEarly, twinsNamed } from "../../lib/screening/rules";
@@ -246,7 +246,7 @@ export async function summaryOf(ctx: Pick<QueryCtx, "db">, actor: InWorkspace, {
  * AI models, how many papers and how many models its plan gives one screening (`papers` is null where it sets no
  * limit), and a screening whose models are reading now, which a new one's models would wait behind.
  */
-export const setup = workspaceQuery({
+export const { browser: setup, delegated: setupForAccess } = sharedQuery({
   args: {},
   returns: v.object({ me: personValidator, credits: v.number(), limits: v.object({ papers: v.number(), models: v.number(), atOnce: v.number() }), reading: v.optional(aheadValidator) }),
   handler: async (ctx, { userId, workspaceId }) => {

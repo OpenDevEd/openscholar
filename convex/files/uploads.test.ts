@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { REPORT_PDF_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
-import { R2_TEST, setup, stubUploads } from "../reports/reports.test-support";
+import { R2_TEST, details, row, setup, stubUploads } from "../reports/reports.test-support";
 import { freshUpload } from "./uploads";
 
 /** What the stub R2 holds, by key, and the parts of uploads under way. */
@@ -109,4 +109,63 @@ describe("uploads to R2", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("publishes via the device connection from agreement through upload, checks and free activation", async () => {
+  vi.useFakeTimers();
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://openscholar.test");
+  try {
+    const w = await setup();
+    // A free series without model checks. R2 is stubbed above and the PDF
+    // reader hands back a fixture. All author calls go through the HTTP API.
+    await w.reviewer.mutation(api.reports.settings.update, { prices: { standard: 0 } });
+    await w.t.run(async ctx => {
+      const settings = await ctx.db.query("reportSettings").unique();
+      await ctx.db.patch("reportSettings", settings!._id, { checks: [] });
+    });
+    const post = async (route: string, args: object, token?: string) => {
+      const r = await w.t.fetch("/access" + route, { method: "POST", headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) }, body: JSON.stringify(args) });
+      const body = await r.json();
+      expect(r.status, route + " " + JSON.stringify(body.error ?? body.message)).toBe(200);
+      return body;
+    };
+    const client = await post("/device", { name: "Journal" });
+    await w.author.mutation(api.access.grants.decide, { code: client.user_code, fields: {
+      name: "Journal", workspaces: [w.own], permissions: ["read", "prepare", "publish", "sign"],
+    } });
+    const token = (await post("/token", { device_code: client.device_code })).access_token;
+    const call = async (operation: string, args: object = {}) =>
+      (await post("", { workspaceId: w.own, operation, args, requestId: crypto.randomUUID() }, token)).result;
+    const { agreement } = await call("reports/settings:forAuthors");
+    const key = await call("reports/flow:sign", { name: "Ada Author", onBehalfOfAll: true, version: agreement.version, licence: "CC BY 4.0" });
+    const read = async () => (await call("reports/flow:get", { key })).report;
+    await call("reports/flow:startUpload", { key });
+    const name = "report.pdf";
+    const { fileId, url } = await call("files/uploads:start", { purpose: "report-pdf", name, contentType: "application/pdf", bytes: 2048 });
+    expect(url).toMatch(/^https:\/\/r2\.test\/uploads\//);
+    held.set(await keyOf(w, fileId), 2048);
+    await call("files/uploads:finish", { fileId });
+    expect(await call("reports/flow:attachPdf", { key, file: fileId, name })).toBeNull();
+    const { _id: reportId, pdf } = await row(w.t, key);
+    await w.t.mutation(internal.reports.readingState.finish, { reportId, at: pdf!.at, pages: 12, metadata: details() });
+    const report = await read();
+    await call("reports/checks:run", { key, from: { pdfAt: report.pdf.at }, metadata: report.metadata, locale: "en-US" });
+    expect(await call("reports/activation:estimate", { key, payWith: "balance" })).toMatchObject({ price: 0, due: 0, checkout: false });
+    expect((await read()).stage).toBe("ready");
+    vi.stubEnv("AUTUMN_URL", "https://autumn.test");
+    vi.stubEnv("AUTUMN_SECRET_KEY", "am_sk_test_fake");
+    const billing = vi.fn(async (url: string) => {
+      if (url.includes("?type=URL")) return new Response(null, { status: 404 });
+      if (url.endsWith("/customers.get_or_create")) return Response.json({ balances: {} });
+      if (url.endsWith("/balances.check")) return Response.json({ allowed: true });
+      if (url.endsWith("/balances.finalize")) return Response.json({});
+      throw new Error("No purchase expected");
+    });
+    vi.stubGlobal("fetch", billing);
+    expect(await call("reports/activation:activate", { key, payWith: "balance", price: 0, expect: 0 })).toEqual({ live: true });
+    expect(billing.mock.calls.filter(([url]) => url.startsWith("https://autumn.test/")).map(([url]) => url.split("/").pop())).toEqual(["customers.get_or_create", "balances.check", "balances.finalize"]);
+    expect(await read()).toMatchObject({ key, stage: "live" });
+  } finally {
+    vi.useRealTimers();
+  }
 });

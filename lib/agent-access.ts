@@ -9,13 +9,18 @@ export function agentLinks(url?: URL) {
   };
 }
 
+export const usedThisMonth = (grant: { month: string; used: number }, now: Date) =>
+  grant.month === now.toISOString().slice(0, 7) ? grant.used : 0;
+
 export const permissions = {
   read: "Read papers and cost estimates",
   organize: "Organize saved papers",
   screen: "Run screenings",
   extract: "Extract data",
   prepare: "Prepare reports",
-  publish: "Publish reports",
+  sign: "Sign publication agreements",
+  publish: "Publish reports and use publication balance",
+  card: "Charge a payment card",
   spend: "Spend credits",
 };
 
@@ -29,9 +34,6 @@ export const agents = [
   { id: "openclaw", name: "OpenClaw", mark: "openclaw-color" },
 ] as const;
 
-// The guide and unrecognized request links use an unbranded example.
-export const exampleAgent = { id: "1", name: "Example agent" };
-
 // The scope and permission set are independent. A preset is only a shortcut
 // for the switches that the connection dialog shows before granting access.
 export const permissionPresets: Record<string, string[]> = {
@@ -39,7 +41,7 @@ export const permissionPresets: Record<string, string[]> = {
   Screening: [permissions.read, permissions.screen, permissions.spend],
   Extraction: [permissions.read, permissions.extract, permissions.spend],
   Research: [permissions.read, permissions.organize, permissions.screen, permissions.extract, permissions.spend],
-  Publishing: [permissions.prepare, permissions.publish],
+  Publishing: [permissions.read, permissions.prepare, permissions.sign, permissions.publish],
   "All permissions": Object.values(permissions),
 };
 
@@ -49,3 +51,9 @@ export function presetFor(allowed: string[]) {
     return set.length === allowed.length && set.every((p) => allowed.includes(p));
   }) ?? "Custom";
 }
+
+export type Permission = keyof typeof permissions;
+export const permissionIds = Object.keys(permissions) as Permission[];
+export const expiryDays = [30, 90, 365] as const;
+export const maxConnections = 100;
+export const maxWorkspaces = 1000;
