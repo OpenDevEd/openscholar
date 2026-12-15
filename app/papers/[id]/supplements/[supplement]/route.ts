@@ -1,11 +1,9 @@
 import { paperPageId } from "@/lib/papers/page-address";
 import { getConvexSiteUrl } from "@/lib/convex-site";
 import { readReport } from "@/lib/reports/paper-data";
+import { shownInline } from "@/lib/files/disposition";
 import { notFound, passFile } from "@/lib/reports/pass-file";
 import { linkHref, liveSupplements } from "@/lib/reports/report";
-
-/** What a browser shows in its tab rather than saves, as convex/reports/files.ts `answerSupplement` serves it. */
-const shownInline = (type: string) => type === "application/pdf" || /^image\/(png|jpeg|gif|webp)$/.test(type);
 
 /**
  * A live report's supplement (#1697), at an address that stays the same: its registrars' records and communities keep
