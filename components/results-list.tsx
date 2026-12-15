@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from "react";
 import { usePathname } from "next/navigation";
+import { useShallow } from "zustand/react/shallow";
 import {
   Pagination,
   PaginationContent,
@@ -351,12 +352,15 @@ export function ResultsList({
     }, 2000);
   }, []);
 
-  // Get the current search result
-  const currentSearchResult = useSearchHistoryStore((state) =>
-    searchId ? state.searchHistory.find((item) => item.id === searchId) : null
+  // A count or query history update doesn't change the answers shown on the cards.
+  const { screeningQuestions, screeningResponses } = useSearchHistoryStore(
+    useShallow((state) => {
+      const saved = searchId ? state.getSearchResult(searchId) : undefined;
+      return { screeningQuestions: saved?.screeningQuestions, screeningResponses: saved?.screeningResponses };
+    }),
   );
 
-  const { setScreeningResponse, setScreeningResponses } = useSearchHistoryStore();
+  const setScreeningResponses = useSearchHistoryStore((state) => state.setScreeningResponses);
   const manualRunRequestId = useResultsTranslationSettingsStore(
     (state) => state.manualRunRequestId
   );
@@ -413,13 +417,13 @@ export function ResultsList({
   const missingResponses = useMemo(() => {
     return generateMissingScreeningCombinationsByPaper(
       papersForBatchScreening,
-      currentSearchResult?.screeningQuestions || [],
-      currentSearchResult?.screeningResponses || {}
+      screeningQuestions || [],
+      screeningResponses || {}
     );
   }, [
     papersForBatchScreening,
-    currentSearchResult?.screeningQuestions,
-    currentSearchResult?.screeningResponses,
+    screeningQuestions,
+    screeningResponses,
   ]);
 
   // Manual-retry trigger for the screening alert. Bumping it appends a
@@ -434,12 +438,12 @@ export function ResultsList({
   const questionSetKey = useMemo(
     () =>
       [
-        ...(currentSearchResult?.screeningQuestions ?? []).map(
+        ...(screeningQuestions ?? []).map(
           (q) => q.question,
         ),
         `retry:${screeningRetryVersion}`,
       ].join("|"),
-    [currentSearchResult?.screeningQuestions, screeningRetryVersion]
+    [screeningQuestions, screeningRetryVersion]
   );
 
   // Stable callback for batch screening results
@@ -531,14 +535,8 @@ export function ResultsList({
       value={{
         missingResponses,
         loadingQuestions,
-        existingResponses: currentSearchResult?.screeningResponses || {},
-        setScreeningResponse: (paperId, question, response) => {
-          setScreeningResponse(searchId || "", paperId, question, response);
-        },
-        setScreeningResponses: (paperId, responses) => {
-          setScreeningResponses(searchId || "", paperId, responses);
-        },
-        canStartScreening: canStartScreening && !preview,
+        screeningQuestions,
+        existingResponses: screeningResponses,
         isScreeningPanelOpen: isScreeningPanelOpen && !preview,
       }}
     >

@@ -20,10 +20,10 @@ import {
   TranslateIcon, Compass } from "@/components/icons";
 import { PaperIcon } from "@/components/papers/list-icons";
 import { cn } from "@/lib/utils";
-import { authorValue, useScreening, type FilterValue } from "./hooks";
+import type { FilterValue } from "@/lib/hooks";
+import { authorValue, useScreening, type TranslationContent } from "./hooks";
 import { institutionId, sourceId } from "@/lib/openalex/ids";
 import { AuthorHoverCard, InstitutionHoverCard } from "@/components/entity-cards";
-import type { TranslationContent } from "./hooks";
 import { useUIStore } from "@/lib/store";
 import { useTranslations, useFormatter } from "next-intl";
 import type { PaperResult } from "@/lib/types";

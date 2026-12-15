@@ -13,6 +13,7 @@
 
 import { useContext, useMemo, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { SearchContext } from './context';
+import { SearchFormContext, useSearchForm } from '../hooks';
 import { usePathname } from 'next/navigation';
 import { getEffectiveSearchId } from '../utils';
 import { useQueryStates } from 'nuqs';
@@ -24,7 +25,6 @@ import { useAppToast } from '@/lib/toast';
 import { searchParamsParsers, DEFAULT_SEARCH_PARAMS } from '../search-params/parsers';
 import { yearRangeOf } from '../search-params/converters';
 import { buildShareableUrl, effectiveSort, paramsToFilters } from '../search-params';
-import { sanitizeSelection } from '../search-params/sanitize';
 import type { SearchWithFiltersParams } from '../search-utils';
 import { getSearchResultsWithFilters } from './search-results';
 import { paramsAsRun, SEMANTIC_FIELD, type SearchSource } from './source';
@@ -595,61 +595,9 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     }
   }, [setUrlParams, searchId, getSearchResult, addQueryToHistory, local, routeIsOql, updateSearchResult, urlParams.field, urlParams.q, syncToStore, account]);
   
-  const setField = useCallback((field: SearchField) => {
-    setUrlParams({ field });
-    syncToStore({ field });
-  }, [setUrlParams, syncToStore]);
-  
-  const setSort = useCallback((sort: string) => {
-    setUrlParams({ sort });
-    syncToStore({ sortBy: sort });
-  }, [setUrlParams, syncToStore]);
-  
   const setPage = useCallback((page: number) => {
     setUrlParams({ page }, { scroll: true });
     syncToStore({ page });
-  }, [setUrlParams, syncToStore]);
-  
-  const setRatingRange = useCallback((min: number, max: number) => {
-    setUrlParams({ rmin: min, rmax: max, page: 1 });
-    syncToStore({ ratingRange: [min, max], page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setOnlyRated = useCallback((value: boolean) => {
-    setUrlParams({ rated: value, page: 1 });
-    syncToStore({ onlyRatedPapers: value, page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setRegions = useCallback((regions: string[]) => {
-    const cleaned = sanitizeSelection(regions);
-    setUrlParams({ reg: cleaned, page: 1 });
-    syncToStore({ selectedRegions: cleaned, page: 1 });
-  }, [setUrlParams, syncToStore]);
-
-  const setCountryFocus = useCallback((countries: string[]) => {
-    const cleaned = sanitizeSelection(countries);
-    setUrlParams({ focus: cleaned, page: 1 });
-    syncToStore({ selectedCountryFocus: cleaned, page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setCites = useCallback((id: string) => {
-    setUrlParams({ cites: id, page: 1 });
-    syncToStore({ citesItemId: id, page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setCitedBy = useCallback((id: string) => {
-    setUrlParams({ citedBy: id, page: 1 });
-    syncToStore({ citedByItemId: id, page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setRelatedTo = useCallback((id: string) => {
-    setUrlParams({ rel: id, page: 1 });
-    syncToStore({ relatedToItemId: id, page: 1 });
-  }, [setUrlParams, syncToStore]);
-  
-  const setReviewOnly = useCallback((value: boolean) => {
-    setUrlParams({ review: value, page: 1 });
-    syncToStore({ reviewFilter: value, page: 1 });
   }, [setUrlParams, syncToStore]);
   
   const setLanguage = useCallback((lang: string | null) => {
@@ -714,77 +662,8 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     }
   }, [setUrlParams, syncToStore, urlParams, account]);
   
-  // Reset filters to defaults
-  const resetFilters = useCallback(() => {
-    setUrlParams({
-      yf: null,
-      yt: null,
-      df: null,
-      dt: null,
-      ft: 'year',
-      rmin: 0,
-      rmax: 5,
-      rated: false,
-      reg: [],
-      focus: [],
-      cites: '',
-      citedBy: '',
-      rel: '',
-      like: [],
-      review: false,
-      area: [],
-      sdg: [],
-      oa: false,
-      type: [],
-      wlang: [],
-      itype: [],
-      funder: [],
-      author: [],
-      journal: [],
-      inst: [],
-      design: [],
-      top10: false,
-      venue: false,
-      mincite: null,
-      abs: false,
-      retracted: false,
-      page: 1,
-    });
-    // Also reset in store
-    syncToStore({
-      yearRange: undefined,
-      isYearRangeEnabled: false,
-      dateRange: undefined,
-      filterType: 'year',
-      ratingRange: [0, 5],
-      onlyRatedPapers: false,
-      selectedRegions: [],
-      selectedCountryFocus: [],
-      citesItemId: '',
-      citedByItemId: '',
-      relatedToItemId: '',
-      similarTo: [],
-      reviewFilter: false,
-      researchAreas: [],
-      sdgs: [],
-      openAccessOnly: false,
-      workTypes: [],
-      workLanguages: [],
-      institutionTypes: [],
-      funders: [],
-      authors: [],
-      journals: [],
-      institutions: [],
-      studyDesigns: [],
-      topCitedOnly: false,
-      venuesOnly: false,
-      minCitations: undefined,
-      hasAbstract: false,
-      includeRetracted: false,
-      page: 1,
-    });
-  }, [setUrlParams, syncToStore]);
-  
+  const form = useSearchForm(urlParams, updateParams);
+
   // Get shareable URL - pass base URL to serializer to avoid double ?
   // Expands keyword bookmarks before generating the URL so shared links work for everyone
   const getShareableUrl = useCallback(() => {
@@ -835,22 +714,11 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     
     // Setters
     setQuery,
-    setField,
-    setSort,
     setPage,
-    setRatingRange,
-    setOnlyRated,
-    setRegions,
-    setCountryFocus,
-    setCites,
-    setCitedBy,
-    setRelatedTo,
-    setReviewOnly,
     setLanguage,
     
     // Bulk operations
     updateParams,
-    resetFilters,
     
     // Utilities
     getShareableUrl,
@@ -866,27 +734,16 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     isValidating,
     error,
     setQuery,
-    setField,
-    setSort,
     setPage,
-    setRatingRange,
-    setOnlyRated,
-    setRegions,
-    setCountryFocus,
-    setCites,
-    setCitedBy,
-    setRelatedTo,
-    setReviewOnly,
     setLanguage,
     updateParams,
-    resetFilters,
     getShareableUrl,
     mutate,
   ]);
   
   return (
     <SearchContext.Provider value={value}>
-      {children}
+      <SearchFormContext.Provider value={form}>{children}</SearchFormContext.Provider>
     </SearchContext.Provider>
   );
 }

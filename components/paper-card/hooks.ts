@@ -1,23 +1,19 @@
 "use client";
 
 import { useCallback, useContext } from "react";
-import { usePathname } from "next/navigation";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { useLocale } from "next-intl";
 import {
   useResultsTranslationSettingsStore,
   useTranslationStore,
-  useSearchHistoryStore,
 } from "@/lib/store";
 import { localeToLanguageCode } from "@/lib/i18n/locale-map";
-import { createCitationSearch, useSearchOptional } from "@/lib/search";
+import { createCitationSearch } from "@/lib/search";
 import { similarSearchHref } from "@/lib/search/similar-href";
-import { useCurrentSearchFormState, useUpdateSearchFilter } from "@/lib/hooks";
+import { useRecordFilter } from "@/lib/hooks";
 import { rememberAuthorNames } from "@/lib/openalex/use-author-names";
 import { rememberInstitutionNames, rememberJournalNames } from "@/lib/openalex/use-record-names";
 import { authorFilterValue, isAuthorId } from "@/lib/openalex/author-filter";
-import { getEffectiveSearchId } from "@/lib/utils";
-import { buildShareableUrl } from "@/lib/search-params";
 import { ScreeningContext, TranslationContext } from "@/components/results-contexts";
 
 export interface TranslationContent {
@@ -79,18 +75,9 @@ export function useTranslate(
 
 // ==================== useScreening ====================
 
-export function useScreening(data: {
-  id: string;
-  title?: string;
-  abstract?: string;
-}) {
-  const pathname = usePathname();
-  const searchId = getEffectiveSearchId(pathname, undefined);
-  
-  const { getSearchResult } = useSearchHistoryStore();
-  const searchResult = getSearchResult(searchId || "");
-
+export function useScreening(data: { id: string }) {
   const {
+    screeningQuestions = [],
     missingResponses,
     existingResponses,
     loadingQuestions,
@@ -102,12 +89,8 @@ export function useScreening(data: {
   // Get the set of loading questions for this paper (or empty set)
   const myLoadingQuestions = loadingQuestions?.[data.id] ?? new Set<string>();
 
-  const screeningQuestions = searchResult?.screeningQuestions || [];
-  const screeningResponses = searchResult?.screeningResponses || {};
-
   return {
     screeningQuestions,
-    screeningResponses,
     myExistingResponses,
     myLoadingQuestions,
     myMissingResponses,
@@ -147,36 +130,12 @@ export function authorValue(author: { id?: string | null; display_name: string }
   return authorFilterValue(author.id ?? author.display_name);
 }
 
-/** One of a work's authors, journals or institutions, as the search keeps it and as the page names it. */
-export type FilterValue = { value: string; name: string };
-
-/**
- * The records of one kind the page's search is filtered by, and the control that
- * adds or drops one. On a page with no search to narrow, such as the library or a
- * paper a chat names, `toggle` starts a new search by that record instead.
- */
-function useRecordFilter(field: "authors" | "journals" | "institutions" | "researchAreas", param: "author" | "journal" | "inst" | "area", remember: (names: Record<string, string>) => void) {
-  const router = useWorkspaceRouter();
-  // A search provider is the search to narrow. Focus mode in the assistant's panel has none, even over a results page.
-  const canFilter = Boolean(useSearchOptional());
-  const selected = useCurrentSearchFormState()[field];
-  const updateFilter = useUpdateSearchFilter();
-  const toggle = ({ value, name }: FilterValue) => {
-    if (canFilter && selected.includes(value)) return updateFilter({ [field]: selected.filter((one) => one !== value) });
-    // A name is saved as it is picked, so the filter's chip never has to look it up.
-    remember({ [value]: name });
-    if (canFilter) updateFilter({ [field]: [...selected, value] });
-    else router.push(buildShareableUrl("", { [param]: [value] }));
-  };
-  return { selected: canFilter ? selected : ([] as string[]), toggle, canFilter };
-}
-
 // An author kept by name is its own name, so only an id's is saved.
 const rememberAuthorIds = (names: Record<string, string>) =>
   rememberAuthorNames(Object.fromEntries(Object.entries(names).filter(([value]) => isAuthorId(value))));
 
-export const useAuthorFilter = () => useRecordFilter("authors", "author", rememberAuthorIds);
-export const useJournalFilter = () => useRecordFilter("journals", "journal", rememberJournalNames);
-export const useInstitutionFilter = () => useRecordFilter("institutions", "inst", rememberInstitutionNames);
+export const useAuthorFilter = () => useRecordFilter("authors", rememberAuthorIds);
+export const useJournalFilter = () => useRecordFilter("journals", rememberJournalNames);
+export const useInstitutionFilter = () => useRecordFilter("institutions", rememberInstitutionNames);
 // A topic's chip is named from the bundled catalog, so there is nothing to remember.
-export const useTopicFilter = () => useRecordFilter("researchAreas", "area", () => {});
+export const useTopicFilter = () => useRecordFilter("researchAreas");

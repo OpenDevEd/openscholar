@@ -5,7 +5,7 @@ import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useUIStore, useCurrentQueryStore } from "@/lib/store";
 import { useAppToast } from "@/lib/toast";
-import { useQueryChangeHandler, useCreateSearchFilters } from "@/lib/hooks";
+import { useSearchFilters } from "@/lib/hooks";
 import { submitNewSearch } from "@/lib/search";
 import { paperOfQuery } from "@/lib/search/source";
 import { OQL_FIELD } from "@/lib/openalex/oql";
@@ -72,7 +72,7 @@ function PageContent({ navigated }: { navigated: boolean }) {
   // Writing a query is free for anyone, so whether to offer sign-in depends on the rest of the AI.
   const { isConfigured: isAIConfigured } = useEnhanceSearchQuery();
 
-  const createSearchFilters = useCreateSearchFilters();
+  const filters = useSearchFilters();
   const searched = useHasSearched();
 
   const handleSearchSubmit = async (e: React.FormEvent | undefined, mode: SearchMode, text = currentQuery) => {
@@ -97,8 +97,6 @@ function PageContent({ navigated }: { navigated: boolean }) {
     // (SearchInput). Picking Keywords searches the words as typed, even ones that read like a question.
     // A blank submission has no question to convert, so it lists every work.
     const isResearchMode = text.trim() !== "" && mode === "research";
-    // The filters as the sidebar has them now; its scope decides the query language the question is written in.
-    const filters = createSearchFilters();
 
     if (isResearchMode) {
       try {
