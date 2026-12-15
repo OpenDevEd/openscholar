@@ -380,7 +380,6 @@ jobs:
 
       - name: Run auth and citation E2E
         if: steps.auth-environment.outputs.available == 'true'
-        # Keep all tests that touch the same account in one file and worker.
         run: npm run test:e2e:auth -- e2e/citations.spec.ts --workers=2
 
       - name: Keep the Next.js build cache
