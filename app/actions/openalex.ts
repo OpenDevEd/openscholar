@@ -2,7 +2,7 @@
 import { createSearchParameters } from "@/lib/utils";
 import { fetchNumberedWorks } from "@/lib/openalex";
 import type { Works } from "@sickrin/openalex-sdk/dist/src/types/work";
-import type { SearchFilters } from "@/lib/types";
+import type { SearchRequestFilters } from "@/lib/types";
 import type { QueryErrorDetail } from "@/lib/search/search-error";
 import { OQL_FIELD, worksOql } from "@/lib/openalex/oql";
 import { fetchOqlWorks } from "@/lib/openalex/oql-works";
@@ -33,7 +33,7 @@ async function counted(run: () => Promise<SearchActionResult>): Promise<SearchAc
 
 async function callOpenAlexSDK(
   asked: string,
-  given: SearchFilters
+  given: SearchRequestFilters
 ): Promise<SearchActionResult> {
   if (given.similarTo?.length) return { ok: false, status: 400, message: SIMILAR_NEEDS_OWN_INDEX };
   const filters = asKeywords(given);
@@ -49,7 +49,7 @@ async function callOpenAlexSDK(
 }
 
 /** The same search on our index, which the SDK can't reach. */
-async function searchOwnIndex(query: string, filters: SearchFilters): Promise<SearchActionResult> {
+async function searchOwnIndex(query: string, filters: SearchRequestFilters): Promise<SearchActionResult> {
   const searchParams = createSearchParameters(query, filters);
   if (filters.searchField === OQL_FIELD) {
     return counted(() => fetchOqlWorks(worksOql(query, searchParams.filter ?? {}), { perPage: searchParams.perPage, sort: filters.sortBy }, "openscholar"));
@@ -67,7 +67,7 @@ async function searchOwnIndex(query: string, filters: SearchFilters): Promise<Se
 
 export async function getSearchResults(
   query: string,
-  filters: SearchFilters,
+  filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<SearchActionResult> {
   if ((await chosenSource(source)) === "openscholar") return searchOwnIndex(query, filters);

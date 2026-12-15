@@ -1,7 +1,7 @@
 /**
  * Fresh OpenAlex `meta.count` for a stored history entry.
  *
- * The cache key is `["openalex-count", <filter-hash>]` — two distinct
+ * The cache key is `["openalex-count", source, query, filterHash]` — two distinct
  * history entries whose filters canonicalise to the same shape land on
  * the same SWR cache slot, so toggling either row costs at most one
  * round-trip per 60s window.
@@ -46,17 +46,18 @@ export function useHistoryCount(
   entry: SearchResult | null,
 ): UseHistoryCountResult {
   const source = useSearchSource();
-  const key = entry
-    ? (["openalex-count", source, hashSearchFilters(entry)] as const)
+  const filters = entry && toSearchFilters(entry);
+  const key = entry && filters
+    ? (["openalex-count", source, entry.query, hashSearchFilters(filters)] as const)
     : null;
 
   const { data, error, isLoading, mutate } = useSWR<number>(
     key,
     async () => {
-      if (!entry) throw new Error("useHistoryCount: missing entry");
+      if (!entry || !filters) throw new Error("useHistoryCount: missing entry");
       const { count } = await unlessLimited(searchOpenAlexCount(
         entry.query,
-        toSearchFilters(entry),
+        filters,
         source,
       ));
       return count;

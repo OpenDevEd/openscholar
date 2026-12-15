@@ -1,5 +1,5 @@
 import { bareWork } from './openalex/ids';
-import { format } from 'date-fns';
+import { calendarDay } from './calendar-day';
 import { DateRange } from 'react-day-picker';
 import posthog from 'posthog-js';
 import { useUIStore, useRatingsStore, useSearchHistoryStore } from './store';
@@ -114,8 +114,8 @@ const createSearchMetadata = (
       query: query,
       field: searchField,
       date_range: dateRange ? {
-        from: dateRange.from ? format(dateRange.from, "yyyy-MM-dd") : null,
-        to: dateRange.to ? format(dateRange.to, "yyyy-MM-dd") : null
+        from: dateRange.from ? calendarDay(dateRange.from) : null,
+        to: dateRange.to ? calendarDay(dateRange.to) : null
       } : null,
       year_range: yearRange ? {
         from: yearRange[0],
