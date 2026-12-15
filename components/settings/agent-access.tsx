@@ -5,7 +5,7 @@ import { useNow, useTranslations } from "next-intl";
 import { useQueryState } from "nuqs";
 import { copyText } from "@/components/copy-text";
 import { Check, ChevronRight, Copy, Plus, RefreshCw } from "@/components/icons";
-import { LIST, Zone } from "@/components/settings/parts";
+import { Enter, LIST, Zone } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -73,97 +73,95 @@ export default function AgentAccess() {
   const { list } = useWorkspaces();
   const [localPanel, setPanel] = useState<Exclude<Panel, { kind: "agent" }> | null>(null);
   const panel: Panel | null = setup ? { kind: "agent", code: setup } : localPanel;
-  if (!entries || !workspace || !list)
-    return (
-      <div className="@container/access">
-        <div aria-busy className="h-[16.75rem]" />
-      </div>
-    );
+  const ready = Boolean(entries && workspace && list);
   const close = () => {
     if (setup) void setSetup(null);
     setPanel(null);
   };
   return (
-    <div className="@container/access space-y-8">
-      {(["agent", "key"] as const).map((kind) => {
-        const keys = kind === "key";
-        const rows = entries.filter((e) => Boolean(e.prefix) === keys);
-        return (
-          <Zone
-            key={kind}
-            label={keys ? "Personal API keys" : "Connected agents"}
-            aside={
-              keys ? (
-                <Button size="sm" className="h-7" onClick={() => setPanel({ kind: "key" })}>
-                  <Plus /> Create key
-                </Button>
-              ) : (
-                <div className="flex items-center gap-3 @max-[18rem]/access:gap-2">
-                  <a href={guide} className="inline-flex h-7 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
-                    <span className="@max-[21rem]/access:hidden">Setup guide</span>
-                    <span className="@min-[21rem]/access:hidden">Docs</span>
-                  </a>
-                  <Button
-                    size="sm"
-                    className="h-7 @max-[18rem]/access:text-xs @max-[18rem]/access:has-[>svg]:px-1.5"
-                    onClick={() => void copyText(prompt, {
-                      copied: "Prompt copied. Paste it into your agent.",
-                      failed: tToast("couldntCopy"),
-                      select: tToast("copyFailedDescription"),
-                    })}
-                  >
-                    <Copy className="@max-[18rem]/access:hidden" /> Copy prompt
+    <Enter ready={ready}>
+      {/* The empty rows reserve their own height, including wrapped text on phones. */}
+      <div className="@container/access space-y-8">
+        {(["agent", "key"] as const).map((kind) => {
+          const keys = kind === "key";
+          const rows = (entries ?? []).filter((e) => Boolean(e.prefix) === keys);
+          return (
+            <Zone
+              key={kind}
+              label={keys ? "Personal API keys" : "Connected agents"}
+              aside={
+                keys ? (
+                  <Button size="sm" className="h-7" onClick={() => setPanel({ kind: "key" })}>
+                    <Plus /> Create key
                   </Button>
-                </div>
-              )
-            }
-          >
-            {rows.length ? (
-              <ul className={LIST}>
-                {rows.map((e) => (
-                  <li key={e.id}>
-                    <button
-                      className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset"
-                      onClick={() => setPanel({ kind: "manage", entry: e })}
+                ) : (
+                  <div className="flex items-center gap-3 @max-[18rem]/access:gap-2">
+                    <a href={guide} className="inline-flex h-7 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                      <span className="@max-[21rem]/access:hidden">Setup guide</span>
+                      <span className="@min-[21rem]/access:hidden">Docs</span>
+                    </a>
+                    <Button
+                      size="sm"
+                      className="h-7 @max-[18rem]/access:text-xs @max-[18rem]/access:has-[>svg]:px-1.5"
+                      onClick={() => void copyText(prompt, {
+                        copied: "Prompt copied. Paste it into your agent.",
+                        failed: tToast("couldntCopy"),
+                        select: tToast("copyFailedDescription"),
+                      })}
                     >
-                      <AgentMark id={e.client?.icon ?? ""} isKey={keys} />
-                      <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 @min-[25rem]/access:grid-cols-[minmax(0,1fr)_auto]">
-                        <span>
-                          <span className="block truncate text-sm font-medium">{e.name}{e.client?.device && " on " + e.client.device}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            {label(e.workspaces)}
-                            {keys ? <span className="ms-2 inline-block font-mono">{e.prefix}…</span> : ` (${presetFor(e.permissions.map(p => permissions[p]))})`}
+                      <Copy className="@max-[18rem]/access:hidden" /> Copy prompt
+                    </Button>
+                  </div>
+                )
+              }
+            >
+              {rows.length ? (
+                <ul className={LIST}>
+                  {rows.map((e) => (
+                    <li key={e.id}>
+                      <button
+                        className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset"
+                        onClick={() => setPanel({ kind: "manage", entry: e })}
+                      >
+                        <AgentMark id={e.client?.icon ?? ""} isKey={keys} />
+                        <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 @min-[25rem]/access:grid-cols-[minmax(0,1fr)_auto]">
+                          <span>
+                            <span className="block truncate text-sm font-medium">{e.name}{e.client?.device && " on " + e.client.device}</span>
+                            <span className="block text-xs text-muted-foreground">
+                              {label(e.workspaces)}
+                              {keys ? <span className="ms-2 inline-block font-mono">{e.prefix}…</span> : ` (${presetFor(e.permissions.map(p => permissions[p]))})`}
+                            </span>
+                          </span>
+                          <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground @min-[25rem]/access:block @min-[25rem]/access:text-right">
+                            <span className="block @min-[25rem]/access:text-foreground">{e.requests.toLocaleString("en-US")} calls</span>
+                            {e.lastUsed ? new Date(e.lastUsed).toLocaleString() : "Never used"}
                           </span>
                         </span>
-                        <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground @min-[25rem]/access:block @min-[25rem]/access:text-right">
-                          <span className="block @min-[25rem]/access:text-foreground">{e.requests.toLocaleString("en-US")} calls</span>
-                          {e.lastUsed ? new Date(e.lastUsed).toLocaleString() : "Never used"}
-                        </span>
-                      </span>
-                      <ChevronRight className="size-4 shrink-0 self-center text-muted-foreground" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                {keys ? "No personal keys. Create one for a script." : "Copy the prompt and paste it into your agent to connect."}
-              </p>
-            )}
-          </Zone>
-        );
-      })}
-      <Dialog
-        open={panel !== null && (panel.kind !== "agent" || requester !== undefined)}
-        onOpenChange={(open) => {
-          if (!open) close();
-        }}
-      >
-        <DialogContent aria-describedby={undefined}>
-          {panel && <AccessPanel key={setup ?? panel.kind} panel={panel} requester={requester} defaultWorkspace={workspace} close={close} />}
-        </DialogContent>
-      </Dialog>
-    </div>
+                        <ChevronRight className="size-4 shrink-0 self-center text-muted-foreground" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {keys ? "No personal keys. Create one for a script." : "Copy the prompt and paste it into your agent to connect."}
+                </p>
+              )}
+            </Zone>
+          );
+        })}
+        <Dialog
+          open={ready && panel !== null && (panel.kind !== "agent" || requester !== undefined)}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
+        >
+          <DialogContent aria-describedby={undefined}>
+            {workspace && panel && <AccessPanel key={setup ?? panel.kind} panel={panel} requester={requester} defaultWorkspace={workspace} close={close} />}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </Enter>
   );
 }
 type PanelProps = { panel: Panel; defaultWorkspace: Workspace; close: () => void };
