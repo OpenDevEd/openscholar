@@ -34,7 +34,7 @@ const topics = guides.filter(guide => guide.topic);
           <div class="g-text"><h2>{g.title}</h2>
           {g.intro.map((p) => <p class="p">{p}</p>)}
           {g.steps && <ol class="steps">{g.steps.map((s) => <li>{s}</li>)}</ol>}
-          {g.id === "agents" && <a class="next" href={`${connections}?setup=1`}>Preview a request from Codex <Arrow /></a>}
+          {g.id === "agents" && <a class="next" href={`${connections}?setup=1`}>Preview connecting Codex <Arrow /></a>}
           {g.id === "keys" && <a class="next" href={connections}>Manage connections <Arrow /></a>}
           {g.id === "skills" && <ResearchSkills />}
           {g.id === "reference" && <><a class="next" href={connections}>Open developer apps in Connections <Arrow /></a><ApiExamples /></>}

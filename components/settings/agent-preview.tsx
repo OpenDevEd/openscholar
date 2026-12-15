@@ -20,6 +20,8 @@ import { AgentMark, preloadAgents } from "./agent-mark";
 import { tasks, taskLink, useAgentSamples, type Access } from "./agent-samples";
 import { SampleActivity } from "./agent-request";
 
+const agentId = "codex";
+const findConnection = (entries: Access[]) => entries.find((entry) => entry.id === agentId);
 const durations = ["30 days", "90 days", "1 year"];
 const { guide } = agentLinks();
 function Choice({ label, value, items, onChange }: { label: string; value: string; items: string[]; onChange: (s: string) => void }) {
@@ -49,7 +51,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
   if (!samples || !workspace) return <div aria-busy className="min-h-[54rem] md:min-h-[46rem]" />;
   const { entries, pending, label, href } = samples;
-  const connected = samples.access("pilot");
+  const connected = findConnection(entries);
   const close = () => setPanel(null);
   return (
     <div className="space-y-8 border-b border-border-subtle pb-8">
@@ -174,15 +176,16 @@ function AccessPanel({
   const { save, label } = samples;
   const { byId } = useWorkspaces();
   const current = panel.kind === "manage" ? panel.entry : null;
+  const connected = panel.kind === "agent" ? findConnection(samples.entries) : undefined;
   const isKey = panel.kind === "key" || Boolean(current?.prefix);
   const [name, setName] = useState(current?.name ?? (isKey ? "" : "Codex"));
   const [workspace, setWorkspace] = useState(current?.workspace ?? defaultWorkspace);
   const [allWorkspaces, setAllWorkspaces] = useState(current?.allWorkspaces ?? false);
   const [picking, setPicking] = useState(false);
   const [expiry, setExpiry] = useState(durations[0]);
-  const [allowed, setAllowed] = useState<string[]>(current?.permissions ?? (isKey ? [permissions.read] : [...tasks.pilot.permissions]));
+  const [allowed, setAllowed] = useState<string[]>(current?.permissions ?? permissionPresets["Read only"]);
   const [limit, setLimit] = useState(current?.limit ?? "100");
-  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied">(panel.kind === "agent" && samples.access("pilot") ? "done" : "edit");
+  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied">(connected ? "done" : "edit");
   const [secret, setSecret] = useState("");
   const [copy, setCopy] = useState("Copy key");
   const preset =
@@ -193,7 +196,7 @@ function AccessPanel({
   const spends = allowed.includes(permissions.spend);
   const verb = isKey ? "Revoke" : "Disconnect";
   const approve = () => {
-    const id = isKey ? crypto.randomUUID() : "codex";
+    const id = isKey ? crypto.randomUUID() : agentId;
     const raw = isKey && (!current || step === "rotate") ? "os_demo_" + id : "";
     const entry: Access =
       current && raw
@@ -243,8 +246,8 @@ function AccessPanel({
           </>
         ) : (
           <p className="text-sm">
-            {name} has preview access to {samples.access("pilot")?.allWorkspaces ? "all workspaces" : label(samples.access("pilot")?.workspace ?? workspace)}.
-            Return to your conversation or review the pilot here.
+            {name} has preview access to {connected?.allWorkspaces ? "all workspaces" : label(connected?.workspace ?? workspace)}.
+            You can change or remove access in Connections.
           </p>
         )}
         <DialogFooter>
@@ -262,11 +265,6 @@ function AccessPanel({
             >
               {copy === "Copied" ? <Check /> : <Copy />}
               {copy}
-            </Button>
-          )}
-          {!secret && (
-            <Button asChild variant="outline">
-              <Link href={samples.href(samples.requestedIn(samples.access("pilot")!), taskLink("pilot"))}>Review pilot</Link>
             </Button>
           )}
           <Button onClick={close}>Done</Button>
@@ -309,7 +307,10 @@ function AccessPanel({
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="wrap-anywhere">{current ? name : isKey ? "Create a personal API key" : "Connect Codex"}</DialogTitle>
+        <DialogTitle className="flex items-center gap-3 wrap-anywhere">
+          {panel.kind === "agent" && <AgentMark name={name} />}
+          {current ? name : isKey ? "Create a personal API key" : `Connect ${name}`}
+        </DialogTitle>
       </DialogHeader>
       {current ? (
         <div className="flex items-center gap-3 text-sm">
@@ -321,23 +322,16 @@ function AccessPanel({
             </p>
           </div>
         </div>
-      ) : (
+      ) : isKey ? (
         <>
-          {isKey ? (
-            <label className="grid gap-1.5 text-sm">
-              Key name
-              <Input value={name} maxLength={80} placeholder="Weekly literature search" onChange={(e) => setName(e.target.value)} />
-            </label>
-          ) : (
-            <div className="flex items-center gap-3">
-              <AgentMark name={name} />
-              <p className="text-sm">
-                <strong>{name}</strong> wants to {tasks.pilot.title.toLowerCase()} on peer tutoring. You’ll review the {tasks.pilot.credits}-credit estimate before it runs.
-              </p>
-            </div>
-          )}
-          {isKey && <Choice label="Expires after" items={durations} value={expiry} onChange={setExpiry} />}
+          <label className="grid gap-1.5 text-sm">
+            Key name
+            <Input value={name} maxLength={80} placeholder="Weekly literature search" onChange={(e) => setName(e.target.value)} />
+          </label>
+          <Choice label="Expires after" items={durations} value={expiry} onChange={setExpiry} />
         </>
+      ) : (
+        <p className="text-sm text-muted-foreground">Choose which workspaces {name} can access and what it can do.</p>
       )}
       <div className="space-y-2.5">
         <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
@@ -372,7 +366,7 @@ function AccessPanel({
             label="Permission preset"
             value={preset}
             items={[...Object.keys(permissionPresets), ...(preset === "Custom" ? ["Custom"] : [])]}
-            onChange={(key) => { if (key !== "Custom") setAllowed(permissionPresets[key]); }}
+            onChange={(key) => setAllowed(permissionPresets[key])}
           />
         </div>
       </div>
@@ -396,9 +390,6 @@ function AccessPanel({
           {allWorkspaces ? "Shared monthly credit limit" : "Monthly credit limit"}
           <Input type="number" min={1} step={1} value={limit} onChange={(e) => setLimit(e.target.value)} />
         </label>
-      )}
-      {panel.kind === "agent" && (!tasks.pilot.permissions.every((p) => allowed.includes(p)) || +limit < tasks.pilot.credits) && (
-        <p className="text-sm text-muted-foreground">The pilot needs paper access, screening and permission to spend {tasks.pilot.credits} credits.</p>
       )}
       {!current && <p className="text-xs text-muted-foreground">Preview only. No real access will be granted.</p>}
       <DialogFooter className="flex-wrap">

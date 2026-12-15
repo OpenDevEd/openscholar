@@ -71,21 +71,6 @@ export const tasks = {
     approve: "Approve submission",
     result: "Sent for editorial review. The report is private and no payment was made.",
   },
-  pilot: {
-    route: "screening",
-    actor: "codex",
-    title: "Screen a 4-paper pilot",
-    subject: "Peer tutoring in secondary schools",
-    details: [
-      ["Source", "4 abstracts from your tutoring search"],
-      ["Include", "Secondary school students who received peer tutoring"],
-      ["Decision", "Mark uncertain results for manual review."],
-    ],
-    permissions: permissionPresets.Screening,
-    credits: 2,
-    approve: "Approve pilot",
-    result: "Screened 4 abstracts. Three matched and one needs your review.",
-  },
 } as const;
 export type Task = keyof typeof tasks;
 const taskIds = Object.keys(tasks) as Task[];
@@ -155,7 +140,9 @@ export function useAgentSamples() {
   const personal = list?.find((w) => w.kind === "personal")?.workspaceId;
   const { accounts, put } = useSamples();
   if (!personal) return null;
-  const { entries, events } = accounts[personal] ?? initial(personal);
+  const { entries, events: history } = accounts[personal] ?? initial(personal);
+  // Keep past activity readable if a sample is removed from the walkthrough.
+  const events = history.map((e) => e.task && !Object.hasOwn(tasks, e.task) ? { ...e, task: undefined } : e);
   const access = (id: Task) => entries.find((e) => e.id === tasks[id].actor);
   const requestedIn = (entry: Access) => entry.requestedIn ?? entry.workspace;
   const decision = (id: Task) => events.find((e) => e.task === id);
@@ -167,11 +154,9 @@ export function useAgentSamples() {
   function save(entry: Access, summary: string, remove = false) {
     const { id: actor, name, workspace } = entry;
     const rest = entries.filter((e) => e.id !== actor);
-    // Reconnecting starts another pilot. Keep the earlier charge without linking it to the new request.
-    const past = actor === tasks.pilot.actor && !remove && !access("pilot") ? events.map((e) => (e.task === "pilot" ? { ...e, task: undefined } : e)) : events;
     put(personal!, {
       entries: remove ? rest : [{ ...entry, requestedIn: requestedIn(entries.find((e) => e.id === actor) ?? entry) }, ...rest],
-      events: [{ name, workspace, actor, summary, allWorkspaces: entry.allWorkspaces, when: "Just now" }, ...past],
+      events: [{ name, workspace, actor, summary, allWorkspaces: entry.allWorkspaces, when: "Just now" }, ...events],
     });
   }
   function decide(id: Task, approved: boolean) {
