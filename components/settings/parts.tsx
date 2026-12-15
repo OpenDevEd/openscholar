@@ -5,6 +5,7 @@
 
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { SLIDE_TIMING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { radioKeys, radioTabIndex } from "@/lib/radio-keys";
 import { cardEntrance, subtleSpring } from "@/lib/animation-config";
@@ -260,7 +261,8 @@ export function Segmented<T extends string>({
         <span
           aria-hidden
           className={cn(
-            "absolute left-0 top-0 bg-primary/15 ring-1 ring-primary/40 transition-[transform,width,height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "absolute left-0 top-0 bg-primary/15 ring-1 ring-primary/40 transition-[transform,width,height]",
+            SLIDE_TIMING,
             stacked ? "rounded-2xl" : "rounded-full",
           )}
           style={{ width: box.width, height: box.height, transform: `translate(${box.left}px, ${box.top}px)` }}
