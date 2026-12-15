@@ -8,7 +8,33 @@ addEventListener("scroll", mark, { passive: true }); mark();
 
 // The header follows the page: the section you're reading takes the name's place, and its bar along the capsule's edge fills as you go.
 const secName = $("[data-sec]"), rail = $$("[data-to]"), targets = rail.map((a) => document.getElementById(a.dataset.to));
-if (rail.length) { let raf = 0, active = -1; const spy = () => { raf = 0; const mid = innerHeight * .45; let now = -1; targets.forEach((t, i) => { const r = t.getBoundingClientRect(); const p = r.top >= mid ? 0 : r.bottom <= mid ? 1 : (mid - r.top) / r.height; rail[i].style.setProperty("--p", p.toFixed(3)); if (scrollY > 24 && r.top < mid && r.bottom > mid) now = i; }); if (now !== active) { active = now; rail.forEach((a, i) => a.classList.toggle("now", i === now)); top.classList.toggle("has-sec", now >= 0); if (now >= 0) secName.textContent = rail[now].dataset.label; } }; addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true }); addEventListener("resize", spy, { passive: true }); spy(); }
+if (rail.length) {
+  const agents = targets.find(t => t.id === "agents");
+  let raf = 0, active = -1;
+  const spy = () => {
+    raf = 0;
+    // On tall screens the device tour can already reach the middle of the viewport
+    // when the agent link lands. Keep the reading position within the shorter section.
+    const intro = agents?.getBoundingClientRect();
+    const mid = Math.min(innerHeight * .45, intro ? Math.max(intro.height * .6, -intro.top) : Infinity);
+    let now = -1;
+    targets.forEach((t, i) => {
+      const r = t === agents ? intro : t.getBoundingClientRect();
+      const p = r.top >= mid ? 0 : r.bottom <= mid ? 1 : (mid - r.top) / r.height;
+      rail[i].style.setProperty("--p", p.toFixed(3));
+      if (scrollY > 24 && r.top < mid && r.bottom > mid) now = i;
+    });
+    if (now !== active) {
+      active = now;
+      rail.forEach((a, i) => a.classList.toggle("now", i === now));
+      top.classList.toggle("has-sec", now >= 0);
+      if (now >= 0) secName.textContent = rail[now].dataset.label;
+    }
+  };
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
+  addEventListener("resize", spy, { passive: true });
+  spy();
+}
 
 // One highlight slides between the links.
 const links = $$(".lk", nav);
@@ -57,7 +83,7 @@ addEventListener("pagehide", () => {
 });
 
 // Pause loops while their section is off screen.
-for (const el of $$("[data-orbit], #agents .showcase, .p-lap, .close, .ah, .research, .orgs, .ph")) new IntersectionObserver(([e]) => el.classList.toggle("away", !e.isIntersecting)).observe(el);
+for (const el of $$("[data-orbit], .p-lap, .close, .ah, .research, .orgs, .ph")) new IntersectionObserver(([e]) => el.classList.toggle("away", !e.isIntersecting)).observe(el);
 // The footer only moves while it's on screen, and the pointer takes over from its slow sweep.
 const foot = $("[data-foot]");
 new IntersectionObserver(([e]) => { foot.classList.toggle("away", !e.isIntersecting); if (e.isIntersecting) foot.classList.add("seen"); }, { rootMargin: "400px 0px" }).observe(foot);

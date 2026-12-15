@@ -4,7 +4,7 @@ import Feature from "../components/Feature.astro";
 import Literature from "../components/Literature.astro";
 import Art from "../components/Art.astro";
 import Workspace from "../components/Workspace.astro";
-import AgentSetup from "../components/AgentSetup.astro";
+import AgentScene from "../components/AgentScene.astro";
 import HomeHero from "../components/HomeHero.astro";
 import Traced from "../components/Traced.astro";
 import Faq from "../components/Faq.astro";
@@ -31,7 +31,7 @@ const faq = [
 ---
 <Base top="#091026" title="Openscholar: the evidence workspace for research teams" description="The evidence workspace for research teams. Find the literature, screen it against your criteria, extract the data and publish what you learn.">
   <HomeHero />
-  <AgentSetup />
+  <AgentScene />
 
   <section class="tour" id="tour"><Workspace><h2 aria-label="Every step of the work, on every screen">{"Every step of the work, on every screen".split(" ").map((w, i) => <><span aria-hidden="true" style={`--i:${i}`}>{w}</span>{" "}</>)}</h2></Workspace></section>
 

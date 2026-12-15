@@ -1,102 +1,43 @@
 ---
 import AgentMark from "./AgentMark.astro";
 import { agents } from "../../../lib/agent-preview";
-const { compact = false } = Astro.props;
-const colors = ["#ff9568","#769bff","#cf9aff","#67dcff","#8cf6ca","#ff7575"];
-// The marks and their strands share the same coordinates on each side of the example.
-const split = Math.ceil(agents.length / 2);
-const ports = agents.map((agent, i) => {
-  const left = i < split;
-  const count = left ? split : agents.length - split;
-  const t = count === 1 ? 0 : (i - (left ? 0 : split)) / (count - 1) * 2 - 1;
-  const offset = 84 + t * t * 125;
-  const x = left ? offset : 1200-offset, y = 210 + 172*t;
-  const side = left ? 1 : -1, end = 600 - side * 140;
-  const strand = (bend:number) => `M${x} ${y} C${x+side*155} ${y + bend*1.6} ${end-side*185} ${210+42*t-bend} ${end} ${210+38*t}`;
-  return { ...agent, x, y, strand, color:colors[i % colors.length] };
-});
+const { ribbon = false } = Astro.props;
 ---
-{!compact && <div class="light" aria-hidden="true" data-in="edge">
-  <svg viewBox="0 0 1200 420" preserveAspectRatio="none" fill="none">
-    <defs><filter id="agent-glow" filterUnits="userSpaceOnUse" x="0" y="-50" width="1200" height="520"><feGaussianBlur stdDeviation="20" /></filter></defs>
-    <g filter="url(#agent-glow)" class="haze">
-      {ports.map(({strand,color}) => <path d={strand(0)} stroke={color} />)}
-    </g>
-    {ports.map(({strand,color}) => <g style={{color}}>
-      {Array.from({length:17},(_,j) => <path d={strand((j-8)*4)} stroke-opacity={.6-Math.abs(j-8)*.055} />)}
-    </g>)}
-  </svg>
-  <!-- Only the travelling highlights repaint. Keep the blurred strands in their own layer. -->
-  <svg viewBox="0 0 1200 420" preserveAspectRatio="none" fill="none" class="highlights">
-    {ports.map(({strand},i) => <g style={{"--delay":(-i*.91)+"s"}}>
-      <path class="trace" d={strand(0)} pathLength="100" />
-      <path class="trace fine" d={strand(16)} pathLength="100" />
-    </g>)}
-  </svg>
-</div>}
-<ul class={compact ? "marks" : "ports"} aria-label="Research agents" style={{"--columns":agents.length}}>
-  {ports.map(({name,mark,x,y,color},i) =>
-    <li data-in={compact ? undefined : "edge"} style={compact ? undefined : {"--d":(i%split*90 + (i>=split?100:0))+"ms","--x":x/12+"%","--y":y/4.2+"%","--tint":color}}>
-      <span><AgentMark mark={mark} size={compact ? 34 : 38} /></span><b>{name}</b>
+<ul class:list={["marks", ribbon ? "line" : "grid"]} aria-label="Research agents" data-in={ribbon ? "edge" : undefined} style={{"--columns":agents.length}}>
+  {agents.map(({name,mark},i) =>
+    <li style={ribbon ? {"--bend":Math.cos((i+.5)/agents.length*Math.PI*2),"--i":i} : undefined}>
+      <span><AgentMark mark={mark} size={ribbon ? 42 : 34} /></span><b>{name}</b>
     </li>)}
 </ul>
 <style>
   ul { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); }
-  li { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:9px; font-size:14px; }
   span { display:grid; place-items:center; }
   b { font-weight:400; }
-  .marks { grid-template-columns:repeat(3,1fr); align-self:center; max-width:360px; gap:26px 4px; padding-block:18px; }
-  .marks li { gap:9px; font-size:14px; color:var(--t2); }
-  @media(max-width:1100px) { .marks { grid-row:3; padding:0; } }
-  @media(min-width:681px) and (max-width:1100px) { .marks { max-width:680px; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); } }
+  .grid { grid-template-columns:repeat(3,1fr); align-self:center; max-width:360px; gap:26px 4px; padding-block:18px; color:var(--t2); }
+  @media(max-width:1100px) { .grid { grid-row:3; padding:0; } }
+  @media(min-width:681px) and (max-width:1100px) { .grid { max-width:680px; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); } }
 
-  .light,.ports { position:absolute; inset:0; pointer-events:none; }
-  .light { --d:.15s; }
-  svg { width:100%; height:100%; stroke:currentColor; stroke-width:1; }
-  .haze { stroke-width:36; opacity:.45; }
-  .highlights { position:absolute; inset:0; transform:translateZ(0); }
-  .ports span::after {
-    content:""; position:absolute; width:5px; height:5px; border-radius:50%; background:white;
-    box-shadow:0 0 5px 1px var(--tint),0 0 12px 3px var(--tint);
-    top:-9px; left:calc(50% - 2.5px); transform-origin:50% calc(var(--size) / 2 + 9px);
+  .line { --size:clamp(46px,6vw,76px); --arc:clamp(8px,2vw,26px); position:relative; width:calc(100% - 16px); max-width:1180px; margin:auto; padding-block:var(--arc); }
+  .line li { translate:0 calc(var(--bend) * var(--arc)); gap:14px; }
+  .line span {
+    width:var(--size); aspect-ratio:1; border-radius:50%; background:#fff;
+    box-shadow:0 0 0 5px var(--sky),0 0 0 6px #ffffff4a,0 10px 30px #03091fc9;
   }
-  .trace { stroke:white; stroke-width:2; stroke-linecap:round; stroke-dasharray:7 93; }
-  .fine { stroke-width:1; stroke-dasharray:2 98; }
-  .ports { --size:72px; }
-  .ports li { position:absolute; left:var(--x); top:var(--y); translate:-50% calc(var(--size) / -2); gap:14px; color:#f2f5ff; }
-  .ports span {
-    width:var(--size); aspect-ratio:1; border-radius:50%; position:relative;
-    background:radial-gradient(ellipse at 50% 35%,white 42%,color-mix(in srgb,white 60%,var(--tint)));
-    box-shadow:inset 0 2px 4px white,inset 0 -3px 6px #1c254a38,0 0 0 5px #10152e,0 0 0 6px var(--tint),0 0 36px color-mix(in srgb,var(--tint) 55%,transparent);
-  }
-  .ports span::before { content:""; position:absolute; inset:-14px; border-radius:50%; border:1px solid color-mix(in srgb,var(--tint) 32%,transparent); mask-image:linear-gradient(120deg,black,transparent 56%,black); }
-  .ports b { font-size:15px; font-weight:500; text-shadow:0 1px 8px #030818; }
+  .line :global(img) { width:56%; }
+  /* Only move the marks on entry. The wave should never show through a disc. */
+  :global(.js) .line[data-in] { opacity:1; transform:none; transition:none; }
   @media(prefers-reduced-motion:no-preference) {
-    .trace { animation:flow 3.8s ease-in-out var(--delay) infinite; }
-    .fine { animation-delay:calc(var(--delay) - 1.6s); }
-    .ports span { animation:float 4.4s ease-in-out calc(var(--d) * -12) infinite alternate; }
-    .ports span::after { animation:orbit 11s linear calc(var(--d) * -34) infinite; }
-    :global(.away) .trace, :global(.away) .ports span, :global(.away) .ports span::after { animation-play-state:paused; }
+    :global(.js) .line li { transition:transform .72s var(--ease) calc(var(--i) * 55ms); }
+    :global(.js) .line:not(.in) li { transform:translateY(24px) scale(.84); }
+    .line span { transition:transform .38s var(--ease); }
+    @media(hover:hover) { .line li:hover span { transform:translateY(-5px); } }
   }
-  @keyframes orbit { to { rotate:1turn; } }
-  @keyframes flow { from { stroke-dashoffset:7; } to { stroke-dashoffset:-93; } }
-  @keyframes float { from { translate:0 -4px; } to { translate:0 4px; } }
-  @media(max-width:1150px) {
-    .ports { --size:58px; }
-    .ports :global(img) { width:31px; height:31px; }
-    .ports b { font-size:13px; }
-  }
-  @media(max-width:900px) {
-    .light,.ports span::after { display:none; }
-    .ports { position:relative; margin:0 auto 38px; width:min(96%,570px); --size:50px; }
-    .ports li { position:static; translate:none; gap:14px; }
-    .ports b { font-size:12px; }
-    .ports span::before { inset:-9px; }
-    .ports span { box-shadow:0 0 0 3px #10152e,0 0 0 4px var(--tint),0 0 18px color-mix(in srgb,var(--tint) 55%,transparent); }
-  }
-  @media(max-width:530px) {
-    .ports { --size:9vw; margin-bottom:28px; }
-    .ports :global(img) { width:5.5vw; height:5.5vw; }
-    .ports b { font-size:clamp(10px,2.65vw,12px); line-height:1.2; }
+  .line b { color:white; font-size:clamp(12px,1.4vw,16px); line-height:1.25; font-weight:500; text-wrap:balance; text-shadow:0 1px 6px var(--sky); }
+  @media(max-width:620px) {
+    .line { --size:clamp(34px,10.2vw,48px); }
+    .line li { gap:10px; }
+    .line b { font-size:clamp(10px,2.9vw,12px); letter-spacing:-.02em; max-width:4.55em; }
+    .line span { box-shadow:0 0 0 3px var(--sky),0 0 0 4px #ffffff4a; }
   }
 </style>

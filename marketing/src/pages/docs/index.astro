@@ -42,7 +42,7 @@ const topics = guides.filter(guide => guide.topic);
           {g.shot && <button type="button" class="fig" data-zoom={`/img/screens/${g.shot}-laptop-light.avif`} aria-label={`See it larger: ${g.alt}`}><img src={`/img/screens/${g.shot}-laptop-light-1000.avif`} width="1000" height="625" loading="lazy" decoding="async" alt={g.alt} /></button>}
           {g.art && <div class="fig illustration" aria-hidden="true"><img src={`/img/art-${g.art}-960.avif`} width="960" height="540" loading="lazy" decoding="async" alt="" /></div>}
           {g.id === "agents" && <>
-            <AgentMarks compact />
+            <AgentMarks />
             <div class="setup"><AgentSetup compact /></div>
           </>}
         </section>

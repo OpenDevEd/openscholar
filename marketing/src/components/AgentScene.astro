@@ -1,121 +1,49 @@
 ---
-import Examples from "./Examples.astro";
-import Icon from "./Icon.astro";
-const scenarios = [
-  { name:"Screen", icon:"sieve", request:"Keep only randomised trials of maths tutoring.", title:"Screening decisions" },
-  { name:"Extract", icon:"table", request:"Compare the maths gains in the two trials.", title:"Gains in maths scores" },
-  { name:"Publish", icon:"pen", request:"Prepare my report. Wait for my approval.", title:"Publication draft" },
-];
-const papers = [
-  { by:"Guryan et al. (2021)", url:"https://www.nber.org/papers/w28531", reason:"Two randomised trials", decision:"Include" },
-  { by:"Nickow et al. (2020)", url:"https://www.nber.org/papers/w27476", reason:"Systematic review", decision:"Exclude" },
-];
-const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
+import AgentSetup from "./AgentSetup.astro";
+import AgentMarks from "./AgentMarks.astro";
 ---
-<div class="agent-scene" data-in="edge">
-  <Examples id="chat-" label="Example agent tasks" steps={scenarios}>
-    {scenarios.map((s,i) =>
-      <div data-frame data-current={i === 0 ? "" : undefined} id={"chat-" + i}>
-        <p class="request">{s.request}</p>
-        <div class="response">
-          <h3><img src="/favicon-dark.svg" width="30" height="30" alt="" />{s.title}</h3>
-          {s.icon==="sieve" && papers.map((p,i)=>
-            <a class="study" href={p.url}>
-              <i class="abstract" aria-hidden="true"></i>
-              <span>{p.by}<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg><small>{p.reason}</small></span>
-              <strong class:list={{exclude:i===1}}><Icon name={i===1?"cross":"check"} size={18}/>{p.decision}</strong>
-            </a>
-          )}
-          {s.icon==="table" && <>
-            {trials.map(({students,gain},j)=><div class="trial">
-              <span>Trial {j+1}<small>{students} students</small></span>
-              <i aria-hidden="true" style={{"--gain":gain/.4}}></i><b>+{gain} SD</b>
-            </div>)}
-            <a class="source" href={papers[0].url}><Icon name="thread" size={16} />{papers[0].by}</a>
-          </>}
-          {s.icon==="pen" && <>
-            <div class="file">
-              <div class="cover" aria-hidden="true"><img src="/favicon-dark.svg" alt="" width="18" height="18" /></div>
-              <span>Maths tutoring in Chicago<small>Evidence review.pdf</small></span>
-            </div>
-            <p class="approval"><Icon name="flag" size={19} />Confirm the author order before publishing.</p>
-          </>}
-        </div>
-      </div>)}
-  </Examples>
-</div>
+<section class="bleed" id="agents" aria-labelledby="agents-title">
+  <div class="inner">
+    <div data-in="edge">
+      <h2 id="agents-title">Use Openscholar with your AI agent</h2>
+      <p class="lead">Find papers, screen them against your criteria and compare results in a table, all in the same conversation.</p>
+    </div>
+    <div class="start" data-in="edge">
+      <AgentSetup />
+      <p>Paste it into your agent to <a href="/docs/#agents">preview setup</a>.</p>
+    </div>
+  </div>
+  <div class="ribbon">
+    <canvas aria-hidden="true"></canvas>
+    <AgentMarks ribbon />
+  </div>
+</section>
+<script>
+  import { drawRibbon } from "../scripts/agent-ribbon";
+  drawRibbon(document.querySelector<HTMLCanvasElement>("#agents canvas")!);
+</script>
 <style>
-  .agent-scene {
-    --track:#070b1b99; --active:#fff; --active-text:var(--sky); --hover:#ffffff21;
-    position:relative; width:min(49%,620px); margin:auto; padding:22px 26px 24px;
-    text-align:left; border-radius:32px; border:1px solid transparent;
-    background:linear-gradient(125deg,#1d2945,#0e1529 46%,#151d36) padding-box,
-               linear-gradient(130deg,#ffc597,#7495e7 25%,#52668f55 40%,#c4f4ff 67%,#ffb69a) border-box;
-    box-shadow:0 0 0 7px #d6e4ff0a,0 0 0 8px #d6e4ff20,0 26px 72px #010416aa,inset 0 2px 18px #c6e2ff0c;
-    --d:.18s;
+  #agents {
+    margin-top:calc(-1 * var(--gap)); scroll-margin-top:-88px;
+    padding-block:clamp(108px,10vw,154px) clamp(54px,5vw,82px);
+    background:var(--sky);
   }
-  .agent-scene::before {
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-    background:radial-gradient(ellipse 65% 145px at 50% 0,#83b4ff24,transparent);
-    box-shadow:inset 0 1px #ffffff36;
+  .inner { display:grid; grid-template-columns:minmax(0, 1fr) 18rem; align-items:center; gap:32px; }
+  .lead { max-width:32em; margin-top:16px; color:#c9cfdc; }
+  .start { --d:.1s; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:12px; }
+  .start p { width:100%; text-align:center; font-size:15px; color:#c9cfdc; }
+  a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#79829a; }
+  a:hover { color:#fff; text-decoration-color:currentColor; }
+  .ribbon { position:relative; margin-top:clamp(48px,5vw,82px); }
+  canvas { position:absolute; top:0; width:100%; height:clamp(106px,16vw,224px); pointer-events:none; }
+  @media(max-width:900px) {
+    .inner { grid-template-columns:minmax(0,1fr); gap:24px; }
+    .start { justify-items:start; }
+    .start p { text-align:left; }
+    .lead { margin-top:12px; }
   }
-  .agent-scene :global(.controls) { position:relative; box-shadow:inset 0 1px 2px #ffffff12,0 1px 0 #ffffff0d; margin-bottom:22px; }
-  .agent-scene :global(button) { padding-inline:16px; }
-  [data-frame] { display:grid; gap:20px; }
-  :global(.has-js) .agent-scene :global(.frames) { grid-template-rows:auto 1fr; }
-  :global(.has-js) .agent-scene [data-frame] { grid-row:1 / -1; grid-template-rows:subgrid; }
-  .request { width:fit-content; align-self:end; margin-left:auto; padding:12px 18px; border-radius:18px 18px 3px 18px; font-size:17px; background:linear-gradient(120deg,#2e4879,#304677); box-shadow:inset 0 1px #ffffff2e; }
-  h3,.study,.file,.approval,.source,.trial,strong { display:flex; align-items:center; gap:12px; }
-  h3 { font-size:19px; margin:0 0 8px; letter-spacing:-.012em; }
-  .response :global(.ic) { flex:none; }
-  .study,.trial,.file { margin-left:42px; padding:12px 0; font-size:16px; font-weight:500; line-height:1.38; }
-  .study + .study { border-top:1px solid #ffffff1c; }
-  small { display:block; color:#b6c3df; font-size:14px; font-weight:400; margin-top:3px; }
-  .abstract { flex:none; position:relative; width:36px; height:45px; background:linear-gradient(135deg,#fff,#cdd9ee); border-radius:3px; rotate:-6deg; box-shadow:-3px 3px #b2c3e140; }
-  .study + .study .abstract { rotate:5deg; }
-  .abstract::before { content:""; position:absolute; inset:7px 6px; background:linear-gradient(#2e395a,#2e395a) top left / 74% 3px no-repeat,repeating-linear-gradient(#94a2bb 0 1px,transparent 1px 4px) bottom / 100% 24px no-repeat; }
-  .abstract::after { content:""; position:absolute; inset:17px 4px auto; height:5px; background:#ffcb2c96; }
-  strong { margin-left:auto; color:#81ecc5; background:#32da9b21; border-radius:9px; padding:6px 10px; font-size:14px; font-weight:500; gap:6px; }
-  .exclude { color:#ffb8b8; background:#ff797921; }
-  .study span svg { display:inline; margin-left:6px; color:#a1b1cc; vertical-align:baseline; }
-  .study:is(:hover,:focus-visible) span svg { translate:2px -2px; color:white; }
-  .study:is(:hover,:focus-visible) span { color:#ffd09b; }
-  .source:hover { text-decoration:underline; }
-  .study:hover .abstract { rotate:0deg; }
-  .trial i { flex:1; height:13px; background:#ffffff0e; border-radius:4px; }
-  .trial i::after { content:""; display:block; border-radius:inherit; width:calc(var(--gain) * 100%); height:100%; background:linear-gradient(90deg,#5381e6,#81e5ff); transform-origin:left; }
-  .trial + .trial i::after { background:linear-gradient(90deg,#cf6c32,#ffd487); }
-  .trial b { font:16px var(--mono); }
-  .source { margin-left:42px; font-size:14px; gap:6px; color:#bbd6ff; }
-  .cover { width:56px; aspect-ratio:.75; flex:none; rotate:-6deg; padding:5px; background:#070b1a url(/img/art-dark-ribbon-960.avif) 64% center / cover; border-radius:3px; box-shadow:0 1px 0 #aaa,0 3px 0 #fff,0 8px 18px #030716; }
-  .approval { margin-left:42px; color:#ffce93; background:#ff96251c; border-radius:10px; font-size:15px; padding:12px; }
-  @media(prefers-reduced-motion:no-preference) {
-    :global(.js .in) [data-current] .request { animation:arrive .48s var(--ease) .12s backwards; }
-    :global(.js .in) [data-current] h3 { animation:arrive .5s var(--ease) .4s backwards; }
-    :global(.js .in) [data-current] .response > :not(h3) { animation:arrive .6s var(--ease) .62s backwards; }
-    :global(.js .in) [data-current] .response > :nth-child(n+3) { animation-delay:.8s; }
-    :global(.js .in) [data-current] strong { animation:stamp .5s cubic-bezier(.2,.85,.3,1.26) 1.12s backwards; }
-    :global(.js .in) [data-current] .trial i::after { animation:plot .8s var(--ease) .93s backwards; }
-    .abstract { transition:rotate .24s; }
-    .study span, .study span svg { transition:color .2s, translate .3s var(--ease); }
+  @media(max-width:370px) {
+    .start p { font-size:14px; }
+    .inner { gap:18px; }
   }
-  @keyframes arrive { from { opacity:0; transform:translateY(14px); } }
-  @keyframes plot { from { transform:scaleX(0); } }
-  @keyframes stamp { from { opacity:0; transform:scale(.72); } }
-  @media(max-width:1060px) { .agent-scene :global(button) { padding-inline:10px; } }
-  @media(max-width:900px) { .agent-scene { width:min(90%,580px); } }
-  @media(max-width:580px) {
-    .agent-scene { padding:14px; border-radius:22px; }
-    .agent-scene :global(.controls) { margin-bottom:16px; }
-    [data-frame] { gap:14px; }
-    .agent-scene :global(button) { padding-inline:7px; }
-    .request { font-size:15px; padding:11px 14px; }
-    .study,.file,.trial { margin-left:0; font-size:14px; gap:8px; }
-    .approval,.source { margin-left:0; font-size:13px; }
-    .abstract { width:28px; height:40px; }
-    small { font-size:12px; }
-    h3 { font-size:17px; gap:8px; }
-    strong { font-size:12px; gap:4px; padding:5px 7px; }
-  }
-  @media(max-width:365px) { .abstract { display:none; } .agent-scene :global(button) { padding-inline:4px; } }
 </style>
