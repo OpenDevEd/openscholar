@@ -1,0 +1,98 @@
+---
+import Icon from "./Icon.astro";
+const { id, label, steps } = Astro.props;
+---
+<div class="examples" data-examples>
+  <div class="controls" role="group" aria-label={label} data-in="edge">
+    {steps.map(({name, icon, hash}, i) =>
+      <button type="button" aria-pressed={i === 0 ? "true" : "false"} aria-controls={id + i} data-hash={hash}>
+        {icon && <Icon name={icon} size={19} />} {name}
+      </button>)}
+    <button type="button" class="toggle" aria-label="Pause examples">
+      <svg class="clock" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      </svg>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+        <path class="pause" d="M3 2h3v10H3zm5 0h3v10H8z"/><path class="play" d="M3 1l10 6-10 6Z" />
+      </svg>
+    </button>
+  </div>
+  <div class="frames" data-in="edge"><slot /></div>
+</div>
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-examples]")) {
+    const choices = [...demo.querySelectorAll<HTMLButtonElement>("[aria-controls]")];
+    const frames = choices.map(b => document.getElementById(b.getAttribute("aria-controls")!)!);
+    const toggle = demo.querySelector<HTMLButtonElement>(".toggle")!;
+    const clock = toggle.querySelector("circle")!;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const duration = 8500;
+    let index = 0, visible = false, playing = !reduced.matches, timer: number;
+    function schedule() {
+      clearTimeout(timer);
+      clock.getAnimations().forEach(a => a.cancel());
+      toggle.setAttribute("aria-label", playing ? "Pause examples" : "Play examples");
+      toggle.classList.toggle("paused", !playing);
+      if (playing && visible && !document.hidden) {
+        if (!reduced.matches) clock.animate({ strokeDashoffset:["100","0"] }, duration);
+        timer = window.setTimeout(() => show((index + 1) % choices.length), duration);
+      }
+    }
+    function show(next: number) {
+      index = next;
+      demo.dispatchEvent(new CustomEvent("examplechange", { detail:index, bubbles:true }));
+      choices.forEach((choice, i) => {
+        choice.setAttribute("aria-pressed", String(i === index));
+        frames[i].inert = i !== index;
+        frames[i].toggleAttribute("data-current", i === index);
+      });
+      schedule();
+    }
+    function pause() { playing = false; schedule(); }
+    toggle.addEventListener("click", () => { playing = !playing; schedule(); });
+    choices.forEach((choice, i) => choice.addEventListener("click", () => { playing = false; show(i); }));
+    // Never rotate a link away from a reader using the keyboard or mouse.
+    for (const frame of frames) {
+      frame.addEventListener("focusin", pause);
+      for (const link of frame.querySelectorAll("a")) link.addEventListener("pointerenter", pause);
+    }
+    reduced.addEventListener("change", pause);
+    document.addEventListener("visibilitychange", schedule);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .28;
+      schedule();
+    }, { threshold: .28 }).observe(demo.querySelector(".frames")!);
+
+    // Old feature bookmarks open the relevant step of the single walkthrough.
+    function fromBookmark() {
+      const i = choices.findIndex(b => b.dataset.hash === location.hash.slice(1));
+      if (i >= 0) { playing = false; show(i); }
+    }
+    show(0);
+    fromBookmark();
+    window.addEventListener("hashchange", fromBookmark);
+  }
+</script>
+<style>
+  .examples { min-width: 0; }
+  .controls { display:flex; gap:4px; padding:5px; margin:0 auto 30px; width:fit-content; max-width:100%; border-radius:40px; background:var(--track,#f3f4f7); }
+  button { display:flex; align-items:center; justify-content:center; gap:7px; font-size:16px; font-weight:500; min-height:44px; padding:0 22px; border-radius:30px; transition:background .25s,color .25s; }
+  button:hover { background:var(--hover,#e4e7ec); }
+  button[aria-pressed=true] { background:var(--active,var(--sky)); color:var(--active-text,white); }
+  .toggle { position:relative; padding:0; width:44px; }
+  .clock { position:absolute; rotate:-90deg; opacity:.55; }
+  .paused .pause, .toggle:not(.paused) .play { display:none; }
+  .frames { --d:.1s; display:grid; grid-template-columns:minmax(0,1fr); }
+  :global(.has-js) .frames > :global([data-frame]) { grid-area:1/1; transition:opacity .42s, visibility .42s; }
+  :global(.has-js) .frames > :global([data-frame]:not([data-current])) { visibility:hidden; opacity:0; }
+  :global(html:not(.has-js)) .controls { display:none; }
+  :global(html:not(.has-js)) .frames { gap:24px; }
+  @media(max-width:740px) {
+    .controls { gap:1px; padding:4px; margin-bottom:20px; }
+    button { min-height:40px; font-size:14px; padding-inline:12px; }
+    .toggle { width:36px; }
+    button :global(.ic) { display:none; }
+  }
+  @media(max-width:420px) { button { padding-inline:8px; font-size:13px; } }
+  @media(max-width:358px) { button { padding-inline:5px; font-size:12px; } .toggle { width:32px; } }
+</style>

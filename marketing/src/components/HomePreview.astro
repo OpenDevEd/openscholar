@@ -1,0 +1,38 @@
+---
+import Icon from "./Icon.astro";
+---
+<aside aria-label="Compare homepage designs" class="compare">
+  <button type="button" data-design="sky"><Icon name="globe" size={18} />Galaxy</button>
+  <button type="button" data-design="book"><Icon name="layers" size={18} />Reading room</button>
+  <button type="button" aria-label="Hide design switcher"><Icon name="cross" size={20} /></button>
+</aside>
+<script>
+  const compare = document.querySelector<HTMLElement>(".compare")!;
+  const options = compare.querySelectorAll<HTMLButtonElement>("[data-design]");
+  function sync() {
+    for (const button of options) button.setAttribute("aria-pressed",String(document.documentElement.dataset.home === button.dataset.design));
+  }
+  sync();
+  for (const button of options) button.addEventListener("click",()=>{
+    const root = document.documentElement;
+    const area = [...document.querySelectorAll("main > section,footer")].find(el=>el.getBoundingClientRect().bottom>innerHeight*.35);
+    const top = area?.getBoundingClientRect().top;
+    const url = new URL(location.href);
+    root.dataset.home = button.dataset.design!;
+    url.searchParams.set("view",root.dataset.home);
+    history.replaceState(history.state,"",url);
+    sync();
+    if(area && top!==undefined) window.scrollBy(0,area.getBoundingClientRect().top-top);
+  });
+  compare.querySelector("button:last-child")!.addEventListener("click",()=>compare.remove());
+</script>
+<style>
+  .compare { display:flex; align-items:center; position:fixed; bottom:max(14px,env(safe-area-inset-bottom)); left:50%; translate:-50%; padding:5px; border-radius:26px; background:#0d1424e8; color:white; box-shadow:0 4px 24px #02071938,inset 0 0 0 1px #ffffff26; z-index:30; backdrop-filter:blur(12px); }
+  :global(html.ask) .compare, :global(html:not(.has-js)) .compare, :global(.handing) .compare { display:none; }
+  button { display:flex; align-items:center; justify-content:center; border-radius:22px; gap:7px; font-size:14px; font-weight:500; white-space:nowrap; height:36px; padding:0 14px; }
+  button:last-child { padding:0 8px; }
+  button:hover { background:#ffffff23; }
+  button[aria-pressed=true] { background:white; color:var(--sky); }
+  @media(min-width:1100px) { .compare { right:16px; left:auto; translate:none; } }
+  @media(max-width:600px) { .compare { bottom:max(5px,env(safe-area-inset-bottom)); padding:3px; } button { font-size:13px; height:32px; } }
+</style>

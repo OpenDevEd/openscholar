@@ -3,10 +3,10 @@
 import AskBar from "./AskBar.astro";
 import { COMMUNITIES, EARTH_PRELOAD_JS } from "../data/site.mjs";
 import { sky } from "../planet/sky.mjs";
-const HEAD = "Ask the world's research anything".split(" ");
+const HEAD = "Search the world's research".split(" ");
 // The segments of the ring's spark tail, moved by src/planet/earth.js.
 const SPARK = Array.from({ length: 8 });
-const QUESTIONS = ["Do trees improve mental health?", "Can mindfulness reduce burnout?", "Do pesticides harm bees?", "Does remote work boost output?", "Do farm antibiotics harm people?", "Do cash transfers reduce hunger?"];
+const QUESTIONS = ["Does tutoring improve maths scores?", "Can mindfulness reduce burnout?", "Do pesticides harm bees?", "Does remote work boost output?", "Do farm antibiotics harm people?", "Do cash transfers reduce hunger?"];
 // Stars are fixed in size and place, so they never pop or shift between loads, and none sit behind the headline or the box. They thin out towards the bottom of the sky.
 const rng = ((s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296))(11);
 const stars = Array.from({ length: 340 }, (_, i) => { const x = +(rng() * 2560).toFixed(1), y = +(rng() * 820).toFixed(1), big = i < 10, small = rng() < .85; return [x, y, +(big ? 1.4 + rng() * .4 : small ? .5 + rng() * .4 : .9 + rng() * .4).toFixed(2), +((big ? .9 : small ? .2 + rng() * .4 : .7) * Math.min(1, (820 - y) / 246)).toFixed(2), i % 3]; }).filter(([x, y, , o]) => o > 0 && (x < 720 || x > 1840 || y < 136 || y > 390));
@@ -25,7 +25,6 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
   {skies.map((src, g) => <img class={`stars s${g}`} src={src} width="2560" height="820" alt="" />)}
   <div class="inner say">
     <h1 class="rises">{HEAD.map((w, i) => <><span style={`--i:${i}`}>{w}</span>{" "}</>)}</h1>
-    <p class="lead rise">Less time sorting papers, more time on what they mean.</p>
     <div class="halo rise"><AskBar id="ask-hero" class="big" questions={QUESTIONS} mark label="Search with Openscholar" /></div>
   </div>
   <div class="space">
@@ -36,8 +35,8 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
     <div class="sats" aria-hidden="true">{COMMUNITIES.map((c, i) => <a class="sat" data-sat tabindex="-1" href={c.url} style={`--c:${c.color};--i:${i}`}><img src={`/img/comm-${c.key}.avif`} width="96" height="96" alt="" decoding="async" /><b>{c.name}</b></a>)}</div>
   </div>
   <div class="inner hub">
-    <p class="hubline"><a href="/evidence-communities/">Evidence Communities</a> <span>Curated evidence, open to anyone</span></p>
-    <ul class="band" aria-label="Live Evidence Communities">{COMMUNITIES.map((c, i) => <li data-k={i} style={`--c:${c.color}`}><a href={c.url}><img class="look" src={`/img/art-tile-${c.key}-480.avif`} width="480" height="270" alt="" loading="lazy" decoding="async" /><img class="em" src={`/img/comm-${c.key}.avif`} width="44" height="44" alt="" decoding="async" /><span><b>{c.name}</b><small>{c.host}</small></span></a></li>)}</ul>
+    <p class="hubline"><a href="/evidence-communities/">Evidence Communities</a></p>
+    <ul class="band" aria-label="Live Evidence Communities">{COMMUNITIES.map((c, i) => <li data-k={i} style={`--c:${c.color}`}><a href={c.url}><img class="look" src={`/img/art-tile-${c.key}-480.avif`} width="480" height="270" alt="" loading="lazy" decoding="async" /><img class="em" src={`/img/comm-${c.key}.avif`} width="44" height="44" alt="" decoding="async" /><span><b>{c.name}</b></span></a></li>)}</ul>
   </div>
 </section>
 <script>
@@ -177,8 +176,10 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
       const question = document.createElement("div"); question.className = "handq"; question.ariaHidden = "true"; question.dataset.size = q.length <= 40 ? "large" : q.length <= 90 ? "medium" : "small"; question.style.top = `${head.getBoundingClientRect().top - top.top}px`;
       question.append(...shown.map((w) => { const span = document.createElement("span"); span.textContent = w; return span; })); root.append(question);
       const qTop = Math.round(question.getBoundingClientRect().top);
-      leaving = { at: performance.now(), sent: false, send: () => `${form.action}?question=${encodeURIComponent(q)}&hero=${[innerWidth, Math.round(top.top), Math.round(space.top), Math.round(space.height), qTop, (planet ? TURN + spin : Earth.stillTurn).toFixed(3), Date.now(), level, space.left.toFixed(1)].join(",")}` };
+      leaving = { at: performance.now(), sent: false, send: () => `${form.action}?question=${encodeURIComponent(q)}&hero=${[innerWidth, Math.round(top.top), Math.round(space.top), Math.round(space.height), qTop, (planet ? TURN + spin : Earth.stillTurn).toFixed(3), Date.now(), level, top.left.toFixed(1)].join(",")}` };
       tx = ty = 0; mouse = null; onSat = -1; setHold(-1); run();
+      // Centre the offset globe as the question lifts, before the app takes over the same scene.
+      if (getComputedStyle(scene).transform !== "none") handed.push(scene.animate([{ transform:getComputedStyle(scene).transform },{ transform:"none" }], { duration:HAND_GO_MS, easing:"cubic-bezier(.3,0,.2,1)", fill:"forwards" }));
       // What was typed lifts out of the box and grows into the headline, from exactly where it was.
       const first = question.firstElementChild.getBoundingClientRect(), box = input.getBoundingClientRect(), blockRect = question.getBoundingClientRect(), small = parseFloat(getComputedStyle(input).fontSize) / parseFloat(getComputedStyle(question).fontSize), inset = parseFloat(getComputedStyle(question.firstElementChild).paddingLeft);
       question.style.transformOrigin = `${first.left - blockRect.left + inset}px ${first.top - blockRect.top + first.height / 2}px`;
@@ -186,7 +187,7 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
       const typed = input.style.color; input.style.color = "transparent"; handed.push({ cancel: () => { input.style.color = typed; } });
       // The old headline is gone upwards before the question rises into its place.
       head.querySelectorAll("span").forEach((w, i) => handed.push(w.animate([{ opacity: 1, translate: "0 0", filter: "blur(0)" }, { opacity: 0, translate: "0 -28px", filter: "blur(3px)" }], { duration: 190, delay: i * 10, easing: "cubic-bezier(.5,0,.75,0)", fill: "both" })));
-      fade(root.querySelector(".lead"), 20, -10); fade(halo, 60, 10); fade(root.querySelector(".hub"), 0, 14); fade(document.querySelector(".top"), 0, -10); sats.forEach((a, i) => fade(a, i * 20)); scene.querySelectorAll(".spark").forEach((c) => fade(c));
+      fade(halo, 60, 10); fade(root.querySelector(".hub"), 0, 14); fade(document.querySelector(".top"), 0, -10); sats.forEach((a, i) => fade(a, i * 20)); scene.querySelectorAll(".spark").forEach((c) => fade(c));
       // The sun's slow pulse and the stars' twinkle settle, and whatever the sky doesn't reach is covered.
       skies.forEach((el) => handed.push(el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 1 }], { duration: HAND_MS, fill: "forwards" })));
       handed.push(scene.animate([{ opacity: getComputedStyle(scene, "::before").opacity }, { opacity: 1 }], { duration: HAND_MS, pseudoElement: "::before", fill: "forwards" }));
@@ -259,7 +260,8 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
   /* The scrollbar keeps its room while scrolling is off, so nothing moves sideways. */
   :global(html.handing) { overflow: hidden; scrollbar-gutter: stable; overscroll-behavior: none; }
   :global(.handcover) { position: fixed; inset: 0; z-index: 40; background: var(--sky); pointer-events: none; animation: arrive 240ms ease-out backwards; }
-  .sky { padding: 146px 0 0; background: var(--sky); text-align: center; }
+  :global([data-home=sky]) .sky { border-radius:0; }
+  .sky { padding: 146px 0 52px; border-radius:0 0 var(--r) var(--r); background: var(--sky); text-align: center; }
   .plate { position: absolute; left: 50%; top: 0; z-index: -2; width: 2560px; max-width: none; height: 820px; margin-left: -1280px; pointer-events: none; mask-image: linear-gradient(#000 76%, transparent), linear-gradient(90deg, transparent 360px, #000 560px, #000 2000px, transparent 2200px); mask-composite: intersect; transition: opacity 1.2s var(--ease); }
   /* The sky's glow fades in when it has arrived, however long that takes, rather than at a set time. */
   :global(.js) .plate:not([data-loaded]) { opacity: 0; }
@@ -270,11 +272,10 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
   @media (min-width: 600px) { h1 { font-size: 56px; } } @media (min-width: 1100px) { h1 { font-size: 64px; } } @media (min-width: 1400px) { h1 { font-size: 72px; } } @media (max-width: 1099px) { h1 { max-width: 9em; } }
   /* The headline is filled with the same Earth under the sunrise: warm cream over the oceans, near white over land and ice, so every letter stays bright. */
   @supports (background-clip: text) or (-webkit-background-clip: text) { h1 span { padding: .08em .05em; margin: -.08em -.05em; color: transparent; background: linear-gradient(#ffe6cf, #ffe6cf), url(/img/earth-day-2048.avif) calc(var(--i) * -3.2em - 6em) -2.6em / 20em 10em #ffe6cf; background-blend-mode: screen, normal; -webkit-background-clip: text; background-clip: text; } }
-  .lead { font-size: 20px; color: #c9cfdc; animation-delay: .36s; }
 
   /* Openscholar's box is the one warm thing in the sky, lit like the sunrise on the planet below it. */
   /* Two lights run round the box's rim. The box clips them, so they only ever show in its 2px edge. */
-  .halo { position: relative; isolation: isolate; overflow: clip; width: min(100%, 700px); margin-top: 8px; padding: 2px; border-radius: 20px; background: linear-gradient(90deg, var(--brand-deep), var(--brand) 30%, var(--brand-bright) 70%, var(--brand-deep)); box-shadow: inset 0 0 0 2px transparent, 0 0 22px -2px color-mix(in srgb, var(--brand) 70%, transparent); transition: box-shadow .5s var(--ease); animation-delay: .46s; } .halo :global(.big) { width: 100%; box-shadow: none; } .halo:focus-within { box-shadow: inset 0 0 0 2px transparent, 0 0 0 3px rgb(255 255 255 / .7), 0 0 22px -2px color-mix(in srgb, var(--brand) 70%, transparent); } .halo:global(.fired) { box-shadow: inset 0 0 0 2px #fff1e0, 0 0 24px 2px color-mix(in srgb, var(--brand-bright) 85%, transparent); }
+  .halo { position: relative; isolation: isolate; overflow: clip; width: min(100%, 700px); margin-top: 18px; padding: 2px; border-radius: 20px; background: linear-gradient(90deg, var(--brand-deep), var(--brand) 30%, var(--brand-bright) 70%, var(--brand-deep)); box-shadow: inset 0 0 0 2px transparent, 0 0 22px -2px color-mix(in srgb, var(--brand) 70%, transparent); transition: box-shadow .5s var(--ease); animation-delay: .46s; } .halo :global(.big) { width: 100%; box-shadow: none; } .halo:focus-within { box-shadow: inset 0 0 0 2px transparent, 0 0 0 3px rgb(255 255 255 / .7), 0 0 22px -2px color-mix(in srgb, var(--brand) 70%, transparent); } .halo:global(.fired) { box-shadow: inset 0 0 0 2px #fff1e0, 0 0 24px 2px color-mix(in srgb, var(--brand-bright) 85%, transparent); }
   @supports (offset-path: inset(0 round 1px)) { .halo::before, .halo::after { content: ""; position: absolute; left: 0; top: 0; z-index: -1; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(closest-side, #fff1e0, var(--brand-bright) 34%, transparent); offset-path: inset(0 round 20px); offset-rotate: 0deg; animation: lap 11s linear infinite; pointer-events: none; } .halo::after { background: radial-gradient(closest-side, #ffd9b0, var(--brand-deep) 34%, transparent); animation-delay: -5.5s; } @keyframes lap { from { offset-distance: 0%; } to { offset-distance: 100%; } } .halo:focus-within::before, .halo:focus-within::after { animation-play-state: paused; } }
   @media (max-width: 719px) { .halo :global(button span) { display: none; } .halo :global(.btn) { --chip: var(--brand); --chipt: var(--brand-on); gap: 0; height: 48px; min-height: 0; padding: 0 6px; } }
   @media (max-width: 500px) { .halo { width: calc(100% + 32px); margin-inline: -16px; } }
@@ -299,14 +300,13 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
 
   .hub { position: relative; z-index: 6; }
   .hubline, .band { animation: arrive 1.2s var(--ease) 1.4s backwards; } @keyframes arrive { from { opacity: 0; } }
-  .hubline { font-size: 16px; color: #c9cfdc; } .hubline a { font-weight: 500; font-size: 18px; color: #fff; margin-right: 8px; } .hubline a:hover { text-decoration: underline; }
+  .hubline { font-size: 16px; color: #c9cfdc; } .hubline a { font-weight: 500; font-size: 18px; color: #fff; } .hubline a:hover { text-decoration: underline; }
   /* The communities in one rounded glass panel inside the page, one segment each. The one whose satellite is at the front glows
      in its colour with its art behind it, and pointing at one holds its satellite there. */
-  .band small { display: block; max-width: 100%; margin-top: 3px; overflow: hidden; font-size: 12px; color: #8f98ae; text-overflow: ellipsis; white-space: nowrap; }
   .band b { font: 500 14px/1.25 var(--sans); text-wrap: balance; transition: color .8s var(--ease); } .band :global(.on) b { color: var(--c); }
   .band { display: grid; list-style: none; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 1180px; margin: 22px auto 0; padding: 0; overflow: hidden; border-radius: 22px; background: linear-gradient(rgb(255 255 255 / .06), rgb(255 255 255 / .02)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 24px 60px -30px #000; }
   .band li + li { box-shadow: inset 1px 0 rgb(255 255 255 / .08); }
-  .band a { position: relative; display: grid; align-content: start; justify-items: start; gap: 12px; height: 150px; padding: 18px 18px 0; overflow: hidden; color: #e8ebf2; text-align: left; }
+  .band a { position: relative; display: grid; grid-template-columns: 36px minmax(0,1fr); align-items:center; gap: 12px; min-height: 102px; padding: 14px; overflow: hidden; color: #e8ebf2; text-align: left; }
   .band .look { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; opacity: 0; mask-image: linear-gradient(90deg, transparent 15%, #000 85%); transition: opacity .9s var(--ease); }
   .band a::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 140% at 0 100%, color-mix(in srgb, var(--c) 30%, transparent), transparent 65%); opacity: 0; transition: opacity .9s var(--ease); }
   .band .em, .band span { position: relative; } .band span { display: grid; width: 100%; } .band .em { width: 38px; height: 38px; object-fit: contain; filter: saturate(1.2) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 40%, transparent)); }
@@ -314,13 +314,13 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
 
   /* Three over two, the two sharing the full width. */
   @media (max-width: 1199px) { .band { grid-template-columns: repeat(6, minmax(0, 1fr)); } .band li { grid-column: span 2; } .band li:nth-child(n + 4) { grid-column: span 3; } .band li:nth-child(4) { box-shadow: none; } .band li:nth-child(n + 4) a { border-top: 1px solid rgb(255 255 255 / .08); } }
-  @media (max-width: 699px) { .band { grid-template-columns: 1fr; } .band li, .band li:nth-child(n + 4) { grid-column: auto; } .band li + li { box-shadow: inset 0 1px rgb(255 255 255 / .08); } .band a { grid-template-columns: 38px minmax(0, 1fr); align-items: center; align-content: center; height: 76px; padding: 0 16px; border: 0 !important; } }
+  @media (max-width: 699px) { .band { grid-template-columns: 1fr; } .band li, .band li:nth-child(n + 4) { grid-column: auto; } .band li + li { box-shadow: inset 0 1px rgb(255 255 255 / .08); } .band a { grid-template-columns: 38px minmax(0, 1fr); align-items: center; align-content: center; min-height: 60px; padding: 8px 16px; border: 0 !important; } }
 
   /* Below the laptop sizes everything steps down in fixed sizes, never with the window. */
   @media (max-width: 1399px) { .sky { padding-top: 142px; } .space { height: 478px; } } @media (max-width: 1199px) { .sky { padding-top: 136px; } .space { height: 504px; } }
   @media (max-width: 999px) { .sky { padding-top: 134px; } .space { height: 448px; } .sat { width: 80px; height: 80px; } .sat b { display: none; } }
   @media (hover: none) { .sat b { display: none; } }
-  @media (max-width: 699px) { .sky { padding-top: 126px; } .space { height: 302px; margin-top: -76px; } .space::before { width: 800px; } .sat { width: 52px; height: 52px; } .hubline a, .hubline span { display: block; margin: 0; } .lead { font-size: 17px; } }
+  @media (max-width: 699px) { .sky { padding-top: 126px; } .space { height: 302px; margin-top: -76px; } .space::before { width: 800px; } .sat { width: 52px; height: 52px; } }
 
   /* Scrolling lifts the words away and sinks the stars. The planet, ring and strip stay with the page, so no text can collide.
      Only with a mouse or trackpad, as on the publish page: under a finger these moves stuttered (Safari, iOS 27). */
@@ -335,4 +335,18 @@ const skies = await Promise.all([0, 1, 2].map((g) => sky(stars.filter((s) => s[4
 
   /* No scripts or no WebGL: the headline, the box and all the community links are the whole hero. If the planet fails later, the art goes and the page keeps its shape. */
   :global(html:not(.has-js)) .sats, :global(html:not(.has-js)) .orb, :global(html:not(.has-js)) .earth, :global(html:not(.has-js)) .space::before, :global(.bare) .sats, :global(.bare) .orb, :global(.bare) .earth, :global(.bare) .space::before { display: none; } :global(html:not(.has-js)) .space { height: 24px; margin-top: 0; } :global(html:not(.has-js)) .plate { height: 100%; object-fit: cover; }
+</style>
+<style>
+  @media(min-width:1000px) {
+    :global(.has-js[data-home=book]) .sky { padding-top:88px; }
+    :global(.has-js[data-home=book]) .space { margin-top:54px; transform:translateX(min(24vw,334px)); mask-image:linear-gradient(90deg,transparent,#000 18%); }
+    :global(.has-js[data-home=book]) .say { position:absolute; left:50%; margin-left:max(-640px,-50vw); top:144px; justify-items:start; pointer-events:none; }
+    :global(.has-js[data-home=book]) h1 { max-width:7em; justify-content:start; font-size:68px; }
+    :global(.has-js[data-home=book]) h1 span:first-child { flex-basis:100%; text-align:left; }
+    :global(.has-js[data-home=book]) .halo { width:min(46%,520px); pointer-events:auto; }
+  }
+  @media(min-width:1000px) and (max-width:1199px) {
+    :global(.has-js[data-home=book]) h1 { font-size:62px; }
+    :global(.has-js[data-home=book]) .halo :global(.btn span) { display:none; }
+  }
 </style>

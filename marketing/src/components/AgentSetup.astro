@@ -1,25 +1,43 @@
 ---
 import AgentScene from "./AgentScene.astro";
-import { prompt } from "../../../lib/agent-preview";
+import AgentMark from "./AgentMark.astro";
+import { agents, prompt } from "../../../lib/agent-preview";
 import Icon from "./Icon.astro";
 import Art from "./Art.astro";
 import Arrow from "./Arrow.astro";
 const { compact = false } = Astro.props;
-const entrance = compact ? undefined : "edge";
-
+const accents = ["#eb7849","#70a5ff","#b6a5ff","#33cdfd","#67dfa8","#ff5c4a"];
 ---
-<section id={compact ? undefined : "agents"} class:list={["setup", compact ? "compact" : "bleed"]} aria-label="Connect an agent">
-  {!compact && <Art name="dark-ribbon" pos="center bottom" />}
+<section id={compact ? undefined : "agents"} class:list={["setup", compact ? "compact" : "panel"]} aria-label="Connect an agent">
+  {!compact && <Art name="dark-ribbon" pos="70% bottom" />}
+  {!compact && <a id="assistant" href="/research-assistant/">Explore the built-in research assistant <Arrow /></a>}
+  {!compact && <div class="network">
+    <h2 data-in="edge">Bring your own agent</h2>
+    <ul aria-label="Research agents">{agents.map(({name,mark},i) =>
+      <li data-in="edge" style={{"--d":(90+i*70)+"ms","--inkline":accents[i]}}>
+        <span><AgentMark mark={mark} size={36}/></span>{name}
+      </li>)}</ul>
+    <svg class="wires" data-in="edge" viewBox="0 0 600 88" preserveAspectRatio="none" aria-hidden="true">
+      {agents.map((_,i) => {
+        const x=i*100+50;
+        const curve=`M ${x} 0 C ${x} 58 300 14 300 88`;
+        return <g style={{color:accents[i],"--delay":-i*.58+"s"}}>
+          <path d={curve} pathLength="100" />
+          <path class="signal" d={curve} pathLength="100" />
+        </g>
+      })}
+    </svg>
+    <div class="hub" data-in="edge"><img src="/favicon.svg" width="44" height="44" alt="Openscholar" /></div>
+  </div>}
   <div class="content">
-    {!compact && <h2 data-in="edge">Use Openscholar with your agent</h2>}
-    {!compact && <p class="lead" data-in="edge">Paste this prompt into your agent, then approve access in your browser.</p>}
-    <div class="prompt" data-in={entrance}>
+    {!compact && <p data-in="edge">Paste this prompt into your agent, then approve access in your browser.</p>}
+    <div class="prompt" data-in={compact ? undefined : "edge"}>
       <code>{prompt}</code>
       <button type="button" data-copy={prompt}><Icon name="copy" size={19}/><span aria-live="polite">Copy prompt</span></button>
     </div>
-    {!compact && <a data-in="edge" style="--d:.36s" href="/docs/#agents">Setup guide and API reference <Arrow /></a>}
-    {!compact && <AgentScene />}
+    {!compact && <a data-in="edge" href="/docs/#agents">Setup guide and API reference <Arrow /></a>}
   </div>
+  {!compact && <AgentScene />}
 </section>
 <script>
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
@@ -41,39 +59,79 @@ const entrance = compact ? undefined : "edge";
   }
 </script>
 <style>
-  .setup { --sub: #c7cee2; text-align:center; background: #080b19; color:white; }
-  .bleed { margin-top:calc(-1 * var(--gap)); padding:clamp(76px,8vw,138px) 24px; background:linear-gradient(var(--sky),#080b19 24%,#080b19 74%,var(--sky)); }
-  .bleed::after { content:""; position:absolute; inset:0; background:url(/img/sky-plate.avif) center 38%/cover; z-index:-2; opacity:.52; mask-image:linear-gradient(transparent,#000 26%, transparent 90%); }
-  .bleed.paused :global(.art img) { animation-play-state:paused; }
-  .bleed :global(.art) { z-index:-2; top:32%; opacity:.74; mask-image:linear-gradient(transparent,#000 27%,#000 80%,transparent); }
-  .bleed :global(.art img) { object-fit:fill; animation:drift 12s ease-in-out infinite alternate; }
-  .bleed::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse 47% 68% at 50% 82%,#080b19 0%,rgb(8 11 25/.88) 42%,transparent 100%); }
-  .content { max-width: 1200px; margin:auto; }
-  p { color:var(--sub); margin:20px auto 0; font-size:clamp(16px,1.42vw,19px); }
-
-  .bleed .lead { --d:.1s; }
-  .bleed .prompt { --d:.22s; margin-top:36px; }
-  :global(.js) .bleed .prompt:not(:global(.in)) { transform:translateY(36px) scale(.92); }
-  :global(.js) .bleed .prompt:global(.in) button { animation:pop .65s cubic-bezier(.2,.85,.3,1.32) .48s backwards; }
+  #assistant { display:none; }
+  #assistant:target { display:inline-flex; grid-column:1 / -1; margin:0; justify-self:start; }
+  .panel { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:36px var(--pad); background:var(--night); padding:66px var(--pad) 76px; }
+  .panel :global(.art)::after { content:""; position:absolute; inset:0; background:linear-gradient(110deg,#080c1c 6%,#080c1cf7 32%,#080c1c55 85%); }
+  ul { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin:38px 0 8px; }
+  li { display:grid; justify-items:center; gap:9px; font-size:13px; white-space:nowrap; }
+  li span { display:grid; place-items:center; width:64px; height:64px; border-radius:21px; background:white; box-shadow:0 0 0 5px #ffffff18,0 8px 42px color-mix(in srgb,var(--inkline) 34%,transparent); transition:translate .4s var(--ease); }
+  li:hover span { translate:0 -5px; }
+  :global(.js) li:not(:global(.in)) { transform:translateY(22px) scale(.74); }
+  p { color:#d9deef; font-size:18px; margin-bottom:20px; max-width:430px; }
+  .prompt { display:flex; align-items:center; gap:20px; padding:19px 20px 19px 24px; border-radius:12px; background:var(--sky); }
+  .panel .prompt { --d:.16s; display:grid; justify-items:start; padding:20px 22px; background:#ffffff0d; border:1px solid #ffffff30; border-radius:18px; }
+  :global(.js) .panel .prompt:global(.in) button { animation:pop .65s cubic-bezier(.2,.85,.3,1.32) .38s backwards; }
   @keyframes pop { from { opacity:0; transform:scale(.72); } }
-  .bleed .prompt code { min-height:2.9em; }
-  .prompt { margin:auto; width:min(100%,830px); display:flex; align-items:center; text-align:left; gap:20px; padding:19px 20px 19px 24px; background:rgb(21 27 49/.89); border:1px solid #ffffff38; box-shadow:inset 0 1px #fff1,0 12px 36px #0002; backdrop-filter:blur(24px); border-radius:20px; }
   code { font:16px/1.45 var(--mono); overflow-wrap:anywhere; color:#f4f5ff; user-select:all; }
-  button, a { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:500; }
+  button,a { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:500; }
   button { flex:none; width:152px; height:46px; border-radius:40px; color:var(--brand-on); background:var(--brand-bright); transition:background .2s; }
   button:hover { background:#ffb760; }
-  a { margin-top:30px; text-shadow:0 1px 5px #080b19; }
+  a { --d:.25s; margin-top:24px; }
   a:hover { color:var(--brand-bright); }
-  .compact { --sub:var(--t2); background:none; color:var(--ink); text-align:left; }
-  .compact .prompt { width:100%; margin:0; background:var(--sky); border:0; border-radius:12px; box-shadow:none; }
-  @keyframes drift { from { transform:scale(1.02) translateX(-.8%); } to { transform:scale(1.1) translateX(3%); } }
-  @media(max-width:680px) {
-    .bleed { padding:62px 20px; }
-    .bleed .prompt { margin-top:28px; }
-    .bleed :global(.art img) { object-fit:cover; }
-    .prompt { padding:18px; display:grid; gap:14px; }
-    button { width:100%; } code { font-size:15px; }
-    .bleed::before { background:linear-gradient(transparent 52%,#080b19cc 85%,#080b19aa); }
+  @media(max-width:1060px) { .panel { gap:30px; padding:48px 32px; } li { font-size:12px; } }
+  @media(max-width:920px) {
+    .panel { grid-template-columns:minmax(0,1fr); gap:40px; justify-items:center; }
+    .panel > :is(.content,:global(.conversation)) { width:min(100%,560px); }
+    .panel .content { text-align:center; }
+    .prompt { text-align:left; }
+    p { margin-inline:auto; }
+    .panel :global(.art)::after { background:linear-gradient(#080c1c 16%,#080c1ce0 48%,transparent); }
   }
-  @media(prefers-reduced-motion:reduce) { .bleed :global(.art img) { animation:none; } }
+  @media(max-width:680px) {
+    .panel { padding:40px 18px 20px; gap:28px; }
+    ul { margin-top:26px; }
+    li { gap:6px; }
+    li span { width:36px; height:36px; border-radius:10px; }
+    p { font-size:16px; }
+    .prompt,.panel .prompt { padding:18px; display:grid; gap:14px; }
+    button { width:100%; } code { font-size:15px; }
+  }
+  .network { grid-column:1/-1; text-align:center; width:min(100%,884px); margin:auto; }
+  .network h2 { font-size:clamp(36px,5vw,70px); }
+  .wires { width:100%; height:90px; fill:none; stroke:currentColor; stroke-width:1.3; --d:.35s; }
+  path { opacity:.44; }
+  .signal { opacity:1; stroke-width:2.8; stroke-dasharray:8 94; filter:drop-shadow(0 0 4px currentColor); animation:signal 3.6s ease-in-out var(--delay) infinite; }
+  @keyframes signal { from { stroke-dashoffset:9; } to { stroke-dashoffset:-93; } }
+  .hub { --d:.45s; background:white; border-radius:24px; margin:-10px auto 0; width:72px; height:72px; display:grid; place-items:center; box-shadow:0 0 0 7px #ffb4522b,0 0 48px #ff931777; }
+  .panel p { font-size:clamp(23px,2vw,29px); color:inherit; line-height:1.26; letter-spacing:-.02em; max-width:520px; }
+  :global([data-home=sky]) .panel { margin:calc(-1 * var(--gap) - 16px) calc(50% - 50vw) 0; padding-inline:max(calc(var(--gap) + var(--pad)),calc(50vw - 560px)); border-radius:0 0 var(--r) var(--r); background:#050815; }
+  :global([data-home=sky]) .panel :global(.art) { mask-image:linear-gradient(transparent,#000 64%); }
+  :global([data-home=book]) .panel { background:#faf5eb; color:var(--ink); box-shadow:inset 0 0 0 1px #ac690923; }
+  :global([data-home=book]) .panel :global(.art) { opacity:.15; mix-blend-mode:color-dodge; }
+  :global([data-home=book]) .panel .prompt { background:#fffdf9; border:1px solid #dfd5c2; }
+  :global([data-home=book]) .panel code { color:#362611; }
+  :global([data-home=book]) .panel a:hover { color:var(--brand-ink); }
+  :global([data-home=book]) .network li span { rotate:-6deg; box-shadow:0 1px 1px #08020035,0 6px 18px #6c280921; }
+  :global([data-home=book]) .network li:nth-child(even) span { rotate:6deg; }
+  @media(max-width:920px) {
+    :global([data-home=sky]) .panel { padding-inline:var(--gap); }
+    .network { max-width:660px; }
+    .panel p { font-size:21px; }
+  }
+  @media(max-width:680px) {
+    .network li { font-size:11px; white-space:normal; line-height:1.2; align-content:start; }
+    .network li :global(img) { width:22px; height:22px; }
+    .network li span { box-shadow:0 0 0 2px #ffffff24,0 6px 18px color-mix(in srgb,var(--inkline) 25%,transparent); }
+    .wires { height:60px; }
+    .hub { width:52px; height:52px; border-radius:17px; }
+    .hub img { width:34px; }
+    .panel p { font-size:19px; }
+    .network h2 { font-size:32px; }
+  }
+  @media(max-width:400px) {
+    .network li { font-size:10px; overflow-wrap:anywhere; }
+    .network li span { width:33px; height:33px; }
+    .network li :global(img) { width:20px; height:20px; }
+  }
 </style>

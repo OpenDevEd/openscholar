@@ -1,0 +1,94 @@
+---
+import { SHELF, ORGS } from "../data/team.mjs";
+import { COMMUNITIES } from "../data/site.mjs";
+import AskBar from "./AskBar.astro";
+import Arrow from "./Arrow.astro";
+
+const reports = ["JC66TBWQ", "VP4IS4E8"].map(id => SHELF.find(p => p.id === id));
+const community = COMMUNITIES.find(c => c.key === "aied");
+---
+<section id="community" aria-labelledby="field-heading">
+  <span class="bookmark" id="who"></span>
+  <h2 id="field-heading" data-in="edge">Research in the real world</h2>
+  <div class="work">
+    <div>
+      <h3 data-in="edge"><a href="/about/#research">Reports by our team <Arrow /></a></h3>
+      <div class="shelf">
+        {reports.map((r,i) =>
+          <a class="report" data-in="edge" style={{"--d":i*.12+"s"}} href={r.url}>
+            <img src={`/img/team/pub-${r.cover}-480.avif`} width="94" height="126" loading="lazy" alt=""/>
+            <b>{r.title}</b>
+          </a>)}
+      </div>
+    </div>
+    <div>
+      <h3 data-in="edge"><a href="/evidence-communities/#live">Live Evidence Communities <Arrow /></a></h3>
+      <a data-in="edge" class="featured" href={community.url}>
+        <span><img src={`/img/site-${community.key}.avif`} width="960" height="600" loading="lazy" alt=""/></span>
+        <b>{community.name} <Arrow /></b>
+      </a>
+    </div>
+  </div>
+  <p data-in="edge">Openscholar is built by <a href={ORGS.ode.url}>{ORGS.ode.name}</a> and <a href={ORGS.ekitabu.url}>{ORGS.ekitabu.name}</a>.</p>
+  <div class="search" data-in="edge">
+    <h3>What would you like to find out?</h3>
+    <AskBar id="ask-end" mark />
+  </div>
+</section>
+<style>
+  section { position:relative; padding:80px 0 96px; }
+  .bookmark { position:absolute; top:0; }
+  h2,p { text-align:center; }
+  h2 { font-size:clamp(32px,5vw,68px); letter-spacing:-.042em; }
+  .work { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin:52px 0 40px; }
+  .work > div { display:grid; grid-template-rows:auto 1fr; }
+  h3 a,.featured b { display:flex; gap:12px; align-items:center; }
+  h3 a { width:fit-content; margin:0 auto 24px; }
+  a :global(i) { flex:none; transition:translate .35s var(--ease); }
+  a:hover :global(i) { translate:4px; }
+  .shelf,.featured { --base:clamp(240px,25vw,340px); position:relative; isolation:isolate; overflow:hidden; border-radius:var(--r); background:#010415; color:white; }
+  .shelf { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:0 24px 30px; }
+  .shelf::before { position:absolute; content:""; inset:0 0 auto; height:calc(var(--base) * 1.39); background:url(/img/art-shelf.avif) center/100% 100%; z-index:-1; mask-image:linear-gradient(black 74%,transparent 81%); }
+  .report { display:grid; grid-template-rows:var(--base) auto; justify-items:center; text-align:center; perspective:900px; }
+  .report img { align-self:end; width:auto; height:79%; max-width:92%; object-fit:contain; object-position:bottom; transform:rotateY(-14deg); transform-origin:bottom; filter:drop-shadow(3px 0 #d0c8b9) drop-shadow(4px 4px 14px #0007); }
+  .report:hover img,.report:focus-visible img { transform:translateY(-10px) rotateY(0); }
+  b { font-size:17px; font-weight:500; line-height:1.3; text-wrap:balance; }
+  .report b { margin-top:38px; text-shadow:0 1px 5px #0007; }
+  :global([data-home=book]) .report b { text-shadow:none; }
+  .featured { display:flex; flex-direction:column; align-items:center; background:linear-gradient(#52051b44,#300315bb),url(/img/art-globe.avif) center/cover; }
+  .featured span { display:grid; place-items:end center; height:var(--base); perspective:1000px; }
+  .featured img { width:83%; max-height:92%; object-fit:contain; border-radius:12px; transform:rotateY(-12deg) rotateX(5deg); box-shadow:0 0 0 5px #ffffff36,0 22px 40px #0006; }
+  .featured:hover img,.featured:focus-visible img { transform:rotateY(0) rotateX(0) translateY(-6px); }
+  .featured b { padding:26px 16px; text-shadow:0 1px 4px #300315; }
+  :global([data-home=book]) .shelf { background:#f7eee1; color:var(--ink); }
+  :global([data-home=book]) .shelf::before { background:repeating-linear-gradient(125deg,#edddc699 0,#edddc699 38px,#fff0 48px,#fff0 90px); opacity:.55; }
+  :global([data-home=book]) .report img { transform:rotate(-5deg); filter:drop-shadow(1px 3px #e4dccf) drop-shadow(6px 10px 9px #52170034); }
+  :global([data-home=book]) .report + .report img { transform:rotate(5deg); }
+  :global([data-home=book]) .report:is(:hover,:focus-visible) img { transform:translateY(-8px); }
+  :global([data-home=book]) .featured { background:linear-gradient(125deg,#e9f4ff,#a4cce4); color:var(--ink); }
+  :global([data-home=book]) .featured b { text-shadow:none; }
+  p { color:var(--t2); }
+  p a { text-decoration:underline; text-underline-offset:3px; color:var(--ink); }
+  p a:hover,h3 a:hover { color:var(--brand-ink); }
+  .search { margin-top:56px; border-top:1px solid var(--line); padding:56px var(--pad) 0; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .search h3 { font-size:30px; letter-spacing:-.025em; }
+  .search :global(.ask) { box-shadow:0 6px 22px #0910260e,0 0 0 1px var(--line2); }
+  .search :global(.ask:focus-within) { outline:2px solid var(--brand); }
+  @media(max-width:940px) {
+    .search { flex-direction:column; text-align:center; }
+    .shelf { padding-inline:12px; }
+    .report img { max-width:84%; }
+    b { font-size:15px; }
+  }
+  @media(max-width:760px) {
+    section { padding:48px 0 56px; }
+    .work { grid-template-columns:minmax(0,1fr); margin:36px auto; gap:32px; max-width:500px; }
+    h3 a { margin-bottom:16px; }
+    .shelf,.featured { --base:clamp(180px,54vw,280px); }
+    .shelf { gap:10px; padding-bottom:20px; }
+    .report b { margin-top:30px; font-size:14px; }
+    .featured b { padding:22px 16px; }
+    .search { margin-top:40px; padding:40px 6px 0; }
+    .search h3 { font-size:24px; }
+  }
+</style>
