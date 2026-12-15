@@ -39,7 +39,7 @@ import { EmptyList } from "@/components/ui/empty-list";
 import { RichTextField } from "../rich-text-field";
 import { HAND_ENTERED_PREFIX, isHandEntered, publicName, publicPhoto } from "@/lib/evidence-libraries/configuration/home-people";
 import { Field } from "../section-card";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell, type SectionProps } from "../section-shell";
 import { useReadOnly } from "../read-only";
 import { localPickerSource, PICKER_PAGE_SIZE, type PickerRow, type PickerSource, RemotePickerDialog } from "./remote-picker-dialog";
 import { IconPreview, NavbarIconPicker } from "./navbar-icon-picker";
@@ -76,7 +76,13 @@ const EXAMPLE_DATE = { day: "numeric", month: "long", year: "numeric", timeZone:
 /** The preview's steps end on this fixed day, one day apart, so every render shows the same example dates. */
 const EXAMPLE_LAST_DAY = Date.UTC(2026, 2, 12);
 
-export function HomeSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const HomeSection = sectionEditor(["contact", "email", "features", "home", "identity"], function HomeSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const tLabels = useTranslations("libraryHomeSettings");
   const t = useTranslations("libraryHomeSettings");
   const home = draft.home;
@@ -106,8 +112,7 @@ export function HomeSection({ libraryId, draft, saved, patch, reset }: SectionPr
       sectionKey="home"
       icon={HomeIcon}
       description={t("thePageVisitorsLandOnAt")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <ToggleRow
@@ -377,7 +382,7 @@ export function HomeSection({ libraryId, draft, saved, patch, reset }: SectionPr
       ) : null}
     </SectionShell>
   );
-}
+});
 
 function HeadingField({
   value,
@@ -519,7 +524,7 @@ function TimelinePreview({ steps, team }: { steps: HomeStepDraft[]; team: TeamPe
 }
 
 /** What the page shows from settings made elsewhere, each with the card that changes it. */
-function FilledIn({ draft }: { draft: SectionProps["draft"] }) {
+function FilledIn({ draft }: { draft: SectionProps<"identity" | "contact" | "email">["draft"] }) {
   const tLabels = useTranslations("libraryHomeSettings");
   const t = useTranslations("libraryHomeSettings");
   const rows: { label: string; value: ReactNode; section: string; card: string }[] = [

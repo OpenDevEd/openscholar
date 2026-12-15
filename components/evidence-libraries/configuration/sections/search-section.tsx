@@ -22,18 +22,18 @@ import {
 } from "@/lib/evidence-libraries/configuration/rules";
 import { Field, FieldError } from "../section-card";
 import { ChoiceChips, FieldGroup, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { FeaturedInstitutionPicker } from "./institution-pickers";
 import { TagFiltersField } from "./tag-filters-field";
 import { SearchIcon } from "@/components/icons";
 
-export function SearchSection({
+export const SearchSection = sectionEditor(["search", "filters", "topics"], function SearchSection({
   libraryId,
   draft,
-  saved,
+  review,
   patch,
   reset,
-}: SectionProps) {
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.search");
   const { search, filters } = draft;
   const featuredMode = filters.institution.mode === "facet-with-featured-value";
@@ -58,8 +58,7 @@ export function SearchSection({
       sectionKey="search"
       icon={SearchIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <FieldGroup title={t("whatHeading")}>
@@ -355,4 +354,4 @@ export function SearchSection({
       />
     </SectionShell>
   );
-}
+});

@@ -37,7 +37,7 @@ import {
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
 import { useTranslations } from "next-intl";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -67,10 +67,7 @@ import {
   type ConfigurationDraft,
   cardForPointer,
   carryUnsaved,
-  changedSectionRows,
   cloneDraft,
-  hasProblems,
-  isDirty,
   PAGE_SECTION_KEYS,
   type PageSectionKey,
   readDraft,
@@ -79,7 +76,7 @@ import {
   saveRefusal,
   sectionChanged,
   type SectionRow,
-  sectionState,
+  reviewDraft,
   staleUploads,
   withAiKey,
 } from "@/lib/evidence-libraries/configuration/rules";
@@ -118,7 +115,6 @@ import { ThemeSection } from "./sections/theme-section";
 import { VersionsSection } from "./sections/versions-section";
 import { InlineNotice } from "./section-card";
 import {
-  SaveNoticesProvider,
   STATE_TONE,
   type SectionProps,
 } from "./section-shell";
@@ -387,13 +383,12 @@ function Workspace({
   const { active: spied, jumpTo: scrollToSection } = useScrollSpy(RAIL_KEYS, section);
   const current = spied ?? section;
 
-  const dirty = isDirty(draft, saved);
+  const { cards, changes, dirty, hasProblems: problems } = reviewDraft(draft, saved, work.base);
   // Read-only, the rail lists the settings cards and the team, which everyone sees.
   const railGroups = editable ? RAIL_GROUPS : RAIL_GROUPS.flatMap((group) => {
     const sections = group.sections.filter((key) => isPageSection(key) || key === "team");
     return sections.length ? [{ ...group, sections }] : [];
   });
-  const problems = hasProblems(draft);
   const operationRunning = isOperationRunning(operation);
   const runtimeRefreshKey =
     operation?.runtimeUpdate && !operationRunning
@@ -414,22 +409,26 @@ function Workspace({
     !operationRunning;
 
   // Editing, resetting or moving on answers the last refusal, so it goes away.
-  const patch: SectionProps["patch"] = (update) => {
+  const patch = useCallback<SectionProps["patch"]>((update) => {
     setRefusal(null);
     setWork((current) => {
       const next = update(cloneDraft(current.edited));
       // A card edited back to the saved values has nothing left to settle.
-      return { ...current, edited: next, elsewhere: current.elsewhere.filter((key) => sectionChanged(next, current.rows, key)) };
+      return {
+        ...current,
+        edited: next,
+        elsewhere: current.elsewhere.filter((key) => sectionChanged(next, current.rows, key, current.base)),
+      };
     });
-  };
-  const reset: SectionProps["reset"] = (sectionKey) => {
+  }, []);
+  const reset = useCallback<SectionProps["reset"]>((sectionKey) => {
     setRefusal(null);
     setWork((current) => ({
       ...current,
-      edited: resetSection(current.edited, current.rows, sectionKey),
+      edited: resetSection(current.edited, current.base, sectionKey),
       elsewhere: current.elsewhere.filter((key) => key !== sectionKey),
     }));
-  };
+  }, []);
 
   function jumpTo(key: RailKey) {
     setRefusal(null);
@@ -438,13 +437,12 @@ function Workspace({
   }
 
   async function save(): Promise<number> {
-    const sections = changedSectionRows(draft, saved);
-    if (sections.length === 0) return editVersion;
+    if (!dirty) return editVersion;
     const stale = staleUploads(draft, saved);
     const result = await saveDraftSections({
       libraryId,
       expectedEditVersion: editVersion,
-      sections,
+      sections: changes,
     });
     setSent(edited);
     // Only now do the saved rows stop pointing at the replaced files. Best effort.
@@ -619,7 +617,7 @@ function Workspace({
                   <RailGroup key={group.key} label={t(`rail.${group.key}`)}>
                     {group.sections.map((key) => {
                       const state = editable && isPageSection(key)
-                        ? sectionState(draft, saved, key)
+                        ? cards[key].state
                         : null;
                       return (
                         <RailLink
@@ -722,22 +720,24 @@ function Workspace({
                   libraryId={libraryId}
                   ids={draft.collections.map((collection) => collection.id)}
                 >
-                  <SaveNoticesProvider refusal={refusal} elsewhere={work.elsewhere}>
-                    {PAGE_SECTION_KEYS.map((key) => {
-                      const Section = SECTION_COMPONENTS[key];
-                      return (
-                        <Section
-                          // A card whose values were replaced by saved rows starts again, as it would on a fresh page.
-                          key={`${key}:${work.drawn[key] ?? 0}`}
-                          libraryId={libraryId}
-                          draft={draft}
-                          saved={saved}
-                          patch={patch}
-                          reset={reset}
-                        />
-                      );
-                    })}
-                  </SaveNoticesProvider>
+                  {PAGE_SECTION_KEYS.map((key) => {
+                    const Section = SECTION_COMPONENTS[key];
+                    return (
+                      <Section
+                        // A card whose values were replaced by saved rows starts again, as it would on a fresh page.
+                        key={`${key}:${work.drawn[key] ?? 0}`}
+                        libraryId={libraryId}
+                        draft={draft}
+                        review={{
+                          ...cards[key],
+                          refused: refusal?.card === key ? refusal.message : null,
+                          elsewhere: work.elsewhere.includes(key),
+                        }}
+                        patch={patch}
+                        reset={reset}
+                      />
+                    );
+                  })}
                 </CollectionFactsProvider>
                 {/* Publishing, addresses, versions, the team and deletion are its owners' to run. */}
                 {editable ? (

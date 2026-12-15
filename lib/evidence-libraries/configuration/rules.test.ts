@@ -9,13 +9,11 @@ import {
   settleFeatures,
   SEARCH_SCOPES,
   changedSectionRows,
-  isDirty,
-  hasProblems,
   readDraft,
   resetSection,
   sectionChanged,
   sectionProblems,
-  sectionState,
+  reviewDraft,
   saveRefusal,
   staleUploads,
   SCHEMA_LIMITS,
@@ -213,7 +211,7 @@ describe("sectionProblems", () => {
 describe("changedSectionRows", () => {
   it("returns nothing when the draft matches the saved rows", () => {
     expect(changedSectionRows(savedDraft(), savedRows)).toEqual([]);
-    expect(isDirty(savedDraft(), savedRows)).toBe(false);
+    expect(reviewDraft(savedDraft(), savedRows).dirty).toBe(false);
   });
 
   it("writes the name beside the logo only when it is turned off", () => {
@@ -372,20 +370,20 @@ describe("changedSectionRows", () => {
   });
 });
 
-describe("sectionState and reset", () => {
+describe("section review and reset", () => {
   it("shows the logo upload under theme even though it lives in identity", () => {
     const draft = savedDraft();
     draft.identity.assets.logoDark =
       "https://assets.example.test/logo-dark.svg";
-    expect(sectionState(draft, savedRows, "theme")).toBe("edited");
-    expect(sectionState(draft, savedRows, "identity")).toBe("complete");
+    expect(reviewDraft(draft, savedRows).cards.theme.state).toBe("edited");
+    expect(reviewDraft(draft, savedRows).cards.identity.state).toBe("complete");
   });
 
   it("puts attention before edited", () => {
     const draft = savedDraft();
     draft.identity.name = "";
-    expect(sectionState(draft, savedRows, "identity")).toBe("attention");
-    expect(hasProblems(draft)).toBe(true);
+    expect(reviewDraft(draft, savedRows).cards.identity.state).toBe("attention");
+    expect(reviewDraft(draft, savedRows).hasProblems).toBe(true);
   });
 
   it("restores one section from the saved rows and leaves the rest", () => {
@@ -393,22 +391,22 @@ describe("sectionState and reset", () => {
     draft.identity.name = "Renamed";
     draft.identity.assets.logoLight = "";
     draft.theme.colors.accent = "#000000";
-    const reset = resetSection(draft, savedRows, "theme");
+    const reset = resetSection(draft, readDraft(savedRows), "theme");
     expect(reset.identity.name).toBe("Renamed");
     expect(reset.identity.assets.logoLight).toBe(
       "https://assets.example.test/logo-light.svg",
     );
     expect(reset.theme.colors.accent).toBe("#e68124");
-    expect(sectionState(reset, savedRows, "theme")).toBe("complete");
-    expect(sectionState(reset, savedRows, "identity")).toBe("edited");
+    expect(reviewDraft(reset, savedRows).cards.theme.state).toBe("complete");
+    expect(reviewDraft(reset, savedRows).cards.identity.state).toBe("edited");
   });
 
   it("takes the topics switch back with the rest of the search section", () => {
     const draft = savedDraft();
     draft.topics.enabled = true;
-    const reset = resetSection(draft, savedRows, "search");
+    const reset = resetSection(draft, readDraft(savedRows), "search");
     expect(reset.topics.enabled).toBe(false);
-    expect(sectionState(reset, savedRows, "search")).toBe("complete");
+    expect(reviewDraft(reset, savedRows).cards.search.state).toBe("complete");
   });
 });
 
@@ -423,8 +421,8 @@ describe("a save made elsewhere while the page is open", () => {
     const carried = carryUnsaved(draft, savedDraft(), savedRows, renamedElsewhere, []);
     expect(carried.draft.footer.disclaimer).toBe("Mine, not saved yet");
     expect(carried.draft.identity.name).toBe("Their name");
-    expect(sectionState(carried.draft, renamedElsewhere, "footer")).toBe("edited");
-    expect(sectionState(carried.draft, renamedElsewhere, "identity")).toBe("complete");
+    expect(reviewDraft(carried.draft, renamedElsewhere).cards.footer.state).toBe("edited");
+    expect(reviewDraft(carried.draft, renamedElsewhere).cards.identity.state).toBe("complete");
     expect(carried.elsewhere).toEqual([]);
     // Only the section that took new values is drawn again; the one being edited is left alone.
     expect(carried.replaced).toEqual(["identity"]);
@@ -449,7 +447,7 @@ describe("a save made elsewhere while the page is open", () => {
     draft.identity.name = "Their name";
     const carried = carryUnsaved(draft, savedDraft(), savedRows, renamedElsewhere, []);
     expect(carried.elsewhere).toEqual([]);
-    expect(isDirty(carried.draft, renamedElsewhere)).toBe(false);
+    expect(reviewDraft(carried.draft, renamedElsewhere).dirty).toBe(false);
   });
 
   it("does not hold on to values a library has no row for yet", () => {
@@ -496,7 +494,7 @@ describe("a save made elsewhere while the page is open", () => {
     const carried = carryUnsaved(draft, page, withoutDownloads, noExports, []);
     expect(carried.draft.features.downloads).toBe(true);
     expect(carried.draft.exports.ris).toBe(false);
-    expect(sectionState(carried.draft, noExports, "features")).toBe("attention");
+    expect(reviewDraft(carried.draft, noExports).cards.features.state).toBe("attention");
     expect(sectionProblems(carried.draft, "features")).toEqual(["featureDependency"]);
     // The other way round: the formats were switched off here, which had switched downloads off with them.
     const withDownloads = readDraft(platformRows);
@@ -808,7 +806,7 @@ describe("changedSectionRows for the content sections", () => {
       collections: true,
       downloads: false,
     });
-    expect(sectionState(draft, contentRows, "navigation")).toBe("edited");
+    expect(reviewDraft(draft, contentRows).cards.navigation.state).toBe("edited");
   });
 
   it("writes the home page switch only when it is on", () => {
@@ -945,7 +943,7 @@ describe("changedSectionRows for the content sections", () => {
     draft.features.navbarSearch = true;
     draft.features.themeSwitcher = true;
     draft.navigation.links = [];
-    const reset = resetSection(draft, contentRows, "navigation");
+    const reset = resetSection(draft, readDraft(contentRows), "navigation");
     expect(reset.navigation.links).toHaveLength(1);
     expect(reset.features.navbarSearch).toBe(false);
     expect(reset.features.themeSwitcher).toBe(true);
@@ -1239,7 +1237,7 @@ describe("changedSectionRows for the discovery sections", () => {
       },
       { sectionKey: "topics", payload: { enabled: true } },
     ]);
-    expect(sectionState(draft, discoveryRows, "search")).toBe("edited");
+    expect(reviewDraft(draft, discoveryRows).cards.search.state).toBe("edited");
   });
 
   it("writes sources and tag rules from the Sources card, and resets both", () => {
@@ -1252,7 +1250,7 @@ describe("changedSectionRows for the discovery sections", () => {
       tags: { publish: ["_publish"], hidden: ["hide"] },
       openAccessLabel: "open",
     });
-    const reset = resetSection(draft, discoveryRows, "sources");
+    const reset = resetSection(draft, readDraft(discoveryRows), "sources");
     expect(reset.sources[0]?.writebackEnabled).toBe(true);
     expect(reset.content.tags.hidden).toEqual([]);
   });
@@ -1267,12 +1265,12 @@ describe("changedSectionRows for the discovery sections", () => {
         payload: { tags: { publish: ["_publish"], hidden: ["hide"] }, openAccessLabel: "both" },
       },
     ]);
-    expect(sectionState(draft, discoveryRows, "features")).toBe("edited");
-    expect(resetSection(draft, discoveryRows, "features").content).toEqual({
+    expect(reviewDraft(draft, discoveryRows).cards.features.state).toBe("edited");
+    expect(resetSection(draft, readDraft(discoveryRows), "features").content).toEqual({
       tags: { publish: ["_publish"], hidden: ["hide"] },
       openAccessLabel: "open",
     });
-    expect(resetSection(draft, discoveryRows, "sources").content).toEqual({
+    expect(resetSection(draft, readDraft(discoveryRows), "sources").content).toEqual({
       tags: { publish: ["_publish"], hidden: [] },
       openAccessLabel: "both",
     });
@@ -1422,7 +1420,7 @@ describe("feature rules", () => {
     draft.features.atomFeed = true;
     draft.localization.locales = ["en-GB", "fr"];
     draft.features.languageSwitcher = true;
-    const afterCitations = resetSection(draft, platformRows, "citations");
+    const afterCitations = resetSection(draft, readDraft(platformRows), "citations");
     expect(afterCitations.features.atomFeed).toBe(false);
     expect(afterCitations.features.languageSwitcher).toBe(true);
     const savedOneLanguage = platformRows.map((row) =>
@@ -1434,7 +1432,7 @@ describe("feature rules", () => {
         : row,
     );
     expect(
-      resetSection(draft, savedOneLanguage, "languages").features
+      resetSection(draft, readDraft(savedOneLanguage), "languages").features
         .languageSwitcher,
     ).toBe(false);
   });
@@ -1495,14 +1493,14 @@ describe("changedSectionRows for the platform sections", () => {
   it("keeps the navbar search flag on the Navigation card and the rest on Features", () => {
     const draft = readDraft(platformRows);
     draft.features.navbarSearch = false;
-    expect(sectionState(draft, platformRows, "navigation")).toBe("edited");
-    expect(sectionState(draft, platformRows, "features")).toBe("complete");
+    expect(reviewDraft(draft, platformRows).cards.navigation.state).toBe("edited");
+    expect(reviewDraft(draft, platformRows).cards.features.state).toBe("complete");
     draft.features.themeSwitcher = true;
-    expect(sectionState(draft, platformRows, "features")).toBe("edited");
+    expect(reviewDraft(draft, platformRows).cards.features.state).toBe("edited");
     expect(
       changedSectionRows(draft, platformRows).map((row) => row.sectionKey),
     ).toEqual(["features"]);
-    const reset = resetSection(draft, platformRows, "features");
+    const reset = resetSection(draft, readDraft(platformRows), "features");
     expect(reset.features.themeSwitcher).toBe(false);
     expect(reset.features.navbarSearch).toBe(false);
   });
@@ -1654,7 +1652,7 @@ describe("AI answers", () => {
     expect(sectionChanged(draft, aiRows, "ai")).toBe(false);
     draft.features.ai = false;
     expect(sectionProblems(draft, "ai")).toEqual([]);
-    expect(sectionState(draft, aiRows, "ai")).toBe("edited");
+    expect(reviewDraft(draft, aiRows).cards.ai.state).toBe("edited");
     // Switching off clears the model configuration from the saved provider.
     expect(changedSectionRows(draft, aiRows)).toContainEqual({
       sectionKey: "ai",
@@ -1669,7 +1667,7 @@ describe("AI answers", () => {
     draft.features.ai = false;
     draft.ai.models = [];
     draft.ai.defaultModel = "";
-    const back = resetSection(draft, aiRows, "ai");
+    const back = resetSection(draft, readDraft(aiRows), "ai");
     expect(back.features.ai).toBe(true);
     expect(back.ai.models).toEqual([approvedModel]);
     expect(back.ai.defaultModel).toBe(approvedModel);
@@ -1758,7 +1756,7 @@ describe("notification configuration", () => {
     expect(draft.notifications).toMatchObject({approval: false, attribution: false});
     draft.notifications = {enabled: true, digestCovers: "added", pausedSince: "2026-10-10T18:00:00.000Z", approval: true, attribution: true, schedule: {frequency: "weekly", weekday: 5, time: "16:30", timezone: "Europe/London"}};
     expect(changedSectionRows(draft, savedRows)).toEqual([{sectionKey: "notifications", payload: draft.notifications}]);
-    expect(resetSection(draft, savedRows, "contact").notifications).toEqual(savedDraft().notifications);
+    expect(resetSection(draft, readDraft(savedRows), "contact").notifications).toEqual(savedDraft().notifications);
     expect(sectionProblems(draft, "contact")).toEqual([]);
     draft.notifications.schedule = {frequency: "monthly", dayOfMonth: 31, time: "23:15", timezone: "Asia/Kolkata"};
     expect(sectionProblems(draft, "contact")).toEqual([]);
@@ -1768,7 +1766,7 @@ describe("notification configuration", () => {
     draft.notifications.schedule.dayOfMonth = 31;
     draft.notifications.schedule.timezone = "Not/AZone";
     expect(sectionProblems(draft, "contact")).toContain("notificationSchedule");
-    expect(hasProblems(draft)).toBe(true);
+    expect(reviewDraft(draft, savedRows).hasProblems).toBe(true);
   });
 });
 
@@ -1808,7 +1806,7 @@ describe("home page", () => {
     const withoutHome = savedRows.filter((row) => row.sectionKey !== "home");
     const draft = readDraft(withoutHome);
     expect(changedSectionRows(draft, withoutHome)).toEqual([]);
-    expect(sectionState(draft, withoutHome, "home")).toBe("complete");
+    expect(reviewDraft(draft, withoutHome).cards.home.state).toBe("complete");
     draft.home.intro = "Research on literacy.";
     expect(changedSectionRows(draft, withoutHome).map((row) => row.sectionKey)).toEqual(["home"]);
   });
@@ -1835,7 +1833,7 @@ describe("home page", () => {
     expect(draft.home.steps.map((step) => step.editor)).toEqual(["", "user_ada", "", ""]);
     expect(draft.home.questions).toEqual(["", "What works?", ""]);
     expect(changedSectionRows(draft, rows)).toEqual([]);
-    expect(sectionState(draft, rows, "home")).toBe("complete");
+    expect(reviewDraft(draft, rows).cards.home.state).toBe("complete");
     draft.home.intro = "Changed.";
     expect(changedSectionRows(draft, rows)).toEqual([
       { sectionKey: "home", payload: { ...homeRow.payload, intro: "Changed." } },
@@ -1903,8 +1901,8 @@ describe("home page", () => {
   it("owns the home page switch and flags a text step without a name", () => {
     const draft = readDraft(rows);
     draft.features.homePage = true;
-    expect(sectionState(draft, rows, "home")).toBe("edited");
-    expect(sectionState(draft, rows, "features")).toBe("complete");
+    expect(reviewDraft(draft, rows).cards.home.state).toBe("edited");
+    expect(reviewDraft(draft, rows).cards.features.state).toBe("complete");
     expect(changedSectionRows(draft, rows).map((row) => row.sectionKey)).toEqual(["features"]);
     expect(cardForRow("home")).toBe("home");
     expect(cardForRow("features")).toBe("features");
@@ -1914,7 +1912,7 @@ describe("home page", () => {
     draft.home.intro = "x".repeat(SCHEMA_LIMITS.home.intro + 1);
     expect(sectionProblems(draft, "home")).toEqual(["homeStepName", "homeLimit"]);
 
-    const reset = resetSection(draft, rows, "home");
+    const reset = resetSection(draft, readDraft(rows), "home");
     expect(reset.features.homePage).toBe(false);
     expect(reset.home.intro).toBe(homeRow.payload.intro);
     expect(sectionProblems(reset, "home")).toEqual([]);

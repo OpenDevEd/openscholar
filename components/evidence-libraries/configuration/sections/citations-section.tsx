@@ -3,18 +3,22 @@
 import { useTranslations } from "next-intl";
 import { EXPORT_FORMATS, settleFeatures } from "@/lib/evidence-libraries/configuration/rules";
 import { FieldGroup, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { QuoteIcon } from "@/components/icons";
 
-export function CitationsSection({ draft, saved, patch, reset }: SectionProps) {
+export const CitationsSection = sectionEditor(["citations", "exports"], function CitationsSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.citations");
   return (
     <SectionShell
       sectionKey="citations"
       icon={QuoteIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <ToggleRow
@@ -47,4 +51,4 @@ export function CitationsSection({ draft, saved, patch, reset }: SectionProps) {
       </FieldGroup>
     </SectionShell>
   );
-}
+});

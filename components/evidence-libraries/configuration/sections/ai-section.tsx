@@ -31,7 +31,7 @@ import {
   ToggleRow,
 } from "../fields";
 import { EmptyList } from "@/components/ui/empty-list";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { ModelPicker } from "@/components/models/model-picker";
 
 const KEY_INSTANCE = "openrouter";
@@ -41,7 +41,13 @@ const KEY_INSTANCE = "openrouter";
  * is a write-only credential the platform stores encrypted and adds to the
  * configuration when the library is published.
  */
-export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const AiSection = sectionEditor(["ai", "features"], function AiSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.ai");
   const enabled = draft.features.ai;
   const { keySaved, models, defaultModel } = draft.ai;
@@ -70,8 +76,7 @@ export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProp
       sectionKey="ai"
       icon={AiIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <ToggleRow
@@ -207,7 +212,7 @@ export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProp
       ) : null}
     </SectionShell>
   );
-}
+});
 
 /**
  * The stored key is never read back, so a saved key shows as a fact with

@@ -13,13 +13,18 @@ import {
   ToggleRow,
 } from "../fields";
 import { EmptyList } from "@/components/ui/empty-list";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { LinkEditor } from "./link-editor";
 import { MenuIcon } from "@/components/icons";
 
 const LIMITS = SCHEMA_LIMITS.navigation;
 
-export function NavigationSection({ draft, saved, patch, reset }: SectionProps) {
+export const NavigationSection = sectionEditor(["navigation", "features", "collections"], function NavigationSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.navigation");
   const links = draft.navigation.links;
   const collections = collectionOptions(draft);
@@ -37,8 +42,7 @@ export function NavigationSection({ draft, saved, patch, reset }: SectionProps) 
       sectionKey="navigation"
       icon={MenuIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <ToggleRow
@@ -140,4 +144,4 @@ export function NavigationSection({ draft, saved, patch, reset }: SectionProps) 
       </FieldGroup>
     </SectionShell>
   );
-}
+});

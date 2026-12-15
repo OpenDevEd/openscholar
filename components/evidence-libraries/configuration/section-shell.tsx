@@ -3,51 +3,50 @@
 import type { AppIcon } from "@/components/icons";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useTranslations } from "next-intl";
-import { createContext, type ReactNode, useContext } from "react";
+import { memo, type ReactNode } from "react";
 import {
   type ConfigurationDraft,
   type PageSectionKey,
-  type SaveRefusal,
-  type SectionRow,
+  type SectionReview,
   type SectionState,
-  sectionChanged,
-  sectionProblems,
-  sectionState,
+  sameDraftValue,
 } from "@/lib/evidence-libraries/configuration/rules";
 import { StatusChip, type StatusTone } from "./status-chip";
 import { InlineNotice, SectionCard } from "./section-card";
 import { ResetButton } from "./fields";
 import { useReadOnly } from "./read-only";
 
-export type SectionProps = {
+type Field = keyof ConfigurationDraft;
+
+export type SectionProps<K extends Field = Field> = {
   libraryId: Id<"evidenceLibraries">;
-  draft: ConfigurationDraft;
-  /** The rows last saved on the platform. */
-  saved: readonly SectionRow[];
+  draft: Pick<ConfigurationDraft, K>;
+  review: SectionReview & {
+    /** A refusal from the last save that belongs to this card. */
+    refused: string | null;
+    /** Someone else changed the saved copy while this card had edits. */
+    elsewhere: boolean;
+  };
   /** Update the draft. Return a new draft; the passed draft is a fresh clone. */
   patch: (update: (draft: ConfigurationDraft) => ConfigurationDraft) => void;
   /** Copy one card's values back from the saved rows. */
   reset: (sectionKey: PageSectionKey) => void;
 };
 
-type SaveNotices = {
-  /** A save the platform refused, shown in the card that owns the value. */
-  refusal: SaveRefusal | null;
-  /** Cards holding unsaved values whose saved values were changed somewhere else meanwhile. */
-  elsewhere: readonly PageSectionKey[];
-};
-const SaveNoticesContext = createContext<SaveNotices>({ refusal: null, elsewhere: [] });
-
-/** Lets every card say what happened to a save of its own values. */
-export function SaveNoticesProvider({
-  refusal,
-  elsewhere,
-  children,
-}: SaveNotices & { children: ReactNode }) {
-  return (
-    <SaveNoticesContext.Provider value={{ refusal, elsewhere }}>
-      {children}
-    </SaveNoticesContext.Provider>
+/**
+ * Each edit clones the draft. A card reads only its declared fields, plus the
+ * review of the whole draft so warnings from other sections still reach it.
+ */
+export function sectionEditor<K extends Field>(
+  fields: readonly K[],
+  render: (props: SectionProps<K>) => ReactNode,
+) {
+  return memo(render, (a, b) =>
+    a.libraryId === b.libraryId &&
+    a.patch === b.patch &&
+    a.reset === b.reset &&
+    sameDraftValue(a.review, b.review) &&
+    fields.every((field) => sameDraftValue(a.draft[field], b.draft[field])),
   );
 }
 
@@ -65,23 +64,18 @@ export function SectionShell({
   sectionKey,
   icon,
   description,
-  draft,
-  saved,
+  review,
   reset,
   children,
-}: Pick<SectionProps, "draft" | "saved" | "reset"> & {
+}: Pick<SectionProps, "review" | "reset"> & {
   sectionKey: PageSectionKey;
   icon: AppIcon;
   description: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("evidenceLibraryConfiguration");
-  const state = sectionState(draft, saved, sectionKey);
-  const problems = sectionProblems(draft, sectionKey);
-  const changed = sectionChanged(draft, saved, sectionKey);
-  const { refusal, elsewhere } = useContext(SaveNoticesContext);
+  const { state, problems, changed, refused, elsewhere } = review;
   const readOnly = useReadOnly();
-  const refused = refusal?.card === sectionKey ? refusal.message : null;
   return (
     <SectionCard
       id={`sec-${sectionKey}`}
@@ -108,7 +102,7 @@ export function SectionShell({
           {refused}
         </InlineNotice>
       ) : null}
-      {elsewhere.includes(sectionKey) ? (
+      {elsewhere ? (
         // The card's own gap is inside the row, so the fields below move down with it instead of jumping.
         <div className="row-open mb-0">
           <div className="min-h-0 overflow-hidden pb-4">
