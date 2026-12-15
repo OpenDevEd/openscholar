@@ -7329,8 +7329,7 @@
         "charged": "Cobrado a una tarjeta",
         "voucher": "Cupón",
         "fee": "Tarifa de publicación",
-        "feeFor": "Tarifa de publicación ({licence})",
-        "stripeNote": "Tarifa de publicación de {key}, «{title}»"
+        "feeFor": "Tarifa de publicación ({licence})"
       },
       "activateFree": "Publicar informe",
       "paid": {

@@ -160,9 +160,6 @@ function config() {
   return { url, secretKey };
 }
 
-/** The most the note beside a checkout page's Pay button holds (docs.stripe.com/api/checkout/sessions/create, `custom_text`). */
-export const STRIPE_NOTE_MAX = 1200;
-
 /** The languages Stripe's checkout comes in, by the site's locale; another gets Stripe's own guess from the browser. */
 const STRIPE_LOCALES: Record<string, string> = { "en-US": "en", "en-GB": "en-GB", zh: "zh", fr: "fr", ja: "ja", pt: "pt", es: "es", de: "de" };
 
@@ -375,7 +372,7 @@ export const autumn = {
      * A report's payment made on Stripe's checkout (a customer with no card on file): a typed card only, in the
      * person's language. Plans keep Stripe's default page.
      */
-    checkout?: { locale?: string; /** Always there, with the customer's saved cards to choose from: someone paying this once with a card other than their saved one. */ saved?: boolean; /** Said beside the page's Pay button. */ note?: string };
+    checkout?: { locale?: string; /** Always there, with the customer's saved cards to choose from: someone paying this once with a card other than their saved one. */ saved?: boolean; /** Said beside the page's Pay button, as Markdown (reports/checkoutNote.ts). */ note?: string };
   }) {
     return call<AutumnCharge>(
       "billing.attach",

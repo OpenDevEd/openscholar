@@ -7328,8 +7328,7 @@
         "charged": "Charged to a card",
         "voucher": "Voucher",
         "fee": "Publication fee",
-        "feeFor": "Publication fee ({licence})",
-        "stripeNote": "Publication fee for {key}, “{title}”"
+        "feeFor": "Publication fee ({licence})"
       },
       "activateFree": "Publish report",
       "paid": {

@@ -7329,8 +7329,7 @@
         "charged": "المخصوم من البطاقة",
         "voucher": "قسيمة",
         "fee": "رسوم النشر",
-        "feeFor": "رسوم النشر ({licence})",
-        "stripeNote": "رسوم نشر {key}، «{title}»"
+        "feeFor": "رسوم النشر ({licence})"
       },
       "activateFree": "نشر التقرير",
       "paid": {

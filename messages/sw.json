@@ -7329,8 +7329,7 @@
         "charged": "Kilichotozwa kwenye kadi",
         "voucher": "Vocha",
         "fee": "Ada ya uchapishaji",
-        "feeFor": "Ada ya uchapishaji ({licence})",
-        "stripeNote": "Ada ya uchapishaji ya {key}, “{title}”"
+        "feeFor": "Ada ya uchapishaji ({licence})"
       },
       "activateFree": "Chapisha ripoti",
       "paid": {

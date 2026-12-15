@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { actorFor } from "../workspaces/actor";
 import { DEFAULT_IDENTIFIERS, SERVICES } from "../../lib/reports/identifiers";
-import { activate, checked, passed, refused, row, setup, type World } from "./reports.test-support";
+import { activate, checked, details, passed, refused, row, setup, type World } from "./reports.test-support";
+import { checkoutNote } from "./checkoutNote";
 
 // Activating a report (#1261): only its workspace's admins, its price paid from the workspace's publication balance
 // or by card as the person chose, and what a card bought for a report that then moved on kept in that balance. The
@@ -291,14 +292,14 @@ describe("activating a report", () => {
     expect(off).toBeCloseTo(0.5, 10);
   });
 
-  it("sends the payment to Stripe's page, with the saved cards offered there, when another card is asked for", async () => {
+  it("sends the payment to Stripe's page, with the saved cards offered there and the report named in the page's language, when another card is asked for", async () => {
     const world = await setup();
     const { key } = await checked(world, [passed("byline")]);
     const autumn = autumnStub({ kept: 4, card: true });
     // The saved card is 4242: asked to pay with another, nothing is charged to it.
-    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 10, expect: 6, card: "4242", otherCard: true })).toEqual({ url: CHECKOUT });
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "balance", price: 10, expect: 6, card: "4242", otherCard: true, locale: "fr" })).toEqual({ url: CHECKOUT });
     vi.unstubAllGlobals();
-    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ quantity: 6, redirect: "always", saved: { allow_redisplay_filters: ["always", "limited", "unspecified"] } }]);
+    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ quantity: 6, redirect: "always", saved: { allow_redisplay_filters: ["always", "limited", "unspecified"] }, pageNote: checkoutNote("fr", key, details().title) }]);
     expect(autumn.holds()).toEqual({ given: 4 });
     expect(await activations(world)).toMatchObject([{ state: "pending", payWith: "balance", bought: 6 }]);
     expect(await row(world.t, key)).toMatchObject({ status: "passed" });
@@ -394,7 +395,10 @@ describe("activating a report", () => {
     // Showing $10, it goes to Stripe's page.
     expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "card", price: 10, expect: 10, card: null })).toEqual({ url: CHECKOUT });
     vi.unstubAllGlobals();
-    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ invoice_mode: undefined }]);
+    // Stripe's page names the report it pays for, by its key and title.
+    const [attached] = autumn.asked.filter((call) => call.path === "billing.attach");
+    expect(attached).toMatchObject({ invoice_mode: undefined, pageNote: expect.stringContaining(key) });
+    expect(attached.pageNote).toContain(details().title);
     await world.t.finishAllScheduledFunctions(vi.runAllTimers);
   });
 
@@ -409,15 +413,14 @@ describe("activating a report", () => {
     expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ quantity: 1.2 }]);
   });
 
-  it("names the report on its invoice: Stripe's page is told to, and says the page's note beside its Pay button, and an invoice made for a saved card takes the customer's field, which comes off after", async () => {
+  it("names the report on its invoice: Stripe's page is told to, and an invoice made for a saved card takes the customer's field, which comes off after", async () => {
     const world = await setup();
     const { key } = await checked(world, [passed("byline")]);
     const autumn = autumnStub({ card: true, stripeCurrency: "usd" });
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fake");
-    const note = `Publication fee for ${key}, “A report”`;
-    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "card", price: 10, expect: 10, card: "4242", note })).toEqual({ live: true });
+    expect(await world.author.action(api.reports.activation.activate, { workspaceId: world.own, key, payWith: "card", price: 10, expect: 10, card: "4242" })).toEqual({ live: true });
     vi.unstubAllGlobals();
-    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ pageNames: [key], pageNote: note, invoiceNames: [key] }]);
+    expect(autumn.asked.filter((call) => call.path === "billing.attach")).toMatchObject([{ pageNames: [key], invoiceNames: [key] }]);
     expect(autumn.invoiceNames()).toEqual([]);
   });
 

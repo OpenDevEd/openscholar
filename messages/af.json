@@ -7329,8 +7329,7 @@
         "charged": "Op ’n kaart gehef",
         "voucher": "Koepon",
         "fee": "Publikasiefooi",
-        "feeFor": "Publikasiefooi ({licence})",
-        "stripeNote": "Publikasiefooi vir {key}, “{title}”"
+        "feeFor": "Publikasiefooi ({licence})"
       },
       "activateFree": "Publiseer verslag",
       "paid": {
