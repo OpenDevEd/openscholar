@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { agents, guide } from "@/lib/agent-preview";
+import { agentLinks, agents, permissions } from "@/lib/agent-preview";
 import claude from "@/marketing/public/agents/claude-color.svg";
 import codex from "@/marketing/public/agents/codex-color.svg";
 import cursor from "@/marketing/public/agents/cursor.svg";
@@ -21,16 +21,8 @@ import openclaw from "@/marketing/public/agents/openclaw-color.svg";
 const marks = { "claude-color": claude, "codex-color": codex, cursor, "gemini-color": gemini, opencode, "openclaw-color": openclaw };
 const workspaces = ["Personal", "Learning Lab"];
 const durations = ["30 days", "90 days", "1 year"];
-const permissions = [
-  "Search and read papers",
-  "Organize saved papers",
-  "Run screenings",
-  "Extract data",
-  "Prepare reports",
-  "Publish reports",
-  "Spend credits",
-];
-const standard = permissions.slice(0, 2);
+const { guide } = agentLinks();
+const standard = [permissions.read, permissions.organize];
 type Access = {
   id: string;
   name: string;
@@ -47,7 +39,7 @@ const demo: Access[] = [
     id: "claude",
     name: "Claude Code",
     workspace: workspaces[1],
-    permissions: [...standard, permissions[2]],
+    permissions: [...standard, permissions.screen],
     requests: 248,
     lastUsed: "12 minutes ago",
   },
@@ -219,12 +211,12 @@ function AccessPanel({
   const [name, setName] = useState(current?.name ?? (isKey ? "" : requestingAgent));
   const [workspace, setWorkspace] = useState(current?.workspace ?? workspaces[0]);
   const [expiry, setExpiry] = useState(durations[0]);
-  const [allowed, setAllowed] = useState(current?.permissions ?? (isKey ? standard.slice(0, 1) : standard));
+  const [allowed, setAllowed] = useState(current?.permissions ?? (isKey ? [permissions.read] : standard));
   const [limit, setLimit] = useState(current?.limit ?? "100");
   const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done">("edit");
   const [secret, setSecret] = useState("");
   const [copy, setCopy] = useState("Copy key");
-  const spends = allowed.includes("Spend credits");
+  const spends = allowed.includes(permissions.spend);
   const verb = isKey ? "Revoke" : "Disconnect";
   const approve = () => {
     const id = crypto.randomUUID();
@@ -357,7 +349,7 @@ function AccessPanel({
       <fieldset className="min-w-0">
         <legend className="mb-2 text-xs font-medium text-muted-foreground">Permissions</legend>
         <div className={LIST}>
-          {permissions.map((p) => (
+          {Object.values(permissions).map((p) => (
             <label key={p} className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm">
               {p}
               <Switch

@@ -6,6 +6,8 @@ COPY marketing/package.json marketing/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY lib /site/lib
 COPY marketing ./
+ARG NEXT_PUBLIC_PREVIEW_SITE
+ARG APP_URL
 RUN npm run build
 
 FROM caddy:2-alpine

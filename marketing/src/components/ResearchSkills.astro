@@ -3,7 +3,7 @@ import Icon from "./Icon.astro";
 import { skills } from "../data/research-skills.mjs";
 ---
 <div class="skills">
-  {skills.map(([icon,name,description,example,verify],i) =>
+  {skills.map(({icon,name,description,example,verify},i) =>
     <details name="skill" open={i===0}>
       <summary><i><Icon name={icon} size={22}/></i><span><b>{name}</b>{description}</span></summary>
       <div class="body">

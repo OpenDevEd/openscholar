@@ -6,10 +6,11 @@ import AgentMarks from "../../components/AgentMarks.astro";
 import ResearchSkills from "../../components/ResearchSkills.astro";
 import ApiExamples from "../../components/ApiExamples.astro";
 import Arrow from "../../components/Arrow.astro";
-import { connections } from "../../../../lib/agent-preview";
+import { APP } from "../../data/site.mjs";
 import { group } from "../../data/features.mjs";
 import Art from "../../components/Art.astro";
 import Icon from "../../components/Icon.astro";
+const connections = new URL("/settings/connections", import.meta.env.DEV && !process.env.APP_URL ? "http://localhost:3748" : APP).href;
 const guides = DOC_SECTIONS.flatMap(section => section.guides);
 const topics = guides.filter(guide => guide.topic);
 ---

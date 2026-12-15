@@ -1,6 +1,23 @@
-// Local review links between the marketing site and the settings preview.
-export const guide = (process.env.NEXT_PUBLIC_PREVIEW_SITE ?? "http://localhost:4387") + "/docs/#agents";
-export const connections = (process.env.APP_URL ?? "http://localhost:3748") + "/settings/connections";
+// Static previews set NEXT_PUBLIC_PREVIEW_SITE at build time. In development
+// Astro knows its own port, while the separate Settings app needs a default.
+export function agentLinks(url?: URL) {
+  const site = process.env.NEXT_PUBLIC_PREVIEW_SITE ||
+    (process.env.NODE_ENV === "development" ? url ?? "http://localhost:4387" : "https://openscholar.ai");
+  return {
+    guide: new URL("/docs/#agents", site).href,
+    install: new URL("/install.md", site).href,
+  };
+}
+
+export const permissions = {
+  read: "Search and read papers",
+  organize: "Organize saved papers",
+  screen: "Run screenings",
+  extract: "Extract data",
+  prepare: "Prepare reports",
+  publish: "Publish reports",
+  spend: "Spend credits",
+};
 
 // Brand marks in marketing/public/agents are from Lobe Icons (MIT).
 export const agents = [
