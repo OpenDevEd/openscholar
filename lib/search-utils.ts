@@ -1,9 +1,11 @@
+import { publicationRange } from './search-params/dates';
+import { dateRangeDays } from './calendar-day';
 import { OQL_FIELD, joinOql } from './openalex/oql';
 import { doiOfQuery, SEMANTIC_FIELD } from './search/source';
-import { isCountryFocusActive, isCitesFilterActive, isRelatedToFilterActive, isDateFilterActive } from './utils';
+import { isCountryFocusActive, isCitesFilterActive, isRelatedToFilterActive } from './utils';
 import { getCountryCodesForRegions, COUNTRIES, COUNTRY_NAME_CHANGES, COUNTRY_SEARCH_NAMES } from './constants';
 import { validateAndExpandKeywords, type ExpandShortcuts } from './keyword-validation';
-import type { SearchFilters, SearchField } from './types';
+import type { SearchFilters, SearchRequestFilters, SearchField } from './types';
 
 /** The longest search both sources take. */
 const MAX_QUERY_LENGTH = 4000;
@@ -42,24 +44,7 @@ export function prepareOpenAlexSearch(
 ): PreparedOpenAlexSearch {
   const { query, filters } = params;
 
-  // Calculate if date filters are active using the utility function
-  const isDateFilterActiveState = isDateFilterActive(
-    filters.dateRange, 
-    filters.yearRange, 
-    filters.filterType, 
-    filters.isYearRangeEnabled
-  );
-
-  // Determine which date/year range to use based on filter type and if filter is active
-  const effectiveDateRange = (filters.filterType === "date" && isDateFilterActiveState) ? filters.dateRange : undefined;
-  const effectiveYearRange = (filters.filterType === "year" && isDateFilterActiveState && filters.isYearRangeEnabled) ? filters.yearRange : undefined;
-
-  // Create filters with effective date/year ranges for the API call
-  const effectiveFilters: SearchFilters = {
-    ...filters,
-    dateRange: effectiveDateRange,
-    yearRange: effectiveYearRange,
-  };
+  const effectiveFilters = { ...filters, ...publicationRange(filters) };
 
   // Get effective cites item ID
   const effectiveCitesItemId = isCitesFilterActive(filters.citesItemId) ? filters.citesItemId : undefined;
@@ -140,9 +125,10 @@ export function requestFilters(
   filters: SearchFilters,
   citesItemId: string | undefined,
   relatedToItemId: string | undefined,
-): SearchFilters {
+): SearchRequestFilters {
   return {
     ...filters,
+    dateRange: filters.dateRange && dateRangeDays(filters.dateRange),
     citesItemId: citesItemId || filters.citesItemId,
     relatedToItemId: relatedToItemId || filters.relatedToItemId,
   };

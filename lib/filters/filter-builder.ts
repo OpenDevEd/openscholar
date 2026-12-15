@@ -4,6 +4,7 @@
  */
 
 import { format } from "date-fns";
+import { formatCalendarDay } from "@/lib/calendar-day";
 import { SEARCH_FIELDS } from "@/lib/types/search.types";
 import { COUNTRIES } from "@/lib/constants";
 import {
@@ -235,13 +236,12 @@ export function buildFilterData(
         )
       );
     } else if (params.filterType === "date" && params.dateRange?.from) {
-      const dateOpts: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric" };
       const from = formatDateTime
-        ? formatDateTime(params.dateRange.from, dateOpts)
+        ? formatCalendarDay(params.dateRange.from, formatDateTime)
         : format(params.dateRange.from, "MMM dd, yyyy");
       const to = params.dateRange.to
         ? formatDateTime
-          ? formatDateTime(params.dateRange.to, dateOpts)
+          ? formatCalendarDay(params.dateRange.to, formatDateTime)
           : format(params.dateRange.to, "MMM dd, yyyy")
         : t ? t("filterNow") : "now";
       timeItems.push(

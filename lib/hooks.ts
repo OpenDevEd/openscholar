@@ -2,7 +2,8 @@
 
 import { useCallback } from "react";
 import { usePathname } from "next/navigation";
-import { format } from "date-fns";
+import { calendarDay } from "./calendar-day";
+import { timeframeFromParams } from "./search-params/converters";
 import { getEffectiveSearchId, DEFAULT_FILTERS } from "@/lib/utils";
 import { useSearchHistoryStore } from "@/lib/store";
 import { DateRange } from "react-day-picker";
@@ -67,20 +68,14 @@ export function useCurrentSearchFormState() {
 /** A search provider's address state in the form's shape. */
 function formStateOf(params: NonNullable<ReturnType<typeof useSearchOptional>>["params"]) {
   const defaultYearRange = DEFAULT_FILTERS.yearRange();
+  const timeframe = timeframeFromParams(params);
   return {
     currentSearchField: params.field as SearchField,
     currentQuery: params.q,
     currentLanguage: params.lang ?? '',
-    dateRange: params.df || params.dt ? {
-      from: params.df ? new Date(params.df) : undefined,
-      to: params.dt ? new Date(params.dt) : undefined,
-    } : DEFAULT_FILTERS.dateRange,
+    ...timeframe,
     sortBy: params.sort,
-    filterType: params.ft as 'date' | 'year',
-    yearRange: params.yf && params.yt
-      ? [params.yf, params.yt] as [number, number]
-      : defaultYearRange,
-    isYearRangeEnabled: !!(params.yf || params.yt),
+    yearRange: timeframe.yearRange ?? defaultYearRange,
     yearFromInput: params.yf?.toString() || defaultYearRange[0].toString(),
     yearToInput: params.yt?.toString() || defaultYearRange[1].toString(),
     ratingRange: [params.rmin, params.rmax] as [number, number],
@@ -225,8 +220,8 @@ function useUpdateSearchFilterFromUrl() {
     }
     if ('dateRange' in updates) {
       const range = updates.dateRange as DateRange | undefined;
-      batchUpdates.df = range?.from ? format(range.from, 'yyyy-MM-dd') : null;
-      batchUpdates.dt = range?.to ? format(range.to, 'yyyy-MM-dd') : null;
+      batchUpdates.df = range?.from ? calendarDay(range.from) : null;
+      batchUpdates.dt = range?.to ? calendarDay(range.to) : null;
       batchUpdates.ft = 'date';
       shouldResetPage = true;
     }

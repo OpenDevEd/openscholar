@@ -84,7 +84,7 @@ describe("hashSearchFilters", () => {
     expect(hashSearchFilters(a)).toBe(hashSearchFilters(b));
   });
 
-  it("normalises dateRange Date vs ISO string to the same hash", () => {
+  it("shares counts between locally picked days and those saved as calendar days", () => {
     const iso = {
       query: "x",
       dateRange: { from: "2020-01-01", to: "2020-12-31" },
@@ -92,8 +92,8 @@ describe("hashSearchFilters", () => {
     const dates = {
       query: "x",
       dateRange: {
-        from: new Date("2020-01-01T00:00:00Z"),
-        to: new Date("2020-12-31T00:00:00Z"),
+        from: new Date(2020, 0, 1),
+        to: new Date(2020, 11, 31),
       },
     };
     expect(hashSearchFilters(iso)).toBe(hashSearchFilters(dates));

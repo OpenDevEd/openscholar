@@ -16,13 +16,14 @@ import { SearchContext } from './context';
 import { usePathname } from 'next/navigation';
 import { getEffectiveSearchId } from '../utils';
 import { useQueryStates } from 'nuqs';
-import { format, parseISO } from 'date-fns';
+import { dateRangeFromParams } from '../search-params/dates';
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import { useAppToast } from '@/lib/toast';
 
 import { searchParamsParsers, DEFAULT_SEARCH_PARAMS } from '../search-params/parsers';
-import { buildShareableUrl, effectiveSort } from '../search-params';
+import { yearRangeOf } from '../search-params/converters';
+import { buildShareableUrl, effectiveSort, paramsToFilters } from '../search-params';
 import { sanitizeSelection } from '../search-params/sanitize';
 import type { SearchWithFiltersParams } from '../search-utils';
 import { getSearchResultsWithFilters } from './search-results';
@@ -402,46 +403,14 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     const startedAt = Date.now();
     previousTrackedParamsRef.current = cloneSearchParams(params);
     
-    const effectiveSortBy = effectiveSort(params);
-    
-    // Build SearchFilters object for the API
     const filters: SearchFilters = {
-      searchField: params.field as SearchField,
-      sortBy: effectiveSortBy,
-      filterType: params.ft as 'date' | 'year',
-      yearRange: params.yf && params.yt ? [params.yf, params.yt] : undefined,
-      isYearRangeEnabled: !!(params.yf || params.yt),
-      dateRange: params.df || params.dt ? {
-        from: params.df ? parseISO(params.df) : undefined,
-        to: params.dt ? parseISO(params.dt) : undefined,
-      } : undefined,
-      ratingRange: undefined, // Handled client-side
+      ...paramsToFilters(params),
+      sortBy: effectiveSort(params),
+      // Ratings narrow the papers in the browser.
+      ratingRange: undefined,
       onlyRatedPapers: undefined,
-      selectedRegions: params.reg || [],
-      selectedCountryFocus: params.focus || [],
-      citesItemId: params.cites || '',
-      citedByItemId: params.citedBy || '',
-      relatedToItemId: params.rel || '',
-      similarTo: params.like ?? [],
-      reviewFilter: params.review || false,
-      researchAreas: params.area,
-      sdgs: params.sdg,
-      openAccessOnly: params.oa,
-      workTypes: params.type,
-      workLanguages: params.wlang,
-      institutionTypes: params.itype,
-      funders: params.funder,
-      authors: params.author,
-      journals: params.journal,
-      institutions: params.inst,
-      studyDesigns: params.design,
-      topCitedOnly: params.top10,
-      venuesOnly: params.venue,
-      minCitations: params.mincite,
-      hasAbstract: params.abs,
-      includeRetracted: params.retracted,
     };
-    
+
     const searchParams: SearchWithFiltersParams = {
       query: params.q || '',
       filters,
@@ -641,35 +610,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     syncToStore({ page });
   }, [setUrlParams, syncToStore]);
   
-  const setYearRange = useCallback((from: number | null, to: number | null) => {
-    setUrlParams({ yf: from, yt: to, ft: 'year', page: 1 });
-    syncToStore({
-      yearRange: from !== null && to !== null ? [from, to] : undefined,
-      isYearRangeEnabled: from !== null || to !== null,
-      filterType: 'year',
-      page: 1,
-    });
-  }, [setUrlParams, syncToStore]);
-  
-  const setDateRange = useCallback((from: Date | null, to: Date | null) => {
-    setUrlParams({
-      df: from ? format(from, 'yyyy-MM-dd') : null,
-      dt: to ? format(to, 'yyyy-MM-dd') : null,
-      ft: 'date',
-      page: 1,
-    });
-    syncToStore({
-      dateRange: from || to ? { from: from ?? undefined, to: to ?? undefined } : undefined,
-      filterType: 'date',
-      page: 1,
-    });
-  }, [setUrlParams, syncToStore]);
-  
-  const setFilterType = useCallback((type: 'year' | 'date') => {
-    setUrlParams({ ft: type });
-    syncToStore({ filterType: type });
-  }, [setUrlParams, syncToStore]);
-  
   const setRatingRange = useCallback((min: number, max: number) => {
     setUrlParams({ rmin: min, rmax: max, page: 1 });
     syncToStore({ ratingRange: [min, max], page: 1 });
@@ -728,16 +668,13 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     if ('yf' in updates || 'yt' in updates) {
       const yf = 'yf' in updates ? updates.yf : urlParams.yf;
       const yt = 'yt' in updates ? updates.yt : urlParams.yt;
-      storeUpdates.yearRange = yf !== null && yt !== null ? [yf, yt] : undefined;
-      storeUpdates.isYearRangeEnabled = yf !== null || yt !== null;
+      storeUpdates.yearRange = yearRangeOf({ yf: yf ?? null, yt: yt ?? null });
+      storeUpdates.isYearRangeEnabled = !!storeUpdates.yearRange;
     }
     if ('df' in updates || 'dt' in updates) {
       const df = 'df' in updates ? updates.df : urlParams.df;
       const dt = 'dt' in updates ? updates.dt : urlParams.dt;
-      storeUpdates.dateRange = df || dt ? {
-        from: df ? new Date(df) : undefined,
-        to: dt ? new Date(dt) : undefined,
-      } : undefined;
+      storeUpdates.dateRange = dateRangeFromParams({ df, dt });
     }
     if ('ft' in updates) storeUpdates.filterType = updates.ft;
     if ('rmin' in updates || 'rmax' in updates) {
@@ -864,44 +801,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     }, shareId);
   }, [urlParams, expandQuery, shareId]);
   
-  // Convert URL params to SearchFilters for external use
-  const toSearchFilters = useCallback((): SearchFilters => ({
-    searchField: urlParams.field as SearchField,
-    sortBy: urlParams.sort,
-    filterType: urlParams.ft as 'date' | 'year',
-    yearRange: urlParams.yf && urlParams.yt ? [urlParams.yf, urlParams.yt] : undefined,
-    isYearRangeEnabled: !!(urlParams.yf || urlParams.yt),
-    dateRange: urlParams.df || urlParams.dt ? {
-      from: urlParams.df ? new Date(urlParams.df) : undefined,
-      to: urlParams.dt ? new Date(urlParams.dt) : undefined,
-    } : undefined,
-    ratingRange: [urlParams.rmin, urlParams.rmax],
-    onlyRatedPapers: urlParams.rated,
-    selectedRegions: urlParams.reg,
-    selectedCountryFocus: urlParams.focus,
-    citesItemId: urlParams.cites,
-    citedByItemId: urlParams.citedBy,
-    relatedToItemId: urlParams.rel,
-    similarTo: urlParams.like,
-    reviewFilter: urlParams.review,
-    researchAreas: urlParams.area,
-    sdgs: urlParams.sdg,
-    openAccessOnly: urlParams.oa,
-    workTypes: urlParams.type,
-    workLanguages: urlParams.wlang,
-    institutionTypes: urlParams.itype,
-    funders: urlParams.funder,
-    authors: urlParams.author,
-    journals: urlParams.journal,
-    institutions: urlParams.inst,
-    studyDesigns: urlParams.design,
-    topCitedOnly: urlParams.top10,
-    venuesOnly: urlParams.venue,
-    minCitations: urlParams.mincite,
-    hasAbstract: urlParams.abs,
-    includeRetracted: urlParams.retracted,
-  }), [urlParams]);
-  
   const rejected = rejectedQuery(error) !== null;
   const oql = useMemo(
     () => (currentParams.field === OQL_FIELD ? buildOpenAlexWorksQuery(currentParams, { expand: browserExpand })?.oql ?? null : null),
@@ -939,9 +838,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     setField,
     setSort,
     setPage,
-    setYearRange,
-    setDateRange,
-    setFilterType,
     setRatingRange,
     setOnlyRated,
     setRegions,
@@ -958,7 +854,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     
     // Utilities
     getShareableUrl,
-    toSearchFilters,
     mutate: () => mutate(),
   }), [
     searchId,
@@ -974,9 +869,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     setField,
     setSort,
     setPage,
-    setYearRange,
-    setDateRange,
-    setFilterType,
     setRatingRange,
     setOnlyRated,
     setRegions,
@@ -989,7 +881,6 @@ export function SearchProvider({ children, local, idle: waiting = false }: Searc
     updateParams,
     resetFilters,
     getShareableUrl,
-    toSearchFilters,
     mutate,
   ]);
   

@@ -326,25 +326,6 @@ export function ResultsList({
   const ratingRange: [number, number] = [search.params.rmin, search.params.rmax];
   const onlyRatedPapers = search.params.rated;
 
-  // Create searchState for download functions (backwards compatibility)
-  const searchState = {
-    query: search.params.q,
-    field: search.params.field,
-    oql: search.oql,
-    similarTo: search.params.like,
-    dateRange:
-      search.params.df || search.params.dt
-        ? {
-            from: search.params.df ? new Date(search.params.df) : undefined,
-            to: search.params.dt ? new Date(search.params.dt) : undefined,
-          }
-        : undefined,
-    yearRange:
-      search.params.yf && search.params.yt
-        ? ([search.params.yf, search.params.yt] as [number, number])
-        : undefined,
-  };
-
   const { ratings } = useRatingsStore();
   const resultsContainerRef = useRef<HTMLDivElement>(null);
   const [canStartScreening, setCanStartScreening] = useState(false);
