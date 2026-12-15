@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { pageToken } from "@/lib/auth/server";
 import { getConvexSiteUrl } from "@/lib/convex-site";
 import { isReportKey, liveSupplements, supplementAddress } from "@/lib/reports/report";
 import { passFile } from "@/lib/reports/pass-file";
@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   const asks = new URL(request.url).searchParams.get("part");
   // `next` is a live report's new PDF, before its changes go live.
   const part = asks === "cover" || asks === "next" ? asks : "pdf";
-  const token = isReportKey(key) ? await (await auth()).getToken({ template: "convex" }) : null;
+  const token = isReportKey(key) ? await pageToken() : null;
   const site = getConvexSiteUrl();
   // Said on a page of its own, by a relative address: behind the proxy, the request's own host isn't the site's.
   const asked = new URL(request.url);

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { auth } from "@clerk/nextjs/server";
-import { fetchAction, fetchQuery } from "convex/nextjs";
+import { fetchAction } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PublishFlow } from "@/components/reports/publish-flow";
+import { pageToken } from "@/lib/auth/server";
+import { pageWorkspace } from "@/lib/workspaces/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("publishReports.meta");
@@ -24,10 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function PublishPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ report?: string; back?: string }> }) {
   const [{ slug }, { report, back }] = await Promise.all([params, searchParams]);
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
+  const token = await pageToken();
   if (token) {
     const settle = async () => {
-      const workspaceId = slug ? await fetchQuery(api.workspaces.queries.bySlug, { slug }, { token }) : await fetchQuery(api.workspaces.queries.personal, {}, { token });
+      const workspaceId = await pageWorkspace(token, slug);
       if (!workspaceId) return;
       await fetchAction(api.reports.activation.settle, { workspaceId, card: back !== undefined }, { token });
     };

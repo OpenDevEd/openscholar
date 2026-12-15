@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { auth } from "@clerk/nextjs/server";
+import { serverSession } from "@/lib/auth/server";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Home, LogIn } from "@/components/icons";
@@ -20,7 +20,7 @@ export default async function PrivateFile({ searchParams }: { searchParams: Prom
   const tErrors = await getTranslations("errors");
   const { file } = await searchParams;
   const back = file && /^\/api\/reports\/files\/R\d{6,}(\?[\w=&%.-]*)?$/.test(file) ? file : null;
-  const { userId } = await auth();
+  const { userId } = await serverSession();
   return (
     <div className="container mx-auto flex min-h-[60vh] items-center justify-center p-6">
       <div className="w-full max-w-lg rounded-xl border border-border bg-card p-8 text-center">

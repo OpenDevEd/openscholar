@@ -1,4 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
 import { fetchQuery, preloadedQueryResult, preloadQuery } from "convex/nextjs";
 import type { Preloaded } from "convex/react";
 import { redirect } from "next/navigation";
@@ -10,6 +9,8 @@ import {
   communitiesToReview, firstApplications, showsInvitationsAndApplications, sidebarArgs,
   PUBLIC_PER_PAGE, SIDEBAR_PER_PAGE, type CommunityFilter,
 } from "@/lib/evidence-libraries/directory";
+import { pageToken } from "@/lib/auth/server";
+import { pageWorkspace } from "@/lib/workspaces/server";
 
 // These optional first pages fall back to their live reads in the browser.
 const optional = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
@@ -26,9 +27,7 @@ async function sidebar(workspaceId: Id<"workspaces">, token: string, filter: Com
 }
 
 async function forVisitor(token: string, slug: string | undefined, filter: CommunityFilter, directory: Promise<Preloaded<typeof api.evidenceLibraries.directory.directory>>) {
-  const workspaceId = slug
-    ? await fetchQuery(api.workspaces.queries.bySlug, { slug }, { token })
-    : await fetchQuery(api.workspaces.queries.personal, {}, { token });
+  const workspaceId = await pageWorkspace(token, slug);
   // An address naming no workspace of theirs reads nothing private.
   if (!workspaceId) return;
   const personal = showsInvitationsAndApplications(!slug, filter);
@@ -60,7 +59,7 @@ async function forVisitor(token: string, slug: string | undefined, filter: Commu
 /** The public directory and the visitor's workspace load together. */
 export default async function EvidenceLibrariesPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ from?: string; view?: string; [APPLY_PARAM]?: string }> }) {
   const [token, { slug }, { from, view, [APPLY_PARAM]: applyTo }] = await Promise.all([
-    auth().then(session => session.getToken({ template: "convex" })), params, searchParams,
+    pageToken(), params, searchParams,
   ]);
   // A signed-out link to apply or see submissions goes straight to sign-in.
   if (!token && applyTo) redirect(applySignInPath(applyTo));

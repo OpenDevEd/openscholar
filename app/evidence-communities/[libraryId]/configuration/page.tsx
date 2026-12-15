@@ -1,5 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
-import { fetchQuery, preloadQuery } from "convex/nextjs";
+import { preloadQuery } from "convex/nextjs";
 import { ConfigurationWorkspace } from "@/components/evidence-libraries/configuration/configuration-workspace";
 import type { ConfigurationPreloads } from "@/components/evidence-libraries/configuration/preloads";
 import { VERSIONS_PAGE_SIZE } from "@/lib/evidence-libraries/versions";
@@ -7,6 +6,8 @@ import { APPLICATIONS_PAGE } from "@/lib/evidence-libraries/applications";
 import { PageWrapper } from "@/components/PageWrapper";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { pageToken } from "@/lib/auth/server";
+import { pageWorkspace } from "@/lib/workspaces/server";
 
 export default async function EvidenceLibraryConfigurationPage({
   params,
@@ -14,7 +15,7 @@ export default async function EvidenceLibraryConfigurationPage({
   params: Promise<{ libraryId: string; slug?: string }>;
 }) {
   const { libraryId, slug } = await params;
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
+  const token = await pageToken();
   return (
     <PageWrapper>
       <ConfigurationWorkspace libraryId={libraryId} preloads={token ? await readWithPage(libraryId, token, slug) : {}} />
@@ -31,9 +32,12 @@ async function readWithPage(libraryId: string, token: string, slug: string | und
   const id = libraryId as Id<"evidenceLibraries">;
   const read = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
   const el = api.evidenceLibraries;
-  // The workspace the page is open in, which the applications' reads, as the person's own actions, are made in.
-  const workspaceId = await read(slug ? fetchQuery(api.workspaces.queries.bySlug, { slug }, { token }) : fetchQuery(api.workspaces.queries.personal, {}, { token }));
-  const inWorkspace = <T,>(reading: (workspaceId: Id<"workspaces">) => Promise<T>) => (workspaceId ? read(reading(workspaceId)) : undefined);
+  // Only the applications need the workspace. The other cards can load alongside it.
+  const workspace = read(pageWorkspace(token, slug));
+  const inWorkspace = async <T,>(reading: (workspaceId: Id<"workspaces">) => Promise<T>) => {
+    const workspaceId = await workspace;
+    return workspaceId ? read(reading(workspaceId)) : undefined;
+  };
   const [draft, credentials, publication, domains, versions, versionCount, addressNotice, team, sourceStatus, lastCheck, applications, applicationsWaiting] = await Promise.all([
     read(preloadQuery(el.queries.getDraft, { libraryId }, { token })),
     read(preloadQuery(el.credentials.listCredentials, { libraryId: id }, { token })),

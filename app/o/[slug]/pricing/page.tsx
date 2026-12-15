@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { auth } from "@clerk/nextjs/server";
 import { getTranslations } from "next-intl/server";
 import { fetchAction, fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PageWrapper } from "@/components/PageWrapper";
 import { Pricing } from "@/components/Pricing";
+import { pageToken } from "@/lib/auth/server";
+import { organizationWorkspace } from "@/lib/workspaces/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("pricing");
@@ -17,8 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * re-read first, so the page shows the plan Autumn has moved it to.
  */
 export default async function OrganizationPricingPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ team?: string }> }) {
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
-  const workspaceId = token ? await fetchQuery(api.workspaces.queries.bySlug, { slug: (await params).slug }, { token }) : null;
+  const token = await pageToken();
+  const workspaceId = token ? await organizationWorkspace(token, (await params).slug) : null;
   if (workspaceId && (await searchParams).team === "success") {
     await fetchAction(api.billing.accounts.refreshMine, { workspaceId }, { token }).catch((error) => {
       console.error("[billing] couldn't refresh the organization's account from Autumn", error);

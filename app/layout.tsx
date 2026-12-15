@@ -29,7 +29,8 @@ import { cookies, headers } from "next/headers";
 import { permanentRedirect, redirect } from "next/navigation";
 import { indexAuthorAt } from "@/lib/openalex/author-filter";
 import { barePaperRequest } from "@/lib/papers/page-address";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
+import { serverSession } from "@/lib/auth/server";
 import type { InitialState } from "@clerk/nextjs/types";
 import { ProfileSetupGate } from "@/components/profile/profile-setup-gate";
 import { PostHogIdentify } from "@/components/posthog-identify";
@@ -80,7 +81,7 @@ export default async function RootLayout({
     getLocale(),
     publicFlags(),
     publicCatalog(),
-    auth(),
+    serverSession(),
     headers(),
     cookies(),
   ]);

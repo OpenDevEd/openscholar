@@ -1,4 +1,3 @@
-import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import { preloadedQueryResult, preloadQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
@@ -11,6 +10,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { isAuthorId } from "@/lib/openalex/author-filter";
 import { unlessLimited } from "@/lib/openalex/limited";
 import { workspaceHref } from "@/lib/workspaces/paths";
+import { pageToken } from "@/lib/auth/server";
 
 /** A page's first papers, with the page, so their count is there from the first frame. Its own read tries again if this one can't. */
 const firstWorksOf = async (ids: string): Promise<AuthorWorksPage | null> => {
@@ -40,8 +40,7 @@ export default async function Page({params}: {params: Promise<{profileId: string
   }
   // The profile renders with the page. The viewer's token keeps their role,
   // and so the edit controls, right from the first frame.
-  const {getToken} = await auth();
-  const token = (await getToken({template: "convex"})) ?? undefined;
+  const token = await pageToken();
   const [preloadedRecord, preloadedReferences, preloadedRecords] = await Promise.all([
     preloadQuery(api.authors.profiles.get, {profileId}, {token}),
     preloadQuery(api.authors.publications.list, {profileId}, {token}),
