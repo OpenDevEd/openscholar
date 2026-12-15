@@ -3,7 +3,7 @@ import { searchTerms } from "../lib/searchText";
 import { action, internalMutation, internalQuery, type ActionCtx } from "../lib/functions";
 import { internal } from "../_generated/api";
 import { topicCatalogRequestSchema, type TopicNode } from "../../lib/topics/contract";
-import { areaNode, areas, lineage, topicSearchText } from "../../lib/topics/tree";
+import { allAreas, areaNode, lineage, topicSearchText } from "../../lib/topics/tree";
 import { CATALOG_REVISION } from "../../lib/topics/catalog";
 import { authenticate } from "./auth";
 import { createError } from "../lib/errors";
@@ -13,6 +13,7 @@ export const seed = internalMutation({
   args: {offset: v.number()},
   handler: async (ctx, {offset}) => {
     if (!Number.isInteger(offset) || offset < 0) throw createError("VALIDATION_ERROR", "Invalid catalog offset");
+    const areas = allAreas();
     for (const node of areas.slice(offset, offset + 100)) {
       const path = lineage(node);
       const record = areaNode(node, path);
@@ -34,7 +35,8 @@ export const seed = internalMutation({
 export const ready = internalQuery({args: {}, handler: async ctx => !!await ctx.db.query("topicCatalogState").withIndex("by_revision", q => q.eq("revision", CATALOG_REVISION)).unique()});
 export async function ensureCatalog(ctx: ActionCtx): Promise<null> {
   if (await ctx.runQuery(internal.topics.catalog.ready, {})) return null;
-  for (let offset = 0; offset < areas.length; offset += 100) await ctx.runMutation(internal.topics.catalog.seed, {offset});
+  const total = allAreas().length;
+  for (let offset = 0; offset < total; offset += 100) await ctx.runMutation(internal.topics.catalog.seed, {offset});
   return null;
 }
 export const initialize = action({args: {}, returns: v.null(), handler: ensureCatalog});
