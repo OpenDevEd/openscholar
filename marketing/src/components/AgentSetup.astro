@@ -2,7 +2,7 @@
 import Icon from "./Icon.astro";
 import { agentLinks } from "../../../lib/agent-preview";
 const { compact = false } = Astro.props;
-const prompt = `Set up Openscholar using ${agentLinks(Astro.url).install}`;
+const { prompt } = agentLinks(Astro.url);
 ---
 <div class:list={["prompt", compact ? "compact" : "launch"]}>
   <code>{prompt}</code>

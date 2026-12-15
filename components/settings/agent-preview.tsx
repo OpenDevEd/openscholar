@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQueryState } from "nuqs";
+import { copyText } from "@/components/copy-text";
 import { Check, ChevronRight, Copy, Plus, RefreshCw } from "@/components/icons";
 import { LIST, Zone } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { AgentMark, preloadAgents } from "./agent-mark";
 import { useAgentSamples, type Access } from "./agent-samples";
 
 const durations = ["30 days", "90 days", "1 year"];
-const { guide } = agentLinks();
+const { prompt } = agentLinks();
 
 function Choice({ label, value, items, onChange }: { label: string; value: string; items: string[]; onChange: (s: string) => void }) {
   return (
@@ -43,6 +45,7 @@ function Choice({ label, value, items, onChange }: { label: string; value: strin
 type Panel = { kind: "key" } | { kind: "manage"; entry: Access } | { kind: "agent"; requester: typeof exampleAgent };
 export default function ConnectionsPreview() {
   preloadAgents();
+  const tToast = useTranslations("toast");
   const samples = useAgentSamples();
   const workspace = useWorkspace();
   const [setup, setSetup] = useQueryState("setup");
@@ -76,9 +79,17 @@ export default function ConnectionsPreview() {
                   <Plus /> Create key
                 </Button>
               ) : (
-                <a className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" href={guide}>
-                  Setup guide
-                </a>
+                <Button
+                  size="sm"
+                  className="h-7"
+                  onClick={() => void copyText(prompt, {
+                    copied: "Prompt copied. Paste it into your agent.",
+                    failed: tToast("couldntCopy"),
+                    select: tToast("copyFailedDescription"),
+                  })}
+                >
+                  <Copy /> Copy prompt
+                </Button>
               )
             }
           >
@@ -111,7 +122,7 @@ export default function ConnectionsPreview() {
               </ul>
             ) : (
               <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                {keys ? "No personal keys. Create one for a script." : "To connect an agent, paste the setup prompt from the guide into your chat."}
+                {keys ? "No personal keys. Create one for a script." : "Copy the prompt and paste it into your agent to connect."}
               </p>
             )}
             <p className="ps-1 text-xs text-muted-foreground">

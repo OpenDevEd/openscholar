@@ -1,11 +1,11 @@
-// Static previews set NEXT_PUBLIC_PREVIEW_SITE at build time. In development
-// Astro knows its own port, while the separate Settings app needs a default.
+// Astro knows its own origin. Settings defaults to Astro's dev port unless
+// the preview specifies a different marketing origin at build time.
 export function agentLinks(url?: URL) {
   const site = process.env.NEXT_PUBLIC_PREVIEW_SITE ||
-    (process.env.NODE_ENV === "development" ? url ?? "http://localhost:4387" : "https://openscholar.ai");
+    (process.env.NODE_ENV === "development" ? url ?? "http://localhost:4321" : "https://openscholar.ai");
   return {
     guide: new URL("/docs/#agents", site).href,
-    install: new URL("/install.md", site).href,
+    prompt: `Set up Openscholar using ${new URL("/install.md", site).href}`,
   };
 }
 
