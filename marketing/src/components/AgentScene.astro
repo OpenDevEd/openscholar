@@ -2,47 +2,109 @@
 import Examples from "./Examples.astro";
 import Icon from "./Icon.astro";
 const scenarios = [
-  { name:"Screen", request:"Screen these 48 papers for randomised trials of tutoring. Flag anything unclear.", reply:"I found 12 trials and excluded 30 papers. Six abstracts don’t say how students were assigned.", icon:"sieve", result:"6 papers need your review" },
-  { name:"Extract", request:"Pull out the sample size and maths scores for each trial. Show me the source.", reply:"I put the results in a table. Each row links to the abstract so you can check the numbers.", icon:"table", result:"Tutoring trials.csv" },
-  { name:"Publish", request:"Check my tutoring report before I publish it. Wait for me to approve it.", reply:"The PDF is ready. Please confirm the author order before we go any further.", icon:"pen", result:"Draft awaiting approval" },
+  { name:"Screen", icon:"sieve", request:"Keep only randomised trials of maths tutoring.", title:"Screening decisions" },
+  { name:"Extract", icon:"table", request:"Compare the maths gains in the two trials.", title:"Gains in maths scores" },
+  { name:"Publish", icon:"pen", request:"Prepare my report. Wait for my approval.", title:"Publication draft" },
 ];
+const papers = [
+  { by:"Guryan et al. (2021)", url:"https://www.nber.org/papers/w28531", reason:"Two randomised trials", decision:"Include" },
+  { by:"Nickow et al. (2020)", url:"https://www.nber.org/papers/w27476", reason:"Systematic review", decision:"Exclude" },
+];
+const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
 ---
-<div class="conversation" data-in="edge">
-  <Examples id="chat-" label="Example conversations" steps={scenarios}>
+<div class="agent-scene" data-in="edge">
+  <Examples id="chat-" label="Example agent tasks" steps={scenarios}>
     {scenarios.map((s,i) =>
       <div data-frame data-current={i === 0 ? "" : undefined} id={"chat-" + i}>
         <p class="request">{s.request}</p>
-        <div class="reply"><span aria-hidden="true"></span><p>{s.reply}</p></div>
-        <div class="result"><Icon name={s.icon} size={20}/>{s.result}</div>
+        <div class="response">
+          <h3><img src="/favicon-dark.svg" width="30" height="30" alt="" />{s.title}</h3>
+          {s.icon==="sieve" && papers.map((p,i)=>
+            <a class="study" href={p.url}>
+              <i class="abstract" aria-hidden="true"></i>
+              <span>{p.by}<small>{p.reason}</small></span>
+              <strong class:list={{exclude:i===1}}><Icon name={i===1?"cross":"check"} size={18}/>{p.decision}</strong>
+            </a>
+          )}
+          {s.icon==="table" && <>
+            {trials.map(({students,gain},j)=><div class="trial">
+              <span>Trial {j+1}<small>{students} students</small></span>
+              <i aria-hidden="true" style={{"--gain":gain/.4}}></i><b>+{gain} SD</b>
+            </div>)}
+            <a class="source" href={papers[0].url}><Icon name="thread" size={16} />{papers[0].by}</a>
+          </>}
+          {s.icon==="pen" && <>
+            <div class="file">
+              <div class="cover" aria-hidden="true"><img src="/favicon-dark.svg" alt="" width="18" height="18" /></div>
+              <span>Maths tutoring in Chicago<small>Evidence review.pdf</small></span>
+            </div>
+            <p class="approval"><Icon name="flag" size={19} />Confirm the author order before publishing.</p>
+          </>}
+        </div>
       </div>)}
   </Examples>
 </div>
 <style>
-  .conversation { --track:#ffffff14; --active:white; --active-text:var(--sky); --hover:#ffffff21; --d:.1s; padding:32px; background:#090f20de; box-shadow:inset 0 1px 0 #ffffff18,0 20px 60px #0003; border:1px solid #ffffff29; border-radius:24px; backdrop-filter:blur(22px); }
-  [data-frame] { display:flex; flex-direction:column; align-items:start; gap:24px; font-size:17px; }
-  .request { align-self:end; max-width:84%; padding:16px 22px; background:#304571; border-radius:22px 22px 4px 22px; }
-  .reply,.result { display:flex; gap:12px; align-items:start; }
-  .reply span { flex:none; width:28px; height:28px; background:url(/favicon-dark.svg) center/contain no-repeat; }
-  .result { margin-left:40px; gap:8px; color:#ffbb76; font-size:15px; font-weight:500; align-items:center; }
-  :global(.js .in) [data-current] > * { animation:message .64s var(--ease) .12s backwards; }
-  :global(.js .in) [data-current] .reply { animation-delay:.78s; }
-  :global(.js .in) [data-current] .result { animation-delay:1.2s; }
-  @keyframes message { from { opacity:0; transform:translateY(14px); } }
-  @media(max-width:1080px) { .conversation { padding:24px 18px; } .conversation :global(button) { padding-inline:14px; } }
-  @media(max-width:740px) {
-    .conversation { padding:20px 16px; border-radius:18px; }
-    .conversation :global(button) { padding-inline:10px; }
-    [data-frame] { gap:16px; font-size:15px; }
-    .request { max-width:92%; padding:12px 16px; }
-    .result { font-size:14px; }
+  .agent-scene {
+    --track:#070b1b99; --active:#fff; --active-text:var(--sky); --hover:#ffffff21;
+    position:relative; width:min(49%,620px); margin:auto; padding:22px 26px 24px;
+    text-align:left; border-radius:32px; border:1px solid transparent;
+    background:linear-gradient(125deg,#1d2945,#0e1529 46%,#151d36) padding-box,
+               linear-gradient(130deg,#ffc597,#7495e7 25%,#52668f55 40%,#c4f4ff 67%,#ffb69a) border-box;
+    box-shadow:0 0 0 7px #d6e4ff0a,0 0 0 8px #d6e4ff20,0 26px 72px #010416aa,inset 0 2px 18px #c6e2ff0c;
+    --d:.18s;
   }
-  @media(max-width:420px) { .conversation :global(button) { padding-inline:6px; } }
-  :global([data-home=book]) .conversation {
-    --track:#f2f0eb; --hover:#e6e0d4; --active:var(--sky); --active-text:white;
-    border-radius:6px; background:repeating-linear-gradient(white 0 27px,#e9ecef 28px);
-    box-shadow:0 1px 2px #08020025,0 4px #eee6d5,0 15px 35px #59311622; rotate:2deg;
+  .agent-scene :global(.controls) { box-shadow:inset 0 1px 1px #ffffff14; margin-bottom:22px; }
+  .agent-scene :global(button) { padding-inline:18px; }
+  [data-frame] { display:grid; gap:20px; }
+  :global(.has-js) .agent-scene :global(.frames) { grid-template-rows:auto 1fr; }
+  :global(.has-js) .agent-scene [data-frame] { grid-row:1 / -1; grid-template-rows:subgrid; }
+  .request { width:fit-content; align-self:end; margin-left:auto; padding:12px 18px; border-radius:18px 18px 3px 18px; font-size:17px; background:linear-gradient(120deg,#2e4879,#304677); box-shadow:inset 0 1px #ffffff2e; }
+  h3,.study,.file,.approval,.source,.trial,strong { display:flex; align-items:center; gap:12px; }
+  h3 { font-size:19px; margin:0 0 8px; letter-spacing:-.012em; }
+  .response :global(.ic) { flex:none; }
+  .study,.trial,.file { margin-left:42px; padding:12px 0; font-size:16px; font-weight:500; line-height:1.38; }
+  .study + .study { border-top:1px solid #ffffff1c; }
+  small { display:block; color:#b6c3df; font-size:14px; font-weight:400; margin-top:3px; }
+  .abstract { flex:none; position:relative; width:36px; height:45px; background:linear-gradient(135deg,#fff,#cdd9ee); border-radius:3px; rotate:-6deg; box-shadow:-3px 3px #b2c3e140; }
+  .study + .study .abstract { rotate:5deg; }
+  .abstract::before { content:""; position:absolute; inset:7px 6px; background:linear-gradient(#2e395a,#2e395a) top left / 74% 3px no-repeat,repeating-linear-gradient(#94a2bb 0 1px,transparent 1px 4px) bottom / 100% 24px no-repeat; }
+  .abstract::after { content:""; position:absolute; inset:17px 4px auto; height:5px; background:#ffcb2c96; }
+  strong { margin-left:auto; color:#81ecc5; background:#32da9b21; border-radius:9px; padding:6px 10px; font-size:14px; font-weight:500; gap:6px; }
+  .exclude { color:#ffb8b8; background:#ff797921; }
+  .study:hover span,.source:hover { text-decoration:underline; }
+  .study:hover .abstract { rotate:0deg; }
+  .trial i { flex:1; height:13px; background:#ffffff0e; border-radius:4px; }
+  .trial i::after { content:""; display:block; border-radius:inherit; width:calc(var(--gain) * 100%); height:100%; background:linear-gradient(90deg,#5381e6,#81e5ff); transform-origin:left; }
+  .trial + .trial i::after { background:linear-gradient(90deg,#cf6c32,#ffd487); }
+  .trial b { font:16px var(--mono); }
+  .source { margin-left:42px; font-size:14px; gap:6px; color:#bbd6ff; }
+  .cover { width:56px; aspect-ratio:.75; flex:none; rotate:-6deg; padding:5px; background:#070b1a url(/img/art-dark-ribbon-960.avif) 64% center / cover; border-radius:3px; box-shadow:0 1px 0 #aaa,0 3px 0 #fff,0 8px 18px #030716; }
+  .approval { margin-left:42px; color:#ffce93; background:#ff96251c; border-radius:10px; font-size:15px; padding:12px; }
+  @media(prefers-reduced-motion:no-preference) {
+    :global(.js .in) [data-current] .request { animation:arrive .48s var(--ease) .12s backwards; }
+    :global(.js .in) [data-current] h3 { animation:arrive .5s var(--ease) .4s backwards; }
+    :global(.js .in) [data-current] .response > :not(h3) { animation:arrive .6s var(--ease) .62s backwards; }
+    :global(.js .in) [data-current] .response > :nth-child(n+3) { animation-delay:.8s; }
+    :global(.js .in) [data-current] strong { animation:stamp .5s cubic-bezier(.2,.85,.3,1.26) 1.12s backwards; }
+    :global(.js .in) [data-current] .trial i::after { animation:plot .8s var(--ease) .93s backwards; }
+    .abstract { transition:rotate .24s; }
   }
-  :global([data-home=book]) .request { background:#ffe9bb; }
-  :global([data-home=book]) .result { color:var(--brand-ink); }
-  :global([data-home=book]) .reply span { background-image:url(/favicon.svg); }
+  @keyframes arrive { from { opacity:0; transform:translateY(14px); } }
+  @keyframes plot { from { transform:scaleX(0); } }
+  @keyframes stamp { from { opacity:0; transform:scale(.72); } }
+  @media(max-width:1060px) { .agent-scene :global(button) { padding-inline:10px; } }
+  @media(max-width:900px) { .agent-scene { width:min(90%,580px); } }
+  @media(max-width:580px) {
+    .agent-scene { padding:14px 14px 18px; border-radius:22px; }
+    .agent-scene :global(button) { padding-inline:7px; }
+    .request { font-size:15px; padding:11px 14px; }
+    .study,.file,.trial { margin-left:0; font-size:14px; gap:8px; }
+    .approval,.source { margin-left:0; font-size:13px; }
+    .abstract { width:28px; height:40px; }
+    small { font-size:12px; }
+    h3 { font-size:17px; gap:8px; }
+    strong { font-size:12px; gap:4px; padding:5px 7px; }
+  }
+  @media(max-width:365px) { .abstract { display:none; } .agent-scene :global(button) { padding-inline:4px; } }
 </style>

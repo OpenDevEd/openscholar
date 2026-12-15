@@ -1,0 +1,88 @@
+---
+import AgentMark from "./AgentMark.astro";
+import { agents } from "../../../lib/agent-preview";
+const { compact = false } = Astro.props;
+const colors = ["#ff9568","#769bff","#cf9aff","#67dcff","#8cf6ca","#ff7575"];
+// The marks and their strands share the same coordinates on each side of the example.
+const split = Math.ceil(agents.length / 2);
+const ports = agents.map((agent, i) => {
+  const left = i < split;
+  const count = left ? split : agents.length - split;
+  const t = count === 1 ? 0 : (i - (left ? 0 : split)) / (count - 1) * 2 - 1;
+  const offset = 84 + t * t * 125;
+  return { ...agent, t, x:left ? offset : 1200-offset, y:210 + 172*t, side:left ? 1 : -1, color:colors[i % colors.length] };
+});
+---
+{!compact && <div class="light" aria-hidden="true" data-in="edge">
+  <svg viewBox="0 0 1200 420" preserveAspectRatio="none" fill="none">
+    <defs><filter id="agent-glow" filterUnits="userSpaceOnUse" x="0" y="-50" width="1200" height="520"><feGaussianBlur stdDeviation="20" /></filter></defs>
+    {ports.map(({x,y,t,side,color},i) => {
+      const end = 600 - side * 140;
+      const strand = (bend:number) => `M${x} ${y} C${x+side*155} ${y + bend*1.6} ${end-side*185} ${210+42*t-bend} ${end} ${210+38*t}`;
+      return <g style={{color,"--delay":(-i*.91)+"s"}}>
+        <path d={strand(0)} class="haze" />
+        {Array.from({length:17},(_,j) => <path d={strand((j-8)*4)} stroke-opacity={.6-Math.abs(j-8)*.055} />)}
+        <path class="trace" d={strand(0)} pathLength="100" />
+        <path class="trace fine" d={strand(16)} pathLength="100" />
+      </g>
+    })}
+  </svg>
+</div>}
+<ul class={compact ? "marks" : "ports"} aria-label="Research agents" style={{"--columns":agents.length}}>
+  {ports.map(({name,mark,x,y,color},i) =>
+    <li data-in={compact ? undefined : "edge"} style={compact ? undefined : {"--d":(i%split*90 + (i>=split?100:0))+"ms","--x":x/12+"%","--y":y/4.2+"%","--tint":color}}>
+      <span><AgentMark mark={mark} size={compact ? 34 : 38} /></span><b>{name}</b>
+    </li>)}
+</ul>
+<style>
+  ul { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); }
+  li { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  span { display:grid; place-items:center; }
+  b { font-weight:400; }
+  .marks { grid-template-columns:repeat(3,1fr); align-self:center; max-width:360px; gap:26px 4px; padding-block:18px; }
+  .marks li { gap:9px; font-size:14px; color:var(--t2); }
+  @media(max-width:1100px) { .marks { grid-row:3; padding:0; } }
+  @media(min-width:681px) and (max-width:1100px) { .marks { max-width:680px; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); } }
+
+  .light,.ports { position:absolute; inset:0; pointer-events:none; }
+  .light { --d:.15s; }
+  svg { width:100%; height:100%; stroke:currentColor; stroke-width:1; }
+  .haze { stroke-width:36; opacity:.45; filter:url(#agent-glow); }
+  .trace { stroke:white; stroke-width:2; stroke-linecap:round; stroke-dasharray:7 93; }
+  .fine { stroke-width:1; stroke-dasharray:2 98; }
+  .ports { --size:72px; }
+  .ports li { position:absolute; left:var(--x); top:var(--y); translate:-50% calc(var(--size) / -2); gap:14px; color:#f2f5ff; }
+  .ports span {
+    width:var(--size); aspect-ratio:1; border-radius:50%; position:relative;
+    background:radial-gradient(ellipse at 50% 35%,white 42%,color-mix(in srgb,white 60%,var(--tint)));
+    box-shadow:inset 0 2px 4px white,inset 0 -3px 6px #1c254a38,0 0 0 5px #10152e,0 0 0 6px var(--tint),0 0 36px color-mix(in srgb,var(--tint) 55%,transparent);
+  }
+  .ports span::before { content:""; position:absolute; inset:-14px; border-radius:50%; border:1px solid color-mix(in srgb,var(--tint) 32%,transparent); mask-image:linear-gradient(120deg,black,transparent 56%,black); }
+  .ports b { font-size:15px; font-weight:500; text-shadow:0 1px 8px #030818; }
+  @media(prefers-reduced-motion:no-preference) {
+    .trace { animation:flow 3.8s ease-in-out var(--delay) infinite; }
+    .fine { animation-delay:calc(var(--delay) - 1.6s); }
+    .ports span { animation:float 4.4s ease-in-out calc(var(--d) * -12) infinite alternate; }
+    :global(.away) .trace, :global(.away) .ports span { animation-play-state:paused; }
+  }
+  @keyframes flow { from { stroke-dashoffset:7; } to { stroke-dashoffset:-93; } }
+  @keyframes float { from { translate:0 -4px; } to { translate:0 4px; } }
+  @media(max-width:1150px) {
+    .ports { --size:58px; }
+    .ports :global(img) { width:31px; height:31px; }
+    .ports b { font-size:13px; }
+  }
+  @media(max-width:900px) {
+    .light { display:none; }
+    .ports { position:relative; margin:0 auto 38px; width:min(96%,570px); --size:50px; }
+    .ports li { position:static; translate:none; gap:14px; }
+    .ports b { font-size:12px; }
+    .ports span::before { inset:-9px; }
+    .ports span { box-shadow:0 0 0 3px #10152e,0 0 0 4px var(--tint),0 0 18px color-mix(in srgb,var(--tint) 55%,transparent); }
+  }
+  @media(max-width:530px) {
+    .ports { --size:9vw; margin-bottom:26px; }
+    .ports :global(img) { width:5.5vw; height:5.5vw; }
+    .ports b { font-size:clamp(10px,2.65vw,12px); line-height:1.2; }
+  }
+</style>

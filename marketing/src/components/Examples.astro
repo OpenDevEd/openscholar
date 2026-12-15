@@ -4,9 +4,9 @@ const { id, label, steps } = Astro.props;
 ---
 <div class="examples" data-examples>
   <div class="controls" role="group" aria-label={label} data-in="edge">
-    {steps.map(({name, icon, hash}, i) =>
-      <button type="button" aria-pressed={i === 0 ? "true" : "false"} aria-controls={id + i} data-hash={hash}>
-        {icon && <Icon name={icon} size={19} />} {name}
+    {steps.map(({name, icon}, i) =>
+      <button type="button" aria-pressed={i === 0 ? "true" : "false"} aria-controls={id + i}>
+        <Icon name={icon} size={19} /> {name}
       </button>)}
     <button type="button" class="toggle" aria-label="Pause examples">
       <svg class="clock" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
@@ -40,7 +40,6 @@ const { id, label, steps } = Astro.props;
     }
     function show(next: number) {
       index = next;
-      demo.dispatchEvent(new CustomEvent("examplechange", { detail:index, bubbles:true }));
       choices.forEach((choice, i) => {
         choice.setAttribute("aria-pressed", String(i === index));
         frames[i].inert = i !== index;
@@ -63,22 +62,15 @@ const { id, label, steps } = Astro.props;
       schedule();
     }, { threshold: .28 }).observe(demo.querySelector(".frames")!);
 
-    // Old feature bookmarks open the relevant step of the single walkthrough.
-    function fromBookmark() {
-      const i = choices.findIndex(b => b.dataset.hash === location.hash.slice(1));
-      if (i >= 0) { playing = false; show(i); }
-    }
     show(0);
-    fromBookmark();
-    window.addEventListener("hashchange", fromBookmark);
   }
 </script>
 <style>
   .examples { min-width: 0; }
-  .controls { display:flex; gap:4px; padding:5px; margin:0 auto 30px; width:fit-content; max-width:100%; border-radius:40px; background:var(--track,#f3f4f7); }
+  .controls { display:flex; gap:4px; padding:5px; margin:0 auto 30px; width:fit-content; max-width:100%; border-radius:40px; background:var(--track); }
   button { display:flex; align-items:center; justify-content:center; gap:7px; font-size:16px; font-weight:500; min-height:44px; padding:0 22px; border-radius:30px; transition:background .25s,color .25s; }
-  button:hover { background:var(--hover,#e4e7ec); }
-  button[aria-pressed=true] { background:var(--active,var(--sky)); color:var(--active-text,white); }
+  button:hover { background:var(--hover); }
+  button[aria-pressed=true] { background:var(--active); color:var(--active-text); }
   .toggle { position:relative; padding:0; width:44px; }
   .clock { position:absolute; rotate:-90deg; opacity:.55; }
   .paused .pause, .toggle:not(.paused) .play { display:none; }
