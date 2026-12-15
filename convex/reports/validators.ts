@@ -360,6 +360,8 @@ export type ZenodoVerification = Infer<typeof zenodoVerificationValidator>;
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
 export const reportFields = {
+  /** One acknowledgement per DOI and destination. The community owns subsequent edits and removals. */
+  communityDelivery: v.optional(v.object({ libraryId: v.id("evidenceLibraries"), doi: v.string(), itemKey: v.string() })),
   /** The report's key, R and six digits, which its page is named by. */
   key: v.string(),
   workspaceId: v.id("workspaces"),
@@ -530,6 +532,7 @@ export const reportDetailFields = {
   /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
   lookup: v.optional(referenceLookupValidator),
   /** Each author's OpenAlex ID by their ORCID iD, as OpenAlex answered (./authorIds.ts): null where it has none. */
+  authorIdsAt: v.optional(v.number()),
   authorIds: capped(v.optional(v.array(authorIdValidator)), DETAIL_CAPS.authors),
 };
 
