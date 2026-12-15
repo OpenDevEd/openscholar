@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { identityOf } from "../lib/paperRef";
-import { libraryPaper } from "./validators";
+import { libraryPaper, PAPER_METADATA } from "./validators";
 import { parsePaperKey, saveablePaper } from "../../lib/papers/paper-ref";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -55,9 +55,6 @@ async function countedWrite<T>(ctx: MutationCtx, { workspaceId }: InWorkspace, c
   return result;
 }
 
-/** What a saved copy keeps of a paper's details: identity, system fields, ownership, dates and ratings are apart. */
-const PAPER_METADATA = Object.keys(libraryPaper.fields).filter((field) => field !== "paper" && field !== "crossRefs");
-
 /**
  * Saves a paper to the workspace's library, or updates the copy already there. A rating sets the
  * writer's own (`preserveRating` keeps one they have already); the paper's rating is its people's
@@ -84,7 +81,7 @@ export async function upsertLibraryItem(
   const { paper: _named, crossRefs, ...metadata } = report ?? paper;
   const existing = await findItem(ctx, workspaceId, key);
   // Project only metadata: identity, system fields, ownership, dates and ratings never enter this merge.
-  const before = existing ? (Object.fromEntries(PAPER_METADATA.map((field) => [field, existing[field as keyof typeof existing]])) as typeof metadata) : { title: "" };
+  const before = existing ? (Object.fromEntries(PAPER_METADATA.map((field) => [field, existing[field]])) as typeof metadata) : { title: "" };
   // A report's details replace the copy's, as its copies follow it; any other paper's fill in what the copy lacks.
   const merged = report ? ({ ...Object.fromEntries(PAPER_METADATA.map((field) => [field, undefined])), ...metadata } as typeof metadata) : mergePaperMetadata(before, metadata);
   const fields = librarySearchFields(merged);
