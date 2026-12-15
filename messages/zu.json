@@ -3298,7 +3298,7 @@
       "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
       "series": "Uchungechunge",
       "own": "Ezaso",
-      "whose": "Izilungiselelo ezisetshenziswa yi-{section}",
+      "whose": "{section, select, landing {Izilungiselelo ezinquma lapho i-DOI iholela khona} other {Izilungiselelo ezisetshenziswa yi-{name}}}",
       "locked": "Lesi sigaba silandela uchungechunge. Khetha {own} ukuze usishintshele lesi sikhala sokusebenzela.",
       "sections": {
         "publishing": "Ukushicilela",
