@@ -4,11 +4,11 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { mutation } from "../lib/functions";
-import { getCurrentUser, getIdentity, refuseApps, requireAuth } from "../lib/auth";
+import { getCurrentUser, getIdentity, getUserByClerkId, refuseApps, requireAuth } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { PROFILE_AFFILIATIONS_MAX, profileValidator } from "../lib/validators";
 import { isOrcid } from "../../lib/reports/report";
-import { locales } from "../../i18n/config";
+import { isLocale } from "../../i18n/config";
 import type { Doc } from "../_generated/dataModel";
 
 /** Accounts made from this moment are asked on their first visit; older ones find the same answers in Settings. */
@@ -22,7 +22,7 @@ const dueFor = (user: Doc<"users">) => !user.onboarding && user.createdAt >= SET
 
 /** A language the site is written in, or none given. */
 function languageOf(locale: string | undefined) {
-  if (locale !== undefined && !(locales as readonly string[]).includes(locale)) throw createError("VALIDATION_ERROR", "Openscholar isn't written in that language.");
+  if (locale !== undefined && !isLocale(locale)) throw createError("VALIDATION_ERROR", "Openscholar isn't written in that language.");
   return locale;
 }
 
@@ -53,13 +53,15 @@ export const setLocale = mutation({
  * yet is new, made a moment ago: it is theirs too.
  */
 export const due = query({
-  args: {},
-  returns: v.boolean(),
-  handler: async (ctx) => {
+  // Keep the boolean reply until all web servers ask for the language.
+  args: { withLocale: v.optional(v.literal(true)) },
+  returns: v.union(v.boolean(), v.object({ due: v.boolean(), locale: v.union(v.null(), v.string()) })),
+  handler: async (ctx, { withLocale }) => {
     const identity = await getIdentity(ctx);
-    if (!identity) return false;
-    const user = await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject)).unique();
-    return user ? user.state === "active" && dueFor(user) : true;
+    const user = identity && await getUserByClerkId(ctx, identity.subject);
+    const active = user?.state === "active" ? user : null;
+    const due = active ? dueFor(active) : !!identity && !user;
+    return withLocale ? { due, locale: active?.locale ?? null } : due;
   },
 });
 

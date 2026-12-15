@@ -15,7 +15,7 @@ import { paperLinkOf } from "../../lib/papers/paper-links";
 import { reportKey } from "../../lib/papers/paper-ref";
 import { reportPaper } from "../../lib/reports/report-paper";
 import { commonStyle } from "../../lib/citations/formats";
-import { locales } from "../../i18n/config";
+import { isLocale } from "../../i18n/config";
 import type { PaperResult } from "../../lib/types/search.types";
 
 /** What a citation reads of a paper (lib/citations/paper-data.ts). */
@@ -63,7 +63,7 @@ export const citeAction = defineUserAction({
     const paper = report ? await reportAsPaper(ctx, report) : await paperFor(ctx, work!, person.clerkId);
     const data = paperToCitationData(paper);
     if (!data) throw createError("VALIDATION_ERROR", "This paper has no title, so it can't be cited.");
-    const written: { style: string; citation: string } = await ctx.runAction(internal.research.citationFormat.format, { data: JSON.stringify(data), style: asked, language: language && (locales as readonly string[]).includes(language) ? language : "en-US" });
+    const written: { style: string; citation: string } = await ctx.runAction(internal.research.citationFormat.format, { data: JSON.stringify(data), style: asked, language: isLocale(language) ? language : "en-US" });
     return { title: data.title, ...written };
   },
 });
