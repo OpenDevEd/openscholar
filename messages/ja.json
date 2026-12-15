@@ -3298,7 +3298,7 @@
       "missing": "このワークスペースはもうありません。一覧から別のものを開いてください。",
       "series": "シリーズ",
       "own": "独自",
-      "whose": "{section} が使う設定",
+      "whose": "{section, select, landing {DOI のリンク先を決める設定} other {{name} が使う設定}}",
       "locked": "このセクションはシリーズに従っています。このワークスペース用に変更するには「{own}」を選びます。",
       "sections": {
         "publishing": "出版",

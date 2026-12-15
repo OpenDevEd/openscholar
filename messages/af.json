@@ -3299,7 +3299,7 @@
       "missing": "Hierdie werkruimte bestaan nie meer nie. Maak 'n ander een uit die lys oop.",
       "series": "Reeks",
       "own": "Eie",
-      "whose": "Wie se instellings {section} gebruik",
+      "whose": "{section, select, landing {Wie se instellings bepaal waarheen die DOI lei} other {Wie se instellings {name} gebruik}}",
       "locked": "Hierdie afdeling volg die reeks. Kies {own} om dit vir hierdie werkruimte te verander.",
       "sections": {
         "publishing": "Publikasie",
