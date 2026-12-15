@@ -296,3 +296,39 @@ export async function organizationOfLibrary(ctx: Pick<QueryCtx, "db">, libraryId
   if (workspace.kind !== "organization") throw new Error("Not an organization's library");
   return workspace.organizationId;
 }
+
+/**
+ * Empties the diary a test filled: anything already running is allowed to
+ * finish, and anything merely booked is called off.
+ *
+ * Only work that is still waiting may be called off. Cancelling a job that
+ * has already started makes convex-test throw when that job finishes, and a
+ * job can start between two of these steps — so this goes round until a pass
+ * finds nothing left.
+ */
+export async function settleScheduledWork(
+  fixture: Awaited<ReturnType<typeof createReadySetupFixture>>,
+) {
+  for (let pass = 0; pass < 20; pass += 1) {
+    // One transaction, so nothing can start between reading and calling off.
+    const remaining = await fixture.t.run(async (ctx) => {
+      const booked = await ctx.db.system
+        .query("_scheduled_functions")
+        .collect();
+      let running = 0;
+      for (const job of booked) {
+        if (job.state.kind === "pending") {
+          await ctx.scheduler.cancel(job._id);
+        } else if (job.state.kind === "inProgress") {
+          running += 1;
+        }
+      }
+      return running;
+    });
+    if (remaining === 0) return;
+    await fixture.t.finishInProgressScheduledFunctions();
+  }
+  throw new Error(
+    "Scheduled work kept appearing after 20 passes. A test is booking work in a loop.",
+  );
+}

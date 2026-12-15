@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZenodoPublishedLookupError, ProviderHttpError, CrossrefApiClient, ZenodoApiClient, buildCrossrefPublicationXml, buildZenodoRecordPayload, mapCrossrefRecord } from "@opendeved/doi-sync-core";
 import { api, internal } from "../_generated/api";
 import { registrationRecord, zenodoRecord } from "../../lib/reports/registration-record";
+import { createReadySetupFixture, settleScheduledWork } from "../../tests/helpers/evidence-library-setup-fixture";
 import { REGISTRATION_TRIES } from "./registration";
 import { register } from "./registering";
 import { encrypt } from "../lib/crypto";
@@ -213,6 +214,70 @@ describe("a report's record for its registrars", () => {
 });
 
 describe("registering a live report", () => {
+  it.each(["added", "existing", "queued", "returned"] as const)("hands off production reports once and respects the community response (%s)", async (outcome) => {
+    const fixture = await createReadySetupFixture("reports_delivery");
+    await settleScheduledWork(fixture);
+    const libraryId = fixture.created.libraryId;
+    const world = await setup({ t: fixture.t });
+    const { key, reportId } = await live(world);
+    await settled(world);
+    const encryptionKey = "ab".repeat(32);
+    vi.stubEnv("ENCRYPTION_KEY", encryptionKey);
+    await world.t.run(async (ctx) => {
+      const settings = (await ctx.db.query("reportSettings").first())!;
+      const accountsId = await ctx.db.insert("reportAccounts", { publication: { ...settings.publication, crossref: { ...settings.publication.crossref, mode: "custom" } } });
+      await ctx.db.patch("reports", reportId, { accountsId, deposit: "queued" });
+      await ctx.db.patch("evidenceLibraries", libraryId, { slug: "openscholar-reports" });
+      const credential = await ctx.db.query("evidenceLibraryCredentials").withIndex("by_libraryId_and_credentialKey", (q) => q.eq("libraryId", libraryId).eq("credentialKey", "library-service")).unique();
+      const encryptedValue = encrypt("delivery-test", encryptionKey);
+      if (credential) await ctx.db.patch("evidenceLibraryCredentials", credential._id, { encryptedValue });
+      else await ctx.db.insert("evidenceLibraryCredentials", { libraryId, credentialKey: "library-service", encryptedValue, credentialDigest: "test", validationState: "valid", createdByClerkUserId: "owner", updatedByClerkUserId: "owner", createdAt: 1, updatedAt: 1 });
+    });
+    const read = () => world.t.query(internal.reports.registration.communityReport, { reportId });
+    vi.stubEnv("REPORTS_COMMUNITY_ID", libraryId);
+    expect(await read()).toBeNull();
+    const jobs = () => world.t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name.includes("publishReport") && job.args[0]?.reportId === reportId));
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { archive: "queued" }));
+    await settle(world, reportId, "zenodo", "done");
+    expect(await jobs()).toHaveLength(0);
+    await settle(world, reportId, "crossref", "done");
+    expect(await jobs()).toHaveLength(1);
+    await settleScheduledWork(fixture);
+    vi.stubEnv("REPORTS_COMMUNITY_ID", "");
+    expect(await read()).toBeNull();
+    vi.stubEnv("REPORTS_COMMUNITY_ID", libraryId);
+    const { doi, updatedAt } = await row(world.t, key);
+    expect(await read()).toEqual({ libraryId, reportKey: key, doi });
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { ownSeries: true }));
+    expect(await read()).toBeNull();
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { ownSeries: undefined, zenodoHost: "sandbox.zenodo.org" }));
+    expect(await read()).toBeNull();
+    await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
+    expect(await jobs()).toHaveLength(1);
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoHost: undefined }));
+    const send = vi.fn().mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome: "not_found" }] }))
+      .mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome }] }))
+      .mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome, itemKey: "ABC12345" }] }));
+    vi.stubGlobal("fetch", send);
+    try {
+      await expect(world.t.action(internal.evidenceLibraries.sourceActions.publishReport, { reportId })).rejects.toThrow("not_found");
+      await expect(world.t.action(internal.evidenceLibraries.sourceActions.publishReport, { reportId })).rejects.toThrow(outcome);
+      expect(await read()).toMatchObject({ reportKey: key });
+      await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
+      await settled(world);
+      expect(send).toHaveBeenCalledWith(expect.stringContaining("/api/v1/openscholar/papers"), expect.objectContaining({
+        method: "POST", body: JSON.stringify({ reportKey: key, doi }), headers: expect.objectContaining({ Authorization: "Bearer delivery-test" }),
+      }));
+      expect(await read()).toBeNull();
+      await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
+      await settled(world);
+      expect(send).toHaveBeenCalledTimes(3);
+      expect(await row(world.t, key)).toMatchObject({ updatedAt, status: "live", deposit: "deposited", communityDelivery: { libraryId, doi, itemKey: "ABC12345", outcome } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("is refused in words when no registrar is connected, tells the team, and a reviewer alone can send it again", async () => {
     const world = await setup();
     const { key, reportId } = await live(world);

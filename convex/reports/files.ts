@@ -4,6 +4,7 @@
 // and cover were handed to everyone who read its page: when the report is withdrawn each is stored again under a new
 // address and the old file is deleted, so the addresses already out stop working.
 import { v } from "convex/values";
+import { fileDisposition } from "../../lib/files/disposition";
 import { fileOut } from "../../lib/reports/report";
 import { internal } from "../_generated/api";
 import { httpAction, type ActionCtx } from "../_generated/server";
@@ -87,7 +88,7 @@ export const kept = httpAction(async (ctx, request) => {
     if (readConvexErrorData(error)?.code === "UNAUTHENTICATED") return null;
     throw error;
   });
-  return await answerWith(ctx, file, params.get("key") ?? "", part === "next" ? "pdf" : part);
+  return await answerWith(ctx, file, part === "next" ? "pdf" : part);
 });
 
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -110,16 +111,17 @@ async function answerSupplement(ctx: Pick<ActionCtx, "runQuery" | "storage">, pa
   return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
 }
 
-async function answerWith(ctx: Pick<ActionCtx, "runQuery" | "storage">, file: FileRef | null, key: string, part: "pdf" | "cover") {
-  if (!file) return NOT_FOUND();
+async function answerWith(ctx: Pick<ActionCtx, "runQuery" | "storage">, found: { file: FileRef; name: string } | null, part: "pdf" | "cover") {
+  if (!found) return NOT_FOUND();
+  const { file, name } = found;
   const kept = await ctx.runQuery(internal.files.uploads.keyOf, { id: file });
   if (kept) {
-    const location = await readAddress(kept.key, { filename: part === "pdf" ? `${key}.pdf` : `${key}-page-1.jpg`, inline: true, contentType: part === "pdf" ? "application/pdf" : "image/jpeg" });
+    const location = await readAddress(kept.key, { filename: name, inline: true, contentType: part === "pdf" ? "application/pdf" : "image/jpeg" });
     return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
   }
   const blob = await ctx.storage.get(file as Id<"_storage">);
   if (!blob) return NOT_FOUND();
-  return new Response(blob, { headers: { "Content-Type": blob.type || (part === "pdf" ? "application/pdf" : "image/jpeg"), "Content-Length": String(blob.size), "Cache-Control": "no-store" } });
+  return new Response(blob, { headers: { "Content-Disposition": fileDisposition(name, true), "Content-Type": blob.type || (part === "pdf" ? "application/pdf" : "image/jpeg"), "Content-Length": String(blob.size), "Cache-Control": "no-store" } });
 }
 
 /**
@@ -132,5 +134,5 @@ export const open = httpAction(async (ctx, request) => {
   if (params.get("part") === "supplement") return await answerSupplement(ctx, params, true);
   const part = params.get("part") === "cover" ? "cover" : "pdf";
   const key = params.get("key") ?? "";
-  return await answerWith(ctx, await ctx.runQuery(internal.reports.paper.outFile, { key, part }), key, part);
+  return await answerWith(ctx, await ctx.runQuery(internal.reports.paper.outFile, { key, part }), part);
 });
