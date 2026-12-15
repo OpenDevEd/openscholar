@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, Copy, ExternalLink, Plus, RefreshCw } from "@/components/icons";
+import { Check, ChevronRight, Copy, ExternalLink, Plus, RefreshCw } from "@/components/icons";
 import { LIST, Zone } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
@@ -57,7 +57,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
     <div className="space-y-8 border-b border-border-subtle pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-medium">Connections</h1>
+          <h2 className="text-xl font-medium">Agents and API</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Preview only. Changes stay in this tab.{" "}
             <button className="cursor-pointer underline underline-offset-2" onClick={samples.reset}>
@@ -67,7 +67,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
         </div>
         <Button variant="outline" size="sm" asChild>
           <a href={guide}>
-            Agents and API <ExternalLink />
+            Setup guide <ExternalLink />
           </a>
         </Button>
       </div>
@@ -153,7 +153,6 @@ function AccessPanel({
   const [name, setName] = useState(current?.name ?? (isKey ? "" : "Codex"));
   const [workspace, setWorkspace] = useState(current?.workspace ?? defaultWorkspace);
   const [allWorkspaces, setAllWorkspaces] = useState(current?.allWorkspaces ?? false);
-  const [picking, setPicking] = useState(false);
   const [expiry, setExpiry] = useState(durations[0]);
   const [allowed, setAllowed] = useState<string[]>(current?.permissions ?? permissionPresets["Read only"]);
   const [limit, setLimit] = useState(current?.limit ?? "100");
@@ -305,43 +304,34 @@ function AccessPanel({
       ) : (
         <p className="text-sm text-muted-foreground">Choose which workspaces {name} can access and what it can do.</p>
       )}
-      <div className="space-y-2.5">
-        <label className="flex cursor-pointer items-center justify-between gap-2 text-sm">
-          All workspaces
-          <Switch aria-label="All workspaces" checked={allWorkspaces} onCheckedChange={setAllWorkspaces} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="grid min-w-0 gap-1.5 text-sm">
-            <span>Workspace</span>
-            <Popover open={picking} onOpenChange={setPicking}>
-              <PopoverTrigger asChild>
-                <Button aria-label="Workspace" variant="outline" disabled={allWorkspaces} className="w-full min-w-0 justify-between px-3 font-normal">
-                  <span className="truncate">{allWorkspaces ? "All workspaces" : label(workspace)}</span>
-                  <ChevronDown className="opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="start" aria-label="Choose workspace" className={`w-80 max-w-[calc(100vw-2rem)] p-1 ${AVATARS_FADE_IN}`}>
-                <ScrollArea shades className="max-h-[min(20rem,45dvh)]">
-                  <WorkspacePicker
-                    value={workspace}
-                    detail={(row) => (row.kind === "personal" ? "Personal workspace" : "Organization")}
-                    onChange={(id) => {
-                      setWorkspace(id);
-                      setPicking(false);
-                    }}
-                  />
+      <div className={AVATARS_FADE_IN}>
+        <Zone
+          label="Workspace"
+          className="space-y-0"
+          aside={
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              All workspaces
+              <Switch aria-label="All workspaces" checked={allWorkspaces} onCheckedChange={setAllWorkspaces} />
+            </label>
+          }
+        >
+          <AutoHeight>
+            {!allWorkspaces && (
+              <div className="pt-2.5">
+                <ScrollArea shades className="max-h-[min(12rem,26dvh)]">
+                  <WorkspacePicker value={workspace} onChange={setWorkspace} />
                 </ScrollArea>
-              </PopoverContent>
-            </Popover>
-          </div>
-          <Choice
-            label="Permission preset"
-            value={preset}
-            items={[...Object.keys(permissionPresets), ...(preset === "Custom" ? ["Custom"] : [])]}
-            onChange={(key) => setAllowed(permissionPresets[key])}
-          />
-        </div>
+              </div>
+            )}
+          </AutoHeight>
+        </Zone>
       </div>
+      <Choice
+        label="Permission preset"
+        value={preset}
+        items={[...Object.keys(permissionPresets), ...(preset === "Custom" ? ["Custom"] : [])]}
+        onChange={(key) => setAllowed(permissionPresets[key])}
+      />
       <fieldset className="min-w-0">
         <legend className="sr-only">Permissions</legend>
         <div className={LIST}>

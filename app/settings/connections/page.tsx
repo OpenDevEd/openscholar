@@ -35,12 +35,37 @@ export default function ConnectionsPage() {
   const [setup] = useQueryState("setup");
   return (
     <AutoHeight>
-      <AutoHeight><ConnectionsPreview setup={setup === "1"} /></AutoHeight>
-      {/* Reserve the space occupied by the four existing groups while their account queries resolve. */}
-      <div className="min-h-[58rem] pt-8">
+      <Integrations />
+      <AutoHeight>
+        <ConnectionsPreview setup={setup === "1"} />
+      </AutoHeight>
+      {/* Reserve space for connected apps, developer apps and sites while their queries resolve. */}
+      <div className="min-h-[46rem] pt-8">
         <AccountConnections />
       </div>
     </AutoHeight>
+  );
+}
+
+function Integrations() {
+  const t = useTranslations("connectionsPage");
+  preloadZenodoMark();
+  const { data: zotero } = useProtectedQuery(api.zotero.queries.getConnectionStatus, {});
+  return (
+    <Zone label={t("integrations")} className="@container/integrations pb-8">
+      <AutoHeight>
+        <Enter ready={Boolean(zotero)}>
+          {zotero ? (
+            <ul className={LIST}>
+              <ZoteroRow account={zotero} />
+              <ZenodoRow />
+            </ul>
+          ) : (
+            <div aria-busy className="h-[calc(7.5rem+3px)] @max-[28rem]/integrations:h-[calc(15rem+3px)]" />
+          )}
+        </Enter>
+      </AutoHeight>
+    </Zone>
   );
 }
 
@@ -50,13 +75,10 @@ function AccountConnections() {
   const tc = useTranslations("common");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  // Zenodo's row comes with the lists: its mark is fetched with the page, so it is there when the row is.
-  preloadZenodoMark();
   // Each list is read a page at a time, newest first; the counts total their pages.
   const active = useCursorPageAt("keys", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: true }), PER_PAGE, { scroll: false });
   const revoked = useCursorPageAt("revoked", api.wallet.queries.listKeys, inWorkspace(workspaceId, { active: false }), PER_PAGE, { scroll: false });
   const { data: counts } = useProtectedQuery(api.wallet.queries.countKeys, inWorkspace(workspaceId, {}));
-  const { data: zotero } = useProtectedQuery(api.zotero.queries.getConnectionStatus, {});
   const apps = useCursorPageAt("apps", api.developerApps.apps.listApps, {}, APPS_PER_PAGE, { scroll: false });
   const { data: appCount } = useProtectedQuery(api.developerApps.apps.countApps, {});
   const sites = useCursorPageAt("sites", api.developerApps.sites.listSites, {}, PER_PAGE, { scroll: false });
@@ -64,7 +86,7 @@ function AccountConnections() {
   const [confirm, setConfirm] = useState<Id<"walletKeys"> | null>(null);
   const [revoking, setRevoking] = useState<Id<"walletKeys"> | null>(null);
 
-  if (active.isLoading || revoked.isLoading || !counts || !zotero || apps.isLoading || appCount === undefined || sites.isLoading) return <Enter ready={false}>{null}</Enter>;
+  if (active.isLoading || revoked.isLoading || !counts || apps.isLoading || appCount === undefined || sites.isLoading) return <Enter ready={false}>{null}</Enter>;
 
   const revoke = async (walletKeyId: Id<"walletKeys">) => {
     posthog.capture("api_key_revoked", { app_name: active.items.find((k) => k._id === walletKeyId)?.appName });
@@ -80,14 +102,6 @@ function AccountConnections() {
   return (
     <Enter ready>
       <div className="space-y-8">
-        {/* Services you connect your account to. Each new one is a row in this list. */}
-        <Zone label={t("integrations")}>
-          <ul className={`${LIST} @container/integrations`}>
-            <ZoteroRow account={zotero} />
-            <ZenodoRow />
-          </ul>
-        </Zone>
-
         <Zone label={t("connectedApps")}>
           {active.items.length === 0 && !active.hasPages ? (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
