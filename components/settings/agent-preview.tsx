@@ -47,7 +47,7 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
   const workspace = useWorkspace();
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
   // Reserve both groups while workspace access loads. The key prefix wraps on phones.
-  if (!samples || !workspace) return <div aria-busy className="h-[23.3125rem] md:h-[22.0625rem]" />;
+  if (!samples || !workspace) return <div aria-busy className="h-[23.0625rem] md:h-[22.0625rem]" />;
   const { entries, label } = samples;
   const connected = findConnection(entries);
   const close = () => setPanel(null);
