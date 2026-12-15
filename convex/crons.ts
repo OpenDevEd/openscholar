@@ -3,6 +3,8 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
+crons.interval("deliver missing published reports", { hours: 1 }, internal.reports.registration.reconcileCommunity, {});
+
 // A living screening looks in its sources again every day, week or month (screening/living.ts): within the hour after its check is due.
 crons.interval(
   "check living screenings",

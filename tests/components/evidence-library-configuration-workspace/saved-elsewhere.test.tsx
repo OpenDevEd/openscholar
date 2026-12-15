@@ -25,6 +25,26 @@ describe("<ConfigurationWorkspace> when the draft is saved somewhere else", () =
     resetWorkspace();
   });
 
+  it("can undo an edit to an institution saved before it had an id", async () => {
+    const user = userEvent.setup();
+    queryMock.mockReturnValue(draftResult({
+      sections: rowsWith("institutions", [{ name: "Saved institute", logoUrl: "" }]),
+    }));
+    await renderWorkspace();
+    const institutions = card("institutions");
+    const remove = { name: "institutions.remove" };
+    const reset = { name: "fields.reset" };
+
+    expect(headerButton("saveDraft")).toBeDisabled();
+    await user.click(institutions.getByRole("button", remove));
+    expect(headerButton("saveDraft")).toBeEnabled();
+    await user.click(institutions.getByRole("button", reset));
+
+    expect(institutions.getByRole("button", remove)).toBeEnabled();
+    expect(institutions.queryByRole("button", reset)).not.toBeInTheDocument();
+    expect(headerButton("saveDraft")).toBeDisabled();
+  });
+
   it("keeps the section being edited and takes the saved values for the others", async () => {
     const user = userEvent.setup();
     const { reread } = await renderWorkspace();

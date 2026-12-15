@@ -2091,6 +2091,7 @@
         "digests": "Gemeenskapsopsommings",
         "map": "Kaart",
         "evidence": "Bewyskaart",
+        "statistics": "Statistiek",
         "contact": "Kontak",
         "privacy": "Privaatheid",
         "cookiePolicy": "Koekiebeleid",
@@ -3299,7 +3300,7 @@
       "missing": "Hierdie werkruimte bestaan nie meer nie. Maak 'n ander een uit die lys oop.",
       "series": "Reeks",
       "own": "Eie",
-      "whose": "Wie se instellings {section} gebruik",
+      "whose": "{section, select, landing {Wie se instellings bepaal waarheen die DOI lei} other {Wie se instellings {name} gebruik}}",
       "locked": "Hierdie afdeling volg die reeks. Kies {own} om dit vir hierdie werkruimte te verander.",
       "sections": {
         "publishing": "Publikasie",
@@ -3308,6 +3309,7 @@
         "series": "Reeks",
         "registration": "DOI-registrasie",
         "identifiers": "Identifiseerders",
+        "landing": "Waarheen die DOI lei",
         "metadata": "Metadata",
         "checks": "Kontroles",
         "agreement": "Ooreenkoms"
@@ -5141,7 +5143,7 @@
       "shared": "{count, plural, one {# uitnodiging wag vir jou antwoord} other {# uitnodigings wag vir jou antwoord}}",
       "sharedWhy": "Uitnodigings na siftings, versamelings, soektogte, geselsies, onttrekkings en outeurprofiele",
       "publish": "{count, plural, one {# verslag is gereed om te publiseer} other {# verslae is gereed om te publiseer}}",
-      "publishWhy": "{count, plural, one {Dit word gepubliseer sodra jy dit aktiveer} other {Hulle word gepubliseer sodra jy hulle aktiveer}}"
+      "publishWhy": "{count, plural, one {Dit word gepubliseer sodra jy dit publiseer} other {Hulle word gepubliseer sodra jy hulle publiseer}}"
     }
   },
   "models": {
@@ -6243,6 +6245,68 @@
     "sayMore": "Vertel meer oor jou werk in die boodskap hieronder, en stuur dit dan weer."
   },
   "publishReports": {
+    "lead": {
+      "title": "Waarheen die DOI lei",
+      "page": "Die verslag se bladsy op Openscholar",
+      "pageHint": "Die DOI maak die verslag se bladsy hier oop.",
+      "pageBody": "Lesers wat die DOI volg, beland hier op die verslag se bladsy.",
+      "notice": "Die verslag se bladsy, dan die amptelike bladsy",
+      "noticeHint": "Die DOI maak die verslag se bladsy oop met ’n banier wat lesers ná {seconds} sekondes na die amptelike bladsy neem.",
+      "noticeBody": "Lesers beland eers hier en word ná {seconds} sekondes na die amptelike bladsy geneem.",
+      "official": "Die amptelike bladsy",
+      "officialHint": "Die DOI maak die amptelike bladsy oop wat die outeur gee.",
+      "officialBody": "Lesers wat die DOI volg, gaan reguit na die amptelike bladsy.",
+      "short_page": "Openscholar-bladsy",
+      "short_notice": "Openscholar, dan amptelik",
+      "short_official": "Amptelike bladsy",
+      "offer": "Laat {choice} toe",
+      "lastOn": "’n DOI moet êrens heen lei. Skakel eers ’n ander plek aan.",
+      "authorsPick": "Outeurs kies",
+      "crossrefOff": "Net ’n Crossref-DOI kan na ’n ander bladsy lei, en Crossref is onder Identifiseerders afgeskakel.",
+      "pickNote": "Die outeur kies een van die plekke wat hier aangeskakel is in die verslag se besonderhede, en kan dit later as ’n regstelling verander.",
+      "fixedNote": "Elke verslag se DOI lei na {to}.",
+      "fixedUrlNote": "Elke verslag se DOI lei na {to}. Die outeur gee die adres daarvan in die verslag se besonderhede.",
+      "to_page": "die verslag se bladsy op Openscholar",
+      "to_notice": "die verslag se bladsy, dan die amptelike bladsy",
+      "to_official": "die amptelike bladsy",
+      "fixedWhy": "Die enigste plek wat hier toegelaat word.",
+      "now": "Nou",
+      "noLonger": "Nie meer toegelaat nie",
+      "url_missing": "Gee die amptelike bladsy se adres.",
+      "url_invalid": "Dit is nie ’n webadres nie. Dit begin met https://.",
+      "leadsTo": "DOI lei na",
+      "doiStepIntro": "Waar lesers wat hierdie DOI volg, uitkom. Nog geen amptelike bladsy nie? Hou vir eers die verslag se bladsy. Jy kan dit in die besonderhede verander, of nadat die verslag verskyn het.",
+      "doiStepIntroNeeded": "Waar lesers wat hierdie DOI volg, uitkom. Nog geen adres nie? Jy kan dit gee wanneer jy die besonderhede nagaan, en dit verander nadat die verslag verskyn het.",
+      "adminWhy": "Outeurs wat ’n plek verby die verslag se bladsy kies, word gevra om die DOI op daardie bladsy te sit, en word vertel waarom. Lesers van die DOI vind dit daar, soos Crossref van elke bladsy vra waarheen ’n DOI lei.",
+      "todoPage": "Lesers wat die DOI volg, beland hier op die verslag se bladsy, dus is daardie bladsy sy amptelike bladsy. Daar is niks om elders by te voeg nie.",
+      "todoTitle": "Sit die DOI op {host}",
+      "todoTitleNoHost": "Sit die DOI op die amptelike bladsy",
+      "todoDoi": "Wys hierdie DOI op daardie bladsy as teks, naby die verslag se titel, voordat die verslag verskyn.",
+      "todoDoiLater": "Jou DOI word gereserveer wanneer jy teken en in die volgende stap aan jou gewys. Wys dit op daardie bladsy as teks, naby die verslag se titel, voordat die verslag verskyn.",
+      "todoWhy_notice": "Lesers wat die DOI volg, sien die verslag se bladsy hier vir {seconds} sekondes en gaan dan aan na daardie bladsy. As hulle die DOI daar vind, weet hulle hulle het die regte verslag bereik, en Crossref vra dit van elke bladsy waarheen ’n DOI lei.",
+      "todoWhy_official": "Lesers wat die DOI volg, beland reguit op daardie bladsy en sien nooit Openscholar nie. As hulle die DOI daar vind, weet hulle hulle het die regte verslag bereik, en Crossref vra dit van elke bladsy waarheen ’n DOI lei.",
+      "todoUnchecked": "Openscholar kontroleer nie die bladsy nie, want baie werwe weier outomatiese besoeke.",
+      "copyDoi": "Kopieer DOI",
+      "copied": "Gekopieer",
+      "leadsToAfter": "{host} ná {seconds} s",
+      "url_long": "Daardie adres is te lank. Hou dit by 500 karakters.",
+      "url_gone": "Hierdie plek word nie meer vir hierdie verslag toegelaat nie. Kies ’n ander een.",
+      "url_ours": "Gee ’n bladsy buite Openscholar en doi.org, anders sou die DOI na homself terug lei.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Amptelike bladsy",
+      "officialLine": "Amptelike bladsy",
+      "noticeTitle": "Ons neem jou na die amptelike bladsy",
+      "noticeSays": "Die amptelike bladsy vir hierdie verslag is op {host}.",
+      "noticeCount": "{seconds, plural, =0 {Maak nou oop} one {Maak oop oor # sekonde} other {Maak oop oor # sekondes}}",
+      "stay": "Bly op Openscholar",
+      "noticeStopped": "Bly hier, of gaan voort wanneer jy gereed is.",
+      "goNow": "Gaan na {host}",
+      "officialShort": "Amptelik",
+      "officialHint2": "Waar die verslag amptelik gepubliseer is. Die verslag se bladsy hier skakel daarna.",
+      "mustShow": "{host} moet {doi} wys, sodat lesers weet hulle het die regte verslag bereik."
+    },
     "privateFile": {
       "title": "Hierdie PDF is privaat",
       "signedOut": "Net die mense wat hierdie verslag publiseer, kan die PDF nou oopmaak. As dit joune is, meld aan om dit oop te maak.",
@@ -6344,7 +6408,7 @@
     "stages": {
       "draft": "Konsep",
       "review": "In hersiening",
-      "ready": "Gereed om te aktiveer",
+      "ready": "Gereed vir publikasie",
       "publishing": "Word gepubliseer",
       "live": "Gepubliseer",
       "failed": "'n Kontrole het gefaal",
@@ -6356,7 +6420,7 @@
         "all": "Elke status",
         "draft": "Konsepte",
         "review": "In hersiening",
-        "ready": "Gereed om te aktiveer",
+        "ready": "Gereed vir publikasie",
         "live": "Gepubliseer",
         "failed": "'n Kontrole het gefaal",
         "declined": "Afgekeur of teruggetrek"
@@ -6365,7 +6429,7 @@
         "all": "Nog geen verslae nie",
         "draft": "Geen konsepte nie",
         "review": "Geen verslae in hersiening nie",
-        "ready": "Geen verslae gereed om te aktiveer nie",
+        "ready": "Geen verslae gereed vir publikasie nie",
         "live": "Geen gepubliseerde verslae nie",
         "failed": "Geen verslae met 'n gefaalde kontrole nie",
         "declined": "Geen afgekeurde verslae nie"
@@ -6389,7 +6453,7 @@
       "action": {
         "openPage": "Maak sy bladsy oop",
         "open": "Maak oop",
-        "activate": "Betaal",
+        "activate": "Publiseer verslag",
         "carryOn": "Gaan voort",
         "seeFailed": "Sien wat gefaal het",
         "manage": "Maak oop in Publiseer"
@@ -6415,13 +6479,14 @@
       "funding": "Befondsing",
       "references": "Verwysings",
       "links": "Skakels",
-      "supplements": "Aanvullings"
+      "supplements": "Aanvullings",
+      "landing": "Waarheen die DOI lei"
     },
     "review": {
       "show": {
         "all": "Alle",
         "review": "In hersiening",
-        "ready": "Gereed om te aktiveer",
+        "ready": "Gereed vir publikasie",
         "live": "Gepubliseer",
         "failed": "Gefaal",
         "declined": "Afgekeur of teruggetrek"
@@ -6499,18 +6564,18 @@
         "flagged": "'n Kontrole het hierdie wysigings gemerk.",
         "humanReview": "Menslike hersiening is aan, so wysigings wag vir 'n hersiener."
       },
-      "approving": "Goedkeuring laat sy skrywer dit aktiveer, en dit word gepubliseer sodra hulle dit doen.",
-      "approvingOrg": "Goedkeuring laat ’n admin van {organization} dit aktiveer, en dit gaan regstreeks wanneer hulle dit doen.",
+      "approving": "Goedkeuring laat sy skrywer dit publiseer, en dit word gepubliseer sodra hulle dit doen.",
+      "approvingOrg": "Goedkeuring laat ’n admin van {organization} dit publiseer, en dit gaan regstreeks wanneer hulle dit doen.",
       "approvingFree": "Goedkeuring maak dit dadelik lewendig, want daar is niks om daarvoor te betaal nie.",
       "standing": {
         "failedAsked": "'n Kontrole het gefaal. {approving}",
         "failed": "'n Kontrole het gefaal, so die verslag is terug by die skrywer om reg te stel. Jy kan steeds besluit. {approving}",
         "reviewFlagged": "'n Kontrole het hierdie verslag gemerk, so dit wag vir 'n hersiener. {approving}",
         "reviewOn": "Menslike hersiening is aan, so dit wag vir 'n hersiener. {approving}",
-        "readyApproved": "'n Hersiener het hierdie verslag goedgekeur. Dit word gepubliseer sodra die skrywer dit aktiveer.",
-        "readyPassed": "Dit het elke kontrole geslaag. Dit word gepubliseer sodra die skrywer dit aktiveer.",
-        "readyPassedOrg": "Dit het elke kontrole geslaag. Dit word gepubliseer sodra ’n administrateur van {organization} dit aktiveer.",
-        "readyApprovedOrg": "’n Hersiener het hierdie verslag goedgekeur. Dit word gepubliseer sodra ’n administrateur van {organization} dit aktiveer."
+        "readyApproved": "'n Hersiener het hierdie verslag goedgekeur. Dit word gepubliseer sodra die skrywer dit publiseer.",
+        "readyPassed": "Dit het elke kontrole geslaag. Dit word gepubliseer sodra die skrywer dit publiseer.",
+        "readyPassedOrg": "Dit het elke kontrole geslaag. Dit word gepubliseer sodra ’n administrateur van {organization} dit publiseer.",
+        "readyApprovedOrg": "’n Hersiener het hierdie verslag goedgekeur. Dit word gepubliseer sodra ’n administrateur van {organization} dit publiseer."
       },
       "authorAsked": "Die skrywer het 'n hersiening gevra",
       "noComment": "Geen kommentaar nie",
@@ -6666,7 +6731,7 @@
         "title": "Nuwe verslae",
         "when": "Wanneer hulle oop is",
         "hint": {
-          "off": "Niemand in 'n werkruimte wat die reeks volg, kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "off": "Niemand in 'n werkruimte wat die reeks volg, kan 'n verslag begin of publiseer nie. Verslae wat reeds begin is, wag in Jou verslae.",
           "on": "Enigiemand in 'n werkruimte wat die reeks volg, kan verslae begin, binne die perke hieronder.",
           "dates": "Oop tussen hierdie datums, binne die perke hieronder."
         },
@@ -6688,11 +6753,11 @@
         "over": "Verby",
         "limits": "Perke",
         "addLimit": "Voeg perk by",
-        "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan geaktiveer word.",
-        "limitsHint": "Elke perk tel aktiverings in elke werkruimte wat die reeks volg. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
-        "limitsHintOwn": "Elke perk tel hierdie werkruimte se aktiverings. Sodra een bereik is, wag nuwe verslae en aktiverings vir sy volgende tydperk.",
-        "countLabel": "Toegelate aktiverings",
-        "activations": "{count, plural, one {aktivering} other {aktiverings}}",
+        "noLimits": "Geen perk nie. Elke verslag wat gereed is, kan gepubliseer word.",
+        "limitsHint": "Elke perk tel publikasies in elke werkruimte wat die reeks volg. Sodra een bereik is, wag nuwe verslae en publikasies vir sy volgende tydperk.",
+        "limitsHintOwn": "Elke perk tel hierdie werkruimte se publikasies. Sodra een bereik is, wag nuwe verslae en publikasies vir sy volgende tydperk.",
+        "countLabel": "Toegelate publikasies",
+        "activations": "{count, plural, one {publikasie} other {publikasies}}",
         "periodLabel": "Tydperk",
         "period": {
           "day": "per dag",
@@ -6713,7 +6778,7 @@
           "month": "Kalendermaand"
         },
         "remove": "Verwyder perk",
-        "usedLabel": "Aktiverings in hierdie tydperk",
+        "usedLabel": "Publikasies in hierdie tydperk",
         "used": "{used} van {count}",
         "full": "Vol",
         "startsAgain": "Begin weer {date}",
@@ -6777,7 +6842,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Niemand in hierdie werkruimte kan 'n verslag begin of aktiveer nie. Verslae wat reeds begin is, wag in Jou verslae.",
+          "off": "Niemand in hierdie werkruimte kan 'n verslag begin of publiseer nie. Verslae wat reeds begin is, wag in Jou verslae.",
           "on": "Enigiemand in hierdie werkruimte kan verslae begin, binne die perke hieronder."
         }
       },
@@ -6869,10 +6934,12 @@
       "saveFailed": "Jou wysigings kon nie gestoor word nie",
       "agreementTitle": "Publikasie-ooreenkoms vir {series}",
       "version": "Weergawe {version}",
-      "agreementIntro": "Jy behou die kopiereg en kies die lisensie. Jou handtekening reserveer jou {id, select, docid {DOCiD} other {DOI}}.",
+      "agreementVersionWhy": "Die bewoording van die ooreenkoms wat jy onderteken het. As die reeks sy ooreenkoms later verander, bly joune hierdie een.",
+      "checksVersionWhy": "Die stel kontroles waarmee jou verslag gekontroleer is. Latere veranderinge aan die reeks se kontroles kontroleer dit nooit weer nie.",
+      "agreementIntro": "Jy behou die kopiereg en kies die lisensie. Jou handtekening reserveer jou {id, select, docid {DOCiD} other {DOI}}. Jou handtekening publiseer nie die verslag nie.",
       "signAgainIntro": "Teken weer om die lisensie vir {key} te verander. Die identifiseerder en PDF bly behoue. As jy die reël self bygevoeg het, maak seker die lisensie in die PDF stem ooreen. Dien die verslag weer in vir kontrole.",
       "signAgain": "Teken weer",
-      "signNew": "Teken en reserveer ’n nuwe {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "Teken vir ’n nuwe verslag",
       "bylineMismatch": "Die PDF sê {found}. Die ooreenkoms vereis {expected}.",
       "signedBy": "Onderteken deur",
       "agree": "Ek stem in tot hierdie ooreenkoms namens die verslag se skrywers, wat almal ingestem het. Ek is een van hulle, of hulle het my gevra om te teken",
@@ -6893,7 +6960,7 @@
         "workspaceClosed": "Hierdie werkruimte se plan sluit publikasie nie in nie. Skuif na 'n plan wat dit insluit."
       },
       "signFailed": "Die ooreenkoms kon nie onderteken word nie.",
-      "sign": "{id, select, docid {Teken en reserveer ’n DOCiD} other {Teken en reserveer ’n DOI}}",
+      "sign": "Onderteken die publikasie-ooreenkoms",
       "signIn": "Teken in om te publiseer",
       "doiReserved": "Jou DOI is gereserveer",
       "doiReservedBody": "Dit bly by jou verslag en word gepubliseer wanneer die verslag gepubliseer word.",
@@ -6906,7 +6973,7 @@
       "reservedAgain": "Gebruik die gereserveerde DOI",
       "doiChanged": "Jou eie DOI",
       "doiTakenStuck": "Hierdie verslag kan nie met sy DOI gepubliseer word nie",
-      "doiTakenTitle": "Verander die DOI om te aktiveer",
+      "doiTakenTitle": "Verander die DOI om te publiseer",
       "doiOwnBody": "Die een wat op jou PDF gedruk is. Dit word aktief wanneer die verslag gepubliseer word.",
       "doiOwnTitle": "Jou DOI",
       "doiReplaces": "Vervang {reserved}",
@@ -6927,7 +6994,7 @@
       "doiHeldElsewhere": "'n Ander verslag op Openscholar het hierdie DOI. Gaan die DOI op jou PDF na.",
       "doiPolicyChanged": "Wat van hierdie DOI verander mag word, het intussen verander. Gaan dit na en probeer weer.",
       "doiTakenElsewhere": "{doi} is reeds elders geregistreer.",
-      "doiChangedSince": "Hierdie verslag se DOI het verander sedert hierdie bladsy gelaai is. Gaan dit na en aktiveer weer.",
+      "doiChangedSince": "Hierdie verslag se DOI het verander sedert hierdie bladsy gelaai is. Gaan dit na en publiseer weer.",
       "doiUseFirst": "Gebruik hierdie DOI of kanselleer voordat jy voortgaan.",
       "reservedZenodo": "By Zenodo gereserveer",
       "copyDoi": "Kopieer DOI",
@@ -6970,6 +7037,8 @@
         "flagged": "Gemerk",
         "unclear": "Onduidelik",
         "sure": "{percent}",
+        "sureWhy": "Hoe seker die kontrole is dat die verslag slaag. Dit slaag by {need} of meer, die lyn op die balk.",
+        "unclearWhy": "Die kontrole kon nie uit die verslag aflei of dit slaag nie. ’n Hersiener kyk daarna.",
         "foundIn": "Gevind in {where}",
         "foundAs": "Gevind as",
         "said": {
@@ -7006,15 +7075,15 @@
           }
         }
       },
-      "activateFailed": "Dit kon nie geaktiveer word nie.",
+      "activateFailed": "Die verslag kon nie gepubliseer word nie.",
       "running": "Kontroles loop",
       "ofTotal": "{done} van {total}",
       "runningHint": "Om na vroeëre kopieë te soek neem 'n paar sekondes. Jy kan hierdie bladsy verlaat. Die kontroles gaan voort.",
-      "ready": "Gereed om te aktiveer",
+      "ready": "Gereed vir publikasie",
       "approved": "Goedgekeur",
       "passed": "Geslaag",
-      "readyApproved": "{id, select, docid {'n Hersiener het hierdie verslag goedgekeur. Aktiveer dit om sy DOCiD te publiseer en sy bladsy oop te maak.} other {'n Hersiener het hierdie verslag goedgekeur. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.}}",
-      "readyPassed": "{id, select, docid {Hierdie verslag het sy kontroles geslaag. Aktiveer dit om sy DOCiD te publiseer en sy bladsy oop te maak.} other {Hierdie verslag het sy kontroles geslaag. Aktiveer dit om sy DOI te publiseer en sy bladsy oop te maak.}}",
+      "readyApproved": "’n Beoordelaar het jou verslag goedgekeur. Jy kan dit nou publiseer.",
+      "readyPassed": "Jou verslag het die kontroles geslaag. Jy kan dit nou publiseer.",
       "waiting": "Wag vir hersiening",
       "inReview": "In hersiening",
       "waitingFlagged": "'n Kontrole het jou verslag gemerk, dus kyk 'n hersiener daarna voordat dit kan verskyn. Jy kry 'n e-pos, en dit wag vir jou onder Publiseer.",
@@ -7026,7 +7095,7 @@
       "withdrawnBody": "'n Hersiener het hierdie verslag teruggetrek. Sy bladsy sê dit nou.",
       "declinedBody": "'n Hersiener het hierdie verslag afgekeur.",
       "declinedFix": "Jy kan die besonderhede verander of ’n nuwe PDF oplaai, en die kontroles weer laat loop.",
-      "activatingNow": "Jou verslag word geaktiveer. Dit neem ’n paar sekondes.",
+      "activatingNow": "Jou verslag word gepubliseer…",
       "notYet": "Nog nie gepubliseer nie",
       "aCheckFailed": "'n Kontrole het gefaal",
       "failedAsked": "Jy het 'n menslike hersiening gevra. Jy kan die besonderhede verander of 'n nuwe PDF oplaai om die kontroles weer te laat loop.",
@@ -7038,15 +7107,17 @@
       "changeDetails": "Verander besonderhede",
       "uploadNew": "Laai 'n nuwe PDF op",
       "publishAnother": "Publiseer nog een",
-      "activate": "{id, select, docid {Betaal en aktiveer die DOCiD} other {Betaal en aktiveer die DOI}}",
+      "activate": "Betaal en publiseer",
       "needsApproval": "'n Hersiener moet dit eers goedkeur",
       "untitled": "Verslag sonder titel",
       "startedBy": "{name} het hierdie verslag begin. Net hulle en die werkruimte se administrateurs kan dit verander.",
       "startedBySomeone": "Iemand in hierdie werkruimte het hierdie verslag begin. Net hulle en die werkruimte se administrateurs kan dit verander.",
       "openPage": "Maak sy bladsy oop",
-      "waitingIn": "{count, plural, one {# verslag in {name} is gereed vir jou om te aktiveer.} other {# verslae in {name} is gereed vir jou om te aktiveer.}}",
-      "waitingOwn": "{count, plural, one {# verslag in jou eie werkruimte is gereed vir jou om te aktiveer.} other {# verslae in jou eie werkruimte is gereed vir jou om te aktiveer.}}",
+      "waitingIn": "{count, plural, one {# verslag in {name} is gereed vir jou om te publiseer.} other {# verslae in {name} is gereed vir jou om te publiseer.}}",
+      "waitingOwn": "{count, plural, one {# verslag in jou eie werkruimte is gereed vir jou om te publiseer.} other {# verslae in jou eie werkruimte is gereed vir jou om te publiseer.}}",
       "waitingOpen": "{count, plural, one {Maak dit oop} other {Maak hulle oop}}",
+      "unfinishedIn": "{count, plural, one {Jy het # verslag in {name} wat nog nie verskyn het nie.} other {Jy het # verslae in {name} wat nog nie verskyn het nie.}}",
+      "unfinishedOwn": "{count, plural, one {Jy het # verslag in jou eie werkruimte wat nog nie verskyn het nie.} other {Jy het # verslae in jou eie werkruimte wat nog nie verskyn het nie.}}",
       "registering": "{id, select, docid {Die bladsy is nou oop en kan gedeel word. Die DOCiD begin werk sodra dit geregistreer is, gewoonlik binne ’n paar minute.} other {Die bladsy is nou oop en kan gedeel word. Die DOI begin werk sodra dit geregistreer is, gewoonlik binne ’n paar minute.}}",
       "requestFailed": "Die versoek kon nie gestuur word nie.",
       "reviewIntro": "'n Hersiener lees jou verslag en die kontroles se resultate. Vra as jy dink 'n kontrole het 'n fout gemaak.",
@@ -7082,16 +7153,12 @@
       "seePlans": "Sien planne",
       "activation": {
         "waitingAdmin": "Wag vir 'n admin",
-        "waitingAdminPassed": "Jou verslag het sy kontroles geslaag. Die admins van {organization} kry 'n e-pos, en een van hulle aktiveer dit.",
-        "waitingAdminApproved": "'n Beoordelaar het jou verslag goedgekeur. Die admins van {organization} kry 'n e-pos, en een van hulle aktiveer dit.",
+        "waitingAdminPassed": "Jou verslag het sy kontroles geslaag. Die admins van {organization} kry 'n e-pos, en een van hulle publiseer dit.",
+        "waitingAdminApproved": "'n Beoordelaar het jou verslag goedgekeur. Die admins van {organization} kry 'n e-pos, en een van hulle publiseer dit.",
         "notForSale": "Aktivering kan nie nou betaal word nie",
-        "payTitle": "Betaal {price} om {key} te aktiveer",
+        "payTitle": "Publiseer jou verslag",
         "orgCardCharged": "{organization} se kaart word gedebiteer.",
         "dueNow": "Nou betaalbaar",
-        "doiNow": "{id, select, docid {Sy DOCiD nou} other {Sy DOI nou}}",
-        "after": "Daarna",
-        "reserved": "Gereserveer",
-        "live": "Gepubliseer",
         "codeLine": "Kode {code}",
         "promo": {
           "add": "Voeg 'n promosiekode by",
@@ -7104,7 +7171,7 @@
           "nothingOff": "{code} neem niks af van die prys om ’n verslag te publiseer nie.",
           "codeTooLong": "Daardie kode is te lank om een van ons s’n te wees.",
           "codeUsed": "Jy het {code} reeds gebruik.",
-          "applyFirst": "Pas die kode toe, of vee dit uit, om te aktiveer.",
+          "applyFirst": "Pas die kode toe, of vee dit uit, om te publiseer.",
           "typeFirst": "Tik eers 'n kode."
         },
         "card": {
@@ -7119,11 +7186,11 @@
         },
         "declined": "Jou kaart is geweier. Niks is gehef nie. Probeer weer, of betaal op ’n ander manier.",
         "paused": "Publisering is tans onderbreek, so niks kan gepubliseer word nie. Jou verslag behou sy plek.",
-        "kept": "Wat vir hierdie verslag betaal is, het na jou publikasiebalans gegaan. Die volgende verslag wat jy aktiveer, gebruik dit.",
-        "keptOrg": "Wat vir hierdie verslag betaal is, het na {organization} se publikasiebalans gegaan. Die volgende verslag wat daar geaktiveer word, gebruik dit.",
+        "kept": "Wat vir hierdie verslag betaal is, het na jou publikasiebalans gegaan. Die volgende verslag wat jy publiseer, gebruik dit.",
+        "keptOrg": "Wat vir hierdie verslag betaal is, het na {organization} se publikasiebalans gegaan. Die volgende verslag wat daar gepubliseer word, gebruik dit.",
         "balanceLine": "Publikasiebalans",
         "onStripe": "Stripe se bladsy open vir die betaling.",
-        "changed": "Wat verskuldig is, het verander sedert hierdie bladsy dit gelees het. Gaan dit na en aktiveer weer.",
+        "changed": "Wat verskuldig is, het verander sedert hierdie bladsy dit gelees het. Gaan dit na en publiseer weer.",
         "toStripe": "Gaan voort na betaling"
       },
       "back": "Terug",
@@ -7164,9 +7231,9 @@
           "body": "Jy behou die kopiereg en kies die lisensie."
         },
         "doi": {
-          "title": "{id, select, docid {Kry jou DOCiD} other {Kry jou DOI}}",
-          "body": "Gereserveer die oomblik wat jy teken. Dit word saam met die verslag aktief.",
-          "bodyPrinted": "Gereserveer die oomblik wat jy teken. Dit word saam met die verslag aktief. As jou PDF reeds een van ons s'n druk, kan jy eerder daardie een gebruik."
+          "title": "Bespreek jou identifiseerders",
+          "body": "Jou handtekening reserveer jou identifiseerder. Ons registreer dit wanneer jy publiseer.",
+          "bodyPrinted": "Jou handtekening reserveer jou identifiseerder. Ons registreer dit wanneer jy publiseer. As jou PDF reeds een van ons s'n druk, kan jy eerder daardie een gebruik."
         },
         "pdf": {
           "title": "Laai jou PDF op",
@@ -7183,15 +7250,15 @@
           "bodyAsIs": "Omtrent 'n minuut. Hulle soek enigiets wat reeds gepubliseer is."
         },
         "activate": {
-          "title": "Aktiveer",
+          "title": "Publiseer verslag",
           "every": "{price} onder enige lisensie",
           "standard": "{price} onder CC BY of CC BY-SA",
           "other": "{price} onder ’n ander lisensie",
           "closed": "{price} onder jou eie lisensie wat nie oop is nie",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Betaal uit jou publikasiebalans of per kaart. Die DOCiD word geregistreer en die verslag gaan lewendig.} other {{prices}. Betaal uit jou publikasiebalans of per kaart. Die DOI word geregistreer en die verslag gaan lewendig.}}",
-          "paidByCard": "{id, select, docid {{prices}, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOCiD word geregistreer en die verslag gaan lewendig.} other {{prices}, per kaart betaal. ’n Koopbewyskode kan dit verminder of dek. Die DOI word geregistreer en die verslag gaan lewendig.}}",
-          "free": "{id, select, docid {Die DOCiD word geregistreer en die verslag gaan lewendig.} other {Die DOI word geregistreer en die verslag gaan lewendig.}}",
+          "paid": "{prices}. Betaal uit jou publikasiesaldo of per kaart.",
+          "paidByCard": "{prices}. Betaal per kaart. ’n Koepon kan die fooi gedeeltelik of ten volle dek.",
+          "free": "Publiseer gratis.",
           "byAdmin": "'n Admin van {organization} doen hierdie stap."
         }
       },
@@ -7243,8 +7310,8 @@
         "payWith": "Betaal met",
         "balance": "Publikasiebalans",
         "card": "Kaart",
-        "due": "Verskuldig by aktivering",
-        "later": "Niks word gehef voordat die verslag geaktiveer word nie, en hoe jy betaal kan nog verander.",
+        "due": "Betaalbaar by publikasie",
+        "later": "Jy betaal niks wanneer jy teken nie. Jy kan die betaalmetode verander totdat jy publiseer.",
         "code": "Kode {code}",
         "dueNow": "Nou verskuldig",
         "title": "Betaling",
@@ -7261,9 +7328,11 @@
         "saveCard": "Stoor ’n kaart",
         "codeOff": "{off} af van die {amount} wat ’n kaart betaal",
         "charged": "Op ’n kaart gehef",
-        "voucher": "Koepon"
+        "voucher": "Koepon",
+        "fee": "Publikasiefooi",
+        "feeFor": "Publikasiefooi ({licence})"
       },
-      "activateFree": "{id, select, docid {Aktiveer die DOCiD} other {Aktiveer die DOI}}",
+      "activateFree": "Publiseer verslag",
       "paid": {
         "receipt": "Kwitansie",
         "receiptFailed": "Die kwitansie kon nie oopgemaak word nie. Probeer weer."
@@ -7753,6 +7822,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Wat ’n ISSN is"
+        },
+        "crossrefLanding": {
+          "name": "Crossref-landingsbladsye",
+          "detail": "Wat ’n bladsy waarheen ’n DOI lei, moet wys"
         }
       },
       "parts": {
@@ -7932,8 +8005,8 @@
           "about": "Die nommer wat die reeks identifiseer, soos ’n tydskrif s’n."
         },
         "activation": {
-          "title": "Aktiveer",
-          "about": "Aktivering maak jou verslag openbaar. Sy bladsy gaan oop, sy DOI begin werk, en dit word geregistreer.",
+          "title": "Publiseer verslag",
+          "about": "Jou verslag kry ’n openbare bladsy. Ons registreer die identifiseerders met publikasie.",
           "note": "Wat verskuldig is, word eers betaal. Uit jou werkruimte se publikasiebalans, per kaart, of albei. ’n Koeponkode verminder wat die kaart betaal. ’n Kaartbetaling word eers vir jou gewys om te bevestig, en jy kan dit daar met ’n ander kaart betaal."
         },
         "family": {
@@ -7945,6 +8018,16 @@
           "title": "Persoon of organisasie",
           "about": "Of 'n persoon, of 'n organisasie soos 'n ministerie of 'n navorsingsgroep, die verslag geskryf het.",
           "note": "'n Persoon het voorname, 'n van en 'n ORCID iD. 'n Organisasie het een naam, wat heel gestuur word."
+        },
+        "officialPage": {
+          "title": "Amptelike bladsy",
+          "about": "Waar die verslag amptelik gepubliseer is, soos jou organisasie se eie webwerf. Dit word net gevra wanneer die DOI daarheen lei. Andersins is die verslag se bladsy hier sy amptelike bladsy.",
+          "note": "Die bladsy moet die verslag se DOI wys. Openscholar kan dit nie vir jou kontroleer nie, want baie werwe weier outomatiese besoeke."
+        },
+        "doiLeads": {
+          "title": "Waarheen die DOI lei",
+          "about": "Waarheen lesers gaan wanneer hulle die verslag se DOI volg. Crossref kry die adres van die gekose plek. As jy die verslag se bladsy hier kies, word dit die amptelike bladsy.",
+          "note": "Elke bladsy waarheen ’n DOI lei, moet daardie DOI wys, sodat lesers weet hulle het die regte verslag bereik. Crossref vra dit van elke DOI wat hy registreer. As die amptelike bladsy ophou om die DOI te wys of van die web af verdwyn, verander dit terug na die verslag se bladsy."
         }
       }
     },

@@ -2091,6 +2091,7 @@
         "digests": "Resumos da comunidade",
         "map": "Mapa",
         "evidence": "Mapa de evidências",
+        "statistics": "Estatísticas",
         "contact": "Contacto",
         "privacy": "Privacidade",
         "cookiePolicy": "Política de cookies",
@@ -3299,7 +3300,7 @@
       "missing": "Este espaço de trabalho já não existe. Abra outro a partir da lista.",
       "series": "Série",
       "own": "Próprias",
-      "whose": "De quem são as definições que {section} usa",
+      "whose": "{section, select, landing {De quem são as definições que decidem para onde leva o DOI} other {De quem são as definições que a secção {name} usa}}",
       "locked": "Esta secção segue a série. Escolha {own} para a alterar neste espaço de trabalho.",
       "sections": {
         "publishing": "Publicação",
@@ -3308,6 +3309,7 @@
         "series": "Série",
         "registration": "Registo de DOI",
         "identifiers": "Identificadores",
+        "landing": "Para onde leva o DOI",
         "metadata": "Metadados",
         "checks": "Verificações",
         "agreement": "Acordo"
@@ -5141,7 +5143,7 @@
       "shared": "{count, plural, one {# convite espera a sua resposta} other {# convites esperam a sua resposta}}",
       "sharedWhy": "Convites para triagens, coleções, pesquisas, conversas, extrações e perfis de autor",
       "publish": "{count, plural, one {# relatório está pronto para publicar} other {# relatórios estão prontos para publicar}}",
-      "publishWhy": "{count, plural, one {É publicado quando o ativar} other {São publicados quando os ativar}}"
+      "publishWhy": "{count, plural, one {É publicado quando o publicar} other {São publicados quando os publicar}}"
     }
   },
   "models": {
@@ -6243,6 +6245,68 @@
     "sayMore": "Conte mais sobre seu trabalho na mensagem abaixo e envie de novo."
   },
   "publishReports": {
+    "lead": {
+      "title": "Para onde leva o DOI",
+      "page": "A página do relatório no Openscholar",
+      "pageHint": "O DOI abre aqui a página do relatório.",
+      "pageBody": "Quem segue o DOI chega aqui, à página do relatório.",
+      "notice": "A página do relatório e depois a página oficial",
+      "noticeHint": "O DOI abre a página do relatório com um aviso que leva os leitores à página oficial após {seconds} segundos.",
+      "noticeBody": "Os leitores chegam primeiro aqui e seguem para a página oficial após {seconds} segundos.",
+      "official": "A página oficial",
+      "officialHint": "O DOI abre a página oficial indicada pelo autor.",
+      "officialBody": "Quem segue o DOI vai diretamente para a página oficial.",
+      "short_page": "Página do Openscholar",
+      "short_notice": "Openscholar, depois a oficial",
+      "short_official": "Página oficial",
+      "offer": "Permitir {choice}",
+      "lastOn": "Um DOI tem de levar a algum lugar. Ative primeiro outro destino.",
+      "authorsPick": "O autor escolhe",
+      "crossrefOff": "Só um DOI Crossref pode levar a outra página, e o Crossref está desativado em Identificadores.",
+      "pickNote": "O autor escolhe um dos destinos ativados aqui nos dados do relatório, e pode alterá-lo depois como correção.",
+      "fixedNote": "O DOI de cada relatório leva para {to}.",
+      "fixedUrlNote": "O DOI de cada relatório leva para {to}. O autor indica o endereço nos dados do relatório.",
+      "to_page": "a página do relatório no Openscholar",
+      "to_notice": "a página do relatório e depois a página oficial",
+      "to_official": "a página oficial",
+      "fixedWhy": "O único destino permitido aqui.",
+      "now": "Atual",
+      "noLonger": "Já não é permitido",
+      "url_missing": "Indique o endereço da página oficial.",
+      "url_invalid": "Isso não é um endereço web. Começa por https://.",
+      "leadsTo": "O DOI leva para",
+      "doiStepIntro": "Onde chegam os leitores que seguem este DOI. Ainda não há página oficial? Mantenha por agora a página do relatório. Pode alterar isto nos dados ou depois de o relatório ser publicado.",
+      "doiStepIntroNeeded": "Onde chegam os leitores que seguem este DOI. Ainda sem endereço? Pode indicá-lo ao verificar os dados e alterá-lo depois de o relatório ser publicado.",
+      "adminWhy": "Aos autores que escolhem um destino além da página do relatório pede-se que coloquem o DOI nessa página, explicando porquê. Os leitores que vêm do DOI encontram-no lá, como o Crossref pede a todas as páginas para onde um DOI leva.",
+      "todoPage": "Quem segue o DOI chega aqui, à página do relatório, por isso essa é a sua página oficial. Não há nada a acrescentar noutro lugar.",
+      "todoTitle": "Coloque o DOI em {host}",
+      "todoTitleNoHost": "Coloque o DOI na página oficial",
+      "todoDoi": "Mostre este DOI nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
+      "todoDoiLater": "O seu DOI é reservado quando assina e é-lhe mostrado no passo seguinte. Mostre-o nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
+      "todoWhy_notice": "Quem segue o DOI vê aqui a página do relatório durante {seconds} segundos e depois passa para essa página. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
+      "todoWhy_official": "Quem segue o DOI chega diretamente a essa página e nunca vê o Openscholar. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
+      "todoUnchecked": "O Openscholar não verifica a página, porque muitos sites recusam visitas automáticas.",
+      "copyDoi": "Copiar o DOI",
+      "copied": "Copiado",
+      "leadsToAfter": "{host} após {seconds} s",
+      "url_long": "Esse endereço é demasiado longo. Use no máximo 500 caracteres.",
+      "url_gone": "Este destino já não é permitido para este relatório. Escolha outro.",
+      "url_ours": "Indique uma página fora do Openscholar e do doi.org, senão o DOI levaria a si próprio.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Página oficial",
+      "officialLine": "Página oficial",
+      "noticeTitle": "A levá-lo para a página oficial",
+      "noticeSays": "A página oficial deste relatório está em {host}.",
+      "noticeCount": "{seconds, plural, =0 {A abrir agora} one {Abre dentro de # segundo} other {Abre dentro de # segundos}}",
+      "stay": "Ficar no Openscholar",
+      "noticeStopped": "Fique aqui ou continue quando estiver pronto.",
+      "goNow": "Ir para {host}",
+      "officialShort": "Oficial",
+      "officialHint2": "Onde o relatório está oficialmente publicado. A página do relatório aqui tem uma ligação para ela.",
+      "mustShow": "{host} tem de mostrar {doi}, para que os leitores saibam que chegaram ao relatório certo."
+    },
     "privateFile": {
       "title": "Este PDF é privado",
       "signedOut": "Por enquanto, só quem está publicando este relatório pode abrir o PDF. Se for seu, entre para abri-lo.",
@@ -6344,7 +6408,7 @@
     "stages": {
       "draft": "Rascunho",
       "review": "Em revisão",
-      "ready": "Pronto a ativar",
+      "ready": "Pronto para publicar",
       "publishing": "A publicar",
       "live": "Publicado",
       "failed": "Verificações falhadas",
@@ -6356,7 +6420,7 @@
         "all": "Todos os estados",
         "draft": "Rascunhos",
         "review": "Em revisão",
-        "ready": "Prontos a ativar",
+        "ready": "Pronto para publicar",
         "live": "Publicados",
         "failed": "Verificações falhadas",
         "declined": "Recusados ou retirados"
@@ -6365,7 +6429,7 @@
         "all": "Ainda não há relatórios",
         "draft": "Não há rascunhos",
         "review": "Não há relatórios em revisão",
-        "ready": "Não há relatórios prontos a ativar",
+        "ready": "Não há relatórios prontos para publicar",
         "live": "Não há relatórios publicados",
         "failed": "Não há relatórios que tenham falhado as verificações",
         "declined": "Não há relatórios recusados"
@@ -6389,7 +6453,7 @@
       "action": {
         "openPage": "Abrir a página",
         "open": "Abrir",
-        "activate": "Pagar",
+        "activate": "Publicar relatório",
         "carryOn": "Continuar",
         "seeFailed": "Ver o que falhou",
         "manage": "Abrir em Publicar"
@@ -6415,13 +6479,14 @@
       "funding": "Financiamento",
       "references": "Referências",
       "links": "Ligações",
-      "supplements": "Materiais suplementares"
+      "supplements": "Materiais suplementares",
+      "landing": "Para onde leva o DOI"
     },
     "review": {
       "show": {
         "all": "Todos",
         "review": "Em revisão",
-        "ready": "Prontos a ativar",
+        "ready": "Pronto para publicar",
         "live": "Publicados",
         "failed": "Falhados",
         "declined": "Recusados ou retirados"
@@ -6499,18 +6564,18 @@
         "flagged": "Uma verificação assinalou estas alterações.",
         "humanReview": "A revisão humana está ativa, por isso as alterações esperam por um revisor."
       },
-      "approving": "Aprová-lo permite ao autor ativá-lo, e fica publicado quando o fizer.",
-      "approvingOrg": "A aprovação permite que um administrador de {organization} o ative, e ele vai ao ar quando isso acontece.",
+      "approving": "Aprová-lo permite ao autor publicá-lo, e fica publicado quando o fizer.",
+      "approvingOrg": "A aprovação permite que um administrador de {organization} o publique, e ele vai ao ar quando isso acontece.",
       "approvingFree": "Aprovar coloca-o no ar de imediato, pois não há nada a pagar por ele.",
       "standing": {
         "failedAsked": "Uma verificação falhou. {approving}",
         "failed": "Uma verificação falhou, por isso o relatório está com o autor para ser corrigido. Ainda assim pode decidir. {approving}",
         "reviewFlagged": "Uma verificação assinalou este relatório, por isso espera por um revisor. {approving}",
         "reviewOn": "A revisão humana está ativa, por isso espera por um revisor. {approving}",
-        "readyApproved": "Um revisor aprovou este relatório. Fica publicado quando o autor o ativar.",
-        "readyPassed": "Todas as verificações passaram. Fica publicado quando o autor o ativar.",
-        "readyPassedOrg": "Todas as verificações passaram. Fica publicado quando um administrador de {organization} o ativar.",
-        "readyApprovedOrg": "Um revisor aprovou este relatório. Fica publicado quando um administrador de {organization} o ativar."
+        "readyApproved": "Um revisor aprovou este relatório. Fica publicado quando o autor o publicar.",
+        "readyPassed": "Todas as verificações passaram. Fica publicado quando o autor o publicar.",
+        "readyPassedOrg": "Todas as verificações passaram. Fica publicado quando um administrador de {organization} o publicar.",
+        "readyApprovedOrg": "Um revisor aprovou este relatório. Fica publicado quando um administrador de {organization} o publicar."
       },
       "authorAsked": "O autor pediu uma revisão",
       "noComment": "Sem comentário",
@@ -6666,7 +6731,7 @@
         "title": "Novos relatórios",
         "when": "Quando estão abertos",
         "hint": {
-          "off": "Ninguém de um espaço de trabalho que segue a série pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "off": "Ninguém de um espaço de trabalho que segue a série pode começar nem publicar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
           "on": "Qualquer pessoa de um espaço de trabalho que segue a série pode começar relatórios, dentro dos limites abaixo.",
           "dates": "Abertos entre estas datas, dentro dos limites abaixo."
         },
@@ -6688,11 +6753,11 @@
         "over": "Encerrado",
         "limits": "Limites",
         "addLimit": "Adicionar limite",
-        "noLimits": "Sem limite. Qualquer relatório pronto pode ser ativado.",
-        "limitsHint": "Cada limite conta as ativações de todos os espaços de trabalho que seguem a série. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
-        "limitsHintOwn": "Cada limite conta as ativações deste espaço de trabalho. Quando um é atingido, novos relatórios e ativações aguardam o próximo período.",
-        "countLabel": "Ativações permitidas",
-        "activations": "{count, plural, one {ativação} other {ativações}}",
+        "noLimits": "Sem limite. Qualquer relatório pronto pode ser publicado.",
+        "limitsHint": "Cada limite conta as publicações de todos os espaços de trabalho que seguem a série. Quando um é atingido, novos relatórios e publicações aguardam o próximo período.",
+        "limitsHintOwn": "Cada limite conta as publicações deste espaço de trabalho. Quando um é atingido, novos relatórios e publicações aguardam o próximo período.",
+        "countLabel": "Publicações permitidas",
+        "activations": "{count, plural, one {publicação} other {publicações}}",
         "periodLabel": "Período",
         "period": {
           "day": "por dia",
@@ -6713,7 +6778,7 @@
           "month": "Mês do calendário"
         },
         "remove": "Remover limite",
-        "usedLabel": "Ativações neste período",
+        "usedLabel": "Publicações neste período",
         "used": "{used} de {count}",
         "full": "Cheio",
         "startsAgain": "Recomeça {date}",
@@ -6777,7 +6842,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Ninguém deste espaço de trabalho pode começar nem ativar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
+          "off": "Ninguém deste espaço de trabalho pode começar nem publicar um relatório. Os relatórios já começados aguardam em Seus relatórios.",
           "on": "Qualquer pessoa deste espaço de trabalho pode começar relatórios, dentro dos limites abaixo."
         }
       },
@@ -6869,10 +6934,12 @@
       "saveFailed": "Não foi possível guardar as suas alterações",
       "agreementTitle": "Acordo de publicação para {series}",
       "version": "Versão {version}",
-      "agreementIntro": "Você mantém os direitos autorais e escolhe a licença. A assinatura reserva seu {id, select, docid {DOCiD} other {DOI}}.",
+      "agreementVersionWhy": "O texto do acordo que assinou. Se a série alterar o acordo mais tarde, o seu continua a ser este.",
+      "checksVersionWhy": "O conjunto de verificações com que o seu relatório foi verificado. Alterações posteriores às verificações da série nunca o voltam a verificar.",
+      "agreementIntro": "Você mantém os direitos autorais e escolhe a licença. A assinatura reserva seu {id, select, docid {DOCiD} other {DOI}}. A assinatura não publica o relatório.",
       "signAgainIntro": "Assine novamente para mudar a licença de {key}. O identificador e o PDF serão mantidos. Se adicionou a linha de publicação, confirme que a licença no PDF corresponde à escolhida. Envie o relatório novamente para verificação.",
       "signAgain": "Assinar novamente",
-      "signNew": "Assinar e reservar outro {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "Assinar para um novo relatório",
       "bylineMismatch": "O PDF indica {found}. O acordo exige {expected}.",
       "signedBy": "Assinado por",
       "agree": "Aceito este acordo em nome dos autores do relatório, que concordaram todos. Sou um deles, ou eles me pediram para assinar",
@@ -6893,7 +6960,7 @@
         "workspaceClosed": "O plano deste espaço não inclui publicação. Mude para um plano que inclua."
       },
       "signFailed": "Não foi possível assinar o acordo.",
-      "sign": "{id, select, docid {Assinar e reservar um DOCiD} other {Assinar e reservar um DOI}}",
+      "sign": "Assinar o acordo de publicação",
       "signIn": "Iniciar sessão para publicar",
       "doiReserved": "O seu DOI está reservado",
       "doiReservedBody": "Fica com o seu relatório e é publicado quando o relatório for.",
@@ -6906,7 +6973,7 @@
       "reservedAgain": "Usar o DOI reservado",
       "doiChanged": "Seu próprio DOI",
       "doiTakenStuck": "Este relatório não pode ser publicado com seu DOI",
-      "doiTakenTitle": "Altere o DOI para ativar",
+      "doiTakenTitle": "Altere o DOI para publicar",
       "doiOwnBody": "O que está impresso no seu PDF. Ele passa a valer quando o relatório for publicado.",
       "doiOwnTitle": "Seu DOI",
       "doiReplaces": "Substitui {reserved}",
@@ -6927,7 +6994,7 @@
       "doiHeldElsewhere": "Outro relatório no Openscholar tem este DOI. Confira o DOI impresso no seu PDF.",
       "doiPolicyChanged": "O que pode ser alterado neste DOI mudou nesse meio-tempo. Verifique e tente de novo.",
       "doiTakenElsewhere": "{doi} já está registrado em outro lugar.",
-      "doiChangedSince": "O DOI deste relatório mudou desde que esta página foi aberta. Verifique e ative de novo.",
+      "doiChangedSince": "O DOI deste relatório mudou desde que esta página foi aberta. Verifique e publique de novo.",
       "doiUseFirst": "Use este DOI ou cancele antes de continuar.",
       "reservedZenodo": "Reservado no Zenodo",
       "copyDoi": "Copiar o DOI",
@@ -6970,6 +7037,8 @@
         "flagged": "Assinalada",
         "unclear": "Incerto",
         "sure": "{percent}",
+        "sureWhy": "Quão segura a verificação está de que o relatório passa. Passa a partir de {need}, a linha na barra.",
+        "unclearWhy": "A verificação não conseguiu perceber pelo relatório se ele passa. Um revisor analisa-o.",
         "foundIn": "Encontrado em {where}",
         "foundAs": "Encontrado como",
         "said": {
@@ -7006,15 +7075,15 @@
           }
         }
       },
-      "activateFailed": "Não foi possível ativá-lo.",
+      "activateFailed": "Não foi possível publicar o relatório.",
       "running": "A executar as verificações",
       "ofTotal": "{done} de {total}",
       "runningHint": "Procurar cópias anteriores demora alguns segundos. Pode sair desta página. As verificações continuam.",
-      "ready": "Pronto a ativar",
+      "ready": "Pronto para publicar",
       "approved": "Aprovado",
       "passed": "Passou",
-      "readyApproved": "{id, select, docid {Um revisor aprovou este relatório. Ative-o para publicar o DOCiD e abrir a página.} other {Um revisor aprovou este relatório. Ative-o para publicar o DOI e abrir a página.}}",
-      "readyPassed": "{id, select, docid {Este relatório passou nas verificações. Ative-o para publicar o DOCiD e abrir a página.} other {Este relatório passou nas verificações. Ative-o para publicar o DOI e abrir a página.}}",
+      "readyApproved": "Um revisor aprovou seu relatório. Você já pode publicá-lo.",
+      "readyPassed": "Seu relatório passou nas verificações. Você já pode publicá-lo.",
       "waiting": "À espera de revisão",
       "inReview": "Em revisão",
       "waitingFlagged": "Uma verificação assinalou o seu relatório, por isso um revisor analisa-o antes de poder ficar publicado. Será avisado por e-mail, e ele espera por si em Publicar.",
@@ -7026,7 +7095,7 @@
       "withdrawnBody": "Um revisor retirou este relatório. A página indica-o agora.",
       "declinedBody": "Um revisor recusou este relatório.",
       "declinedFix": "Você pode alterar os dados ou enviar um novo PDF e executar as verificações novamente.",
-      "activatingNow": "Ativando o seu relatório. Leva alguns segundos.",
+      "activatingNow": "Publicando seu relatório…",
       "notYet": "Ainda não publicado",
       "aCheckFailed": "Uma verificação falhou",
       "failedAsked": "Pediu uma revisão humana. Também pode alterar os dados ou carregar um novo PDF e executar as verificações de novo.",
@@ -7038,15 +7107,17 @@
       "changeDetails": "Alterar os dados",
       "uploadNew": "Carregar um novo PDF",
       "publishAnother": "Publicar outro",
-      "activate": "{id, select, docid {Pagar e ativar o DOCiD} other {Pagar e ativar o DOI}}",
+      "activate": "Pagar e publicar",
       "needsApproval": "Um revisor tem de o aprovar primeiro",
       "untitled": "Relatório sem título",
       "startedBy": "{name} começou este relatório. Só essa pessoa e os administradores do espaço de trabalho o podem alterar.",
       "startedBySomeone": "Alguém deste espaço de trabalho começou este relatório. Só essa pessoa e os administradores do espaço de trabalho o podem alterar.",
       "openPage": "Abrir a página",
-      "waitingIn": "{count, plural, one {# relatório de {name} está pronto para você ativar.} other {# relatórios de {name} estão prontos para você ativar.}}",
-      "waitingOwn": "{count, plural, one {# relatório do seu próprio espaço está pronto para você ativar.} other {# relatórios do seu próprio espaço estão prontos para você ativar.}}",
+      "waitingIn": "{count, plural, one {# relatório de {name} está pronto para você publicar.} other {# relatórios de {name} estão prontos para você publicar.}}",
+      "waitingOwn": "{count, plural, one {# relatório do seu próprio espaço está pronto para você publicar.} other {# relatórios do seu próprio espaço estão prontos para você publicar.}}",
       "waitingOpen": "{count, plural, one {Abrir} other {Abrir}}",
+      "unfinishedIn": "{count, plural, one {Tem # relatório em {name} que ainda não está publicado.} other {Tem # relatórios em {name} que ainda não estão publicados.}}",
+      "unfinishedOwn": "{count, plural, one {Tem # relatório no seu próprio espaço que ainda não está publicado.} other {Tem # relatórios no seu próprio espaço que ainda não estão publicados.}}",
       "registering": "{id, select, docid {A página já está aberta e pode ser compartilhada. O DOCiD começa a funcionar quando é registrado, geralmente em alguns minutos.} other {A página já está aberta e pode ser compartilhada. O DOI começa a funcionar quando é registrado, geralmente em alguns minutos.}}",
       "requestFailed": "Não foi possível enviar o pedido.",
       "reviewIntro": "Um revisor lê o seu relatório e o que as verificações disseram. Peça quando achar que uma verificação se enganou.",
@@ -7082,16 +7153,12 @@
       "seePlans": "Ver planos",
       "activation": {
         "waitingAdmin": "À espera de um administrador",
-        "waitingAdminPassed": "O seu relatório passou nas verificações. Os administradores de {organization} recebem um e-mail, e um deles ativa-o.",
-        "waitingAdminApproved": "Um revisor aprovou o seu relatório. Os administradores de {organization} recebem um e-mail, e um deles ativa-o.",
-        "notForSale": "A ativação não pode ser paga neste momento",
-        "payTitle": "Pagar {price} para ativar {key}",
+        "waitingAdminPassed": "O seu relatório passou nas verificações. Os administradores de {organization} recebem um e-mail, e um deles publica-o.",
+        "waitingAdminApproved": "Um revisor aprovou o seu relatório. Os administradores de {organization} recebem um e-mail, e um deles publica-o.",
+        "notForSale": "A publicação não pode ser paga neste momento",
+        "payTitle": "Publicar seu relatório",
         "orgCardCharged": "O cartão de {organization} é cobrado.",
         "dueNow": "A pagar agora",
-        "doiNow": "{id, select, docid {O DOCiD agora} other {O DOI agora}}",
-        "after": "Depois",
-        "reserved": "Reservado",
-        "live": "Publicado",
         "codeLine": "Código {code}",
         "promo": {
           "add": "Adicionar um código promocional",
@@ -7104,7 +7171,7 @@
           "nothingOff": "{code} não reduz o preço de publicar um relatório.",
           "codeTooLong": "Esse código é demasiado longo para ser um dos nossos.",
           "codeUsed": "Você já usou {code}.",
-          "applyFirst": "Aplique o código, ou apague-o, para ativar.",
+          "applyFirst": "Aplique o código, ou apague-o, para publicar.",
           "typeFirst": "Digite um código primeiro."
         },
         "card": {
@@ -7119,11 +7186,11 @@
         },
         "declined": "Seu cartão foi recusado. Nada foi cobrado. Tente de novo ou pague de outra forma.",
         "paused": "A publicação está em pausa por agora, por isso nada pode ser publicado. O seu relatório mantém o seu lugar.",
-        "kept": "O que foi pago por este relatório foi para o seu saldo de publicação. O próximo relatório que você ativar o usa.",
-        "keptOrg": "O que foi pago por este relatório foi para o saldo de publicação de {organization}. O próximo relatório ativado lá o usa.",
+        "kept": "O que foi pago por este relatório foi para o seu saldo de publicação. O próximo relatório que você publicar o usa.",
+        "keptOrg": "O que foi pago por este relatório foi para o saldo de publicação de {organization}. O próximo relatório publicado lá o usa.",
         "balanceLine": "Saldo de publicação",
         "onStripe": "A página do Stripe abre para o pagamento.",
-        "changed": "O valor a pagar mudou desde que esta página o leu. Confira e ative de novo.",
+        "changed": "O valor a pagar mudou desde que esta página o leu. Confira e publique de novo.",
         "toStripe": "Continuar para o pagamento"
       },
       "back": "Voltar",
@@ -7164,9 +7231,9 @@
           "body": "Você mantém os direitos autorais e escolhe a licença."
         },
         "doi": {
-          "title": "{id, select, docid {Obter o seu DOCiD} other {Obter o seu DOI}}",
-          "body": "Reservado no momento em que assina. Fica ativo com o relatório.",
-          "bodyPrinted": "Reservado no momento em que assina. Fica ativo com o relatório. Se o seu PDF já imprime um dos nossos, pode usar esse em vez deste."
+          "title": "Reservar identificadores",
+          "body": "A assinatura reserva seu identificador. Nós o registramos na publicação.",
+          "bodyPrinted": "A assinatura reserva seu identificador. Nós o registramos na publicação. Se o seu PDF já imprime um dos nossos, pode usar esse em vez deste."
         },
         "pdf": {
           "title": "Carregar o seu PDF",
@@ -7183,15 +7250,15 @@
           "bodyAsIs": "Cerca de um minuto. Procuram tudo o que já tenha sido publicado."
         },
         "activate": {
-          "title": "Ativar",
+          "title": "Publicar relatório",
           "every": "{price} sob qualquer licença",
           "standard": "{price} sob CC BY ou CC BY-SA",
           "other": "{price} sob outra licença",
           "closed": "{price} sob a sua própria licença não aberta",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Pago com o seu saldo de publicação ou com cartão. O DOCiD é registrado e o relatório entra no ar.} other {{prices}. Pago com o seu saldo de publicação ou com cartão. O DOI é registrado e o relatório entra no ar.}}",
-          "paidByCard": "{id, select, docid {{prices}, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOCiD é registrado e o relatório entra no ar.} other {{prices}, pago com cartão. Um código de desconto pode reduzir o valor ou cobri-lo. O DOI é registrado e o relatório entra no ar.}}",
-          "free": "{id, select, docid {O DOCiD é registrado e o relatório entra no ar.} other {O DOI é registrado e o relatório entra no ar.}}",
+          "paid": "{prices}. Pague com o saldo de publicação ou com cartão.",
+          "paidByCard": "{prices}. Pague com cartão. Um cupom pode cobrir parte ou toda a taxa.",
+          "free": "Publique gratuitamente.",
           "byAdmin": "Um administrador de {organization} faz esta etapa."
         }
       },
@@ -7243,8 +7310,8 @@
         "payWith": "Pagar com",
         "balance": "Saldo de publicação",
         "card": "Cartão",
-        "due": "A pagar na ativação",
-        "later": "Nada é cobrado até o relatório ser ativado, e a forma de pagar ainda pode mudar.",
+        "due": "A pagar na publicação",
+        "later": "Não há cobrança na assinatura. Você pode mudar a forma de pagamento até publicar.",
         "code": "Código {code}",
         "dueNow": "A pagar agora",
         "title": "Pagamento",
@@ -7261,9 +7328,11 @@
         "saveCard": "Salvar um cartão",
         "codeOff": "{off} a menos nos {amount} que o cartão paga",
         "charged": "Cobrado num cartão",
-        "voucher": "Voucher"
+        "voucher": "Voucher",
+        "fee": "Taxa de publicação",
+        "feeFor": "Taxa de publicação ({licence})"
       },
-      "activateFree": "{id, select, docid {Ativar o DOCiD} other {Ativar o DOI}}",
+      "activateFree": "Publicar relatório",
       "paid": {
         "receipt": "Recibo",
         "receiptFailed": "Não foi possível abrir o recibo. Tente novamente."
@@ -7753,6 +7822,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "O que é um ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Páginas de destino do Crossref",
+          "detail": "O que uma página para onde um DOI leva tem de mostrar"
         }
       },
       "parts": {
@@ -7932,8 +8005,8 @@
           "about": "O número que identifica a série, como o de uma revista."
         },
         "activation": {
-          "title": "Ativação",
-          "about": "Ativar torna o seu relatório público. A página abre, o DOI começa a funcionar e fica registado.",
+          "title": "Publicar relatório",
+          "about": "Seu relatório ganha uma página pública. Registramos os identificadores na publicação.",
           "note": "O que é devido é pago primeiro. Com o saldo de publicação do seu espaço de trabalho, com cartão, ou ambos. Um código promocional reduz o que o cartão paga. Um pagamento com cartão é mostrado primeiro para confirmar, e aí pode pagá-lo com outro cartão."
         },
         "family": {
@@ -7945,6 +8018,16 @@
           "title": "Pessoa ou organização",
           "about": "Se o relatório foi escrito por uma pessoa ou por uma organização, como um ministério ou um grupo de pesquisa.",
           "note": "Uma pessoa tem prenomes, sobrenome e iD ORCID. Uma organização tem um só nome, enviado inteiro."
+        },
+        "officialPage": {
+          "title": "Página oficial",
+          "about": "Onde o relatório está oficialmente publicado, como o site da sua organização. Só é pedida quando o DOI leva para lá. Caso contrário, a página do relatório aqui é a sua página oficial.",
+          "note": "A página tem de mostrar o DOI do relatório. O Openscholar não o pode verificar por si, porque muitos sites recusam visitas automáticas."
+        },
+        "doiLeads": {
+          "title": "Para onde leva o DOI",
+          "about": "Para onde vão os leitores quando seguem o DOI do relatório. O Crossref recebe o endereço do destino escolhido. Escolher aqui a página do relatório torna-a a página oficial.",
+          "note": "Todas as páginas para onde um DOI leva têm de mostrar esse DOI, para que os leitores saibam que chegaram ao relatório certo. O Crossref pede isto para cada DOI que regista. Se a página oficial deixar de mostrar o DOI ou deixar de estar disponível, volte a escolher a página do relatório."
         }
       }
     },

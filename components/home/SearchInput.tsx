@@ -6,7 +6,7 @@ import { Search, AiIcon } from "@/components/icons";
 import { TEXTAREA_CLASS } from "@/components/ui/textarea";
 import { RichTextarea } from "rich-textarea";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, finePointer } from "@/lib/utils";
 import { useCurrentQueryStore } from "@/lib/store";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { ModeToggle, SearchMode } from "./ModeToggle";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/animation-config";
 
 interface SearchInputProps {
+  navigated: boolean;
   query: string;
   onQueryChange: (query: string) => void;
   onSubmit: (e: React.FormEvent, mode: SearchMode) => void;
@@ -35,6 +36,7 @@ interface SearchInputProps {
 }
 
 export function SearchInput({
+  navigated,
   query,
   onQueryChange,
   onSubmit,
@@ -58,15 +60,14 @@ export function SearchInput({
   // A question reads as prose, so only a keyword search shows its logic.
   const highlight = effectiveMode === "search";
 
-  // Autofocus on desktop (avoid on mobile to prevent keyboard popup)
+  // Browser focus. Leave a reader already using the rail alone on load, but take
+  // focus from the link that opened Search. A phone would raise its keyboard.
   useEffect(() => {
-    const isDesktop =
-      typeof window !== "undefined" &&
-      window.matchMedia("(pointer: fine) and (min-width: 768px)").matches;
-    if (isDesktop && textareaRef.current) {
-      textareaRef.current.focus();
-    }
-  }, []);
+    if (!finePointer() || !window.matchMedia("(min-width: 768px)").matches) return;
+    const active = document.activeElement;
+    const fromLink = navigated && active instanceof HTMLAnchorElement && active.pathname === location.pathname;
+    if (active === document.body || fromLink) textareaRef.current?.focus();
+  }, [navigated]);
 
   const handleModeChange = (newMode: SearchMode) => {
     setManualMode(newMode);

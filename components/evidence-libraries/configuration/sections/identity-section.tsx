@@ -9,11 +9,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { SCHEMA_LIMITS } from "@/lib/evidence-libraries/configuration/rules";
 import { Field } from "../section-card";
 import { ReadOnlyValue, ToggleRow, UploadField } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 
 const LIMITS = SCHEMA_LIMITS.identity;
 
-export function IdentitySection({ draft, saved, patch, reset }: SectionProps) {
+export const IdentitySection = sectionEditor(["identity"], function IdentitySection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.identity");
   const identity = draft.identity;
 
@@ -27,8 +32,7 @@ export function IdentitySection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="identity"
       icon={GlobeIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <Field
@@ -186,4 +190,4 @@ export function IdentitySection({ draft, saved, patch, reset }: SectionProps) {
       />
     </SectionShell>
   );
-}
+});

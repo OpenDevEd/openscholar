@@ -2,7 +2,7 @@
 "use no memo"; // try/finally in handlers
 
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
-import dynamic from "next/dynamic";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useUIStore, useCurrentQueryStore } from "@/lib/store";
 import { useAppToast } from "@/lib/toast";
 import { useQueryChangeHandler, useCreateSearchFilters } from "@/lib/hooks";
@@ -23,7 +23,7 @@ import { SuggestedSearches, useHasSearched } from "@/components/home/SuggestedSe
 import { AutoHeight } from "@/components/ui/auto-height";
 import { SearchMode } from "@/components/home/ModeToggle";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useEnhanceSearchQuery } from "@/lib/ai/client/router";
 import { useAIConfigStore } from "@/lib/store";
@@ -35,15 +35,19 @@ import { localeToLanguageCode } from "@/lib/i18n/locale-map";
 import { AISetupGate } from "@/components/ai/ai-setup-gate";
 
 /** The home page, in the search frame with the results pages (components/search-frame.tsx). */
-function Home() {
+export default function Home() {
+  const hydrated = useHydrated();
+  // Only a client navigation starts with the page already hydrated.
+  const [navigated] = useState(hydrated);
+  if (!hydrated) return <FirstResponse />;
   return (
     <PageWrapper>
-      <PageContent />
+      <PageContent navigated={navigated} />
     </PageWrapper>
   );
 }
 
-function PageContent() {
+function PageContent({ navigated }: { navigated: boolean }) {
   const t = useTranslations("home");
   const tToast = useTranslations("toast");
   const locale = useLocale();
@@ -137,6 +141,7 @@ function PageContent() {
 
         <div className="w-full max-w-2xl">
           <SearchInput
+            navigated={navigated}
             query={currentQuery}
             onQueryChange={setCurrentQuery}
             onSubmit={handleSearchSubmit}
@@ -174,5 +179,3 @@ function FirstResponse() {
     </div>
   );
 }
-
-export default dynamic(() => Promise.resolve(Home), { ssr: false, loading: FirstResponse });

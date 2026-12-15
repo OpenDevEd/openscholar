@@ -13,7 +13,7 @@ import { createError } from "../lib/errors";
 import { assistantAction, assistantMutation, defineUserAction, defineUserMutation, userAction, userMutation } from "../lib/userActions";
 import { readWork } from "../paperSets/openalex";
 import { spender } from "../paperSets/search";
-import { trimPaperData, type WorkInput } from "../../lib/library/trim-paper-data";
+import { paperArgs, type WorkInput } from "../../lib/library/trim-paper-data";
 import { OPENALEX_WORK_SELECT_FIELDS } from "../../lib/openalex/search-params";
 import { openalexAddress, openalexWorkOf, ownWork, reportKey } from "../../lib/papers/paper-ref";
 import { SEARCH_SOURCE_NAMES, sourceForId } from "../../lib/search/source";
@@ -74,7 +74,7 @@ async function readPaper(ctx: ActionCtx, userId: Id<"users">, openalexId: string
   const { abstract_inverted_index: index, ...rest } = read;
   // Its ID as the source gives it: a paper asked for by our index's ID that OpenAlex knows too goes by OpenAlex's, as it does in results.
   const work: WorkInput = { ...rest, id: rest.id || openalexId, ...(index ? { abstract: abstractFromIndex(index) } : {}) };
-  return { ...trimPaperData(work), paperData: JSON.stringify(work) };
+  return paperArgs(work);
 }
 export const save = userAction(saveAction);
 export const saveForAssistant = assistantAction(saveAction);

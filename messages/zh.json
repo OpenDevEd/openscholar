@@ -2090,6 +2090,7 @@
         "digests": "社区摘要",
         "map": "地图",
         "evidence": "证据地图",
+        "statistics": "统计",
         "contact": "联系",
         "privacy": "隐私",
         "cookiePolicy": "Cookie 政策",
@@ -3298,7 +3299,7 @@
       "missing": "此工作区已不存在。请从列表中打开其他工作区。",
       "series": "系列",
       "own": "自有",
-      "whose": "{section} 使用谁的设置",
+      "whose": "{section, select, landing {谁的设置决定 DOI 指向何处} other {{name} 使用谁的设置}}",
       "locked": "此部分沿用系列的设置。选择“{own}”可为此工作区更改。",
       "sections": {
         "publishing": "出版",
@@ -3307,6 +3308,7 @@
         "series": "系列",
         "registration": "DOI 注册",
         "identifiers": "标识符",
+        "landing": "DOI 指向何处",
         "metadata": "元数据",
         "checks": "检查",
         "agreement": "协议"
@@ -5140,7 +5142,7 @@
       "shared": "{count, plural, other {有 # 个邀请等待你回复}}",
       "sharedWhy": "筛选、收藏集、搜索、对话、提取和作者资料的邀请",
       "publish": "{count, plural, other {# 份报告可以上线}}",
-      "publishWhy": "{count, plural, other {激活后即上线}}"
+      "publishWhy": "{count, plural, other {发表后即上线}}"
     }
   },
   "models": {
@@ -6242,6 +6244,68 @@
     "sayMore": "请在下方留言中多介绍一下你的工作，然后再次发送。"
   },
   "publishReports": {
+    "lead": {
+      "title": "DOI 指向何处",
+      "page": "Openscholar 上的报告页面",
+      "pageHint": "DOI 打开此处的报告页面。",
+      "pageBody": "通过 DOI 访问的读者会来到此处的报告页面。",
+      "notice": "先到报告页面，再到官方页面",
+      "noticeHint": "DOI 会打开带横幅的报告页面，{seconds} 秒后带读者前往官方页面。",
+      "noticeBody": "读者先来到这里，{seconds} 秒后被带往官方页面。",
+      "official": "官方页面",
+      "officialHint": "DOI 打开作者提供的官方页面。",
+      "officialBody": "通过 DOI 访问的读者会直接前往官方页面。",
+      "short_page": "Openscholar 页面",
+      "short_notice": "先 Openscholar，后官方",
+      "short_official": "官方页面",
+      "offer": "允许{choice}",
+      "lastOn": "DOI 必须指向某处。请先开启另一个去处。",
+      "authorsPick": "由作者选择",
+      "crossrefOff": "只有 Crossref DOI 才能指向其他页面，而“标识符”中的 Crossref 已关闭。",
+      "pickNote": "作者在报告信息中从此处开启的去处里选择一个，之后可以通过更正来更改。",
+      "fixedNote": "每份报告的 DOI 都指向{to}。",
+      "fixedUrlNote": "每份报告的 DOI 都指向{to}。作者在报告信息中填写其地址。",
+      "to_page": "Openscholar 上的报告页面",
+      "to_notice": "报告页面，然后是官方页面",
+      "to_official": "官方页面",
+      "fixedWhy": "此处唯一允许的去处。",
+      "now": "当前",
+      "noLonger": "已不再允许",
+      "url_missing": "请填写官方页面的地址。",
+      "url_invalid": "这不是网址。网址以 https:// 开头。",
+      "leadsTo": "DOI 指向",
+      "doiStepIntro": "通过此 DOI 访问的读者最终到达的地方。还没有官方页面？暂时保留报告页面。您可以在信息中更改，或在报告上线后更改。",
+      "doiStepIntroNeeded": "通过此 DOI 访问的读者最终到达的地方。还没有地址？您可以在核对信息时填写，并在报告上线后更改。",
+      "adminWhy": "选择报告页面以外去处的作者会被要求在该页面上展示 DOI，并被告知原因。来自 DOI 的读者会在那里找到它，这正是 Crossref 对 DOI 指向的每个页面的要求。",
+      "todoPage": "通过 DOI 访问的读者会来到此处的报告页面，因此该页面就是官方页面。无需在其他地方添加任何内容。",
+      "todoTitle": "在 {host} 上展示 DOI",
+      "todoTitleNoHost": "在官方页面上展示 DOI",
+      "todoDoi": "在报告上线前，请以文字形式将此 DOI 展示在该页面的报告标题附近。",
+      "todoDoiLater": "您的 DOI 会在签署时预留，并在下一步显示给您。在报告上线前，请以文字形式将其展示在该页面的报告标题附近。",
+      "todoWhy_notice": "通过 DOI 访问的读者会先在此处看到报告页面 {seconds} 秒，然后前往该页面。在那里看到 DOI 能让他们确认找到了正确的报告，而且 Crossref 要求 DOI 指向的每个页面都这样做。",
+      "todoWhy_official": "通过 DOI 访问的读者会直接到达该页面，不会看到 Openscholar。在那里看到 DOI 能让他们确认找到了正确的报告，而且 Crossref 要求 DOI 指向的每个页面都这样做。",
+      "todoUnchecked": "由于许多网站会拒绝自动访问，Openscholar 不会检查该页面。",
+      "copyDoi": "复制 DOI",
+      "copied": "已复制",
+      "leadsToAfter": "{seconds} 秒后到 {host}",
+      "url_long": "该地址太长。请控制在 500 个字符以内。",
+      "url_gone": "此报告已不再允许这个去处。请另选一个。",
+      "url_ours": "请填写 Openscholar 和 doi.org 以外的页面，否则 DOI 会指回自身。",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} 秒",
+      "officialPending": "官方页面",
+      "officialLine": "官方页面",
+      "noticeTitle": "正在带您前往官方页面",
+      "noticeSays": "此报告的官方页面位于 {host}。",
+      "noticeCount": "{seconds, plural, =0 {正在打开} other {# 秒后打开}}",
+      "stay": "留在 Openscholar",
+      "noticeStopped": "留在这里，或准备好后继续。",
+      "goNow": "前往 {host}",
+      "officialShort": "官方",
+      "officialHint2": "报告正式发表的地方。此处的报告页面会链接到它。",
+      "mustShow": "{host} 必须展示 {doi}，让读者确认找到了正确的报告。"
+    },
     "privateFile": {
       "title": "此 PDF 为私密",
       "signedOut": "目前只有发布这份报告的人可以打开它的 PDF。如果是你的，请登录后打开。",
@@ -6343,7 +6407,7 @@
     "stages": {
       "draft": "草稿",
       "review": "审核中",
-      "ready": "可以激活",
+      "ready": "可以发布",
       "publishing": "正在发布",
       "live": "已上线",
       "failed": "未通过检查",
@@ -6355,7 +6419,7 @@
         "all": "所有状态",
         "draft": "草稿",
         "review": "审核中",
-        "ready": "可以激活",
+        "ready": "可以发布",
         "live": "已上线",
         "failed": "未通过检查",
         "declined": "已拒绝或已撤回"
@@ -6364,7 +6428,7 @@
         "all": "还没有报告",
         "draft": "没有草稿",
         "review": "没有审核中的报告",
-        "ready": "没有可以激活的报告",
+        "ready": "没有可发布的报告",
         "live": "没有已上线的报告",
         "failed": "没有未通过检查的报告",
         "declined": "没有被拒绝的报告"
@@ -6388,7 +6452,7 @@
       "action": {
         "openPage": "打开其页面",
         "open": "打开",
-        "activate": "付款",
+        "activate": "发布报告",
         "carryOn": "继续",
         "seeFailed": "查看失败原因",
         "manage": "在“发布”中打开"
@@ -6414,13 +6478,14 @@
       "funding": "资助",
       "references": "参考文献",
       "links": "链接",
-      "supplements": "补充材料"
+      "supplements": "补充材料",
+      "landing": "DOI 指向何处"
     },
     "review": {
       "show": {
         "all": "全部",
         "review": "审核中",
-        "ready": "可以激活",
+        "ready": "可以发布",
         "live": "已上线",
         "failed": "未通过",
         "declined": "已拒绝或已撤回"
@@ -6498,18 +6563,18 @@
         "flagged": "有一项检查标记了这些修改。",
         "humanReview": "人工审核已开启，因此修改需等待审核人。"
       },
-      "approving": "批准后，作者即可激活它，激活时即上线。",
-      "approvingOrg": "批准后，{organization} 的管理员即可激活它，激活后即上线。",
+      "approving": "批准后，作者即可发表它，发表时即上线。",
+      "approvingOrg": "批准后，{organization} 的管理员即可发表它，发表后即上线。",
       "approvingFree": "由于无需付款，批准后会立即上线。",
       "standing": {
         "failedAsked": "有一项检查未通过。{approving}",
         "failed": "有一项检查未通过，因此报告已退回作者修正。您仍然可以作出决定。{approving}",
         "reviewFlagged": "有一项检查标记了此报告，因此它在等待审核人。{approving}",
         "reviewOn": "人工审核已开启，因此它在等待审核人。{approving}",
-        "readyApproved": "审核人已批准此报告。作者激活后即上线。",
-        "readyPassed": "所有检查均已通过。作者激活后即上线。",
-        "readyPassedOrg": "所有检查均已通过。{organization} 的管理员激活后即上线。",
-        "readyApprovedOrg": "审核人已批准此报告。{organization} 的管理员激活后即上线。"
+        "readyApproved": "审核人已批准此报告。作者发表后即上线。",
+        "readyPassed": "所有检查均已通过。作者发表后即上线。",
+        "readyPassedOrg": "所有检查均已通过。{organization} 的管理员发表后即上线。",
+        "readyApprovedOrg": "审核人已批准此报告。{organization} 的管理员发表后即上线。"
       },
       "authorAsked": "作者请求了审核",
       "noComment": "无评论",
@@ -6665,7 +6730,7 @@
         "title": "新报告",
         "when": "开放时间",
         "hint": {
-          "off": "沿用系列设置的工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "off": "沿用系列设置的工作区中任何人都不能开始或发表报告。已开始的报告在“你的报告”中等待。",
           "on": "沿用系列设置的工作区中的任何人都可以开始报告，但不超过下方的限额。",
           "dates": "在这些日期之间开放，不超过下方的限额。"
         },
@@ -6687,11 +6752,11 @@
         "over": "已结束",
         "limits": "限额",
         "addLimit": "添加限额",
-        "noLimits": "没有限额。每份准备好的报告都可以激活。",
-        "limitsHint": "每个限额统计所有沿用系列设置的工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
-        "limitsHintOwn": "每个限额统计此工作区的激活次数。达到任一限额后，新报告和激活会等待下一个周期。",
-        "countLabel": "允许的激活次数",
-        "activations": "{count, plural, other {次激活}}",
+        "noLimits": "没有限额。每份准备好的报告都可以发表。",
+        "limitsHint": "每个限额统计所有沿用系列设置的工作区的发表次数。达到任一限额后，新报告和发表会等待下一个周期。",
+        "limitsHintOwn": "每个限额统计此工作区的发表次数。达到任一限额后，新报告和发表会等待下一个周期。",
+        "countLabel": "允许的发表次数",
+        "activations": "{count, plural, other {次发表}}",
         "periodLabel": "周期",
         "period": {
           "day": "每天",
@@ -6712,7 +6777,7 @@
           "month": "日历月"
         },
         "remove": "删除限额",
-        "usedLabel": "本周期的激活次数",
+        "usedLabel": "本周期的发表次数",
         "used": "{used} / {count}",
         "full": "已满",
         "startsAgain": "{date}重新开始",
@@ -6776,7 +6841,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "此工作区中任何人都不能开始或激活报告。已开始的报告在“你的报告”中等待。",
+          "off": "此工作区中任何人都不能开始或发表报告。已开始的报告在“你的报告”中等待。",
           "on": "此工作区中的任何人都可以开始报告，但不超过下方的限额。"
         }
       },
@@ -6868,10 +6933,12 @@
       "saveFailed": "无法保存您的修改",
       "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
-      "agreementIntro": "你保留版权并选择许可。签署后将预留 {id, select, docid {DOCiD} other {DOI}}。",
+      "agreementVersionWhy": "您签署的协议文本。即使系列之后更改协议，您的协议仍是这一份。",
+      "checksVersionWhy": "检查您报告时使用的那组检查。之后系列的检查有变化，也不会重新检查它。",
+      "agreementIntro": "你保留版权并选择许可。签署后将预留 {id, select, docid {DOCiD} other {DOI}}。签署协议不会发表报告。",
       "signAgainIntro": "重新签署以更改 {key} 的许可。标识符和 PDF 将保留。如果你自行添加了出版声明，请确认 PDF 中的许可与所选许可一致。请重新提交报告进行检查。",
       "signAgain": "重新签署",
-      "signNew": "签署并预留新的 {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "为新报告签署协议",
       "bylineMismatch": "PDF 中为 {found}，协议要求使用 {expected}。",
       "signedBy": "签署人",
       "agree": "我代表报告的全体作者同意此协议，全体作者均已同意。我是作者之一，或受作者委托签署",
@@ -6892,7 +6959,7 @@
         "workspaceClosed": "此工作区的方案不包含发布。请换一个包含发布的方案。"
       },
       "signFailed": "无法签署协议。",
-      "sign": "{id, select, docid {签署并预留 DOCiD} other {签署并预留 DOI}}",
+      "sign": "签署发布协议",
       "signIn": "登录以发布",
       "doiReserved": "您的 DOI 已预留",
       "doiReservedBody": "它随您的报告保留，并在报告上线时一同上线。",
@@ -6905,7 +6972,7 @@
       "reservedAgain": "使用预留的 DOI",
       "doiChanged": "你自己的 DOI",
       "doiTakenStuck": "此报告无法以其 DOI 发布",
-      "doiTakenTitle": "更改 DOI 后才能激活",
+      "doiTakenTitle": "更改 DOI 后才能发表",
       "doiOwnBody": "即印在你 PDF 上的 DOI。报告发布时它随之生效。",
       "doiOwnTitle": "你的 DOI",
       "doiReplaces": "替代 {reserved}",
@@ -6926,7 +6993,7 @@
       "doiHeldElsewhere": "Openscholar 上的另一份报告已使用此 DOI。请核对你 PDF 上印的 DOI。",
       "doiPolicyChanged": "此 DOI 可更改的部分在此期间已变化。请检查后重试。",
       "doiTakenElsewhere": "{doi} 已在别处注册。",
-      "doiChangedSince": "自打开此页面以来，此报告的 DOI 已更改。请检查后再次激活。",
+      "doiChangedSince": "自打开此页面以来，此报告的 DOI 已更改。请检查后再次发表。",
       "doiUseFirst": "继续之前，请使用此 DOI 或取消。",
       "reservedZenodo": "已在 Zenodo 预留",
       "copyDoi": "复制 DOI",
@@ -6969,6 +7036,8 @@
         "flagged": "已标记",
         "unclear": "不确定",
         "sure": "{percent}",
+        "sureWhy": "检查对报告通过的把握程度。达到 {need} 或以上即通过，也就是进度条上的那条线。",
+        "unclearWhy": "检查无法从报告判断是否通过。审核人会查看。",
         "foundIn": "在{where}中找到",
         "foundAs": "找到为",
         "said": {
@@ -7005,15 +7074,15 @@
           }
         }
       },
-      "activateFailed": "无法激活。",
+      "activateFailed": "报告未能发表。",
       "running": "正在运行检查",
       "ofTotal": "{done}/{total}",
       "runningHint": "查找早期版本需要几秒钟。您可以离开此页面，检查会继续进行。",
-      "ready": "可以激活",
+      "ready": "可以发布",
       "approved": "已批准",
       "passed": "已通过",
-      "readyApproved": "{id, select, docid {审核人已批准此报告。激活它即可让 DOCiD 上线并打开其页面。} other {审核人已批准此报告。激活它即可让 DOI 上线并打开其页面。}}",
-      "readyPassed": "{id, select, docid {此报告已通过检查。激活它即可让 DOCiD 上线并打开其页面。} other {此报告已通过检查。激活它即可让 DOI 上线并打开其页面。}}",
+      "readyApproved": "审核人已批准这份报告。您现在可以发布了。",
+      "readyPassed": "报告已通过检查。您现在可以发布了。",
       "waiting": "等待审核",
       "inReview": "审核中",
       "waitingFlagged": "有一项检查标记了您的报告，因此审核人会先查看，之后才能上线。我们会通过邮件通知您，报告在“发布”中等您。",
@@ -7025,7 +7094,7 @@
       "withdrawnBody": "审核人撤回了此报告。它的页面现在已注明。",
       "declinedBody": "审核人拒绝了此报告。",
       "declinedFix": "您可以修改详情或上传新的 PDF，然后重新运行检查。",
-      "activatingNow": "正在激活您的报告，需要几秒钟。",
+      "activatingNow": "正在发布报告…",
       "notYet": "尚未发布",
       "aCheckFailed": "有一项检查未通过",
       "failedAsked": "您已请求人工审核。您也可以修改信息或上传新的 PDF，然后重新运行检查。",
@@ -7037,15 +7106,17 @@
       "changeDetails": "修改信息",
       "uploadNew": "上传新的 PDF",
       "publishAnother": "再发布一份",
-      "activate": "{id, select, docid {付款并激活 DOCiD} other {付款并激活 DOI}}",
+      "activate": "付款并发布",
       "needsApproval": "需要先由审核人批准",
       "untitled": "无标题报告",
       "startedBy": "{name}开始了此报告。只有此人和工作区管理员可以修改它。",
       "startedBySomeone": "此工作区中的某人开始了此报告。只有此人和工作区管理员可以修改它。",
       "openPage": "打开其页面",
-      "waitingIn": "{name} 中有 {count} 份报告等待您激活。",
-      "waitingOwn": "您自己的工作区中有 {count} 份报告等待您激活。",
+      "waitingIn": "{name} 中有 {count} 份报告等待您发表。",
+      "waitingOwn": "您自己的工作区中有 {count} 份报告等待您发表。",
       "waitingOpen": "打开",
+      "unfinishedIn": "您在 {name} 中有 {count} 份报告尚未上线。",
+      "unfinishedOwn": "您自己的工作区中有 {count} 份报告尚未上线。",
       "registering": "{id, select, docid {页面现已开放，可以分享。DOCiD 在登记完成后生效，通常只需几分钟。} other {页面现已开放，可以分享。DOI 在登记完成后生效，通常只需几分钟。}}",
       "requestFailed": "无法发送请求。",
       "reviewIntro": "审核人会阅读您的报告和检查结果。如果您认为某项检查有误，请提出申请。",
@@ -7081,16 +7152,12 @@
       "seePlans": "查看方案",
       "activation": {
         "waitingAdmin": "等待管理员",
-        "waitingAdminPassed": "你的报告已通过检查。{organization} 的管理员会收到邮件，由其中一人激活。",
-        "waitingAdminApproved": "审核员已批准你的报告。{organization} 的管理员会收到邮件，由其中一人激活。",
-        "notForSale": "目前无法付费激活",
-        "payTitle": "支付 {price} 激活 {key}",
+        "waitingAdminPassed": "你的报告已通过检查。{organization} 的管理员会收到邮件，由其中一人发表。",
+        "waitingAdminApproved": "审核员已批准你的报告。{organization} 的管理员会收到邮件，由其中一人发表。",
+        "notForSale": "目前无法付费发表",
+        "payTitle": "发布您的报告",
         "orgCardCharged": "将从 {organization} 的卡中扣款。",
         "dueNow": "应付金额",
-        "doiNow": "{id, select, docid {DOCiD 当前} other {DOI 当前}}",
-        "after": "之后",
-        "reserved": "已预留",
-        "live": "已上线",
         "codeLine": "优惠码 {code}",
         "promo": {
           "add": "添加优惠码",
@@ -7103,7 +7170,7 @@
           "nothingOff": "{code} 不能减免发布报告的费用。",
           "codeTooLong": "这个代码太长，不可能是我们的代码。",
           "codeUsed": "您已经使用过 {code}。",
-          "applyFirst": "请使用该优惠码或将其清除，然后再激活。",
+          "applyFirst": "请使用该优惠码或将其清除，然后再发表。",
           "typeFirst": "请先输入代码。"
         },
         "card": {
@@ -7118,11 +7185,11 @@
         },
         "declined": "你的银行卡被拒绝。未扣款。请重试，或换一种方式支付。",
         "paused": "发布暂时暂停，目前无法上线。你的报告会保留其位置。",
-        "kept": "为这份报告支付的金额已转入你的出版余额。你激活的下一份报告会使用它。",
-        "keptOrg": "为这份报告支付的金额已转入 {organization} 的出版余额。那里激活的下一份报告会使用它。",
+        "kept": "为这份报告支付的金额已转入你的出版余额。你发表的下一份报告会使用它。",
+        "keptOrg": "为这份报告支付的金额已转入 {organization} 的出版余额。那里发表的下一份报告会使用它。",
         "balanceLine": "出版余额",
         "onStripe": "将打开 Stripe 页面进行付款。",
-        "changed": "应付金额在本页面读取后发生了变化。请核对后再次激活。",
+        "changed": "应付金额在本页面读取后发生了变化。请核对后再次发表。",
         "toStripe": "继续付款"
       },
       "back": "返回",
@@ -7163,9 +7230,9 @@
           "body": "版权仍归你所有，许可由你选择。"
         },
         "doi": {
-          "title": "{id, select, docid {获取您的 DOCiD} other {获取您的 DOI}}",
-          "body": "签署时即预留，随报告一同生效。",
-          "bodyPrinted": "签署时即预留，随报告一同生效。如果你的 PDF 上已印有我们的 DOI，可以改用那个。"
+          "title": "预留标识符",
+          "body": "签署时预留标识符，发表报告时由我们注册。",
+          "bodyPrinted": "签署时预留标识符，发表报告时由我们注册。如果你的 PDF 上已印有我们的 DOI，可以改用那个。"
         },
         "pdf": {
           "title": "上传您的 PDF",
@@ -7182,15 +7249,15 @@
           "bodyAsIs": "大约一分钟。检查会查找任何已发表的内容。"
         },
         "activate": {
-          "title": "激活",
+          "title": "发布报告",
           "every": "任何许可均为 {price}",
           "standard": "CC BY 或 CC BY-SA 为 {price}",
           "other": "其他许可为 {price}",
           "closed": "不开放的自有许可为 {price}",
           "list": "{count, plural, =1 {{a}} =2 {{a}，{b}} other {{a}，{b}，{c}}}",
-          "paid": "{id, select, docid {{prices}。用出版余额或银行卡支付。DOCiD 完成登记，报告上线。} other {{prices}。用出版余额或银行卡支付。DOI 完成登记，报告上线。}}",
-          "paidByCard": "{id, select, docid {{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOCiD 完成登记，报告上线。} other {{prices}，用银行卡支付。优惠码可以减免部分或全部费用。DOI 完成登记，报告上线。}}",
-          "free": "{id, select, docid {DOCiD 完成登记，报告上线。} other {DOI 完成登记，报告上线。}}",
+          "paid": "{prices}. 使用发布余额或银行卡付款。",
+          "paidByCard": "{prices}. 使用银行卡付款。优惠券可抵扣部分或全部费用。",
+          "free": "免费发布。",
           "byAdmin": "此步骤由 {organization} 的管理员完成。"
         }
       },
@@ -7242,8 +7309,8 @@
         "payWith": "支付方式",
         "balance": "出版余额",
         "card": "银行卡",
-        "due": "激活时应付",
-        "later": "报告激活前不会扣款，支付方式仍可更改。",
+        "due": "发布时应付",
+        "later": "签署时不会扣费，发布前可更改付款方式。",
         "code": "优惠码 {code}",
         "dueNow": "现在应付",
         "title": "付款",
@@ -7260,9 +7327,11 @@
         "saveCard": "保存银行卡",
         "codeOff": "银行卡支付的 {amount} 减 {off}",
         "charged": "银行卡扣款",
-        "voucher": "优惠券"
+        "voucher": "优惠券",
+        "fee": "发布费",
+        "feeFor": "发布费 ({licence})"
       },
-      "activateFree": "{id, select, docid {激活 DOCiD} other {激活 DOI}}",
+      "activateFree": "发布报告",
       "paid": {
         "receipt": "收据",
         "receiptFailed": "无法打开收据，请重试。"
@@ -7752,6 +7821,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "什么是 ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Crossref 落地页",
+          "detail": "DOI 指向的页面必须展示什么"
         }
       },
       "parts": {
@@ -7931,8 +8004,8 @@
           "about": "标识该系列的编号，就像期刊的编号一样。"
         },
         "activation": {
-          "title": "激活",
-          "about": "激活会让你的报告公开：页面开放，DOI 开始生效，并完成注册。",
+          "title": "发布报告",
+          "about": "发布时，我们会为报告创建公开页面并注册标识符。",
           "note": "先支付应付金额：从工作区的出版余额、银行卡，或两者一起支付。优惠码可以减少银行卡支付的金额。银行卡付款会先显示供你确认，届时也可改用其他银行卡支付。"
         },
         "family": {
@@ -7944,6 +8017,16 @@
           "title": "个人或机构",
           "about": "报告的作者是个人，还是部委、研究小组等机构。",
           "note": "个人有名字、姓氏和 ORCID iD。机构只有一个名称，按原样完整发送。"
+        },
+        "officialPage": {
+          "title": "官方页面",
+          "about": "报告正式发表的地方，例如您所在机构的网站。只有当 DOI 指向那里时才需要填写。否则，此处的报告页面就是官方页面。",
+          "note": "该页面必须展示报告的 DOI。由于许多网站会拒绝自动访问，Openscholar 无法替您检查。"
+        },
+        "doiLeads": {
+          "title": "DOI 指向何处",
+          "about": "读者通过报告的 DOI 访问时去往的地方。Crossref 会收到所选去处的地址。在此选择报告页面，它就成为官方页面。",
+          "note": "DOI 指向的每个页面都必须展示该 DOI，让读者确认找到了正确的报告。Crossref 对其注册的每个 DOI 都有此要求。如果官方页面不再展示 DOI 或已下线，请把这里改回报告页面。"
         }
       }
     },

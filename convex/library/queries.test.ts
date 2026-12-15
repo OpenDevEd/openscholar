@@ -404,10 +404,8 @@ describe("searchLibrary", () => {
       paginationOpts: { numItems: 10, cursor: null },
     });
 
-    expect(result.page.length).toBeGreaterThanOrEqual(1);
-    expect(result.page.some((item: { rating?: number; title: string }) => item.title.includes("Machine"))).toBe(
-      true
-    );
+    expect(result.page.map((paper) => paper.title)).toEqual(["Machine Learning for Climate"]);
+    expect(result.page[0]).not.toHaveProperty("searchableText");
   });
 
   it("filters by minRating when provided (rating >= N)", async () => {

@@ -35,7 +35,7 @@ export const NAV = [
     { href: "/evidence-communities/#steps", title: "From first draft to live", text: "Your name, your sources, your address", icon: "flag", color: "#fb7185", field: "rose", art: "globe", img: "c-home-laptop-light" },
   ], live: true },
   { id: "publish", href: "/publithon/", label: "Publish", rows: [
-    { href: "/publithon/#publish", title: "From PDF to DOI", text: "Sign, upload, check, and your report is live", icon: "pen", color: "#fbbf24", field: "night", art: "pub-rise" },
+    { href: "/publithon/#publish", title: "From PDF to publication", text: "How to publish a report with Openscholar", icon: "pen", color: "#fbbf24", field: "night", art: "pub-rise" },
     { href: "/publithon/#doi", title: "What a DOI gives your work", text: "A permanent link, cited in one paste", icon: "thread", color: "#38bdf8", field: "night", art: "pub-rise", img: "r-page-laptop-light" },
     { href: "/publithon/#done", title: "The paperwork, done for you", text: "Details read from your PDF, the DOI registered", icon: "check", color: "#7da7e6", field: "steel", art: "pub-paperwork-wide" },
     { href: "/publithon/#sponsor", title: "Sponsor a publithon", text: "Back research on a topic or a region", icon: "globe", color: "#ff9d36", field: "night", art: "pub-world" },

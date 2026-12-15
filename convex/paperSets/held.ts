@@ -25,19 +25,22 @@ export type HeldSet = Exclude<PaperSet, { kind: "search" } | { kind: "zotero" } 
 const PAGE = 100;
 const PAGE_BYTES = 8 * 1024 * 1024;
 
-const fromLibrary = (item: Doc<"libraryItems">): SearchPaper => ({
-  paper: item.paperKey,
-  ...(item.crossRefs ? { crossRefs: item.crossRefs } : {}),
-  title: item.title,
-  ...(item.abstract ? { abstract: item.abstract } : {}),
-  ...sourceMetadata(item),
-  ...authorMetadata(item),
-  authors: authorMetadata(item).authors?.slice(0, MAX_AUTHORS),
-  ...(item.publicationYear === undefined ? {} : { publicationYear: item.publicationYear }),
-  ...(item.doi ? { doi: item.doi } : {}),
-  ...(item.journal ? { venue: item.journal } : {}),
-  ...(item.citedByCount === undefined ? {} : { citedByCount: item.citedByCount }),
-});
+function fromLibrary(item: Doc<"libraryItems">): SearchPaper {
+  const names = authorMetadata(item);
+  return {
+    paper: item.paperKey,
+    ...(item.crossRefs ? { crossRefs: item.crossRefs } : {}),
+    title: item.title,
+    ...(item.abstract ? { abstract: item.abstract } : {}),
+    ...sourceMetadata(item),
+    ...names,
+    authors: names.authors?.slice(0, MAX_AUTHORS),
+    ...(item.publicationYear === undefined ? {} : { publicationYear: item.publicationYear }),
+    ...(item.doi ? { doi: item.doi } : {}),
+    ...(item.journal ? { venue: item.journal } : {}),
+    ...(item.citedByCount === undefined ? {} : { citedByCount: item.citedByCount }),
+  };
+}
 
 const fromResult = (paper: Doc<"screeningResults">): SearchPaper => ({
   ...sourceMetadata(paper),
@@ -81,9 +84,9 @@ export const page = internalQuery({
         .paginate(opts);
       return { page: read.page.map(fromResult), isDone: read.isDone, continueCursor: read.continueCursor };
     }
-    const collectionId = set.kind === "collection" ? set.collectionId : undefined;
-    if (collectionId && (await ctx.db.get("collections", collectionId))?.workspaceId !== workspaceId) throw createError("NOT_FOUND", "Collection not found");
-    const read = await readLibraryPage(ctx, workspaceId, { sortBy: "savedAt", sortOrder: "desc", collectionId }, opts);
+    const collection = set.kind === "collection" ? await ctx.db.get("collections", set.collectionId) : undefined;
+    if (collection === null || (collection && collection.workspaceId !== workspaceId)) throw createError("NOT_FOUND", "Collection not found");
+    const read = await readLibraryPage(ctx, { workspaceId, collection }, { sortBy: "savedAt", sortOrder: "desc" }, opts);
     return { page: read.page.map(fromLibrary), isDone: read.isDone, continueCursor: read.continueCursor };
   },
 });

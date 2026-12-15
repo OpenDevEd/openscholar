@@ -62,7 +62,7 @@ export const write = internalMutation({
     const { authors } = keptIds(authorIds, metadata.authors, metadata.authors);
     const changed = authors.some((author, i) => author !== metadata.authors[i]);
     if (!changed && JSON.stringify(authorIds) === JSON.stringify(details.authorIds ?? [])) return null;
-    await ctx.db.patch("reportDetails", details._id, { authorIds, metadata: { ...metadata, authors } });
+    await ctx.db.patch("reportDetails", details._id, { authorIds, authorIdsAt: Date.now(), metadata: { ...metadata, authors } });
     // A published report's saved copies name its authors with their IDs too (./saved.ts).
     const report = await ctx.db.get("reports", reportId);
     if (changed && report && (report.status === "live" || report.withdrawnAt !== undefined)) await ctx.scheduler.runAfter(0, internal.reports.saved.follow, { reportId });

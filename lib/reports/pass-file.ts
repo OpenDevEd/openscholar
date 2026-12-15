@@ -1,4 +1,5 @@
 import "server-only";
+import { fileDisposition } from "../files/disposition";
 
 /** What the file's own address answers that a reader's browser needs passed on: the file, and the part of it asked for. */
 const PASSED = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
@@ -35,8 +36,7 @@ export async function passFile(request: Request, url: string, { key, name, token
     const value = file.headers.get(header);
     if (value) passed.set(header, value);
   }
-  // Shown in the browser; saved, it is named by the report's key.
-  const disposition = name ? `inline; filename="${name}"` : file.headers.get("content-disposition");
+  const disposition = name ? fileDisposition(name, true) : file.headers.get("content-disposition");
   if (disposition) passed.set("Content-Disposition", disposition);
   return new Response(file.body, { status: file.status, headers: passed });
 }

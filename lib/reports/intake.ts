@@ -247,7 +247,7 @@ export function usedAt(limit: Limit, intake: Intake, latest: number[], now: numb
 export function intakeProblem(intake: Intake, now: number, saved: Intake): string | null {
   if (!isTimezone(intake.timezone)) return "Pick a timezone from the list.";
   if (intake.limits.length > LIMITS_MAX) return `Keep to ${LIMITS_MAX} limits.`;
-  if (intake.limits.some((limit) => !Number.isInteger(limit.count) || limit.count < 1 || limit.count > LIMIT_COUNT_MAX)) return `A limit is a whole number of activations, from 1 to ${LIMIT_COUNT_MAX.toLocaleString("en")}.`;
+  if (intake.limits.some((limit) => !Number.isInteger(limit.count) || limit.count < 1 || limit.count > LIMIT_COUNT_MAX)) return `A limit is a whole number of publications, from 1 to ${LIMIT_COUNT_MAX.toLocaleString("en")}.`;
   if (new Set(intake.limits.map((limit) => limit.id)).size !== intake.limits.length) return "Each limit needs its own id.";
   if (intake.opensAt !== null && intake.closesAt !== null && intake.closesAt <= intake.opensAt) return "Pick a closing time after they open.";
   const { hours, meeting } = intake;

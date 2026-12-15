@@ -781,6 +781,27 @@ function GroupRow({
 /* Add groups                                                          */
 /* ------------------------------------------------------------------ */
 
+function GroupDetails({ group }: { group: PickerGroup }) {
+  const t = useTranslations("evidenceLibraryConfiguration.sources");
+  return (
+    <MetaList
+      className="text-muted-foreground"
+      items={[
+        {
+          key: "vis",
+          icon: group.isPublic ? Globe : Lock,
+          value: group.isPublic ? t("public") : t("private"),
+        },
+        {
+          key: "id",
+          label: t("groupIdLabel"),
+          value: <span className="font-mono">{group.id}</span>,
+        },
+      ]}
+    />
+  );
+}
+
 function GroupPicker({
   children,
   onOpenChange,
@@ -800,45 +821,34 @@ function GroupPicker({
   const t = useTranslations("evidenceLibraryConfiguration.sources");
   // Zotero has no group search, so the account's groups are read once per
   // open and then paged in the browser.
-  const mine = useRef<ReturnType<typeof load> | null>(null);
+  const mine = useRef<ReturnType<typeof readGroups> | null>(null);
   const [capped, setCapped] = useState(false);
 
-  const readPage: PickerSource = async (input) => {
-    mine.current ??= load();
-    let answer: Awaited<ReturnType<typeof load>>;
-    try {
-      answer = await mine.current;
-    } catch (error) {
-      // A failed read must not be remembered, or "Try again" would replay it.
-      mine.current = null;
-      throw error;
-    }
-    if (!answer.connected)
-      return { items: [], nextCursor: null, reason: "not-set-up" };
-    setCapped(answer.capped);
+  async function readGroups() {
+    const answer = await load();
+    if (!answer.connected) return null;
     const rows = answer.groups.map((group) => ({
       id: group.id,
       title: group.name,
       count: group.itemCount,
-      detail: (
-        <MetaList
-          className="text-muted-foreground"
-          items={[
-            {
-              key: "vis",
-              icon: group.isPublic ? Globe : Lock,
-              value: group.isPublic ? t("public") : t("private"),
-            },
-            {
-              key: "id",
-              label: t("groupIdLabel"),
-              value: <span className="font-mono">{group.id}</span>,
-            },
-          ]}
-        />
-      ),
+      detail: <GroupDetails group={group} />,
     }));
-    return localPickerSource(rows)(input);
+    return { capped: answer.capped, page: localPickerSource(rows) };
+  }
+
+  const readPage: PickerSource = async (input) => {
+    const pending = (mine.current ??= readGroups());
+    let answer: Awaited<typeof pending>;
+    try {
+      answer = await pending;
+    } catch (error) {
+      // Retry a failed read without clearing a later opening's groups.
+      if (mine.current === pending) mine.current = null;
+      throw error;
+    }
+    if (!answer) return { items: [], nextCursor: null, reason: "not-set-up" };
+    if (mine.current === pending) setCapped(answer.capped);
+    return answer.page(input);
   };
 
   return (

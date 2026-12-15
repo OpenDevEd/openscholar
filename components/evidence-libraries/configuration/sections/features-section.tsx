@@ -11,11 +11,16 @@ import {
   type ShownFeature,
 } from "@/lib/evidence-libraries/configuration/rules";
 import { ChoiceCards, FieldGroup, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { Lock, LockOpen, SwitchesIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
-export function FeaturesSection({ draft, saved, patch, reset }: SectionProps) {
+export const FeaturesSection = sectionEditor(["features", "content", "search", "filters", "exports", "localization"], function FeaturesSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.features");
 
   function reasonText(block: FeatureBlock | null) {
@@ -48,8 +53,7 @@ export function FeaturesSection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="features"
       icon={SwitchesIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       {FEATURE_GROUPS.map((group) => (
@@ -91,7 +95,7 @@ export function FeaturesSection({ draft, saved, patch, reset }: SectionProps) {
       </FieldGroup>
     </SectionShell>
   );
-}
+});
 
 /** Two records, one open and one closed, as the library labels them under `label`. */
 function AccessLabelPreview({ label }: { label: OpenAccessLabel }) {

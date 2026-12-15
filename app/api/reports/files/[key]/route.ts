@@ -34,6 +34,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     const answer = await passFile(request, `${site}/reports/file?key=${key}&part=supplement&id=${encodeURIComponent(supplement)}`, { key, token });
     return answer.status === 404 ? refused() : answer;
   }
-  const answer = await passFile(request, `${site}/reports/file?key=${key}&part=${part}`, { key, token, name: part === "cover" ? `${key}-page-1.jpg` : `${key}.pdf` });
+  const answer = await passFile(request, `${site}/reports/file?key=${key}&part=${part}`, { key, token });
   return answer.status === 404 ? refused() : answer;
 }

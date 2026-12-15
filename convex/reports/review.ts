@@ -257,7 +257,7 @@ export const decide = mutation({
     }
     if (stage === "live") throw createError("CONFLICT", "This report went live since you opened it. Withdraw it if it shouldn't be.");
     if (decision === "approve") {
-      if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", "This report doesn't need approving any more. Its author can activate it.");
+      if (stage !== "failed" && stage !== "review") throw createError("CONFLICT", "This report no longer needs approval.");
       // Approving lets the author activate it; the author decides when it goes live. One with nothing to pay goes live
       // now, as if they pressed Activate, and they hear it is live (activation.ts `activateApproved`). Meanwhile it
       // reads as being published, not as ready to activate, until that answers or never does.

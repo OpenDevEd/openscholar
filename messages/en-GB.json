@@ -2090,6 +2090,7 @@
         "digests": "Community digests",
         "map": "Map",
         "evidence": "Evidence map",
+        "statistics": "Statistics",
         "contact": "Contact",
         "privacy": "Privacy",
         "cookiePolicy": "Cookie policy",
@@ -3298,7 +3299,7 @@
       "missing": "This workspace no longer exists. Open another from the list.",
       "series": "Series",
       "own": "Own",
-      "whose": "Whose settings {section} uses",
+      "whose": "{section, select, landing {Whose settings decide where the DOI leads} other {Whose settings the {name} section uses}}",
       "locked": "This section follows the series. Choose {own} to change it for this workspace.",
       "sections": {
         "publishing": "Publishing",
@@ -5141,7 +5142,7 @@
       "shared": "{count, plural, one {# invitation waits for your answer} other {# invitations wait for your answer}}",
       "sharedWhy": "Invitations to screenings, collections, searches, chats, extractions and author profiles",
       "publish": "{count, plural, one {# report is ready to go live} other {# reports are ready to go live}}",
-      "publishWhy": "{count, plural, one {It goes live once you activate it} other {They go live once you activate them}}"
+      "publishWhy": "{count, plural, one {It goes live once you publish it} other {They go live once you publish them}}"
     }
   },
   "models": {
@@ -6406,7 +6407,7 @@
     "stages": {
       "draft": "Draft",
       "review": "In review",
-      "ready": "Ready to activate",
+      "ready": "Ready to publish",
       "publishing": "Publishing",
       "live": "Live",
       "failed": "Failed checks",
@@ -6418,7 +6419,7 @@
         "all": "Every status",
         "draft": "Drafts",
         "review": "In review",
-        "ready": "Ready to activate",
+        "ready": "Ready to publish",
         "live": "Live",
         "failed": "Failed checks",
         "declined": "Declined or withdrawn"
@@ -6427,7 +6428,7 @@
         "all": "No reports yet",
         "draft": "No drafts",
         "review": "No reports in review",
-        "ready": "No reports ready to activate",
+        "ready": "No reports ready to publish",
         "live": "No live reports",
         "failed": "No reports that failed their checks",
         "declined": "No declined reports"
@@ -6451,7 +6452,7 @@
       "action": {
         "openPage": "Open its page",
         "open": "See where it stands",
-        "activate": "Pay",
+        "activate": "Publish report",
         "carryOn": "Carry on",
         "seeFailed": "See what failed",
         "manage": "Manage its DOI, file and details"
@@ -6484,7 +6485,7 @@
       "show": {
         "all": "All",
         "review": "In review",
-        "ready": "Ready to activate",
+        "ready": "Ready to publish",
         "live": "Live",
         "failed": "Failed",
         "declined": "Declined or withdrawn"
@@ -6562,18 +6563,18 @@
         "flagged": "A check flagged these changes.",
         "humanReview": "Human review is on, so changes wait for a reviewer."
       },
-      "approving": "Approving lets its author activate it, and it goes live when they do.",
-      "approvingOrg": "Approving lets an admin of {organization} activate it, and it goes live when they do.",
+      "approving": "Approving lets its author publish it, and it goes live when they do.",
+      "approvingOrg": "Approving lets an admin of {organization} publish it, and it goes live when they do.",
       "approvingFree": "Approving makes it live at once, since there is nothing to pay for it.",
       "standing": {
         "failedAsked": "A check failed. {approving}",
         "failed": "A check failed, so the report is with its author to fix. You can still decide. {approving}",
         "reviewFlagged": "A check flagged this report, so it waits for a reviewer. {approving}",
         "reviewOn": "Human review is on, so it waits for a reviewer. {approving}",
-        "readyApproved": "A reviewer approved this report. It goes live when its author activates it.",
-        "readyPassed": "Every check passed. It goes live when its author activates it.",
-        "readyPassedOrg": "Every check passed. It goes live when an admin of {organization} activates it.",
-        "readyApprovedOrg": "A reviewer approved this report. It goes live when an admin of {organization} activates it."
+        "readyApproved": "A reviewer approved this report. It goes live when its author publishes it.",
+        "readyPassed": "Every check passed. It goes live when its author publishes it.",
+        "readyPassedOrg": "Every check passed. It goes live when an admin of {organization} publishes it.",
+        "readyApprovedOrg": "A reviewer approved this report. It goes live when an admin of {organization} publishes it."
       },
       "authorAsked": "The author asked for a review",
       "noComment": "No comment",
@@ -6638,7 +6639,7 @@
       "publishOn": "Publish in the sidebar, in every workspace that follows the series",
       "publishOff": "Off until reports get a DOI, or a DOCiD at signing",
       "humanReview": "Human review",
-      "humanReviewHint": "A reviewer approves each report that passes its checks before its DOI goes live",
+      "humanReviewHint": "A reviewer checks every report before publication",
       "series": "Series",
       "seriesSaved": "Series name saved",
       "seriesName": "Series name",
@@ -6729,7 +6730,7 @@
         "title": "New reports",
         "when": "When they open",
         "hint": {
-          "off": "Nobody in a workspace that follows the series can start or activate a report. Reports already started wait in Your reports.",
+          "off": "Nobody in a workspace that follows the series can start or publish a report. Reports already started wait in Your reports.",
           "on": "Anyone in a workspace that follows the series can start reports, within the limits below.",
           "dates": "Open between these dates, within the limits below."
         },
@@ -6751,11 +6752,11 @@
         "over": "Over",
         "limits": "Limits",
         "addLimit": "Add limit",
-        "noLimits": "No limit. Every report that's ready can be activated.",
-        "limitsHint": "Each limit counts activations in every workspace that follows the series. Once one is reached, new reports and activations wait for its next period.",
-        "limitsHintOwn": "Each limit counts this workspace's activations. Once one is reached, new reports and activations wait for its next period.",
-        "countLabel": "Activations allowed",
-        "activations": "{count, plural, one {activation} other {activations}}",
+        "noLimits": "No limit. Every report that's ready can be published.",
+        "limitsHint": "Each limit counts publications in every workspace that follows the series. Once one is reached, new reports and publications wait for its next period.",
+        "limitsHintOwn": "Each limit counts this workspace's publications. Once one is reached, new reports and publications wait for its next period.",
+        "countLabel": "Publications allowed",
+        "activations": "{count, plural, one {publication} other {publications}}",
         "periodLabel": "Period",
         "period": {
           "day": "a day",
@@ -6776,7 +6777,7 @@
           "month": "Calendar month"
         },
         "remove": "Remove limit",
-        "usedLabel": "Activations in this period",
+        "usedLabel": "Publications in this period",
         "used": "{used} of {count}",
         "full": "Full",
         "startsAgain": "Starts again {date}",
@@ -6840,7 +6841,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Nobody in this workspace can start or activate a report. Reports already started wait in Your reports.",
+          "off": "Nobody in this workspace can start or publish a report. Reports already started wait in Your reports.",
           "on": "Anyone in this workspace can start reports, within the limits below."
         }
       },
@@ -6934,10 +6935,10 @@
       "version": "Version {version}",
       "agreementVersionWhy": "The wording of the agreement you signed. If the series changes its agreement later, yours stays this one.",
       "checksVersionWhy": "The set of checks your report was checked with. Changes to the series' checks later never re-check it.",
-      "agreementIntro": "You keep the copyright and choose the licence. Signing reserves your {id, select, docid {DOCiD} other {DOI}}.",
+      "agreementIntro": "You keep the copyright and choose the licence. Signing reserves your report’s {id, select, docid {DOCiD} other {DOI}}. It does not publish the report.",
       "signAgainIntro": "Sign again to change the licence for {key}. Your identifier and PDF stay with this report. If you added the byline yourself, check that the licence in the PDF matches. Submit it again for checks.",
       "signAgain": "Sign again",
-      "signNew": "Sign and reserve a new {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "Sign for a new report",
       "bylineMismatch": "The PDF says {found}. The agreement requires {expected}.",
       "signedBy": "Signed by",
       "agree": "I agree to this agreement for the report's authors, who have all agreed. I am one of them, or they asked me to sign",
@@ -6958,7 +6959,7 @@
         "workspaceClosed": "This workspace's plan doesn't include publishing. Move to a plan that does."
       },
       "signFailed": "The agreement couldn't be signed.",
-      "sign": "{id, select, docid {Sign and reserve a DOCiD} other {Sign and reserve a DOI}}",
+      "sign": "Sign the publishing agreement",
       "signIn": "Sign in to publish",
       "doiReserved": "Your DOI is reserved",
       "doiReservedBody": "It stays with your report, and goes live when the report does.",
@@ -6971,7 +6972,7 @@
       "reservedAgain": "Use the reserved DOI",
       "doiChanged": "Your own DOI",
       "doiTakenStuck": "This report can't go live with its DOI",
-      "doiTakenTitle": "Change the DOI to activate",
+      "doiTakenTitle": "Change the DOI before publishing",
       "doiOwnBody": "The one printed on your PDF. It goes live when the report does.",
       "doiOwnTitle": "Your DOI",
       "doiReplaces": "Replaces {reserved}",
@@ -6992,7 +6993,7 @@
       "doiHeldElsewhere": "Another report on Openscholar has this DOI. Check the DOI printed on your PDF.",
       "doiPolicyChanged": "What can be changed of this DOI changed meanwhile. Check it and try again.",
       "doiTakenElsewhere": "{doi} is registered elsewhere already.",
-      "doiChangedSince": "This report's DOI changed since this page read it. Check it, then activate again.",
+      "doiChangedSince": "The DOI changed. Check the new DOI before publishing.",
       "doiUseFirst": "Use this DOI or cancel before going on.",
       "reservedZenodo": "Reserved with Zenodo",
       "copyDoi": "Copy the DOI",
@@ -7073,15 +7074,15 @@
           }
         }
       },
-      "activateFailed": "It couldn't be activated.",
+      "activateFailed": "Your report could not be published.",
       "running": "Running the checks",
       "ofTotal": "{done} of {total}",
       "runningHint": "Looking for earlier copies takes a few seconds. You can leave this page, and the checks carry on.",
-      "ready": "Ready to activate",
+      "ready": "Ready to publish",
       "approved": "Approved",
       "passed": "Passed",
-      "readyApproved": "{id, select, docid {A reviewer approved this report. Activate it to make its DOCiD live and open its page.} other {A reviewer approved this report. Activate it to make its DOI live and open its page.}}",
-      "readyPassed": "{id, select, docid {This report passed its checks. Activate it to make its DOCiD live and open its page.} other {This report passed its checks. Activate it to make its DOI live and open its page.}}",
+      "readyApproved": "A reviewer approved this report. You can now publish it.",
+      "readyPassed": "Your report passed its checks. You can now publish it.",
       "waiting": "Waiting for review",
       "inReview": "In review",
       "waitingFlagged": "A check flagged your report, so a reviewer looks at it before it can go live. You'll hear by email, and it waits for you under Publish.",
@@ -7093,7 +7094,7 @@
       "withdrawnBody": "A reviewer withdrew this report. Its page now says so.",
       "declinedBody": "A reviewer declined this report.",
       "declinedFix": "You can change the details or upload a new PDF, and run the checks again.",
-      "activatingNow": "Activating your report. This takes a few seconds.",
+      "activatingNow": "Publishing your report…",
       "notYet": "Not published yet",
       "aCheckFailed": "A check failed",
       "failedAsked": "You asked for a human review. You can also change the details or upload a new PDF, and run the checks again.",
@@ -7105,14 +7106,14 @@
       "changeDetails": "Change the details",
       "uploadNew": "Upload a new PDF",
       "publishAnother": "Publish another",
-      "activate": "{id, select, docid {Pay and activate the DOCiD} other {Pay and activate the DOI}}",
+      "activate": "Pay and publish",
       "needsApproval": "A reviewer has to approve it first",
       "untitled": "Untitled report",
       "startedBy": "{name} started this report. Only they and the workspace's admins can change it.",
       "startedBySomeone": "Someone in this workspace started this report. Only they and the workspace's admins can change it.",
       "openPage": "Open its page",
-      "waitingIn": "{count, plural, one {# report in {name} is ready for you to activate.} other {# reports in {name} are ready for you to activate.}}",
-      "waitingOwn": "{count, plural, one {# report in your own workspace is ready for you to activate.} other {# reports in your own workspace are ready for you to activate.}}",
+      "waitingIn": "{count, plural, one {# report in {name} is ready for you to publish.} other {# reports in {name} are ready for you to publish.}}",
+      "waitingOwn": "{count, plural, one {# report in your own workspace is ready for you to publish.} other {# reports in your own workspace are ready for you to publish.}}",
       "waitingOpen": "{count, plural, one {Open it} other {Open them}}",
       "unfinishedIn": "{count, plural, one {You have # report in {name} that isn't live yet.} other {You have # reports in {name} that aren't live yet.}}",
       "unfinishedOwn": "{count, plural, one {You have # report in your own workspace that isn't live yet.} other {You have # reports in your own workspace that aren't live yet.}}",
@@ -7151,16 +7152,12 @@
       "seePlans": "See plans",
       "activation": {
         "waitingAdmin": "Waiting for an admin",
-        "waitingAdminPassed": "Your report passed its checks. The admins of {organization} get an email, and one of them activates it.",
-        "waitingAdminApproved": "A reviewer approved your report. The admins of {organization} get an email, and one of them activates it.",
-        "notForSale": "Activating can't be paid for right now",
-        "payTitle": "Pay {price} to activate {key}",
+        "waitingAdminPassed": "Your report passed its checks. The admins of {organization} get an email, and one of them publishes it.",
+        "waitingAdminApproved": "A reviewer approved your report. The admins of {organization} get an email, and one of them publishes it.",
+        "notForSale": "Publication payments are unavailable right now",
+        "payTitle": "Publish your report",
         "orgCardCharged": "{organization}'s card is charged.",
         "dueNow": "Due now",
-        "doiNow": "{id, select, docid {Its DOCiD now} other {Its DOI now}}",
-        "after": "After",
-        "reserved": "Reserved",
-        "live": "Live",
         "codeLine": "Code {code}",
         "promo": {
           "add": "Add a voucher code",
@@ -7173,7 +7170,7 @@
           "nothingOff": "{code} doesn't take anything off publishing a report.",
           "codeTooLong": "That code is too long to be one of ours.",
           "codeUsed": "You've already used {code}.",
-          "applyFirst": "Apply the code, or clear it, to activate.",
+          "applyFirst": "Apply the code or clear it before publishing.",
           "typeFirst": "Type a code first."
         },
         "card": {
@@ -7188,11 +7185,11 @@
         },
         "declined": "Your card was declined. Nothing was charged. Try again, or pay another way.",
         "paused": "Publishing is paused for now, so nothing can go live. Your report keeps its place.",
-        "kept": "What was paid for this report went to your publication balance. The next report you activate uses it.",
-        "keptOrg": "What was paid for this report went to {organization}'s publication balance. The next report activated there uses it.",
+        "kept": "Your payment went to your publication balance. You can use it for your next report.",
+        "keptOrg": "Your payment went to {organization}’s publication balance for future reports.",
         "balanceLine": "Publication balance",
         "onStripe": "Stripe's page opens for the payment.",
-        "changed": "What is due changed since this page read it. Check it, then activate again.",
+        "changed": "The amount due changed. Check it before publishing.",
         "toStripe": "Continue to payment"
       },
       "back": "Back",
@@ -7233,9 +7230,9 @@
           "body": "You keep the copyright and choose the licence."
         },
         "doi": {
-          "title": "{id, select, docid {Get your DOCiD} other {Get your DOI}}",
-          "body": "Reserved the moment you sign. It goes live with the report.",
-          "bodyPrinted": "Reserved the moment you sign. It goes live with the report. If your PDF already prints one of ours, you can use that one instead."
+          "title": "Reserve your identifiers",
+          "body": "Signing reserves your identifier. We register it when you publish.",
+          "bodyPrinted": "Signing reserves your DOI. If your PDF already shows one of ours, you can use that one instead."
         },
         "pdf": {
           "title": "Upload your PDF",
@@ -7252,15 +7249,15 @@
           "bodyAsIs": "About a minute. They look for anything published before."
         },
         "activate": {
-          "title": "Activate",
+          "title": "Publish report",
           "every": "{price} under any licence",
           "standard": "{price} under CC BY or CC BY-SA",
           "other": "{price} under another licence",
           "closed": "{price} under your own that isn't open",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Paid from your publication balance or by card. The DOCiD is registered and the report goes live.} other {{prices}. Paid from your publication balance or by card. The DOI is registered and the report goes live.}}",
-          "paidByCard": "{id, select, docid {{prices}, paid by card. A voucher code can lower that or cover it. The DOCiD is registered and the report goes live.} other {{prices}, paid by card. A voucher code can lower that or cover it. The DOI is registered and the report goes live.}}",
-          "free": "{id, select, docid {The DOCiD is registered and the report goes live.} other {The DOI is registered and the report goes live.}}",
+          "paid": "{prices}. Pay from your publication balance or by card.",
+          "paidByCard": "{prices}. Pay by card. A voucher can cover some or all of the fee.",
+          "free": "Publish at no charge.",
           "byAdmin": "An admin of {organization} does this step."
         }
       },
@@ -7312,8 +7309,8 @@
         "payWith": "Pay with",
         "balance": "Publication balance",
         "card": "Card",
-        "due": "Due at activation",
-        "later": "Nothing is charged until the report is activated, and how you pay can still change.",
+        "due": "Due at publication",
+        "later": "Nothing is charged when you sign. You can change how you pay until you publish.",
         "code": "Code {code}",
         "dueNow": "Due now",
         "title": "Payment",
@@ -7330,9 +7327,11 @@
         "saveCard": "Save a card",
         "codeOff": "{off} off {amount}",
         "charged": "Charged to a card",
-        "voucher": "Voucher"
+        "voucher": "Voucher",
+        "fee": "Publication fee",
+        "feeFor": "Publication fee ({licence})"
       },
-      "activateFree": "{id, select, docid {Activate the DOCiD} other {Activate the DOI}}",
+      "activateFree": "Publish report",
       "paid": {
         "receipt": "Receipt",
         "receiptFailed": "The receipt couldn’t be opened. Try again."
@@ -8005,8 +8004,8 @@
           "about": "The number that identifies the series, as a journal's does."
         },
         "activation": {
-          "title": "Activating",
-          "about": "Activating makes your report public. Its page opens, its DOI starts working, and it's registered.",
+          "title": "Publishing your report",
+          "about": "Publishing gives your report a public page. We register its identifiers when it goes live.",
           "note": "What's due is paid first, from your workspace's publication balance, by card, or both. A voucher code lowers what the card pays. A card payment is shown for you to confirm first, and you can pay it with another card there."
         },
         "family": {

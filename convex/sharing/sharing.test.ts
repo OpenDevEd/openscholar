@@ -220,6 +220,9 @@ it("opens a shared collection to its guest from their own workspace, and to nobo
   const [paper] = (await carol.query(api.library.queries.browseLibrary, { ...view, paginationOpts: { cursor: null, numItems: 10 } })).page;
   expect(paper.collection).toMatchObject({ count: 1, raters: [{ name: "Alice", rating: 4 }] });
   expect(paper.collection).not.toHaveProperty("mine");
+  // A collection guest sees the ratings, but not the person who saved the paper.
+  expect(paper).not.toHaveProperty("by");
+  expect(paper).not.toHaveProperty("createdBy");
   const raters = (as: typeof carol) => as.query(api.library.collections.raters, { collectionId: item.id, libraryItemId: saved, paginationOpts: { cursor: null, numItems: 10 } });
   expect((await raters(carol)).page).toMatchObject([{ name: "Alice", rating: 4 }]);
   await expect(raters(dave)).rejects.toThrow();

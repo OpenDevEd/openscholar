@@ -11,11 +11,16 @@ import {
 } from "@/lib/evidence-libraries/configuration/rules";
 import { Field } from "../section-card";
 import { FieldGroup, Panel, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { AnalyticsIcon } from "@/components/icons";
 
 /** PostHog and Google Analytics are independent; both may be on at once. */
-export function AnalyticsSection({ draft, saved, patch, reset }: SectionProps) {
+export const AnalyticsSection = sectionEditor(["analytics"], function AnalyticsSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.analytics");
   const analytics = draft.analytics;
 
@@ -37,8 +42,7 @@ export function AnalyticsSection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="analytics"
       icon={AnalyticsIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <FieldGroup
@@ -209,4 +213,4 @@ export function AnalyticsSection({ draft, saved, patch, reset }: SectionProps) {
       </FieldGroup>
     </SectionShell>
   );
-}
+});

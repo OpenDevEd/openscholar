@@ -21,6 +21,7 @@ import { workspaceQuery } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { customerOf, fundsOf, readAccount, refreshAccount } from "../billing/accounts";
 import { AutumnError, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
+import { checkoutNote } from "./checkoutNote";
 import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
@@ -63,7 +64,7 @@ const pendingOf = (ctx: QueryCtx, reportId: Id<"reports">) =>
 async function readyToGoLive(ctx: QueryCtx, report: Doc<"reports">) {
   const stage = stageOf(report, await humanReviewOf(ctx, report.workspaceId));
   if (stage === "live") throw createError("CONFLICT", "This report is already live.");
-  if (stage === "review") throw createError("CONFLICT", "A reviewer has to approve this report before you can activate it.");
+  if (stage === "review") throw createError("CONFLICT", "A reviewer has to approve this report before you can publish it.");
   if (stage !== "ready") throw createError("CONFLICT", MOVED_ON);
   if (await paused(ctx, report)) throw createError("FEATURE_DISABLED", PAUSED, { reason: "paused" });
   // doi.org has its DOI registered elsewhere (./ownDoi.ts): depositing it would take that record over. A payment that
@@ -92,7 +93,7 @@ async function activatable(ctx: QueryCtx, actor: Actor, key: string) {
   const report = await changing(ctx, actor, key);
   if (actor.role !== "admin") {
     const { organization } = await placeOf(ctx, actor.workspaceId);
-    throw createError("FORBIDDEN", `Only an admin of ${organization ?? "this workspace"} can activate it.`);
+    throw createError("FORBIDDEN", `Only an admin of ${organization ?? "this workspace"} can publish it.`);
   }
   await readyToGoLive(ctx, report);
   return report;
@@ -248,6 +249,8 @@ const preparedValidator = v.object({
   doi: v.union(v.string(), v.null()),
   /** Its author chose that DOI in place of the one reserved (./ownDoi.ts). */
   chosen: v.boolean(),
+  /** Its title, which Stripe's page names it by; every report whose checks ran has one. */
+  title: v.union(v.string(), v.null()),
 });
 type Prepared = Infer<typeof preparedValidator>;
 
@@ -282,6 +285,7 @@ export const prepare = internalQuery({
       reportId: report._id,
       doi: crossrefDoi(report),
       chosen: !!report.reservedDoi,
+      title: report.title ?? null,
     };
   },
 });
@@ -302,11 +306,11 @@ async function putLive(ctx: MutationCtx, report: Doc<"reports">) {
 }
 
 /** The page offered to pay from a balance that isn't what it was any more: spent since, or reset. */
-const CHANGED = "The publication balance changed since this page read it. Check what is due, then activate again.";
-const CARD_CHANGED = "Your saved card changed since this page read it. Check how you pay, then activate again.";
+const CHANGED = "The publication balance changed since this page read it. Check what is due, then try again.";
+const CARD_CHANGED = "Your saved card changed since this page read it. Check how you pay, then try again.";
 const STILL_PAYING = "Its payment is still going through. It goes live once it's paid.";
 /** Bought, and its report can't go live: what was bought is the balance's. */
-const KEPT = "This report can't go live now, so what you paid stays in your publication balance. The next report you activate uses it.";
+const KEPT = "This report can't go live now, so what you paid stays in your publication balance. It goes towards your next publication fee.";
 
 /**
  * Starts an activation, under the workspace's purchase lock: its record, whose id is the idempotency key of what it
@@ -321,16 +325,16 @@ export const begin = internalMutation({
   returns: v.id("reportActivations"),
   handler: async (ctx, { actor, key, payWith, price, code, once, doi }) => {
     const report = await activatable(ctx, actor, key);
-    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then activate again.", { reason: "doiChanged" });
+    if (doi !== undefined && crossrefDoi(report) !== doi) throw createError("CONFLICT", "This report's DOI changed since this page read it. Check it, then try again.", { reason: "doiChanged" });
     if (code && once && (await usedBefore(ctx, actor.userId, code))) throw CODE_USED(code);
     if (await pendingOf(ctx, report._id)) throw createError("CONFLICT", STILL_PAYING);
     const other = await waitingOther(ctx, actor.workspaceId, report._id);
-    if (other) throw createError("CONFLICT", `${other} is waiting for its payment. Open it and finish or cancel that first, then activate this one.`);
+    if (other) throw createError("CONFLICT", `${other} is waiting for its payment. Open it and finish or cancel that first, then publish this one.`);
     // Dollars a card bought for an earlier report, still to be taken from the balance because Autumn couldn't be
     // reached, are that report's: nothing else is spent from the balance until they are taken.
     if (await owed(ctx, actor.workspaceId)) throw createError("CONFLICT", "An earlier report's payment is still being finished. Try again in a few minutes.");
     const settings = await reportSettings(ctx, report.workspaceId);
-    if (costOf(report, settings) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then activate again.", { reason: "changed" });
+    if (costOf(report, settings) !== price) throw createError("CONFLICT", "This report's price changed since this page read it. Check what is due, then try again.", { reason: "changed" });
     // What its identifiers add of that price, kept with it: its bill reads after it is paid as it read before.
     const { addOns } = costLines(report, settings);
     // New reports closed, or this period's places taken: it waits for the next. Read here, with the row that takes the place.
@@ -882,7 +886,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
             await invoicesName(invoiced, key, true);
           }
           const charged = await autumn
-            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) })
+            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere, ...(first.title && { note: checkoutNote(locale, key, first.title) }) }, ...(cardless && free && { unbilled: true }) })
             .catch(refusedCode<AutumnCharge>(code))
             .finally(() => (invoiced ? invoicesName(invoiced, key, false) : undefined));
           // Declined, its invoice is voided so the decline changes nothing: the next try, with another card or a code,

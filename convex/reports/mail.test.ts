@@ -154,7 +154,7 @@ describe("the emails about a report", () => {
     const waiting = await checked(world, [passed("byline")]);
     const flagged = await checked(world, [passed("byline"), passed("research", false, false)], world.author, world.lab);
     await setReview(world, false);
-    expect(await emailed(world, waiting.key)).toEqual(["author: Ready to activate", "team: Waiting for review"]);
+    expect(await emailed(world, waiting.key)).toEqual(["author: Ready to publish", "team: Waiting for review"]);
     expect(await emailed(world, flagged.key)).toEqual(["team: Waiting for review"]);
   });
 });

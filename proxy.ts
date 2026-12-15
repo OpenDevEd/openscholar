@@ -3,7 +3,7 @@ import { clerkMiddleware, type ClerkMiddlewareAuth } from "@clerk/nextjs/server"
 import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { inFlow, isPage, SETUP_DONE_COOKIE, SETUP_HEADER, SETUP_PATH } from "@/lib/profile/setup";
-import { locales } from "@/i18n/config";
+import { isLocale, localeCookie, type Locale } from "@/i18n/config";
 import { detectLocaleFromAcceptLanguage } from "@/i18n/locale-detection";
 import { languageFromLink } from "@/i18n/link-language";
 import { convexToken } from "@/lib/auth/server";
@@ -16,7 +16,6 @@ import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
 import { citeFilePath } from "@/lib/papers/page-address";
 import { LINKED_CODE_COOKIE, LINKED_CODE_MAX_AGE, linkedCode } from "@/lib/reports/linked-code";
 
-const COOKIE_NAME = "NEXT_LOCALE";
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
 const authMiddleware = clerkMiddleware(
@@ -40,12 +39,16 @@ const authMiddleware = clerkMiddleware(
     // Only this proxy says a page is the profile setup.
     headers.delete(SETUP_HEADER);
     const setup = await profileSetup(auth, request);
-    if (setup.due) {
-      // The page asked for is never rendered, so none of its code runs; the address stays as it is.
-      headers.set(SETUP_HEADER, "due");
-      return NextResponse.rewrite(new URL(SETUP_PATH, request.url), { request: { headers } });
+    // When setup is due, the requested page never renders and the address stays as it is.
+    if (setup.due) headers.set(SETUP_HEADER, "due");
+    const response = setup.due
+      ? NextResponse.rewrite(new URL(SETUP_PATH, request.url), { request: { headers } })
+      : NextResponse.next({ request: { headers } });
+    // Next includes cookies set here in this render's cookies(), before the first language pack loads.
+    if (setup.locale && setup.locale !== request.cookies.get(localeCookie.name)?.value) {
+      response.cookies.set({ ...localeCookie, value: setup.locale });
     }
-    const response = NextResponse.next({ request: { headers } });
+    if (setup.due) return response;
     if (setup.doneFor) response.cookies.set(SETUP_DONE_COOKIE, setup.doneFor, { maxAge: ONE_YEAR, path: "/", sameSite: "lax", httpOnly: true });
     const told = await keepOnAccount(auth, request);
     if (told) setLook(response, told);
@@ -59,21 +62,49 @@ const authMiddleware = clerkMiddleware(
 );
 
 /**
- * Whether a page request is a new account's profile setup instead (convex/users/profileSetup.ts). Asked of Convex once
- * per account and browser: an account found done is kept in a cookie, `doneFor`. Never for a request inside a flow
+ * Check the account's saved language and whether to show setup (convex/users/profileSetup.ts). Once setup is
+ * complete, the browser remembers whose check it has made in a cookie, `doneFor`. Skip requests inside a flow
  * (signing in, an app's request, an invitation, a hand-off), a server action, a file or route that isn't a page
  * (`isPage`) or a request that isn't a GET: the setup comes on the next page.
  * An answer that can't be had lets the page through: the setup must never stand in the way of the site.
  */
-async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<{ due: boolean; doneFor?: string }> {
+async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Promise<PageSetup> {
   const path = request.nextUrl.pathname;
   if (request.method !== "GET" || request.headers.has("next-action") || !isPage(path) || path === SETUP_PATH || inFlow(path)) return { due: false };
-  const { userId, getToken } = await auth();
+  const { userId, sessionId, getToken } = await auth();
   if (!userId || request.cookies.get(SETUP_DONE_COOKIE)?.value === userId) return { due: false };
+
+  // Several prefetches can arrive before the first response sets a cookie. Share only a pending
+  // read from the same session and browser language. A full page load always checks for itself.
+  if (!sessionId || request.headers.get("sec-fetch-dest") === "document") return readSetup(userId, getToken);
+  const language = request.cookies.get(localeCookie.name)?.value;
+  const key = `${sessionId}:${userId}:${isLocale(language) ? language : ""}`;
+  const pending = opening.get(key);
+  if (pending) {
+    const setup = await pending;
+    // A refresh after Finish or Skip can overlap a read that still saw setup as due.
+    return setup.due ? readSetup(userId, getToken) : setup;
+  }
+  const read = readSetup(userId, getToken).finally(() => opening.delete(key));
+  opening.set(key, read);
+  return read;
+}
+
+type PageSetup = { due: boolean; doneFor?: string; locale?: Locale };
+const opening = new Map<string, Promise<PageSetup>>();
+
+async function readSetup(userId: string, getToken: Parameters<typeof convexToken>[0]): Promise<PageSetup> {
   try {
     const token = await convexToken(getToken);
     if (!token) return { due: false };
-    return (await fetchQuery(api.users.profileSetup.due, {}, { token })) ? { due: true } : { due: false, doneFor: userId };
+    const first = await fetchQuery(api.users.profileSetup.due, { withLocale: true }, { token }).catch(async (error: unknown) => {
+      // Until every Convex deployment accepts withLocale, its existing profile read gives us
+      // both answers for active accounts. Only due can distinguish new accounts from inactive ones.
+      if (!(error instanceof Error && /ArgumentValidationError: .*withLocale/.test(error.message))) throw error;
+      return (await fetchQuery(api.users.profileSetup.get, {}, { token })) ?? fetchQuery(api.users.profileSetup.due, {}, { token });
+    });
+    const { due, locale } = typeof first === "boolean" ? { due: first, locale: null } : first;
+    return { due, doneFor: due ? undefined : userId, locale: isLocale(locale) ? locale : undefined };
   } catch (error) {
     console.error(JSON.stringify({ event: "profile-setup-due-failed", error: String(error).slice(0, 300) }));
     return { due: false };
@@ -81,15 +112,15 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
 }
 
 /**
- * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
- * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
- */
-/**
  * Sets the rail's cookie, `value` as `writeCache` encodes it, through the response's own cookies: a Set-Cookie header
  * added by hand was dropped when a later `cookies.set` (the language, a linked code) rewrote them.
  */
 const setLook = (response: NextResponse, value: string) => response.cookies.set(LOOK_COOKIE, decodeURIComponent(value), { maxAge: KEPT_S, path: "/", sameSite: "lax" });
 
+/**
+ * Whether a request was made from the sign-in page, which the browser says in its Referer. Only its path is read:
+ * behind the host's proxy this server doesn't know the site's own address to compare the rest with.
+ */
 function fromSignIn(request: NextRequest) {
   const referer = request.headers.get("referer");
   return !!referer && URL.canParse(referer) && /^\/sign-in(\/|$)/.test(new URL(referer).pathname);
@@ -157,11 +188,6 @@ async function keepOnAccount(auth: ClerkMiddlewareAuth, request: NextRequest): P
   }
 }
 
-function hasValidLocaleCookie(request: NextRequest): boolean {
-  const raw = request.cookies.get(COOKIE_NAME)?.value;
-  return !!raw && locales.includes(raw as (typeof locales)[number]);
-}
-
 export default async function proxy(
   request: NextRequest,
   event: NextFetchEvent
@@ -179,21 +205,17 @@ export default async function proxy(
 
   // A link from a community site names the language its reader chose (`?hl=fr`): someone with no language here yet
   // starts in that one, and the address drops it. A language they already have here stays theirs.
-  const linked = languageFromLink(request.nextUrl, hasValidLocaleCookie(request));
+  const hasLanguage = isLocale(request.cookies.get(localeCookie.name)?.value);
+  const linked = languageFromLink(request.nextUrl, hasLanguage);
   if (linked) {
     const redirect = NextResponse.redirect(linked.clean);
-    if (linked.locale) redirect.cookies.set(COOKIE_NAME, linked.locale, { maxAge: ONE_YEAR, path: "/", sameSite: "lax" });
+    if (linked.locale) redirect.cookies.set({ ...localeCookie, value: linked.locale });
     return redirect;
   }
 
   // A Publish link's promotion code outlasts the address it came in: signing in, a new tab, a later visit.
   const code = request.method === "GET" && !request.headers.has("next-action") ? linkedCode(request.nextUrl, request.cookies.get(LINKED_CODE_COOKIE)?.value) : null;
   if (code && "back" in code) return NextResponse.redirect(code.back);
-
-  const needsLocaleCookie = !hasValidLocaleCookie(request);
-  const detectedLocale = needsLocaleCookie
-    ? detectLocaleFromAcceptLanguage(request.headers.get("accept-language"))
-    : null;
 
   const authResponse = await authMiddleware(request, event);
   const response = authResponse ?? NextResponse.next();
@@ -207,16 +229,12 @@ export default async function proxy(
 
   if (code && response instanceof NextResponse) response.cookies.set(LINKED_CODE_COOKIE, code.keep, { maxAge: LINKED_CODE_MAX_AGE, path: "/", sameSite: "lax" });
 
-  if (needsLocaleCookie && detectedLocale) {
-    const cookieValue = `${COOKIE_NAME}=${encodeURIComponent(detectedLocale)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`;
+  if (!hasLanguage && !response.headers.getSetCookie().some(cookie => cookie.startsWith(`${localeCookie.name}=`))) {
+    const value = detectLocaleFromAcceptLanguage(request.headers.get("accept-language"));
     if (response instanceof NextResponse) {
-      response.cookies.set(COOKIE_NAME, detectedLocale, {
-        maxAge: ONE_YEAR,
-        path: "/",
-        sameSite: "lax",
-      });
+      response.cookies.set({ ...localeCookie, value });
     } else {
-      response.headers.append("Set-Cookie", cookieValue);
+      response.headers.append("Set-Cookie", `${localeCookie.name}=${encodeURIComponent(value)}; Path=${localeCookie.path}; Max-Age=${localeCookie.maxAge}; SameSite=${localeCookie.sameSite}`);
     }
   }
 

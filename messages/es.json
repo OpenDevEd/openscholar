@@ -2091,6 +2091,7 @@
         "digests": "Resúmenes de la comunidad",
         "map": "Mapa",
         "evidence": "Mapa de evidencia",
+        "statistics": "Estadísticas",
         "contact": "Contacto",
         "privacy": "Privacidad",
         "cookiePolicy": "Política de cookies",
@@ -3299,7 +3300,7 @@
       "missing": "Este espacio de trabajo ya no existe. Abre otro desde la lista.",
       "series": "Serie",
       "own": "Propios",
-      "whose": "De quién son los ajustes que usa {section}",
+      "whose": "{section, select, landing {De quién son los ajustes que deciden adónde lleva el DOI} other {De quién son los ajustes que usa la sección {name}}}",
       "locked": "Esta sección sigue la serie. Elige {own} para cambiarla en este espacio de trabajo.",
       "sections": {
         "publishing": "Publicación",
@@ -3308,6 +3309,7 @@
         "series": "Serie",
         "registration": "Registro de DOI",
         "identifiers": "Identificadores",
+        "landing": "Adónde lleva el DOI",
         "metadata": "Metadatos",
         "checks": "Comprobaciones",
         "agreement": "Acuerdo"
@@ -5141,7 +5143,7 @@
       "shared": "{count, plural, one {# invitación espera su respuesta} other {# invitaciones esperan su respuesta}}",
       "sharedWhy": "Invitaciones a cribados, colecciones, búsquedas, chats, extracciones y perfiles de autor",
       "publish": "{count, plural, one {# informe está listo para publicarse} other {# informes están listos para publicarse}}",
-      "publishWhy": "{count, plural, one {Se publica cuando usted lo active} other {Se publican cuando usted los active}}"
+      "publishWhy": "{count, plural, one {Se publica cuando usted lo publique} other {Se publican cuando usted los publique}}"
     }
   },
   "models": {
@@ -6243,6 +6245,68 @@
     "sayMore": "Cuenta más sobre tu trabajo en el mensaje de abajo y vuelve a enviarlo."
   },
   "publishReports": {
+    "lead": {
+      "title": "Adónde lleva el DOI",
+      "page": "La página del informe en Openscholar",
+      "pageHint": "El DOI abre aquí la página del informe.",
+      "pageBody": "Quienes siguen el DOI llegan aquí, a la página del informe.",
+      "notice": "La página del informe y luego la página oficial",
+      "noticeHint": "El DOI abre la página del informe con un aviso que lleva a los lectores a la página oficial tras {seconds} segundos.",
+      "noticeBody": "Los lectores llegan primero aquí y pasan a la página oficial tras {seconds} segundos.",
+      "official": "La página oficial",
+      "officialHint": "El DOI abre la página oficial que indica el autor.",
+      "officialBody": "Quienes siguen el DOI van directamente a la página oficial.",
+      "short_page": "Página de Openscholar",
+      "short_notice": "Openscholar y luego la oficial",
+      "short_official": "Página oficial",
+      "offer": "Permitir {choice}",
+      "lastOn": "Un DOI tiene que llevar a algún sitio. Activa primero otro destino.",
+      "authorsPick": "Lo elige el autor",
+      "crossrefOff": "Solo un DOI de Crossref puede llevar a otra página, y Crossref está desactivado en Identificadores.",
+      "pickNote": "El autor elige uno de los destinos activados aquí en los datos del informe, y puede cambiarlo después como corrección.",
+      "fixedNote": "El DOI de cada informe lleva a {to}.",
+      "fixedUrlNote": "El DOI de cada informe lleva a {to}. El autor indica su dirección en los datos del informe.",
+      "to_page": "la página del informe en Openscholar",
+      "to_notice": "la página del informe y luego la página oficial",
+      "to_official": "la página oficial",
+      "fixedWhy": "El único destino permitido aquí.",
+      "now": "Actual",
+      "noLonger": "Ya no está permitido",
+      "url_missing": "Indica la dirección de la página oficial.",
+      "url_invalid": "Eso no es una dirección web. Empieza por https://.",
+      "leadsTo": "El DOI lleva a",
+      "doiStepIntro": "Adónde llegan quienes siguen este DOI. ¿Aún no hay página oficial? Mantén por ahora la página del informe. Puedes cambiarlo en los datos o cuando el informe esté publicado.",
+      "doiStepIntroNeeded": "Adónde llegan quienes siguen este DOI. ¿Aún no tienes la dirección? Puedes indicarla al revisar los datos y cambiarla cuando el informe esté publicado.",
+      "adminWhy": "A los autores que eligen un destino más allá de la página del informe se les pide que pongan el DOI en esa página, y se les explica por qué. Los lectores que vienen del DOI lo encuentran ahí, como pide Crossref para toda página a la que lleva un DOI.",
+      "todoPage": "Quienes siguen el DOI llegan aquí, a la página del informe, así que esa es su página oficial. No hay que añadir nada en otro sitio.",
+      "todoTitle": "Pon el DOI en {host}",
+      "todoTitleNoHost": "Pon el DOI en la página oficial",
+      "todoDoi": "Muestra este DOI en esa página como texto, cerca del título del informe, antes de que el informe se publique.",
+      "todoDoiLater": "Tu DOI se reserva cuando firmas y se te muestra en el paso siguiente. Muéstralo en esa página como texto, cerca del título del informe, antes de que el informe se publique.",
+      "todoWhy_notice": "Quienes siguen el DOI ven aquí la página del informe durante {seconds} segundos y luego pasan a esa página. Encontrar allí el DOI les confirma que llegaron al informe correcto, y Crossref lo pide para toda página a la que lleva un DOI.",
+      "todoWhy_official": "Quienes siguen el DOI llegan directamente a esa página y nunca ven Openscholar. Encontrar allí el DOI les confirma que llegaron al informe correcto, y Crossref lo pide para toda página a la que lleva un DOI.",
+      "todoUnchecked": "Openscholar no comprueba la página, porque muchos sitios rechazan las visitas automáticas.",
+      "copyDoi": "Copiar el DOI",
+      "copied": "Copiado",
+      "leadsToAfter": "{host} tras {seconds} s",
+      "url_long": "Esa dirección es demasiado larga. Usa como máximo 500 caracteres.",
+      "url_gone": "Este destino ya no está permitido para este informe. Elige otro.",
+      "url_ours": "Indica una página fuera de Openscholar y doi.org, o el DOI llevaría a sí mismo.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Página oficial",
+      "officialLine": "Página oficial",
+      "noticeTitle": "Te llevamos a la página oficial",
+      "noticeSays": "La página oficial de este informe está en {host}.",
+      "noticeCount": "{seconds, plural, =0 {Se abre ahora} one {Se abre en # segundo} other {Se abre en # segundos}}",
+      "stay": "Quedarme en Openscholar",
+      "noticeStopped": "Quédate aquí o continúa cuando quieras.",
+      "goNow": "Ir a {host}",
+      "officialShort": "Oficial",
+      "officialHint2": "Donde el informe se publica oficialmente. La página del informe aquí enlaza con ella.",
+      "mustShow": "{host} tiene que mostrar {doi}, para que los lectores sepan que llegaron al informe correcto."
+    },
     "privateFile": {
       "title": "Este PDF es privado",
       "signedOut": "Por ahora, solo quienes publican este informe pueden abrir su PDF. Si es tuyo, inicia sesión para abrirlo.",
@@ -6344,7 +6408,7 @@
     "stages": {
       "draft": "Borrador",
       "review": "En revisión",
-      "ready": "Listo para activar",
+      "ready": "Listo para publicar",
       "publishing": "Publicándose",
       "live": "Publicado",
       "failed": "No superó las comprobaciones",
@@ -6356,7 +6420,7 @@
         "all": "Todos los estados",
         "draft": "Borradores",
         "review": "En revisión",
-        "ready": "Listos para activar",
+        "ready": "Listo para publicar",
         "live": "Publicados",
         "failed": "No superaron las comprobaciones",
         "declined": "Rechazados o retirados"
@@ -6365,7 +6429,7 @@
         "all": "Aún no hay informes",
         "draft": "No hay borradores",
         "review": "No hay informes en revisión",
-        "ready": "No hay informes listos para activar",
+        "ready": "No hay informes listos para publicar",
         "live": "No hay informes publicados",
         "failed": "No hay informes que no superaran sus comprobaciones",
         "declined": "No hay informes rechazados"
@@ -6389,7 +6453,7 @@
       "action": {
         "openPage": "Abrir su página",
         "open": "Abrir",
-        "activate": "Pagar",
+        "activate": "Publicar informe",
         "carryOn": "Continuar",
         "seeFailed": "Ver qué falló",
         "manage": "Abrir en Publicar"
@@ -6415,13 +6479,14 @@
       "funding": "Financiación",
       "references": "Referencias",
       "links": "Enlaces",
-      "supplements": "Materiales complementarios"
+      "supplements": "Materiales complementarios",
+      "landing": "Adónde lleva el DOI"
     },
     "review": {
       "show": {
         "all": "Todos",
         "review": "En revisión",
-        "ready": "Listos para activar",
+        "ready": "Listo para publicar",
         "live": "Publicados",
         "failed": "Fallidos",
         "declined": "Rechazados o retirados"
@@ -6499,18 +6564,18 @@
         "flagged": "Una comprobación marcó estos cambios.",
         "humanReview": "La revisión humana está activada, así que los cambios esperan a un revisor."
       },
-      "approving": "Aprobarlo permite que su autor lo active, y se publica cuando lo haga.",
-      "approvingOrg": "Al aprobarlo, un administrador de {organization} puede activarlo, y se publica cuando lo hace.",
+      "approving": "Aprobarlo permite que su autor lo publique, y se publica cuando lo haga.",
+      "approvingOrg": "Al aprobarlo, un administrador de {organization} puede publicarlo, y se publica cuando lo hace.",
       "approvingFree": "Al aprobarlo se publica de inmediato, porque no hay nada que pagar por él.",
       "standing": {
         "failedAsked": "Una comprobación falló. {approving}",
         "failed": "Una comprobación falló, así que el informe está en manos de su autor para corregirlo. Aun así puedes decidir. {approving}",
         "reviewFlagged": "Una comprobación marcó este informe, así que espera a un revisor. {approving}",
         "reviewOn": "La revisión humana está activada, así que espera a un revisor. {approving}",
-        "readyApproved": "Un revisor aprobó este informe. Se publica cuando su autor lo active.",
-        "readyPassed": "Todas las comprobaciones se superaron. Se publica cuando su autor lo active.",
-        "readyPassedOrg": "Todas las comprobaciones se superaron. Se publica cuando un administrador de {organization} lo active.",
-        "readyApprovedOrg": "Un revisor aprobó este informe. Se publica cuando un administrador de {organization} lo active."
+        "readyApproved": "Un revisor aprobó este informe. Se publica cuando su autor lo publique.",
+        "readyPassed": "Todas las comprobaciones se superaron. Se publica cuando su autor lo publique.",
+        "readyPassedOrg": "Todas las comprobaciones se superaron. Se publica cuando un administrador de {organization} lo publique.",
+        "readyApprovedOrg": "Un revisor aprobó este informe. Se publica cuando un administrador de {organization} lo publique."
       },
       "authorAsked": "El autor pidió una revisión",
       "noComment": "Sin comentarios",
@@ -6666,7 +6731,7 @@
         "title": "Informes nuevos",
         "when": "Cuándo están abiertos",
         "hint": {
-          "off": "Nadie de un espacio de trabajo que sigue la serie puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
+          "off": "Nadie de un espacio de trabajo que sigue la serie puede empezar ni publicar un informe. Los informes ya empezados esperan en Tus informes.",
           "on": "Cualquier persona de un espacio de trabajo que sigue la serie puede empezar informes, dentro de los límites de abajo.",
           "dates": "Abiertos entre estas fechas, dentro de los límites de abajo."
         },
@@ -6688,11 +6753,11 @@
         "over": "Terminado",
         "limits": "Límites",
         "addLimit": "Añadir límite",
-        "noLimits": "Sin límite. Cualquier informe listo se puede activar.",
-        "limitsHint": "Cada límite cuenta activaciones en todos los espacios de trabajo que siguen la serie. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
-        "limitsHintOwn": "Cada límite cuenta las activaciones de este espacio de trabajo. Cuando se alcanza uno, los informes nuevos y las activaciones esperan a su próximo periodo.",
-        "countLabel": "Activaciones permitidas",
-        "activations": "{count, plural, one {activación} other {activaciones}}",
+        "noLimits": "Sin límite. Cualquier informe listo se puede publicar.",
+        "limitsHint": "Cada límite cuenta publicaciones en todos los espacios de trabajo que siguen la serie. Cuando se alcanza uno, los informes nuevos y las publicaciones esperan a su próximo periodo.",
+        "limitsHintOwn": "Cada límite cuenta las publicaciones de este espacio de trabajo. Cuando se alcanza uno, los informes nuevos y las publicaciones esperan a su próximo periodo.",
+        "countLabel": "Publicaciones permitidas",
+        "activations": "{count, plural, one {publicación} other {publicaciones}}",
         "periodLabel": "Periodo",
         "period": {
           "day": "al día",
@@ -6713,7 +6778,7 @@
           "month": "Mes natural"
         },
         "remove": "Quitar límite",
-        "usedLabel": "Activaciones en este periodo",
+        "usedLabel": "Publicaciones en este periodo",
         "used": "{used} de {count}",
         "full": "Completo",
         "startsAgain": "Vuelve a empezar {date}",
@@ -6777,7 +6842,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Nadie de este espacio de trabajo puede empezar ni activar un informe. Los informes ya empezados esperan en Tus informes.",
+          "off": "Nadie de este espacio de trabajo puede empezar ni publicar un informe. Los informes ya empezados esperan en Tus informes.",
           "on": "Cualquier persona de este espacio de trabajo puede empezar informes, dentro de los límites de abajo."
         }
       },
@@ -6869,10 +6934,12 @@
       "saveFailed": "No se pudieron guardar tus cambios",
       "agreementTitle": "Acuerdo de publicación para {series}",
       "version": "Versión {version}",
-      "agreementIntro": "Conservas los derechos de autor y eliges la licencia. Al firmar se reserva tu {id, select, docid {DOCiD} other {DOI}}.",
+      "agreementVersionWhy": "El texto del acuerdo que firmaste. Si la serie cambia su acuerdo más adelante, el tuyo sigue siendo este.",
+      "checksVersionWhy": "Las comprobaciones con las que se revisó tu informe. Los cambios posteriores en las comprobaciones de la serie nunca lo vuelven a revisar.",
+      "agreementIntro": "Conservas los derechos de autor y eliges la licencia. Al firmar se reserva tu {id, select, docid {DOCiD} other {DOI}}. La firma no publica el informe.",
       "signAgainIntro": "Vuelve a firmar para cambiar la licencia de {key}. Se conservan el identificador y el PDF. Si añadiste la línea de publicación, comprueba que la licencia del PDF coincida. Vuelve a enviar el informe para revisarlo.",
       "signAgain": "Volver a firmar",
-      "signNew": "Firmar y reservar otro {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "Firmar para un nuevo informe",
       "bylineMismatch": "El PDF dice {found}. El acuerdo exige {expected}.",
       "signedBy": "Firmado por",
       "agree": "Acepto este acuerdo en nombre de los autores del informe, que están todos de acuerdo. Soy uno de ellos, o me han pedido que firme",
@@ -6893,7 +6960,7 @@
         "workspaceClosed": "El plan de este espacio no incluye publicar. Cámbiate a un plan que lo incluya."
       },
       "signFailed": "No se pudo firmar el acuerdo.",
-      "sign": "{id, select, docid {Firmar y reservar un DOCiD} other {Firmar y reservar un DOI}}",
+      "sign": "Firmar el acuerdo de publicación",
       "signIn": "Iniciar sesión para publicar",
       "doiReserved": "Tu DOI está reservado",
       "doiReservedBody": "Se queda con tu informe y se publica cuando lo hace el informe.",
@@ -6906,7 +6973,7 @@
       "reservedAgain": "Usar el DOI reservado",
       "doiChanged": "Tu propio DOI",
       "doiTakenStuck": "Este informe no puede publicarse con su DOI",
-      "doiTakenTitle": "Cambia el DOI para activar",
+      "doiTakenTitle": "Cambia el DOI para publicar",
       "doiOwnBody": "El que está impreso en tu PDF. Se activa cuando se publica el informe.",
       "doiOwnTitle": "Tu DOI",
       "doiReplaces": "Sustituye a {reserved}",
@@ -6927,7 +6994,7 @@
       "doiHeldElsewhere": "Otro informe en Openscholar tiene este DOI. Revisa el DOI impreso en tu PDF.",
       "doiPolicyChanged": "Lo que se puede cambiar de este DOI cambió mientras tanto. Revísalo e inténtalo de nuevo.",
       "doiTakenElsewhere": "{doi} ya está registrado en otro lugar.",
-      "doiChangedSince": "El DOI de este informe cambió desde que se abrió esta página. Revísalo y vuelve a activar.",
+      "doiChangedSince": "El DOI de este informe cambió desde que se abrió esta página. Revísalo y vuelve a publicar.",
       "doiUseFirst": "Usa este DOI o cancela antes de continuar.",
       "reservedZenodo": "Reservado en Zenodo",
       "copyDoi": "Copiar el DOI",
@@ -6970,6 +7037,8 @@
         "flagged": "Marcada",
         "unclear": "Dudoso",
         "sure": "{percent}",
+        "sureWhy": "Qué tan segura está la comprobación de que el informe la supera. La supera con {need} o más, la línea de la barra.",
+        "unclearWhy": "La comprobación no pudo saber por el informe si la supera. Un revisor lo examina.",
         "foundIn": "Encontrado en {where}",
         "foundAs": "Encontrado como",
         "said": {
@@ -7006,15 +7075,15 @@
           }
         }
       },
-      "activateFailed": "No se pudo activar.",
+      "activateFailed": "No se pudo publicar el informe.",
       "running": "Ejecutando las comprobaciones",
       "ofTotal": "{done} de {total}",
       "runningHint": "Buscar copias anteriores lleva unos segundos. Puedes salir de esta página. Las comprobaciones siguen en marcha.",
-      "ready": "Listo para activar",
+      "ready": "Listo para publicar",
       "approved": "Aprobado",
       "passed": "Superado",
-      "readyApproved": "{id, select, docid {Un revisor aprobó este informe. Actívalo para publicar su DOCiD y abrir su página.} other {Un revisor aprobó este informe. Actívalo para publicar su DOI y abrir su página.}}",
-      "readyPassed": "{id, select, docid {Este informe superó sus comprobaciones. Actívalo para publicar su DOCiD y abrir su página.} other {Este informe superó sus comprobaciones. Actívalo para publicar su DOI y abrir su página.}}",
+      "readyApproved": "Un revisor aprobó tu informe. Ya puedes publicarlo.",
+      "readyPassed": "Tu informe superó las comprobaciones. Ya puedes publicarlo.",
       "waiting": "Esperando revisión",
       "inReview": "En revisión",
       "waitingFlagged": "Una comprobación marcó tu informe, así que un revisor lo examina antes de que pueda publicarse. Te avisaremos por correo, y te espera en Publicar.",
@@ -7026,7 +7095,7 @@
       "withdrawnBody": "Un revisor retiró este informe. Su página ahora lo indica.",
       "declinedBody": "Un revisor rechazó este informe.",
       "declinedFix": "Puede cambiar los datos o subir un nuevo PDF y volver a ejecutar las comprobaciones.",
-      "activatingNow": "Activando su informe. Tarda unos segundos.",
+      "activatingNow": "Publicando tu informe…",
       "notYet": "Aún no publicado",
       "aCheckFailed": "Una comprobación falló",
       "failedAsked": "Pediste una revisión humana. También puedes cambiar los datos o subir un PDF nuevo y volver a ejecutar las comprobaciones.",
@@ -7038,15 +7107,17 @@
       "changeDetails": "Cambiar los datos",
       "uploadNew": "Subir un PDF nuevo",
       "publishAnother": "Publicar otro",
-      "activate": "{id, select, docid {Pagar y activar el DOCiD} other {Pagar y activar el DOI}}",
+      "activate": "Pagar y publicar",
       "needsApproval": "Primero tiene que aprobarlo un revisor",
       "untitled": "Informe sin título",
       "startedBy": "{name} empezó este informe. Solo esa persona y los administradores del espacio de trabajo pueden cambiarlo.",
       "startedBySomeone": "Alguien de este espacio de trabajo empezó este informe. Solo esa persona y los administradores del espacio de trabajo pueden cambiarlo.",
       "openPage": "Abrir su página",
-      "waitingIn": "{count, plural, one {# informe de {name} está listo para que lo active.} other {# informes de {name} están listos para que los active.}}",
-      "waitingOwn": "{count, plural, one {# informe de su propio espacio está listo para que lo active.} other {# informes de su propio espacio están listos para que los active.}}",
+      "waitingIn": "{count, plural, one {# informe de {name} está listo para que lo publique.} other {# informes de {name} están listos para que los publique.}}",
+      "waitingOwn": "{count, plural, one {# informe de su propio espacio está listo para que lo publique.} other {# informes de su propio espacio están listos para que los publique.}}",
       "waitingOpen": "{count, plural, one {Abrirlo} other {Abrirlos}}",
+      "unfinishedIn": "{count, plural, one {Tienes # informe en {name} que aún no está publicado.} other {Tienes # informes en {name} que aún no están publicados.}}",
+      "unfinishedOwn": "{count, plural, one {Tienes # informe en tu propio espacio que aún no está publicado.} other {Tienes # informes en tu propio espacio que aún no están publicados.}}",
       "registering": "{id, select, docid {La página ya está abierta y puede compartirse. El DOCiD empieza a funcionar cuando queda registrado, normalmente en unos minutos.} other {La página ya está abierta y puede compartirse. El DOI empieza a funcionar cuando queda registrado, normalmente en unos minutos.}}",
       "requestFailed": "No se pudo enviar la solicitud.",
       "reviewIntro": "Un revisor lee tu informe y lo que dijeron las comprobaciones. Pídelo cuando creas que una comprobación se equivocó.",
@@ -7082,16 +7153,12 @@
       "seePlans": "Ver planes",
       "activation": {
         "waitingAdmin": "Esperando a un administrador",
-        "waitingAdminPassed": "Tu informe superó sus comprobaciones. Los administradores de {organization} reciben un correo, y uno de ellos lo activa.",
-        "waitingAdminApproved": "Un revisor aprobó tu informe. Los administradores de {organization} reciben un correo, y uno de ellos lo activa.",
-        "notForSale": "La activación no se puede pagar ahora mismo",
-        "payTitle": "Pagar {price} para activar {key}",
+        "waitingAdminPassed": "Tu informe superó sus comprobaciones. Los administradores de {organization} reciben un correo, y uno de ellos lo publica.",
+        "waitingAdminApproved": "Un revisor aprobó tu informe. Los administradores de {organization} reciben un correo, y uno de ellos lo publica.",
+        "notForSale": "La publicación no se puede pagar ahora mismo",
+        "payTitle": "Publicar tu informe",
         "orgCardCharged": "Se cobra a la tarjeta de {organization}.",
         "dueNow": "A pagar ahora",
-        "doiNow": "{id, select, docid {Su DOCiD ahora} other {Su DOI ahora}}",
-        "after": "Después",
-        "reserved": "Reservado",
-        "live": "Publicado",
         "codeLine": "Código {code}",
         "promo": {
           "add": "Añadir un código promocional",
@@ -7104,7 +7171,7 @@
           "nothingOff": "{code} no rebaja el precio de publicar un informe.",
           "codeTooLong": "Ese código es demasiado largo para ser uno de los nuestros.",
           "codeUsed": "Ya has usado {code}.",
-          "applyFirst": "Aplica el código, o bórralo, para activar.",
+          "applyFirst": "Aplica el código, o bórralo, para publicar.",
           "typeFirst": "Escribe primero un código."
         },
         "card": {
@@ -7119,11 +7186,11 @@
         },
         "declined": "Tu tarjeta fue rechazada. No se cobró nada. Inténtalo de nuevo o paga de otra forma.",
         "paused": "La publicación está en pausa por ahora, así que nada puede publicarse. Tu informe conserva su lugar.",
-        "kept": "Lo que se pagó por este informe fue a tu saldo de publicación. El próximo informe que actives lo usa.",
-        "keptOrg": "Lo que se pagó por este informe fue al saldo de publicación de {organization}. El próximo informe que se active allí lo usa.",
+        "kept": "Lo que se pagó por este informe fue a tu saldo de publicación. El próximo informe que publiques lo usa.",
+        "keptOrg": "Lo que se pagó por este informe fue al saldo de publicación de {organization}. El próximo informe que se publique allí lo usa.",
         "balanceLine": "Saldo de publicación",
         "onStripe": "Se abre la página de Stripe para el pago.",
-        "changed": "Lo que hay que pagar cambió desde que esta página lo leyó. Revísalo y activa de nuevo.",
+        "changed": "Lo que hay que pagar cambió desde que esta página lo leyó. Revísalo y publica de nuevo.",
         "toStripe": "Continuar al pago"
       },
       "back": "Atrás",
@@ -7164,9 +7231,9 @@
           "body": "Conservas los derechos de autor y eliges la licencia."
         },
         "doi": {
-          "title": "{id, select, docid {Obtener tu DOCiD} other {Obtener tu DOI}}",
-          "body": "Reservado en cuanto firmas. Se activa con el informe.",
-          "bodyPrinted": "Reservado en cuanto firmas. Se activa con el informe. Si tu PDF ya lleva impreso uno nuestro, puedes usar ese en su lugar."
+          "title": "Reservar tus identificadores",
+          "body": "La firma reserva tu identificador. Lo registramos al publicar.",
+          "bodyPrinted": "La firma reserva tu identificador. Lo registramos al publicar. Si tu PDF ya lleva impreso uno nuestro, puedes usar ese en su lugar."
         },
         "pdf": {
           "title": "Subir tu PDF",
@@ -7183,15 +7250,15 @@
           "bodyAsIs": "Alrededor de un minuto. Buscan cualquier cosa ya publicada."
         },
         "activate": {
-          "title": "Activar",
+          "title": "Publicar informe",
           "every": "{price} bajo cualquier licencia",
           "standard": "{price} bajo CC BY o CC BY-SA",
           "other": "{price} bajo otra licencia",
           "closed": "{price} bajo tu propia licencia no abierta",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Se paga con tu saldo de publicación o con tarjeta. El DOCiD se registra y el informe se publica.} other {{prices}. Se paga con tu saldo de publicación o con tarjeta. El DOI se registra y el informe se publica.}}",
-          "paidByCard": "{id, select, docid {{prices}, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOCiD se registra y el informe se publica.} other {{prices}, pagado con tarjeta. Un código de descuento puede rebajarlo o cubrirlo. El DOI se registra y el informe se publica.}}",
-          "free": "{id, select, docid {El DOCiD se registra y el informe se publica.} other {El DOI se registra y el informe se publica.}}",
+          "paid": "{prices}. Paga con tu saldo de publicación o con tarjeta.",
+          "paidByCard": "{prices}. Paga con tarjeta. Un cupón puede cubrir parte o toda la tarifa.",
+          "free": "Publica gratis.",
           "byAdmin": "Este paso lo hace un administrador de {organization}."
         }
       },
@@ -7243,8 +7310,8 @@
         "payWith": "Pagar con",
         "balance": "Saldo de publicación",
         "card": "Tarjeta",
-        "due": "A pagar al activar",
-        "later": "No se cobra nada hasta que se active el informe, y aún puedes cambiar cómo pagas.",
+        "due": "A pagar al publicar",
+        "later": "No se cobra nada al firmar. Puedes cambiar el método de pago hasta que publiques.",
         "code": "Código {code}",
         "dueNow": "A pagar ahora",
         "title": "Pago",
@@ -7261,9 +7328,11 @@
         "saveCard": "Guardar una tarjeta",
         "codeOff": "{off} menos sobre los {amount} que paga la tarjeta",
         "charged": "Cobrado a una tarjeta",
-        "voucher": "Cupón"
+        "voucher": "Cupón",
+        "fee": "Tarifa de publicación",
+        "feeFor": "Tarifa de publicación ({licence})"
       },
-      "activateFree": "{id, select, docid {Activar el DOCiD} other {Activar el DOI}}",
+      "activateFree": "Publicar informe",
       "paid": {
         "receipt": "Recibo",
         "receiptFailed": "No se pudo abrir el recibo. Inténtalo de nuevo."
@@ -7753,6 +7822,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Qué es un ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Páginas de destino de Crossref",
+          "detail": "Lo que tiene que mostrar una página a la que lleva un DOI"
         }
       },
       "parts": {
@@ -7932,8 +8005,8 @@
           "about": "El número que identifica la serie, como el de una revista."
         },
         "activation": {
-          "title": "Activación",
-          "about": "Activar hace público tu informe. Se abre su página, su DOI empieza a funcionar y queda registrado.",
+          "title": "Publicar informe",
+          "about": "El informe tendrá una página pública. Registramos sus identificadores al publicarlo.",
           "note": "Lo que se debe se paga primero. Con el saldo de publicación de tu espacio de trabajo, con tarjeta o con ambos. Un código de descuento rebaja lo que paga la tarjeta. Un pago con tarjeta se te muestra primero para que lo confirmes, y ahí puedes pagarlo con otra tarjeta."
         },
         "family": {
@@ -7945,6 +8018,16 @@
           "title": "Persona u organización",
           "about": "Si el informe lo escribió una persona o una organización, como un ministerio o un grupo de investigación.",
           "note": "Una persona tiene nombre, apellidos e iD de ORCID. Una organización tiene un solo nombre, que se envía completo."
+        },
+        "officialPage": {
+          "title": "Página oficial",
+          "about": "Donde el informe se publica oficialmente, como el sitio de tu organización. Solo se pide cuando el DOI lleva allí. Si no, la página del informe aquí es su página oficial.",
+          "note": "La página tiene que mostrar el DOI del informe. Openscholar no puede comprobarlo por ti, porque muchos sitios rechazan las visitas automáticas."
+        },
+        "doiLeads": {
+          "title": "Adónde lleva el DOI",
+          "about": "Adónde van los lectores cuando siguen el DOI del informe. Crossref recibe la dirección del destino elegido. Elegir aquí la página del informe la convierte en la página oficial.",
+          "note": "Toda página a la que lleva un DOI tiene que mostrar ese DOI, para que los lectores sepan que llegaron al informe correcto. Crossref lo pide para cada DOI que registra. Si la página oficial deja de mostrar el DOI o deja de estar disponible, vuelve a la página del informe."
         }
       }
     },

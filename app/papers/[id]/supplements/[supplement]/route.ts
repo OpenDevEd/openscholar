@@ -1,14 +1,17 @@
 import { paperPageId } from "@/lib/papers/page-address";
 import { getConvexSiteUrl } from "@/lib/convex-site";
 import { readReport } from "@/lib/reports/paper-data";
-import { notFound } from "@/lib/reports/pass-file";
+import { shownInline } from "@/lib/files/disposition";
+import { notFound, passFile } from "@/lib/reports/pass-file";
 import { linkHref, liveSupplements } from "@/lib/reports/report";
 
 /**
  * A live report's supplement (#1697), at an address that stays the same: its registrars' records and communities keep
- * this one. A linked one goes where it is; an uploaded one goes to its file while the report's readers get its files,
- * by a signed address that lasts minutes (convex/reports/files.ts), since a supplement can be far larger than a page
- * should pass through. Asked every time, so one removed or made private is gone from here at once.
+ * this one. A linked one goes where it is. An uploaded one the browser shows (a PDF or a picture) is passed through
+ * here, as the report's PDF is (lib/reports/pass-file.ts), so the tab keeps this address rather than the file store's
+ * signed one, which lasts minutes. Any other is saved, never shown, so it goes to that signed address
+ * (convex/reports/files.ts): it can be far larger than a page should pass through, and the address bar never shows it.
+ * Asked every time, so one removed or made private is gone from here at once.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; supplement: string }> }) {
   const { id, supplement } = await params;
@@ -24,5 +27,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const asked = new URL(request.url);
     return go(`/files/private?file=${encodeURIComponent(asked.pathname)}`, 303);
   }
-  return go(`${site}/reports/open?key=${encodeURIComponent(key)}&part=supplement&id=${encodeURIComponent(found.id)}`);
+  const file = `${site}/reports/open?key=${encodeURIComponent(key)}&part=supplement&id=${encodeURIComponent(found.id)}`;
+  return found.file && shownInline(found.file.type) ? passFile(request, file, { key }) : go(file);
 }

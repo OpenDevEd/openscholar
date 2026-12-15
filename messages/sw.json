@@ -2091,6 +2091,7 @@
         "digests": "Muhtasari wa jumuiya",
         "map": "Ramani",
         "evidence": "Ramani ya ushahidi",
+        "statistics": "Takwimu",
         "contact": "Mawasiliano",
         "privacy": "Faragha",
         "cookiePolicy": "Sera ya vidakuzi",
@@ -3299,7 +3300,7 @@
       "missing": "Nafasi kazi hii haipo tena. Fungua nyingine kutoka kwenye orodha.",
       "series": "Mfululizo",
       "own": "Yake yenyewe",
-      "whose": "{section} inatumia mipangilio ya nani",
+      "whose": "{section, select, landing {Mipangilio ya nani inaamua DOI inaelekeza wapi} other {Sehemu ya {name} inatumia mipangilio ya nani}}",
       "locked": "Sehemu hii inafuata mfululizo. Chagua {own} ili kuibadilisha kwa nafasi kazi hii.",
       "sections": {
         "publishing": "Uchapishaji",
@@ -3308,6 +3309,7 @@
         "series": "Mfululizo",
         "registration": "Usajili wa DOI",
         "identifiers": "Vitambulisho",
+        "landing": "DOI inaelekeza wapi",
         "metadata": "Metadata",
         "checks": "Ukaguzi",
         "agreement": "Makubaliano"
@@ -5141,7 +5143,7 @@
       "shared": "{count, plural, one {Mwaliko # unasubiri jibu lako} other {Mialiko # inasubiri jibu lako}}",
       "sharedWhy": "Mialiko ya uchujaji, mikusanyiko, utafutaji, mazungumzo, uchimbaji na wasifu wa waandishi",
       "publish": "{count, plural, one {Ripoti # iko tayari kuchapishwa} other {Ripoti # ziko tayari kuchapishwa}}",
-      "publishWhy": "{count, plural, one {Inachapishwa ukiiwasha} other {Zinachapishwa ukiziwasha}}"
+      "publishWhy": "{count, plural, one {Inachapishwa ukiichapisha} other {Zinachapishwa ukizichapisha}}"
     }
   },
   "models": {
@@ -6243,6 +6245,68 @@
     "sayMore": "Eleza zaidi kuhusu kazi yako katika ujumbe ulio hapa chini, kisha uutume tena."
   },
   "publishReports": {
+    "lead": {
+      "title": "DOI inaelekeza wapi",
+      "page": "Ukurasa wa ripoti kwenye Openscholar",
+      "pageHint": "DOI inafungua ukurasa wa ripoti hapa.",
+      "pageBody": "Wasomaji wanaofuata DOI wanafika kwenye ukurasa wa ripoti hapa.",
+      "notice": "Ukurasa wa ripoti, kisha ukurasa rasmi",
+      "noticeHint": "DOI inafungua ukurasa wa ripoti pamoja na bango, linalowapeleka wasomaji kwenye ukurasa rasmi baada ya sekunde {seconds}.",
+      "noticeBody": "Wasomaji wanafika hapa kwanza na kupelekwa kwenye ukurasa rasmi baada ya sekunde {seconds}.",
+      "official": "Ukurasa rasmi",
+      "officialHint": "DOI inafungua ukurasa rasmi ambao mwandishi anautoa.",
+      "officialBody": "Wasomaji wanaofuata DOI wanaenda moja kwa moja kwenye ukurasa rasmi.",
+      "short_page": "Ukurasa wa Openscholar",
+      "short_notice": "Openscholar, kisha rasmi",
+      "short_official": "Ukurasa rasmi",
+      "offer": "Ruhusu {choice}",
+      "lastOn": "DOI lazima ielekeze mahali fulani. Washa mahali pengine kwanza.",
+      "authorsPick": "Waandishi wanachagua",
+      "crossrefOff": "Ni DOI ya Crossref pekee inayoweza kuelekeza kwenye ukurasa mwingine, na Crossref imezimwa chini ya Vitambulisho.",
+      "pickNote": "Mwandishi anachagua mojawapo ya mahali palipowashwa hapa katika maelezo ya ripoti, na anaweza kupabadilisha baadaye kama sahihisho.",
+      "fixedNote": "DOI ya kila ripoti inaelekeza kwenye {to}.",
+      "fixedUrlNote": "DOI ya kila ripoti inaelekeza kwenye {to}. Mwandishi anatoa anwani yake katika maelezo ya ripoti.",
+      "to_page": "ukurasa wa ripoti kwenye Openscholar",
+      "to_notice": "ukurasa wa ripoti, kisha ukurasa rasmi",
+      "to_official": "ukurasa rasmi",
+      "fixedWhy": "Mahali pekee panaporuhusiwa hapa.",
+      "now": "Sasa",
+      "noLonger": "Hairuhusiwi tena",
+      "url_missing": "Andika anwani ya ukurasa rasmi.",
+      "url_invalid": "Hiyo si anwani ya wavuti. Inaanza na https://.",
+      "leadsTo": "DOI inaelekeza kwenye",
+      "doiStepIntro": "Mahali wasomaji wanaofuata DOI hii wanapofika. Bado hakuna ukurasa rasmi? Baki na ukurasa wa ripoti kwa sasa. Unaweza kubadilisha hili katika maelezo, au baada ya ripoti kuchapishwa.",
+      "doiStepIntroNeeded": "Mahali wasomaji wanaofuata DOI hii wanapofika. Bado huna anwani? Unaweza kuiandika unapokagua maelezo, na kuibadilisha baada ya ripoti kuchapishwa.",
+      "adminWhy": "Waandishi wanaochagua mahali zaidi ya ukurasa wa ripoti wanaombwa kuweka DOI kwenye ukurasa huo, na kuelezwa sababu. Wasomaji wanaotoka kwenye DOI wanaipata hapo, kama Crossref inavyotaka kwa kila ukurasa ambao DOI inaelekeza.",
+      "todoPage": "Wasomaji wanaofuata DOI wanafika kwenye ukurasa wa ripoti hapa, kwa hiyo ukurasa huo ndio ukurasa wake rasmi. Hakuna cha kuongeza mahali pengine.",
+      "todoTitle": "Weka DOI kwenye {host}",
+      "todoTitleNoHost": "Weka DOI kwenye ukurasa rasmi",
+      "todoDoi": "Onyesha DOI hii kwenye ukurasa huo kama maandishi, karibu na kichwa cha ripoti, kabla ripoti haijachapishwa.",
+      "todoDoiLater": "DOI yako inahifadhiwa unaposaini na kuonyeshwa kwako katika hatua inayofuata. Ionyeshe kwenye ukurasa huo kama maandishi, karibu na kichwa cha ripoti, kabla ripoti haijachapishwa.",
+      "todoWhy_notice": "Wasomaji wanaofuata DOI wanaona ukurasa wa ripoti hapa kwa sekunde {seconds}, kisha wanaendelea kwenye ukurasa huo. Kuipata DOI hapo kunawathibitishia kuwa wamefika kwenye ripoti sahihi, na Crossref inataka hivyo kwa kila ukurasa ambao DOI inaelekeza.",
+      "todoWhy_official": "Wasomaji wanaofuata DOI wanafika moja kwa moja kwenye ukurasa huo na hawaioni Openscholar kamwe. Kuipata DOI hapo kunawathibitishia kuwa wamefika kwenye ripoti sahihi, na Crossref inataka hivyo kwa kila ukurasa ambao DOI inaelekeza.",
+      "todoUnchecked": "Openscholar haikagui ukurasa huo, kwa sababu tovuti nyingi hukataa ziara za kiotomatiki.",
+      "copyDoi": "Nakili DOI",
+      "copied": "Imenakiliwa",
+      "leadsToAfter": "{host} baada ya sekunde {seconds}",
+      "url_long": "Anwani hiyo ni ndefu mno. Isizidi herufi 500.",
+      "url_gone": "Mahali hapa haparuhusiwi tena kwa ripoti hii. Chagua pengine.",
+      "url_ours": "Andika ukurasa ulio nje ya Openscholar na doi.org, la sivyo DOI itajielekeza yenyewe.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "sekunde {seconds}",
+      "officialPending": "Ukurasa rasmi",
+      "officialLine": "Ukurasa rasmi",
+      "noticeTitle": "Tunakupeleka kwenye ukurasa rasmi",
+      "noticeSays": "Ukurasa rasmi wa ripoti hii uko kwenye {host}.",
+      "noticeCount": "{seconds, plural, =0 {Inafunguka sasa} one {Inafunguka baada ya sekunde #} other {Inafunguka baada ya sekunde #}}",
+      "stay": "Baki kwenye Openscholar",
+      "noticeStopped": "Baki hapa, au endelea ukiwa tayari.",
+      "goNow": "Nenda kwenye {host}",
+      "officialShort": "Rasmi",
+      "officialHint2": "Mahali ripoti ilipochapishwa rasmi. Ukurasa wa ripoti hapa unaunganisha nao.",
+      "mustShow": "{host} lazima ionyeshe {doi}, ili wasomaji wajue wamefika kwenye ripoti sahihi."
+    },
     "privateFile": {
       "title": "PDF hii ni ya faragha",
       "signedOut": "Kwa sasa ni wanaochapisha ripoti hii pekee wanaoweza kufungua PDF yake. Kama ni yako, ingia ili uifungue.",
@@ -6344,7 +6408,7 @@
     "stages": {
       "draft": "Rasimu",
       "review": "Inakaguliwa",
-      "ready": "Tayari kuwashwa",
+      "ready": "Tayari kuchapishwa",
       "publishing": "Inachapishwa",
       "live": "Imechapishwa",
       "failed": "Imeshindwa ukaguzi",
@@ -6356,7 +6420,7 @@
         "all": "Kila hali",
         "draft": "Rasimu",
         "review": "Inakaguliwa",
-        "ready": "Tayari kuwashwa",
+        "ready": "Tayari kuchapishwa",
         "live": "Imechapishwa",
         "failed": "Imeshindwa ukaguzi",
         "declined": "Imekataliwa au kuondolewa"
@@ -6365,7 +6429,7 @@
         "all": "Bado hakuna ripoti",
         "draft": "Hakuna rasimu",
         "review": "Hakuna ripoti inayokaguliwa",
-        "ready": "Hakuna ripoti iliyo tayari kuwashwa",
+        "ready": "Hakuna ripoti zilizo tayari kuchapishwa",
         "live": "Hakuna ripoti iliyochapishwa",
         "failed": "Hakuna ripoti iliyoshindwa ukaguzi",
         "declined": "Hakuna ripoti iliyokataliwa"
@@ -6389,7 +6453,7 @@
       "action": {
         "openPage": "Fungua ukurasa wake",
         "open": "Fungua",
-        "activate": "Lipa",
+        "activate": "Chapisha ripoti",
         "carryOn": "Endelea",
         "seeFailed": "Tazama kilichoshindwa",
         "manage": "Fungua katika Chapisha"
@@ -6415,13 +6479,14 @@
       "funding": "Ufadhili",
       "references": "Marejeo",
       "links": "Viungo",
-      "supplements": "Nyongeza"
+      "supplements": "Nyongeza",
+      "landing": "DOI inaelekeza wapi"
     },
     "review": {
       "show": {
         "all": "Zote",
         "review": "Inakaguliwa",
-        "ready": "Tayari kuwashwa",
+        "ready": "Tayari kuchapishwa",
         "live": "Imechapishwa",
         "failed": "Imeshindwa",
         "declined": "Imekataliwa au kuondolewa"
@@ -6499,18 +6564,18 @@
         "flagged": "Ukaguzi uliyawekea alama mabadiliko haya.",
         "humanReview": "Ukaguzi wa binadamu umewashwa, kwa hiyo mabadiliko yanasubiri mkaguzi."
       },
-      "approving": "Kuidhinisha kunamruhusu mwandishi wake kuiwasha, na inachapishwa mara tu anapoiwasha.",
-      "approvingOrg": "Kuidhinisha humruhusu msimamizi wa {organization} kuiwasha, na huchapishwa anapofanya hivyo.",
+      "approving": "Kuidhinisha kunamruhusu mwandishi wake kuichapisha, na inachapishwa mara tu anapoichapisha.",
+      "approvingOrg": "Kuidhinisha humruhusu msimamizi wa {organization} kuichapisha, na huchapishwa anapofanya hivyo.",
       "approvingFree": "Kuidhinisha kunaifanya iwe hewani mara moja, kwa kuwa hakuna cha kulipia.",
       "standing": {
         "failedAsked": "Ukaguzi ulishindwa. {approving}",
         "failed": "Ukaguzi ulishindwa, kwa hiyo ripoti iko kwa mwandishi ili airekebishe. Bado unaweza kuamua. {approving}",
         "reviewFlagged": "Ukaguzi uliiwekea alama ripoti hii, kwa hiyo inasubiri mkaguzi. {approving}",
         "reviewOn": "Ukaguzi wa binadamu umewashwa, kwa hiyo inasubiri mkaguzi. {approving}",
-        "readyApproved": "Mkaguzi aliidhinisha ripoti hii. Inachapishwa mara tu mwandishi anapoiwasha.",
-        "readyPassed": "Ilipita kila ukaguzi. Inachapishwa mara tu mwandishi anapoiwasha.",
-        "readyPassedOrg": "Ilipita kila ukaguzi. Inachapishwa mara tu msimamizi wa {organization} anapoiwasha.",
-        "readyApprovedOrg": "Mkaguzi aliidhinisha ripoti hii. Inachapishwa mara tu msimamizi wa {organization} anapoiwasha."
+        "readyApproved": "Mkaguzi aliidhinisha ripoti hii. Inachapishwa mara tu mwandishi anapoichapisha.",
+        "readyPassed": "Ilipita kila ukaguzi. Inachapishwa mara tu mwandishi anapoichapisha.",
+        "readyPassedOrg": "Ilipita kila ukaguzi. Inachapishwa mara tu msimamizi wa {organization} anapoichapisha.",
+        "readyApprovedOrg": "Mkaguzi aliidhinisha ripoti hii. Inachapishwa mara tu msimamizi wa {organization} anapoichapisha."
       },
       "authorAsked": "Mwandishi aliomba ukaguzi",
       "noComment": "Hakuna maoni",
@@ -6666,7 +6731,7 @@
         "title": "Ripoti mpya",
         "when": "Zinapokuwa wazi",
         "hint": {
-          "off": "Hakuna mtu katika nafasi kazi inayofuata mfululizo anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "off": "Hakuna mtu katika nafasi kazi inayofuata mfululizo anayeweza kuanzisha wala kuchapisha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
           "on": "Yeyote katika nafasi kazi inayofuata mfululizo anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini.",
           "dates": "Wazi kati ya tarehe hizi, ndani ya mipaka iliyo hapa chini."
         },
@@ -6688,11 +6753,11 @@
         "over": "Imekwisha",
         "limits": "Mipaka",
         "addLimit": "Ongeza kikomo",
-        "noLimits": "Hakuna kikomo. Kila ripoti iliyo tayari inaweza kuwashwa.",
-        "limitsHint": "Kila kikomo huhesabu uwashaji katika kila nafasi kazi inayofuata mfululizo. Kimoja kikifikiwa, ripoti mpya na uwashaji husubiri kipindi chake kijacho.",
-        "limitsHintOwn": "Kila kikomo huhesabu uwashaji wa nafasi kazi hii. Kimoja kikifikiwa, ripoti mpya na uwashaji husubiri kipindi chake kijacho.",
-        "countLabel": "Uwashaji unaoruhusiwa",
-        "activations": "{count, plural, one {uwashaji} other {uwashaji}}",
+        "noLimits": "Hakuna kikomo. Kila ripoti iliyo tayari inaweza kuchapishwa.",
+        "limitsHint": "Kila kikomo huhesabu uchapishaji katika kila nafasi kazi inayofuata mfululizo. Kimoja kikifikiwa, ripoti mpya na uchapishaji husubiri kipindi chake kijacho.",
+        "limitsHintOwn": "Kila kikomo huhesabu uchapishaji wa nafasi kazi hii. Kimoja kikifikiwa, ripoti mpya na uchapishaji husubiri kipindi chake kijacho.",
+        "countLabel": "Uchapishaji unaoruhusiwa",
+        "activations": "{count, plural, one {uchapishaji} other {uchapishaji}}",
         "periodLabel": "Kipindi",
         "period": {
           "day": "kwa siku",
@@ -6713,7 +6778,7 @@
           "month": "Mwezi wa kalenda"
         },
         "remove": "Ondoa kikomo",
-        "usedLabel": "Uwashaji katika kipindi hiki",
+        "usedLabel": "Uchapishaji katika kipindi hiki",
         "used": "{used} kati ya {count}",
         "full": "Imejaa",
         "startsAgain": "Inaanza upya {date}",
@@ -6777,7 +6842,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Hakuna mtu katika nafasi kazi hii anayeweza kuanzisha wala kuwasha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
+          "off": "Hakuna mtu katika nafasi kazi hii anayeweza kuanzisha wala kuchapisha ripoti. Ripoti zilizoanzishwa zinasubiri katika Ripoti zako.",
           "on": "Yeyote katika nafasi kazi hii anaweza kuanzisha ripoti, ndani ya mipaka iliyo hapa chini."
         }
       },
@@ -6869,10 +6934,12 @@
       "saveFailed": "Mabadiliko yako hayakuweza kuhifadhiwa",
       "agreementTitle": "Makubaliano ya uchapishaji kwa {series}",
       "version": "Toleo {version}",
-      "agreementIntro": "Unabaki na hakimiliki na unachagua leseni. Ukisaini, {id, select, docid {DOCiD} other {DOI}} yako inahifadhiwa.",
+      "agreementVersionWhy": "Maneno ya makubaliano uliyosaini. Mfululizo ukibadilisha makubaliano yake baadaye, yako yanabaki haya.",
+      "checksVersionWhy": "Seti ya ukaguzi ambayo ripoti yako ilikaguliwa nayo. Mabadiliko ya baadaye ya ukaguzi wa mfululizo hayaikagui tena kamwe.",
+      "agreementIntro": "Unabaki na hakimiliki na unachagua leseni. Ukisaini, {id, select, docid {DOCiD} other {DOI}} yako inahifadhiwa. Kutia saini hakuchapishi ripoti.",
       "signAgainIntro": "Saini tena ili ubadilishe leseni ya {key}. Kitambulisho na PDF vitabaki. Ikiwa uliongeza mstari wa uchapishaji mwenyewe, hakikisha leseni kwenye PDF inalingana. Wasilisha ripoti tena kwa ukaguzi.",
       "signAgain": "Saini tena",
-      "signNew": "Saini na uhifadhi {id, select, docid {DOCiD} other {DOI}} mpya",
+      "signNew": "Saini kwa ajili ya ripoti mpya",
       "bylineMismatch": "PDF inasema {found}. Makubaliano yanahitaji {expected}.",
       "signedBy": "Inasainiwa na",
       "agree": "Ninakubali makubaliano haya kwa niaba ya waandishi wa ripoti, ambao wote wamekubali. Mimi ni mmoja wao, au wameniomba nisaini",
@@ -6893,7 +6960,7 @@
         "workspaceClosed": "Mpango wa eneo hili la kazi haujumuishi uchapishaji. Hamia mpango unaoujumuisha."
       },
       "signFailed": "Makubaliano hayakuweza kusainiwa.",
-      "sign": "{id, select, docid {Tia saini na uhifadhi DOCiD} other {Tia saini na uhifadhi DOI}}",
+      "sign": "Tia saini makubaliano ya uchapishaji",
       "signIn": "Ingia ili uchapishe",
       "doiReserved": "DOI yako imehifadhiwa",
       "doiReservedBody": "Inakaa na ripoti yako, na inachapishwa ripoti inapochapishwa.",
@@ -6906,7 +6973,7 @@
       "reservedAgain": "Tumia DOI iliyohifadhiwa",
       "doiChanged": "DOI yako mwenyewe",
       "doiTakenStuck": "Ripoti hii haiwezi kuchapishwa na DOI yake",
-      "doiTakenTitle": "Badilisha DOI ili kuamilisha",
+      "doiTakenTitle": "Badilisha DOI ili kuchapisha",
       "doiOwnBody": "Ile iliyochapishwa kwenye PDF yako. Inaanza kufanya kazi ripoti inapochapishwa.",
       "doiOwnTitle": "DOI yako",
       "doiReplaces": "Inachukua nafasi ya {reserved}",
@@ -6927,7 +6994,7 @@
       "doiHeldElsewhere": "Ripoti nyingine kwenye Openscholar ina DOI hii. Kagua DOI iliyochapishwa kwenye PDF yako.",
       "doiPolicyChanged": "Kinachoweza kubadilishwa katika DOI hii kimebadilika kwa sasa. Kagua na ujaribu tena.",
       "doiTakenElsewhere": "{doi} imesajiliwa tayari mahali pengine.",
-      "doiChangedSince": "DOI ya ripoti hii imebadilika tangu ukurasa huu ufunguliwe. Ikague, kisha uamilishe tena.",
+      "doiChangedSince": "DOI ya ripoti hii imebadilika tangu ukurasa huu ufunguliwe. Ikague, kisha uchapishe tena.",
       "doiUseFirst": "Tumia DOI hii au ghairi kabla ya kuendelea.",
       "reservedZenodo": "Imehifadhiwa katika Zenodo",
       "copyDoi": "Nakili DOI",
@@ -6970,6 +7037,8 @@
         "flagged": "Imewekewa alama",
         "unclear": "Haieleweki",
         "sure": "{percent}",
+        "sureWhy": "Ukaguzi una uhakika kiasi gani kwamba ripoti inapita. Inapita kuanzia {need}, mstari ulio kwenye upau.",
+        "unclearWhy": "Ukaguzi haukuweza kubaini kutoka kwenye ripoti kama inapita. Mkaguzi anaiangalia.",
         "foundIn": "Imepatikana katika {where}",
         "foundAs": "Imepatikana kama",
         "said": {
@@ -7006,15 +7075,15 @@
           }
         }
       },
-      "activateFailed": "Haikuweza kuwashwa.",
+      "activateFailed": "Ripoti haikuweza kuchapishwa.",
       "running": "Inaendesha ukaguzi",
       "ofTotal": "{done} kati ya {total}",
       "runningHint": "Kutafuta nakala za awali huchukua sekunde chache. Unaweza kuondoka kwenye ukurasa huu. Ukaguzi unaendelea.",
-      "ready": "Tayari kuwashwa",
+      "ready": "Tayari kuchapishwa",
       "approved": "Imeidhinishwa",
       "passed": "Imepita",
-      "readyApproved": "{id, select, docid {Mkaguzi aliidhinisha ripoti hii. Iwashe ili kuchapisha DOCiD yake na kufungua ukurasa wake.} other {Mkaguzi aliidhinisha ripoti hii. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.}}",
-      "readyPassed": "{id, select, docid {Ripoti hii ilipita ukaguzi wake. Iwashe ili kuchapisha DOCiD yake na kufungua ukurasa wake.} other {Ripoti hii ilipita ukaguzi wake. Iwashe ili kuchapisha DOI yake na kufungua ukurasa wake.}}",
+      "readyApproved": "Mkaguzi ameidhinisha ripoti yako. Unaweza kuichapisha sasa.",
+      "readyPassed": "Ripoti yako imepita ukaguzi. Unaweza kuichapisha sasa.",
       "waiting": "Inasubiri ukaguzi",
       "inReview": "Inakaguliwa",
       "waitingFlagged": "Ukaguzi mmoja uliiwekea alama ripoti yako, kwa hiyo mkaguzi huiangalia kabla haijachapishwa. Utapokea barua pepe, na inakusubiri chini ya Chapisha.",
@@ -7026,7 +7095,7 @@
       "withdrawnBody": "Mkaguzi aliiondoa ripoti hii. Ukurasa wake sasa unasema hivyo.",
       "declinedBody": "Mkaguzi aliikataa ripoti hii.",
       "declinedFix": "Unaweza kubadilisha maelezo au kupakia PDF mpya, kisha kuendesha ukaguzi tena.",
-      "activatingNow": "Ripoti yako inawashwa. Hii huchukua sekunde chache.",
+      "activatingNow": "Ripoti yako inachapishwa…",
       "notYet": "Bado haijachapishwa",
       "aCheckFailed": "Ukaguzi ulishindwa",
       "failedAsked": "Uliomba ukaguzi wa binadamu. Unaweza kubadilisha maelezo au kupakia PDF mpya ili kuendesha ukaguzi tena.",
@@ -7038,15 +7107,17 @@
       "changeDetails": "Badilisha maelezo",
       "uploadNew": "Pakia PDF mpya",
       "publishAnother": "Chapisha nyingine",
-      "activate": "{id, select, docid {Lipa na uwashe DOCiD} other {Lipa na uwashe DOI}}",
+      "activate": "Lipa na uchapishe",
       "needsApproval": "Mkaguzi lazima aiidhinishe kwanza",
       "untitled": "Ripoti isiyo na kichwa",
       "startedBy": "{name} alianzisha ripoti hii. Ni yeye tu na wasimamizi wa eneo la kazi wanaoweza kuibadilisha.",
       "startedBySomeone": "Mtu katika eneo hili la kazi alianzisha ripoti hii. Ni yeye tu na wasimamizi wa eneo la kazi wanaoweza kuibadilisha.",
       "openPage": "Fungua ukurasa wake",
-      "waitingIn": "{count, plural, one {Ripoti # katika {name} iko tayari uiwashe.} other {Ripoti # katika {name} ziko tayari uziwashe.}}",
-      "waitingOwn": "{count, plural, one {Ripoti # katika nafasi yako binafsi iko tayari uiwashe.} other {Ripoti # katika nafasi yako binafsi ziko tayari uziwashe.}}",
+      "waitingIn": "{count, plural, one {Ripoti # katika {name} iko tayari uichapishe.} other {Ripoti # katika {name} ziko tayari uzichapishe.}}",
+      "waitingOwn": "{count, plural, one {Ripoti # katika nafasi yako binafsi iko tayari uichapishe.} other {Ripoti # katika nafasi yako binafsi ziko tayari uzichapishe.}}",
       "waitingOpen": "{count, plural, one {Ifungue} other {Zifungue}}",
+      "unfinishedIn": "{count, plural, one {Una ripoti # katika {name} ambayo bado haijachapishwa.} other {Una ripoti # katika {name} ambazo bado hazijachapishwa.}}",
+      "unfinishedOwn": "{count, plural, one {Una ripoti # katika nafasi yako binafsi ambayo bado haijachapishwa.} other {Una ripoti # katika nafasi yako binafsi ambazo bado hazijachapishwa.}}",
       "registering": "{id, select, docid {Ukurasa uko wazi sasa na unaweza kushirikiwa. DOCiD huanza kufanya kazi ikishasajiliwa, kwa kawaida ndani ya dakika chache.} other {Ukurasa uko wazi sasa na unaweza kushirikiwa. DOI huanza kufanya kazi ikishasajiliwa, kwa kawaida ndani ya dakika chache.}}",
       "requestFailed": "Ombi halikuweza kutumwa.",
       "reviewIntro": "Mkaguzi anasoma ripoti yako na matokeo ya ukaguzi. Omba ikiwa unaamini ukaguzi ulikosea.",
@@ -7082,16 +7153,12 @@
       "seePlans": "Tazama mipango",
       "activation": {
         "waitingAdmin": "Inasubiri msimamizi",
-        "waitingAdminPassed": "Ripoti yako imepita ukaguzi wake. Wasimamizi wa {organization} hupokea barua pepe, na mmoja wao ndiye anayeiwasha.",
-        "waitingAdminApproved": "Mkaguzi ameidhinisha ripoti yako. Wasimamizi wa {organization} hupokea barua pepe, na mmoja wao ndiye anayeiwasha.",
-        "notForSale": "Kuwasha hakuwezi kulipiwa kwa sasa",
-        "payTitle": "Lipa {price} kuwasha {key}",
+        "waitingAdminPassed": "Ripoti yako imepita ukaguzi wake. Wasimamizi wa {organization} hupokea barua pepe, na mmoja wao ndiye anayeichapisha.",
+        "waitingAdminApproved": "Mkaguzi ameidhinisha ripoti yako. Wasimamizi wa {organization} hupokea barua pepe, na mmoja wao ndiye anayeichapisha.",
+        "notForSale": "Kuchapisha hakuwezi kulipiwa kwa sasa",
+        "payTitle": "Chapisha ripoti yako",
         "orgCardCharged": "Kadi ya {organization} inatozwa.",
         "dueNow": "Inayolipwa sasa",
-        "doiNow": "{id, select, docid {DOCiD yake sasa} other {DOI yake sasa}}",
-        "after": "Baadaye",
-        "reserved": "Imehifadhiwa",
-        "live": "Hewani",
         "codeLine": "Msimbo {code}",
         "promo": {
           "add": "Ongeza msimbo wa punguzo",
@@ -7104,7 +7171,7 @@
           "nothingOff": "{code} haipunguzi bei ya kuchapisha ripoti.",
           "codeTooLong": "Msimbo huo ni mrefu mno kuwa wetu.",
           "codeUsed": "Tayari umetumia {code}.",
-          "applyFirst": "Tumia msimbo, au uufute, ili kuwasha.",
+          "applyFirst": "Tumia msimbo, au uufute, ili kuchapisha.",
           "typeFirst": "Andika msimbo kwanza."
         },
         "card": {
@@ -7119,11 +7186,11 @@
         },
         "declined": "Kadi yako imekataliwa. Hakuna kilichotozwa. Jaribu tena, au lipa kwa njia nyingine.",
         "paused": "Uchapishaji umesimamishwa kwa sasa, kwa hivyo hakuna kinachoweza kuchapishwa. Ripoti yako inabaki mahali pake.",
-        "kept": "Kilicholipwa kwa ripoti hii kimeenda kwenye salio lako la uchapishaji. Ripoti ijayo utakayowasha itakitumia.",
-        "keptOrg": "Kilicholipwa kwa ripoti hii kimeenda kwenye salio la uchapishaji la {organization}. Ripoti ijayo itakayowashwa huko itakitumia.",
+        "kept": "Kilicholipwa kwa ripoti hii kimeenda kwenye salio lako la uchapishaji. Ripoti ijayo utakayochapisha itakitumia.",
+        "keptOrg": "Kilicholipwa kwa ripoti hii kimeenda kwenye salio la uchapishaji la {organization}. Ripoti ijayo itakayochapishwa huko itakitumia.",
         "balanceLine": "Salio la uchapishaji",
         "onStripe": "Ukurasa wa Stripe unafunguka kwa ajili ya malipo.",
-        "changed": "Kinachodaiwa kimebadilika tangu ukurasa huu ukisome. Kikague, kisha uwashe tena.",
+        "changed": "Kinachodaiwa kimebadilika tangu ukurasa huu ukisome. Kikague, kisha uchapishe tena.",
         "toStripe": "Endelea kwenye malipo"
       },
       "back": "Rudi",
@@ -7164,9 +7231,9 @@
           "body": "Unabaki na hakimiliki na unachagua leseni."
         },
         "doi": {
-          "title": "{id, select, docid {Pata DOCiD yako} other {Pata DOI yako}}",
-          "body": "Huhifadhiwa mara tu unapotia saini. Huanza kutumika pamoja na ripoti.",
-          "bodyPrinted": "Huhifadhiwa mara tu unapotia saini. Huanza kutumika pamoja na ripoti. Ikiwa PDF yako tayari ina mojawapo ya yetu iliyochapishwa, unaweza kuitumia badala yake."
+          "title": "Hifadhi vitambulisho vyako",
+          "body": "Saini yako inahifadhi kitambulisho. Tunakisajili unapochapisha ripoti.",
+          "bodyPrinted": "Saini yako inahifadhi kitambulisho. Tunakisajili unapochapisha ripoti. Ikiwa PDF yako tayari ina mojawapo ya yetu iliyochapishwa, unaweza kuitumia badala yake."
         },
         "pdf": {
           "title": "Pakia PDF yako",
@@ -7183,15 +7250,15 @@
           "bodyAsIs": "Takriban dakika moja. Hutafuta chochote kilichochapishwa awali."
         },
         "activate": {
-          "title": "Washa",
+          "title": "Chapisha ripoti",
           "every": "{price} chini ya leseni yoyote",
           "standard": "{price} chini ya CC BY au CC BY-SA",
           "other": "{price} chini ya leseni nyingine",
           "closed": "{price} chini ya leseni yako isiyo wazi",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOCiD husajiliwa na ripoti huwa hewani.} other {{prices}. Hulipwa kutoka salio lako la uchapishaji au kwa kadi. DOI husajiliwa na ripoti huwa hewani.}}",
-          "paidByCard": "{id, select, docid {{prices}, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOCiD husajiliwa na ripoti huwa hewani.} other {{prices}, hulipwa kwa kadi. Msimbo wa vocha unaweza kupunguza au kugharamia. DOI husajiliwa na ripoti huwa hewani.}}",
-          "free": "{id, select, docid {DOCiD husajiliwa na ripoti huwa hewani.} other {DOI husajiliwa na ripoti huwa hewani.}}",
+          "paid": "{prices}. Lipa kwa salio la uchapishaji au kadi.",
+          "paidByCard": "{prices}. Lipa kwa kadi. Vocha inaweza kulipia sehemu ya ada au ada yote.",
+          "free": "Chapisha bila malipo.",
           "byAdmin": "Msimamizi wa {organization} ndiye hufanya hatua hii."
         }
       },
@@ -7243,8 +7310,8 @@
         "payWith": "Lipa kwa",
         "balance": "Salio la uchapishaji",
         "card": "Kadi",
-        "due": "Kinachodaiwa wakati wa kuwasha",
-        "later": "Hakuna kinachotozwa hadi ripoti iwashwe, na bado unaweza kubadilisha namna ya kulipa.",
+        "due": "Kiasi cha kulipa wakati wa kuchapisha",
+        "later": "Hutatozwa unapotia saini. Unaweza kubadilisha njia ya malipo kabla ya kuchapisha.",
         "code": "Msimbo {code}",
         "dueNow": "Kinachodaiwa sasa",
         "title": "Malipo",
@@ -7261,9 +7328,11 @@
         "saveCard": "Hifadhi kadi",
         "codeOff": "{off} punguzo kwenye {amount} zinazolipwa na kadi",
         "charged": "Kilichotozwa kwenye kadi",
-        "voucher": "Vocha"
+        "voucher": "Vocha",
+        "fee": "Ada ya uchapishaji",
+        "feeFor": "Ada ya uchapishaji ({licence})"
       },
-      "activateFree": "{id, select, docid {Washa DOCiD} other {Washa DOI}}",
+      "activateFree": "Chapisha ripoti",
       "paid": {
         "receipt": "Risiti",
         "receiptFailed": "Risiti haikuweza kufunguliwa. Jaribu tena."
@@ -7753,6 +7822,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "ISSN ni nini"
+        },
+        "crossrefLanding": {
+          "name": "Kurasa za kutua za Crossref",
+          "detail": "Kile ambacho ukurasa unaoelekezwa na DOI lazima uonyeshe"
         }
       },
       "parts": {
@@ -7932,8 +8005,8 @@
           "about": "Namba inayotambulisha mfululizo, kama ya jarida."
         },
         "activation": {
-          "title": "Kuwezesha",
-          "about": "Kuwezesha hufanya ripoti yako iwe ya umma. Ukurasa wake hufunguka, DOI yake huanza kufanya kazi, na husajiliwa.",
+          "title": "Chapisha ripoti",
+          "about": "Tunapochapisha ripoti yako tunaunda ukurasa wa umma na kusajili vitambulisho vyake.",
           "note": "Kinachodaiwa hulipwa kwanza. Kutoka kwenye salio la uchapishaji la eneo lako la kazi, kwa kadi, au vyote viwili. Msimbo wa vocha hupunguza kile kadi inacholipa. Malipo ya kadi huonyeshwa kwanza ili uyathibitishe, na hapo unaweza kuyalipa kwa kadi nyingine."
         },
         "family": {
@@ -7945,6 +8018,16 @@
           "title": "Mtu au shirika",
           "about": "Kama ripoti iliandikwa na mtu, au na shirika kama wizara au kikundi cha utafiti.",
           "note": "Mtu ana majina ya kwanza, jina la ukoo na ORCID iD. Shirika lina jina moja, linalotumwa lote."
+        },
+        "officialPage": {
+          "title": "Ukurasa rasmi",
+          "about": "Mahali ripoti ilipochapishwa rasmi, kama tovuti ya shirika lako. Unaulizwa tu pale DOI inapoelekeza huko. Vinginevyo ukurasa wa ripoti hapa ndio ukurasa wake rasmi.",
+          "note": "Ukurasa lazima uonyeshe DOI ya ripoti. Openscholar haiwezi kukukagulia hilo, kwa sababu tovuti nyingi hukataa ziara za kiotomatiki."
+        },
+        "doiLeads": {
+          "title": "DOI inaelekeza wapi",
+          "about": "Mahali wasomaji wanapokwenda wanapofuata DOI ya ripoti. Crossref inatumiwa anwani ya mahali palipochaguliwa. Ukichagua ukurasa wa ripoti hapa, unakuwa ukurasa rasmi.",
+          "note": "Kila ukurasa ambao DOI inaelekeza lazima uonyeshe DOI hiyo, ili wasomaji wajue wamefika kwenye ripoti sahihi. Crossref inataka hivi kwa kila DOI inayosajili. Ukurasa rasmi ukiacha kuonyesha DOI au ukitoweka mtandaoni, rudisha hili kwenye ukurasa wa ripoti."
         }
       }
     },

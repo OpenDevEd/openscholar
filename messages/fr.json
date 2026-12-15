@@ -2090,6 +2090,7 @@
         "digests": "Synthèses de la communauté",
         "map": "Carte",
         "evidence": "Carte des preuves",
+        "statistics": "Statistiques",
         "contact": "Contact",
         "privacy": "Confidentialité",
         "cookiePolicy": "Politique de cookies",
@@ -3298,7 +3299,7 @@
       "missing": "Cet espace de travail n'existe plus. Ouvrez-en un autre dans la liste.",
       "series": "Collection",
       "own": "Propres",
-      "whose": "Paramètres utilisés par {section}",
+      "whose": "{section, select, landing {Paramètres qui décident où mène le DOI} other {Paramètres utilisés par la section {name}}}",
       "locked": "Cette section suit la collection. Choisissez {own} pour la modifier pour cet espace de travail.",
       "sections": {
         "publishing": "Publication",
@@ -3307,6 +3308,7 @@
         "series": "Collection",
         "registration": "Enregistrement des DOI",
         "identifiers": "Identifiants",
+        "landing": "Où mène le DOI",
         "metadata": "Métadonnées",
         "checks": "Vérifications",
         "agreement": "Accord"
@@ -5140,7 +5142,7 @@
       "shared": "{count, plural, one {# invitation attend votre réponse} other {# invitations attendent votre réponse}}",
       "sharedWhy": "Invitations à des criblages, collections, recherches, discussions, extractions et profils d'auteur",
       "publish": "{count, plural, one {# rapport est prêt à être publié} other {# rapports sont prêts à être publiés}}",
-      "publishWhy": "{count, plural, one {Il est publié dès que vous l’activez} other {Ils sont publiés dès que vous les activez}}"
+      "publishWhy": "{count, plural, one {Il est publié dès que vous l’publiez} other {Ils sont publiés dès que vous les publiez}}"
     }
   },
   "models": {
@@ -6242,6 +6244,68 @@
     "sayMore": "Parlez davantage de votre travail dans le message ci-dessous, puis renvoyez-le."
   },
   "publishReports": {
+    "lead": {
+      "title": "Où mène le DOI",
+      "page": "La page du rapport sur Openscholar",
+      "pageHint": "Le DOI ouvre la page du rapport ici.",
+      "pageBody": "Les lecteurs qui suivent le DOI arrivent sur la page du rapport ici.",
+      "notice": "La page du rapport, puis la page officielle",
+      "noticeHint": "Le DOI ouvre la page du rapport avec un bandeau, qui emmène les lecteurs vers la page officielle au bout de {seconds} secondes.",
+      "noticeBody": "Les lecteurs arrivent d’abord ici et sont emmenés vers la page officielle au bout de {seconds} secondes.",
+      "official": "La page officielle",
+      "officialHint": "Le DOI ouvre la page officielle indiquée par l’auteur.",
+      "officialBody": "Les lecteurs qui suivent le DOI vont directement à la page officielle.",
+      "short_page": "Page Openscholar",
+      "short_notice": "Openscholar, puis officielle",
+      "short_official": "Page officielle",
+      "offer": "Autoriser {choice}",
+      "lastOn": "Un DOI doit mener quelque part. Activez d’abord un autre lieu.",
+      "authorsPick": "Au choix de l’auteur",
+      "crossrefOff": "Seul un DOI Crossref peut mener à une autre page, et Crossref est désactivé dans Identifiants.",
+      "pickNote": "L’auteur choisit l’un des lieux activés ici dans les informations du rapport, et peut le changer plus tard par une correction.",
+      "fixedNote": "Le DOI de chaque rapport mène à {to}.",
+      "fixedUrlNote": "Le DOI de chaque rapport mène à {to}. L’auteur en donne l’adresse dans les informations du rapport.",
+      "to_page": "la page du rapport sur Openscholar",
+      "to_notice": "la page du rapport, puis la page officielle",
+      "to_official": "la page officielle",
+      "fixedWhy": "Le seul lieu autorisé ici.",
+      "now": "Actuel",
+      "noLonger": "N’est plus autorisé",
+      "url_missing": "Indiquez l’adresse de la page officielle.",
+      "url_invalid": "Ce n’est pas une adresse web. Elle commence par https://.",
+      "leadsTo": "Le DOI mène à",
+      "doiStepIntro": "Là où arrivent les lecteurs qui suivent ce DOI. Pas encore de page officielle ? Gardez la page du rapport pour l’instant. Vous pourrez la changer dans les informations, ou une fois le rapport en ligne.",
+      "doiStepIntroNeeded": "Là où arrivent les lecteurs qui suivent ce DOI. Pas encore d’adresse ? Vous pourrez l’indiquer en vérifiant les informations, et la changer une fois le rapport en ligne.",
+      "adminWhy": "Les auteurs qui choisissent un lieu au-delà de la page du rapport doivent afficher le DOI sur cette page, et on leur explique pourquoi. Les lecteurs venus du DOI l’y trouvent, comme Crossref le demande pour toute page vers laquelle mène un DOI.",
+      "todoPage": "Les lecteurs qui suivent le DOI arrivent sur la page du rapport ici, donc cette page est sa page officielle. Il n’y a rien à ajouter ailleurs.",
+      "todoTitle": "Affichez le DOI sur {host}",
+      "todoTitleNoHost": "Affichez le DOI sur la page officielle",
+      "todoDoi": "Affichez ce DOI sur cette page sous forme de texte, près du titre du rapport, avant que le rapport soit en ligne.",
+      "todoDoiLater": "Votre DOI est réservé quand vous signez et vous est montré à l’étape suivante. Affichez-le sur cette page sous forme de texte, près du titre du rapport, avant que le rapport soit en ligne.",
+      "todoWhy_notice": "Les lecteurs qui suivent le DOI voient la page du rapport ici pendant {seconds} secondes, puis passent à cette page. Y trouver le DOI leur confirme qu’ils sont arrivés au bon rapport, et Crossref le demande pour toute page vers laquelle mène un DOI.",
+      "todoWhy_official": "Les lecteurs qui suivent le DOI arrivent directement sur cette page et ne voient jamais Openscholar. Y trouver le DOI leur confirme qu’ils sont arrivés au bon rapport, et Crossref le demande pour toute page vers laquelle mène un DOI.",
+      "todoUnchecked": "Openscholar ne vérifie pas la page, car de nombreux sites refusent les visites automatisées.",
+      "copyDoi": "Copier le DOI",
+      "copied": "Copié",
+      "leadsToAfter": "{host} après {seconds} s",
+      "url_long": "Cette adresse est trop longue. Limitez-la à 500 caractères.",
+      "url_gone": "Ce lieu n’est plus autorisé pour ce rapport. Choisissez-en un autre.",
+      "url_ours": "Indiquez une page hors d’Openscholar et de doi.org, sinon le DOI renverrait vers lui-même.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Page officielle",
+      "officialLine": "Page officielle",
+      "noticeTitle": "Vers la page officielle",
+      "noticeSays": "La page officielle de ce rapport se trouve sur {host}.",
+      "noticeCount": "{seconds, plural, =0 {Ouverture maintenant} one {Ouverture dans # seconde} other {Ouverture dans # secondes}}",
+      "stay": "Rester sur Openscholar",
+      "noticeStopped": "Restez ici, ou continuez quand vous êtes prêt.",
+      "goNow": "Aller sur {host}",
+      "officialShort": "Officielle",
+      "officialHint2": "Là où le rapport est officiellement publié. La page du rapport ici y renvoie.",
+      "mustShow": "{host} doit afficher {doi}, pour que les lecteurs sachent qu’ils sont arrivés au bon rapport."
+    },
     "privateFile": {
       "title": "Ce PDF est privé",
       "signedOut": "Pour l’instant, seules les personnes qui publient ce rapport peuvent ouvrir son PDF. S’il est à vous, connectez-vous pour l’ouvrir.",
@@ -6343,7 +6407,7 @@
     "stages": {
       "draft": "Brouillon",
       "review": "En relecture",
-      "ready": "Prêt à activer",
+      "ready": "Prêt à publier",
       "publishing": "Publication en cours",
       "live": "En ligne",
       "failed": "Vérifications échouées",
@@ -6355,7 +6419,7 @@
         "all": "Tous les statuts",
         "draft": "Brouillons",
         "review": "En relecture",
-        "ready": "Prêts à activer",
+        "ready": "Prêt à publier",
         "live": "En ligne",
         "failed": "Vérifications échouées",
         "declined": "Refusés ou retirés"
@@ -6364,7 +6428,7 @@
         "all": "Aucun rapport pour l'instant",
         "draft": "Aucun brouillon",
         "review": "Aucun rapport en relecture",
-        "ready": "Aucun rapport prêt à activer",
+        "ready": "Aucun rapport prêt à publier",
         "live": "Aucun rapport en ligne",
         "failed": "Aucun rapport n'a échoué à ses vérifications",
         "declined": "Aucun rapport refusé"
@@ -6388,7 +6452,7 @@
       "action": {
         "openPage": "Ouvrir sa page",
         "open": "Ouvrir",
-        "activate": "Payer",
+        "activate": "Publier le rapport",
         "carryOn": "Continuer",
         "seeFailed": "Voir ce qui a échoué",
         "manage": "Ouvrir dans Publier"
@@ -6414,13 +6478,14 @@
       "funding": "Financement",
       "references": "Références",
       "links": "Liens",
-      "supplements": "Compléments"
+      "supplements": "Compléments",
+      "landing": "Où mène le DOI"
     },
     "review": {
       "show": {
         "all": "Tous",
         "review": "En relecture",
-        "ready": "Prêts à activer",
+        "ready": "Prêt à publier",
         "live": "En ligne",
         "failed": "Échoués",
         "declined": "Refusés ou retirés"
@@ -6498,18 +6563,18 @@
         "flagged": "Une vérification a signalé ces modifications.",
         "humanReview": "La relecture humaine est activée, les modifications attendent donc un relecteur."
       },
-      "approving": "L'approuver permet à son auteur de l'activer, et il est mis en ligne quand l'auteur le fait.",
-      "approvingOrg": "L’approbation permet à un administrateur de {organization} de l’activer ; il est mis en ligne à ce moment-là.",
+      "approving": "L'approuver permet à son auteur de le publier, et il est mis en ligne quand l'auteur le fait.",
+      "approvingOrg": "L’approbation permet à un administrateur de {organization} de le publier.",
       "approvingFree": "L’approuver le met en ligne tout de suite, car il n’y a rien à payer pour lui.",
       "standing": {
         "failedAsked": "Une vérification a échoué. {approving}",
         "failed": "Une vérification a échoué, le rapport est donc chez son auteur pour correction. Vous pouvez quand même décider. {approving}",
         "reviewFlagged": "Une vérification a signalé ce rapport, il attend donc un relecteur. {approving}",
         "reviewOn": "La relecture humaine est activée, il attend donc un relecteur. {approving}",
-        "readyApproved": "Un relecteur a approuvé ce rapport. Il est mis en ligne quand son auteur l'active.",
-        "readyPassed": "Toutes les vérifications ont réussi. Il est mis en ligne quand son auteur l'active.",
-        "readyPassedOrg": "Toutes les vérifications ont réussi. Il est mis en ligne quand un administrateur de {organization} l’active.",
-        "readyApprovedOrg": "Un relecteur a approuvé ce rapport. Il est mis en ligne quand un administrateur de {organization} l’active."
+        "readyApproved": "Un relecteur a approuvé ce rapport. Il est mis en ligne quand son auteur le publie.",
+        "readyPassed": "Toutes les vérifications ont réussi. Il est mis en ligne quand son auteur le publie.",
+        "readyPassedOrg": "Toutes les vérifications ont réussi. Il est mis en ligne quand un administrateur de {organization} le publie.",
+        "readyApprovedOrg": "Un relecteur a approuvé ce rapport. Il est mis en ligne quand un administrateur de {organization} le publie."
       },
       "authorAsked": "L'auteur a demandé une relecture",
       "noComment": "Aucun commentaire",
@@ -6665,7 +6730,7 @@
         "title": "Nouveaux rapports",
         "when": "Quand ils sont ouverts",
         "hint": {
-          "off": "Personne dans un espace de travail qui suit la collection ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
+          "off": "Personne dans un espace de travail qui suit la collection ne peut commencer ni publier de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
           "on": "Toute personne d'un espace de travail qui suit la collection peut commencer des rapports, dans les limites ci-dessous.",
           "dates": "Ouverts entre ces dates, dans les limites ci-dessous."
         },
@@ -6687,11 +6752,11 @@
         "over": "Terminé",
         "limits": "Limites",
         "addLimit": "Ajouter une limite",
-        "noLimits": "Aucune limite. Tout rapport prêt peut être activé.",
-        "limitsHint": "Chaque limite compte les activations de tous les espaces de travail qui suivent la collection. Une fois une limite atteinte, les nouveaux rapports et les activations attendent sa prochaine période.",
-        "limitsHintOwn": "Chaque limite compte les activations de cet espace de travail. Une fois une limite atteinte, les nouveaux rapports et les activations attendent sa prochaine période.",
-        "countLabel": "Activations autorisées",
-        "activations": "{count, plural, one {activation} other {activations}}",
+        "noLimits": "Aucune limite. Tout rapport prêt peut être publié.",
+        "limitsHint": "Chaque limite compte les publications de tous les espaces de travail qui suivent la collection. Une fois une limite atteinte, les nouveaux rapports et les publications attendent sa prochaine période.",
+        "limitsHintOwn": "Chaque limite compte les publications de cet espace de travail. Une fois une limite atteinte, les nouveaux rapports et les publications attendent sa prochaine période.",
+        "countLabel": "Publications autorisées",
+        "activations": "{count, plural, one {publication} other {publications}}",
         "periodLabel": "Période",
         "period": {
           "day": "par jour",
@@ -6712,7 +6777,7 @@
           "month": "Mois civil"
         },
         "remove": "Supprimer la limite",
-        "usedLabel": "Activations sur cette période",
+        "usedLabel": "Publications sur cette période",
         "used": "{used} sur {count}",
         "full": "Complet",
         "startsAgain": "Repart à zéro {date}",
@@ -6776,7 +6841,7 @@
           }
         },
         "hintWorkspace": {
-          "off": "Personne dans cet espace de travail ne peut commencer ni activer de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
+          "off": "Personne dans cet espace de travail ne peut commencer ni publier de rapport. Les rapports déjà commencés attendent dans Vos rapports.",
           "on": "Toute personne de cet espace de travail peut commencer des rapports, dans les limites ci-dessous."
         }
       },
@@ -6868,10 +6933,12 @@
       "saveFailed": "Vos modifications n'ont pas pu être enregistrées",
       "agreementTitle": "Accord de publication pour {series}",
       "version": "Version {version}",
-      "agreementIntro": "Vous conservez vos droits et choisissez la licence. La signature réserve votre {id, select, docid {DOCiD} other {DOI}}.",
+      "agreementVersionWhy": "Le texte de l’accord que vous avez signé. Si la collection change son accord plus tard, le vôtre reste celui-ci.",
+      "checksVersionWhy": "L’ensemble de vérifications appliqué à votre rapport. Les changements ultérieurs des vérifications de la collection ne le revérifient jamais.",
+      "agreementIntro": "Vous conservez vos droits et choisissez la licence. La signature réserve votre {id, select, docid {DOCiD} other {DOI}}. La signature ne publie pas le rapport.",
       "signAgainIntro": "Signez à nouveau pour modifier la licence de {key}. Votre identifiant et le PDF sont conservés. Si vous avez ajouté la mention de publication, vérifiez que la licence du PDF correspond. Soumettez à nouveau le rapport aux vérifications.",
       "signAgain": "Signer à nouveau",
-      "signNew": "Signer et réserver un autre {id, select, docid {DOCiD} other {DOI}}",
+      "signNew": "Signer pour un nouveau rapport",
       "bylineMismatch": "Le PDF indique {found}. L’accord exige {expected}.",
       "signedBy": "Signé par",
       "agree": "J'accepte cet accord pour les auteurs du rapport, qui ont tous donné leur accord. Je suis l'un d'eux, ou ils m'ont demandé de signer",
@@ -6892,7 +6959,7 @@
         "workspaceClosed": "L'offre de cet espace ne comprend pas la publication. Passez à une offre qui la comprend."
       },
       "signFailed": "L'accord n'a pas pu être signé.",
-      "sign": "{id, select, docid {Signer et réserver un DOCiD} other {Signer et réserver un DOI}}",
+      "sign": "Signer l'accord de publication",
       "signIn": "Se connecter pour publier",
       "doiReserved": "Votre DOI est réservé",
       "doiReservedBody": "Il reste attaché à votre rapport, et est mis en ligne en même temps que lui.",
@@ -6905,7 +6972,7 @@
       "reservedAgain": "Utiliser le DOI réservé",
       "doiChanged": "Votre propre DOI",
       "doiTakenStuck": "Ce rapport ne peut pas être publié avec son DOI",
-      "doiTakenTitle": "Changez le DOI pour activer",
+      "doiTakenTitle": "Changez le DOI pour publier",
       "doiOwnBody": "Celui imprimé sur votre PDF. Il devient actif quand le rapport l'est.",
       "doiOwnTitle": "Votre DOI",
       "doiReplaces": "Remplace {reserved}",
@@ -6926,7 +6993,7 @@
       "doiHeldElsewhere": "Un autre rapport sur Openscholar a ce DOI. Vérifiez le DOI imprimé sur votre PDF.",
       "doiPolicyChanged": "Ce qui peut être modifié dans ce DOI a changé entre-temps. Vérifiez-le et réessayez.",
       "doiTakenElsewhere": "{doi} est déjà enregistré ailleurs.",
-      "doiChangedSince": "Le DOI de ce rapport a changé depuis l'ouverture de cette page. Vérifiez-le, puis activez à nouveau.",
+      "doiChangedSince": "Le DOI de ce rapport a changé depuis l'ouverture de cette page. Vérifiez-le, puis publiez à nouveau.",
       "doiUseFirst": "Utilisez ce DOI ou annulez avant de continuer.",
       "reservedZenodo": "Réservé auprès de Zenodo",
       "copyDoi": "Copier le DOI",
@@ -6969,6 +7036,8 @@
         "flagged": "Signalée",
         "unclear": "Incertain",
         "sure": "{percent}",
+        "sureWhy": "À quel point la vérification est sûre que le rapport la passe. Il la passe à partir de {need}, la ligne sur la barre.",
+        "unclearWhy": "La vérification n’a pas pu déterminer d’après le rapport s’il la passe. Un relecteur l’examine.",
         "foundIn": "Trouvé dans {where}",
         "foundAs": "Trouvé sous",
         "said": {
@@ -7005,15 +7074,15 @@
           }
         }
       },
-      "activateFailed": "Il n'a pas pu être activé.",
+      "activateFailed": "La publication du rapport a échoué.",
       "running": "Vérifications en cours",
       "ofTotal": "{done} sur {total}",
       "runningHint": "La recherche de copies antérieures prend quelques secondes. Vous pouvez quitter cette page. Les vérifications continuent.",
-      "ready": "Prêt à activer",
+      "ready": "Prêt à publier",
       "approved": "Approuvé",
       "passed": "Réussi",
-      "readyApproved": "{id, select, docid {Un relecteur a approuvé ce rapport. Activez-le pour mettre son DOCiD en ligne et ouvrir sa page.} other {Un relecteur a approuvé ce rapport. Activez-le pour mettre son DOI en ligne et ouvrir sa page.}}",
-      "readyPassed": "{id, select, docid {Ce rapport a réussi ses vérifications. Activez-le pour mettre son DOCiD en ligne et ouvrir sa page.} other {Ce rapport a réussi ses vérifications. Activez-le pour mettre son DOI en ligne et ouvrir sa page.}}",
+      "readyApproved": "Une personne a approuvé votre rapport après examen. Vous pouvez le publier.",
+      "readyPassed": "Votre rapport a passé les vérifications. Vous pouvez le publier.",
       "waiting": "En attente de relecture",
       "inReview": "En relecture",
       "waitingFlagged": "Une vérification a signalé votre rapport. Un relecteur l'examine avant sa mise en ligne. Vous serez prévenu par e-mail, et il vous attend sous Publier.",
@@ -7025,7 +7094,7 @@
       "withdrawnBody": "Un relecteur a retiré ce rapport. Sa page l'indique désormais.",
       "declinedBody": "Un relecteur a refusé ce rapport.",
       "declinedFix": "Vous pouvez modifier les informations ou téléverser un nouveau PDF, puis relancer les vérifications.",
-      "activatingNow": "Activation de votre rapport en cours. Cela prend quelques secondes.",
+      "activatingNow": "Publication du rapport en cours…",
       "notYet": "Pas encore publié",
       "aCheckFailed": "Une vérification a échoué",
       "failedAsked": "Vous avez demandé une relecture humaine. Vous pouvez aussi modifier les informations ou téléverser un nouveau PDF, et relancer les vérifications.",
@@ -7037,15 +7106,17 @@
       "changeDetails": "Modifier les informations",
       "uploadNew": "Téléverser un nouveau PDF",
       "publishAnother": "En publier un autre",
-      "activate": "{id, select, docid {Payer et activer le DOCiD} other {Payer et activer le DOI}}",
+      "activate": "Payer et publier",
       "needsApproval": "Un relecteur doit d'abord l'approuver",
       "untitled": "Rapport sans titre",
       "startedBy": "{name} a commencé ce rapport. Seuls cette personne et les administrateurs de l'espace de travail peuvent le modifier.",
       "startedBySomeone": "Quelqu'un de cet espace de travail a commencé ce rapport. Seuls cette personne et les administrateurs de l'espace de travail peuvent le modifier.",
       "openPage": "Ouvrir sa page",
-      "waitingIn": "{count, plural, one {# rapport de {name} est prêt à être activé par vous.} other {# rapports de {name} sont prêts à être activés par vous.}}",
-      "waitingOwn": "{count, plural, one {# rapport de votre espace personnel est prêt à être activé par vous.} other {# rapports de votre espace personnel sont prêts à être activés par vous.}}",
+      "waitingIn": "{count, plural, one {# rapport de {name} est prêt à être publié par vous.} other {# rapports de {name} sont prêts à être publiés par vous.}}",
+      "waitingOwn": "{count, plural, one {# rapport de votre espace personnel est prêt à être publié par vous.} other {# rapports de votre espace personnel sont prêts à être publiés par vous.}}",
       "waitingOpen": "{count, plural, one {L’ouvrir} other {Les ouvrir}}",
+      "unfinishedIn": "{count, plural, one {Vous avez # rapport dans {name} qui n’est pas encore en ligne.} other {Vous avez # rapports dans {name} qui ne sont pas encore en ligne.}}",
+      "unfinishedOwn": "{count, plural, one {Vous avez # rapport dans votre espace personnel qui n’est pas encore en ligne.} other {Vous avez # rapports dans votre espace personnel qui ne sont pas encore en ligne.}}",
       "registering": "{id, select, docid {La page est ouverte dès maintenant et peut être partagée. Le DOCiD fonctionne une fois enregistré, en général en quelques minutes.} other {La page est ouverte dès maintenant et peut être partagée. Le DOI fonctionne une fois enregistré, en général en quelques minutes.}}",
       "requestFailed": "La demande n'a pas pu être envoyée.",
       "reviewIntro": "Un relecteur lit votre rapport et ce qu'ont dit les vérifications. Demandez-le si vous pensez qu'une vérification s'est trompée.",
@@ -7081,16 +7152,12 @@
       "seePlans": "Voir les offres",
       "activation": {
         "waitingAdmin": "En attente d'un administrateur",
-        "waitingAdminPassed": "Votre rapport a réussi ses vérifications. Les administrateurs de {organization} reçoivent un e-mail, et l'un d'eux l'active.",
-        "waitingAdminApproved": "Un relecteur a approuvé votre rapport. Les administrateurs de {organization} reçoivent un e-mail, et l'un d'eux l'active.",
-        "notForSale": "L'activation ne peut pas être payée pour le moment",
-        "payTitle": "Payer {price} pour activer {key}",
+        "waitingAdminPassed": "Votre rapport a réussi ses vérifications. Les administrateurs de {organization} reçoivent un e-mail, et l'un d'eux le publie.",
+        "waitingAdminApproved": "Un relecteur a approuvé votre rapport. Les administrateurs de {organization} reçoivent un e-mail, et l'un d'eux le publie.",
+        "notForSale": "L'publication ne peut pas être payée pour le moment",
+        "payTitle": "Publier votre rapport",
         "orgCardCharged": "La carte de {organization} est débitée.",
         "dueNow": "À payer maintenant",
-        "doiNow": "{id, select, docid {Son DOCiD maintenant} other {Son DOI maintenant}}",
-        "after": "Après",
-        "reserved": "Réservé",
-        "live": "En ligne",
         "codeLine": "Code {code}",
         "promo": {
           "add": "Ajouter un code promo",
@@ -7103,7 +7170,7 @@
           "nothingOff": "{code} ne réduit pas le prix de publication d’un rapport.",
           "codeTooLong": "Ce code est trop long pour être l’un des nôtres.",
           "codeUsed": "Vous avez déjà utilisé {code}.",
-          "applyFirst": "Appliquez le code, ou effacez-le, pour activer.",
+          "applyFirst": "Appliquez le code, ou effacez-le, pour publier.",
           "typeFirst": "Saisissez d'abord un code."
         },
         "card": {
@@ -7118,11 +7185,11 @@
         },
         "declined": "Votre carte a été refusée. Rien n’a été débité. Réessayez, ou payez autrement.",
         "paused": "La publication est en pause pour le moment. Rien ne peut être mis en ligne. Votre rapport garde sa place.",
-        "kept": "Ce qui a été payé pour ce rapport est allé à votre solde de publication. Le prochain rapport que vous activez l’utilise.",
-        "keptOrg": "Ce qui a été payé pour ce rapport est allé au solde de publication de {organization}. Le prochain rapport activé là-bas l’utilise.",
+        "kept": "Ce qui a été payé pour ce rapport est allé à votre solde de publication. Le prochain rapport que vous publiez l’utilise.",
+        "keptOrg": "Ce qui a été payé pour ce rapport est allé au solde de publication de {organization}. Le prochain rapport publié là-bas l’utilise.",
         "balanceLine": "Solde de publication",
         "onStripe": "La page de Stripe s'ouvre pour le paiement.",
-        "changed": "Le montant dû a changé depuis que cette page l’a lu. Vérifiez-le, puis activez à nouveau.",
+        "changed": "Le montant dû a changé depuis que cette page l’a lu. Vérifiez-le, puis publiez à nouveau.",
         "toStripe": "Continuer vers le paiement"
       },
       "back": "Retour",
@@ -7163,9 +7230,9 @@
           "body": "Vous gardez le droit d’auteur et choisissez la licence."
         },
         "doi": {
-          "title": "{id, select, docid {Obtenir votre DOCiD} other {Obtenir votre DOI}}",
-          "body": "Réservé dès que vous signez. Il devient actif avec le rapport.",
-          "bodyPrinted": "Réservé dès que vous signez. Il devient actif avec le rapport. Si votre PDF en imprime déjà un des nôtres, vous pouvez l'utiliser à la place."
+          "title": "Réserver vos identifiants",
+          "body": "La signature réserve votre identifiant. Nous l’enregistrons lors de la publication.",
+          "bodyPrinted": "La signature réserve votre identifiant. Nous l’enregistrons lors de la publication. Si votre PDF en imprime déjà un des nôtres, vous pouvez l'utiliser à la place."
         },
         "pdf": {
           "title": "Téléverser votre PDF",
@@ -7182,15 +7249,15 @@
           "bodyAsIs": "Environ une minute. Elles recherchent tout ce qui a déjà été publié."
         },
         "activate": {
-          "title": "Activer",
+          "title": "Publier le rapport",
           "every": "{price} sous n’importe quelle licence",
           "standard": "{price} sous CC BY ou CC BY-SA",
           "other": "{price} sous une autre licence",
           "closed": "{price} sous votre propre licence non ouverte",
           "list": "{count, plural, =1 {{a}} =2 {{a}, {b}} other {{a}, {b}, {c}}}",
-          "paid": "{id, select, docid {{prices}. Payé avec votre solde de publication ou par carte. Le DOCiD est enregistré et le rapport est mis en ligne.} other {{prices}. Payé avec votre solde de publication ou par carte. Le DOI est enregistré et le rapport est mis en ligne.}}",
-          "paidByCard": "{id, select, docid {{prices}, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOCiD est enregistré et le rapport est mis en ligne.} other {{prices}, payé par carte. Un code promo peut réduire ce prix ou le couvrir. Le DOI est enregistré et le rapport est mis en ligne.}}",
-          "free": "{id, select, docid {Le DOCiD est enregistré et le rapport est mis en ligne.} other {Le DOI est enregistré et le rapport est mis en ligne.}}",
+          "paid": "{prices}. Utilisez votre solde de publication ou payez par carte.",
+          "paidByCard": "{prices}. Payez par carte. Un bon peut couvrir tout ou partie des frais.",
+          "free": "Publiez gratuitement.",
           "byAdmin": "Un administrateur de {organization} effectue cette étape."
         }
       },
@@ -7242,8 +7309,8 @@
         "payWith": "Payer avec",
         "balance": "Solde de publication",
         "card": "Carte",
-        "due": "Dû à l’activation",
-        "later": "Rien n’est débité avant l’activation du rapport, et vous pouvez encore changer de mode de paiement.",
+        "due": "À régler à la publication",
+        "later": "Rien à payer à la signature. Vous pouvez changer de mode de paiement avant la publication.",
         "code": "Code {code}",
         "dueNow": "Dû maintenant",
         "title": "Paiement",
@@ -7260,9 +7327,11 @@
         "saveCard": "Enregistrer une carte",
         "codeOff": "{off} sur les {amount} que paie la carte",
         "charged": "Débité sur une carte",
-        "voucher": "Bon de réduction"
+        "voucher": "Bon de réduction",
+        "fee": "Frais de publication",
+        "feeFor": "Frais de publication ({licence})"
       },
-      "activateFree": "{id, select, docid {Activer le DOCiD} other {Activer le DOI}}",
+      "activateFree": "Publier le rapport",
       "paid": {
         "receipt": "Reçu",
         "receiptFailed": "Le reçu n’a pas pu s’ouvrir. Réessayez."
@@ -7752,6 +7821,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Ce qu’est un ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Pages d’atterrissage Crossref",
+          "detail": "Ce que doit afficher une page vers laquelle mène un DOI"
         }
       },
       "parts": {
@@ -7931,8 +8004,8 @@
           "about": "Le numéro qui identifie la collection, comme celui d’une revue."
         },
         "activation": {
-          "title": "Activation",
-          "about": "Activer rend votre rapport public. Sa page s’ouvre, son DOI se met à fonctionner, et il est enregistré.",
+          "title": "Publier le rapport",
+          "about": "La publication crée une page publique pour votre rapport. Nous enregistrons ses identifiants lors de la mise en ligne.",
           "note": "Ce qui est dû est payé d'abord. Avec le solde de publication de votre espace de travail, par carte, ou les deux. Un code promo réduit ce que la carte paie. Un paiement par carte vous est d'abord présenté pour confirmation, et vous pouvez alors le régler avec une autre carte."
         },
         "family": {
@@ -7944,6 +8017,16 @@
           "title": "Personne ou organisation",
           "about": "Si le rapport a été écrit par une personne ou par une organisation, comme un ministère ou un groupe de recherche.",
           "note": "Une personne a des prénoms, un nom de famille et un iD ORCID. Une organisation a un seul nom, envoyé en entier."
+        },
+        "officialPage": {
+          "title": "Page officielle",
+          "about": "Là où le rapport est officiellement publié, comme le site de votre organisation. Elle n’est demandée que si le DOI y mène. Sinon, la page du rapport ici est sa page officielle.",
+          "note": "La page doit afficher le DOI du rapport. Openscholar ne peut pas le vérifier pour vous, car de nombreux sites refusent les visites automatisées."
+        },
+        "doiLeads": {
+          "title": "Où mène le DOI",
+          "about": "Là où vont les lecteurs qui suivent le DOI du rapport. Crossref reçoit l’adresse du lieu choisi. Choisir la page du rapport ici en fait la page officielle.",
+          "note": "Toute page vers laquelle mène un DOI doit afficher ce DOI, pour que les lecteurs sachent qu’ils sont arrivés au bon rapport. Crossref le demande pour chaque DOI qu’il enregistre. Si la page officielle n’affiche plus le DOI ou n’est plus en ligne, revenez à la page du rapport."
         }
       }
     },

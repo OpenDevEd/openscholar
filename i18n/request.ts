@@ -1,6 +1,6 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
-import { locales, defaultLocale, type Locale } from "./config";
+import { isLocale, localeCookie, locales, defaultLocale, type Locale } from "./config";
 import { detectLocaleFromAcceptLanguage } from "./locale-detection";
 
 export { locales, defaultLocale };
@@ -8,13 +8,8 @@ export type { Locale };
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
-  const raw = cookieStore.get("NEXT_LOCALE")?.value;
-  const locale: Locale =
-    raw && locales.includes(raw as Locale)
-      ? (raw as Locale)
-      : detectLocaleFromAcceptLanguage(
-          (await headers()).get("accept-language")
-        );
+  const raw = cookieStore.get(localeCookie.name)?.value;
+  const locale = isLocale(raw) ? raw : detectLocaleFromAcceptLanguage((await headers()).get("accept-language"));
 
   let messages: Record<string, unknown>;
   try {

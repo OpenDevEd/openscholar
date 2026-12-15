@@ -2,7 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { checked, live, passed, read, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
-import { trimPaperData } from "../../lib/library/trim-paper-data";
+import { paperArgs } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
 import { keptAccess } from "../../lib/reports/report";
 
@@ -94,7 +94,7 @@ describe("a report's page", () => {
     const supplements = [{ id: "s1", title: "Survey data", description: "", url: "https://osf.io/abcd" }, { id: "s2", title: "Questionnaire", description: "Household survey", file: { id: file, name: "survey.csv", bytes: 500, type: "text/csv" } }];
     await world.reviewer.action(api.reports.checks.editDetails, { key, seenAt, metadata: { ...page.metadata, title: "Shade trees, corrected", funding, authors: [author], sdgs: ["2"], supplements } });
     const [corrected] = await ask(doi);
-    expect(corrected).toMatchObject({ state: "live", title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], supplements: [supplements[0], { id: "s2", title: "Questionnaire", description: "Household survey", file: { name: "survey.csv", type: "text/csv", bytes: 500 } }] });
+    expect(corrected).toMatchObject({ state: "live", pdfFilename: `Banda - Shade trees, corrected - ${page.metadata.date.slice(0, 4)} - ${key}.pdf`, title: "Shade trees, corrected", funding, sdgs: ["2"], authors: [{ name: author.name, orcid: author.orcid, affiliations: author.affiliations }], supplements: [supplements[0], { id: "s2", title: "Questionnaire", description: "Household survey", file: { name: "survey.csv", type: "text/csv", bytes: 500 } }] });
     // While its files are held back, its uploaded supplements are too; links stay.
     await world.t.run((ctx) => ctx.db.patch("reports", liveId, keptAccess({ mode: "embargo", until: "2099-01-01" })));
     expect((await ask(doi))[0]).toMatchObject({ supplements: [supplements[0]] });
@@ -160,7 +160,7 @@ describe("a report's page", () => {
       if (page?.state !== "live") throw new Error("The report isn't live");
       // Saved as its page saves it, by its author at home and by a colleague in the organisation.
       const paper = reportPaper({ key, doi: page.doi, pdfUrl: page.pdfUrl, updatedAt: page.updatedAt }, page.metadata, page.series);
-      const saved = { ...trimPaperData(paper), paperData: JSON.stringify(paper) };
+      const saved = paperArgs(paper);
       await world.author.mutation(api.library.mutations.saveToLibrary, { workspaceId: world.own, ...saved });
       await world.orgAdmin.mutation(api.library.mutations.saveToLibrary, { workspaceId: world.lab, ...saved });
       const copies = () => world.t.run((ctx) => ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", `report:${key}`)).collect());
@@ -277,6 +277,7 @@ describe("a report's page", () => {
       const kept = async (who: World["author"], part = "pdf") => (await who.fetch(`/reports/file?key=${key}&part=${part}`)).status;
       const pdfAt = (await (await world.author.fetch(`/reports/file?key=${key}&part=pdf`)).headers.get("location")) ?? "";
       expect(pdfAt.startsWith(`${R2_TEST}/uploads/`) && pdfAt.includes("X-Amz-Expires=900")).toBe(true);
+      expect(new URL(pdfAt).searchParams.get("response-content-disposition")).toContain(` - ${key}.pdf"`);
       expect(await kept(world.author)).toBe(307);
       expect(await kept(world.author, "cover")).toBe(200);
       expect(await kept(world.reviewer)).toBe(307);

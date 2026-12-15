@@ -1,5 +1,5 @@
 import { MAX_AUTHORS } from "../../convex/lib/listCaps";
-import { trimPaperData } from "./trim-paper-data";
+import { authorNames, trimPaperData } from "./trim-paper-data";
 
 /** Source metadata shared by saved papers and their research inputs. */
 export type PaperSourceMetadata = {
@@ -26,13 +26,15 @@ export type PaperMetadata = PaperSourceMetadata & {
   paperData?: string;
 };
 
-export function paperRecord(raw?: string): Record<string, unknown> | undefined {
-  if (!raw) return undefined;
+type Snapshot = Record<string, unknown> | null;
+
+export function paperRecord(raw?: string): Snapshot {
+  if (!raw) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    return isRecord(value) ? value : undefined;
+    return isRecord(value) ? value : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 
@@ -41,10 +43,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Project only known source facts from the retained OpenAlex snapshot. */
-export function metadataFromPaperData(raw?: string): Partial<PaperMetadata> {
+export function metadataFromPaperData(snapshot: Snapshot): Partial<PaperMetadata> {
   const record = (value: unknown): Record<string, unknown> => isRecord(value) ? value : {};
   const text = (value: unknown) => typeof value === "string" ? value : undefined;
-  const work = paperRecord(raw) ?? {};
+  const work = snapshot ?? {};
   const location = record(work.primary_location);
   const access = record(work.open_access);
   const projected = trimPaperData({
@@ -58,22 +60,34 @@ export function metadataFromPaperData(raw?: string): Partial<PaperMetadata> {
   return { ...sourceMetadata(projected), journal: projected.journal, citedByCount: projected.citedByCount };
 }
 
-/** Old text is recoverable only when retained names reproduce it exactly. */
-export function authorMetadata(paper: Pick<PaperMetadata, "authors" | "authorsUnparsed" | "paperData">): { authors?: string[]; authorsUnparsed?: string } {
+type Names = Pick<PaperMetadata, "authors" | "authorsUnparsed">;
+
+/** Old text is recoverable only when retained names reproduce it exactly. A null snapshot has already been checked. */
+export function authorMetadata(paper: Names & { paperData?: string }, snapshot?: Snapshot): Names {
   if (paper.authors?.length) return {
     authors: paper.authors,
     ...(paper.authorsUnparsed && paper.authorsUnparsed !== paper.authors.join(", ") ? { authorsUnparsed: paper.authorsUnparsed } : {}),
   };
   const text = paper.authorsUnparsed;
-  const raw = paperRecord(paper.paperData)?.authorships;
-  const names = Array.isArray(raw) ? raw.flatMap((entry) => isRecord(entry) && isRecord(entry.author) && typeof entry.author.display_name === "string" && entry.author.display_name.trim() ? [entry.author.display_name] : []) : [];
-  if (names.length && (!text || names.join(", ") === text)) return names.length <= MAX_AUTHORS ? { authors: names } : { authorsUnparsed: text || names.join(", ") };
+  const raw = (snapshot === undefined ? paperRecord(paper.paperData) : snapshot)?.authorships;
+  const names = authorNames(raw);
+  if (names?.length && (!text || names.join(", ") === text)) return names.length <= MAX_AUTHORS ? { authors: names } : { authorsUnparsed: text || names.join(", ") };
   return text ? { authorsUnparsed: text } : {};
 }
 
-export function authorDisplay(paper: Pick<PaperMetadata, "authors" | "authorsUnparsed" | "paperData">): string {
-  const value = authorMetadata(paper);
-  return value.authors?.join(", ") || value.authorsUnparsed || "";
+export function authorDisplay(names: Names): string {
+  return names.authors?.join(", ") || names.authorsUnparsed || "";
+}
+
+/** Long bylines keep every name in a single field. Write both fields to clear the other form on an edit. */
+export function savedNames({ authors, authorsUnparsed }: Names) {
+  return authors && authors.length > MAX_AUTHORS ? { authors: undefined, authorsUnparsed: authors.join(", ") } : { authors, authorsUnparsed };
+}
+
+/** Both ordinary saves and report updates have already resolved their authors. */
+export function librarySearchFields(paper: PaperMetadata) {
+  const names = savedNames(paper);
+  return { ...names, searchableText: [paper.title, paper.abstract, authorDisplay(names)].filter(Boolean).join(" ") };
 }
 
 const present = (value: unknown) => value !== undefined && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0);
@@ -90,14 +104,17 @@ function fillRecord(existing: Record<string, unknown>, incoming: Record<string, 
 
 /** Fill missing source facts; zero, false and saved text are meaningful values. */
 export function mergePaperMetadata(existing: PaperMetadata, incoming: PaperMetadata): PaperMetadata {
-  const retainedNames = authorMetadata(existing);
-  const retained = fillRecord({ ...existing, ...retainedNames, authors: retainedNames.authors }, metadataFromPaperData(existing.paperData));
-  const supplied = fillRecord(incoming, metadataFromPaperData(incoming.paperData));
-  const merged = fillRecord(retained, supplied) as PaperMetadata;
   const before = paperRecord(existing.paperData);
-  const added = paperRecord(incoming.paperData);
-  if (before || added) merged.paperData = JSON.stringify(before && added ? fillRecord(before, added) : before ?? added);
-  const names = authorMetadata(merged);
+  const same = existing.paperData === incoming.paperData;
+  const added = same ? before : paperRecord(incoming.paperData);
+  const saved = metadataFromPaperData(before);
+  const retainedNames = authorMetadata(existing, before);
+  const retained = fillRecord({ ...existing, ...retainedNames, authors: retainedNames.authors }, saved);
+  const supplied = fillRecord(incoming, same ? saved : metadataFromPaperData(added));
+  const merged = fillRecord(retained, supplied) as PaperMetadata;
+  const snapshot = !same && before && added ? fillRecord(before, added) : before ?? added;
+  if (snapshot) merged.paperData = JSON.stringify(snapshot);
+  const names = authorMetadata(merged, snapshot);
   merged.authors = names.authors;
   merged.authorsUnparsed = names.authorsUnparsed;
   return merged;
