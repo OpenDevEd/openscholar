@@ -18,7 +18,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";
 import { upsertLibraryItem } from "../library/mutations";
-import { findItem } from "../library/find";
+import { findItem, placeOf } from "../library/find";
 import { newCollection } from "../library/collections";
 import { readConvexErrorData } from "../lib/errors";
 
@@ -176,7 +176,7 @@ export async function shelve(ctx: MutationCtx, job: Doc<"screeningJobs">, result
     if (collection?.workspaceId !== job.workspaceId) continue;
     const item = await findItem(ctx, job.workspaceId, paperKey ?? result.paperKey);
     if (!item) continue;
-    const membership = await ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collectionId).eq("libraryItemId", item._id)).unique();
+    const membership = await placeOf(ctx, collectionId, item._id);
     if (left && membership) {
       await removeCollectionMembership(ctx, membership);
       removed = true;

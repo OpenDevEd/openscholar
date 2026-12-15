@@ -7,12 +7,12 @@ import { v, type Infer, type ObjectType } from "convex/values";
 import { stream, type QueryStream } from "convex-helpers/server/stream";
 import schema from "../schema";
 import { createError } from "../lib/errors";
-import { findItem } from "./find";
-import { collectionRaters, keptRaters, personalRatingRow, placeOf, raterValidator, shownRater } from "../ratings";
+import { findItem, placeOf } from "./find";
+import { collectionRaters, keptRaters, personalRatingRow, raterValidator, shownRater } from "../ratings";
 import type { InWorkspace } from "../workspaces/actor";
 import { authorDisplay } from "../../lib/library/paper-metadata";
 import { libraryCount } from "./counter";
-import { collectionAt, livePlaces, readableCollection } from "./collectionMembership";
+import { livePlaces, readableCollection } from "./collectionMembership";
 import { JoinStream } from "../lib/joinStream";
 import { countInRange } from "./facets";
 import { libraryRanges, type LibraryRange } from "../../lib/library/filters";
@@ -176,38 +176,36 @@ function along(ctx: QueryCtx, scope: Scope, field: LibrarySortBy, order: "asc" |
   return (rows as typeof rows & { order(o: "asc" | "desc"): typeof rows }).order(order).filterWith(async (row: Filtered) => matchesLibraryFilters(row, filters));
 }
 
-/**
- * The workspace whose library a view reads: the one the person acts in, or the one a
- * collection is in, for a view of a collection shared with them from another (#653). The
- * collection's papers are in its own workspace's library.
- */
-export async function libraryOf(ctx: QueryCtx, actor: InWorkspace, collectionId: string | undefined) {
+type Library = { workspaceId: Id<"workspaces">; collection?: Doc<"collections"> };
+
+/** Read the collection once, including for a guest reading it in another workspace (#653).
+ * A missing or inaccessible collection gives an empty view. */
+export async function libraryOf(ctx: QueryCtx, actor: InWorkspace, collectionId: string | undefined): Promise<Library | null> {
+  if (!collectionId) return { workspaceId: actor.workspaceId };
   const found = await readableCollection(ctx, actor, collectionId);
-  return found?.collection.workspaceId ?? actor.workspaceId;
+  return found ? { workspaceId: found.collection.workspaceId, collection: found.collection } : null;
 }
 
-/** The workspace's collection, or null when it's gone or in another. */
-async function ownCollection(ctx: QueryCtx, workspaceId: Id<"workspaces">, collectionId: string | undefined) {
-  const collection = await collectionAt(ctx, collectionId);
-  return collection?.workspaceId === workspaceId ? collection : null;
-}
+/** A collection lists its own rating and number of raters, which can differ from the workspace's (../ratings.ts). */
+const inPlace = (item: LibraryItem, place: Doc<"libraryItemCollections">): LibraryItem => ({ ...item, rating: place.rating, ratingCount: place.ratingCount });
 
-/** Which of these papers are in the collection: one point read each. */
-async function inThatCollection(ctx: QueryCtx, collectionId: Id<"collections">, items: LibraryItem[]) {
-  const kept = await Promise.all(items.map((item) => ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collectionId).eq("libraryItemId", item._id)).unique()));
-  return items.flatMap((item, at) => (kept[at] ? [inPlace(item, kept[at])] : []));
-}
-
-/** A paper as a collection lists it: with the rating it has there, which in an organization is the collection's own (../ratings.ts). */
-const inPlace = (item: LibraryItem, place: Doc<"libraryItemCollections">): LibraryItem => ({ ...item, rating: place.rating });
-
-/** A text search already reads every match up to the index limit. Count after filtering, but check the limit before it. */
-async function searchLibraryItems(ctx: QueryCtx, workspaceId: Id<"workspaces">, searchText: string, collectionId: Id<"collections"> | undefined, filters: LibraryRange[]) {
+/** Check the search limit before narrowing. A paper's year and save date can
+ * rule it out immediately. Its rating in a collection comes from its place there. */
+async function searchLibraryItems(ctx: QueryCtx, workspaceId: Id<"workspaces">, searchText: string, collection: Doc<"collections"> | undefined, filters: LibraryRange[]) {
   const found = await ctx.db
     .query("libraryItems")
     .withSearchIndex("search_library", (q) => q.search("searchableText", searchTerms(searchText) ?? "").eq("workspaceId", workspaceId))
     .take(SEARCH_RESULTS_MAX);
-  const items = (collectionId ? await inThatCollection(ctx, collectionId, found) : found).filter((item) => matchesLibraryFilters(item, filters));
+  const before = collection ? filters.filter((filter) => filter.field !== "rating") : filters;
+  let items = before.length ? found.filter((item) => matchesLibraryFilters(item, before)) : found;
+  if (collection && items.length) {
+    const places = await Promise.all(items.map((item) => placeOf(ctx, collection._id, item._id)));
+    const ratings = filters.filter((filter) => filter.field === "rating");
+    items = items.flatMap((item, at) => {
+      const place = places[at];
+      return place && matchesLibraryFilters(place, ratings) ? [inPlace(item, place)] : [];
+    });
+  }
   return { items, total: { count: items.length, capped: found.length === SEARCH_RESULTS_MAX } };
 }
 
@@ -235,20 +233,20 @@ export type LibraryPage = { page: LibraryItem[]; isDone: boolean; continueCursor
 const emptyPage: LibraryPage = { page: [], isDone: true, continueCursor: "" as Cursor };
 
 /**
- * One page of a workspace's library view. A search reads its every match, the search engine's
+ * One page of a library view. A search reads its every match, the search engine's
  * limit, and pages them in memory; a browse reads through the sort's index (a collection's
  * own, over its memberships), and a filtered one stops after FILTERED_PAGE_ROWS rows with a
  * cursor to carry on from.
  */
-export async function readLibraryPage(ctx: QueryCtx, workspaceId: Id<"workspaces">, view: LibraryView & { unrated?: boolean }, paginationOpts: PaginationOptions): Promise<LibraryPage> {
-  const collection = await ownCollection(ctx, workspaceId, view.collectionId);
-  if (view.collectionId && !collection) return emptyPage;
+export async function readLibraryPage(ctx: QueryCtx, library: Library | null, view: Omit<LibraryView, "collectionId"> & { unrated?: boolean }, paginationOpts: PaginationOptions): Promise<LibraryPage> {
+  if (!library) return emptyPage;
+  const { workspaceId, collection } = library;
 
   const filters = libraryRanges(view);
   if (view.searchText !== undefined) {
     const searchText = view.searchText.trim();
     if (!searchText) return emptyPage;
-    const { items, total } = await searchLibraryItems(ctx, workspaceId, searchText, collection?._id, filters);
+    const { items, total } = await searchLibraryItems(ctx, workspaceId, searchText, collection, filters);
     const page = paginateLibraryItems(
       sortLibraryItems(items, view.sortBy, view.sortOrder),
       // Every match is read anyway, so a caller may take them all in one page.
@@ -285,17 +283,21 @@ export async function readLibraryPage(ctx: QueryCtx, workspaceId: Id<"workspaces
  * own. In an organization's library outside a collection, a rated paper comes with how its
  * members rated it themselves.
  */
-async function withOwnRatings(ctx: QueryCtx, { userId, workspaceId }: InWorkspace, { total: _total, ...read }: LibraryPage, given: string | undefined, guest: boolean) {
-  const collectionId = (given && ctx.db.normalizeId("collections", given)) || undefined;
+async function withOwnRatings(ctx: QueryCtx, actor: InWorkspace, library: Library | null, { total: _total, ...read }: LibraryPage) {
+  if (!library) return read;
+  const { userId } = actor;
+  const { workspaceId, collection } = library;
+  const guest = workspaceId !== actor.workspaceId;
+  const collectionId = collection?._id;
   const workspace = await ctx.db.get("workspaces", workspaceId);
   const own = workspace?.kind === "personal" && workspace.userId === userId;
   // In their own workspace a paper's rating is the person's; anywhere else it's read from their own ratings.
   const mine = own ? null : await Promise.all(read.page.map((item) => personalRatingRow(ctx, userId, item.paperKey)));
-  // Who rated it in the collection is for anyone who reads it, a guest too. Rating it there is its members': a guest has no rating in it.
+  // inPlace supplied this collection's rater count. Guests can see who rated the paper, but have no rating here.
   const inCollection = workspace?.kind === "organization" && collectionId ? await Promise.all(read.page.map(async (item) => {
-    const [raters, place] = await Promise.all([collectionRaters(ctx, collectionId, item.paperKey, userId, RATERS_SHOWN), placeOf(ctx, collectionId, item._id)]);
+    const raters = await collectionRaters(ctx, collectionId, item.paperKey, userId, RATERS_SHOWN);
     const given = guest ? undefined : raters.find((rater) => rater.you)?.rating;
-    return { ...(given === undefined ? {} : { mine: given }), raters: raters.map(shownRater), count: place?.ratingCount ?? raters.length };
+    return { ...(given === undefined ? {} : { mine: given }), raters: raters.map(shownRater), count: item.ratingCount ?? raters.length };
   })) : null;
   // Outside a collection only its members read an organization's library, so each sees what the others gave: the ones the paper
   // keeps (convex/ratings.ts), the person reading first. A paper nobody rated has no list.
@@ -332,8 +334,8 @@ export const browseLibrary = workspaceQuery({
   },
   returns: libraryPageValidator,
   handler: async (ctx, actor, { paginationOpts, ...view }) => {
-    const workspaceId = await libraryOf(ctx, actor, view.collectionId);
-    return withOwnRatings(ctx, { userId: actor.userId, workspaceId }, await readLibraryPage(ctx, workspaceId, view, paginationOpts), view.collectionId, workspaceId !== actor.workspaceId);
+    const library = await libraryOf(ctx, actor, view.collectionId);
+    return withOwnRatings(ctx, actor, library, await readLibraryPage(ctx, library, view, paginationOpts));
   },
 });
 
@@ -347,9 +349,9 @@ export const searchLibrary = workspaceQuery({
   },
   returns: libraryPageValidator.extend({ total: libraryTotal }),
   handler: async (ctx, actor, { paginationOpts, sortBy = "savedAt", sortOrder = "desc", ...view }) => {
-    const workspaceId = await libraryOf(ctx, actor, view.collectionId);
-    const read = await readLibraryPage(ctx, workspaceId, { ...view, sortBy, sortOrder }, paginationOpts);
-    const page = await withOwnRatings(ctx, { userId: actor.userId, workspaceId }, read, view.collectionId, workspaceId !== actor.workspaceId);
+    const library = await libraryOf(ctx, actor, view.collectionId);
+    const read = await readLibraryPage(ctx, library, { ...view, sortBy, sortOrder }, paginationOpts);
+    const page = await withOwnRatings(ctx, actor, library, read);
     return { ...page, total: read.total ?? { count: 0, capped: false } };
   },
 });
@@ -372,13 +374,13 @@ export const getLibraryFilteredCount = workspaceQuery({
 });
 
 /** How many papers a view of someone's library shows, and whether the count stopped short (see getLibraryFilteredCount). */
-async function countLibraryView(ctx: QueryCtx, workspaceId: Id<"workspaces">, args: Omit<LibraryView, "sortBy" | "sortOrder"> & { unrated?: boolean }) {
-  const collection = await ownCollection(ctx, workspaceId, args.collectionId);
-  if (args.collectionId && !collection) return { count: 0, capped: false };
+async function countLibraryView(ctx: QueryCtx, library: Library | null, args: Omit<LibraryView, "sortBy" | "sortOrder" | "collectionId"> & { unrated?: boolean }) {
+  if (!library) return { count: 0, capped: false };
+  const { workspaceId, collection } = library;
 
   const searchText = args.searchText?.trim();
   const filters = libraryRanges(args);
-  if (searchText) return (await searchLibraryItems(ctx, workspaceId, searchText, collection?._id, filters)).total;
+  if (searchText) return (await searchLibraryItems(ctx, workspaceId, searchText, collection, filters)).total;
 
   if (filters.length === 0) return { count: collection ? collection.itemCount : await libraryCount(ctx, workspaceId), capped: false };
   const scope: Scope = collection ? { collectionId: collection._id } : { workspaceId };
@@ -437,8 +439,8 @@ function viewOf(given: ObjectType<typeof narrowing>) {
 }
 
 /** Whether each of these saved papers is in a collection that still exists. */
-async function inCollection(ctx: QueryCtx, libraryItemIds: Id<"libraryItems">[]) {
-  return await Promise.all(libraryItemIds.map(async (libraryItemId) => (await livePlaces(ctx, libraryItemId).first()) !== null));
+async function inCollection(ctx: QueryCtx, libraryItemIds: (Id<"libraryItems"> | undefined)[]) {
+  return await Promise.all(libraryItemIds.map(async (libraryItemId) => !!libraryItemId && (await livePlaces(ctx, libraryItemId).first()) !== null));
 }
 
 export const papersAction = defineUserQuery({
@@ -466,10 +468,9 @@ export const papersAction = defineUserQuery({
     // A narrowed view is counted by reading it, which a page of it leaves no room for in one read: its count is its own action.
     const kept = view.searchText === undefined && !libraryRanges(view).length;
     // In a collection shared from another workspace the rows are that library's: what the person can act on is their own copy of each paper, if they saved one.
-    const own = library === workspaceId ? read.page : await Promise.all(read.page.map((item) => findItem(ctx, workspaceId, item.paperKey)));
-    // Asked paper by paper, finding the ones in no collection took a library of sixty a hundred reads.
-    const places = await inCollection(ctx, own.flatMap((item) => (item ? [item._id] : [])));
-    const collected = new Map(own.flatMap((item) => (item ? [item._id] : [])).map((id, at) => [id, places[at]]));
+    const local = library?.workspaceId === workspaceId;
+    const own = local ? read.page : await Promise.all(read.page.map((item) => findItem(ctx, workspaceId, item.paperKey)));
+    const collected = local && library.collection ? null : await inCollection(ctx, own.map((item) => item?._id));
     return {
       ...(kept ? { total: (await countLibraryView(ctx, library, view)).count } : {}),
       papers: read.page.map((item, at) => ({
@@ -480,7 +481,7 @@ export const papersAction = defineUserQuery({
         ...(item.publicationYear == null ? {} : { year: item.publicationYear }),
         ...(item.journal ? { journal: short(item.journal, PAPER_SHOWN.journal) } : {}),
         ...(item.rating === undefined ? {} : { rating: item.rating }),
-        inCollection: (own[at] && collected.get(own[at]._id)) ?? false,
+        inCollection: collected?.[at] ?? true,
         savedOn: new Date(item.savedAt).toISOString().slice(0, 10),
         ...(item.pdfUrl ? { pdf: true as const } : {}),
       })),
@@ -526,9 +527,9 @@ export const getSavedSinceCounts = workspaceQuery({
   args: { collectionId: v.optional(v.string()), since: sinceValidator },
   returns: v.object({ total: v.number(), kept: sinceValidator }),
   handler: async (ctx, actor, { collectionId, since }) => {
-    const workspaceId = await libraryOf(ctx, actor, collectionId);
-    const collection = await ownCollection(ctx, workspaceId, collectionId);
-    if (collectionId && !collection) return { total: 0, kept: { week: 0, month: 0, year: 0 } };
+    const library = await libraryOf(ctx, actor, collectionId);
+    if (!library) return { total: 0, kept: { week: 0, month: 0, year: 0 } };
+    const { workspaceId, collection } = library;
     const scope = collection?._id ?? workspaceId;
     const [week, month, year] = await Promise.all([since.week, since.month, since.year].map((lower) => countInRange(ctx, scope, "savedAt", { lower })));
     return { total: collection ? collection.itemCount : await libraryCount(ctx, workspaceId), kept: { week, month, year } };

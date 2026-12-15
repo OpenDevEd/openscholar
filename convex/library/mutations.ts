@@ -14,7 +14,7 @@ import { ASKS_FIRST, actingAs, assistantMutation, defineUserMutation, reversal, 
 import { requireMakerOrAdmin, type InWorkspace } from "../workspaces/actor";
 import { noteActivity } from "../activity/notes";
 import { undoCommandValidator } from "../../lib/research/records";
-import { findItem, requirePaperKey } from "./find";
+import { findItem, placeOf, requirePaperKey } from "./find";
 import { libraryCountRow } from "./counter";
 import { addCollectionMembership, editableCollection, livePlaces, removeCollectionMembership } from "./collectionMembership";
 import { collectionHome, followed, inFollowedCollection, shownOutside } from "./followed";
@@ -554,10 +554,7 @@ export const setPaperInCollectionAction = defineUserMutation({
       return at === null ? {} : reverse(at);
     }
     if (!item) return {};
-    const membership = await ctx.db
-      .query("libraryItemCollections")
-      .withIndex("by_collection_item", (q) => q.eq("collectionId", collection._id).eq("libraryItemId", item._id))
-      .unique();
+    const membership = await placeOf(ctx, collection._id, item._id);
     if (!membership) return {};
     if (assignedAt !== undefined && membership.assignedAt !== assignedAt) throw createError("CONFLICT", "This paper was put in the collection again since then, so it was left there.");
     await removeCollectionMembership(ctx, membership);

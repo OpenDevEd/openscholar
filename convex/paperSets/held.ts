@@ -81,9 +81,9 @@ export const page = internalQuery({
         .paginate(opts);
       return { page: read.page.map(fromResult), isDone: read.isDone, continueCursor: read.continueCursor };
     }
-    const collectionId = set.kind === "collection" ? set.collectionId : undefined;
-    if (collectionId && (await ctx.db.get("collections", collectionId))?.workspaceId !== workspaceId) throw createError("NOT_FOUND", "Collection not found");
-    const read = await readLibraryPage(ctx, workspaceId, { sortBy: "savedAt", sortOrder: "desc", collectionId }, opts);
+    const collection = set.kind === "collection" ? await ctx.db.get("collections", set.collectionId) : undefined;
+    if (collection === null || (collection && collection.workspaceId !== workspaceId)) throw createError("NOT_FOUND", "Collection not found");
+    const read = await readLibraryPage(ctx, { workspaceId, collection }, { sortBy: "savedAt", sortOrder: "desc" }, opts);
     return { page: read.page.map(fromLibrary), isDone: read.isDone, continueCursor: read.continueCursor };
   },
 });

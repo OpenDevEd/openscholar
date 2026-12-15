@@ -12,7 +12,7 @@ import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
 import schema from "../schema";
 import { actorIn, inOwnWorkspace } from "../workspaces/actor";
 import { workspaceFrom } from "../workspaces/personal";
-import { findItem } from "../library/find";
+import { findItem, placeOf } from "../library/find";
 import { findShared, open, sharedWithOf, shares } from "./items";
 import { guestRoleValidator, sharedFromValidator, sharedKindValidator, sharedKinds, type SharedKind } from "./validators";
 
@@ -88,7 +88,7 @@ export const editableCollectionsAction = defineUserQuery({
       if (!collection || !(await open(ctx, collection.workspaceId))) return [];
       // The paper as the collection's own library holds it, which is where it's put.
       const item = paper ? await findItem(ctx, collection.workspaceId, paper) : null;
-      const place = item ? await ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collection._id).eq("libraryItemId", item._id)).unique() : null;
+      const place = item ? await placeOf(ctx, collection._id, item._id) : null;
       return [{ _id: collection._id, name: collection.name, itemCount: collection.itemCount, containsItem: place !== null, from: await workspaceFrom(ctx, collection.workspaceId) }];
     }));
     return { ...read, page: page.flat() };
