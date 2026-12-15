@@ -3298,7 +3298,7 @@
       "missing": "此工作区已不存在。请从列表中打开其他工作区。",
       "series": "系列",
       "own": "自有",
-      "whose": "{section} 使用谁的设置",
+      "whose": "{section, select, landing {谁的设置决定 DOI 指向何处} other {{name} 使用谁的设置}}",
       "locked": "此部分沿用系列的设置。选择“{own}”可为此工作区更改。",
       "sections": {
         "publishing": "出版",

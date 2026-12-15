@@ -53,7 +53,7 @@ export function Scoped({ section, children }: { section: Section; children: Reac
   if (!scope) return children;
   const control = (
     <Segmented
-      label={t("whose", { section: t(`sections.${section}`) })}
+      label={t("whose", { section, name: t(`sections.${section}`) })}
       wraps
       value={following ? "series" : "own"}
       onChange={(next) => void follow({ workspace: scope.workspace, sections: [section], follows: next === "series" }).catch(failed)}
