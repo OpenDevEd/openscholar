@@ -12,4 +12,4 @@ export const agents = [
   { name: "OpenClaw", mark: "openclaw-color" },
 ];
 
-export const prompt = "Read https://openscholar.ai/install.md and follow the instructions to connect my account and install the Openscholar research skills.";
+export const prompt = `Read ${guide} and walk me through the Openscholar setup preview. Show me the permissions and research skills. Don't connect an account or change anything.`;

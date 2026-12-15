@@ -22,7 +22,7 @@ const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
           {s.icon==="sieve" && papers.map((p,i)=>
             <a class="study" href={p.url}>
               <i class="abstract" aria-hidden="true"></i>
-              <span>{p.by}<small>{p.reason}</small></span>
+              <span>{p.by}<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg><small>{p.reason}</small></span>
               <strong class:list={{exclude:i===1}}><Icon name={i===1?"cross":"check"} size={18}/>{p.decision}</strong>
             </a>
           )}
@@ -54,8 +54,13 @@ const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
     box-shadow:0 0 0 7px #d6e4ff0a,0 0 0 8px #d6e4ff20,0 26px 72px #010416aa,inset 0 2px 18px #c6e2ff0c;
     --d:.18s;
   }
-  .agent-scene :global(.controls) { box-shadow:inset 0 1px 1px #ffffff14; margin-bottom:22px; }
-  .agent-scene :global(button) { padding-inline:18px; }
+  .agent-scene::before {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:radial-gradient(ellipse 65% 145px at 50% 0,#83b4ff24,transparent);
+    box-shadow:inset 0 1px #ffffff36;
+  }
+  .agent-scene :global(.controls) { position:relative; box-shadow:inset 0 1px 2px #ffffff12,0 1px 0 #ffffff0d; margin-bottom:22px; }
+  .agent-scene :global(button) { padding-inline:16px; }
   [data-frame] { display:grid; gap:20px; }
   :global(.has-js) .agent-scene :global(.frames) { grid-template-rows:auto 1fr; }
   :global(.has-js) .agent-scene [data-frame] { grid-row:1 / -1; grid-template-rows:subgrid; }
@@ -72,7 +77,10 @@ const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
   .abstract::after { content:""; position:absolute; inset:17px 4px auto; height:5px; background:#ffcb2c96; }
   strong { margin-left:auto; color:#81ecc5; background:#32da9b21; border-radius:9px; padding:6px 10px; font-size:14px; font-weight:500; gap:6px; }
   .exclude { color:#ffb8b8; background:#ff797921; }
-  .study:hover span,.source:hover { text-decoration:underline; }
+  .study span svg { display:inline; margin-left:6px; color:#a1b1cc; vertical-align:baseline; }
+  .study:is(:hover,:focus-visible) span svg { translate:2px -2px; color:white; }
+  .study:is(:hover,:focus-visible) span { color:#ffd09b; }
+  .source:hover { text-decoration:underline; }
   .study:hover .abstract { rotate:0deg; }
   .trial i { flex:1; height:13px; background:#ffffff0e; border-radius:4px; }
   .trial i::after { content:""; display:block; border-radius:inherit; width:calc(var(--gain) * 100%); height:100%; background:linear-gradient(90deg,#5381e6,#81e5ff); transform-origin:left; }
@@ -89,6 +97,7 @@ const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
     :global(.js .in) [data-current] strong { animation:stamp .5s cubic-bezier(.2,.85,.3,1.26) 1.12s backwards; }
     :global(.js .in) [data-current] .trial i::after { animation:plot .8s var(--ease) .93s backwards; }
     .abstract { transition:rotate .24s; }
+    .study span, .study span svg { transition:color .2s, translate .3s var(--ease); }
   }
   @keyframes arrive { from { opacity:0; transform:translateY(14px); } }
   @keyframes plot { from { transform:scaleX(0); } }
@@ -96,7 +105,9 @@ const trials = [{students:"2,633",gain:.16},{students:"2,710",gain:.37}];
   @media(max-width:1060px) { .agent-scene :global(button) { padding-inline:10px; } }
   @media(max-width:900px) { .agent-scene { width:min(90%,580px); } }
   @media(max-width:580px) {
-    .agent-scene { padding:14px 14px 18px; border-radius:22px; }
+    .agent-scene { padding:14px; border-radius:22px; }
+    .agent-scene :global(.controls) { margin-bottom:16px; }
+    [data-frame] { gap:14px; }
     .agent-scene :global(button) { padding-inline:7px; }
     .request { font-size:15px; padding:11px 14px; }
     .study,.file,.trial { margin-left:0; font-size:14px; gap:8px; }

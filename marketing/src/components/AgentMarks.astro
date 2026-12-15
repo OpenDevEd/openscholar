@@ -10,22 +10,28 @@ const ports = agents.map((agent, i) => {
   const count = left ? split : agents.length - split;
   const t = count === 1 ? 0 : (i - (left ? 0 : split)) / (count - 1) * 2 - 1;
   const offset = 84 + t * t * 125;
-  return { ...agent, t, x:left ? offset : 1200-offset, y:210 + 172*t, side:left ? 1 : -1, color:colors[i % colors.length] };
+  const x = left ? offset : 1200-offset, y = 210 + 172*t;
+  const side = left ? 1 : -1, end = 600 - side * 140;
+  const strand = (bend:number) => `M${x} ${y} C${x+side*155} ${y + bend*1.6} ${end-side*185} ${210+42*t-bend} ${end} ${210+38*t}`;
+  return { ...agent, x, y, strand, color:colors[i % colors.length] };
 });
 ---
 {!compact && <div class="light" aria-hidden="true" data-in="edge">
   <svg viewBox="0 0 1200 420" preserveAspectRatio="none" fill="none">
     <defs><filter id="agent-glow" filterUnits="userSpaceOnUse" x="0" y="-50" width="1200" height="520"><feGaussianBlur stdDeviation="20" /></filter></defs>
-    {ports.map(({x,y,t,side,color},i) => {
-      const end = 600 - side * 140;
-      const strand = (bend:number) => `M${x} ${y} C${x+side*155} ${y + bend*1.6} ${end-side*185} ${210+42*t-bend} ${end} ${210+38*t}`;
-      return <g style={{color,"--delay":(-i*.91)+"s"}}>
-        <path d={strand(0)} class="haze" />
-        {Array.from({length:17},(_,j) => <path d={strand((j-8)*4)} stroke-opacity={.6-Math.abs(j-8)*.055} />)}
-        <path class="trace" d={strand(0)} pathLength="100" />
-        <path class="trace fine" d={strand(16)} pathLength="100" />
-      </g>
-    })}
+    <g filter="url(#agent-glow)" class="haze">
+      {ports.map(({strand,color}) => <path d={strand(0)} stroke={color} />)}
+    </g>
+    {ports.map(({strand,color}) => <g style={{color}}>
+      {Array.from({length:17},(_,j) => <path d={strand((j-8)*4)} stroke-opacity={.6-Math.abs(j-8)*.055} />)}
+    </g>)}
+  </svg>
+  <!-- Only the travelling highlights repaint. Keep the blurred strands in their own layer. -->
+  <svg viewBox="0 0 1200 420" preserveAspectRatio="none" fill="none" class="highlights">
+    {ports.map(({strand},i) => <g style={{"--delay":(-i*.91)+"s"}}>
+      <path class="trace" d={strand(0)} pathLength="100" />
+      <path class="trace fine" d={strand(16)} pathLength="100" />
+    </g>)}
   </svg>
 </div>}
 <ul class={compact ? "marks" : "ports"} aria-label="Research agents" style={{"--columns":agents.length}}>
@@ -47,7 +53,13 @@ const ports = agents.map((agent, i) => {
   .light,.ports { position:absolute; inset:0; pointer-events:none; }
   .light { --d:.15s; }
   svg { width:100%; height:100%; stroke:currentColor; stroke-width:1; }
-  .haze { stroke-width:36; opacity:.45; filter:url(#agent-glow); }
+  .haze { stroke-width:36; opacity:.45; }
+  .highlights { position:absolute; inset:0; transform:translateZ(0); }
+  .ports span::after {
+    content:""; position:absolute; width:5px; height:5px; border-radius:50%; background:white;
+    box-shadow:0 0 5px 1px var(--tint),0 0 12px 3px var(--tint);
+    top:-9px; left:calc(50% - 2.5px); transform-origin:50% calc(var(--size) / 2 + 9px);
+  }
   .trace { stroke:white; stroke-width:2; stroke-linecap:round; stroke-dasharray:7 93; }
   .fine { stroke-width:1; stroke-dasharray:2 98; }
   .ports { --size:72px; }
@@ -63,8 +75,10 @@ const ports = agents.map((agent, i) => {
     .trace { animation:flow 3.8s ease-in-out var(--delay) infinite; }
     .fine { animation-delay:calc(var(--delay) - 1.6s); }
     .ports span { animation:float 4.4s ease-in-out calc(var(--d) * -12) infinite alternate; }
-    :global(.away) .trace, :global(.away) .ports span { animation-play-state:paused; }
+    .ports span::after { animation:orbit 11s linear calc(var(--d) * -34) infinite; }
+    :global(.away) .trace, :global(.away) .ports span, :global(.away) .ports span::after { animation-play-state:paused; }
   }
+  @keyframes orbit { to { rotate:1turn; } }
   @keyframes flow { from { stroke-dashoffset:7; } to { stroke-dashoffset:-93; } }
   @keyframes float { from { translate:0 -4px; } to { translate:0 4px; } }
   @media(max-width:1150px) {
@@ -73,7 +87,7 @@ const ports = agents.map((agent, i) => {
     .ports b { font-size:13px; }
   }
   @media(max-width:900px) {
-    .light { display:none; }
+    .light,.ports span::after { display:none; }
     .ports { position:relative; margin:0 auto 38px; width:min(96%,570px); --size:50px; }
     .ports li { position:static; translate:none; gap:14px; }
     .ports b { font-size:12px; }
@@ -81,7 +95,7 @@ const ports = agents.map((agent, i) => {
     .ports span { box-shadow:0 0 0 3px #10152e,0 0 0 4px var(--tint),0 0 18px color-mix(in srgb,var(--tint) 55%,transparent); }
   }
   @media(max-width:530px) {
-    .ports { --size:9vw; margin-bottom:26px; }
+    .ports { --size:9vw; margin-bottom:28px; }
     .ports :global(img) { width:5.5vw; height:5.5vw; }
     .ports b { font-size:clamp(10px,2.65vw,12px); line-height:1.2; }
   }
