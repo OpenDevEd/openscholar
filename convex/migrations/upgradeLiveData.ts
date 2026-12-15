@@ -4,9 +4,8 @@ import type { DataModel, Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { internalMutation } from "../lib/functions";
 import { legacyPaperRef } from "../../lib/papers/paper-ref";
-import { authorMetadata, metadataFromPaperData } from "../../lib/library/paper-metadata";
+import { authorMetadata, metadataFromPaperData, paperRecord, savedNames } from "../../lib/library/paper-metadata";
 import { identityOf } from "../lib/paperRef";
-import { MAX_AUTHORS } from "../lib/listCaps";
 import { facetsOf } from "../library/facets";
 import { collectionSortName } from "../library/sortName";
 import { personalRatingRow, ratedPaper, rateItem } from "../ratings";
@@ -68,12 +67,11 @@ export const papers = migrations.define({
   migrateOne: async (ctx, item) => {
     const old = legacy(item);
     if (!old.userId) return;
-    const stored = typeof old.authors === "string" ? { authorsUnparsed: old.authors, paperData: item.paperData } : { authors: old.authors, paperData: item.paperData };
-    const names = authorMetadata(stored);
-    const authors = names.authors && names.authors.length > MAX_AUTHORS ? undefined : names.authors;
-    const unparsed = names.authors && names.authors.length > MAX_AUTHORS ? names.authors.join(", ") : names.authorsUnparsed;
+    const snapshot = paperRecord(item.paperData);
+    const stored = typeof old.authors === "string" ? { authorsUnparsed: old.authors } : { authors: old.authors };
+    const names = savedNames(authorMetadata(stored, snapshot));
     // What its saved copy of the paper knows and the row was never given.
-    const raw = metadataFromPaperData(item.paperData);
+    const raw = metadataFromPaperData(snapshot);
     const filled = Object.fromEntries(
       (["journal", "citedByCount", "workType", "isOpenAccess", "oaStatus", "oaUrl", "pdfUrl"] as const).flatMap((key) => {
         const value = raw[key];
@@ -84,8 +82,7 @@ export const papers = migrations.define({
       workspaceId: await own(ctx, old.userId),
       createdBy: old.userId,
       ...identityFrom("libraryItems", { _id: item._id, openalexId: old.openalexId, doi: item.doi, pdfUrl: item.pdfUrl }),
-      authors,
-      authorsUnparsed: unparsed,
+      ...names,
       metadataVersion: 2,
       ...filled,
       userId: undefined,

@@ -45,13 +45,14 @@ type ExpandSourceDeps = {
  * browser's copy. Uploaded-file references are dropped; source URLs come from the owned row.
  */
 function fromLibrary(item: BucketItemInput, row: LibraryPaper): BucketItemInput {
+  const names = authorMetadata(row);
   return {
     ...item,
     ...sourceMetadata(row),
     storageId: undefined,
     title: row.title,
-    ...authorMetadata(row),
-    authors: authorMetadata(row).authors ?? [],
+    ...names,
+    authors: names.authors ?? [],
     year: row.publicationYear,
     doi: row.doi,
     openalexId: openalexWorkOf(row.paper, row.crossRefs) ?? undefined,

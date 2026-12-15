@@ -1,5 +1,7 @@
 import type { TrimmedPaperData } from "@/lib/types/library.types";
 
+type Authorship = { author?: { display_name?: string } | null };
+
 /** Minimal shape of an OpenAlex Work object — only the fields trimPaperData accesses */
 export interface WorkInput {
   id: string;
@@ -8,7 +10,7 @@ export interface WorkInput {
   doi?: string;
   abstract?: string;
   publication_year?: number;
-  authorships?: { author?: { display_name?: string } }[];
+  authorships?: Authorship[];
   primary_location?: { source?: { display_name?: string }; pdf_url?: string | null };
   best_oa_location?: { pdf_url?: string | null } | null;
   cited_by_count?: number;
@@ -16,17 +18,19 @@ export interface WorkInput {
   open_access?: { is_oa?: boolean; oa_status?: string; oa_url?: string | null };
 }
 
-/**
- * Extracts the metadata fields the library saves from an OpenAlex Work
- * object. Called client-side before sending to the Convex saveToLibrary
- * mutation to avoid sending the full 5-20 KB Work blob over the wire.
- */
-export function trimPaperData(work: WorkInput): TrimmedPaperData {
-  const authors =
-    work.authorships
-      ?.map((a) => a.author?.display_name)
-      .filter((name): name is string => !!name?.trim());
+/** Skip unnamed source entries without changing the spelling of a saved name. */
+export function authorName(entry: Authorship | null | undefined) {
+  const name = entry?.author?.display_name;
+  return typeof name === "string" && name.trim() ? name : undefined;
+}
 
+export function authorNames(entries: unknown): string[] | undefined {
+  return Array.isArray(entries) ? entries.map(authorName).filter((name) => name !== undefined) : undefined;
+}
+
+/** The fields a library can use directly, including when the full source record is unavailable. */
+export function trimPaperData(work: WorkInput): TrimmedPaperData {
+  const authors = authorNames(work.authorships);
   return {
     paper: work.id,
     title: work.title || work.display_name || "",
@@ -42,4 +46,9 @@ export function trimPaperData(work: WorkInput): TrimmedPaperData {
     oaUrl: work.open_access?.oa_url || undefined,
     pdfUrl: work.best_oa_location?.pdf_url || work.primary_location?.pdf_url || undefined,
   };
+}
+
+/** A save keeps the source record alongside its searchable fields. */
+export function paperArgs(paper: WorkInput) {
+  return { ...trimPaperData(paper), paperData: JSON.stringify(paper) };
 }

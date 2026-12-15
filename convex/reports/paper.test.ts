@@ -2,7 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import { checked, live, passed, read, refused, row, setup, type World, R2_TEST, stubUploads } from "./reports.test-support";
-import { trimPaperData } from "../../lib/library/trim-paper-data";
+import { paperArgs } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
 import { keptAccess } from "../../lib/reports/report";
 
@@ -160,7 +160,7 @@ describe("a report's page", () => {
       if (page?.state !== "live") throw new Error("The report isn't live");
       // Saved as its page saves it, by its author at home and by a colleague in the organisation.
       const paper = reportPaper({ key, doi: page.doi, pdfUrl: page.pdfUrl, updatedAt: page.updatedAt }, page.metadata, page.series);
-      const saved = { ...trimPaperData(paper), paperData: JSON.stringify(paper) };
+      const saved = paperArgs(paper);
       await world.author.mutation(api.library.mutations.saveToLibrary, { workspaceId: world.own, ...saved });
       await world.orgAdmin.mutation(api.library.mutations.saveToLibrary, { workspaceId: world.lab, ...saved });
       const copies = () => world.t.run((ctx) => ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", `report:${key}`)).collect());

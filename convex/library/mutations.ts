@@ -18,8 +18,7 @@ import { findItem, placeOf, requirePaperKey } from "./find";
 import { libraryCountRow } from "./counter";
 import { addCollectionMembership, editableCollection, livePlaces, removeCollectionMembership } from "./collectionMembership";
 import { collectionHome, followed, inFollowedCollection, shownOutside } from "./followed";
-import { authorDisplay, mergePaperMetadata } from "../../lib/library/paper-metadata";
-import { MAX_AUTHORS } from "../lib/listCaps";
+import { librarySearchFields, mergePaperMetadata } from "../../lib/library/paper-metadata";
 import { personalRatingRow, rateItem, ratingOrNone, requireRating, rerate as rerateCopy, rerateMemberStep, setPersonalRating } from "../ratings";
 
 const ratingArg = v.number();
@@ -88,18 +87,14 @@ export async function upsertLibraryItem(
   const before = existing ? (Object.fromEntries(PAPER_METADATA.map((field) => [field, existing[field as keyof typeof existing]])) as typeof metadata) : { title: "" };
   // A report's details replace the copy's, as its copies follow it; any other paper's fill in what the copy lacks.
   const merged = report ? ({ ...Object.fromEntries(PAPER_METADATA.map((field) => [field, undefined])), ...metadata } as typeof metadata) : mergePaperMetadata(before, metadata);
-  if (merged.authors && merged.authors.length > MAX_AUTHORS) {
-    merged.authorsUnparsed = merged.authors.join(", ");
-    merged.authors = undefined;
-  }
-  const searchableText = [merged.title, merged.abstract, authorDisplay(merged)].filter(Boolean).join(" ");
+  const fields = librarySearchFields(merged);
   const rate = async () => {
     if (rating !== undefined && !(options.preserveRating && (await ownRating(ctx, userId, key)) !== null)) await setPersonalRating(ctx, userId, key, rating);
   };
   // The paper by its source, with what finds it elsewhere (plans/evidence-library-sources).
   const identity = identityOf(parsePaperKey(key)!, { openalexId: crossRefs?.openalexId ?? existing?.crossRefs?.openalexId, doi: merged.doi ?? crossRefs?.doi ?? existing?.crossRefs?.doi });
   if (existing) {
-    await ctx.db.patch("libraryItems", existing._id, { ...merged, ...identity, searchableText, updatedAt: Date.now() });
+    await ctx.db.patch("libraryItems", existing._id, { ...merged, ...identity, ...fields, updatedAt: Date.now() });
     await rate();
     return existing._id;
   }
@@ -112,7 +107,7 @@ export async function upsertLibraryItem(
       ...merged,
       metadataVersion: 2,
       ...identity,
-      searchableText,
+      ...fields,
       savedAt: now,
       updatedAt: now,
     }),

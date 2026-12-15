@@ -12,7 +12,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { trimPaperData, type WorkInput } from "@/lib/library/trim-paper-data";
+import { paperArgs, type WorkInput } from "@/lib/library/trim-paper-data";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Badge } from "@/components/ui/badge";
@@ -116,10 +116,6 @@ const forgetPendingSave = () => {
 };
 /** Read as the page is drawn; written only by a press, which draws it again. */
 const unwatched = () => () => undefined;
-
-export function paperArgs(paper: WorkInput) {
-  return { ...trimPaperData(paper), paperData: JSON.stringify(paper) };
-}
 
 /**
  * One paper's place in the library and the actions that change it. The Save button
