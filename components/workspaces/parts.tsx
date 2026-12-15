@@ -4,7 +4,7 @@
 // the switcher and the join page.
 
 import type { FunctionReturnType } from "convex/server";
-import { createContext, use, type ReactElement, type ReactNode } from "react";
+import { createContext, use, useMemo, type ReactElement, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -25,7 +25,13 @@ export type WorkspaceLook = Pick<WorkspaceRow, "kind" | "name" | "imageUrl"> & {
 /** Workspaces a list of them reads at a time; the one you're in is read apart. */
 const LISTED = 20;
 
-type Workspaces = { list: WorkspaceRow[] | undefined; more: boolean; loading: boolean; loadMore: () => void };
+type Workspaces = {
+  list: WorkspaceRow[] | undefined;
+  byId: ReadonlyMap<string, WorkspaceRow>;
+  more: boolean;
+  loading: boolean;
+  loadMore: () => void;
+};
 const WorkspacesContext = createContext<Workspaces | null>(null);
 
 /**
@@ -34,8 +40,12 @@ const WorkspacesContext = createContext<Workspaces | null>(null);
  */
 export function WorkspacesProvider({ children }: { children: ReactNode }) {
   const read = useProtectedPaginatedQuery(api.organizations.queries.workspaces, inWorkspace(useWorkspace(), {}), { initialNumItems: LISTED });
+  const list = read.status === "LoadingFirstPage" ? undefined : read.results;
+  // Every community icon on the page looks up its owner's workspace.
+  const byId = useMemo(() => new Map(list?.map(row => [row.workspaceId, row])), [list]);
   const workspaces = {
-    list: read.status === "LoadingFirstPage" ? undefined : read.results,
+    list,
+    byId,
     more: read.status === "CanLoadMore" || read.status === "LoadingMore",
     loading: read.status === "LoadingMore",
     loadMore: () => read.loadMore(LISTED),

@@ -1,54 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
+import { useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { format } from "date-fns";
-import { create } from "zustand";
 import { getEffectiveSearchId, DEFAULT_FILTERS } from "@/lib/utils";
 import { useSearchHistoryStore } from "@/lib/store";
 import { DateRange } from "react-day-picker";
-import type { QueryHistoryEntry, SearchField, SearchFilters } from '@/lib/types';
+import type { SearchField, SearchFilters } from '@/lib/types';
 
-// Import the new search context
-import { useSearchOptional, type SearchParams, type SetQueryOptions } from './search';
-import { useSearchHistoryEntries } from "./research/history";
-
-// Shared store for query history navigation index, keyed by searchId.
-// Lives here (not in lib/store) because it's an implementation detail of useQueryHistory.
-const useQueryHistoryIndexStore = create<{
-  indices: Record<string, number>;
-  set: (searchId: string, index: number) => void;
-}>((set) => ({
-  indices: {},
-  set: (searchId, index) =>
-    set((state) => ({ indices: { ...state.indices, [searchId]: index } })),
-}));
-
-/** Whether this screen can't hover, so what opens on hover has to open on a tap. */
-export const useNoHover = () => useMediaQuery("(hover: none)");
-
-export function useMediaQuery(query: string): boolean {
-  const subscribe = useCallback((onChange: () => void) => {
-    const media = window.matchMedia(query);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [query]);
-  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
-}
-
-// Mobile detection hook using standard breakpoint
-export function useIsMobile(): boolean {
-  return useMediaQuery("(max-width: 767px)");
-}
-
-export function useIsTablet(): boolean {
-  return useMediaQuery("(max-width: 1023px)");
-}
-
-/** The view a list shows: the one picked, or on a phone or tablet the one that fits it. View switches hide at the same width. */
-export function usePhoneView<T extends string>(picked: T, phone: T): T {
-  return useIsTablet() ? phone : picked;
-}
+import { useSearchOptional } from './search/context';
+import type { SearchParams } from './search/types';
 
 // Custom hook to handle query changes without keyword expansion
 // The keyword expansion and setSuggestedQuery is now handled centrally by QuerySyncProvider
@@ -88,99 +49,6 @@ export function useEffectiveSearchId(): string | undefined {
   const search = useSearchOptional();
 
   return getEffectiveSearchId(pathname, search?.searchId || undefined);
-}
-
-/** How many steps before the oldest read query the arrows read older ones. */
-const HISTORY_READ_AHEAD = 5;
-
-/**
- * Shared query history navigation hook.
- * Tracks position in a search's queryHistory and exposes prev/next navigation.
- * Calls setQuery with { skipHistory: true } so navigation doesn't create new entries.
- * The position is kept as steps back from the newest query, so reading older queries
- * (lib/research/history.ts) doesn't move it.
- */
-export function useQueryHistory(
-  searchId: string | null | undefined,
-  setQuery: ((q: string, options?: SetQueryOptions) => void) | undefined,
-) {
-  const key = searchId ?? '';
-  const currentSearchResult = useSearchHistoryStore((state) =>
-    searchId ? state.searchHistory.find((item) => item.id === searchId) : null
-  );
-  const stepsBack = useQueryHistoryIndexStore((s) => s.indices[key] ?? 0);
-  // A position kept from an earlier visit is read with the first page.
-  const history = useSearchHistoryEntries(currentSearchResult, "query", true, stepsBack + HISTORY_READ_AHEAD + 1);
-  const queryHistory = history.entries;
-
-  const setStepsBack = useQueryHistoryIndexStore((s) => s.set);
-  const loadedIndex = queryHistory.length - 1 - stepsBack;
-  const prevTotalRef = useRef(history.total);
-
-  // Jump to latest only when a NEW entry is added (not when navigating)
-  useEffect(() => {
-    if (history.total > prevTotalRef.current) {
-      setStepsBack(key, 0);
-    }
-    prevTotalRef.current = history.total;
-  }, [history.total, key, setStepsBack]);
-
-  // Entries from before scopes were saved are keyword queries.
-  const showEntry = useCallback(
-    (entry: QueryHistoryEntry) =>
-      setQuery?.(entry.query, { skipHistory: true, field: entry.field ?? DEFAULT_FILTERS.field }),
-    [setQuery],
-  );
-
-  const canGoPrevious = stepsBack < history.total - 1;
-  const canGoNext = stepsBack > 0;
-
-  // Older queries are read a few steps before the arrows reach them. A step to one not read
-  // yet, from a place kept from an earlier visit or pressed during a read, reads it first;
-  // a press during that read steps on from where the read will land. The read's result is
-  // dropped if anything else moved meanwhile: a new query, another search, or these arrows
-  // going away.
-  const readToken = useRef(0);
-  const pendingTarget = useRef<number | null>(null);
-  useEffect(() => () => { readToken.current += 1; pendingTarget.current = null; }, [key]);
-  const step = useCallback(async (delta: -1 | 1) => {
-    const from = pendingTarget.current ?? stepsBack;
-    const target = from - delta;
-    if (target < 0 || target >= history.total) return;
-    const loaded = pendingTarget.current === null ? queryHistory[loadedIndex + delta] : undefined;
-    if (loaded) {
-      if (loadedIndex + delta <= HISTORY_READ_AHEAD && history.hasOlder) history.loadOlder();
-      setStepsBack(key, target);
-      showEntry(loaded);
-      return;
-    }
-    const token = ++readToken.current;
-    pendingTarget.current = target;
-    const positions = useQueryHistoryIndexStore.getState().indices;
-    try {
-      const entry = await history.readAt(target);
-      if (token !== readToken.current || useQueryHistoryIndexStore.getState().indices !== positions) return;
-      if (!entry) return;
-      setStepsBack(key, target);
-      showEntry(entry);
-    } catch (error) {
-      console.error("Couldn't read an earlier query of this search", { searchId: key, stepsBack: target, error });
-    } finally {
-      if (token === readToken.current) pendingTarget.current = null;
-    }
-  }, [loadedIndex, stepsBack, queryHistory, showEntry, key, setStepsBack, history]);
-  const goToPrevious = useCallback(() => { if (canGoPrevious) void step(-1); }, [canGoPrevious, step]);
-  const goToNext = useCallback(() => { if (canGoNext) void step(1); }, [canGoNext, step]);
-
-  return {
-    queryHistory,
-    historyIndex: Math.max(0, history.total - 1 - stepsBack),
-    historyLength: history.total,
-    canGoPrevious,
-    canGoNext,
-    goToPrevious,
-    goToNext,
-  };
 }
 
 /**

@@ -126,7 +126,7 @@ export const reply = internalAction({
     // Each action it runs is kept as a step of the exchange it's answering.
     // The index searches run on: its tools are offered only the filters it serves.
     const source = await ctx.runQuery(internal.featureFlags.internal.searchSource, {});
-    const { tools, approval, resume, planned, made, changes, digest, held } = toolsFor(ctx, { userId: senderId, workspaceId, threadId, order: read.answering ?? 0, attemptId, stopped, halted: shouldStop, made: used.calls, changed: used.changes, source });
+    const { tools, approval, resume, planned, made, changes, digest, held } = toolsFor(ctx, { userId: senderId, workspaceId, threadId, collectionView: read.collectionView, order: read.answering ?? 0, attemptId, stopped, halted: shouldStop, made: used.calls, changed: used.changes, source });
     // A reply that waited for an answer carries on here: what the person allowed runs first,
     // and each result is written where the model's call left off. A Stop ends it between two.
     const allowed = await ctx.runQuery(internal.assistant.steps.allowed, { threadId });

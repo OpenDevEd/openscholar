@@ -907,7 +907,7 @@
     "filteringByCountries": "Kuhlungwa ngamazwe angu-{count} wonke",
     "regionsGroup": "Izifunda",
     "nCountries": "{count} amazwe",
-    "countryLimit": "Amazwe angu-100 okuqala kuphela asetshenziswa. Khetha ambalwa noma izifunda ezincane.",
+    "countryLimit": "Amazwe angu-{max} okuqala kuphela asetshenziswa. Khetha ambalwa noma izifunda ezincane.",
     "addCountryFocus": "Engeza ukugxila ezweni ekusesheni",
     "searchFocusActive": "Ukusesha kugxila ku-",
     "searchFocusDescription": "Imiphumela yokusesha izothuthukiswa ukuze igxile emaphepheni akhomba ku:",
@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "Susa ukusesha",
     "deleteConfirm": "Ingabe uqinisekile ukuthi ufuna ukususa lesi sigaba sokusesha?",
     "queryHistory": "Umlando wemibuzo",
-    "queryEvolution": "Ukuguquka kombuzo",
     "bookmarkNamePlaceholder": "igama-lesimaki",
     "recentSearches": "Ukusesha kwakamuva",
     "clearAllHistoryConfirmWhole": "Uqinisekile ukuthi ufuna ukususa wonke umlando wakho wokusesha? Lokhu akukwazi ukuhlehliswa."
@@ -3299,7 +3298,7 @@
       "missing": "Lesi sikhala sokusebenzela asisekho. Vula esinye ohlwini.",
       "series": "Uchungechunge",
       "own": "Ezaso",
-      "whose": "Izilungiselelo ezisetshenziswa yi-{section}",
+      "whose": "{section, select, landing {Izilungiselelo ezinquma lapho i-DOI iholela khona} other {Izilungiselelo ezisetshenziswa yi-{name}}}",
       "locked": "Lesi sigaba silandela uchungechunge. Khetha {own} ukuze usishintshele lesi sikhala sokusebenzela.",
       "sections": {
         "publishing": "Ukushicilela",
@@ -3308,6 +3307,7 @@
         "series": "Uchungechunge",
         "registration": "Ukubhaliswa kwe-DOI",
         "identifiers": "Izihlonzi",
+        "landing": "Lapho i-DOI iholela khona",
         "metadata": "Imethadatha",
         "checks": "Ukuhlolwa",
         "agreement": "Isivumelwano"
@@ -6243,6 +6243,68 @@
     "sayMore": "Chaza kabanzi ngomsebenzi wakho emlayezweni ongezansi, bese uwuthumela futhi."
   },
   "publishReports": {
+    "lead": {
+      "title": "Lapho i-DOI iholela khona",
+      "page": "Ikhasi lombiko ku-Openscholar",
+      "pageHint": "I-DOI ivula ikhasi lombiko lapha.",
+      "pageBody": "Abafundi abalandela i-DOI bafika ekhasini lombiko lapha.",
+      "notice": "Ikhasi lombiko, bese kuba ikhasi elisemthethweni",
+      "noticeHint": "I-DOI ivula ikhasi lombiko nesibhengezo, esiyisa abafundi ekhasini elisemthethweni ngemuva kwemizuzwana engu-{seconds}.",
+      "noticeBody": "Abafundi bafika lapha kuqala, bese beyiswa ekhasini elisemthethweni ngemuva kwemizuzwana engu-{seconds}.",
+      "official": "Ikhasi elisemthethweni",
+      "officialHint": "I-DOI ivula ikhasi elisemthethweni elinikezwa ngumbhali.",
+      "officialBody": "Abafundi abalandela i-DOI baya ngqo ekhasini elisemthethweni.",
+      "short_page": "Ikhasi le-Openscholar",
+      "short_notice": "I-Openscholar, bese kuba elisemthethweni",
+      "short_official": "Ikhasi elisemthethweni",
+      "offer": "Vumela {choice}",
+      "lastOn": "I-DOI kufanele iholele kwenye indawo. Vula enye indawo kuqala.",
+      "authorsPick": "Ababhali bayakhetha",
+      "crossrefOff": "I-DOI ye-Crossref kuphela engaholela kwelinye ikhasi, futhi i-Crossref ivaliwe ku-Izihlonzi.",
+      "pickNote": "Umbhali ukhetha enye yezindawo ezivulwe lapha emininingwaneni yombiko, futhi angayishintsha kamuva njengokulungisa.",
+      "fixedNote": "I-DOI yombiko ngamunye iholela {to}.",
+      "fixedUrlNote": "I-DOI yombiko ngamunye iholela {to}. Umbhali unikeza ikheli lalo emininingwaneni yombiko.",
+      "to_page": "ekhasini lombiko ku-Openscholar",
+      "to_notice": "ekhasini lombiko, bese kuba ekhasini elisemthethweni",
+      "to_official": "ekhasini elisemthethweni",
+      "fixedWhy": "Ukuphela kwendawo evunyelwe lapha.",
+      "now": "Manje",
+      "noLonger": "Akusavunyelwe",
+      "url_missing": "Faka ikheli lekhasi elisemthethweni.",
+      "url_invalid": "Lokho akulona ikheli lewebhu. Liqala ngo-https://.",
+      "leadsTo": "I-DOI iholela",
+      "doiStepIntro": "Lapho abafundi abalandela le DOI bagcina khona. Alikho ikhasi elisemthethweni okwamanje? Gcina ikhasi lombiko okwamanje. Ungakushintsha emininingwaneni, noma ngemuva kokuthi umbiko ushicilelwe.",
+      "doiStepIntroNeeded": "Lapho abafundi abalandela le DOI bagcina khona. Alikho ikheli okwamanje? Ungalifaka lapho uhlola imininingwane, bese ulishintsha ngemuva kokuthi umbiko ushicilelwe.",
+      "adminWhy": "Ababhali abakhetha indawo engaphezu kwekhasi lombiko bacelwa ukuthi bafake i-DOI kulelo khasi, futhi batshelwe ukuthi kungani. Abafundi abavela ku-DOI bayithola lapho, njengoba i-Crossref icela kuwo wonke amakhasi i-DOI eholela kuwo.",
+      "todoPage": "Abafundi abalandela i-DOI bafika ekhasini lombiko lapha, ngakho lelo khasi yilo ikhasi lawo elisemthethweni. Akukho okufanele kungezwe kwenye indawo.",
+      "todoTitle": "Faka i-DOI ku-{host}",
+      "todoTitleNoHost": "Faka i-DOI ekhasini elisemthethweni",
+      "todoDoi": "Bonisa le DOI kulelo khasi njengombhalo, eduze nesihloko sombiko, ngaphambi kokuthi umbiko ushicilelwe.",
+      "todoDoiLater": "I-DOI yakho igcinwa lapho usayina futhi uyiboniswa esinyathelweni esilandelayo. Yibonise kulelo khasi njengombhalo, eduze nesihloko sombiko, ngaphambi kokuthi umbiko ushicilelwe.",
+      "todoWhy_notice": "Abafundi abalandela i-DOI babona ikhasi lombiko lapha imizuzwana engu-{seconds}, bese beqhubekela kulelo khasi. Ukuthola i-DOI lapho kubatshela ukuthi bafike embikweni ofanele, futhi i-Crossref ikucela kuwo wonke amakhasi i-DOI eholela kuwo.",
+      "todoWhy_official": "Abafundi abalandela i-DOI bafika ngqo kulelo khasi futhi abaze bayibone i-Openscholar. Ukuthola i-DOI lapho kubatshela ukuthi bafike embikweni ofanele, futhi i-Crossref ikucela kuwo wonke amakhasi i-DOI eholela kuwo.",
+      "todoUnchecked": "I-Openscholar ayilihloli ikhasi, ngoba amasayithi amaningi ayakwenqaba ukuvakashelwa okuzenzakalelayo.",
+      "copyDoi": "Kopisha i-DOI",
+      "copied": "Kukopishiwe",
+      "leadsToAfter": "{host} ngemuva kwemizuzwana engu-{seconds}",
+      "url_long": "Lelo kheli lide kakhulu. Lingadluli izinhlamvu ezingu-500.",
+      "url_gone": "Le ndawo ayisavunyelwe kulo mbiko. Khetha enye.",
+      "url_ours": "Faka ikhasi elingaphandle kwe-Openscholar ne-doi.org, uma kungenjalo i-DOI ingaziholela kuyona uqobo.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Ikhasi elisemthethweni",
+      "officialLine": "Ikhasi elisemthethweni",
+      "noticeTitle": "Sikuyisa ekhasini elisemthethweni",
+      "noticeSays": "Ikhasi elisemthethweni lalo mbiko liku-{host}.",
+      "noticeCount": "{seconds, plural, =0 {Liyavuleka manje} one {Livuleka ngemuva komzuzwana ongu-#} other {Livuleka ngemuva kwemizuzwana engu-#}}",
+      "stay": "Hlala ku-Openscholar",
+      "noticeStopped": "Hlala lapha, noma uqhubeke uma usukulungile.",
+      "goNow": "Iya ku-{host}",
+      "officialShort": "Elisemthethweni",
+      "officialHint2": "Lapho umbiko ushicilelwe khona ngokusemthethweni. Ikhasi lombiko lapha lixhumanisa nalo.",
+      "mustShow": "I-{host} kufanele ibonise i-{doi}, ukuze abafundi bazi ukuthi bafike embikweni ofanele."
+    },
     "privateFile": {
       "title": "Le PDF iyimfihlo",
       "signedOut": "Okwamanje abantu abashicilela lo mbiko kuphela abangavula i-PDF yawo. Uma kungeyakho, ngena ukuze uyivule.",
@@ -6415,7 +6477,8 @@
       "funding": "Uxhaso",
       "references": "Izinkomba",
       "links": "Izixhumanisi",
-      "supplements": "Okwengeziwe"
+      "supplements": "Okwengeziwe",
+      "landing": "Lapho i-DOI iholela khona"
     },
     "review": {
       "show": {
@@ -6869,6 +6932,8 @@
       "saveFailed": "Izinguquko zakho azikwazanga ukulondolozwa",
       "agreementTitle": "Isivumelwano sokushicilela se-{series}",
       "version": "Inguqulo {version}",
+      "agreementVersionWhy": "Amagama esivumelwano osisayinile. Uma uchungechunge lushintsha isivumelwano salo kamuva, esakho sihlala siyilesi.",
+      "checksVersionWhy": "Iqoqo lokuhlolwa umbiko wakho ohlolwe ngalo. Izinguquko zakamuva ekuhlolweni kochungechunge azisoze zawuhlola kabusha.",
       "agreementIntro": "Ugcina ilungelo lobunikazi bese ukhetha ilayisensi. Ukusayina kukugcinela i-{id, select, docid {DOCiD} other {DOI}}. Ukusayina akuwushicileli umbiko.",
       "signAgainIntro": "Sayina futhi ukuze ushintshe ilayisensi ye-{key}. Isihlonzi ne-PDF kuzogcinwa. Uma uzifakele umugqa wokushicilela, hlola ukuthi ilayisense eku-PDF iyafana. Thumela umbiko futhi ukuze uhlolwe.",
       "signAgain": "Sayina futhi",
@@ -6970,6 +7035,8 @@
         "flagged": "Kuphawuliwe",
         "unclear": "Akucacile",
         "sure": "{percent}",
+        "sureWhy": "Ukuthi ukuhlolwa kuqinisekile kangakanani ukuthi umbiko uyaphumelela. Uphumelela ku-{need} noma ngaphezulu, umugqa osebheni.",
+        "unclearWhy": "Ukuhlolwa akukwazanga ukubona embikweni ukuthi uyaphumelela yini. Umbuyekezi uyawubheka.",
         "foundIn": "Kutholwe ku-{where}",
         "foundAs": "Kutholwe njenge-",
         "said": {
@@ -7047,6 +7114,8 @@
       "waitingIn": "{count, plural, one {Umbiko ongu-# ku-{name} ulungele ukuthi uwushicilele.} other {Imibiko engu-# ku-{name} ilungele ukuthi uyishicilele.}}",
       "waitingOwn": "{count, plural, one {Umbiko ongu-# endaweni yakho yokusebenza ulungele ukuthi uwushicilele.} other {Imibiko engu-# endaweni yakho yokusebenza ilungele ukuthi uyishicilele.}}",
       "waitingOpen": "{count, plural, one {Wuvule} other {Yivule}}",
+      "unfinishedIn": "{count, plural, one {Unombiko ongu-# ku-{name} ongakashicilelwa.} other {Unemibiko engu-# ku-{name} engakashicilelwa.}}",
+      "unfinishedOwn": "{count, plural, one {Unombiko ongu-# endaweni yakho yokusebenza ongakashicilelwa.} other {Unemibiko engu-# endaweni yakho yokusebenza engakashicilelwa.}}",
       "registering": "{id, select, docid {Ikhasi selivuliwe manje futhi lingabelwa. I-DOCiD iqala ukusebenza uma isibhalisiwe, ngokuvamile emizuzwini embalwa.} other {Ikhasi selivuliwe manje futhi lingabelwa. I-DOI iqala ukusebenza uma isibhalisiwe, ngokuvamile emizuzwini embalwa.}}",
       "requestFailed": "Isicelo asikwazanga ukuthunyelwa.",
       "reviewIntro": "Umbuyekezi ufunda umbiko wakho nemiphumela yokuhlolwa. Cela uma ucabanga ukuthi ukuhlolwa kwenze iphutha.",
@@ -7751,6 +7820,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Iyini i-ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Amakhasi okufika e-Crossref",
+          "detail": "Lokho ikhasi i-DOI eholela kulo okufanele likubonise"
         }
       },
       "parts": {
@@ -7943,6 +8016,16 @@
           "title": "Umuntu noma inhlangano",
           "about": "Ukuthi umbiko ubhalwe umuntu, noma inhlangano efana nomnyango kahulumeni noma iqembu lokucwaninga.",
           "note": "Umuntu unamagama okuqala, isibongo ne-ORCID iD. Inhlangano inegama elilodwa, elithunyelwa liphelele."
+        },
+        "officialPage": {
+          "title": "Ikhasi elisemthethweni",
+          "about": "Lapho umbiko ushicilelwe khona ngokusemthethweni, njengesayithi lenhlangano yakho. Licelwa kuphela uma i-DOI iholela lapho. Uma kungenjalo, ikhasi lombiko lapha yilo ikhasi lawo elisemthethweni.",
+          "note": "Ikhasi kufanele libonise i-DOI yombiko. I-Openscholar ayikwazi ukukuhlolela lokho, ngoba amasayithi amaningi ayakwenqaba ukuvakashelwa okuzenzakalelayo."
+        },
+        "doiLeads": {
+          "title": "Lapho i-DOI iholela khona",
+          "about": "Lapho abafundi baya khona uma belandela i-DOI yombiko. I-Crossref ithunyelelwa ikheli lendawo ekhethiwe. Ukukhetha ikhasi lombiko lapha kulenza libe yikhasi elisemthethweni.",
+          "note": "Wonke amakhasi i-DOI eholela kuwo kufanele abonise leyo DOI, ukuze abafundi bazi ukuthi bafike embikweni ofanele. I-Crossref icela lokhu kuyo yonke i-DOI eyibhalisayo. Uma ikhasi elisemthethweni liyeka ukubonisa i-DOI noma lingasatholakali ku-inthanethi, buyisela lokhu ekhasini lombiko."
         }
       }
     },

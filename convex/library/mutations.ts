@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { identityOf } from "../lib/paperRef";
-import { libraryPaper } from "./validators";
+import { libraryPaper, PAPER_METADATA } from "./validators";
 import { parsePaperKey, saveablePaper } from "../../lib/papers/paper-ref";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
@@ -14,12 +14,11 @@ import { ASKS_FIRST, actingAs, assistantMutation, defineUserMutation, reversal, 
 import { requireMakerOrAdmin, type InWorkspace } from "../workspaces/actor";
 import { noteActivity } from "../activity/notes";
 import { undoCommandValidator } from "../../lib/research/records";
-import { findItem, requirePaperKey } from "./find";
+import { findItem, placeOf, requirePaperKey } from "./find";
 import { libraryCountRow } from "./counter";
 import { addCollectionMembership, editableCollection, livePlaces, removeCollectionMembership } from "./collectionMembership";
 import { collectionHome, followed, inFollowedCollection, shownOutside } from "./followed";
-import { authorDisplay, mergePaperMetadata } from "../../lib/library/paper-metadata";
-import { MAX_AUTHORS } from "../lib/listCaps";
+import { librarySearchFields, mergePaperMetadata } from "../../lib/library/paper-metadata";
 import { personalRatingRow, rateItem, ratingOrNone, requireRating, rerate as rerateCopy, rerateMemberStep, setPersonalRating } from "../ratings";
 
 const ratingArg = v.number();
@@ -56,9 +55,6 @@ async function countedWrite<T>(ctx: MutationCtx, { workspaceId }: InWorkspace, c
   return result;
 }
 
-/** What a saved copy keeps of a paper's details: identity, system fields, ownership, dates and ratings are apart. */
-const PAPER_METADATA = Object.keys(libraryPaper.fields).filter((field) => field !== "paper" && field !== "crossRefs");
-
 /**
  * Saves a paper to the workspace's library, or updates the copy already there. A rating sets the
  * writer's own (`preserveRating` keeps one they have already); the paper's rating is its people's
@@ -85,21 +81,17 @@ export async function upsertLibraryItem(
   const { paper: _named, crossRefs, ...metadata } = report ?? paper;
   const existing = await findItem(ctx, workspaceId, key);
   // Project only metadata: identity, system fields, ownership, dates and ratings never enter this merge.
-  const before = existing ? (Object.fromEntries(PAPER_METADATA.map((field) => [field, existing[field as keyof typeof existing]])) as typeof metadata) : { title: "" };
+  const before = existing ? (Object.fromEntries(PAPER_METADATA.map((field) => [field, existing[field]])) as typeof metadata) : { title: "" };
   // A report's details replace the copy's, as its copies follow it; any other paper's fill in what the copy lacks.
   const merged = report ? ({ ...Object.fromEntries(PAPER_METADATA.map((field) => [field, undefined])), ...metadata } as typeof metadata) : mergePaperMetadata(before, metadata);
-  if (merged.authors && merged.authors.length > MAX_AUTHORS) {
-    merged.authorsUnparsed = merged.authors.join(", ");
-    merged.authors = undefined;
-  }
-  const searchableText = [merged.title, merged.abstract, authorDisplay(merged)].filter(Boolean).join(" ");
+  const fields = librarySearchFields(merged);
   const rate = async () => {
     if (rating !== undefined && !(options.preserveRating && (await ownRating(ctx, userId, key)) !== null)) await setPersonalRating(ctx, userId, key, rating);
   };
   // The paper by its source, with what finds it elsewhere (plans/evidence-library-sources).
   const identity = identityOf(parsePaperKey(key)!, { openalexId: crossRefs?.openalexId ?? existing?.crossRefs?.openalexId, doi: merged.doi ?? crossRefs?.doi ?? existing?.crossRefs?.doi });
   if (existing) {
-    await ctx.db.patch("libraryItems", existing._id, { ...merged, ...identity, searchableText, updatedAt: Date.now() });
+    await ctx.db.patch("libraryItems", existing._id, { ...merged, ...identity, ...fields, updatedAt: Date.now() });
     await rate();
     return existing._id;
   }
@@ -112,7 +104,7 @@ export async function upsertLibraryItem(
       ...merged,
       metadataVersion: 2,
       ...identity,
-      searchableText,
+      ...fields,
       savedAt: now,
       updatedAt: now,
     }),
@@ -554,10 +546,7 @@ export const setPaperInCollectionAction = defineUserMutation({
       return at === null ? {} : reverse(at);
     }
     if (!item) return {};
-    const membership = await ctx.db
-      .query("libraryItemCollections")
-      .withIndex("by_collection_item", (q) => q.eq("collectionId", collection._id).eq("libraryItemId", item._id))
-      .unique();
+    const membership = await placeOf(ctx, collection._id, item._id);
     if (!membership) return {};
     if (assignedAt !== undefined && membership.assignedAt !== assignedAt) throw createError("CONFLICT", "This paper was put in the collection again since then, so it was left there.");
     await removeCollectionMembership(ctx, membership);

@@ -11,6 +11,11 @@ const HISTORY_PAGE = 25;
 /** Most entries the server returns in one page. */
 const HISTORY_PAGE_MAX = 100;
 
+/** The current query is already on the search. Only earlier versions need a history read. */
+export function hasEarlierQueries(total: number) {
+  return total > 1;
+}
+
 type Kind = "query" | "question";
 type Entry<K extends Kind> = K extends "query" ? QueryHistoryEntry : QuestionHistoryEntry;
 type Row = { text: string; field?: QueryHistoryEntry["field"]; timestamp: string };
@@ -31,18 +36,19 @@ export function useSearchHistoryEntries<K extends Kind>(search: SearchResult | n
   const convex = useConvex();
   const [firstPage] = useState(() => Math.min(HISTORY_PAGE_MAX, Math.max(HISTORY_PAGE, minimum)));
   const local = (kind === "query" ? search?.queryHistory : search?.questionHistory) as Entry<K>[] | undefined;
+  const total = kind === "query" ? (search?.queryHistoryCount ?? 0) : (search?.questionCount ?? 0);
+  const wanted = enabled && (kind !== "query" || hasEarlierQueries(total));
   const remote = usePaginatedQuery(
     api.research.records.searchHistory,
-    search && scope && !local && enabled ? { ...scope, id: search.id, kind } : "skip",
+    search && scope && !local && wanted ? { ...scope, id: search.id, kind } : "skip",
     { initialNumItems: firstPage },
   );
   const entries = useMemo(() => local ?? [...remote.results].reverse().map((row) => toEntry(kind, row)), [local, remote.results, kind]);
-  const total = kind === "query" ? (search?.queryHistoryCount ?? 0) : (search?.questionCount ?? 0);
   return {
     entries,
     /** All of the search's entries, loaded or not. */
     total,
-    isLoading: !local && remote.status === "LoadingFirstPage",
+    isLoading: wanted && !local && remote.status === "LoadingFirstPage",
     hasOlder: !local && remote.status === "CanLoadMore",
     loadOlder: () => remote.status === "CanLoadMore" && remote.loadMore(HISTORY_PAGE),
     /**

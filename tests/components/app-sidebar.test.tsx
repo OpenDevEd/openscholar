@@ -58,7 +58,7 @@ vi.mock("@/lib/feature-flags/hook", () => ({ useFeatureFlag: () => reads.flags, 
 vi.mock("@/lib/billing/catalog-provider", () => ({ useBillingCatalog: () => null }));
 vi.mock("@/components/providers/convex-provider", () => ({ useAuthReadiness: () => ({ phase: "authenticated" }) }));
 vi.mock("@/lib/research/reads", () => ({ useQueryShortcuts: () => undefined }));
-vi.mock("@/lib/hooks", () => ({ useIsMobile: () => false }));
+vi.mock("@/lib/hooks/use-media-query", () => ({ useIsMobile: () => false }));
 vi.mock("@/lib/store", () => ({
   useSidebarStore: (selector?: (state: { isOpen: boolean; setOpen: () => void }) => unknown) => {
     const state = { isOpen: false, setOpen: vi.fn() };

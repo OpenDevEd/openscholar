@@ -6,6 +6,22 @@ import schema from "../schema";
 import { guestRole } from "../sharing/items";
 import type { InWorkspace } from "../workspaces/actor";
 import { placeFacets } from "./facets";
+import { placeOf } from "./find";
+
+/** An ID from a page can be missing, mistyped or cut short (#826). Check access before returning its record. */
+async function collectionAt(ctx: QueryCtx, value: string | undefined) {
+  const id = value ? ctx.db.normalizeId("collections", value) : null;
+  return id ? await ctx.db.get("collections", id) : null;
+}
+
+/** Resolve a page or tool reference with the same access as opening the collection. */
+export async function readableCollection(ctx: QueryCtx, actor: InWorkspace, id: string | undefined) {
+  const collection = await collectionAt(ctx, id);
+  if (!collection) return null;
+  if (collection.workspaceId === actor.workspaceId) return { collection, role: null };
+  const role = await guestRole(ctx, actor, collection);
+  return role ? { collection, role } : null;
+}
 
 /**
  * The collection, for someone who may change which papers are in it: it's in the workspace they
@@ -50,14 +66,7 @@ export async function addCollectionMembership(
 ) {
   // A collection holds papers of its own workspace's library; a writer that read it before it moved (#654) adds nothing.
   if (args.item.workspaceId !== args.collection.workspaceId) return null;
-  const existing = await ctx.db
-    .query("libraryItemCollections")
-    .withIndex("by_collection_item", (q) =>
-      q
-        .eq("collectionId", args.collection._id)
-        .eq("libraryItemId", args.item._id),
-    )
-    .unique();
+  const existing = await placeOf(ctx, args.collection._id, args.item._id);
   if (existing) return null;
   const assignedAt = args.assignedAt ?? Date.now();
   await ctx.db.insert("libraryItemCollections", {

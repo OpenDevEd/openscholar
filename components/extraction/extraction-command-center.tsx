@@ -1,13 +1,14 @@
 "use client";
 
-import { useWaitingInvitations, WaitingInvitations } from "@/components/workspaces/shared";
+import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
+import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import { useState } from "react";
 import { ItemPresence } from "@/components/workspaces/presence";
 import { useTranslations } from "next-intl";
 import { Database, Plus, ExtractionIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useUIStore } from "@/lib/store";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { COMMAND_CENTER_ITEMS_PER_PAGE } from "@/lib/constants/view-modes";
 import type { ExtractionSortBy } from "@/lib/types";
@@ -100,7 +101,7 @@ export function ExtractionCommandCenter() {
       }
     >
       {/* Extractions shared with the person that wait for their answer, above their own. */}
-      <WaitingInvitations rows={invitations} kind="extraction" text={searchFilter} />
+      <WaitingInvitations rows={invitationsFor(invitations, "extraction", searchFilter)} />
       <div className={cn(jobs.isStale && STALE_ROWS)}>
         {/* The list waits for the invitations above it too, so they never push it down. */}
         {jobs.isLoading || invitations === undefined ? <ListLoading label={tc("loading")} /> : <CommandCenterList

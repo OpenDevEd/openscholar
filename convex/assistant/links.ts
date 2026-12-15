@@ -160,6 +160,8 @@ export const NOT_A_COLLECTION =
  */
 export function pointed(path: string, input: Record<string, unknown>, result: unknown): unknown {
   if (path !== "library/collections:listCollections" || typeof input.search !== "string" || !input.search.trim()) return result;
+  // A filtered or later page says nothing about whether a collection with that name exists.
+  if (input.by || (input.paginationOpts as { cursor?: string | null } | undefined)?.cursor != null) return result;
   const page = (result as { page?: unknown } | null)?.page;
   return Array.isArray(page) && page.length === 0 ? { ...(result as object), note: NOT_A_COLLECTION } : result;
 }

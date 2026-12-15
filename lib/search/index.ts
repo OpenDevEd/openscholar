@@ -5,8 +5,8 @@
  * 
  * Usage:
  * 
- * 1. Wrap your results layout, with SearchInitializer from './initializer': it loads the AI SDK, so
- * it stays out of this module:
+ * 1. Only pages that run a search import SearchProvider from './provider'
+ * and SearchInitializer from './initializer'.
  * ```tsx
  * <SearchInitializer>
  *   <SearchProvider>
@@ -27,8 +27,7 @@
  * ```
  */
 
-// Provider and hooks
-export { SearchProvider, useSearch, useSearchOptional } from './provider';
+export { useSearch, useSearchOptional } from './context';
 
 // Actions
 export { submitNewSearch, createCitationSearch } from './actions';

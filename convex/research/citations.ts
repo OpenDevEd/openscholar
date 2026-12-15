@@ -14,8 +14,8 @@ import { paperToCitationData } from "../../lib/citations/paper-data";
 import { paperLinkOf } from "../../lib/papers/paper-links";
 import { reportKey } from "../../lib/papers/paper-ref";
 import { reportPaper } from "../../lib/reports/report-paper";
-import { CITATION_FORMATS } from "../../lib/citations/formats";
-import { locales } from "../../i18n/config";
+import { commonStyle } from "../../lib/citations/formats";
+import { isLocale } from "../../i18n/config";
 import type { PaperResult } from "../../lib/types/search.types";
 
 /** What a citation reads of a paper (lib/citations/paper-data.ts). */
@@ -57,13 +57,13 @@ export const citeAction = defineUserAction({
     if (!report && !work) throw createError("VALIDATION_ERROR", "A paper is cited by its ID, such as W2741809807, and a report by its key, such as R100123.");
     const asked = style.trim().toLowerCase();
     // A style there isn't is refused before the paper is read: the main formats here, the picker's others where they're kept.
-    if (!CITATION_FORMATS.some((format) => format.id === asked)) await ctx.runAction(internal.research.citationFormat.checkStyle, { style: asked });
+    if (!commonStyle(asked)) await ctx.runAction(internal.research.citationFormat.checkStyle, { style: asked });
     const person: { clerkId: string } | null = await ctx.runQuery(internal.users.internal.getUserById, { userId });
     if (!person) throw createError("UNAUTHENTICATED", "Authentication required");
     const paper = report ? await reportAsPaper(ctx, report) : await paperFor(ctx, work!, person.clerkId);
     const data = paperToCitationData(paper);
     if (!data) throw createError("VALIDATION_ERROR", "This paper has no title, so it can't be cited.");
-    const written: { style: string; citation: string } = await ctx.runAction(internal.research.citationFormat.format, { data: JSON.stringify(data), style: asked, language: language && (locales as readonly string[]).includes(language) ? language : "en-US" });
+    const written: { style: string; citation: string } = await ctx.runAction(internal.research.citationFormat.format, { data: JSON.stringify(data), style: asked, language: isLocale(language) ? language : "en-US" });
     return { title: data.title, ...written };
   },
 });

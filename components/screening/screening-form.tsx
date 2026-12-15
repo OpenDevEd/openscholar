@@ -4,6 +4,7 @@
 // decided and where the included ones go. A new screening starts from it, and a running or finished
 // one is changed with the same form, which says what each change will do before it is saved.
 
+import { EASE } from "@/lib/motion";
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -22,7 +23,6 @@ import { PageWrapper } from "@/components/PageWrapper";
 import { LibrarySelect, useLibrarySources, useRowLabel } from "./library-sources";
 import { AnimatedNumber, Chip, CollectionName, Meter, SOURCE_ICON } from "./parts";
 import { PaperScope, PickMark } from "./source-row";
-import { EASE } from "@/components/settings/model-map";
 import { DIVIDED_ROW, LIST, Segmented } from "@/components/settings/parts";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { FadeRow } from "@/components/ui/fade-row";
@@ -441,11 +441,11 @@ export function ScreeningForm({ id }: { id?: string }) {
   const key = id ?? `new:${workspaceId ?? ""}:${setup?.me.id ?? ""}:${from ?? ""}:${fromSearch ?? ""}:${fromHandoff ?? ""}`;
   const kept = useKept((store) => store.drafts[key]);
   // A new screening is kept with the workspace it was begun in. Where this workspace's form is still empty and another holds one of theirs, the form points to it: switching workspace never looks like losing it.
-  const workspaces = useWorkspaces().list;
+  const { byId } = useWorkspaces();
   const begun = useKept((store) => store.drafts);
   const elsewhere = id || kept ? undefined : Object.entries(begun).flatMap(([name, held]) => {
     const draft = draftOf(name);
-    const row = draft && draft.who === setup?.me.id && draft.workspace !== (workspaceId ?? "") ? workspaces?.find((one) => one.workspaceId === draft.workspace) : undefined;
+    const row = draft && draft.who === setup?.me.id && draft.workspace !== (workspaceId ?? "") ? byId.get(draft.workspace) : undefined;
     return row ? [{ name: held.name.trim(), workspace: row.name, href: workspaceHref(row.kind === "organization" ? row.slug : undefined, newHref(draft!.started)) }] : [];
   })[0];
   const keep = useKept((store) => store.draft);

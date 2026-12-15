@@ -1,5 +1,6 @@
+export const APA = { id: "apa", label: "APA 7", style: "apa" } as const;
 export const CITATION_FORMATS = [
-	{ id: "apa", label: "APA 7", style: "apa" },
+	APA,
 	{ id: "harvard", label: "Harvard (Cite Them Right)", style: "harvard-cite-them-right" },
 	{ id: "chicago", label: "Chicago 18 (author–date)", style: "chicago-author-date" },
 	{ id: "mla", label: "MLA 9", style: "modern-language-association" },
@@ -7,14 +8,15 @@ export const CITATION_FORMATS = [
 	{ id: "bibtex", label: "BibTeX", style: null },
 ] as const;
 
-export type CitationStyle = { label: string } & (
-  | { id: CitationFormat; asset?: undefined }
-  | { id: string; asset: string }
-);
+export type CitationStyle =
+  | ((typeof CITATION_FORMATS)[number] & { asset?: undefined })
+  | { id: string; label: string; asset: string };
 
-export type CitationFormat = (typeof CITATION_FORMATS)[number]["id"];
+export function commonStyle(id: string) {
+  return CITATION_FORMATS.find((style) => style.id === id);
+}
+
 export type FormattedCitation = { text: string; html: string | null };
-export type Citations = Record<CitationFormat, FormattedCitation>;
 
 type CitationName = { literal: string } | { family: string; given?: string };
 type CitationDate = { "date-parts": number[][] } | { literal: string };

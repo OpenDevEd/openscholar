@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useState, type ReactNode } from "react";
 import { useAction, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -10,8 +11,7 @@ import { Check, Hourglass, PublishIcon, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EASE } from "@/components/settings/model-map";
-import { CommunityIcon } from "@/components/evidence-libraries/your-communities";
+import { CommunityIcon } from "@/components/evidence-libraries/community-identity";
 import { StatusChip } from "@/components/evidence-libraries/configuration/status-chip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -20,7 +20,7 @@ import { paperHref } from "@/lib/evidence-libraries/added-papers";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { cn } from "@/lib/utils";
-import { KindTile } from "./steps";
+import { KindTile } from "./step-parts";
 
 /** The papers the card names one by one; past them, how many more. */
 const SHOWN = 5;

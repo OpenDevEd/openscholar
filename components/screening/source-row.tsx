@@ -4,11 +4,11 @@
 // papers or a screening. Screening picks one; extraction takes several. Picked, a row opens to how
 // many of its papers to read.
 
+import { EASE } from "@/lib/motion";
 import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { Check, type AppIcon } from "@/components/icons";
-import { EASE } from "@/components/settings/model-map";
 import { Segmented } from "@/components/settings/parts";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";

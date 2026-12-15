@@ -17,7 +17,7 @@ import { toolName, variantIn, viewOf } from "../../lib/assistant/actions";
 import { CHUNK, TRIED } from "./bulk";
 import { readConvexErrorData } from "../lib/errors";
 import { COLLIDED, messageOf } from "./failures";
-import { changeOf, changePapersSchema, papersOf, type ChangePapers } from "./paperChanges";
+import { SAVE, changeOf, changePapersSchema, papersOf, type ChangePapers } from "./paperChanges";
 import { linked, pointed } from "./links";
 import { partsOf } from "./bulkPapers";
 import { BULK, DONE, MAX_ASKS, MODEL_READS, STEP_TEXT_MAX, UNDO_BULK, forModel } from "./steps";
@@ -419,6 +419,7 @@ export function toolsFor(
     workspaceId,
     threadId,
     order,
+    collectionView,
     attemptId,
     stopped,
     halted = async () => false,
@@ -431,6 +432,7 @@ export function toolsFor(
     workspaceId: Id<"workspaces">;
     threadId: Id<"assistantThreads">;
     order: number;
+    collectionView: boolean;
     attemptId: string;
     stopped: () => string | null;
     halted?: () => Promise<boolean>;
@@ -464,6 +466,18 @@ export function toolsFor(
     }
     return holds.get(key)!;
   };
+  // The model must distinguish a general save from a forgotten collection. Strip the
+  // explicit library choice here, before planning, asking or running the real action.
+  const destination = <T extends Record<string, unknown>>(path: string, input: T): T | string => {
+    if (path !== SAVE && path !== "library/papers:save") return input;
+    if (input.collectionId === "library") {
+      const clean = { ...input };
+      delete clean.collectionId;
+      return clean;
+    }
+    if (collectionView && !input.collectionId) return 'Supply collectionId from the current collection reference. If the destination is unclear, ask before saving. Use collectionId "library" only for an explicit library-only save.';
+    return input;
+  };
   /**
    * Runs one call, kept as a step from when it starts to how it ended. The model reads the
    * short form of the result, and an action's failure as its message, so it can say what
@@ -472,6 +486,14 @@ export function toolsFor(
    */
   const call = async (entry: UserAction, input: Record<string, unknown>, toolCallId: string, allowed?: Id<"assistantSteps">, approvedFor?: number) => {
     const approved = allowed !== undefined;
+    if (!approved) {
+      const resolved = destination(entry.path, input);
+      if (typeof resolved === "string") {
+        note(entry.path, input, { error: resolved });
+        return { error: resolved };
+      }
+      input = resolved;
+    }
     // A call that spends credits and wasn't asked about runs only when the person's allowance covers what it holds.
     // What the call holds, or why it's refused, read before the person would have been asked about it (`hold`, `asks`).
     const read = approved || entry.kind === "query" ? undefined : holds.get(sameCall(entry.path, input));
@@ -557,15 +579,23 @@ export function toolsFor(
    * here, before anyone is asked: the person is asked about the papers it holds now, and
    * those are the ones changed (#341). A reason instead when it can't be planned.
    */
-  const plan = async (toolName: string, input: unknown): Promise<Plan | { error: string; arguments?: unknown }> => {
+  const plan = async (toolName: string, input: unknown, approved = false): Promise<Plan | { error: string; arguments?: unknown }> => {
     try {
       let found: { entry: UserAction; items: Record<string, unknown>[]; kept: string; about: Record<string, unknown>; shown?: string };
       if (toolName === RUN_MANY) {
         const batch = batched(input);
         if ("error" in batch) return { error: batch.error, ...(batch.misfit && batch.entry ? { arguments: definition(batch.entry).arguments } : {}) };
-        found = { entry: batch.entry, items: batch.each, kept: JSON.stringify(batch.each), about: shared(batch.each) };
+        const items = [];
+        for (const item of batch.each) {
+          const resolved = destination(batch.entry.path, item);
+          if (typeof resolved === "string") return { error: resolved };
+          items.push(resolved);
+        }
+        found = { entry: batch.entry, items, kept: JSON.stringify(items), about: shared(items) };
       } else {
-        const given = input as ChangePapers;
+        const changeInput = input as ChangePapers;
+        const given = !approved && changeInput.do === "save" ? destination(SAVE, changeInput) : changeInput;
+        if (typeof given === "string") return { error: given };
         const papers = await papersOf(ctx, { userId, workspaceId }, given);
         if (!papers.length) return { error: "There are no papers there: the set holds none in that range." };
         const change = changeOf(given, papers);
@@ -740,7 +770,11 @@ export function toolsFor(
       return undefined;
     }
     const call = many ? null : called(toolCall.toolName, toolCall.input);
-    if (!many && (!call || !(await asks(call.entry, call.input)))) return undefined;
+    if (!many) {
+      if (!call) return undefined;
+      const resolved = destination(call.entry.path, call.input);
+      if (typeof resolved === "string" || !(await asks(call.entry, resolved))) return undefined;
+    }
     // What it's given waits on its step for the answer, so it has to fit there.
     if ((many ? many.kept : JSON.stringify(call!.input)).length > STEP_TEXT_MAX)
       return { type: "denied" as const, reason: many ? "That is too many to ask the person about in one go. Make it in two calls, each with half of them." : "Its arguments are too long to ask the person about." };
@@ -764,7 +798,8 @@ export function toolsFor(
       const change = changeOf(given, []);
       return { tool: CHANGE_PAPERS, entry: entryAt(change.path)!, items: JSON.parse(first.items) as Record<string, unknown>[], kept: step.input, about: JSON.stringify(change.shared), stored: { key: stored, count } };
     }
-    const again = await plan(CHANGE_PAPERS, given);
+    // The approved plan already resolved its destination, including an explicit library-only save.
+    const again = await plan(CHANGE_PAPERS, given, true);
     if ("error" in again) return again;
     const approved = new Set(ids ?? []);
     // Each change names its paper in `paper`; taking one out of a collection names it inside.

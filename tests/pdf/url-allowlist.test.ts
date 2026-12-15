@@ -1,9 +1,18 @@
 import { describe, it, expect } from "vitest";
 import {
+  readCappedBody,
   validatePdfUrl,
   UnsafeUrlError,
   MAX_PDF_URL_LENGTH,
 } from "../../lib/pdf/url-allowlist";
+
+it("keeps the content type at the exact byte limit and refuses a larger download", async () => {
+  const download = () => new Response("%PDF", { headers: { "content-type": "application/pdf" } });
+  const body = await readCappedBody(download(), 4);
+  expect(body.type).toBe("application/pdf");
+  expect(await body.text()).toBe("%PDF");
+  await expect(readCappedBody(download(), 3)).rejects.toThrow(UnsafeUrlError);
+});
 
 describe("validatePdfUrl", () => {
   it("accepts a public https URL", () => {

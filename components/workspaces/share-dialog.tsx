@@ -22,34 +22,26 @@ import { showStyledToast } from "@/components/ui/sonner";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import type { GuestRole, SharedKind } from "@/convex/sharing/validators";
-import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { toast as say } from "sonner";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
+import { useGuestLists } from "@/lib/workspaces/use-guest-lists";
 import { PlanChip, useCurrentWorkspace, usePlanOf, WorkspaceTile } from "./parts";
-import { SHARED_KINDS } from "./shared";
+import { SHARED_KINDS } from "./guest-access";
 
 type Item = { kind: SharedKind; id: string; name: string };
 /** `link` is what Copy link gives where the item's address alone isn't it: a search's carries its query. `note`, over Copy link, says who the link opens what for. */
 type Linked = { link?: () => Promise<string>; note?: string };
 
-/** Guests and invitations the dialog reads at a time. */
-const PAGE = 25;
 const SUGGESTED = 8;
 const WEEK = 7 * 86_400_000;
 
-/**
- * An item's guests, its waiting invitations, how many its plan allows and who to offer. The
- * button reads them while the dialog is shut, so it opens with them in place.
- */
-function useGuests({ kind, id }: Pick<Item, "kind" | "id">) {
+function useGuests({ kind, id }: Pick<Item, "kind" | "id">, count: number, open: boolean) {
   const workspaceId = useWorkspace();
   const args = inWorkspace(workspaceId, { kind, id });
   return {
-    room: useProtectedQuery(api.sharing.guests.room, args).data,
-    guests: usePaginatedQuery(api.sharing.guests.list, args, { initialNumItems: PAGE }),
-    invited: usePaginatedQuery(api.sharing.guests.invited, args, { initialNumItems: PAGE }),
+    ...useGuestLists(args, count, open),
     // The people offered before anything is typed.
     suggested: usePaginatedQuery(api.sharing.guests.candidates, args, { initialNumItems: SUGGESTED }),
   };
@@ -67,7 +59,7 @@ export function ShareButton({ guests, compact = false, className, open: given, o
   const [own, setOwn] = useState(false);
   const open = given ?? own;
   const setOpen = onOpenChange ?? setOwn;
-  const access = useGuests(item);
+  const access = useGuests(item, guests, open);
   const button = (
     // The dialog's own trigger, so closing it gives the keyboard back to the button.
     <DialogTrigger asChild>
@@ -114,7 +106,7 @@ function Share({ close, access, kind, id, name, link, note }: Item & Linked & { 
   const toast = useAppToast();
   const tl = useTranslations("searchCommand");
 
-  const { room, guests, invited } = access;
+  const { room, guests, invited, loadMore } = access;
   const used = room?.used ?? guests.results.length + invited.results.length;
   const limit = room?.limit ?? null;
   const roles = [
@@ -124,7 +116,6 @@ function Share({ close, access, kind, id, name, link, note }: Item & Linked & { 
   // A kind with one role has nothing to pick: each guest's row says what they can do.
   const picks = roles.length > 1;
   const me = { name: user?.fullName || user?.primaryEmailAddress?.emailAddress || "", email: user?.primaryEmailAddress?.emailAddress ?? "", imageUrl: user?.imageUrl };
-  const more = [guests, invited].find((list) => list.status === "CanLoadMore");
 
   return (
     <>
@@ -181,8 +172,8 @@ function Share({ close, access, kind, id, name, link, note }: Item & Linked & { 
         ]}
         foot={
           <>
-            {more ? (
-              <Button variant="ghost" size="sm" className="h-8 w-full" onClick={() => more.loadMore(PAGE)}>
+            {loadMore ? (
+              <Button variant="ghost" size="sm" className="h-8 w-full" onClick={loadMore}>
                 {t("morePeople")}
               </Button>
             ) : null}

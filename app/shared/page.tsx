@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import { getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -7,6 +6,8 @@ import { createLoader } from "nuqs/server";
 import { SharedWithMe } from "@/components/workspaces/shared";
 import { api } from "@/convex/_generated/api";
 import { SHARED_PAGE, SHARED_PLACE } from "@/lib/sharing";
+import { pageToken } from "@/lib/auth/server";
+import { pageWorkspace } from "@/lib/workspaces/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
@@ -19,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SharedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   // The view the address names, so the first rows are the ones it shows.
   const place = createLoader(SHARED_PLACE)(await searchParams);
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
-  const workspaceId = token ? await fetchQuery(api.workspaces.queries.personal, {}, { token }) : null;
+  const token = await pageToken();
+  const workspaceId = token ? await pageWorkspace(token) : null;
   const initial = workspaceId
     ? await Promise.all([
         fetchQuery(api.sharing.shared.counts, { workspaceId }, { token }),

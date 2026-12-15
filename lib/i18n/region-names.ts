@@ -4,6 +4,8 @@
  */
 
 import { toBcp47Locale } from "./locale-map";
+import { displayNames } from "./display-names";
+import { countryLookup } from "./country-lookup";
 import { COUNTRIES, COUNTRY_NAME_CHANGES, COUNTRY_SEARCH_NAMES } from "@/lib/constants";
 
 /**
@@ -73,7 +75,7 @@ export function getRegionDisplayName(
   tRegion?: RegionNameTranslator
 ): string {
   const bcp47 = toBcp47Locale(locale);
-  const regionNames = new Intl.DisplayNames([bcp47], { type: "region" });
+  const regionNames = displayNames(bcp47, "region");
 
   // Country code (2-letter uppercase)
   if (codeOrRegionId.length === 2) {
@@ -122,12 +124,13 @@ export function getRegionDisplayName(
     .join(" ");
 }
 
+// The formal name, the name papers use (Tanzania), and former names (Turkey, Czech Republic).
+const codeByName = countryLookup((code, formal) => [formal, COUNTRY_SEARCH_NAMES[code], ...(COUNTRY_NAME_CHANGES[code] ?? [])]);
+
 /** A country's two-letter code from its code or its English name, as services such as Clerk give it; null for a region or anything else. */
 export function countryCodeOf(value: string | null | undefined): string | null {
   const given = value?.trim();
   if (!given) return null;
   if (/^[a-z]{2}$/i.test(given) && COUNTRIES[given.toUpperCase()]) return given.toUpperCase();
-  const lower = given.toLowerCase();
-  // A country's name, the name papers use for it (Tanzania), or one it had (Turkey, Czech Republic).
-  return Object.keys(COUNTRIES).find((code) => [COUNTRIES[code]!, COUNTRY_SEARCH_NAMES[code], ...(COUNTRY_NAME_CHANGES[code] ?? [])].some((name) => name?.toLowerCase() === lower)) ?? null;
+  return codeByName(given) ?? null;
 }

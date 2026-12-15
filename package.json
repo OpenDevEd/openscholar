@@ -10,6 +10,7 @@
     "convex:push": "node scripts/run-remote-convex.mjs push",
     "logs:convex": "node scripts/run-remote-convex.mjs logs",
     "build": "next build",
+    "build:standalone": "NEXT_STANDALONE=1 npm run build && cp -R public .next/standalone/ && cp -R .next/static .next/standalone/.next/",
     "icons:generate": "node scripts/generate-brand-icons.mjs",
     "start": "node scripts/start.mjs",
     "test": "vitest run --tags-filter=!size",
@@ -26,7 +27,7 @@
     "check:page-weight": "vite-node scripts/check-page-weight.ts",
     "check:user-actions": "vite-node --config vitest.config.ts scripts/check-user-actions.ts",
     "schema:check:evidence-library-config": "node scripts/sync-evidence-library-config-contract.mjs --check",
-    "test:e2e:auth": "playwright test e2e/auth.spec.ts --config=playwright.config.ts",
+    "test:e2e:auth": "playwright test e2e/auth.spec.ts e2e/anonymous.auth.spec.ts --config=playwright.config.ts",
     "test:ci": "npm run test && npm run build && npm run test:e2e:auth",
     "test:all": "npm run test:ci",
     "wallet-cli": "tsx scripts/wallet-cli.ts",
@@ -92,8 +93,8 @@
     "lucide-react": "^0.487.0",
     "mdast-util-find-and-replace": "^3.0.3",
     "motion": "^13.4.2",
-    "next": "^16.4.6",
-    "next-intl": "^4.14.9",
+    "next": "^16.5.1",
+    "next-intl": "^4.17.3",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.0.1",
     "nuqs": "^2.10.3",
@@ -127,6 +128,7 @@
     "@clerk/backend": "^3.31.1",
     "@clerk/testing": "^2.3.3",
     "@edge-runtime/vm": "^5.0.0",
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
@@ -142,7 +144,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "citeproc-plus": "2.0.4",
     "convex-test": "^0.0.60",
-    "jsdom": "^28.1.0",
+    "jsdom": "^31.2.0",
     "knip": "^6.40.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
@@ -155,7 +157,7 @@
     "typescript6": "npm:typescript@^6.0.3",
     "vite": "^8.3.2",
     "vite-node": "^6.0.0",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "react-day-picker": {

@@ -4,6 +4,7 @@ import type { Effort } from "../../lib/ai/core/call-options";
 import { isDecisionModel } from "../../lib/ai/decisions";
 import { usableFor, type AiTask } from "../../lib/ai/tasks";
 import { createError } from "../lib/errors";
+import { SERVER_MODEL_SLUG } from "../ai/config";
 
 // ponytail: one transaction handles up to 2,000 active models. Increase only
 // after checking Convex transaction limits; never add a self-scheduling loop.
@@ -15,17 +16,32 @@ export function activeModels(ctx: QueryCtx, provider?: string) {
     : ctx.db.query("models").withIndex("by_retiredAt", q => q.eq("retiredAt", undefined));
 }
 
+export const rowsForSlug = (ctx: Pick<QueryCtx, "db">, slug: string) =>
+  ctx.db.query("models").withIndex("by_model_id", q => q.eq("modelId", slug));
+
+/** The raw row, including retired models used to price earlier runs. */
+export const modelBySlug = (ctx: QueryCtx, slug: string) => rowsForSlug(ctx, slug).unique();
+
+export const modelOrDefault = (ctx: QueryCtx, id?: Id<"models"> | null) =>
+  id ? ctx.db.get("models", id) : modelBySlug(ctx, SERVER_MODEL_SLUG);
+
 /** Models users can pick: everything active that an admin hasn't hidden. */
-export const pickable = <T extends { hidden?: boolean }>(rows: T[]) => rows.filter((row) => !row.hidden);
+export const availableModel = (model: Doc<"models"> | null): model is Doc<"models"> =>
+  model !== null && model.retiredAt === undefined && !model.hidden;
+
+export const pickable = (rows: Doc<"models">[]) => rows.filter(availableModel);
 
 export const MODEL_UNAVAILABLE_MESSAGE = "Selected model is no longer available. Choose another model.";
 
-export async function requireAvailableModel(ctx: QueryCtx, modelId: Id<"models">) {
-  const model = await ctx.db.get("models", modelId);
-  if (!model || model.retiredAt !== undefined || model.hidden) {
+export function requireAvailable(model: Doc<"models"> | null) {
+  if (!availableModel(model)) {
     throw createError("VALIDATION_ERROR", MODEL_UNAVAILABLE_MESSAGE);
   }
   return model;
+}
+
+export async function requireAvailableModel(ctx: QueryCtx, modelId: Id<"models">) {
+  return requireAvailable(await ctx.db.get("models", modelId));
 }
 
 /** Refuses an effort the model doesn't take ("none" included, where reasoning is mandatory). */

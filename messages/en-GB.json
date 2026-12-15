@@ -907,7 +907,7 @@
     "filteringByCountries": "Filtering by {count} countries total",
     "regionsGroup": "Regions",
     "nCountries": "{count} countries",
-    "countryLimit": "Only the first 100 countries are used. Pick fewer or smaller regions.",
+    "countryLimit": "Only the first {max} countries are used. Pick fewer or smaller regions.",
     "addCountryFocus": "Add country focus to search",
     "searchFocusActive": "Search focus on",
     "searchFocusDescription": "Search results will be enhanced to focus on papers mentioning:",
@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "Delete search",
     "deleteConfirm": "Are you sure you want to delete this search entry?",
     "queryHistory": "Query history",
-    "queryEvolution": "Query evolution",
     "bookmarkNamePlaceholder": "bookmark-name",
     "recentSearches": "Recent searches",
     "clearAllHistoryConfirmWhole": "Are you sure you want to delete your whole search history? This action can't be undone."
@@ -3299,7 +3298,7 @@
       "missing": "This workspace no longer exists. Open another from the list.",
       "series": "Series",
       "own": "Own",
-      "whose": "Whose settings {section} uses",
+      "whose": "{section, select, landing {Whose settings decide where the DOI leads} other {Whose settings the {name} section uses}}",
       "locked": "This section follows the series. Choose {own} to change it for this workspace.",
       "sections": {
         "publishing": "Publishing",

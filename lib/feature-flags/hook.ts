@@ -8,7 +8,7 @@
 
 "use client";
 import { useSubscriptionState } from "@/lib/auth/use-subscription-state";
-import { resolveFlag, resolveFlagDefault } from "./resolve";
+import { flagIn, resolveFlag, resolveFlagDefault } from "./resolve";
 import { useDbFlags } from "./provider";
 import { type FlagName } from "./registry";
 
@@ -32,7 +32,7 @@ export function useFeatureFlagForPlan(
 ): boolean {
   const dbFlags = useDbFlags();
   if (!dbFlags) return resolveFlagDefault(name, planFeatures);
-  const flag = dbFlags.find((f) => f.key === name);
+  const flag = flagIn(dbFlags, name);
   if (!flag) return false;
   return resolveFlag(flag.enabled, flag.planFeature, planFeatures);
 }

@@ -141,7 +141,7 @@ export const assistantThreadFields = {
    * sent it, and which exchange it was. The same person's next message from the same page
    * doesn't say it again while the model still reads that one.
    */
-  view: v.optional(v.object({ address: v.optional(v.string()), day: v.optional(v.string()), userId: v.id("users"), order: v.number() })),
+  view: v.optional(v.object({ address: v.optional(v.string()), collection: v.optional(v.string()), day: v.optional(v.string()), userId: v.id("users"), order: v.number() })),
   /**
    * Changes of the assistant's that people took back with Undo and the model hasn't been told
    * of: whose it was, and which step. A person's next message tells the model of theirs (the

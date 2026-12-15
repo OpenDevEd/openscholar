@@ -2,8 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
-import { SearchProvider, useSearch } from "@/lib/search";
-import { useQueryHistory } from "@/lib/hooks";
+import { useSearch } from "@/lib/search";
+import { SearchProvider } from "@/lib/search/provider";
+import { useQueryHistory, useQueryHistoryArrows } from "@/lib/hooks/use-query-history";
 import { useSearchHistoryStore, localSearchHistoryStore, localKeywordExpansionStore, localRatingsStore } from "@/lib/store";
 import { ResearchContext } from "@/lib/research/binding";
 import type { SearchResult } from "@/lib/types";
@@ -27,8 +28,7 @@ vi.mock("next-intl", () => ({
   useLocale: () => "en-US",
   useFormatter: () => ({ dateTime: (value: Date) => value.toISOString() }), useTranslations: () => (key: string) => key }));
 vi.mock("@/lib/toast", () => ({ useAppToast: () => ({ search: { failed: vi.fn() } }) }));
-vi.mock("@/lib/search-utils", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/search-utils")>()),
+vi.mock("@/lib/search/search-results", () => ({
   getSearchResultsWithFilters: vi.fn(async () => ({
     originalQuery: "",
     enhancedQuery: "",
@@ -77,7 +77,7 @@ function renderSearch(searchParams: string, onUrlUpdate: (event: UrlUpdateEvent)
   );
   return renderHook(() => {
     const search = useSearch();
-    return { search, history: useQueryHistory(searchId, search.setQuery) };
+    return { search, history: useQueryHistoryArrows(useQueryHistory(searchId), search.setQuery) };
   }, { wrapper });
 }
 

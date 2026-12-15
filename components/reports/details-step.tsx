@@ -3,14 +3,16 @@
 // A report's details as the model read them from its PDF, for the author to correct (plans/publish-reports).
 // Openscholar keeps all of it and shows it on the report's page; each part's "?" says which registrars are sent it.
 
-import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { languageOptions } from "@/lib/i18n/display-names";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { flushSync } from "react-dom";
 import { OpenAlexLookupFilter } from "@/components/openalex-lookup-filter";
 import { CountrySelector } from "@/components/country-selector";
 import { OptionPicker } from "@/components/shared/option-picker";
 import { Paged, Segmented, pagerOf } from "@/components/settings/parts";
-import { FunderName, RorLink } from "@/components/papers/paper-entities";
+import { FunderName } from "@/components/papers/paper-entities";
+import { RorLink } from "@/components/people/ror-link";
 import { findRor } from "@/app/actions/people-lookup";
 import { AffiliationPicker } from "@/components/people/affiliation-picker";
 import { OrcidButton, OrcidSearch } from "@/components/people/orcid-search";
@@ -512,7 +514,8 @@ export function DetailsStep({
   const locale = useLocale();
   const used = useUsed();
   const relationName = useRelationName();
-  const languageName = new Intl.DisplayNames([locale], { type: "language" });
+  const languages = useMemo(() =>
+    languageOptions(locale, REPORT_LANGUAGES).sort((a, b) => a.name.localeCompare(b.name)), [locale]);
   const [opened] = useState(version);
   const id = useId();
   const [touched, setTouched] = useState(false);
@@ -729,9 +732,9 @@ export function DetailsStep({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[...REPORT_LANGUAGES].sort((a, b) => (languageName.of(a) ?? a).localeCompare(languageName.of(b) ?? b)).map((code) => (
+                  {languages.map(({ id: code, name }) => (
                     <SelectItem key={code} value={code}>
-                      {languageName.of(code)}
+                      {name}
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -10,7 +10,7 @@ import { PersonTag } from "@/components/ui/identity";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useSearchAccess } from "@/lib/research/reads";
 import { useCopiedSearches } from "@/lib/search/copied";
-import { GuestChips } from "./shared";
+import { GuestChips } from "./guest-access";
 
 export function SearchOrigin({ searchId }: { searchId: string }) {
   const t = useTranslations("searchCommand");

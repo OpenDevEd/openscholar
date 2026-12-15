@@ -4,6 +4,7 @@
 // that page, and web pages a search found, as chips with the page's site whose card shows what
 // it is before the person leaves for it. Under a reply that searched, its web sources.
 
+import { EASE } from "@/lib/motion";
 import { createContext, useContext, useState, type MouseEvent, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -11,7 +12,6 @@ import { InlineCitation, InlineCitationCard, InlineCitationSource } from "@/comp
 import { LinkSafetyDialog } from "@/components/ai-elements/link-safety-dialog";
 import { Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources";
 import { ChevronDown, FileText, Globe } from "@/components/icons";
-import { EASE } from "@/components/settings/model-map";
 import { HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { RECORD_CHIP, recordChipStyle } from "./mentions";
 import { onSite } from "@/lib/assistant/view";

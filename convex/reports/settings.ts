@@ -16,7 +16,7 @@ import { getCurrentUser, refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { personName } from "../lib/people";
 import { actorIn } from "../workspaces/actor";
-import { modelSummary, slugPick } from "../ai/serverModel";
+import { taskModels } from "../ai/serverModel";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { keptCustomOf, keptCustomValidator, publicationSettingsValidator } from "../evidenceLibraries/publicationValidators";
@@ -404,7 +404,8 @@ export const admin = query({
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const settings = await reportSettings(ctx, workspaceId);
-    const reader = await slugPick(ctx, settings.metadataModelId, settings.metadataEffort, READING_TASK);
+    const models = taskModels(ctx);
+    const reader = await models.slug(settings.metadataModelId, settings.metadataEffort, READING_TASK);
     const under = numberedUnder(settings.publication, settings.series);
     const held = under ? await ctx.db.query("reportNumbers").withIndex("by_under", (q) => q.eq("under", under)).unique() : null;
     return {
@@ -417,14 +418,14 @@ export const admin = query({
       publication: settings.publication,
       publicationSavedAt: settings.registration.savedAt ?? null,
       publicationCustom: keptCustomOf(settings.publication, settings.registration.customAccounts),
-      metadataModel: await modelSummary(ctx, reader?.modelId ?? null),
+      metadataModel: await models.summary(reader?.modelId ?? null),
       ...(reader?.effort && { metadataEffort: reader.effort }),
       checks: await Promise.all(
         settings.checks.map(async (check) => {
-          const pick = await slugPick(ctx, check.modelId, check.effort, CHECK_TASK);
+          const pick = await models.slug(check.modelId, check.effort, CHECK_TASK);
           // The effort the model still takes, which may no longer be the one saved.
           const { effort: _saved, ...kept } = check;
-          return { ...kept, ...(pick?.effort && { effort: pick.effort }), model: await modelSummary(ctx, pick?.modelId ?? null) };
+          return { ...kept, ...(pick?.effort && { effort: pick.effort }), model: await models.summary(pick?.modelId ?? null) };
         }),
       ),
       checksVersion: settings.checksVersion,

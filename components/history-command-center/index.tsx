@@ -1,7 +1,8 @@
 "use client";
 "use no memo"; // Date.now in posthog handler
 
-import { useWaitingInvitations, WaitingInvitations } from "@/components/workspaces/shared";
+import { useWaitingInvitations } from "@/lib/workspaces/use-waiting-invitations";
+import { invitationsFor, WaitingInvitations } from "@/components/workspaces/waiting-invitations";
 import React, { useState } from "react";
 import { useConvex } from "convex/react";
 import { Clock, Search, ArrowRight, HistoryIcon } from "@/components/icons";
@@ -9,7 +10,7 @@ import Link from "@/components/workspace-link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { localSearchHistoryStore, useSearchHistoryStore, useUIStore } from "@/lib/store";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import { restoreFromHistory } from "@/lib/search/actions";
 import {
   downloadAsFile,
@@ -265,7 +266,7 @@ function HistoryPageFrame({ children, text = "", ...controls }: { children: Reac
   const tc = useTranslations("common");
   // Searches shared with the person that wait for their answer, above their own. The list waits for them, so they never push it down.
   const invitations = useWaitingInvitations();
-  return <LibraryPageShell icon={HistoryIcon} title={tc("searchHistory")} {...controls}><WaitingInvitations rows={invitations} kind="search" text={text} />{invitations === undefined ? <ListLoading label={tc("loading")} /> : children}</LibraryPageShell>;
+  return <LibraryPageShell icon={HistoryIcon} title={tc("searchHistory")} {...controls}><WaitingInvitations rows={invitationsFor(invitations, "search", text)} />{invitations === undefined ? <ListLoading label={tc("loading")} /> : children}</LibraryPageShell>;
 }
 
 export function HistoryLoading() {

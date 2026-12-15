@@ -72,8 +72,14 @@ export function LibraryPageShell({
   if (filters && filters !== keptFilters) keepFilters(filters);
   const cardFilters = filters || keptFilters;
   const filtersInBar = !filtersInCard && filters;
-  // The card toolbar closes at the width where the bar holds everything it has.
-  const cardToolbar = filtersInCard && filters ? OPEN : filtersInBar ? "grid-rows-[1fr] @6xl:invisible @6xl:grid-rows-[0fr]" : "grid-rows-[1fr] @3xl:invisible @3xl:grid-rows-[0fr]";
+  // Until the container has a width, keep the duplicate controls out of
+  // the tab order and leave the row unsized. Otherwise Firefox slides an
+  // initially open row shut as soon as it measures a wide page.
+  // A tab's own search stays in the card. Let its outer row size normally
+  // under the tabs or WebKit can clip the search when the tabs wrap.
+  const cardToolbar = filtersInCard && filters ? `${OPEN} @max-3xl:block` : filtersInBar
+    ? "invisible @max-6xl:visible @max-6xl:grid-rows-[1fr] @max-6xl:motion-safe:transition-[grid-template-rows] @6xl:grid-rows-[0fr]"
+    : "invisible @max-3xl:visible @max-3xl:grid-rows-[1fr] @max-3xl:motion-safe:transition-[grid-template-rows] @3xl:grid-rows-[0fr]";
   return (
     <div className={cn("@container w-full pb-16", fill && "lg:pb-0")}>
       <StickyPageHeader wide={wide}>
@@ -124,7 +130,9 @@ export function LibraryPageShell({
 
 // The 3rem is the padding over and under the card.
 const FILL = "lg:flex lg:h-[calc(100dvh-var(--app-navbar-height)-var(--page-header-height,4rem)-3rem)] lg:min-h-[30rem] lg:flex-col";
-const OPEN = "grid-rows-[1fr]";
+// Only a closing row delays hiding its contents. Open filters inherit the
+// toolbar's visibility immediately, including when it finishes closing.
+const OPEN = "grid-rows-[1fr] motion-safe:transition-[grid-template-rows]";
 const CLOSED = "invisible grid-rows-[0fr]";
 
 /**

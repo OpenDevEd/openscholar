@@ -23,6 +23,7 @@ import { showStyledToast } from "@/components/ui/sonner";
 import { SamePageLink as NextLink } from "./same-page-link";
 import { WorkspaceTile } from "@/components/workspaces/parts";
 import { GuestMeter } from "@/components/workspaces/share-dialog";
+import { GUEST_PAGE, useGuestLists } from "@/lib/workspaces/use-guest-lists";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
@@ -130,8 +131,6 @@ export function ActivitySheet({ open, onClose, state }: { open: boolean; onClose
 type Role = "reviewer" | "viewer";
 /** A guest's place as sharing keeps it, by what it is called on a screening. */
 const GUEST_ROLE = { reviewer: "editor", viewer: "viewer" } as const;
-/** People the panel reads at a time, and offers before anything is typed. */
-const PAGE = 25;
 const SUGGESTED = 8;
 
 /**
@@ -160,10 +159,7 @@ export function PeopleDialog({ open, onClose, state, onAdd, onRemove, onDemote }
   const addAs: Role = finished ? "viewer" : asked;
   const may = state.canChange;
   const shared = inWorkspace(workspaceId, may ? { kind: "screening" as const, id: id as string } : "skip");
-  // Read while the panel is shut, so it opens with everyone in it. Guests and invitations are the workspace's to read.
-  const room = useProtectedQuery(api.sharing.guests.room, shared).data;
-  const guests = usePaginatedQuery(api.sharing.guests.list, shared, { initialNumItems: PAGE });
-  const invited = usePaginatedQuery(api.sharing.guests.invited, shared, { initialNumItems: PAGE });
+  const { room, guests, invited, loadMore } = useGuestLists(shared, state.guests, open);
   // An address typed is looked up among every member, the reviewers too, so one who has it already is never invited: as a viewer to add, the members are looked up for that alone.
   const typedEmail = isEmail(text.trim());
   const membersRead = useProtectedQuery(api.screening.reviewers.candidates, inWorkspace(workspaceId, may && open && (addAs === "reviewer" || typedEmail) ? { text, ...(typedEmail ? {} : { exclude: peopleOf(screening).map((one) => one.id) }), paginationOpts: { cursor: null, numItems: SUGGESTED } } : "skip")).data;
@@ -200,10 +196,9 @@ export function PeopleDialog({ open, onClose, state, onAdd, onRemove, onDemote }
     })),
   ];
   const loading = (addAs === "reviewer" && members === undefined) || outside.status === "LoadingFirstPage";
-  const more = [guests, invited].find((list) => list.status === "CanLoadMore");
   // Until its guests and invitations are read, a row stands for each one the screening counts (`guests` holds both), less the guests already listed as its reviewers: the rows take their place without the dialog growing.
   const reading = may && (guests.status === "LoadingFirstPage" || invited.status === "LoadingFirstPage");
-  const awaited = reading ? Math.min(PAGE, Math.max(0, state.guests - people.filter((one) => one.guest).length)) : 0;
+  const awaited = reading ? Math.min(GUEST_PAGE, Math.max(0, state.guests - people.filter((one) => one.guest).length)) : 0;
   const limit = room?.limit ?? null;
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -316,7 +311,7 @@ export function PeopleDialog({ open, onClose, state, onAdd, onRemove, onDemote }
           foot={
             may ? (
               <>
-                {more ? <Button variant="ghost" size="sm" className="h-8 w-full" onClick={() => more.loadMore(PAGE)}>{t("peopleDialog.showMore")}</Button> : null}
+                {loadMore ? <Button variant="ghost" size="sm" className="h-8 w-full" onClick={loadMore}>{t("peopleDialog.showMore")}</Button> : null}
                 <GuestMeter room={room} />
               </>
             ) : undefined

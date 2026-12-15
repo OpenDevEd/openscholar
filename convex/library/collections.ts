@@ -13,14 +13,14 @@ import type { saveToValidator } from "../screening/validators";
 import { createError } from "../lib/errors";
 import { planLimit } from "../billing/accounts";
 import { assistantMutation, assistantQuery, defineUserMutation, defineUserQuery, reversedBy, userMutation, userQuery, workspaceMutation } from "../lib/userActions";
-import { addCollectionMembership, editableCollection, removeCollectionMembership } from "./collectionMembership";
-import { findItem } from "./find";
-import { asRaters, collectionRatingRow, collectionRatingsOf, everyRater, organizationOfCollection, placeOf, purgeCollectionRatings, raterValidator, ratingOrNone, requireRating, setCollectionRating as setRating, shownRater } from "../ratings";
+import { addCollectionMembership, editableCollection, readableCollection, removeCollectionMembership } from "./collectionMembership";
+import { findItem, placeOf } from "./find";
+import { asRaters, collectionRatingRow, collectionRatingsOf, everyRater, organizationOfCollection, purgeCollectionRatings, raterValidator, ratingOrNone, requireRating, setCollectionRating as setRating, shownRater } from "../ratings";
 import { collectionHome, followed, shownOutside } from "./followed";
 import { copyFacetBatch } from "./facets";
 import { collectionSortName } from "./sortName";
 import { countOf } from "../lib/listCounts";
-import { guestRole, itemGuestsOf } from "../sharing/items";
+import { itemGuestsOf } from "../sharing/items";
 import { guestRoleValidator, sharedFromValidator } from "../sharing/validators";
 import { workspaceFrom } from "../workspaces/personal";
 
@@ -232,9 +232,9 @@ export const ratersAction = defineUserQuery({
       if (workspace?.kind !== "organization" || paginationOpts.cursor !== null) return { page: [], isDone: true, continueCursor: "" };
       return { page: (await everyRater(ctx, workspace.organizationId, item.paperKey, userId)).map(shownRater), isDone: true, continueCursor: "" };
     }
-    const collection = await ctx.db.get("collections", collectionId);
-    // Its workspace's members read them, and so does a guest of it, from their own workspace.
-    if (!collection || (collection.workspaceId !== workspaceId && !(await guestRole(ctx, actor, collection)))) throw createError("NOT_FOUND", "Collection not found.");
+    const found = await readableCollection(ctx, actor, collectionId);
+    if (!found) throw createError("NOT_FOUND", "Collection not found.");
+    const { collection } = found;
     const item = await ctx.db.get("libraryItems", libraryItemId);
     // A paper taken out of the collection keeps its ratings there for a return, and they're no longer the collection's to show.
     if (!item || item.workspaceId !== collection.workspaceId || !(await placeOf(ctx, collectionId, libraryItemId))) throw createError("NOT_FOUND", "This paper isn't in the collection.");
@@ -383,14 +383,7 @@ export const removeFromCollectionAction = defineUserMutation({
   seenOutside: true,
   run: async (ctx, actor, args) => {
     await editableCollection(ctx, actor, args.collectionId);
-    const existing = await ctx.db
-      .query("libraryItemCollections")
-      .withIndex("by_collection_item", (q) =>
-        q
-          .eq("collectionId", args.collectionId)
-          .eq("libraryItemId", args.libraryItemId)
-      )
-      .unique();
+    const existing = await placeOf(ctx, args.collectionId, args.libraryItemId);
     if (!existing) {
       // An undo for a paper that has left the library since says so: put back, it's under a new ID.
       if (args.assignedAt !== undefined && !(await ctx.db.get("libraryItems", args.libraryItemId))) throw createError("NOT_FOUND", "This paper has left the library since then.");
@@ -426,7 +419,7 @@ const collectionRow = v.object({
 export const listCollectionsAction = defineUserQuery({
   path: "library/collections:listCollections",
   description:
-    `A page of the person's collections by name, each with how many papers it holds, at most ${COLLECTIONS_PAGE_MAX} a page. With \`search\`, those whose name matches, best match first. With \`paper\`, a paper's key or its ID in the index, each also says whether that paper is in it. In an organization each names who made it, and \`by\` keeps only that member's (their \`userId\` from workspaces/makers:counts).`,
+    `A page of the person's collections by name, each with how many papers it holds, at most ${COLLECTIONS_PAGE_MAX} a page. With \`search\`, the collection with that ID or those whose name matches, best match first. With \`paper\`, a paper's key or its ID in the index, each also says whether that paper is in it. In an organization each names who made it, and \`by\` keeps only that member's (their \`userId\` from workspaces/makers:counts).`,
   args: {
     paginationOpts: paginationOptsValidator,
     search: v.optional(v.string()),
@@ -434,18 +427,23 @@ export const listCollectionsAction = defineUserQuery({
     by: v.optional(v.id("users")),
   },
   returns: paginationResultValidator(collectionRow),
-  run: async (ctx, { userId, workspaceId }, args) => {
+  run: async (ctx, { userId, workspaceId, author }, args) => {
     const paginationOpts = { ...args.paginationOpts, numItems: Math.min(args.paginationOpts.numItems, COLLECTIONS_PAGE_MAX) };
     const search = searchTerms(args.search);
     const { by } = args;
-    const page = await (search
-      ? ctx.db.query("collections").withSearchIndex("search_name", (q) => (by ? q.search("name", search).eq("workspaceId", workspaceId).eq("createdBy", by) : q.search("name", search).eq("workspaceId", workspaceId)))
-      : by
-        ? ctx.db.query("collections").withIndex("by_workspace_and_createdBy_and_sortName", (q) => q.eq("workspaceId", workspaceId).eq("createdBy", by))
-        : ctx.db.query("collections").withIndex("by_workspace_sortName", (q) => q.eq("workspaceId", workspaceId))
-    ).paginate(paginationOpts);
+    const id = author === "assistant" && args.search ? ctx.db.normalizeId("collections", args.search.trim()) : null;
+    const exact = id ? (await readableCollection(ctx, { userId, workspaceId }, id))?.collection : null;
+    if (id && !exact) throw createError("NOT_FOUND", "That collection ID is unavailable. Ask which collection to use before saving.");
+    const page = exact
+      ? { page: paginationOpts.cursor !== null || (by && (exact.workspaceId !== workspaceId || exact.createdBy !== by)) ? [] : [exact], isDone: true, continueCursor: "" }
+      : await (search
+          ? ctx.db.query("collections").withSearchIndex("search_name", (q) => (by ? q.search("name", search).eq("workspaceId", workspaceId).eq("createdBy", by) : q.search("name", search).eq("workspaceId", workspaceId)))
+          : by
+            ? ctx.db.query("collections").withIndex("by_workspace_and_createdBy_and_sortName", (q) => q.eq("workspaceId", workspaceId).eq("createdBy", by))
+            : ctx.db.query("collections").withIndex("by_workspace_sortName", (q) => q.eq("workspaceId", workspaceId))
+        ).paginate(paginationOpts);
     const makerOf = await makersIn(ctx, workspaceId, userId);
-    const item = args.paper ? await findItem(ctx, workspaceId, args.paper) : null;
+    const item = args.paper ? await findItem(ctx, exact?.workspaceId ?? workspaceId, args.paper) : null;
     const libraryItemId = item?._id;
     return {
       ...page,
@@ -454,13 +452,8 @@ export const listCollectionsAction = defineUserQuery({
           _id: collection._id,
           name: collection.name,
           itemCount: collection.itemCount,
-          ...(await makerOf(collection.createdBy).then((maker) => (maker ? { by: maker } : {}))),
-          containsItem:
-            libraryItemId !== undefined &&
-            (await ctx.db
-              .query("libraryItemCollections")
-              .withIndex("by_collection_item", (q) => q.eq("collectionId", collection._id).eq("libraryItemId", libraryItemId))
-              .unique()) !== null,
+          ...(await makerOf(collection.workspaceId === workspaceId ? collection.createdBy : undefined).then((maker) => (maker ? { by: maker } : {}))),
+          containsItem: libraryItemId !== undefined && (await placeOf(ctx, collection._id, libraryItemId)) !== null,
         })),
       ),
     };
@@ -493,13 +486,11 @@ export const getCollectionAction = defineUserQuery({
     v.null(),
   ),
   run: async (ctx, actor, args) => {
-    const id = ctx.db.normalizeId("collections", args.collectionId);
-    const collection = id ? await ctx.db.get("collections", id) : null;
-    if (!collection) return null;
+    const found = await readableCollection(ctx, actor, args.collectionId);
+    if (!found) return null;
+    const { collection, role } = found;
     const own = { _id: collection._id, name: collection.name, itemCount: collection.itemCount };
-    if (collection.workspaceId === actor.workspaceId) return { ...own, guests: await countOf(ctx, itemGuestsOf(collection._id)) };
-    const role = await guestRole(ctx, actor, collection);
-    return role ? { ...own, guest: { role, from: await workspaceFrom(ctx, collection.workspaceId) } } : null;
+    return role ? { ...own, guest: { role, from: await workspaceFrom(ctx, collection.workspaceId) } } : { ...own, guests: await countOf(ctx, itemGuestsOf(collection._id)) };
   },
 });
 export const getCollection = userQuery(getCollectionAction);

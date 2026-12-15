@@ -7,7 +7,7 @@ import { SearchInitializer } from "@/lib/search/initializer";
 import { ResearchLoading, useResearchStatus } from "@/lib/research/provider";
 import { QuestionStage } from "./question-stage";
 import { AuthStatePanel } from "@/components/auth/auth-state-panel";
-import { Gone } from "@/components/workspaces/shared";
+import { Gone } from "@/components/workspaces/join";
 import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { useResultsGateOf } from "@/components/search-frame";
 import { PageSpinner } from "@/components/ui/page-spinner";

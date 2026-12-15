@@ -7,6 +7,7 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
+import { rowsForSlug } from "../models/catalog";
 import type { Id } from "../_generated/dataModel";
 import { internalQuery } from "../lib/functions";
 import { workspaceAction } from "../lib/userActions";
@@ -50,10 +51,11 @@ export const step = internalQuery({
     const discards = new Map(plan.leaving.map(({ reviewer, discard }) => [reviewer._id as string, discard]));
     const staying = plan.reviewers.filter((one) => !discards.has(one._id));
     // Someone put back on it takes their old row again, as the save does (./reviewers.ts `addPerson`, `addModel`): the places they had on its papers are still theirs, and are counted as theirs here.
-    const rows = new Map(await Promise.all(plan.models.map(async (model) => [keyOf(model), await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", model.model)).first()] as const)));
+    const slugs = new Set(plan.models.map(model => model.model));
+    const catalog = new Map(await Promise.all(Array.from(slugs, async slug => [slug, await rowsForSlug(ctx, slug).first()] as const)));
     const back = new Map<string, string>([
       ...plan.joining.flatMap(({ userId: id }): Array<[string, string]> => { const old = plan.reviewers.find((one) => one.kind === "person" && one.userId === id); return old ? [[id, old._id]] : []; }),
-      ...plan.models.flatMap((model): Array<[string, string]> => { const row = rows.get(keyOf(model)); const old = row && plan.reviewers.find((one) => one.kind === "model" && one.modelId === row._id && one.effort === model.effort); return old ? [[keyOf(model), old._id]] : []; }),
+      ...plan.models.flatMap((model): Array<[string, string]> => { const row = catalog.get(model.model); const old = row && plan.reviewers.find((one) => one.kind === "model" && one.modelId === row._id && one.effort === model.effort); return old ? [[keyOf(model), old._id]] : []; }),
     ]);
     const idOf = (key: string) => back.get(key) ?? key;
     // The form names a person by their account, and a model put back by its row.
@@ -65,7 +67,7 @@ export const step = internalQuery({
     const mine = plan.reviewers.find((one) => one.userId === userId && one.left === undefined)?._id;
     // What each model, on it already or about to join, can be given: a paper that is only its PDF goes to the ones that take files.
     const reads = await readsOf(ctx, staying);
-    for (const model of plan.models) reads.set(idOf(keyOf(model)), readOf(rows.get(keyOf(model)) ?? null));
+    for (const model of plan.models) reads.set(idOf(keyOf(model)), readOf(catalog.get(model.model) ?? null));
 
     const joining: Preview["joining"] = Object.fromEntries([...joiners.map((one) => [one.id, { dealt: 0 }]), ...newModels.map((key) => [key, { reads: 0 }])]);
     const leaving: Preview["leaving"] = Object.fromEntries([...discards.keys()].map((id) => [id, { cast: 0, unvoted: 0, voted: 0, to: [] as string[], settled: 0, waiting: 0 }]));

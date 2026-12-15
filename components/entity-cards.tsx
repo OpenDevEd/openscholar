@@ -4,7 +4,8 @@ import { useVocabulary } from "@/lib/openalex/use-vocabulary";
 import { cloneElement, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import useSWR from "swr";
-import { readAuthorCard, readInstitutionCard, type AuthorCard } from "@/app/actions/author-card";
+import { readAuthorCard, readInstitutionCard } from "@/app/actions/author-card";
+import type { AuthorCard } from "@/lib/authors/card";
 import { readTopic } from "@/app/actions/topics";
 import { AuthorAvatar } from "@/components/authors/author-avatar";
 import { ArrowUpRight, Building, ChevronRight, Filter, Globe, Search, TopicsIcon } from "@/components/icons";
@@ -13,7 +14,8 @@ import { FadeRow } from "@/components/ui/fade-row";
 import { useAuthorFilter, useInstitutionFilter, useTopicFilter } from "@/components/paper-card/hooks";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import Link from "@/components/workspace-link";
-import { useNoHover } from "@/lib/hooks";
+import { useNoHover } from "@/lib/hooks/use-media-query";
+import { usePointerApproach } from "@/lib/hooks/use-prepare-control";
 import { isOwnId } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { Button } from "@/components/ui/button";
@@ -66,14 +68,14 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
     clearTimeout(timer.current);
     timer.current = setTimeout(() => show(next), ms);
   };
+  const hover = usePointerApproach(() => {
+    void load?.();
+    after(OPEN_MS, true);
+  }, () => after(CLOSE_MS, false));
   const name = cloneElement(trigger as ReactElement<NameProps>, touch
     ? { onToggle: () => {}, onClick: () => show(!(open || wanted.current)), "aria-expanded": open, "aria-haspopup": "dialog" }
     : {
-        onPointerEnter: () => {
-          void load?.();
-          after(OPEN_MS, true);
-        },
-        onPointerLeave: () => after(CLOSE_MS, false),
+        ...hover,
         onKeyDown: (event) => {
           // Escape calls off a card that is still on its way. It goes on up, to whatever else it closes.
           if (event.key === "Escape" && !open) wanted.current = false;
@@ -126,7 +128,7 @@ function EntityHoverCard({ trigger, label, children, load }: { trigger: ReactEle
 type NameProps = {
   onToggle?: () => void;
   onClick?: (event: MouseEvent) => void;
-  onPointerEnter?: (event: PointerEvent) => void;
+  onPointerMove?: (event: PointerEvent) => void;
   onPointerLeave?: (event: PointerEvent) => void;
   onKeyDown?: (event: KeyboardEvent) => void;
   "aria-expanded"?: boolean;

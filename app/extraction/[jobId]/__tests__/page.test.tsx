@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { ComponentProps, ReactNode } from "react";
+import { getFunctionName } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import JobDetailPage from "../page";
 import * as authQuery from "@/lib/auth/use-auth-query";
@@ -122,12 +123,7 @@ type MockJobDetailsData = {
   };
   questions: [];
   papers: [];
-  progress: {
-    total: number;
-    processed: number;
-    failed: number;
-    percentage: number;
-  };
+  progress?: { totalPapers: number; processedPapers: number; failedPapers: number };
 };
 
 type MockQueryResult = {
@@ -151,12 +147,6 @@ const mockQueryResult: MockQueryResult = {
     },
     questions: [],
     papers: [],
-    progress: {
-      total: 0,
-      processed: 0,
-      failed: 0,
-      percentage: 0,
-    },
   },
   phase: "authenticated" as const,
   isDeferred: false,
@@ -209,24 +199,9 @@ const extractionJobQueryResult: MockQueryResult = {
     },
     questions: [],
     papers: [],
-    progress: {
-      total: 293,
-      processed: 200,
-      failed: 0,
-      percentage: 68,
-    },
+    progress: { totalPapers: 293, processedPapers: 197, failedPapers: 3 },
   },
 };
-
-const extractionSharedProtectedQueryResult = {
-  ...mockQueryResult,
-  data: {
-    ...extractionJobQueryResult.data,
-    totalPapers: 293,
-    processedPapers: 200,
-    failedPapers: 0,
-  },
-} as unknown as MockProtectedQueryHookResult;
 
 type ResultsView = { filters: { searchQuery?: string }; paginationOpts?: { cursor: string | null; numItems: number } };
 
@@ -234,17 +209,18 @@ type ResultsView = { filters: { searchQuery?: string }; paginationOpts?: { curso
 const serverRows = (view: ResultsView) => (view.filters.searchQuery === "Paper 250" ? buildPageRows(250, 1) : buildPageRows(1, 293));
 
 /** The job's shared queries, and the count of the papers a filtered view keeps. */
-function mockExtractionQueries() {
+function mockExtractionQueries(shell = extractionJobQueryResult, live: MockProtectedQueryHookResult = mockSkippedQueryResult) {
   (
     authQuery.useProtectedQuery as unknown as {
-      mockImplementation: (fn: (query: unknown, args: unknown) => MockProtectedQueryHookResult) => void;
+      mockImplementation: (fn: (query: typeof api.extraction.queries.getJobShell, args: unknown) => MockProtectedQueryHookResult) => void;
     }
-  ).mockImplementation((_query, args) => {
+  ).mockImplementation((query, args) => {
     if (args === "skip") return mockSkippedQueryResult;
+    if (getFunctionName(query) === getFunctionName(api.extraction.queries.subscribeToJobProgress)) return live;
     if (typeof args === "object" && args !== null && "filters" in args) {
       return { ...mockQueryResult, data: { all: 293, matching: serverRows(args as ResultsView).length } } as unknown as MockProtectedQueryHookResult;
     }
-    return extractionSharedProtectedQueryResult;
+    return shell;
   });
 }
 
@@ -431,7 +407,7 @@ vi.mock("@/lib/feature-flags/hook", () => ({
   useFeatureFlag: () => false,
 }));
 
-vi.mock("@/lib/hooks", () => ({
+vi.mock("@/lib/hooks/use-media-query", () => ({
   useIsMobile: () => false,
   usePhoneView: (picked: string) => picked,
 }));
@@ -550,10 +526,32 @@ describe("JobDetailPage", () => {
     expect(screen.queryByText("overviewQuestions")).toBeNull();
     expect(screen.queryByText("insights")).toBeNull();
     expect(screen.queryByText("reviewQueue")).toBeNull();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "200");
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuemax",
       "293",
     );
+  });
+
+  it("keeps a finished job's counts on retry until the first live count for that job", () => {
+    mockExtractionQueries();
+    const { rerender } = render(<JobDetailPage />);
+    const { data } = extractionJobQueryResult;
+    const job = { ...data.job, status: "extracting" as const };
+    const running = { ...extractionJobQueryResult, data: { ...data, job, progress: undefined } };
+    mockExtractionQueries(running);
+    rerender(<JobDetailPage />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "200");
+
+    const live = { ...running, data: { ...running.data, totalPapers: 293, processedPapers: 197, failedPapers: 0 } };
+    mockExtractionQueries(running, live);
+    rerender(<JobDetailPage />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "197");
+
+    currentJobIdMock.value = "job_2";
+    mockExtractionQueries({ ...running, data: { ...running.data, job: { ...job, _id: "job_2" } } }, live);
+    rerender(<JobDetailPage />);
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   });
 
   it("steps to page 2 and renders rows 201-293 from the server page query", () => {

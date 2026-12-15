@@ -69,6 +69,7 @@ const {
     // so a page keeps its identity across renders as Convex's does.
     rows: {} as Record<string, unknown>,
     reads: new Map<string, unknown>(),
+    searchTotal: undefined as typeof api.library.queries.searchLibrary._returnType.total | undefined,
   },
   setQueryStateSpy: vi.fn(),
 }));
@@ -145,7 +146,7 @@ vi.mock("@/lib/hooks/use-debounced-value", () => ({
   useDebouncedValue: (value: string) => value,
 }));
 
-vi.mock("@/lib/hooks", () => ({
+vi.mock("@/lib/hooks/use-media-query", () => ({
   usePhoneView: (picked: string) => picked,
 }));
 
@@ -362,7 +363,8 @@ function readPage(query: unknown, args: { paginationOpts: { cursor: string | nul
     const rows = resolveFixture(fixture, args);
     const start = Number(args.paginationOpts.cursor ?? 0);
     const end = start + args.paginationOpts.numItems;
-    queryFixtureStore.reads.set(key, { page: rows.slice(start, end), isDone: end >= rows.length, continueCursor: String(end) });
+    const total = query === api.library.queries.searchLibrary ? queryFixtureStore.searchTotal : undefined;
+    queryFixtureStore.reads.set(key, { page: rows.slice(start, end), isDone: end >= rows.length, continueCursor: String(end), total });
   }
   return queryFixtureStore.reads.get(key);
 }
@@ -383,6 +385,7 @@ function resetQueryFixtures() {
   queryFixtureStore.protected = { [String(api.organizations.queries.workspace)]: { kind: "personal", name: "Ada", workspaceId: "workspace_1" } };
   queryFixtureStore.rows = {};
   queryFixtureStore.reads = new Map();
+  queryFixtureStore.searchTotal = undefined;
 
   setProtectedQueryFixture(api.library.collections.getCollection, null);
   setProtectedQueryFixture(api.library.queries.getLibraryCount, 42);
@@ -408,6 +411,7 @@ function resetQueryFixtures() {
 
 function configureProtectedQueryMocks() {
   protectedQueryMock.mockImplementation((queryRef: unknown, args: unknown) => {
+    if (args === "skip") return readyQueryResult(undefined);
     const fixture = queryFixtureStore.protected[String(queryRef)] as
       | unknown
       | ((fixtureArgs: unknown) => unknown)
@@ -496,6 +500,21 @@ describe("LibraryPageClient", () => {
     expect(screen.getByText("Paper 21")).toBeInTheDocument();
   });
 
+  it("uses one search for the page, its count and whether there is a next page", () => {
+    queryStateStore.value.q = "machine";
+    setPagedRows(api.library.queries.searchLibrary, buildItems(25));
+    queryFixtureStore.searchTotal = { count: 25, capped: false };
+    render(<LibraryPageClient />);
+
+    expect(screen.getByText("Showing 1-20 of 25 papers")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
+    expect(readsOf(api.library.queries.searchLibrary).every(({ paginationOpts }) => paginationOpts.cursor === null)).toBe(true);
+    expect(protectedQueryMock).not.toHaveBeenCalledWith(api.library.queries.getLibraryFilteredCount, expect.any(Object));
+
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Showing 21-25 of 25 papers")).toBeInTheDocument();
+  });
+
   it("routes active search through searchLibrary with sort args", () => {
     queryStateStore.value.q = "machine";
     setPagedRows(api.library.queries.searchLibrary, buildItems(2, { titlePrefix: "Search Paper" }));
@@ -532,6 +551,15 @@ describe("LibraryPageClient", () => {
     expect(screen.getByText("Showing 1-20 of 1000+ papers")).toBeInTheDocument();
   });
 
+  it("keeps a capped search count on the last page of its matches", () => {
+    queryStateStore.value.q = "machine";
+    setPagedRows(api.library.queries.searchLibrary, buildItems(21));
+    queryFixtureStore.searchTotal = { count: 21, capped: true };
+    render(<LibraryPageClient />);
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("Showing 21-21 of 21+ papers")).toBeInTheDocument();
+  });
+
   it("counts an open collection out of its own papers, not the whole library's", () => {
     queryStateStore.value.col = "collection_1";
     seedCollectionScopedCounts();
@@ -539,6 +567,8 @@ describe("LibraryPageClient", () => {
     render(<LibraryPageClient />);
 
     expect(screen.getByText("84 results")).toBeInTheDocument();
+    expect(protectedQueryMock).not.toHaveBeenCalledWith(api.library.queries.getLibraryCount, expect.any(Object));
+    expect(protectedQueryMock).not.toHaveBeenCalledWith(api.library.queries.getLibraryFilteredCount, expect.any(Object));
     expect(screen.queryByText("/ 86")).not.toBeInTheDocument();
     expect(
       screen.getByText("Showing 1-20 of 84 papers"),

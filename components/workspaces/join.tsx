@@ -3,13 +3,13 @@
 // Where an invitation to an organization links (#651): Clerk's email brings the person here, signed
 // in first if they weren't. They join or decline; someone already in it opens it.
 
+import { EASE } from "@/lib/motion";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { Check, Coins, Folder, Lock, Mail, ShieldCheck, UserRound, Users, type AppIcon } from "@/components/icons";
+import { Check, Coins, Folder, Lock, Mail, ShieldCheck, Unlink, UserRound, Users, type AppIcon } from "@/components/icons";
 import { PageWrapper } from "@/components/PageWrapper";
-import { EASE } from "@/components/settings/model-map";
 import { LIST, Tile } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -126,10 +126,12 @@ export function Hero({ icon: Icon }: { icon: AppIcon }) {
   );
 }
 
-function Gone() {
+/** A shared item names what the person lost. A workspace invitation has its own message. */
+export function Gone({ title }: { title?: string }) {
   const t = useTranslations("workspaces");
+  const invitation = title === undefined;
   return (
-    <Landing hero={<Hero icon={Mail} />} title={t("invitationGoneTitle")} chips={<p className="text-sm text-muted-foreground">{t("invitationGoneDetail")}</p>}>
+    <Landing hero={<Hero icon={invitation ? Mail : Unlink} />} title={title ?? t("invitationGoneTitle")} chips={<p className="text-sm text-muted-foreground">{invitation ? t("invitationGoneDetail") : t("shared.goneDetail")}</p>}>
       <Button variant="outline" className="w-full" asChild>
         <Link href="/">{t("goToSearch")}</Link>
       </Button>

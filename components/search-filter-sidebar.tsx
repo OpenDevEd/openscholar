@@ -5,11 +5,8 @@ import React from "react";
 import { SEMANTIC_FIELD, servedFilters } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
-import {
-  useIsMobile,
-  useCurrentSearchFormState,
-  useUpdateSearchFilter,
-} from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
+import { useCurrentSearchFormState, useUpdateSearchFilter } from "@/lib/hooks";
 import {
   isCitesFilterActive,
   isCitedByFilterActive,

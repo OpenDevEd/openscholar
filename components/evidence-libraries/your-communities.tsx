@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { RoleLabel } from "@/components/ui/identity";
 import { useMutation, type Preloaded } from "convex/react";
 import { preloadedQueryResult } from "convex/nextjs";
-import { SIDEBAR_PER_PAGE } from "@/lib/evidence-libraries/directory";
+import { communitiesToReview, firstApplications, showsInvitationsAndApplications, sidebarArgs, SIDEBAR_PER_PAGE, type CommunityFilter } from "@/lib/evidence-libraries/directory";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
@@ -17,8 +17,7 @@ import { getErrorMessage } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, Clock3, ExternalLink, Layers, MoreHorizontal, Move, RotateCcw, Settings2, Share2, UserPlus, UserRound, X, XCircle } from "@/components/icons";
 import { useWorkspace } from "@/lib/workspaces/url";
-import { APPLICATIONS_SHOWN } from "@/lib/evidence-libraries/applications";
-import { useOpenApply, type ApplySeed } from "./applications/apply-dialog";
+import { useOpenApply, type ApplySeed } from "./applications/open-application";
 import { MoveDialog } from "@/components/workspaces/move-dialog";
 import { Button } from "@/components/ui/button";
 import { AutoHeight } from "@/components/ui/auto-height";
@@ -30,7 +29,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 import { PageStepper } from "@/components/shared/page-stepper";
 import { AdminAreaLink } from "./admin-area-link";
 import { LIST_FILTER, STALE_ROWS } from "./list-controls";
-import { LibraryImage } from "./library-image";
+import { CommunityIcon, ROLE_KINDS, type CommunityOwner } from "./community-identity";
 import { LibraryStatusIcon, type LibraryOperation } from "./library-status-chip";
 
 type Overview = FunctionReturnType<typeof api.evidenceLibraries.queries.listLibraries>["page"][number];
@@ -47,18 +46,15 @@ export type SidebarFirstPage = {
 type MyApplication = FunctionReturnType<typeof api.evidenceLibraries.applications.mine>["page"][number];
 
 type Invitation = FunctionReturnType<typeof api.evidenceLibraries.invitations.listInvitations>["page"][number];
-type Role = "owner" | "editor" | "creator" | "viewer";
-/** Who a community belongs to, for the badge on its icon: an organization's logo, or a person's photo. */
-type Owner = { name: string; imageUrl: string | null; kind: "person" | "organization"; workspaceId?: string };
 export type Community = {
   id: string;
   invitationId?: Id<"itemInvitations">;
   faviconUrl?: string | null;
   status?: "draft" | "setting_up" | "setup_failed" | "active" | "deleting";
   name: string;
-  role: Role;
+  role: keyof typeof ROLE_KINDS;
   address: string;
-  owner: Owner;
+  owner: CommunityOwner;
   pending?: boolean;
   draft?: boolean;
   deletionFailed?: boolean;
@@ -72,7 +68,6 @@ export type Community = {
   /** People waiting for an answer to join it, for its owners and editors. */
   toReview?: number;
 };
-export const ROLE_KINDS = { owner: "owner", editor: "editor", creator: "creator", viewer: "view" } as const;
 
 const fromOverview = (library: Overview): Community => ({
   id: library._id, name: library.name, role: library.role, faviconUrl: library.faviconUrl, owner: { ...library.organization, workspaceId: library.workspaceId },
@@ -107,8 +102,6 @@ type Answer = (community: Community) => void;
 export type Accept = (community: Community, organization?: { organizationId: Id<"organizations">; name: string }) => void;
 type Actions = { onAccept: Accept; onDecline: Answer; answering: string | null; notify: (text: string) => void };
 type Organization = WorkspaceRow & { organizationId: Id<"organizations"> };
-/** What the list shows: everything, the person's own, one workspace's, or what's shared. In an organization, `here` is its own. */
-export type CommunityFilter = "all" | "own" | "here" | "shared" | Id<"workspaces">;
 
 /**
  * Every community you can open, in one list a page at a time, filtered on the server by where it's
@@ -133,14 +126,14 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
   const t = useTranslations("libraryList.sidebar");
   const workspaces = useWorkspaces();
   const organizations = (workspaces.list ?? []).filter((row): row is Organization => row.kind === "organization" && row.organizationId !== undefined);
-  const from = filter === "all" || filter === "here" ? undefined : filter;
   const read = useCursorPage(
     api.evidenceLibraries.queries.listLibraries,
-    waiting ? "skip" : { ...(search ? { search } : {}), ...(organization ? { organization } : {}), ...(from ? { from } : {}) },
+    waiting ? "skip" : sidebarArgs(filter, organization, search),
     PER_PAGE,
   );
   // Invitations are yours, in your own workspace, and wait for an answer: they come first.
-  const invitations = useProtectedQuery(api.evidenceLibraries.invitations.listInvitations, personal && !waiting && (filter === "all" || filter === "shared") ? {} : "skip");
+  const showsApplications = !waiting && showsInvitationsAndApplications(personal, filter);
+  const invitations = useProtectedQuery(api.evidenceLibraries.invitations.listInvitations, showsApplications ? {} : "skip");
   const needle = search.toLowerCase();
   // The server's first page, until the live one arrives: the rows are there from the first frame, so the card doesn't grow when they come.
   const fromServer = preloaded && preloaded.filter === filter && !search;
@@ -152,23 +145,20 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
   const invited = read.page === 1 ? (invitationRows?.page ?? []).filter((row) => `${row.name} ${row.organization.name}`.toLowerCase().includes(needle)).map(fromInvitation) : [];
   // The person's applications to join communities (OS-31), beside their invitations, from the page's server until the live ones arrive.
   const workspaceId = useWorkspace();
-  const showsApplications = personal && !waiting && (filter === "all" || filter === "shared");
-  // Every waiting one (a person has at most APPLICATIONS_SHOWN), then the newest declined, so no decline hides one that waits.
-  const first = { numItems: APPLICATIONS_SHOWN, cursor: null };
-  const waitingLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? { workspaceId, state: "waiting", paginationOpts: first } : "skip").data;
-  const declinedLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? { workspaceId, state: "declined", paginationOpts: first } : "skip").data;
+  const waitingLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? firstApplications(workspaceId, "waiting") : "skip").data;
+  const declinedLive = useProtectedQuery(api.evidenceLibraries.applications.mine, showsApplications && workspaceId ? firstApplications(workspaceId, "declined") : "skip").data;
   const waitingRows = waitingLive ?? (fromServer && preloaded.applicationsWaiting ? preloadedQueryResult(preloaded.applicationsWaiting) : undefined);
   const declinedRows = declinedLive ?? (fromServer && preloaded.applicationsDeclined ? preloadedQueryResult(preloaded.applicationsDeclined) : undefined);
   const applicationRows = waitingRows && declinedRows ? [...waitingRows.page, ...declinedRows.page] : undefined;
   const applied = read.page === 1 ? (applicationRows ?? []).filter((row) => `${row.name} ${row.owner.name}`.toLowerCase().includes(needle)).map(fromApplication) : [];
   // How many wait on the communities the person answers for: their owners' and editors'.
-  const answered = items.filter((library) => (library.role === "owner" || library.role === "editor") && library.status === "active").map((library) => library._id);
+  const answered = communitiesToReview(items);
   const countsLive = useProtectedQuery(api.evidenceLibraries.applications.waitingCounts, workspaceId && answered.length ? { workspaceId, libraryIds: answered } : "skip").data;
   const counts = new Map(((countsLive ?? (fromServer && preloaded.waitingCounts ? preloadedQueryResult(preloaded.waitingCounts) : undefined))?.page ?? []).map((row) => [row.libraryId as string, row.waiting]));
   const reviewing = (community: Community): Community => (counts.get(community.id) ? { ...community, toReview: counts.get(community.id) } : community);
   // ponytail: a page is sorted by name here; the server pages place by place. Sorting across pages needs an index by name across workspaces.
   const rows = [...invited, ...applied, ...items.map(fromOverview).map(reviewing).sort((a, b) => a.name.localeCompare(b.name))];
-  const loading = !firstList && (waiting || read.isLoading || (invitationRows === undefined && personal && (filter === "all" || filter === "shared")) || (applicationRows === undefined && showsApplications));
+  const loading = !firstList && (waiting || read.isLoading || (showsApplications && (invitationRows === undefined || applicationRows === undefined)));
   const hasPages = firstList ? !firstList.isDone : read.hasPages;
   const shared = personal ? t("sharedWithYou") : t("sharedWith", { name: workspaceName });
   const filterName = filter === "own" ? t("yours") : organizations.find((row) => row.workspaceId === filter)?.name ?? workspaceName;
@@ -235,45 +225,6 @@ export function YourCommunities({ waiting = false, framed = false, search, perso
       </div>
       </div>
       </div>
-    </div>
-  );
-}
-
-/** A community with no icon of its own shows Openscholar's, as its page's header does. */
-function Tile() {
-  // The icon fades in where its place is held, as a country flag does, in place of appearing in one frame.
-  const [loaded, setLoaded] = useState(false);
-  return (
-    <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-inset">
-      {/* eslint-disable-next-line @next/next/no-img-element -- the app's own icon */}
-      <img
-        ref={(image) => { if (image?.complete && image.naturalWidth > 0) setLoaded(true); }}
-        src="/icon.svg"
-        alt=""
-        onLoad={() => setLoaded(true)}
-        className={cn("size-4 object-contain transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
-      />
-    </div>
-  );
-}
-
-/** The community's icon, with who it belongs to on its corner: the organization's logo, or the person's photo. */
-export function CommunityIcon({ community, fadeIn = false, className }: {
-  community: Pick<Community, "faviconUrl" | "owner">;
-  /** Fades the icon in once it loads, for a row drawn after the page, such as Your submissions. */
-  fadeIn?: boolean;
-  className?: string;
-}) {
-  const { owner } = community;
-  // The person's own workspaces, with the colours their admins picked, as the switcher has them.
-  const known = new Map((useWorkspaces().list ?? []).map((row) => [row.workspaceId as string, row]));
-  return (
-    <div className={cn("relative shrink-0", className)}>
-      {community.faviconUrl ? <LibraryImage fadeIn={fadeIn} src={community.faviconUrl} className="flex size-8 overflow-hidden rounded-lg bg-inset" imageClassName="size-full object-cover" fallback={<Tile />} /> : <Tile />}
-      {/* Its owner as the switcher draws a workspace: its logo, or the mark made for it in its colour; a person's photo. */}
-      <span className="absolute -bottom-1 -end-1 flex rounded-[0.35rem] bg-background ring-2 ring-background transition-shadow group-hover/row:ring-muted group-has-[[data-state=open]]/row:ring-muted">
-        <WorkspaceTile workspace={known.get(owner.workspaceId ?? "") ?? { kind: owner.kind === "organization" ? "organization" : "personal", name: owner.name, imageUrl: owner.imageUrl ?? undefined, workspaceId: owner.workspaceId }} size="xxs" />
-      </span>
     </div>
   );
 }

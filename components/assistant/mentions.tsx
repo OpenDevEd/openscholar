@@ -12,7 +12,7 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { draftSegments, mentionSegments, openMention, uniqueLabel, type Mention } from "@/lib/assistant/mentions";
 import { cn } from "@/lib/utils";
-import { KIND, KindTile } from "./steps";
+import { KIND, KindTile } from "./step-parts";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 
 type Found = FunctionReturnType<typeof api.assistant.mentions.find>[number];

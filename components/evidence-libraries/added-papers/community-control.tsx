@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CheckCircle2, CircleX, EvidenceLibrariesIcon, Globe, ReviewQueueIcon, Search, Undo2 } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,26 +18,26 @@ import { Spinner } from "@/components/ui/spinner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RoleLabel } from "@/components/ui/identity";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { EASE } from "@/components/ui/opening";
-import { useProtectedPaginatedQuery, useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useProtectedQuery } from "@/lib/auth/use-auth-query";
+import { useGrowingPages } from "@/lib/hooks/use-cursor-page";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
 import type { WorkInput } from "@/lib/library/trim-paper-data";
-import { SHEET_SPRING } from "@/lib/motion";
+import { EASE, SHEET_SPRING } from "@/lib/motion";
 import { normalDoi, openalexWork } from "@/lib/papers/paper-ref";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspaces/url";
-import { CommunityCard } from "../public-communities";
+import { CommunityCard } from "../community-card";
 import { StatusChip } from "../configuration/status-chip";
-import { CommunityIcon, ROLE_KINDS } from "../your-communities";
-import { refusalOr } from "./add-papers-dialog";
+import { cardOwner, CommunityIcon, ROLE_KINDS, submissionOwner, type CommunityOwner, type DirectoryCard as Card } from "../community-identity";
+import { refusalOr } from "@/lib/errors/refusal";
 import { PublishChoice, publishes } from "./publish-choice";
 
 /** Brings a panel into view when it first appears. One function for every render, so React calls it only then. */
 const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
 
-type Card = FunctionReturnType<typeof api.evidenceLibraries.directory.directory>["page"][number];
 type Overview = FunctionReturnType<typeof api.evidenceLibraries.queries.listLibraries>["page"][number];
 type Recent = FunctionReturnType<typeof api.evidenceLibraries.submissions.recentCommunities>[number];
 type Status = FunctionReturnType<typeof api.evidenceLibraries.submissions.sentTo>[number]["status"];
@@ -46,9 +47,9 @@ type Row = {
   id: Id<"evidenceLibraries">;
   name: string;
   faviconUrl: string | null;
-  owner: { name: string; imageUrl: string | null; kind: "person" | "organization"; workspaceId?: string };
+  owner: CommunityOwner;
   address: string;
-  role: "owner" | "editor" | "creator" | "viewer";
+  role: keyof typeof ROLE_KINDS;
   card: Card;
 };
 
@@ -82,7 +83,7 @@ const fromCard = (card: Card): Row => ({
   id: card._id,
   name: card.name,
   faviconUrl: card.faviconUrl ?? null,
-  owner: { name: card.owner.name ?? "", imageUrl: card.owner.imageUrl ?? null, kind: card.owner.kind, workspaceId: card.owner.workspaceId },
+  owner: cardOwner(card.owner),
   address: card.address,
   role: "viewer",
   // The apply dialog is the Communities page's: beside this popover the card only shows the community.
@@ -94,7 +95,7 @@ const fromRecent = (recent: Recent, yours: Row | undefined): Row => ({
   id: recent.libraryId,
   name: recent.name,
   faviconUrl: recent.faviconUrl,
-  owner: recent.owner ?? { name: recent.name, imageUrl: null, kind: "organization" },
+  owner: submissionOwner(recent),
   address: recent.address ?? "",
   role: recent.role,
   card: yours?.card ?? {
@@ -114,56 +115,63 @@ const fromRecent = (recent: Recent, yours: Row | undefined): Row => ({
  * then theirs, then every public one. Owners and editors publish the paper or send it to the review queue; on any
  * other community it goes to the queue. The popover stays open after a send, for the next community.
  */
-export function CommunityControl({
-  paper,
-  trigger,
-}: {
-  paper: WorkInput;
-  /** A button of the page's own to open the list from, such as a named one: it needs no tooltip. It draws the icon it is given, which turns orange once the paper is in a community. */
-  trigger?: (icon: ReactElement) => ReactElement<React.ComponentProps<"button">>;
-}) {
-  const t = useTranslations("addedPapers");
-  const { isSignedIn } = useAuth();
+export function CommunityControl({ paper, trigger }: { paper: WorkInput; trigger?: NamedButton }) {
+  const { isSignedIn, userId } = useAuth();
   const { openSignIn } = useClerk();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [openedWith, setOpenedWith] = useState<string[] | null>(null);
-  const search = useDebouncedValue(query.trim(), 300);
-  // Sent by its OpenAlex work, or by its DOI when it has no work, such as a paper only Openscholar's index has.
+  if (!isSignedIn) return <CommunityButton trigger={trigger} signIn={() => openSignIn()} />;
   const openalexId = openalexWork(paper.id);
   const doi = normalDoi(paper.doi);
-  // Read once the pointer reaches the button or it takes focus, so the list is there by the click. Only that card
-  // reads: each paginated read is a subscription of its own, and every card reading would ask the server for the
-  // same lists once per paper on the page. Scrolling near the end reads the next page onto it.
-  // A page's own button is the only one on its page, so it reads at once and the list is there whenever it's clicked.
-  const [prepared, setPrepared] = useState(Boolean(trigger));
-  const reads = Boolean(isSignedIn) && prepared;
-  const yours = useHeld(useProtectedPaginatedQuery(api.evidenceLibraries.queries.listLibraries, reads ? (search ? { search } : {}) : "skip", { initialNumItems: STEP }));
-  const listed = useHeld(useProtectedPaginatedQuery(api.evidenceLibraries.directory.directory, reads ? { sort: "name", ...(search ? { search } : {}) } : "skip", { initialNumItems: STEP }));
-  const recentRead = useProtectedQuery(api.evidenceLibraries.submissions.recentCommunities, reads ? {} : "skip").data;
-  const sent = useProtectedQuery(api.evidenceLibraries.submissions.sentTo, reads && (openalexId || doi) ? (openalexId ? { openalexId } : { doi: doi! }) : "skip").data;
-  const statusIn = new Map((sent ?? []).map((row) => [row.libraryId as string, row.status]));
-  // Orange while the paper is in a community, waiting for review or published, as the list's rows count it; not once declined, withdrawn or removed.
-  const inCommunity = [...statusIn.values()].some((status) => status === "queued" || status === "published");
-  const icon = <EvidenceLibrariesIcon className={inCommunity ? "text-primary" : "text-muted-foreground"} />;
+  if (!openalexId && !doi) return <CommunityButton trigger={trigger} />;
+  // Held search results and the open popover belong to just one account.
+  return <CommunityPicker key={userId} trigger={trigger} paper={{ openalexId, doi, title: paper.title || paper.display_name || "" }} />;
+}
+
+type NamedButton = (icon: ReactElement) => ReactElement<React.ComponentProps<"button">>;
+type Paper = { openalexId: string | null; doi: string | null; title: string };
+
+function CommunityButton({ trigger, signIn, prepare, inCommunity }: {
+  trigger?: NamedButton;
+  signIn?: () => void;
+  prepare?: () => void;
+  inCommunity?: boolean;
+}) {
+  const t = useTranslations("addedPapers");
+  const approach = usePrepareControl(prepare);
+  const icon = <PaperIcon icon={EvidenceLibrariesIcon} className={inCommunity ? "text-primary" : "text-muted-foreground"} />;
   const button = trigger ? (
-    cloneElement(trigger(icon), isSignedIn ? {} : { onClick: () => openSignIn() })
+    cloneElement(trigger(icon), signIn ? { onClick: signIn } : {})
   ) : (
     <Button
       variant="outline"
       size="sm"
       aria-label={t("addToCommunity")}
       className="bg-transparent px-2 has-[>svg]:px-2"
-      onClick={isSignedIn ? undefined : () => openSignIn()}
-      onPointerEnter={() => setPrepared(true)}
-      onFocus={() => setPrepared(true)}
+      {...approach}
+      onClick={signIn ?? approach.onClick}
     >
       {icon}
     </Button>
   );
-  // A named button says what it does; only the icon needs the hint.
-  const hinted = (child: ReactElement) => (trigger ? child : <TooltipHint label={t("addToCommunity")}>{child}</TooltipHint>);
-  if (!isSignedIn || !(openalexId || doi)) return hinted(button);
+  const control = prepare ? <PopoverTrigger asChild>{button}</PopoverTrigger> : button;
+  return trigger ? control : <TooltipHint label={t("addToCommunity")}>{control}</TooltipHint>;
+}
+
+function CommunityPicker({ paper, trigger }: { paper: Paper; trigger?: NamedButton }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [openedWith, setOpenedWith] = useState<string[] | null>(null);
+  const search = useDebouncedValue(query.trim(), 300);
+  // Warm a page's named button at once and a card's on hover or focus. Identical pages
+  // share a subscription across cards. Only sentTo needs a separate read per paper.
+  const [near, setNear] = useState(Boolean(trigger));
+  const prepared = open || near;
+  const yours = useGrowingPages(api.evidenceLibraries.queries.listLibraries, prepared ? (search ? { search } : {}) : "skip", STEP);
+  const listed = useGrowingPages(api.evidenceLibraries.directory.directory, prepared ? { sort: "name", ...(search ? { search } : {}) } : "skip", STEP);
+  const recentRead = useProtectedQuery(api.evidenceLibraries.submissions.recentCommunities, prepared ? {} : "skip").data;
+  const reference = paper.openalexId ? { openalexId: paper.openalexId } : paper.doi ? { doi: paper.doi } : "skip";
+  const sent = useProtectedQuery(api.evidenceLibraries.submissions.sentTo, prepared ? reference : "skip").data;
+  const statusIn = new Map((sent ?? []).map((row) => [row.libraryId as string, row.status]));
+  const inCommunity = [...statusIn.values()].some((status) => status === "queued" || status === "published");
   const mine = yours.items.filter((library) => library.status === "active").map(fromOverview);
   const mineById = new Map(mine.map((row) => [row.id as string, row]));
   const latest = (recentRead ?? []).map((recent) => fromRecent(recent, mineById.get(recent.libraryId)));
@@ -178,10 +186,10 @@ export function CommunityControl({
         if (!next) setQuery("");
       }}
     >
-      {hinted(<PopoverTrigger asChild>{button}</PopoverTrigger>)}
+      <CommunityButton trigger={trigger} prepare={() => setNear(true)} inCommunity={inCommunity} />
       <PopoverContent align="start" className="relative flex max-h-[min(30rem,var(--radix-popover-content-available-height))] w-80 flex-col overflow-visible p-2">
         <CommunitiesPanel
-          paper={{ openalexId, doi, title: paper.title || paper.display_name || "" }}
+          paper={paper}
           query={query}
           onQuery={setQuery}
           searching={search.length > 0}
@@ -206,7 +214,7 @@ export function CommunityControl({
 }
 
 function CommunitiesPanel({ paper, query, onQuery, searching, recent, mine, others, statusIn, loading, stale, onScroll, onMore }: {
-  paper: { openalexId: string | null; doi: string | null; title: string };
+  paper: Paper;
   query: string;
   onQuery: (query: string) => void;
   searching: boolean;
@@ -392,26 +400,6 @@ function CommunitiesPanel({ paper, query, onQuery, searching, recent, mine, othe
   );
 }
 
-/**
- * A paginated read whose last answer stays while the next search is read, so the list isn't emptied between two:
- * none before the first.
- */
-function useHeld<T extends { _id: string }>(list: { results: T[]; status: "Deferred" | "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted"; loadMore: (count: number) => void }) {
-  const [held, setHeld] = useState<{ ids: string; items: T[] }>();
-  const waiting = list.status === "LoadingFirstPage" || list.status === "Deferred";
-  // Its rows as they are now: a community that changed, such as one that went live, is taken in too.
-  const ids = waiting ? undefined : JSON.stringify(list.results);
-  if (ids !== undefined && ids !== held?.ids) setHeld({ ids, items: list.results });
-  return {
-    items: held?.items ?? [],
-    loading: held === undefined,
-    stale: held !== undefined && waiting,
-    canLoadMore: list.status === "CanLoadMore",
-    loadMore: () => {
-      if (list.status === "CanLoadMore") list.loadMore(STEP);
-    },
-  };
-}
 
 /** How long the pointer rests on a row before its card shows, and how long the card stays once it leaves the list. */
 const SHOW_MS = 250;

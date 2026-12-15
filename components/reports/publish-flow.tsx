@@ -5,6 +5,8 @@
 // review. Everything shown is read live from Convex (convex/reports/flow.ts), so a reload, another tab, a reviewer's
 // word or a changed setting all land on the page by themselves.
 
+import { EASE } from "@/lib/motion";
+import { waitUpTo } from "@/lib/wait-up-to";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode, type RefObject, useSyncExternalStore } from "react";
 import useSWR, { unstable_serialize } from "swr";
 import { CURRENCY_MAIL as SUPPORT_MAIL } from "@/lib/billing/contact";
@@ -56,7 +58,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { EASE } from "@/components/ui/opening";
 import { EDGE_FADE } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,7 +74,7 @@ import { SERVICES, SERVICE_IDS, chosenOf, identifierName, pickProblem, routeAddO
 import { useConnectZenodo, useZenodoAccount } from "@/lib/zenodo/account";
 import { preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import { FileAccessChange, FileAccessChoice, embargoProblem } from "@/components/reports/file-access-choice";
-import { refusalOr } from "@/components/evidence-libraries/added-papers/add-papers-dialog";
+import { refusalOr } from "@/lib/errors/refusal";
 import { StripeIcon } from "@/components/icons/stripe-icon";
 import { Bill, PaidBill, PayWithSwitch, billOf } from "@/components/reports/payment-choice";
 import { WayOnButton, WorkspaceChoice, type WayOn } from "@/components/reports/workspace-choice";
@@ -89,6 +90,7 @@ import { useWorkspaceSlug, workspaceHref } from "@/lib/workspaces/href";
 import { inWorkspace, useWorkspace, useWorkspaceScope } from "@/lib/workspaces/url";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
+import { embargoDate } from "@/lib/reports/file-dates";
 import { useBytes } from "@/lib/files/use-bytes";
 import { cn, finePointer } from "@/lib/utils";
 
@@ -486,7 +488,7 @@ export function PublishFlow() {
       ),
     );
     // ponytail: a read slower than four seconds is left to the next page, which then shows its loading frame.
-    await Promise.race([all, new Promise((done) => setTimeout(done, 4_000))]);
+    await waitUpTo(4_000, () => all, undefined);
     followed = { key, until: Date.now() + 15_000 };
     router.replace(`${workspaceHref(to.slug, "/publish")}?report=${key}`);
   };
@@ -3564,7 +3566,7 @@ function ReportCover({ basics, report, slot }: { basics: Basics; report: Report 
     ...(report?.checksVersion ? [{ id: "checks", label: t("steps.checks"), value: t("version", { version: report.checksVersion }), why: t("checksVersionWhy") }] : []),
     // What was chosen when it was signed, kept in sight on the steps after, where the choices are locked. Live, the
     // screen shows both itself: who gets the file, and the archive's chip.
-    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: format.dateTime(new Date(`${report.fileAccess.until}T00:00:00Z`), { dateStyle: "medium", timeZone: "UTC" }) }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
+    ...(report && !live ? [{ id: "file", label: t("fileAccess.short"), value: report.fileAccess.mode === "embargo" ? t("fileAccess.until", { date: embargoDate(format, report.fileAccess.until, "medium") }) : t(`fileAccess.${report.fileAccess.mode}`) }] : []),
     ...(report?.registration.zenodo && !live ? [{ id: "archive", label: t("archive.label"), value: t(report.archiveIn === "openscholar" ? "archive.openscholar" : report.archiveIn === "mine" ? "archive.own" : "archive.signers") }] : []),
   ];
   return (

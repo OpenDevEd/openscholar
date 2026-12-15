@@ -4,9 +4,9 @@ import { searchHeaders, searchUrl } from "../openalex/request-url";
 import { appWork, selectWithIds } from "../openalex/work-id";
 import { paperIdOf, paperKey, paperPage, parsePaperKey, toPaperKey } from "../papers/paper-ref";
 import { autocompleteParameters } from "../openalex/autocomplete";
-import { authorFilterValue, isAuthorId } from "../openalex/author-filter";
+import { authorFilterValue, indexAuthorAt, isAuthorId } from "../openalex/author-filter";
 import { fetchOqlWorks } from "../openalex/oql-works";
-import { fetchOwnWorks } from "../openalex/read-works";
+import { fetchWorksPage } from "../openalex/read-works";
 import { worksUrl } from "../openalex/works-url";
 import { worksOql } from "../openalex/oql";
 import { paperOfQuery, servedFilterText, servedOql, sourceForId } from "./source";
@@ -114,6 +114,13 @@ describe("a paper's identity", () => {
 });
 
 describe("IDs and lookups by source", () => {
+  it("recognises only direct index author addresses for early pairing", () => {
+    expect(indexAuthorAt("/authors/OSA123")).toBe("OSA123");
+    for (const path of ["/authors/A123", "/authors/osa123", "/authors/OSA123x", "/authors/OSA123/edit", "/o/lab/authors/OSA123", "/authors/myprofile"]) {
+      expect(indexAuthorAt(path)).toBeNull();
+    }
+  });
+
   it("reads our own IDs on our index whichever source is active, and others on the active source", () => {
     expect(sourceForId("OS123", "openalex")).toBe("openscholar");
     expect(sourceForId("https://openscholar.ai/OSA1", "openalex")).toBe("openscholar");
@@ -167,7 +174,7 @@ describe("sending OQL", () => {
 
   it("answers with a failed search, not a thrown error, when our index's address isn't set", async () => {
     vi.stubEnv("OPENSCHOLAR_API_URL", "");
-    await expect(fetchOwnWorks({ search: "kelp" }, { perPage: 1 })).resolves.toMatchObject({ ok: false, status: null });
+    await expect(fetchWorksPage("openscholar", { search: "kelp" }, { perPage: 1 })).resolves.toMatchObject({ ok: false, status: null });
     await expect(fetchOqlWorks("works where year is (2024)", { perPage: 1 }, "openscholar")).resolves.toMatchObject({ ok: false, status: null });
   });
 

@@ -23,6 +23,7 @@ import { usePaginatedQuery } from "convex/react";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { inWorkspace, useWorkspace } from "@/lib/workspaces/url";
 import { cn } from "@/lib/utils";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { modelKey, type Person } from "./data";
@@ -41,6 +42,7 @@ export function AddPerson({ exclude, screening, freeing = 0, onPick, children }:
   const [open, setOpen] = useState(false);
   // The pointer over the button or the keyboard on it: the members are read from then, so the picker opens with them in it.
   const [near, setNear] = useState(false);
+  const prepare = usePrepareControl(() => setNear(true));
   const [text, setText] = useState("");
   const workspaceId = useWorkspace();
   const email = isEmail(text.trim()) ? text.trim().toLowerCase() : null;
@@ -76,7 +78,7 @@ export function AddPerson({ exclude, screening, freeing = 0, onPick, children }:
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild onPointerEnter={() => setNear(true)} onFocus={() => setNear(true)}>{children ?? <Button variant="outline" size="sm"><UserPlus />{t("addPerson")}</Button>}</PopoverTrigger>
+      <PopoverTrigger asChild {...prepare}>{children ?? <Button variant="outline" size="sm"><UserPlus />{t("addPerson")}</Button>}</PopoverTrigger>
       <PopoverContent align="start" aria-label={t("addPerson")} className={`w-[max(20rem,var(--radix-popover-trigger-width))] p-0 ${AVATARS_FADE_IN}`}>
         <p className="px-3 pt-3 text-sm font-semibold">{t("addPerson")}</p>
         {/* The server finds the people: the list isn't narrowed again here. */}

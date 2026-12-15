@@ -1,4 +1,17 @@
 // Model streams for the tests of replies (./turn.ts): the paper chat's and the assistant's.
+import { APICallError } from "@ai-sdk/provider";
+
+/** Leave Retry-After out to exercise the default backoff. Zero still runs every retry. */
+export function rateLimited(retryAfterSeconds?: number) {
+  return new APICallError({
+    message: "Too many requests",
+    url: "https://openrouter.ai",
+    requestBodyValues: {},
+    statusCode: 429,
+    isRetryable: true,
+    ...(retryAfterSeconds === undefined ? {} : { responseHeaders: { "retry-after": String(retryAfterSeconds) } }),
+  });
+}
 
 /** A doStream that opens a minimal stream and blocks until the
  *  composed abortSignal fires, then closes cleanly. */

@@ -4,6 +4,7 @@
 // stands (./checkRuns.ts). The checks take from under a second (the byline) to about ten (Already published). A page
 // that leaves stops nothing: the checks still finish and their outcome is still saved.
 import { keepFile } from "../files/uploads";
+import { displayNames } from "../../lib/i18n/display-names";
 import { fileText } from "../files/read";
 import type { FileRef } from "../files/validators";
 import { generateText, Output } from "ai";
@@ -235,7 +236,7 @@ export const run = action({
       }
     };
     const ours = started.checks.some((check) => check.builtIn) ? await ownReports() : [];
-    const language = new Intl.DisplayNames(["en"], { type: "language" }).of(locale) ?? locale;
+    const language = displayNames("en", "language").of(locale) ?? locale;
     const results = await Promise.all(
       started.checks.map(async ({ model: modelId, ...check }) => {
         const result = await (async (): Promise<Result> => {

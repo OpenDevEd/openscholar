@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FunctionReference } from "convex/server";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import type { ReactNode } from "react";
-import { useCursorPage, useCursorPageAt } from "@/lib/hooks/use-cursor-page";
+import { useCursorPage, useCursorPageAt, useGrowingPages } from "@/lib/hooks/use-cursor-page";
 
-type Page = { page: string[]; isDone: boolean; continueCursor: string };
+type Page = { page: string[]; isDone: boolean; continueCursor: string; total?: { count: number; capped: boolean } };
 type Args = { search?: string; paginationOpts: { cursor: string | null; numItems: number; id?: number } };
 
 // What the server holds, by search then start cursor; a page missing from it is still loading.
@@ -37,6 +37,47 @@ beforeEach(() => {
     ["|c1", page(["c", "d"], "c2", true)],
     ["x|null", page(["x"], "", true)],
   ]);
+});
+
+describe("useGrowingPages", () => {
+  it("follows a moved boundary without repeating or losing a row in the open list", () => {
+    const { result, rerender } = renderHook(() => useGrowingPages(query, {}, 2));
+    expect(result.current.items).toEqual(["a", "b"]);
+    act(() => result.current.loadMore());
+    expect(result.current.items).toEqual(["a", "b", "c", "d"]);
+    expect(result.current.canLoadMore).toBe(false);
+    server.pages.set("|null", page(["new", "a"], "after-a"));
+    server.pages.set("|after-a", page(["b", "c"], "after-c"));
+    server.pages.set("|after-c", page(["d"], "", true));
+    rerender();
+    expect(result.current.items).toEqual(["new", "a", "b", "c"]);
+    act(() => result.current.loadMore());
+    expect(result.current.items).toEqual(["new", "a", "b", "c", "d"]);
+    server.pages.set("|null", page(["d"], "", true));
+    rerender();
+    expect(result.current.items).toEqual(["d"]);
+    expect(result.current.canLoadMore).toBe(false);
+  });
+
+  it("keeps the last rows during a search and starts the next list from its own first page", () => {
+    const { result, rerender } = renderHook((search: string) => useGrowingPages(query, { search }, 2), { initialProps: "" });
+    act(() => result.current.loadMore());
+    rerender("pending");
+    expect(result.current).toMatchObject({ items: ["a", "b", "c", "d"], stale: true, canLoadMore: false });
+    rerender("x");
+    expect(result.current).toMatchObject({ items: ["x"], stale: false, canLoadMore: false });
+  });
+
+  it("keeps an unfinished empty page loadable and recovers when its cursor expires", () => {
+    server.pages.set("|null", page([], "offset"));
+    const { result, rerender } = renderHook(() => useGrowingPages(query, {}, 2));
+    expect(result.current).toMatchObject({ items: [], canLoadMore: true });
+    act(() => result.current.loadMore());
+    server.pages.set("|offset", new Error("InvalidCursor"));
+    server.pages.set("|null|1", page(["fresh"], "", true));
+    rerender();
+    expect(result.current).toMatchObject({ items: ["fresh"], canLoadMore: false });
+  });
 });
 
 describe("useCursorPage", () => {
@@ -122,9 +163,31 @@ describe("useCursorPage", () => {
     expect(result.current).toMatchObject({ items: ["a", "b"], page: 1, canPrevious: false });
   });
 
+  it("follows the end of an in-memory search as matches disappear and return, without a read past the page", () => {
+    const first = (count: number) => server.pages.set("|null", {
+      ...page(["a", "b"], "c1", count === 2), total: { count, capped: false },
+    });
+    first(3);
+    server.pages.set("|c1", { ...page(["c"], "c2", true), total: { count: 3, capped: false } });
+    const { result, rerender } = renderHook(() => useCursorPage(query, {}, 2, { exactEnd: true }));
+    expect(result.current).toMatchObject({ items: ["a", "b"], canNext: true });
+    act(() => result.current.next());
+    expect(result.current).toMatchObject({ items: ["c"], page: 2, canNext: false });
+
+    first(2);
+    server.pages.set("|c1", { ...page([], "c2", true), total: { count: 2, capped: false } });
+    rerender();
+    expect(result.current).toMatchObject({ items: ["a", "b"], page: 1, canNext: false, lastRead: { total: { count: 2 } } });
+    first(3);
+    rerender();
+    expect(result.current).toMatchObject({ canNext: true, lastRead: { total: { count: 3 } } });
+    expect(readAs({ numItems: 1 })).toBe(false);
+  });
+
   it("offers no next on a full last page, from the row past it it reads first", () => {
     // The list ends exactly on a full page, which the server can't tell until it reads past it: one row past it says.
-    server.pages.set("|c1", page(["c", "d"], "c2"));
+    // A count on an ordinary cursor page doesn't make its end exact.
+    server.pages.set("|c1", { ...page(["c", "d"], "c2"), total: { count: 4, capped: false } });
     server.pages.set("|c2", page([], "", true));
     const { result } = renderHook(() => useCursorPage(query, {}, 2));
     act(() => result.current.next());

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import useSWR, { preload } from "swr";
+import useSWR, { mutate as revalidate, preload, unstable_serialize, useSWRConfig, type Cache } from "swr";
 import { Check, Copy, Download, Quote } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -15,17 +16,58 @@ import { CitationStylePicker } from "@/components/citation-style-picker";
 import { CitationText } from "@/components/citation-text";
 import { Spinner } from "@/components/ui/spinner";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { enrichPaperCitationMetadata } from "@/app/actions/citations";
-import {
-  loadPaperCitations,
-  loadAdditionalCitation,
-} from "@/lib/citations/client";
+import { citationOptions, citationRequest, loadCitation } from "@/lib/citations/client";
 import { paperToCitationData } from "@/lib/citations/paper-data";
-import { type CitationData, type CitationFile } from "@/lib/citations/formats";
-import { useCitationStyle } from "@/lib/citations/use-citation-style";
+import type { CitationData, CitationFile, CitationStyle } from "@/lib/citations/formats";
+import { preferredCitationStyle, useCitationStyle } from "@/lib/citations/use-citation-style";
 import { useAppToast } from "@/lib/toast/use-app-toast";
+import { usePrepareControl } from "@/lib/hooks/use-prepare-control";
 import { toast as sonner } from "sonner";
 import type { PaperResult } from "@/lib/types";
+
+function metadataRequest(data: CitationData) {
+  return ["citation-metadata", data] as const;
+}
+
+// A publisher can take seconds to respond. Keep that wait out of the server
+// action queue so it cannot delay the next page of results.
+async function loadMetadata([, data]: ReturnType<typeof metadataRequest>): Promise<CitationData> {
+  const response = await fetch("/api/citations/metadata", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error(`Citation metadata returned ${response.status}`);
+  return response.json();
+}
+
+// SWR holds a preload until the first panel consumes it. From then on the
+// result lives in the panel's cache, including when focus returns to Cite.
+function prepared<Key extends readonly unknown[], Result>(cache: Cache, key: Key, load: (key: Key) => Promise<Result>) {
+  const state = cache.get(unstable_serialize(key));
+  const data = state?.data as Result | undefined;
+  const request = () => data !== undefined ? Promise.resolve(data) : preload(key, load);
+  return {
+    async read() {
+      try {
+        return await request();
+      } catch (error) {
+        // The keyboard shortcut has no mounted panel to consume a failed preload.
+        // Clear it in SWR's preload cache so the next press can try again.
+        await revalidate(key);
+        throw error;
+      }
+    },
+    prepare() {
+      if (data === undefined && !state?.isValidating) {
+        void request().catch(() => {
+          // The panel can retry a style or use the paper's own metadata.
+        });
+      }
+      return data;
+    },
+  };
+}
 
 function CitationPanel({ data }: { data: CitationData }) {
   const t = useTranslations("citation");
@@ -39,48 +81,22 @@ function CitationPanel({ data }: { data: CitationData }) {
   } = useCitationStyle();
   const [copied, setCopied] = useState<string | null>(null);
   const { data: enriched } = useSWR(
-    data.DOI ? ["citation-metadata", data] : null,
-    () => enrichPaperCitationMetadata(data),
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      revalidateIfStale: false,
-      shouldRetryOnError: false,
-    },
+    data.DOI ? metadataRequest(data) : null,
+    loadMetadata,
+    { ...citationOptions, shouldRetryOnError: false },
   );
-  const {
-    data: result,
-    error,
-    isLoading,
-    mutate,
-  } = useSWR(
-    ["paper-citations", enriched ?? data, locale],
-    loadPaperCitations,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      revalidateIfStale: false,
-      keepPreviousData: true,
-    },
+  const record = enriched ?? data;
+  const { cache } = useSWRConfig();
+  const prepareStyle = useCallback((style: CitationStyle) => {
+    prepared(cache, citationRequest(record, locale, style), loadCitation).prepare();
+  }, [cache, record, locale]);
+  const { data: citation, error, isLoading, mutate } = useSWR(
+    format ? citationRequest(record, locale, format) : null,
+    loadCitation,
+    citationOptions,
   );
-  const extra = useSWR(
-    format && format.asset
-      ? (["citation-style", enriched ?? data, locale, format] as const)
-      : null,
-    loadAdditionalCitation,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-      revalidateIfStale: false,
-    },
-  );
-  const citation = !format
-    ? undefined
-    : format.asset !== undefined
-      ? extra.data
-      : result?.citations[format.id];
-  const loading = !format || (format.asset ? extra.isLoading : isLoading);
-  const failed = styleError || (format?.asset ? extra.error : error);
+  const loading = !format || isLoading;
+  const failed = styleError || error;
   const text = citation?.text;
   const [displayed, setDisplayed] = useState(citation);
   if (citation && citation !== displayed) setDisplayed(citation);
@@ -89,6 +105,7 @@ function CitationPanel({ data }: { data: CitationData }) {
       <div className="flex items-center justify-between gap-2">
         <CitationStylePicker
           selected={format}
+          onPrepare={prepareStyle}
           onSelect={(style) => {
             setFormat(style);
             setCopied(null);
@@ -130,7 +147,7 @@ function CitationPanel({ data }: { data: CitationData }) {
             variant="outline"
             onClick={() => {
               if (styleError) retryStyle();
-              else void (format?.asset ? extra.mutate() : mutate());
+              else void mutate();
             }}
           >
             {t("retry")}
@@ -140,13 +157,13 @@ function CitationPanel({ data }: { data: CitationData }) {
         <div
           aria-live="polite"
           aria-busy={loading}
-          className="max-h-72 overflow-y-auto text-sm text-foreground/80 animate-in fade-in duration-200"
+          className="max-h-72 overflow-y-auto text-sm text-foreground/80 animate-in fade-in duration-200 transition-none"
         >
           {displayed && <CitationText citation={displayed} />}
         </div>
       )}
       </AutoHeight>
-      <CitationFiles data={enriched ?? data} />
+      <CitationFiles data={record} />
     </div>
   );
 }
@@ -194,21 +211,18 @@ export function CitationControl({
   const t = useTranslations("citation");
   const [open, setOpen] = useState(false);
   const locale = useLocale();
+  const { cache } = useSWRConfig();
   const data = paperToCitationData(paper);
+  const prepare = usePrepareControl(() => {
+    if (!data) return;
+    const record = data.DOI ? prepared(cache, metadataRequest(data), loadMetadata).prepare() ?? data : data;
+    void preferredCitationStyle().then((style) => {
+      prepared(cache, citationRequest(record, locale, style), loadCitation).prepare();
+    }).catch(() => {
+      // The style picker offers a retry if its catalog could not load.
+    });
+  });
   if (!data) return null;
-  const prepare = () => {
-    void preload(["paper-citations", data, locale], loadPaperCitations).catch(
-      () => {
-        /* The panel exposes retry. */
-      },
-    );
-    if (data.DOI)
-      void preload(["citation-metadata", data], () =>
-        enrichPaperCitationMetadata(data),
-      ).catch(() => {
-        /* Loaded metadata remains usable. */
-      });
-  };
   return (
     <div
       onClick={(event) => event.stopPropagation()}
@@ -219,14 +233,13 @@ export function CitationControl({
         <TooltipHint label={compact && !iconOnly ? t("cite") : undefined}>
           <PopoverTrigger asChild>
             <Button
-              onPointerEnter={prepare}
-              onFocus={prepare}
+              {...prepare}
               variant={compact && !iconOnly ? "ghost" : "outline"}
               size={iconOnly ? "icon-sm" : compact ? "icon" : "sm"}
               className={iconOnly ? undefined : compact ? "size-8" : "max-sm:w-8 max-sm:px-0"}
               aria-label={t("cite")}
             >
-              <Quote className={iconOnly ? "h-3 w-3" : "size-4"} />
+              <PaperIcon icon={Quote} className={iconOnly ? "h-3 w-3" : "size-4"} />
               {/* Phones show the icon alone, as the rest of the focus mode header does. */}
               {!compact && !iconOnly && <span className="hidden sm:inline">{t("cite")}</span>}
             </Button>
@@ -252,15 +265,16 @@ export function useCopyCitation() {
   const t = useTranslations("citation");
   const locale = useLocale();
   const toast = useAppToast();
-  const { style } = useCitationStyle();
+  const { cache } = useSWRConfig();
   return async (paper: PaperResult) => {
     const data = paperToCitationData(paper);
-    if (!data || !style) return;
+    if (!data) return;
     try {
-      const enriched = data.DOI ? await preload(["citation-metadata", data], () => enrichPaperCitationMetadata(data)).catch(() => data) : data;
-      const citation = style.asset !== undefined
-        ? await preload(["citation-style", enriched, locale, style] as const, loadAdditionalCitation)
-        : (await preload(["paper-citations", enriched, locale], loadPaperCitations)).citations[style.id];
+      const [style, record] = await Promise.all([
+        preferredCitationStyle(),
+        data.DOI ? prepared(cache, metadataRequest(data), loadMetadata).read().catch(() => data) : data,
+      ]);
+      const citation = await prepared(cache, citationRequest(record, locale, style), loadCitation).read();
       if (!citation?.text) throw new Error("No citation in that style");
       await navigator.clipboard.writeText(citation.text);
       sonner.success(t("copiedIn", { style: style.label }));

@@ -4,6 +4,7 @@
 // (always, the author's pick, off), what it adds to the price, what authors pick, and which identifier the byline
 // prints. Communities never register DOCiDs; they show the ones their records come with.
 
+import { EASE } from "@/lib/motion";
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -15,7 +16,6 @@ import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ArrowDown, ArrowUp, FileText } from "@/components/icons";
-import { EASE } from "@/components/ui/opening";
 import { PriceInput } from "@/components/reports/saved-input";
 import { useFailed } from "@/components/reports/words";
 import { useScopeArgs } from "@/components/reports/settings-scope";

@@ -3,15 +3,16 @@ import { v } from "convex/values";
 import { aiTaskValidator, effortValidator, modelChoiceValidator } from "../aiModelConfig/validators";
 import { refuseApps, requireAuth } from "../lib/auth";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
-import { ownTaskPick, userAiConfig } from "../ai/serverModel";
+import { taskModels, userAiConfig } from "../ai/serverModel";
 import { AI_TASKS } from "../../lib/ai/tasks";
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Doc } from "../_generated/dataModel";
 
 type CustomPicks = NonNullable<Doc<"userAiConfig">["custom"]>;
 
 /** What every task runs on now, as a Custom map. */
-async function currentPicks(ctx: MutationCtx, userId: Id<"users">): Promise<CustomPicks> {
-  const picks = await Promise.all(AI_TASKS.map(async (task) => [task, await ownTaskPick(ctx, userId, task)] as const));
+async function currentPicks(ctx: MutationCtx, cfg: Doc<"userAiConfig"> | null): Promise<CustomPicks> {
+  const models = taskModels(ctx);
+  const picks = await Promise.all(AI_TASKS.map(async (task) => [task, await models.choose(cfg, task)] as const));
   return Object.fromEntries(picks.filter(([, pick]) => pick !== null)) as CustomPicks;
 }
 
@@ -26,7 +27,7 @@ export const choose = mutation({
     await refuseApps(ctx);
     const user = await requireAuth(ctx);
     const cfg = await userAiConfig(ctx, user._id);
-    const custom = choice === "custom" && !cfg?.custom ? await currentPicks(ctx, user._id) : cfg?.custom;
+    const custom = choice === "custom" && !cfg?.custom ? await currentPicks(ctx, cfg) : cfg?.custom;
     const fields = { choice, custom, updatedAt: Date.now() };
     if (cfg) await ctx.db.patch("userAiConfig", cfg._id, fields);
     else await ctx.db.insert("userAiConfig", { userId: user._id, ...fields });
@@ -50,7 +51,7 @@ export const setCustom = mutation({
     }
     const cfg = await userAiConfig(ctx, user._id);
     // A first edit keeps what every other task was running.
-    const custom = { ...(cfg?.custom ?? (await currentPicks(ctx, user._id))) };
+    const custom = { ...(cfg?.custom ?? (await currentPicks(ctx, cfg))) };
     for (const { task, modelId, effort } of picks) custom[task] = effort ? { modelId, effort } : { modelId };
     const fields = { choice: "custom" as const, custom, updatedAt: Date.now() };
     if (cfg) await ctx.db.patch("userAiConfig", cfg._id, fields);

@@ -6,7 +6,7 @@ import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import {
   useLibrarySidebarStore,
 } from "@/lib/store";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import type { LibrarySortCombined } from "@/lib/library/search-params";
 import { LibraryFilterContent } from "./library-filter-content";
 

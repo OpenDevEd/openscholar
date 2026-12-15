@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
-import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useFocusedRange } from "@/lib/hooks/use-focused-range";
 import { Check, ChevronDown, Search } from "@/components/icons";
 import {
   Popover,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useClosing } from "@/components/ui/hold-while-closing";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { Spinner } from "@/components/ui/spinner";
 import { CITATION_FORMATS, type CitationStyle } from "@/lib/citations/formats";
@@ -20,6 +22,11 @@ import {
   searchCitationStyles,
 } from "@/lib/citations/styles";
 
+// The common BibTeX format and the catalogue's generic style share a saved ID.
+function optionKey(style: CitationStyle) {
+  return style.asset === undefined ? `common:${style.id}` : style.id;
+}
+
 function StyleOption({
   style,
   selected,
@@ -27,16 +34,16 @@ function StyleOption({
   onSelect,
   onFocus,
   id,
-  position,
+  index,
   count,
 }: {
   style: CitationStyle;
   selected: boolean;
   active: boolean;
-  onSelect: () => void;
-  onFocus: () => void;
+  onSelect: (style: CitationStyle) => void;
+  onFocus: (index: number) => void;
   id: string;
-  position: number;
+  index: number;
   count: number;
 }) {
   return (
@@ -45,12 +52,12 @@ function StyleOption({
       role="option"
       id={id}
       aria-selected={selected}
-      aria-posinset={position}
+      aria-posinset={index + 1}
       aria-setsize={count}
       tabIndex={-1}
-      onPointerMove={onFocus}
+      onPointerMove={() => onFocus(index)}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={onSelect}
+      onClick={() => onSelect(style)}
       className={`flex min-h-10 w-full items-start gap-3 rounded-lg px-3 py-2 text-start text-sm leading-5 text-popover-foreground hover:bg-accent hover:text-accent-foreground ${active ? "bg-accent text-accent-foreground" : ""}`}
     >
       <span className="min-w-0 flex-1 whitespace-normal break-words">
@@ -61,17 +68,42 @@ function StyleOption({
   );
 }
 
-function StyleMenu({
-  selected,
-  onSelect,
-}: {
+type PickerProps = {
   selected: CitationStyle | undefined;
+  onPrepare: (style: CitationStyle) => void;
   onSelect: (style: CitationStyle) => void;
-}) {
+};
+
+function StyleMenu({ selected, onPrepare, onSelect, search }: PickerProps & { search: Ref<HTMLInputElement> }) {
   // TanStack Virtual measures rows outside React; its instance must stay reactive.
   "use no memo";
   const t = useTranslations("citation");
   const [query, setQuery] = useState("");
+  const closing = useClosing();
+  // Use the browser's idle queue for the common styles on view, one per turn.
+  // Searching or closing the menu cancels the rest.
+  useEffect(() => {
+    if (closing || query.trim()) return;
+    const choices = CITATION_FORMATS.filter((style) => style.id !== selected?.id);
+    let cancel: (() => void) | undefined;
+    function next() {
+      const choice = choices.shift();
+      if (!choice) return;
+      const run = () => {
+        onPrepare(choice);
+        next();
+      };
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(run);
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = window.setTimeout(run, 16);
+        cancel = () => window.clearTimeout(id);
+      }
+    }
+    next();
+    return () => cancel?.();
+  }, [closing, query, selected, onPrepare]);
   const [active, setActive] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -95,31 +127,28 @@ function StyleMenu({
       ...(other.length ? [{ heading: t("otherStyles") }, ...other] : []),
     ];
   }, [matches, query, t]);
-  const activeRow = rows.findIndex(
-    (row) => "index" in row && row.index === active,
+  const rowFor = (index: number) =>
+    rows.findIndex((row) => "index" in row && row.index === index);
+  const selectedKey = selected && optionKey(selected);
+  // A new key function makes the virtualizer recalculate every row's position.
+  const getItemKey = useCallback(
+    (index: number) =>
+      "style" in rows[index] ? optionKey(rows[index].style) : rows[index].heading,
+    [rows],
   );
+  const rangeExtractor = useFocusedRange(rowFor(active));
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => ("heading" in rows[index] ? 32 : 40),
-    getItemKey: (index) =>
-      "style" in rows[index] ? rows[index].style.id : rows[index].heading,
+    getItemKey,
     overscan: 6,
-    rangeExtractor: (range) =>
-      [
-        ...new Set([
-          ...defaultRangeExtractor(range),
-          ...(activeRow >= 0 ? [activeRow] : []),
-        ]),
-      ].sort((a, b) => a - b),
+    rangeExtractor,
   });
   const move = (index: number) => {
     const next = Math.max(0, Math.min(matches.length - 1, index));
     setActive(next);
-    virtualizer.scrollToIndex(
-      rows.findIndex((row) => "index" in row && row.index === next),
-      { align: "auto" },
-    );
+    virtualizer.scrollToIndex(rowFor(next), { align: "auto" });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || !matches.length) return;
@@ -137,6 +166,7 @@ function StyleMenu({
         <div className="flex items-center gap-2 rounded-md bg-inset px-3">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <Input
+            ref={search}
             autoFocus
             role="combobox"
             aria-label={t("searchStyles")}
@@ -145,7 +175,7 @@ function StyleMenu({
             aria-autocomplete="list"
             aria-controls={listId}
             aria-activedescendant={
-              matches[active] ? `${listId}-${matches[active].id}` : undefined
+              matches[active] ? `${listId}-${optionKey(matches[active])}` : undefined
             }
             value={query}
             onChange={(event) => {
@@ -192,13 +222,13 @@ function StyleMenu({
                 ) : (
                   <StyleOption
                     style={row.style}
-                    selected={selected?.id === row.style.id}
+                    selected={selectedKey === virtual.key}
                     active={active === row.index}
-                    id={`${listId}-${row.style.id}`}
-                    position={row.index + 1}
+                    id={`${listId}-${virtual.key}`}
+                    index={row.index}
                     count={matches.length}
-                    onFocus={() => setActive(row.index)}
-                    onSelect={() => onSelect(row.style)}
+                    onFocus={setActive}
+                    onSelect={onSelect}
                   />
                 )}
               </div>
@@ -228,17 +258,17 @@ function StyleMenu({
   );
 }
 
-export function CitationStylePicker({
-  selected,
-  onSelect,
-}: {
-  selected: CitationStyle | undefined;
-  onSelect: (style: CitationStyle) => void;
-}) {
+export function CitationStylePicker({ selected, onPrepare, onSelect }: PickerProps) {
   const t = useTranslations("citation");
   const [open, setOpen] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  function changeOpen(next: boolean) {
+    // WebKit scrolls to the top if the menu goes inert with its search field focused.
+    if (!next) search.current?.blur();
+    setOpen(next);
+  }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <TooltipHint label={selected?.label ?? t("style")} onlyWhenClipped>
         <PopoverTrigger asChild>
           <Button
@@ -262,10 +292,12 @@ export function CitationStylePicker({
       >
         {open && (
           <StyleMenu
+            search={search}
             selected={selected}
+            onPrepare={onPrepare}
             onSelect={(style) => {
               onSelect(style);
-              setOpen(false);
+              changeOpen(false);
             }}
           />
         )}

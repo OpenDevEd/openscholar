@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import dynamic from "next/dynamic";
 
 // The open screening's Screen page: your queue on the left, the paper with everyone's votes in the
@@ -19,7 +20,6 @@ import { searchHistory, useOpenInAddress } from "./address";
 import { ArrowLeft, ArrowLeftFixed, ArrowRight, ArrowRightFixed, Asterisk, ChevronDown, ChevronRight, CircleCheck, BookOpen, Clock, Eye, GitCompare, Highlighter, History, Hourglass, ListChecks, MessagesSquare, ModelsIcon, MoreHorizontal, PanelLeft, PanelLeftOpen, PenLine, Quote, RefreshCw, TriangleAlert, Undo2, UserPlus, X, type AppIcon } from "@/components/icons";
 import { Chip, Meter, RequiredMark } from "./parts";
 import { NoPapers } from "./overview";
-import { EASE } from "@/components/settings/model-map";
 import { LIST, Segmented } from "@/components/settings/parts";
 import { PageStepper } from "@/components/shared/page-stepper";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { skeletonRows, useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useIsTablet } from "@/lib/hooks";
+import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { decide, givenReason, leansOpen, NOTE_LENGTH, OTHER_REASON } from "@/lib/screening/rules";
 import { ANSWERS, type Answer } from "@/lib/screening/rules";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";

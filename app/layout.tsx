@@ -4,7 +4,6 @@ import { QUESTION_STAGE_SCRIPT } from "@/lib/search/question-stage-script";
 import { Ubuntu } from "next/font/google";
 import { DirectionProvider } from "@/components/ui/direction";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
-import { clerkLocalizationFor } from "@/lib/auth/clerk-localization";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QuerySyncProvider } from "@/components/query-sync-provider";
@@ -12,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { ConfirmationHost } from "@/lib/confirmation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileNavbar } from "@/components/mobile-navbar";
+import { LogoArtwork } from "@/components/logo";
 import { AlphaStrip } from "@/components/alpha-notices";
 import { cn } from "@/lib/utils";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -24,10 +24,15 @@ import { ConsentAwareGoogleAnalytics } from "@/components/google-analytics";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { LocaleMessages } from "@/components/i18n/locale-messages";
-import { preloadQuery } from "convex/nextjs";
+import { publicCatalog, publicFlags } from "@/lib/public-settings";
 import { cookies, headers } from "next/headers";
-import { auth, currentUser } from "@clerk/nextjs/server";
-import { ProfileSetupGate } from "@/components/profile/profile-setup";
+import { permanentRedirect, redirect } from "next/navigation";
+import { indexAuthorAt } from "@/lib/openalex/author-filter";
+import { barePaperRequest } from "@/lib/papers/page-address";
+import { currentUser } from "@clerk/nextjs/server";
+import { serverSession } from "@/lib/auth/server";
+import type { InitialState } from "@clerk/nextjs/types";
+import { ProfileSetupGate } from "@/components/profile/profile-setup-gate";
 import { PostHogIdentify } from "@/components/posthog-identify";
 import { ResearchStateProvider } from "@/lib/research/provider";
 import { SETUP_HEADER } from "@/lib/profile/setup";
@@ -38,7 +43,6 @@ import { ItemHome, LastWorkspace, TabWorkspace, WorkspaceGone } from "@/componen
 import { WorkspacesProvider } from "@/components/workspaces/parts";
 import { QueryHighlightProvider } from "@/components/query-highlight";
 import { QUERY_HIGHLIGHT_COOKIE } from "@/lib/search/boolean-query";
-import { api } from "@/convex/_generated/api";
 import { previewDefaults, SITE_URL } from "@/lib/seo/page-metadata";
 import { isVerifiedCrawler } from "@/lib/verified-crawler";
 
@@ -73,24 +77,47 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, preloadedFlags, preloadedCatalog, { userId }, requestHeaders, requestCookies] = await Promise.all([
+  const [locale, preloadedFlags, preloadedCatalog, session, requestHeaders, requestCookies] = await Promise.all([
     getLocale(),
-    preloadQuery(api.featureFlags.queries.list),
-    preloadQuery(api.billing.catalog.get),
-    auth(),
+    publicFlags(),
+    publicCatalog(),
+    serverSession(),
     headers(),
     cookies(),
   ]);
+  // Skip the shell for common redirects. The page handles any missing record or error,
+  // sharing the lookup and its request allowance through React's request cache.
+  const address = requestHeaders.get(ADDRESS_HEADER) ?? "/";
+  const [pathname = "/"] = address.split("?", 1);
+  if (!requestHeaders.has(SETUP_HEADER) && !requestHeaders.has("next-action")) {
+    const bare = barePaperRequest(pathname, address.slice(pathname.length));
+    const author = indexAuthorAt(pathname);
+    if (bare) {
+      const { readPaperRoute, paperDestination } = await import("@/lib/papers/paper-page-data");
+      const route = await readPaperRoute(bare.id, "").catch(() => null);
+      if (route?.redirect) permanentRedirect(paperDestination(route.redirect, bare.via));
+    } else if (author) {
+      const { readAuthorRoute } = await import("@/lib/authors/card");
+      const route = await readAuthorRoute(author).catch(() => null);
+      if (route?.redirect) redirect(route.redirect);
+    }
+  }
+  const { userId } = session;
+  // Who is signed in, as the server read it, for Clerk in the browser. Without it every check reads "not known yet" until
+  // Clerk's script loads, and a signed-in person's press in that first second went the signed-out way. Clerk's own server
+  // provider passes the same fields, and casts as here: the type has no signed-out shape, whose nulls say "signed out".
+  const { sessionId, sessionStatus, sessionClaims, actor, orgId, orgRole, orgSlug, orgPermissions, factorVerificationAge } = session;
+  const clerkState = { userId, sessionId, sessionStatus, sessionClaims, actor, orgId, orgRole, orgSlug, orgPermissions, factorVerificationAge } as InitialState;
   // The rail as this browser last saw it, drawn from the first frame: the person and the address's workspace. None signed out.
   const { me, looks, last } = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId);
   // A page in no workspace, such as a paper's, is drawn in the organization the rail drew last (`TabWorkspace`).
-  const kept = addressWorkspace(requestHeaders.get(ADDRESS_HEADER)?.split("?")[0] ?? "/") === undefined ? (last ?? null) : null;
+  const kept = addressWorkspace(pathname) === undefined ? (last ?? null) : null;
   const slug = requestHeaders.get(WORKSPACE_HEADER) || kept;
   const look = looks[lookKey(slug)];
   // Whether this page is a new account's profile setup instead, as the proxy decided before anything was rendered.
   const setupFirst = !!userId && requestHeaders.get(SETUP_HEADER) === "due";
   // Signing out (app/sign-out) is the whole page too: the rail and everything else signed in would change under it as the session ends.
-  const signingOut = requestHeaders.get(ADDRESS_HEADER)?.split("?")[0] === "/sign-out";
+  const signingOut = pathname === "/sign-out";
   const setupUser = setupFirst ? await currentUser() : null;
   const setupPerson = setupUser ? { name: setupUser.fullName ?? "", imageUrl: setupUser.imageUrl } : null;
 
@@ -98,7 +125,6 @@ export default async function RootLayout({
   // the visitor's first search isn't held for the check (lib/visitor-pass.ts). A crawler never searches.
   const passWanted = !userId && requestHeaders.has("cf-ray") && !requestCookies.has("cf_clearance") && !isVerifiedCrawler(requestHeaders);
 
-  const clerkLocalization = await clerkLocalizationFor(locale);
   const direction = isRightToLeft(locale) ? "rtl" : "ltr";
 
   return (
@@ -114,13 +140,15 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={{}}>
         <LocaleMessages>
           <ThemeProvider>
-            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkLocalization={clerkLocalization}>
+            <ConvexClientProvider preloadedFlags={preloadedFlags} preloadedCatalog={preloadedCatalog} clerkState={clerkState}>
               <ConfigProvider>
                 <NuqsAdapter>
                   <TooltipProvider>
                   {/* While a new account's profile setup is due, it is the whole page: nothing below it runs, not even the
                       app's own providers, analytics or research state. */}
                   {signingOut ? children : (
+                  <>
+                  <LogoArtwork />
                   <ProfileSetupGate due={setupFirst} person={setupPerson}>
                   <TabWorkspace first={kept}>
                   <PostHogIdentify />
@@ -158,6 +186,7 @@ export default async function RootLayout({
                   </ResearchStateProvider>
                   </TabWorkspace>
                   </ProfileSetupGate>
+                  </>
                   )}
                   </TooltipProvider>
                 </NuqsAdapter>

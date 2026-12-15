@@ -7,6 +7,7 @@
 // part per source, filling towards the papers the plan reads in one extraction, over a chip for
 // each source to take it out again.
 
+import { EASE } from "@/lib/motion";
 import { ButtonCredits } from "@/components/ui/button-credits";
 import { FadeRow } from "@/components/ui/fade-row";
 import { useState, useTransition, type ReactNode } from "react";
@@ -16,7 +17,6 @@ import { AiIcon, AlignLeft, Camera, FileText, GripVertical, Hash, List as ListIc
 import { RECORD_KINDS } from "@/components/record-kinds";
 import { AnimatedNumber, Chip, SOURCE_ICON } from "@/components/screening/parts";
 import { PaperScope, SourceRow, type Scope } from "@/components/screening/source-row";
-import { EASE } from "@/components/settings/model-map";
 import { ModelsInUse } from "@/components/models/models-in-use";
 import { Enter, LIST, Segmented, Zone } from "@/components/settings/parts";
 import { PageStepper } from "@/components/shared/page-stepper";

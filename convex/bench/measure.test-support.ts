@@ -7,6 +7,8 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { afterAll } from "vitest";
+import { runWorkersOnTestClock } from "../lib/workerClock.test-support";
 
 type Runner = { run: <T>(fn: (ctx: any) => Promise<T>) => Promise<T> };
 
@@ -61,8 +63,13 @@ export const transactionMetrics = metrics;
 /** Records a scenario measured another way, such as a flow of several calls. */
 export const record = (row: Row) => rows.push(row);
 
+export function setUpBenchmark(file: string) {
+  runWorkersOnTestClock();
+  afterAll(() => save(file));
+}
+
 /** Writes the rows measured in this file into the label's results, replacing this file's earlier ones. */
-export function save(file: string) {
+function save(file: string) {
   const label = process.env.BENCH_LABEL ?? "local";
   const dir = path.resolve(__dirname, "../../bench-results");
   mkdirSync(dir, { recursive: true });

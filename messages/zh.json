@@ -907,7 +907,7 @@
     "filteringByCountries": "共筛选 {count} 个国家",
     "regionsGroup": "地区",
     "nCountries": "{count} 个国家",
-    "countryLimit": "仅使用前 100 个国家。请选择更少或更小的地区。",
+    "countryLimit": "仅使用前 {max} 个国家。请选择更少或更小的地区。",
     "addCountryFocus": "添加国家重点到搜索",
     "searchFocusActive": "搜索重点已激活",
     "searchFocusDescription": "搜索结果将增强以专注于提及以下内容的论文：",
@@ -1076,7 +1076,6 @@
     "deleteSearchEntry": "删除搜索条目",
     "deleteConfirm": "您确定要删除此搜索条目吗？",
     "queryHistory": "查询历史",
-    "queryEvolution": "查询演变",
     "bookmarkNamePlaceholder": "书签名称",
     "recentSearches": "最近搜索",
     "clearAllHistoryConfirmWhole": "确定要删除全部搜索历史吗?此操作无法撤销。"
@@ -3299,7 +3298,7 @@
       "missing": "此工作区已不存在。请从列表中打开其他工作区。",
       "series": "系列",
       "own": "自有",
-      "whose": "{section} 使用谁的设置",
+      "whose": "{section, select, landing {谁的设置决定 DOI 指向何处} other {{name} 使用谁的设置}}",
       "locked": "此部分沿用系列的设置。选择“{own}”可为此工作区更改。",
       "sections": {
         "publishing": "出版",
@@ -3308,6 +3307,7 @@
         "series": "系列",
         "registration": "DOI 注册",
         "identifiers": "标识符",
+        "landing": "DOI 指向何处",
         "metadata": "元数据",
         "checks": "检查",
         "agreement": "协议"
@@ -6243,6 +6243,68 @@
     "sayMore": "请在下方留言中多介绍一下你的工作，然后再次发送。"
   },
   "publishReports": {
+    "lead": {
+      "title": "DOI 指向何处",
+      "page": "Openscholar 上的报告页面",
+      "pageHint": "DOI 打开此处的报告页面。",
+      "pageBody": "通过 DOI 访问的读者会来到此处的报告页面。",
+      "notice": "先到报告页面，再到官方页面",
+      "noticeHint": "DOI 会打开带横幅的报告页面，{seconds} 秒后带读者前往官方页面。",
+      "noticeBody": "读者先来到这里，{seconds} 秒后被带往官方页面。",
+      "official": "官方页面",
+      "officialHint": "DOI 打开作者提供的官方页面。",
+      "officialBody": "通过 DOI 访问的读者会直接前往官方页面。",
+      "short_page": "Openscholar 页面",
+      "short_notice": "先 Openscholar，后官方",
+      "short_official": "官方页面",
+      "offer": "允许{choice}",
+      "lastOn": "DOI 必须指向某处。请先开启另一个去处。",
+      "authorsPick": "由作者选择",
+      "crossrefOff": "只有 Crossref DOI 才能指向其他页面，而“标识符”中的 Crossref 已关闭。",
+      "pickNote": "作者在报告信息中从此处开启的去处里选择一个，之后可以通过更正来更改。",
+      "fixedNote": "每份报告的 DOI 都指向{to}。",
+      "fixedUrlNote": "每份报告的 DOI 都指向{to}。作者在报告信息中填写其地址。",
+      "to_page": "Openscholar 上的报告页面",
+      "to_notice": "报告页面，然后是官方页面",
+      "to_official": "官方页面",
+      "fixedWhy": "此处唯一允许的去处。",
+      "now": "当前",
+      "noLonger": "已不再允许",
+      "url_missing": "请填写官方页面的地址。",
+      "url_invalid": "这不是网址。网址以 https:// 开头。",
+      "leadsTo": "DOI 指向",
+      "doiStepIntro": "通过此 DOI 访问的读者最终到达的地方。还没有官方页面？暂时保留报告页面。您可以在信息中更改，或在报告上线后更改。",
+      "doiStepIntroNeeded": "通过此 DOI 访问的读者最终到达的地方。还没有地址？您可以在核对信息时填写，并在报告上线后更改。",
+      "adminWhy": "选择报告页面以外去处的作者会被要求在该页面上展示 DOI，并被告知原因。来自 DOI 的读者会在那里找到它，这正是 Crossref 对 DOI 指向的每个页面的要求。",
+      "todoPage": "通过 DOI 访问的读者会来到此处的报告页面，因此该页面就是官方页面。无需在其他地方添加任何内容。",
+      "todoTitle": "在 {host} 上展示 DOI",
+      "todoTitleNoHost": "在官方页面上展示 DOI",
+      "todoDoi": "在报告上线前，请以文字形式将此 DOI 展示在该页面的报告标题附近。",
+      "todoDoiLater": "您的 DOI 会在签署时预留，并在下一步显示给您。在报告上线前，请以文字形式将其展示在该页面的报告标题附近。",
+      "todoWhy_notice": "通过 DOI 访问的读者会先在此处看到报告页面 {seconds} 秒，然后前往该页面。在那里看到 DOI 能让他们确认找到了正确的报告，而且 Crossref 要求 DOI 指向的每个页面都这样做。",
+      "todoWhy_official": "通过 DOI 访问的读者会直接到达该页面，不会看到 Openscholar。在那里看到 DOI 能让他们确认找到了正确的报告，而且 Crossref 要求 DOI 指向的每个页面都这样做。",
+      "todoUnchecked": "由于许多网站会拒绝自动访问，Openscholar 不会检查该页面。",
+      "copyDoi": "复制 DOI",
+      "copied": "已复制",
+      "leadsToAfter": "{seconds} 秒后到 {host}",
+      "url_long": "该地址太长。请控制在 500 个字符以内。",
+      "url_gone": "此报告已不再允许这个去处。请另选一个。",
+      "url_ours": "请填写 Openscholar 和 doi.org 以外的页面，否则 DOI 会指回自身。",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} 秒",
+      "officialPending": "官方页面",
+      "officialLine": "官方页面",
+      "noticeTitle": "正在带您前往官方页面",
+      "noticeSays": "此报告的官方页面位于 {host}。",
+      "noticeCount": "{seconds, plural, =0 {正在打开} other {# 秒后打开}}",
+      "stay": "留在 Openscholar",
+      "noticeStopped": "留在这里，或准备好后继续。",
+      "goNow": "前往 {host}",
+      "officialShort": "官方",
+      "officialHint2": "报告正式发表的地方。此处的报告页面会链接到它。",
+      "mustShow": "{host} 必须展示 {doi}，让读者确认找到了正确的报告。"
+    },
     "privateFile": {
       "title": "此 PDF 为私密",
       "signedOut": "目前只有发布这份报告的人可以打开它的 PDF。如果是你的，请登录后打开。",
@@ -6415,7 +6477,8 @@
       "funding": "资助",
       "references": "参考文献",
       "links": "链接",
-      "supplements": "补充材料"
+      "supplements": "补充材料",
+      "landing": "DOI 指向何处"
     },
     "review": {
       "show": {
@@ -6869,6 +6932,8 @@
       "saveFailed": "无法保存您的修改",
       "agreementTitle": "{series}的出版协议",
       "version": "第 {version} 版",
+      "agreementVersionWhy": "您签署的协议文本。即使系列之后更改协议，您的协议仍是这一份。",
+      "checksVersionWhy": "检查您报告时使用的那组检查。之后系列的检查有变化，也不会重新检查它。",
       "agreementIntro": "你保留版权并选择许可。签署后将预留 {id, select, docid {DOCiD} other {DOI}}。签署协议不会发表报告。",
       "signAgainIntro": "重新签署以更改 {key} 的许可。标识符和 PDF 将保留。如果你自行添加了出版声明，请确认 PDF 中的许可与所选许可一致。请重新提交报告进行检查。",
       "signAgain": "重新签署",
@@ -6970,6 +7035,8 @@
         "flagged": "已标记",
         "unclear": "不确定",
         "sure": "{percent}",
+        "sureWhy": "检查对报告通过的把握程度。达到 {need} 或以上即通过，也就是进度条上的那条线。",
+        "unclearWhy": "检查无法从报告判断是否通过。审核人会查看。",
         "foundIn": "在{where}中找到",
         "foundAs": "找到为",
         "said": {
@@ -7047,6 +7114,8 @@
       "waitingIn": "{name} 中有 {count} 份报告等待您发表。",
       "waitingOwn": "您自己的工作区中有 {count} 份报告等待您发表。",
       "waitingOpen": "打开",
+      "unfinishedIn": "您在 {name} 中有 {count} 份报告尚未上线。",
+      "unfinishedOwn": "您自己的工作区中有 {count} 份报告尚未上线。",
       "registering": "{id, select, docid {页面现已开放，可以分享。DOCiD 在登记完成后生效，通常只需几分钟。} other {页面现已开放，可以分享。DOI 在登记完成后生效，通常只需几分钟。}}",
       "requestFailed": "无法发送请求。",
       "reviewIntro": "审核人会阅读您的报告和检查结果。如果您认为某项检查有误，请提出申请。",
@@ -7751,6 +7820,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "什么是 ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Crossref 落地页",
+          "detail": "DOI 指向的页面必须展示什么"
         }
       },
       "parts": {
@@ -7943,6 +8016,16 @@
           "title": "个人或机构",
           "about": "报告的作者是个人，还是部委、研究小组等机构。",
           "note": "个人有名字、姓氏和 ORCID iD。机构只有一个名称，按原样完整发送。"
+        },
+        "officialPage": {
+          "title": "官方页面",
+          "about": "报告正式发表的地方，例如您所在机构的网站。只有当 DOI 指向那里时才需要填写。否则，此处的报告页面就是官方页面。",
+          "note": "该页面必须展示报告的 DOI。由于许多网站会拒绝自动访问，Openscholar 无法替您检查。"
+        },
+        "doiLeads": {
+          "title": "DOI 指向何处",
+          "about": "读者通过报告的 DOI 访问时去往的地方。Crossref 会收到所选去处的地址。在此选择报告页面，它就成为官方页面。",
+          "note": "DOI 指向的每个页面都必须展示该 DOI，让读者确认找到了正确的报告。Crossref 对其注册的每个 DOI 都有此要求。如果官方页面不再展示 DOI 或已下线，请把这里改回报告页面。"
         }
       }
     },

@@ -13,6 +13,7 @@
  */
 
 import { AI_PROVIDER, PLATFORM_FEATURE_KEYS } from "./ai";
+import { DEFAULT_THEME_COLOURS } from "./theme";
 import schema from "./generated/library-config.client.schema.json";
 import {
   HTTPS_URL,
@@ -343,9 +344,7 @@ export const THEME_DEFAULTS = {
   layout: schemaDefault("/theme/layout") as ThemeLayout,
   defaultMode: schemaDefault("/theme/defaultMode") as ThemeMode,
   colors: {
-    accent: "#e68124",
-    tertiary: "#2b4c7e",
-    link: "#c2410c",
+    ...DEFAULT_THEME_COLOURS,
     backgroundDark: schemaDefault("/theme/colors/backgroundDark"),
     backgroundLight: schemaDefault("/theme/colors/backgroundLight"),
     cardDark: schemaDefault("/theme/colors/cardDark"),
@@ -635,7 +634,7 @@ export type FeatureBlock =
   | { kind: "languages" };
 
 export function featureBlock(
-  draft: ConfigurationDraft,
+  draft: Pick<ConfigurationDraft, "features" | "search" | "filters" | "exports" | "localization">,
   feature: ShownFeature,
 ): FeatureBlock | null {
   switch (feature) {
@@ -687,7 +686,7 @@ export function settleFeatures(draft: ConfigurationDraft): ConfigurationDraft {
  * Collections as link targets. `title` is only the owner's own title for
  * the site; a link editor names the rest from the library itself.
  */
-export const collectionOptions = (draft: ConfigurationDraft) =>
+export const collectionOptions = (draft: Pick<ConfigurationDraft, "collections">) =>
   draft.collections.map((collection) => ({
     id: collection.id,
     title: collection.title?.trim() ? collection.title : undefined,
@@ -1607,8 +1606,8 @@ function rowPayload(draft: ConfigurationDraft, rowKey: RowKey): unknown {
   }
 }
 
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+export const sameDraftValue = (a: unknown, b: unknown) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 function hasRow(rows: readonly SectionRow[], rowKey: RowKey) {
   return rows.some((row) => row.sectionKey === rowKey);
@@ -1641,23 +1640,18 @@ function staleExportsRow(rows: readonly SectionRow[]): boolean {
 export function changedSectionRows(
   draft: ConfigurationDraft,
   rows: readonly SectionRow[],
+  saved = readDraft(rows),
 ): { sectionKey: RowKey; payload: unknown }[] {
-  const saved = readDraft(rows);
   return ROW_KEYS.filter(
     (rowKey) =>
       missingRow(rows, rowKey) ||
-      !same(rowPayload(draft, rowKey), rowPayload(saved, rowKey)) ||
+      !sameDraftValue(rowPayload(draft, rowKey), rowPayload(saved, rowKey)) ||
       (rowKey === "exports" && staleExportsRow(rows)),
   ).map((rowKey) => ({
     sectionKey: rowKey,
     payload: rowPayload(draft, rowKey),
   }));
 }
-
-export const isDirty = (
-  draft: ConfigurationDraft,
-  rows: readonly SectionRow[],
-) => changedSectionRows(draft, rows).length > 0;
 
 /** Every uploaded file a draft points at: logos, favicon, share image, institution and funder logos. */
 function uploadUrls(draft: ConfigurationDraft): string[] {
@@ -1834,12 +1828,13 @@ export function sectionChanged(
   draft: ConfigurationDraft,
   rows: readonly SectionRow[],
   sectionKey: PageSectionKey,
+  saved = readDraft(rows),
 ): boolean {
   if (ROWS_FOR_CARD[sectionKey].some((key) => missingRow(rows, key)))
     return true;
-  return !same(
+  return !sameDraftValue(
     cardSlice(draft, sectionKey),
-    cardSlice(readDraft(rows), sectionKey),
+    cardSlice(saved, sectionKey),
   );
 }
 
@@ -2091,17 +2086,36 @@ export function sectionProblems(
   return unique(problems);
 }
 
-export function sectionState(
+export type SectionReview = {
+  state: SectionState;
+  changed: boolean;
+  problems: SectionProblem[];
+};
+
+/** The rail, the cards and the save controls review the same edit against the same saved rows. */
+export function reviewDraft(
   draft: ConfigurationDraft,
   rows: readonly SectionRow[],
-  sectionKey: PageSectionKey,
-): SectionState {
-  if (sectionProblems(draft, sectionKey).length > 0) return "attention";
-  return sectionChanged(draft, rows, sectionKey) ? "edited" : "complete";
+  saved = readDraft(rows),
+) {
+  const cards = {} as Record<PageSectionKey, SectionReview>;
+  for (const key of PAGE_SECTION_KEYS) {
+    const problems = sectionProblems(draft, key);
+    const changed = sectionChanged(draft, rows, key, saved);
+    cards[key] = {
+      changed,
+      problems,
+      state: problems.length ? "attention" : changed ? "edited" : "complete",
+    };
+  }
+  const changes = changedSectionRows(draft, rows, saved);
+  return {
+    cards,
+    changes,
+    dirty: changes.length > 0,
+    hasProblems: PAGE_SECTION_KEYS.some((key) => cards[key].state === "attention"),
+  };
 }
-
-export const hasProblems = (draft: ConfigurationDraft) =>
-  PAGE_SECTION_KEYS.some((key) => sectionProblems(draft, key).length > 0);
 
 /** Copies one card's values into a draft from another draft. */
 function takeSection(
@@ -2185,13 +2199,13 @@ function takeSection(
   return next;
 }
 
-/** Copies one card's values back from the saved rows. */
+/** Reset from the page's saved copy. Rereading an older row can give its entries fresh ids. */
 export const resetSection = (
   draft: ConfigurationDraft,
-  rows: readonly SectionRow[],
+  saved: ConfigurationDraft,
   sectionKey: PageSectionKey,
   // A reset can take away what a feature needs (an export, a second language, a search option).
-) => settleFeatures(takeSection(draft, readDraft(rows), sectionKey));
+) => settleFeatures(takeSection(draft, saved, sectionKey));
 
 /**
  * The draft once the saved rows have changed under an open page, from `before` to `after`. `was` is the draft the
@@ -2212,10 +2226,10 @@ export function carryUnsaved(
 ) {
   const now = readDraft(after);
   const differs = (a: ConfigurationDraft, b: ConfigurationDraft, key: PageSectionKey) =>
-    !same(cardSlice(a, key), cardSlice(b, key));
+    !sameDraftValue(cardSlice(a, key), cardSlice(b, key));
   // Two readings of a row without ids never match, so a card's saved values changed only if one of its rows did.
   const savedAgain = (key: PageSectionKey) =>
-    ROWS_FOR_CARD[key].some((rowKey) => !same(payloadOf(before, rowKey), payloadOf(after, rowKey))) &&
+    ROWS_FOR_CARD[key].some((rowKey) => !sameDraftValue(payloadOf(before, rowKey), payloadOf(after, rowKey))) &&
     differs(was, now, key);
   const kept = PAGE_SECTION_KEYS.filter((key) => differs(draft, was, key));
   // Features settle once every kept card is in: a feature kept on one card can need what another kept card holds.

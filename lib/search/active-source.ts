@@ -1,11 +1,11 @@
-import { fetchQuery } from "convex/nextjs";
-import { api } from "@/convex/_generated/api";
-import { SEARCH_SOURCE_FLAG, sourceFromFlag, type SearchSource } from "./source";
+import { preloadedQueryResult } from "convex/nextjs";
+import { publicFlags } from "@/lib/public-settings";
+import { searchSourceIn, type SearchSource } from "./source";
 
-/** How long this server trusts what it last read. A site admin's change reaches every search within this. */
+// Searches on their own check at least every ten seconds. A fresh page read
+// updates the same snapshot sooner.
 const KEPT_MS = 10_000;
-
-let known: { source: SearchSource; at: number } | null = null;
+let known: SearchSource = "openalex";
 
 /**
  * The source a request from the browser reads: the one the page says, so results are never kept under the wrong source
@@ -15,13 +15,11 @@ export const chosenSource = async (given: unknown): Promise<SearchSource> => (gi
 
 /** The source the site's searches read. When Convex can't say, the last one it said, and OpenAlex before it has said any. */
 export async function activeSearchSource(): Promise<SearchSource> {
-  if (known && Date.now() - known.at < KEPT_MS) return known.source;
   try {
-    const flags = await fetchQuery(api.featureFlags.queries.list);
-    known = { source: sourceFromFlag(flags.page.find((flag) => flag.key === SEARCH_SOURCE_FLAG)?.enabled), at: Date.now() };
-    return known.source;
+    const flags = preloadedQueryResult(await publicFlags(KEPT_MS));
+    known = searchSourceIn(flags.page);
   } catch (error) {
     console.error("[search source] couldn't read the active source", error);
-    return known?.source ?? "openalex";
   }
+  return known;
 }

@@ -65,6 +65,7 @@ import { ExportDialog } from "@/components/extraction/export-dialog";
 import { ExtractionExportError, readExtractionExport } from "@/lib/extraction/export";
 import { RESULTS_PAGE_SIZE_MAX } from "@/lib/extraction/limits";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
+import { useHeld } from "@/lib/hooks/use-held";
 import { ExtractionResultsShell } from "@/components/extraction/extraction-results-shell";
 import { ExtractionCitationSidebar } from "@/components/extraction/extraction-citation-sidebar";
 import { CostBadge } from "@/components/extraction/cost-badge";
@@ -74,7 +75,7 @@ import { NowProcessing } from "@/components/extraction/now-processing";
 import { MixedSuccessSummary } from "@/components/extraction/mixed-success-summary";
 import { RetrySummary } from "@/components/extraction/retry-summary";
 import { useSelection } from "@/lib/hooks/use-selection";
-import { useIsMobile, usePhoneView } from "@/lib/hooks";
+import { useIsMobile, usePhoneView } from "@/lib/hooks/use-media-query";
 import { useUrlState } from "@/lib/hooks/use-url-state";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { openAnswerKey, type OpenAnswer } from "@/components/extraction/answer-panel";
@@ -179,11 +180,17 @@ export default function JobDetailPage() {
   const jobDetails = jobDetailsQuery.data;
   const hasCurrentJobDetails =
     jobDetails?.status !== "ok" || jobDetails.job._id === jobId;
-  const jobProgressQuery = useProtectedQuery(
+  const finished = jobShell?.status === "ok" && jobShell.progress ? jobShell : undefined;
+  // Older servers and unfinished jobs send progress separately.
+  const { data: live } = useProtectedQuery(
     api.extraction.queries.subscribeToJobProgress,
-    isExtractionJob ? { jobId } : "skip",
+    isExtractionJob && !finished ? { jobId } : "skip",
   );
-  const jobProgress = jobProgressQuery.data;
+  // Retry changes the status before the new subscription answers.
+  const { value: lastFinished } = useHeld(finished);
+  const jobProgress = live?.status === "ok" && live.job._id === jobId
+    ? live
+    : lastFinished?.job._id === jobId ? lastFinished.progress : undefined;
 
   const serializedResultsFilters = useMemo(
     () => ({
@@ -225,8 +232,7 @@ export default function JobDetailPage() {
     inWorkspace(workspaceId, isExtractionJob && hasActiveResultFilters ? resultsView : "skip"),
   );
   // The last count stays up, dimmed, while the filters now set are counted.
-  const [lastMatching, setLastMatching] = useState(resultCounts?.matching);
-  if (resultCounts && resultCounts.matching !== lastMatching) setLastMatching(resultCounts.matching);
+  const { value: matching, fresh: countsReady } = useHeld(resultCounts?.matching);
 
   const convex = useConvex();
   const loadExport = useCallback(
@@ -331,10 +337,7 @@ export default function JobDetailPage() {
         posthog.capture("extraction_job_paused", {
           jobId,
           duration_so_far_ms: Date.now() - details.job.createdAt,
-          processed_papers:
-            jobProgress?.status === "ok"
-              ? jobProgress.processedPapers
-              : undefined,
+          processed_papers: jobProgress?.processedPapers,
         });
       }
     } catch (error) {
@@ -455,33 +458,12 @@ export default function JobDetailPage() {
   // Until its setup has read every paper, a new job's papers are on their way: said, never "No results found".
   const arriving = papersArriving(job);
   const statusShown = arriving ? tScreeningPage("phase.reading") : statusLabel;
-  const jobProgressSafe = jobProgress?.status === "ok" ? jobProgress : null;
-  const resolvedProgress = jobProgressSafe
-    ? {
-        total: jobProgressSafe.totalPapers,
-        processed: jobProgressSafe.processedPapers,
-        failed: jobProgressSafe.failedPapers,
-        percentage:
-          jobProgressSafe.totalPapers > 0
-            ? Math.round(
-                ((jobProgressSafe.processedPapers +
-                  jobProgressSafe.failedPapers) /
-                  jobProgressSafe.totalPapers) *
-                  100,
-              )
-            : 0,
-      }
-    : {
-        total: job.totalPapers ?? 0,
-        processed: 0,
-        failed: 0,
-        percentage: 0,
-      };
-  const authoritativeTotalPapers = resolvedProgress.total;
-  const countsAreStale = hasActiveResultFilters && resultCounts === undefined;
+  const authoritativeTotalPapers = jobProgress?.totalPapers ?? job.totalPapers ?? 0;
+  const processedPapers = jobProgress?.processedPapers ?? 0;
+  const countsAreStale = hasActiveResultFilters && !countsReady;
   const authoritativeFilteredPapers = hasActiveResultFilters
-    ? (resultCounts?.matching ?? lastMatching ?? resolvedProgress.total)
-    : resolvedProgress.total;
+    ? (matching ?? authoritativeTotalPapers)
+    : authoritativeTotalPapers;
   const resultsScope = "full";
 
   const isProcessing =
@@ -700,9 +682,9 @@ export default function JobDetailPage() {
             </div>
             <JobProgressBar
               jobName={job.name}
-              processed={resolvedProgress.processed}
-              failed={resolvedProgress.failed}
-              total={arriving?.of ?? resolvedProgress.total}
+              processed={processedPapers}
+              failed={jobProgress?.failedPapers ?? 0}
+              total={arriving?.of ?? authoritativeTotalPapers}
               arriving={arriving ? arriving.of - arriving.done : undefined}
               caption={arriving ? <GettingPapersCaption arriving={arriving} /> : undefined}
               complete={job.status === "completed"}
@@ -710,7 +692,7 @@ export default function JobDetailPage() {
             {job.status === "completed" && (
               <MixedSuccessSummary
                 jobId={jobId}
-                papersRead={resolvedProgress.processed}
+                papersRead={processedPapers}
                 onShowFailures={() => {
                   setFilters((prev) => ({ ...prev, statusFilters: new Set([...prev.statusFilters, "has-errors"]) }));
                 }}
@@ -737,7 +719,7 @@ export default function JobDetailPage() {
             {job.status === "paused" && !guest && (
               <JobStatusBanner
                 variant="paused"
-                processedPapers={resolvedProgress.processed}
+                processedPapers={processedPapers}
                 totalPapers={job.totalPapers}
                 onResume={handleResume}
                 onCancelRemaining={handleCancel}

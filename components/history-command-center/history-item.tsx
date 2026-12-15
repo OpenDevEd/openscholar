@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { OQL_FIELD } from "@/lib/openalex/oql";
 import { useTranslations, useFormatter, useNow } from "next-intl";
-import { Copy, Trash2, BookmarkPlus, History, AiIcon } from "@/components/icons";
+import { Copy, Trash2, BookmarkPlus, AiIcon } from "@/components/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { useFullText } from "@/components/evidence-libraries/configuration/discl
 import { QueryText } from "@/components/ui/query-text";
 import { FilterChips } from "@/components/ui/filter-display";
 import { languageOptions } from "@/components/language-selector";
-import { useSearchHistoryEntries } from "@/lib/research/history";
+import { hasEarlierQueries } from "@/lib/research/history";
 import { QueryVersions } from "./query-versions";
 
 interface HistoryItemProps {
@@ -42,10 +42,6 @@ export function HistoryItem({ item, viewMode, onSearchClick, choosing = false, r
   const now = useNow();
   const [isBookmarking, setIsBookmarking] = useState(false);
   const [isQueryHistoryOpen, setIsQueryHistoryOpen] = useState(false);
-  // Read from when the pointer reaches the versions button; the list waits for it, so it
-  // opens at its full size.
-  const [isHistoryWanted, setIsHistoryWanted] = useState(false);
-  const history = useSearchHistoryEntries(item, "query", isQueryHistoryOpen || isHistoryWanted);
   const removeSearchResult = useSearchHistoryStore((state) => state.removeSearchResult);
   const queryText = useFullText<HTMLSpanElement>(`${viewMode}|${item.query}`);
 
@@ -112,50 +108,11 @@ export function HistoryItem({ item, viewMode, onSearchClick, choosing = false, r
   ) : null;
 
   // How many queries the search has had; opens them.
-  const versions = item.queryHistoryCount > 1 ? (
-    <Popover open={isQueryHistoryOpen && !history.isLoading} onOpenChange={(next) => !next && setIsQueryHistoryOpen(false)}>
-      <TooltipHint label={th("queryHistory")}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={th("queryHistory")}
-            className="relative z-10 inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs tabular-nums text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
-            // Toggled here, not by the popover: it isn't open yet while the queries load, and a second click must still cancel.
-            onClick={(event) => {
-              event.preventDefault();
-              setIsQueryHistoryOpen(!isQueryHistoryOpen);
-            }}
-            onPointerEnter={() => setIsHistoryWanted(true)}
-            onPointerLeave={() => setIsHistoryWanted(false)}
-            onFocus={() => setIsHistoryWanted(true)}
-            onBlur={() => setIsHistoryWanted(false)}
-          >
-            <History aria-hidden className="size-3.5" />
-            {item.queryHistoryCount}
-          </button>
-        </PopoverTrigger>
-      </TooltipHint>
-      <PopoverContent
-        align="start"
-        collisionPadding={16}
-        className="w-[min(36rem,calc(100vw-2rem))] overflow-hidden p-0"
-        // Focus the list itself, not its first action, so no row looks pointed at on opening.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).focus();
-        }}
-      >
-        <QueryVersions
-          similarTo={item.similarTo}
-          queryHistory={history.entries}
-          total={history.total}
-          onLoadOlder={history.hasOlder ? history.loadOlder : undefined}
-          searchId={item.id}
-          readOnly={choosing}
-        />
-      </PopoverContent>
-    </Popover>
+  const versions = hasEarlierQueries(item.queryHistoryCount) ? (
+    <QueryVersions item={item} open={isQueryHistoryOpen} setOpen={setIsQueryHistoryOpen} readOnly={choosing} />
   ) : null;
+  // Removing the last earlier query unmounts the trigger without a close event.
+  if (!versions && isQueryHistoryOpen) setIsQueryHistoryOpen(false);
 
   const chips = (
     <div className="flex flex-wrap items-center gap-1.5 empty:hidden">

@@ -5,10 +5,12 @@ import { useTranslations } from "next-intl";
 import { copyText } from "@/components/copy-text";
 import Link from "@/components/workspace-link";
 import { ArrowUpRight, Share2 } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useCloseFocus } from "@/components/focus-mode/close-context";
 import { ourPaperPage } from "@/lib/papers/page-address";
+import { suppliedTitle } from "@/lib/papers/paper-ref";
 import { cn } from "@/lib/utils";
 
 type Paper = Parameters<typeof ourPaperPage>[0];
@@ -36,7 +38,7 @@ export function PaperPageLink({ paper, compact = true, className, labelClassName
       {(button) => (
         <Button {...button} asChild>
           <Link href={href} onClick={keepClick} onKeyDown={keepKeys} onNavigate={closeFocus}>
-            <ArrowUpRight aria-hidden className="size-4" />
+            <PaperIcon icon={ArrowUpRight} className="size-4" />
             {compact ? null : <span className={labelClassName}>{t("paperPage")}</span>}
           </Link>
         </Button>
@@ -57,7 +59,7 @@ export function usePaperShare(paper: Paper | undefined, href?: string): (() => P
   if (!paper || !path) return null;
   return async () => {
     const url = new URL(path, location.origin).href;
-    const title = paper.title ?? paper.display_name ?? undefined;
+    const title = suppliedTitle(paper);
     // A touch screen's share sheet reaches its apps; a desktop's mostly duplicates copying, so the link is copied there.
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
       try {
@@ -80,7 +82,7 @@ export function PaperShare({ paper, href, compact = true, className, labelClassN
     <Control compact={compact} label={t("share")} className={className}>
       {(button) => (
         <Button {...button} type="button" onKeyDown={keepKeys} onClick={(event) => { keepClick(event); void share(); }}>
-          <Share2 aria-hidden className="size-4" />
+          <PaperIcon icon={Share2} className="size-4" />
           {compact ? null : <span className={labelClassName}>{t("share")}</span>}
         </Button>
       )}

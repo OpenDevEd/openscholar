@@ -1,14 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  card,
   draftResult,
   fillField,
   harness,
-  identityCard,
+  headerButton,
   queryMock,
   renderWorkspace,
   resetWorkspace,
@@ -75,11 +76,11 @@ describe("<ConfigurationWorkspace>", () => {
     await renderWorkspace();
     expect(queryMock).toHaveBeenCalledWith("getDraft", { libraryId: "library_123" });
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
     await fillField(user, name, "Renamed Library");
     expect(screen.getByText("unsaved")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
 
     await waitFor(() =>
       expect(saved).toEqual([
@@ -101,7 +102,7 @@ describe("<ConfigurationWorkspace>", () => {
     const user = userEvent.setup();
     await renderWorkspace();
     await user.click(screen.getByRole("radio", { name: /theme\.layout\.wide/ }));
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
 
     await waitFor(() => expect(saved).toHaveLength(1));
     const request = saved[0] as { sections: { sectionKey: string; payload: unknown }[] };
@@ -112,7 +113,7 @@ describe("<ConfigurationWorkspace>", () => {
   it("restores background and card colours with a preset and saves the complete palette", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    const theme = within(document.getElementById("sec-theme")!);
+    const theme = card("theme");
     const sunrise = theme.getByRole("button", { name: "theme.presets.sunrise" });
     expect(sunrise).toHaveAttribute("aria-pressed", "true");
     await user.click(theme.getByRole("button", { name: "theme.advanced" }));
@@ -135,7 +136,7 @@ describe("<ConfigurationWorkspace>", () => {
     })) {
       expect(theme.getByLabelText(`theme.advancedColour.${key}`)).toHaveValue(value);
     }
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toEqual({
       libraryId: "library_123",
@@ -153,19 +154,19 @@ describe("<ConfigurationWorkspace>", () => {
   it("shows Needs attention for a section with a problem and blocks Activate and Save", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    expect(screen.getByRole("button", { name: "activate" })).toBeDisabled();
+    expect(headerButton("activate")).toBeDisabled();
 
-    await user.clear(identityCard().getByLabelText("identity.nameLabel"));
+    await user.clear(card("identity").getByLabelText("identity.nameLabel"));
 
-    expect(identityCard().getByText("sectionState.attention")).toBeInTheDocument();
-    expect(identityCard().getByRole("alert")).toHaveTextContent("identity.nameError");
+    expect(card("identity").getByText("sectionState.attention")).toBeInTheDocument();
+    expect(card("identity").getByRole("alert")).toHaveTextContent("identity.nameError");
     expect(screen.getByRole("img", { name: "sectionState.attention" })).toHaveAttribute(
       "data-state",
       "attention",
     );
-    expect(screen.getByRole("button", { name: "activate" })).toBeDisabled();
+    expect(headerButton("activate")).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
     expect(saved).toEqual([]);
     expect(toastMock.error).toHaveBeenCalledWith("fixFirstToast", expect.anything());
   });
@@ -173,27 +174,27 @@ describe("<ConfigurationWorkspace>", () => {
   it("enables Activate only for a saved or local change", async () => {
     const user = userEvent.setup();
     const { unmount } = await renderWorkspace();
-    expect(screen.getByRole("button", { name: "activate" })).toBeDisabled();
+    expect(headerButton("activate")).toBeDisabled();
 
-    await user.clear(identityCard().getByLabelText("identity.nameLabel"));
+    await user.clear(card("identity").getByLabelText("identity.nameLabel"));
     await fillField(
       user,
-      identityCard().getByLabelText("identity.nameLabel"),
+      card("identity").getByLabelText("identity.nameLabel"),
       "Renamed Library",
     );
-    expect(screen.getByRole("button", { name: "activate" })).toBeEnabled();
+    expect(headerButton("activate")).toBeEnabled();
 
     unmount();
     queryMock.mockReturnValue(draftResult({ hasUnpublishedChanges: true }));
     await renderWorkspace();
-    expect(screen.getByRole("button", { name: "activate" })).toBeEnabled();
+    expect(headerButton("activate")).toBeEnabled();
   });
 
   it("shows a member without a role the settings read-only, with none of the owners' controls (#653)", async () => {
     queryMock.mockReturnValue(draftResult({ role: "viewer", editable: false }));
     await renderWorkspace();
     expect(screen.getByText("viewOnly")).toBeInTheDocument();
-    expect(identityCard().getByLabelText("identity.nameLabel")).toBeDisabled();
+    expect(card("identity").getByLabelText("identity.nameLabel")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "saveDraft" })).toBeNull();
     expect(screen.queryByRole("button", { name: "activate" })).toBeNull();
     expect(screen.queryByRole("link", { name: /sections.danger/ })).toBeNull();

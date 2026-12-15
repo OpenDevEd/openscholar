@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { openAlexFetch } from "./fetch";
 import { searchUrl } from "./request-url";
-import { pairedRecords } from "./whole-person";
+import type { SearchSource } from "../search/source";
+import { authorFields, pairedAuthorParameters, pairedRecords } from "./whole-person";
 
-export const authorRecordSchema = z.object({
+const authorRecordSchema = z.object({
   id: z.string(),
   display_name: z.string(),
   orcid: z.string().nullish(),
@@ -17,9 +18,25 @@ export const authorRecordSchema = z.object({
 
 export const authorPageSchema = z.object({ meta: z.object({ count: z.number().nullish() }).nullish(), results: z.array(authorRecordSchema) });
 
-/** Every record our index pairs with an OpenAlex author: the one person, split. */
-export async function readPairedRecords(id: string, init: RequestInit = {}) {
-  const response = await openAlexFetch(searchUrl("openscholar", "authors", { filter: `openalex:${id}`, "per-page": "200" }), { timeoutMs: 10_000, ...init } as RequestInit & { timeoutMs: number });
+export type AuthorView = keyof typeof authorFields;
+export type AuthorRecord = z.infer<typeof authorRecordSchema>;
+
+export async function readAuthorRecord(id: string, source: SearchSource, view: AuthorView, init: RequestInit = {}) {
+  const url = searchUrl(source, `authors/${id}`, { select: authorFields[view] });
+  const response = await openAlexFetch(url, { timeoutMs: 10_000, ...init });
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Author ${id} returned ${response.status}`);
-  return pairedRecords(id, authorPageSchema.parse(await response.json()).results);
+  return authorRecordSchema.parse(await response.json());
+}
+
+export async function readPairedPage(ids: readonly string[], view: AuthorView, init: RequestInit = {}) {
+  const url = searchUrl("openscholar", "authors", pairedAuthorParameters(ids, authorFields[view]));
+  const response = await openAlexFetch(url, { timeoutMs: 10_000, ...init });
+  if (!response.ok) throw new Error(`Author ${ids.join("|")} returned ${response.status}`);
+  return authorPageSchema.parse(await response.json());
+}
+
+/** Only exact pairs count, even when the index finds close matches. */
+export async function readPairedRecords(id: string, view: AuthorView, init?: RequestInit) {
+  return pairedRecords(id, (await readPairedPage([id], view, init)).results);
 }

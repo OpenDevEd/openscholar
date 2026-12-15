@@ -1,10 +1,9 @@
-import { abstractFromIndex } from "@/lib/papers/abstract-text";
-import type { Work, Works } from "@sickrin/openalex-sdk/dist/src/types/work";
+import type { Works } from "@sickrin/openalex-sdk/dist/src/types/work";
 import { describeQueryError, type QueryErrorDetail } from "@/lib/search/search-error";
-import { OPENALEX_TIMEOUT_MS, openAlexFetch, openAlexReason } from "./fetch";
+import { OPENALEX_TIMEOUT_MS, openAlexFetch } from "./fetch";
 import { servedOql, type SearchSource } from "../search/source";
 import { searchUrl } from "./request-url";
-import { appWork } from "./work-id";
+import { searchRefusal, worksPage } from "./read-works";
 import { isOqlSentence, OQL_SENTENCE_REFUSAL, oqlForOwnIndex } from "./oql-for-own-index";
 
 type OqlResponse = Works & {
@@ -24,7 +23,7 @@ export type OqlWorksResult =
  */
 export async function fetchOqlWorks(
   oql: string,
-  view: { perPage: number; sort?: string; cursor?: string },
+  view: { perPage: number; sort?: string; cursor?: string; select?: string },
   source: SearchSource = "openalex",
 ): Promise<OqlWorksResult> {
   if (isOqlSentence(oql)) return { ok: false, status: 400, message: OQL_SENTENCE_REFUSAL.problem, detail: OQL_SENTENCE_REFUSAL };
@@ -34,29 +33,23 @@ export async function fetchOqlWorks(
   let response: Response;
   try {
     // Inside the try: a request that can't be built, with our index's address unset, is answered like one that failed.
-    const url = searchUrl(source, "", { "per-page": String(view.perPage), cursor: view.cursor, sort: view.sort });
+    const url = searchUrl(source, "", { "per-page": String(view.perPage), cursor: view.cursor, sort: view.sort, select: view.select });
     response = await openAlexFetch(url, {
       timeoutMs: OPENALEX_TIMEOUT_MS,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ oql: sent }),
     });
-  } catch (error) {
-    console.error("OpenAlex OQL request failed:", error);
-    return { ok: false, status: null, message: "Search request failed" };
+  } catch {
+    return searchRefusal(source, null, null);
   }
   const body = (await response.json().catch(() => null)) as OqlResponse | null;
 
   if (!response.ok || !body) {
     const errors = body?.validation?.errors ?? [];
-    console.error("OpenAlex OQL error:", response.status, JSON.stringify(body)?.slice(0, 1000));
-    const message = openAlexReason(body) ?? body?.error ?? `Search request failed (${response.status})`;
-    return {
-      ok: false,
-      status: response.status,
-      message,
-      ...(response.status === 400 ? { detail: describeQueryError(sent, errors[0] ?? { message }) } : {}),
-    };
+    const refused = searchRefusal(source, response.status, body);
+    if (response.status !== 400) return refused;
+    return { ...refused, detail: describeQueryError(sent, errors[0] ?? { message: refused.message }) };
   }
 
   // `group by` answers with groups, which a list of works cannot show.
@@ -65,14 +58,5 @@ export async function fetchOqlWorks(
     return { ok: false, status: 400, message, detail: { problem: message } };
   }
 
-  return {
-    ok: true,
-    data: {
-      meta: body.meta,
-      results: body.results.map(({ abstract_inverted_index, ...work }: Work) => appWork({
-        ...work,
-        ...(abstract_inverted_index ? { abstract: abstractFromIndex(abstract_inverted_index) } : {}),
-      })),
-    } as Works,
-  };
+  return { ok: true, data: worksPage(body) };
 }

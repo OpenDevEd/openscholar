@@ -1,4 +1,5 @@
 import { assertFlagRoom } from "./internal";
+import { flagByKey } from "./queries";
 import { v } from "convex/values";
 import { mutation } from "../lib/functions";
 import { FLAG_REGISTRY, type FlagDefault } from "../../lib/feature-flags/registry";
@@ -15,10 +16,7 @@ export const setEnabled = mutation({
     await requireAdmin(ctx);
     if (!(key in FLAG_REGISTRY)) throw createError("NOT_FOUND", `No flag "${key}"`);
     const flag: FlagDefault = FLAG_REGISTRY[key as keyof typeof FLAG_REGISTRY];
-    const row = await ctx.db
-      .query("featureFlags")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .unique();
+    const row = await flagByKey(ctx, key);
     if (row) await ctx.db.patch("featureFlags", row._id, { enabled, updatedAt: Date.now() });
     else {
       await assertFlagRoom(ctx);

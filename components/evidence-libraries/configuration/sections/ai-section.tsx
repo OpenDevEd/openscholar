@@ -1,6 +1,7 @@
 "use client";
 
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation } from "convex/react";
+import { useModelCatalog } from "@/lib/ai/use-model-catalog";
 import { ChevronDown, Plus, AiIcon } from "@/components/icons";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -22,7 +23,6 @@ import { AI_PROVIDER_KEY_PATH } from "@/lib/evidence-libraries/configuration/ai"
 import { stripProviderPrefix } from "@/lib/ai/model-display";
 import { Field } from "../section-card";
 import {
-  EmptyList,
   FieldGroup,
   ListRow,
   move,
@@ -30,7 +30,8 @@ import {
   SortableList,
   ToggleRow,
 } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { EmptyList } from "@/components/ui/empty-list";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { ModelPicker } from "@/components/models/model-picker";
 
 const KEY_INSTANCE = "openrouter";
@@ -40,14 +41,17 @@ const KEY_INSTANCE = "openrouter";
  * is a write-only credential the platform stores encrypted and adds to the
  * configuration when the library is published.
  */
-export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const AiSection = sectionEditor(["ai", "features"], function AiSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.ai");
   const enabled = draft.features.ai;
   const { keySaved, models, defaultModel } = draft.ai;
-  const displayCatalog = useQuery(
-    api.models.queries.listCatalogOptions,
-    enabled && models.length > 0 ? {} : "skip",
-  );
+  const displayCatalog = useModelCatalog(enabled && models.length > 0);
   const displayNames = new Map(
     (displayCatalog ?? []).map((model) => [model.modelId, model.name]),
   );
@@ -72,8 +76,7 @@ export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProp
       sectionKey="ai"
       icon={AiIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <ToggleRow
@@ -209,7 +212,7 @@ export function AiSection({ libraryId, draft, saved, patch, reset }: SectionProp
       ) : null}
     </SectionShell>
   );
-}
+});
 
 /**
  * The stored key is never read back, so a saved key shows as a fact with

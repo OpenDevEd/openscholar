@@ -3,9 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-
-/** The app's easing for what opens and moves. */
-export const EASE = [0.32, 0.72, 0, 1] as const;
+import { EASE } from "@/lib/motion";
 
 /**
  * Something that opens its place as it comes, and closes it as it goes: a rail section, or a part

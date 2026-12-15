@@ -9,8 +9,9 @@ import { v } from "convex/values";
 import { components } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { modelSummary, organizationPreset, presetPick, resolveTaskPick } from "../ai/serverModel";
+import { organizationPreset, workspaceModels, type WorkspaceModels } from "../ai/serverModel";
 import { DEFAULT_PRESET } from "../../lib/ai/tasks";
+import { pricingOf } from "../../lib/pricing/estimate";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
 import { requireFeature } from "../featureFlags/guard";
 import { requireAuth } from "../lib/auth";
@@ -18,7 +19,7 @@ import { createError } from "../lib/errors";
 import { actorIn, workingIn } from "../workspaces/actor";
 import { query } from "../lib/functions";
 import { assistantMutation, assistantQuery, defineUserMutation, defineUserQuery, userMutation, userQuery } from "../lib/userActions";
-import { activeModels, MAX_CATALOG_MODELS, pickable as pickableModels, requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
+import { activeModels, MAX_CATALOG_MODELS, modelOrDefault, pickable as pickableModels, requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { readsImages, readsPdfs } from "../../lib/assistant/files";
 import schema from "../schema";
 import type { Effort } from "../../lib/ai/core/call-options";
@@ -113,21 +114,31 @@ const listedValidator = v.object({
  * has none, what their own AI settings run chat on: their preset's pick, or their own
  * under Custom (convex/ai/serverModel.ts). The model is null when nothing is set at all.
  */
-export async function chatModel(ctx: QueryCtx | MutationCtx, thread: Doc<"assistantThreads">, userId: Id<"users">): Promise<{ modelId: Id<"models"> | null; effort?: Effort }> {
+async function threadModel(models: WorkspaceModels, thread?: Doc<"assistantThreads">) {
   // An organization's chats run on its current preset, whatever was picked for them (#651).
-  if (thread.modelId && (await organizationPreset(ctx, thread.workspaceId)) === null) return { modelId: thread.modelId, effort: thread.effort };
-  const pick = await assistantPick(ctx, { userId, workspaceId: thread.workspaceId });
+  if (thread?.modelId && !models.organization) return { modelId: thread.modelId, effort: thread.effort };
+  const pick = await pickForAssistant(models);
   return { modelId: pick?.modelId ?? null, effort: pick?.effort };
+}
+
+/** The selected id stays null for the server default. Checks and estimates still
+ * need its catalog row. A workspace alone means a chat that hasn't started. */
+export async function chatModel(ctx: QueryCtx, target: Doc<"assistantThreads"> | Id<"workspaces">, userId: Id<"users">) {
+  const workspaceId = typeof target === "string" ? target : target.workspaceId;
+  const models = await workspaceModels(ctx, { userId, workspaceId });
+  const pick = await threadModel(models, typeof target === "string" ? undefined : target);
+  const model = pick.modelId ? await models.row(pick.modelId) : await modelOrDefault(ctx);
+  return { ...pick, model, inputPrice: model ? pricingOf(model).input : 0 };
 }
 
 /**
  * What the person's AI settings run chat on, for the assistant. Settings take any chat model, and one the assistant
  * can't run on (`requireAssistantModel`) gives way to the default preset's.
  */
-export async function assistantPick(ctx: QueryCtx | MutationCtx, working: { userId: Id<"users">; workspaceId: Id<"workspaces"> }) {
-  const pick = await resolveTaskPick(ctx, working, "chat");
-  const model = pick ? await ctx.db.get("models", pick.modelId) : null;
-  return model && runsAssistant(model) ? pick : presetPick(ctx, DEFAULT_PRESET, "chat");
+async function pickForAssistant(models: WorkspaceModels) {
+  const pick = await models.resolve("chat");
+  const model = pick ? await models.row(pick.modelId) : null;
+  return model && runsAssistant(model) ? pick : models.preset(DEFAULT_PRESET, "chat");
 }
 
 function runsAssistant(model: Doc<"models">) {
@@ -341,8 +352,9 @@ export const getAction = defineUserQuery({
     const { userId } = actor;
     await requireFeature(ctx, FLAG, userId);
     const { thread, role } = await requireThreadIn(ctx, actor, threadId);
-    const { modelId, effort } = await chatModel(ctx, thread, userId);
-    return { ...shown(thread, role), model: await modelSummary(ctx, modelId), ...(effort ? { effort } : {}) };
+    const models = await workspaceModels(ctx, { userId, workspaceId: thread.workspaceId });
+    const { modelId, effort } = await threadModel(models, thread);
+    return { ...shown(thread, role), model: await models.summary(modelId), ...(effort ? { effort } : {}) };
   },
 });
 export const get = userQuery(getAction);
@@ -357,8 +369,9 @@ export const newChatModel = query({
     await requireFeature(ctx, FLAG, user._id);
     const working = await workingIn(ctx, user, workspaceId);
     if (!working) throw createError("NOT_FOUND", "Workspace not found");
-    const pick = await assistantPick(ctx, working);
-    return { model: await modelSummary(ctx, pick?.modelId ?? null), ...(pick?.effort ? { effort: pick.effort } : {}) };
+    const models = await workspaceModels(ctx, working);
+    const pick = await pickForAssistant(models);
+    return { model: await models.summary(pick?.modelId ?? null), ...(pick?.effort ? { effort: pick.effort } : {}) };
   },
 });
 export const getForAssistant = assistantQuery(getAction);

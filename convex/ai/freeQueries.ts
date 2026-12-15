@@ -6,10 +6,10 @@ import { createError } from "../lib/errors";
 import { rateLimit } from "../lib/rateLimit";
 import { requireAvailableModel, requireEffort, requireTaskModel } from "../models/catalog";
 import { effortValidator, modelSummaryValidator } from "../aiModelConfig/validators";
-import { FLAG_REGISTRY } from "../../lib/feature-flags/registry";
+import { readSwitch } from "../featureFlags/queries";
 import { FREE_QUERY_DEFAULTS, FREE_QUESTIONS_FLAG } from "../../lib/ai/free-queries";
 import type { Effort } from "../../lib/ai/core/call-options";
-import { modelSummary, slugPick } from "./serverModel";
+import { slugPick, taskModels } from "./serverModel";
 import { refuseApps } from "../lib/auth";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,11 +29,6 @@ async function settingsOf(ctx: QueryCtx) {
   return { row, ...FREE_QUERY_DEFAULTS, effort: FREE_QUERY_DEFAULTS.effort as Effort | undefined, ...row };
 }
 
-async function switchedOn(ctx: QueryCtx) {
-  const flag = await ctx.db.query("featureFlags").withIndex("by_key", (q) => q.eq("key", FREE_QUESTIONS_FLAG)).unique();
-  return flag?.enabled ?? FLAG_REGISTRY[FREE_QUESTIONS_FLAG].enabled;
-}
-
 const whoValidator = v.union(v.object({ person: v.string() }), v.object({ address: v.string() }));
 
 /**
@@ -47,7 +42,7 @@ export const claim = internalMutation({
     v.object({ kind: v.union(v.literal("off"), v.literal("limit"), v.literal("unavailable")) }),
   ),
   handler: async (ctx, { who }) => {
-    if (!(await switchedOn(ctx))) return { kind: "off" as const };
+    if (!(await readSwitch(ctx, FREE_QUESTIONS_FLAG))) return { kind: "off" as const };
     const settings = await settingsOf(ctx);
     const pick = await slugPick(ctx, settings.modelId, settings.effort, TASK);
     if (!pick) {
@@ -103,14 +98,15 @@ export const settings = query({
     await refuseApps(ctx);
     await requireAdmin(ctx);
     const { modelId, effort, perAddress, perPerson, signedOutPerDay, signedInPerDay } = await settingsOf(ctx);
-    const pick = await slugPick(ctx, modelId, effort, TASK);
+    const models = taskModels(ctx);
+    const pick = await models.slug(modelId, effort, TASK);
     const of = async (audience: "signedIn" | "signedOut") => {
       const row = await ctx.db.query("freeQueryDays").withIndex("by_day_and_audience", (q) => q.eq("day", day).eq("audience", audience)).unique();
       return { calls: row?.calls ?? 0, failed: row?.failed ?? 0, costUsd: row?.costUsd ?? 0 };
     };
     return {
       perAddress, perPerson, signedOutPerDay, signedInPerDay,
-      model: await modelSummary(ctx, pick?.modelId ?? null),
+      model: await models.summary(pick?.modelId ?? null),
       ...(pick?.effort && { effort: pick.effort }),
       signedIn: await of("signedIn"),
       signedOut: await of("signedOut"),

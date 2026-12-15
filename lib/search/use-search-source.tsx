@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import { useDbFlags } from "@/lib/feature-flags/provider";
-import { SEARCH_SOURCE_FLAG, sourceFromFlag, type SearchSource } from "./source";
+import { searchSourceIn, type SearchSource } from "./source";
 
 const Pinned = createContext<SearchSource | null>(null);
 
@@ -13,5 +13,5 @@ export const PinSearchSource = Pinned.Provider;
 export function useSearchSource(): SearchSource {
   const pinned = useContext(Pinned);
   const flags = useDbFlags();
-  return pinned ?? sourceFromFlag(flags?.find((flag) => flag.key === SEARCH_SOURCE_FLAG)?.enabled);
+  return pinned ?? searchSourceIn(flags);
 }

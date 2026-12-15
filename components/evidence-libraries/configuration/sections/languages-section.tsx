@@ -11,11 +11,17 @@ import {
 } from "@/components/ui/select";
 import { type Locale, LOCALES, settleFeatures } from "@/lib/evidence-libraries/configuration/rules";
 import { Field, FieldError } from "../section-card";
-import { ChoiceChips, EmptyList, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { ChoiceChips, FieldGroup, ListRow, move, SortableList, ToggleRow } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { LanguagesIcon } from "@/components/icons";
 
-export function LanguagesSection({ draft, saved, patch, reset }: SectionProps) {
+export const LanguagesSection = sectionEditor(["localization"], function LanguagesSection({
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.languages");
   const localization = draft.localization;
   const name = (code: Locale) => t(`names.${code}`);
@@ -39,8 +45,7 @@ export function LanguagesSection({ draft, saved, patch, reset }: SectionProps) {
       sectionKey="languages"
       icon={LanguagesIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <div className="space-y-1.5">
@@ -130,4 +135,4 @@ export function LanguagesSection({ draft, saved, patch, reset }: SectionProps) {
       </FieldGroup>
     </SectionShell>
   );
-}
+});

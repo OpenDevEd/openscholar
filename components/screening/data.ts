@@ -10,7 +10,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { SOURCE_FAILURE_VIEWS } from "@/convex/screening/validators";
 import { DECISIONS, NAMED_REASONS as OTHER_KEYS, RESULTS, advisory, canConflict, hidesVotes, gotThrough, isFinal, SHORT_NAME_LENGTH, SOMEONE, defaultStars, hash, kappa, modelKey as reviewerKey, nextResolver, readersFor, scoreOf, shortOf, twinsNamed, type Criterion as SharedCriterion, type Decision, type Result, type Rule as SharedRule } from "@/lib/screening/rules";
 // The English a file is written in, apart from the pages' messages so a file doesn't load them all: it names the results, decisions and reasons as the English pages do (messages/en-US.json `screening.words`).
-import FILE_WORDS from "@/messages/screening-fragments/words.json";
+import FILE_WORDS from "@/lib/screening/file-words/words.json";
 
 export { DECISIONS, RESULTS, SHORT_NAME_LENGTH, hash, shortOf };
 export type { Decision, Result };

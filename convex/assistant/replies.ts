@@ -16,7 +16,6 @@ import { getConvexSize, v, type Infer, type Value } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { SERVER_MODEL_SLUG } from "../ai/config";
 import { effortValidator } from "../aiModelConfig/validators";
 import { capReached, spendingRoom } from "../billing/memberCaps";
 import { requireFeature } from "../featureFlags/guard";
@@ -27,10 +26,11 @@ import { ADDED_PAPERS_MAX } from "../../lib/evidence-libraries/added-papers";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery, mutation, query } from "../lib/functions";
 import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
-import { requireAvailableModel } from "../models/catalog";
+import { requireAvailable } from "../models/catalog";
 import { errorCodeValidator, parseChatError } from "../../lib/errors/taxonomy";
 import { NEW_CHAT_TITLE, titleFrom } from "../../lib/assistant/title";
-import { notePart, viewOf } from "../../lib/assistant/view";
+import { readableCollection } from "../library/collectionMembership";
+import { collectionInView, collectionReference, notePart, viewOf } from "../../lib/assistant/view";
 import { hasVariants, variantIn, viewOf as actionView } from "../../lib/assistant/actions";
 import { CHAT_PROMPT_MAX_CHARS } from "../../lib/extraction/limits";
 import { ASSISTANT_REPLIES_AT_ONCE } from "../lib/constants";
@@ -128,9 +128,9 @@ export const send = mutation({
     // The model reads what the person attached with the message: images as they are, PDFs a range of pages at a time.
     const attached = files.length ? await partsFor(ctx, userId, files) : { parts: [], images: false, pdfs: false };
     const images = attached.parts;
-    if (attached.images || attached.pdfs) {
-      const { modelId } = await chatModel(ctx, thread, userId);
-      const model = modelId ? await ctx.db.get("models", modelId) : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+    const selected = attached.images || attached.pdfs ? await chatModel(ctx, thread, userId) : undefined;
+    if (selected) {
+      const { model } = selected;
       const name = model ? stripProviderPrefix(model.name) : "This chat's model";
       if (attached.images && !readsImages(model?.inputModalities)) throw createError("VALIDATION_ERROR", `${name} can't read images. Pick another model for this chat to send them.`);
       if (attached.pdfs && !readsPdfs(model?.inputModalities)) throw createError("VALIDATION_ERROR", `${name} can't read PDFs. Pick another model for this chat to send them.`);
@@ -145,13 +145,18 @@ export const send = mutation({
     // there, so nothing already sent changes. The note is left out when this person's last
     // message said the same place on the same day and the model still reads that message: it
     // isn't summarized, and no summary is owed that would take its place before this one is
-    // answered. In a shared chat each person's messages say their own place.
+    // answered. In a shared chat each person's messages say their own place. Refresh a
+    // collection on every send because it may have been renamed, removed or unshared.
     const now = Date.now();
     const view = address === undefined ? null : viewOf(address);
     // ponytail: the server's day, in UTC. Send the person's own date with the message if a day's difference near midnight comes to matter.
     const today = new Date(now).toISOString().slice(0, 10);
     const said = thread.view && thread.view.userId === userId && thread.view.order > (thread.compactedThrough ?? -1) && thread.compactionOwed !== true ? thread.view : undefined;
-    const moved = (view !== null && view !== said?.address) || today !== said?.day;
+    const addressNow = view ?? said?.address;
+    const col = collectionInView(addressNow);
+    const current = (await readableCollection(ctx, { userId, workspaceId }, col))?.collection;
+    const collection = current ? collectionReference(current._id, current.name) : col ? "unavailable" : undefined;
+    const moved = addressNow !== said?.address || collection !== said?.collection || today !== said?.day;
     // Changes of the assistant's this person took back with Undo since the model was last told (./undo.ts). They were
     // changes to this person's own records, so someone else's undos wait for a message of theirs.
     const mine = (thread.undone ?? []).filter((entry) => entry.userId === userId);
@@ -166,12 +171,13 @@ export const send = mutation({
     }
     const more = (thread.undoneMore ?? []).find((entry) => entry.userId === userId)?.count;
     if (more) undone.push(`and ${more} before these`);
+    const note = moved || undone.length ? notePart({ page: addressNow, collection, today, chat: threadId, undone }) : undefined;
     const { messageId, message } = await assistant.saveMessage(ctx, {
       threadId: thread.agentThreadId,
       userId,
       // What this person undid goes with their message, whether or not the place changed. Their words come first, which is what the chat shows (`typed`).
-      ...(moved || undone.length || images.length
-        ? { message: { role: "user" as const, content: [{ type: "text" as const, text }, ...images, ...(moved || undone.length ? [{ type: "text" as const, text: notePart({ page: view ?? undefined, today, chat: threadId, undone }) }] : [])] } }
+      ...(note || images.length
+        ? { message: { role: "user" as const, content: [{ type: "text" as const, text }, ...images, ...(note ? [{ type: "text" as const, text: note }] : [])] } }
         : { prompt: text }),
       skipEmbeddings: true,
     });
@@ -183,7 +189,11 @@ export const send = mutation({
     // A chat made before it had a message, to share it or to set what it may spend, is named by its first.
     // ponytail: told apart by its title alone, so a chat renamed to exactly the default before its first message is named over. A flag on the chat for "named by hand" if that ever matters.
     const title = thread.preview === undefined && thread.title === NEW_CHAT_TITLE ? titleFrom(text) : "";
-    await startReply(ctx, thread, userId, workspaceId, { messageId, order: message.order }, { ...(title ? { title } : {}), preview: previewOf(text), ...(moved ? { view: { ...((view ?? said?.address) === undefined ? {} : { address: view ?? said?.address }), day: today, userId, order: message.order } } : {}) });
+    await startReply(ctx, thread, userId, workspaceId, { messageId, order: message.order, selected }, {
+      ...(title ? { title } : {}),
+      preview: previewOf(text),
+      ...(moved ? { view: { address: addressNow, collection, day: today, userId, order: message.order } } : {}),
+    });
     return null;
   },
 });
@@ -194,13 +204,15 @@ export const send = mutation({
  * they let a reply spend here. `patch` goes to the chat with the lock. The caller has
  * admitted the reply (`admit`) and settled what the last one left (`settleAsked`, `healCalls`).
  */
-export async function startReply(ctx: MutationCtx, thread: Doc<"assistantThreads">, userId: Id<"users">, workspaceId: Id<"workspaces">, { messageId, order }: { messageId: string; order: number }, patch: Partial<Doc<"assistantThreads">> = {}) {
-  const { modelId, effort } = await chatModel(ctx, thread, userId);
+export async function startReply(
+  ctx: MutationCtx, thread: Doc<"assistantThreads">, userId: Id<"users">, workspaceId: Id<"workspaces">,
+  { messageId, order, selected }: { messageId: string; order: number; selected?: Awaited<ReturnType<typeof chatModel>> },
+  patch: Partial<Doc<"assistantThreads">> = {},
+) {
+  const { modelId, effort, model } = selected ?? await chatModel(ctx, thread, userId);
   // The model the chat falls back on, or one picked before the rule, is held to it too. So is
   // the server's own default, which runs when nothing picks a model, where the catalog has it.
-  const model = modelId
-    ? await requireAvailableModel(ctx, modelId)
-    : await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", SERVER_MODEL_SLUG)).unique();
+  if (modelId) requireAvailable(model);
   if (model) requireAssistantModel(model);
   const now = Date.now();
   const attemptId = `${now}:${Math.random().toString(36).slice(2)}`;
@@ -422,13 +434,14 @@ const resumeValidator = v.object({ ...turnArgs, promptMessageId: v.string(), use
  */
 export const compacted = internalQuery({
   args: { threadId: v.id("assistantThreads") },
-  returns: v.object({ summary: v.optional(v.string()), compactedThrough: v.optional(v.number()), owed: v.boolean(), answering: v.optional(v.number()) }),
+  returns: v.object({ summary: v.optional(v.string()), compactedThrough: v.optional(v.number()), owed: v.boolean(), collectionView: v.boolean(), answering: v.optional(v.number()) }),
   handler: async (ctx, { threadId }) => {
     const thread = await ctx.db.get("assistantThreads", threadId);
     return {
       ...(thread?.summary ? { summary: thread.summary } : {}),
       ...(thread?.compactedThrough !== undefined ? { compactedThrough: thread.compactedThrough } : {}),
       owed: thread?.compactionOwed === true,
+      collectionView: !!thread?.view?.collection && thread.view.userId === thread.reply?.senderId,
       ...(thread?.reply ? { answering: thread.reply.order } : {}),
     };
   },

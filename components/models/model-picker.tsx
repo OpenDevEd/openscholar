@@ -4,26 +4,28 @@
 // Evidence Library's models all open it. Models are grouped by vendor, filtered
 // to what the task can use, and show intelligence, context and cost side by side.
 
-import { createContext, useContext, useDeferredValue, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { EASE } from "@/lib/motion";
+import { createContext, useContext, useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useQuery } from "convex/react";
+import { useModelCatalog } from "@/lib/ai/use-model-catalog";
 import { useTranslations } from "next-intl";
 // ui-rules-allow: raw-primitive -- the picker draws its own search field and rows; the shared Command parts add an icon row and row padding
 import { Command as CommandPrimitive } from "cmdk";
 import { ArrowLeft, ArrowUpRight, Check, FileText, ImageIcon, Search } from "@/components/icons";
 import type { FunctionReturnType } from "convex/server";
-import { api } from "@/convex/_generated/api";
+import type { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { getModelIcon } from "@/components/icons/provider-icons";
-import { stripProviderPrefix } from "@/lib/ai/model-display";
+import { modelInputs, stripProviderPrefix } from "@/lib/ai/model-display";
+import { readsImages, readsPdfs } from "@/lib/assistant/files";
 import { isVariant } from "@/lib/ai/native-model-id";
 import { usableFor, type AiTask } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
 import { Segmented } from "@/components/settings/parts";
 import { EffortMeter, IntelligenceMeter, priceLabel } from "@/components/models/meters";
-import { EASE, PRESET_ICONS, effortOf, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { PRESET_ICONS, effortOf, toMapModel, type MapModel, type PickedModel, type PresetPick } from "@/components/settings/model-map";
 import { Spinner } from "@/components/ui/spinner";
 
 export type CatalogModel = FunctionReturnType<typeof api.models.queries.listCatalogOptions>[number];
@@ -51,6 +53,32 @@ const vendorOf = (modelId: string) => {
 };
 const vendorName = (vendor: string) => VENDOR_NAMES[vendor] ?? vendor.charAt(0).toUpperCase() + vendor.slice(1);
 const featured = (vendor: string) => (FEATURED as readonly string[]).includes(vendor);
+const vendorRank = (vendor: string) => featured(vendor) ? FEATURED.indexOf(vendor as (typeof FEATURED)[number]) : FEATURED.length;
+const CHAT_TASKS = ["chat"] as const;
+
+function modelChoices(catalog: CatalogModel[], tasks: readonly AiTask[], provider?: string, exclude?: string[]) {
+  const excluded = new Set(exclude);
+  const rows = catalog.filter((row) =>
+    (!provider || (row.provider === provider && !isVariant(row.modelId))) &&
+    !excluded.has(row.modelId) &&
+    tasks.every((task) => usableFor(row, task)),
+  );
+  const byId = new Map<string, CatalogModel>();
+  const byVendor = new Map<string, CatalogModel[]>();
+  for (const row of rows) {
+    byId.set(row.modelId, row);
+    const vendor = vendorOf(row.modelId);
+    const group = byVendor.get(vendor);
+    if (group) group.push(row);
+    else byVendor.set(vendor, [row]);
+  }
+  // Featured vendors first, then the rest by name. Each group starts with its smartest model.
+  const sorted = [...byVendor].sort(([a], [b]) => vendorRank(a) - vendorRank(b) || vendorName(a).localeCompare(vendorName(b)));
+  for (const [, models] of sorted) {
+    models.sort((a, b) => (b.intelligenceIndex ?? -1) - (a.intelligenceIndex ?? -1) || (b.createdOnOpenRouter ?? 0) - (a.createdOnOpenRouter ?? 0));
+  }
+  return { byId, byVendor, sorted };
+}
 
 function contextLabel(tokens: number | undefined) {
   if (!tokens) return null;
@@ -64,41 +92,34 @@ const GRID =
   "grid grid-cols-[minmax(0,1fr)_6rem_1rem] items-center gap-x-3 gap-y-1 @[26rem]/picker:grid-cols-[minmax(0,1fr)_2.5rem_6.5rem_6rem_1rem] @[32rem]/picker:grid-cols-[minmax(0,1fr)_2.5rem_6.5rem_3rem_6rem_1rem]";
 const NAME_CELL = "col-span-3 @[26rem]/picker:col-span-1";
 
-/** What a model takes in besides text, from OpenRouter's modality ("text+image+file->text"). */
-const inputsOf = (modality: string | undefined) => new Set((modality?.split("->")[0] ?? "").split("+"));
-
-/** Whether a model reads images and PDFs: one slot each, so the icons line up down the list. */
-function Reads({ model }: { model: CatalogModel | undefined }) {
-  const t = useTranslations("modelPicker");
-  const inputs = inputsOf(model?.modality);
-  const image = inputs.has("image");
-  const file = inputs.has("file");
-  const label = [image && t("readsImages"), file && t("readsPdfs")].filter(Boolean).join(", ");
-  return (
-    <span className={cn(READS_CELL, "items-center gap-1.5 text-foreground/60")} aria-label={label || undefined}>
-      <ImageIcon className={cn("size-4", !image && "invisible")} aria-hidden />
-      <FileText className={cn("size-4", !file && "invisible")} aria-hidden />
-    </span>
-  );
-}
 const CONTEXT_CELL = "hidden text-end @[32rem]/picker:block";
-const READS_CELL = "hidden @[26rem]/picker:flex";
+// Reserve each icon's column even on rows without it. No hidden icons to mount.
+const READS_CELL = "hidden @[26rem]/picker:grid grid-cols-[1rem_1rem] gap-1.5";
+const CHECK_MARK = <Check className="size-4 text-primary" />;
 
 /** What a model costs where the picker is opened, in the unit that place charges in: credits a paper for a screening. Its price per million tokens elsewhere. */
 export type PickerPrice = { heading: string; of: (model: CatalogModel) => string };
 const PriceIn = createContext<PickerPrice | undefined>(undefined);
 
-/** The intelligence meter, context and cost of a model, as row cells. */
+/** Input types, intelligence, context and cost of a model, as row cells. */
 function Stats({ model }: { model: CatalogModel | undefined }) {
   const t = useTranslations("modelPicker");
   const price = useContext(PriceIn);
+  const inputs = modelInputs(model);
+  const image = readsImages(inputs);
+  const file = readsPdfs(inputs);
+  const label = [image && t("readsImages"), file && t("readsPdfs")].filter(Boolean).join(", ");
   const free = model && model.inputPricePerMillion === 0 && model.outputPricePerMillion === 0;
   return (
     <>
-      <Reads model={model} />
+      <span className={cn(READS_CELL, "h-4 text-foreground/60")} aria-label={label || undefined}>
+        {image && <ImageIcon className="size-4" aria-hidden />}
+        {file && <FileText className="col-start-2 size-4" aria-hidden />}
+      </span>
       <IntelligenceMeter index={model?.intelligenceIndex} />
       <span className={cn(CONTEXT_CELL, "text-xs tabular-nums text-muted-foreground")}>{contextLabel(model?.contextLength)}</span>
-      <span className="text-end text-xs tabular-nums text-muted-foreground">
+      {/* A preset spanning several models has no price or score. Keep its second line on phones. */}
+      <span className="min-h-4 text-end text-xs tabular-nums text-muted-foreground">
         {!model ? null : free ? (
           <span className="rounded-full bg-success/15 px-1.5 py-0.5 font-medium ink-success">{t("free")}</span>
         ) : price ? (
@@ -240,7 +261,7 @@ export function ModelPicker({
   align = "end",
   side,
   presets,
-  tasks = [],
+  tasks,
   exclude,
   price,
   width = "w-[38rem]",
@@ -290,34 +311,13 @@ export function ModelPicker({
   };
   // Subscribed from mount, not on open, so the list is there the moment the picker opens.
   // Every picker shares this one subscription and filters for its own tasks.
-  const catalog = useQuery(api.models.queries.listCatalogOptions, {});
-  const needed = tasks.length > 0 ? tasks : (["chat"] as const);
-
-  // ponytail: filtered and grouped on every render; a few hundred rows is cheap.
-  const rows = (catalog ?? []).filter(
-    (row) =>
-      (!provider || (row.provider === provider && !isVariant(row.modelId))) &&
-      !exclude?.includes(row.modelId) &&
-      needed.every((task) => usableFor(row, task)),
+  const catalog = useModelCatalog();
+  const needed = tasks?.length ? tasks : CHAT_TASKS;
+  const { byId, byVendor, sorted } = useMemo(
+    () => modelChoices(catalog ?? [], needed, provider, exclude),
+    [catalog, needed, provider, exclude],
   );
-  const byId = new Map(rows.map((row) => [row.modelId, row]));
-  const present = new Set(rows.map((row) => vendorOf(row.modelId)));
-  // Featured vendors first in their order, then the rest by name; smartest first inside each.
-  const groups = (() => {
-    const shown = rows.filter((row) => {
-      const v = vendorOf(row.modelId);
-      return vendor === "all" || (vendor === "other" ? !featured(v) : v === vendor);
-    });
-    const map = new Map<string, CatalogModel[]>();
-    for (const row of shown) map.set(vendorOf(row.modelId), [...(map.get(vendorOf(row.modelId)) ?? []), row]);
-    const rank = (v: string) => (featured(v) ? FEATURED.indexOf(v as (typeof FEATURED)[number]) : FEATURED.length);
-    return [...map.entries()]
-      .sort(([a], [b]) => rank(a) - rank(b) || vendorName(a).localeCompare(vendorName(b)))
-      .map(([v, list]) => [
-        v,
-        list.sort((a, b) => (b.intelligenceIndex ?? -1) - (a.intelligenceIndex ?? -1) || (b.createdOnOpenRouter ?? 0) - (a.createdOnOpenRouter ?? 0)),
-      ] as const);
-  })();
+  const groups = vendor === "all" ? sorted : sorted.filter(([v]) => vendor === "other" ? !featured(v) : v === vendor);
 
   // Every opening starts on the full list. It resets here rather than on close, so
   // nothing inside the popover changes while it fades out.
@@ -353,7 +353,7 @@ export function ModelPicker({
   // Every filter shows from the first frame; one with nothing for these tasks is disabled once the list is in.
   const filters = provider ? [] : ["all", ...FEATURED, "other"];
   const empty = (v: string) =>
-    catalog !== undefined && v !== "all" && (v === "other" ? ![...present].some((p) => !featured(p)) : !present.has(v));
+    catalog !== undefined && v !== "all" && (v === "other" ? !sorted.some(([p]) => !featured(p)) : !byVendor.has(v));
 
   return (
     <PriceIn.Provider value={price}>
@@ -487,7 +487,7 @@ export function ModelPicker({
                           </span>
                         </span>
                         <Stats model={only ? byId.get(only.id) : undefined} />
-                        <Check className={cn("size-4 text-primary", selected ? "opacity-100" : "opacity-0")} />
+                        {selected && CHECK_MARK}
                       </CommandPrimitive.Item>
                     );
                   })}
@@ -524,7 +524,7 @@ export function ModelPicker({
                             <span dir="auto" className={cn("truncate", selected && "font-medium")}>{stripProviderPrefix(row.name)}</span>
                           </span>
                           <Stats model={row} />
-                          <Check className={cn("size-4 text-primary", selected ? "opacity-100" : "opacity-0")} />
+                          {selected && CHECK_MARK}
                         </CommandPrimitive.Item>
                       );
                     })}

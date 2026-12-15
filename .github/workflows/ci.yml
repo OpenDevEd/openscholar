@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Recheck the pinned email source and the full regular suite on dev.
+  schedule:
+    - cron: "41 8 * * 0"
   push:
     branches:
       - main
@@ -11,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -22,9 +25,13 @@ jobs:
     permissions:
       actions: read
       contents: read
+      pull-requests: read
     outputs:
+      base_sha: ${{ steps.detect.outputs.base_sha }}
       tested: ${{ steps.tested.outputs.passed }}
+      instructions_only: ${{ steps.detect.outputs.instructions_only }}
       runtime_required: ${{ steps.detect.outputs.runtime_required }}
+      email_required: ${{ steps.detect.outputs.email_required }}
     steps:
       # A pull request run tests the merge result and, when every check ran and
       # passed, records the tree it tested. A push to dev with that tree has
@@ -41,16 +48,22 @@ jobs:
           # Any lookup failure runs the full suite.
           passed=false
           tree="$(curl -fsS -H "$auth" "$api/git/commits/$GITHUB_SHA" | jq -r .tree.sha)" || tree=""
+          # A matching artifact name alone cannot identify who tested the tree.
+          # The merged PR also supplies the original head for squash merges.
+          head="$(curl -fsS -H "$auth" "$api/commits/$GITHUB_SHA/pulls" |
+            jq -er --arg sha "$GITHUB_SHA" --arg branch "$GITHUB_REF_NAME" \
+              '.[] | select(.merged_at and .merge_commit_sha == $sha and .base.ref == $branch) | .head.sha // empty')" || head=""
           runs=""
-          if [ -n "$tree" ]; then
+          if [[ "$tree" =~ ^[0-9a-f]{40}$ && "$head" =~ ^[0-9a-f]{40}$ ]]; then
             runs="$(curl -fsS -H "$auth" "$api/actions/artifacts?name=ci-passed-$tree" \
               | jq -r '.artifacts[] | select(.expired | not) | .workflow_run.id')" || runs=""
           fi
           # Only a successful pull request run of this workflow from this
           # repository counts. A fork could upload the same artifact name.
           for run in $runs; do
-            if curl -fsS -H "$auth" "$api/actions/runs/$run" | jq -e --arg repository "$GITHUB_REPOSITORY" \
-              '.path == ".github/workflows/ci.yml" and .event == "pull_request" and .conclusion == "success" and .head_repository.full_name == $repository' > /dev/null; then
+            if curl -fsS -H "$auth" "$api/actions/runs/$run" | jq -e --arg repository "$GITHUB_REPOSITORY" --arg head "$head" \
+              '.path == ".github/workflows/ci.yml" and .event == "pull_request" and .conclusion == "success"
+                and .head_sha == $head and .head_repository.full_name == $repository' > /dev/null; then
               passed=true
               echo "Pull request run $run already passed tree $tree."
               break
@@ -61,7 +74,7 @@ jobs:
       - if: steps.tested.outputs.passed != 'true'
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
 
       - name: Detect runtime changes
         id: detect
@@ -69,17 +82,37 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # Compare both path and rule changes against the base actually merged.
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            BASE_SHA="$(git rev-parse --verify HEAD^1)"
+          fi
+          echo "base_sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
 
-          if [[ "$EVENT_NAME" != "pull_request" ]]; then
-            echo "runtime_required=true" >> "$GITHUB_OUTPUT"
+          # Match internal guidance only. A rename must also check the old path.
+          if [[ "$EVENT_NAME" == pull_request || ( "$EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/dev ) ]] &&
+            git diff --quiet --no-renames "$BASE_SHA" "$GITHUB_SHA" -- . \
+              ':(exclude)AGENTS.md' ':(exclude)CLAUDE.md' ':(exclude)docs/agents/project.md' ':(exclude)docs/test-quality.md'; then
+            git diff --check "$BASE_SHA" "$GITHUB_SHA"
+            # Guidance must not hide a failed or still-running dev push.
+            if [[ "$EVENT_NAME" == push ]]; then
+              runs="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"
+              if ! curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" \
+                "$runs?branch=dev&event=push&head_sha=$BASE_SHA&per_page=1" |
+                jq -e --arg base "$BASE_SHA" '.workflow_runs[0] | .head_sha == $base and .status == "completed" and .conclusion == "success"' >/dev/null; then
+                echo "runtime_required=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "instructions_only=true" >> "$GITHUB_OUTPUT"
+            echo "runtime_required=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if [[ -z "$BASE_SHA" ]] || ! git cat-file -e "$BASE_SHA^{commit}"; then
-            echo "Could not resolve the pull request base. Running runtime tests."
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
             echo "runtime_required=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -91,26 +124,45 @@ jobs:
           fi
 
           runtime_required=false
+          email_required=false
           while IFS= read -r changed_file; do
             [[ -z "$changed_file" ]] && continue
+            # The app serves the marketing site's planet script. Keep its build
+            # and browser checks even when the rest of a change is site-only.
             case "$changed_file" in
-              *.md|*.png|*.jpg|*.jpeg|*.webp|docs/*|plans/*|.agents/*|.claude/*|convex/_generated/*)
+              marketing/src/planet/*)
+                runtime_required=true
+                ;;
+              marketing/*|tests/*|*.md|*.png|*.jpg|*.jpeg|*.webp|docs/*|plans/*|.agents/*|.claude/*|convex/_generated/*)
                 ;;
               *)
                 runtime_required=true
-                break
+                ;;
+            esac
+            # Only skip the source checkout for known unrelated files. Changes
+            # to CI, dependencies, sync scripts and unknown paths always verify.
+            case "$changed_file" in
+              lib/emails/*|lib/escape-html.ts|lib/evidence-libraries/configuration/*)
+                email_required=true
+                ;;
+              app/*|components/*|convex/*|lib/*|messages/*|public/*|tests/*|e2e/*|marketing/*|docs/*|plans/*|*.md|\
+              scripts/user-actions-exempt.json|scripts/convex-rules.json)
+                ;;
+              *)
+                email_required=true
                 ;;
             esac
           done <<< "$changed_files"
 
           echo "runtime_required=$runtime_required" >> "$GITHUB_OUTPUT"
+          echo "email_required=$email_required" >> "$GITHUB_OUTPUT"
 
   unit-tests:
     name: Unit tests
     runs-on: openscholar-light
     timeout-minutes: 20
     needs: changes
-    if: needs.changes.outputs.tested != 'true'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.instructions_only != 'true'
     outputs:
       email_source: ${{ steps.email-source-access.outputs.available }}
     env:
@@ -120,10 +172,11 @@ jobs:
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
       NEXT_PUBLIC_CONVEX_URL: https://example.convex.cloud
     steps:
-      # Full history: the Convex rules compare pending lists with the branch's base.
+      # A PR's base is the merge commit's first parent. Pushes can span
+      # several commits and scheduled runs compare against origin/dev.
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
 
       - uses: ./.github/actions/setup-project
 
@@ -143,12 +196,12 @@ jobs:
           fi
 
       - name: Read the pinned email source revision
-        if: steps.email-source-access.outputs.available == 'true'
+        if: needs.changes.outputs.email_required != 'false' && steps.email-source-access.outputs.available == 'true'
         id: email-source
         run: echo "commit=$(node -p 'require("./lib/emails/source-lock.json").commit')" >> "$GITHUB_OUTPUT"
 
       - name: Check out the shared email source
-        if: steps.email-source-access.outputs.available == 'true'
+        if: steps.email-source.outcome == 'success'
         uses: actions/checkout@v6
         with:
           repository: OpenDevEd/evidence-community
@@ -163,55 +216,46 @@ jobs:
           persist-credentials: false
 
       - name: Verify the shared email source
-        if: steps.email-source-access.outputs.available == 'true'
+        if: steps.email-source.outcome == 'success'
         run: npm run check:email-template -- .email-source
 
       - name: Remove the source checkout
-        if: always()
+        if: always() && steps.email-source.outcome == 'success'
         run: rm -rf .email-source
 
-      - name: Check UI rules
-        run: npm run check:ui-rules
-
-      - name: Check every OpenAlex request carries the key
-        run: npm run check:openalex-key
-
-      - name: Check only extraction imports its mutations and queries
-        run: npm run check:extraction-imports
-
-      - name: Check only the assistant's modules load its agent
-        run: npm run check:module-weight
-
-      - name: Check no page loads the chat, the topic catalog or translations it does not use
-        run: npm run check:page-weight
-
-      - name: Check every user action is registered for the assistant
-        run: npm run check:user-actions
-
-      - name: Check the Convex rules (every list paged, returns validators, no clock in queries)
+      # Run one analysis at a time alongside Vitest so the two TypeScript
+      # programs never compete for memory on the same runner.
+      - name: Run unit and contract tests alongside rules and type checking
+        shell: bash
         env:
-          # A pull request compares with its base; a push with the commit it moved from.
-          RULES_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: npm run check:convex-rules
-
-      # The browser job builds Next.js on the same guest at the same time. Fifteen jsdom workers on a shared CPU share pushed single tests
-      # past their timeouts; eight finish sooner.
-      # CI's one type check (the e2e build skips its own) runs beside the tests.
-      - name: Type check, and run unit and contract tests
+          RULES_BASE: ${{ needs.changes.outputs.base_sha }}
         run: |
-          (npx next typegen && npx tsc --noEmit) > "$RUNNER_TEMP/types.log" 2>&1 &
-          types=$!
-          tests_status=0
-          npm run test -- --maxWorkers=8 || tests_status=$?
-          types_status=0
-          wait "$types" || types_status=$?
-          echo "::group::Type check"
-          cat "$RUNNER_TEMP/types.log"
-          echo "::endgroup::"
-          if (( tests_status != 0 || types_status != 0 )); then
-            printf '::error::Failed: tests=%s types=%s\n' "$tests_status" "$types_status"
-            exit 1
-          fi
+          (
+            failed=()
+            for check in check:convex-rules check:ui-rules check:openalex-key check:extraction-imports check:module-weight check:page-weight check:user-actions; do
+              echo "::group::$check"
+              npm run "$check" || failed+=("$check")
+              echo "::endgroup::"
+            done
+            echo "::group::Type check"
+            # Checkout cleans the workspace. Keep TypeScript's incremental
+            # state on this runner so it can recheck affected files on each run.
+            (npx next typegen && npx tsc --noEmit --tsBuildInfoFile "$HOME/.cache/openscholar-ci.tsbuildinfo") || failed+=(types)
+            echo "::endgroup::"
+            if (( ${#failed[@]} )); then
+              echo "::error::Failed checks: ${failed[*]}"
+              exit 1
+            fi
+          ) > "$RUNNER_TEMP/analysis.log" 2>&1 &
+          analysis=$!
+
+          # Stream Vitest output even if the job times out. Eight workers beat
+          # fifteen when the browser build shares this guest's eight CPUs.
+          result=0
+          npm run test -- --maxWorkers=8 || result=1
+          wait "$analysis" || result=1
+          cat "$RUNNER_TEMP/analysis.log"
+          exit "$result"
 
   e2e-auth:
     runs-on: openscholar-secret
@@ -222,10 +266,11 @@ jobs:
     if: needs.changes.outputs.runtime_required == 'true'
     outputs:
       ran: ${{ steps.auth-environment.outputs.available }}
-    # One test backend: each run pushes its own Convex functions, so runs take turns.
+    # One test backend. Queue different PRs instead of evicting the previous
+    # waiter. Workflow concurrency still replaces stale revisions of one PR.
     concurrency:
       group: e2e-auth-convex
-      cancel-in-progress: false
+      queue: max
     env:
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
       CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
@@ -273,7 +318,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
             printf '::error::Missing required auth secret/env: %s\n' "${missing_vars[*]}"
             exit 1
           fi
@@ -291,7 +336,7 @@ jobs:
           CLERK_SECRET_KEY: sk_test_placeholder
           NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
           NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
-        run: npm run build
+        run: npm run build:standalone
 
       - name: Install Playwright browser
         if: steps.auth-environment.outputs.available == 'true'
@@ -312,10 +357,16 @@ jobs:
           npx convex deploy --yes --typecheck=disable
           # Each run reserves a library, and an organization holds 200 at most: the test
           # backend starts every run with none. Its only libraries are the ones runs made.
-          : > "$RUNNER_TEMP/no-rows.jsonl"
-          for table in evidenceLibraries evidenceLibraryConfigDrafts evidenceLibraryConfigRevisions evidenceLibraryConfigSections evidenceLibraryConfigOperations evidenceLibraryRuntimeBindings; do
-            npx convex import --table "$table" --replace --yes "$RUNNER_TEMP/no-rows.jsonl"
-          done
+          # --replace clears only the tables named in this one snapshot.
+          python3 - "$RUNNER_TEMP/empty-libraries.zip" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1], "w") as archive:
+              for table in ("evidenceLibraries", "evidenceLibraryConfigDrafts", "evidenceLibraryConfigRevisions",
+                            "evidenceLibraryConfigSections", "evidenceLibraryConfigOperations", "evidenceLibraryRuntimeBindings"):
+                  archive.writestr(f"{table}/documents.jsonl", "")
+          PY
+          npx convex import --replace --yes "$RUNNER_TEMP/empty-libraries.zip"
           # An import skips the triggers that count those rows, so the counts kept from them go too.
           npx convex run migrations/pagedLibraryList:reset
 
@@ -329,7 +380,7 @@ jobs:
 
       - name: Run auth and citation E2E
         if: steps.auth-environment.outputs.available == 'true'
-        run: npx playwright test e2e/auth.spec.ts e2e/citations.spec.ts --config=playwright.config.ts
+        run: npm run test:e2e:auth -- e2e/citations.spec.ts --workers=2
 
       - name: Keep the Next.js build cache
         if: always() && steps.auth-environment.outputs.available == 'true'
@@ -374,15 +425,21 @@ jobs:
         env:
           TESTED: ${{ needs.changes.outputs.tested }}
           CHANGES: ${{ needs.changes.result }}
+          INSTRUCTIONS_ONLY: ${{ needs.changes.outputs.instructions_only }}
           UNIT_TESTS: ${{ needs.unit-tests.result }}
           RUNTIME_REQUIRED: ${{ needs.changes.outputs.runtime_required }}
           AUTH: ${{ needs.e2e-auth.result }}
         run: |
+          test "$CHANGES" = success
+          if [ "$INSTRUCTIONS_ONLY" = true ]; then
+            test "$UNIT_TESTS" = skipped
+            test "$AUTH" = skipped
+            exit 0
+          fi
           if [ "$TESTED" = true ]; then
             echo "A pull request run already passed this tree."
             exit 0
           fi
-          test "$CHANGES" = success
           test "$UNIT_TESTS" = success
           if test "$RUNTIME_REQUIRED" = true; then
             test "$AUTH" = success
@@ -390,8 +447,7 @@ jobs:
             test "$AUTH" = skipped
           fi
 
-      # A check that skipped its steps for missing secrets proves nothing, so
-      # only a run where every check ran records its tree.
+      # Only record a tree when every selected check had its required secrets.
       - name: Name the tested tree
         id: tree
         if: >-

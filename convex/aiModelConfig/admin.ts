@@ -5,6 +5,7 @@ import { requireAvailableModel, requireEffort, requireTaskModel } from "../model
 import { presetConfigKey } from "../../lib/ai/tasks";
 import { aiTaskValidator, effortValidator, presetKeyValidator } from "./validators";
 import { refuseApps } from "../lib/auth";
+import { presetSetting } from "./settings";
 
 /** Sets the model and effort a preset runs a task on. */
 export const setPresetPick = mutation({
@@ -17,10 +18,7 @@ export const setPresetPick = mutation({
     requireEffort(model, effort);
     requireTaskModel(model, task);
     const key = presetConfigKey(preset, task);
-    const row = await ctx.db
-      .query("aiModelConfig")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .unique();
+    const row = await presetSetting(ctx, key);
     const fields = { modelId: model.modelId, effort, updatedAt: Date.now() };
     if (row) await ctx.db.patch("aiModelConfig", row._id, fields);
     else await ctx.db.insert("aiModelConfig", { key, ...fields });

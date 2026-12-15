@@ -1,6 +1,6 @@
 import { internalMutation } from "../lib/functions";
 import { v } from "convex/values";
-import { activeModels, MAX_CATALOG_MODELS } from "./catalog";
+import { activeModels, modelBySlug, MAX_CATALOG_MODELS } from "./catalog";
 import { effortValidator, longPromptValidator } from "../aiModelConfig/validators";
 
 /** Shape of a single model entry from the sync action. */
@@ -77,10 +77,7 @@ export const reconcileCatalog = internalMutation({
     let written = 0;
 
     for (const entry of entries) {
-      const existing = await ctx.db
-        .query("models")
-        .withIndex("by_model_id", (q) => q.eq("modelId", entry.modelId))
-        .unique();
+      const existing = await modelBySlug(ctx, entry.modelId);
 
       if (existing) {
         // Update synced fields, preserve business overrides
@@ -130,10 +127,7 @@ export const setServed = internalMutation({
     category: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const model = await ctx.db
-      .query("models")
-      .withIndex("by_model_id", (q) => q.eq("modelId", args.modelId))
-      .unique();
+    const model = await modelBySlug(ctx, args.modelId);
 
     if (!model) throw new Error(`Model "${args.modelId}" not found`);
 

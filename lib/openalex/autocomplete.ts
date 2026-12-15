@@ -7,6 +7,12 @@
 import type { SearchSource } from "../search/source";
 
 export type LookupEntity = "authors" | "funders" | "sources" | "institutions";
+
+export const nameFields = (source: SearchSource) => source === "openscholar" ? "id,display_name,ids" : "id,display_name";
+export const namesParameters = (ids: readonly string[], source: SearchSource) => ({
+  filter: `openalex_id:${ids.join("|")}`, select: nameFields(source), "per-page": "100",
+});
+
 /** A record found by its name; an institution carries its ROR ID (https://ror.org/…) when asked for and it has one. */
 export type LookupOption = { id: string; name: string; detail?: string; ror?: string };
 

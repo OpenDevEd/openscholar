@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { CitationText } from "@/components/citation-text";
-import { formatCitations } from "@/lib/citations/formatter";
+import { formatCitation } from "@/lib/citations/formatter";
+import { APA, commonStyle } from "@/lib/citations/formats";
 
 afterEach(cleanup);
 const record = {
@@ -13,7 +14,7 @@ const record = {
 };
 
 it("renders the style's italics and a navigable DOI without adding markup to copied text", async () => {
-  const { apa } = await formatCitations(record, "en-GB");
+  const apa = await formatCitation(record, "en-GB", APA);
   const { container } = render(createElement(CitationText, { citation: apa }));
   const link = screen.getByRole("link", { name: "https://doi.org/10.1234/evidence" });
   expect(link.getAttribute("href")).toBe("https://doi.org/10.1234/evidence");
@@ -24,13 +25,13 @@ it("renders the style's italics and a navigable DOI without adding markup to cop
 
 it("keeps URL query strings intact and punctuation outside the link", async () => {
   const URL = "https://example.org/evidence?country=KE&year=2026";
-  const { apa } = await formatCitations({ ...record, DOI: undefined, URL }, "en-GB");
+  const apa = await formatCitation({ ...record, DOI: undefined, URL }, "en-GB", APA);
   render(createElement(CitationText, { citation: apa }));
   expect(screen.getByRole("link").getAttribute("href")).toBe(URL);
 });
 
 it("renders bibliographic metadata as text and rejects executable markup and link schemes", async () => {
-  const { apa } = await formatCitations({ ...record, title: 'Evidence <img src=x onerror="alert(1)">' }, "en-GB");
+  const apa = await formatCitation({ ...record, title: 'Evidence <img src=x onerror="alert(1)">' }, "en-GB", APA);
   const { container, rerender } = render(createElement(CitationText, { citation: apa }));
   expect(container.querySelector("img")).toBeNull();
   expect(container.textContent).toContain('<img src=x onerror="alert(1)">');
@@ -54,7 +55,7 @@ it("keeps BibTeX as literal copyable source", () => {
 
 
 it("links a bare DOI in Vancouver without changing the style's visible label", async () => {
-  const { vancouver } = await formatCitations(record, "en-GB");
+  const vancouver = await formatCitation(record, "en-GB", commonStyle("vancouver")!);
   const { container } = render(createElement(CitationText, { citation: vancouver }));
   const link = container.querySelector("a")!;
   expect(link.getAttribute("href")).toBe("https://doi.org/10.1234/evidence");
@@ -62,7 +63,7 @@ it("links a bare DOI in Vancouver without changing the style's visible label", a
 });
 
 it("keeps a sample's address as text when links are off, so nothing in it leads nowhere", async () => {
-  const { apa } = await formatCitations(record, "en-GB");
+  const apa = await formatCitation(record, "en-GB", APA);
   const { container } = render(createElement(CitationText, { citation: apa, links: false }));
   expect(screen.queryByRole("link")).toBeNull();
   expect(container.textContent).toBe(apa.text);

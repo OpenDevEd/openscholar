@@ -1,7 +1,8 @@
 import { paginationOptsValidator, paginationResultValidator, type PaginationOptions } from "convex/server";
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
-import { SUBMISSIONS_COUNTED, paperHref, recordHref } from "../../lib/evidence-libraries/added-papers";
+import { SUBMISSIONS_COUNTED, paperHref } from "../../lib/evidence-libraries/added-papers";
+import { recordHref } from "../../lib/evidence-libraries/record-address";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { internalMutation, internalQuery } from "../lib/functions";

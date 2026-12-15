@@ -72,7 +72,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { EmptyList } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { FieldError, SectionCard } from "../section-card";
 import { Disclosure } from "../disclosure-button";
 

@@ -19,7 +19,7 @@ import {
 } from "@/lib/evidence-libraries/configuration/rules";
 import { Field } from "../section-card";
 import { FieldGroup, Panel, TextUploadField, ToggleRow } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { MailIcon } from "@/components/icons";
 
 type LegalKind = LegalSource["kind"];
@@ -29,7 +29,13 @@ const RECIPIENT_KEYS = [
   "takedownRecipient",
 ] as const satisfies readonly (keyof EmailDraft)[];
 
-export function ContactSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const ContactSection = sectionEditor(["contact", "email", "legal", "notifications"], function ContactSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.contact");
   const tf = useTranslations("evidenceLibraryConfiguration.fields");
   const { contact, email, legal } = draft;
@@ -69,8 +75,7 @@ export function ContactSection({ libraryId, draft, saved, patch, reset }: Sectio
       sectionKey="contact"
       icon={MailIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       <FieldGroup title={t("contactHeading")}>
@@ -253,4 +258,4 @@ export function ContactSection({ libraryId, draft, saved, patch, reset }: Sectio
       </FieldGroup>
     </SectionShell>
   );
-}
+});

@@ -5,6 +5,7 @@
 // examples that show what a rule does.
 
 import { AnimatePresence, motion } from "motion/react";
+import { HATCH } from "@/components/ui/waiting-hatch";
 import { useLayoutEffect, useRef, type CSSProperties, type ComponentProps, type ComponentType, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import PlainLink from "next/link";
 import { SamePageLink as NextLink } from "./same-page-link";
@@ -21,7 +22,7 @@ import { IdentityAvatar } from "@/components/ui/identity-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SELECT_TRIGGER } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { ANSWERS, modelsAdvise, NO_REASON, NOTE_LENGTH, OTHER_REASON, settle, type Answer } from "@/lib/screening/rules";
 import { A4_SHAPE } from "@/lib/screening/files";
@@ -606,9 +607,6 @@ export function Reason({ reason, criteria, unclear = false, wrap = false, classN
     </span>
   );
 }
-
-/** Waiting is hatched wherever it is drawn, so papers still to be voted on never read as excluded ones. */
-export const HATCH = "bg-[repeating-linear-gradient(-45deg,transparent_0_3px,color-mix(in_oklab,var(--foreground)_14%,transparent)_3px_5px)]";
 
 /** A screening's papers as one bar, split by where they stand. With `hrefOf`, each part opens its papers and says its own count. */
 export function ResultBar({ counts, className, hrefOf, counted = false }: { counts: Record<Result, number>; className?: string; hrefOf?: (result: Result) => string; /** Its counts are written out beside it already: it says them to a screen reader and opens no tooltip that repeats them. */ counted?: boolean }) {

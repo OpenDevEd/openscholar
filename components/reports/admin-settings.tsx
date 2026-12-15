@@ -4,6 +4,7 @@
 // and their limits, prices, the series and its DOIs, the registrars and identifiers, the model that reads PDFs, the
 // checks, and the agreement. On a workspace's page (settings-scope.tsx), each section is the series' or its own.
 
+import { EASE } from "@/lib/motion";
 import { useState, useTransition, type ComponentProps } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useUser } from "@clerk/nextjs";
@@ -44,14 +45,14 @@ import { fillAgreement } from "@/lib/reports/agreement";
 import { useCheckWords, useFailed } from "@/components/reports/words";
 import { CitationText } from "@/components/citation-text";
 import { AutoHeight } from "@/components/ui/auto-height";
-import { loadPaperCitations } from "@/lib/citations/client";
+import { citationOptions, citationRequest, loadCitation } from "@/lib/citations/client";
+import { APA } from "@/lib/citations/formats";
 import { paperToCitationData } from "@/lib/citations/paper-data";
 import { reportPaper } from "@/lib/reports/report-paper";
 import { PriceInput, SavedInput } from "@/components/reports/saved-input";
 import { breakable } from "@/components/reports/breakable";
 import { Scoped, useOwns, useScopeArgs, useSettingsScope } from "@/components/reports/settings-scope";
 import { AnimatePresence, motion } from "motion/react";
-import { EASE } from "@/components/ui/opening";
 import { stepBack, withoutKeys } from "@/lib/url-state/step-back";
 import { cn } from "@/lib/utils";
 
@@ -721,7 +722,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
   // change to either shows here. It is made when the page opens, and the row slides to its height.
   const locale = useLocale();
   const record = paperToCitationData(reportPaper({ key: SAMPLE.key, doi: doi ?? "", pdfUrl: null, updatedAt: 0 }, SAMPLE_DETAILS, series));
-  const { data: cited } = useSWR(record ? (["paper-citations", record, locale] as const) : null, loadPaperCitations, { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false, keepPreviousData: true });
+  const { data: cited } = useSWR(record ? citationRequest(record, locale, APA) : null, loadCitation, { ...citationOptions, keepPreviousData: true });
   const Value = ({ children, mono = false }: { children: React.ReactNode; mono?: boolean }) => <span className={cn("block min-w-0 text-sm [overflow-wrap:anywhere]", mono && "font-mono text-xs")}>{children}</span>;
   const Named = ({ children }: { children: React.ReactNode }) => <Chip className="text-foreground">{children}</Chip>;
   return (
@@ -738,7 +739,7 @@ function ReportsAppear({ series, doi, numbered, docid }: { series: Settings["ser
           <AutoHeight>
             {cited ? (
               <div className="text-sm animate-in fade-in duration-200">
-                <CitationText citation={cited.citations.apa} links={false} />
+                <CitationText citation={cited} links={false} />
               </div>
             ) : (
               <span aria-hidden className="block h-10" />

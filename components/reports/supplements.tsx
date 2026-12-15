@@ -16,6 +16,7 @@ import { FieldLabel } from "@/components/reports/field-help";
 import { FieldMessage } from "@/components/reports/form";
 import { UPLOAD_MAX_BYTES } from "@/lib/files/limits";
 import { useUpload } from "@/lib/files/upload";
+import { removalDate } from "@/lib/reports/file-dates";
 import { useBytes } from "@/lib/files/use-bytes";
 import { DETAIL_TEXT, SUPPLEMENTS_MAX, keptSupplementAddress, linkHref, liveSupplements, type Supplement } from "@/lib/reports/report";
 import { cn } from "@/lib/utils";
@@ -147,7 +148,7 @@ export function Supplements({ reportKey, value, published = [], saved = [], onCh
                         <span className="tabular-nums">{bytes(supplement.file.bytes)}</span>
                       </>
                     ) : null}
-                    {gone ? <span>{wasPublished(supplement) ? t("removing") : t("removedOn", { date: format.dateTime(supplement.removedAt!, { dateStyle: "medium" }) })}</span> : null}
+                    {gone ? <span>{wasPublished(supplement) ? t("removing") : t("removedOn", { date: removalDate(format, supplement.removedAt!) })}</span> : null}
                   </p>
                 </div>
                 <span className="flex shrink-0 items-center gap-1 pt-0.5">

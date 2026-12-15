@@ -908,7 +908,7 @@
     "filteringByCountries": "Filtreer volgens altesaam {count} lande",
     "regionsGroup": "Streke",
     "nCountries": "{count} lande",
-    "countryLimit": "Slegs die eerste 100 lande word gebruik. Kies minder of kleiner streke.",
+    "countryLimit": "Slegs die eerste {max} lande word gebruik. Kies minder of kleiner streke.",
     "addCountryFocus": "Voeg landfokus by die soektog",
     "searchFocusActive": "Soekfokus aan",
     "searchFocusDescription": "Soekresultate sal verbeter word om te fokus op artikels wat die volgende noem:",
@@ -1077,7 +1077,6 @@
     "deleteSearchEntry": "Verwyder soektog",
     "deleteConfirm": "Is jy seker jy wil hierdie soekinskrywing verwyder?",
     "queryHistory": "Soekopdraggeskiedenis",
-    "queryEvolution": "Soekopdragevolusie",
     "bookmarkNamePlaceholder": "boekmerknaam",
     "recentSearches": "Onlangse soektogte",
     "clearAllHistoryConfirmWhole": "Is jy seker jy wil jou hele soekgeskiedenis uitvee? Dit kan nie ontdoen word nie."
@@ -3300,7 +3299,7 @@
       "missing": "Hierdie werkruimte bestaan nie meer nie. Maak 'n ander een uit die lys oop.",
       "series": "Reeks",
       "own": "Eie",
-      "whose": "Wie se instellings {section} gebruik",
+      "whose": "{section, select, landing {Wie se instellings bepaal waarheen die DOI lei} other {Wie se instellings {name} gebruik}}",
       "locked": "Hierdie afdeling volg die reeks. Kies {own} om dit vir hierdie werkruimte te verander.",
       "sections": {
         "publishing": "Publikasie",
@@ -3309,6 +3308,7 @@
         "series": "Reeks",
         "registration": "DOI-registrasie",
         "identifiers": "Identifiseerders",
+        "landing": "Waarheen die DOI lei",
         "metadata": "Metadata",
         "checks": "Kontroles",
         "agreement": "Ooreenkoms"
@@ -6244,6 +6244,68 @@
     "sayMore": "Vertel meer oor jou werk in die boodskap hieronder, en stuur dit dan weer."
   },
   "publishReports": {
+    "lead": {
+      "title": "Waarheen die DOI lei",
+      "page": "Die verslag se bladsy op Openscholar",
+      "pageHint": "Die DOI maak die verslag se bladsy hier oop.",
+      "pageBody": "Lesers wat die DOI volg, beland hier op die verslag se bladsy.",
+      "notice": "Die verslag se bladsy, dan die amptelike bladsy",
+      "noticeHint": "Die DOI maak die verslag se bladsy oop met ’n banier wat lesers ná {seconds} sekondes na die amptelike bladsy neem.",
+      "noticeBody": "Lesers beland eers hier en word ná {seconds} sekondes na die amptelike bladsy geneem.",
+      "official": "Die amptelike bladsy",
+      "officialHint": "Die DOI maak die amptelike bladsy oop wat die outeur gee.",
+      "officialBody": "Lesers wat die DOI volg, gaan reguit na die amptelike bladsy.",
+      "short_page": "Openscholar-bladsy",
+      "short_notice": "Openscholar, dan amptelik",
+      "short_official": "Amptelike bladsy",
+      "offer": "Laat {choice} toe",
+      "lastOn": "’n DOI moet êrens heen lei. Skakel eers ’n ander plek aan.",
+      "authorsPick": "Outeurs kies",
+      "crossrefOff": "Net ’n Crossref-DOI kan na ’n ander bladsy lei, en Crossref is onder Identifiseerders afgeskakel.",
+      "pickNote": "Die outeur kies een van die plekke wat hier aangeskakel is in die verslag se besonderhede, en kan dit later as ’n regstelling verander.",
+      "fixedNote": "Elke verslag se DOI lei na {to}.",
+      "fixedUrlNote": "Elke verslag se DOI lei na {to}. Die outeur gee die adres daarvan in die verslag se besonderhede.",
+      "to_page": "die verslag se bladsy op Openscholar",
+      "to_notice": "die verslag se bladsy, dan die amptelike bladsy",
+      "to_official": "die amptelike bladsy",
+      "fixedWhy": "Die enigste plek wat hier toegelaat word.",
+      "now": "Nou",
+      "noLonger": "Nie meer toegelaat nie",
+      "url_missing": "Gee die amptelike bladsy se adres.",
+      "url_invalid": "Dit is nie ’n webadres nie. Dit begin met https://.",
+      "leadsTo": "DOI lei na",
+      "doiStepIntro": "Waar lesers wat hierdie DOI volg, uitkom. Nog geen amptelike bladsy nie? Hou vir eers die verslag se bladsy. Jy kan dit in die besonderhede verander, of nadat die verslag verskyn het.",
+      "doiStepIntroNeeded": "Waar lesers wat hierdie DOI volg, uitkom. Nog geen adres nie? Jy kan dit gee wanneer jy die besonderhede nagaan, en dit verander nadat die verslag verskyn het.",
+      "adminWhy": "Outeurs wat ’n plek verby die verslag se bladsy kies, word gevra om die DOI op daardie bladsy te sit, en word vertel waarom. Lesers van die DOI vind dit daar, soos Crossref van elke bladsy vra waarheen ’n DOI lei.",
+      "todoPage": "Lesers wat die DOI volg, beland hier op die verslag se bladsy, dus is daardie bladsy sy amptelike bladsy. Daar is niks om elders by te voeg nie.",
+      "todoTitle": "Sit die DOI op {host}",
+      "todoTitleNoHost": "Sit die DOI op die amptelike bladsy",
+      "todoDoi": "Wys hierdie DOI op daardie bladsy as teks, naby die verslag se titel, voordat die verslag verskyn.",
+      "todoDoiLater": "Jou DOI word gereserveer wanneer jy teken en in die volgende stap aan jou gewys. Wys dit op daardie bladsy as teks, naby die verslag se titel, voordat die verslag verskyn.",
+      "todoWhy_notice": "Lesers wat die DOI volg, sien die verslag se bladsy hier vir {seconds} sekondes en gaan dan aan na daardie bladsy. As hulle die DOI daar vind, weet hulle hulle het die regte verslag bereik, en Crossref vra dit van elke bladsy waarheen ’n DOI lei.",
+      "todoWhy_official": "Lesers wat die DOI volg, beland reguit op daardie bladsy en sien nooit Openscholar nie. As hulle die DOI daar vind, weet hulle hulle het die regte verslag bereik, en Crossref vra dit van elke bladsy waarheen ’n DOI lei.",
+      "todoUnchecked": "Openscholar kontroleer nie die bladsy nie, want baie werwe weier outomatiese besoeke.",
+      "copyDoi": "Kopieer DOI",
+      "copied": "Gekopieer",
+      "leadsToAfter": "{host} ná {seconds} s",
+      "url_long": "Daardie adres is te lank. Hou dit by 500 karakters.",
+      "url_gone": "Hierdie plek word nie meer vir hierdie verslag toegelaat nie. Kies ’n ander een.",
+      "url_ours": "Gee ’n bladsy buite Openscholar en doi.org, anders sou die DOI na homself terug lei.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Amptelike bladsy",
+      "officialLine": "Amptelike bladsy",
+      "noticeTitle": "Ons neem jou na die amptelike bladsy",
+      "noticeSays": "Die amptelike bladsy vir hierdie verslag is op {host}.",
+      "noticeCount": "{seconds, plural, =0 {Maak nou oop} one {Maak oop oor # sekonde} other {Maak oop oor # sekondes}}",
+      "stay": "Bly op Openscholar",
+      "noticeStopped": "Bly hier, of gaan voort wanneer jy gereed is.",
+      "goNow": "Gaan na {host}",
+      "officialShort": "Amptelik",
+      "officialHint2": "Waar die verslag amptelik gepubliseer is. Die verslag se bladsy hier skakel daarna.",
+      "mustShow": "{host} moet {doi} wys, sodat lesers weet hulle het die regte verslag bereik."
+    },
     "privateFile": {
       "title": "Hierdie PDF is privaat",
       "signedOut": "Net die mense wat hierdie verslag publiseer, kan die PDF nou oopmaak. As dit joune is, meld aan om dit oop te maak.",
@@ -6416,7 +6478,8 @@
       "funding": "Befondsing",
       "references": "Verwysings",
       "links": "Skakels",
-      "supplements": "Aanvullings"
+      "supplements": "Aanvullings",
+      "landing": "Waarheen die DOI lei"
     },
     "review": {
       "show": {
@@ -6870,6 +6933,8 @@
       "saveFailed": "Jou wysigings kon nie gestoor word nie",
       "agreementTitle": "Publikasie-ooreenkoms vir {series}",
       "version": "Weergawe {version}",
+      "agreementVersionWhy": "Die bewoording van die ooreenkoms wat jy onderteken het. As die reeks sy ooreenkoms later verander, bly joune hierdie een.",
+      "checksVersionWhy": "Die stel kontroles waarmee jou verslag gekontroleer is. Latere veranderinge aan die reeks se kontroles kontroleer dit nooit weer nie.",
       "agreementIntro": "Jy behou die kopiereg en kies die lisensie. Jou handtekening reserveer jou {id, select, docid {DOCiD} other {DOI}}. Jou handtekening publiseer nie die verslag nie.",
       "signAgainIntro": "Teken weer om die lisensie vir {key} te verander. Die identifiseerder en PDF bly behoue. As jy die reël self bygevoeg het, maak seker die lisensie in die PDF stem ooreen. Dien die verslag weer in vir kontrole.",
       "signAgain": "Teken weer",
@@ -6971,6 +7036,8 @@
         "flagged": "Gemerk",
         "unclear": "Onduidelik",
         "sure": "{percent}",
+        "sureWhy": "Hoe seker die kontrole is dat die verslag slaag. Dit slaag by {need} of meer, die lyn op die balk.",
+        "unclearWhy": "Die kontrole kon nie uit die verslag aflei of dit slaag nie. ’n Hersiener kyk daarna.",
         "foundIn": "Gevind in {where}",
         "foundAs": "Gevind as",
         "said": {
@@ -7048,6 +7115,8 @@
       "waitingIn": "{count, plural, one {# verslag in {name} is gereed vir jou om te publiseer.} other {# verslae in {name} is gereed vir jou om te publiseer.}}",
       "waitingOwn": "{count, plural, one {# verslag in jou eie werkruimte is gereed vir jou om te publiseer.} other {# verslae in jou eie werkruimte is gereed vir jou om te publiseer.}}",
       "waitingOpen": "{count, plural, one {Maak dit oop} other {Maak hulle oop}}",
+      "unfinishedIn": "{count, plural, one {Jy het # verslag in {name} wat nog nie verskyn het nie.} other {Jy het # verslae in {name} wat nog nie verskyn het nie.}}",
+      "unfinishedOwn": "{count, plural, one {Jy het # verslag in jou eie werkruimte wat nog nie verskyn het nie.} other {Jy het # verslae in jou eie werkruimte wat nog nie verskyn het nie.}}",
       "registering": "{id, select, docid {Die bladsy is nou oop en kan gedeel word. Die DOCiD begin werk sodra dit geregistreer is, gewoonlik binne ’n paar minute.} other {Die bladsy is nou oop en kan gedeel word. Die DOI begin werk sodra dit geregistreer is, gewoonlik binne ’n paar minute.}}",
       "requestFailed": "Die versoek kon nie gestuur word nie.",
       "reviewIntro": "'n Hersiener lees jou verslag en die kontroles se resultate. Vra as jy dink 'n kontrole het 'n fout gemaak.",
@@ -7752,6 +7821,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Wat ’n ISSN is"
+        },
+        "crossrefLanding": {
+          "name": "Crossref-landingsbladsye",
+          "detail": "Wat ’n bladsy waarheen ’n DOI lei, moet wys"
         }
       },
       "parts": {
@@ -7944,6 +8017,16 @@
           "title": "Persoon of organisasie",
           "about": "Of 'n persoon, of 'n organisasie soos 'n ministerie of 'n navorsingsgroep, die verslag geskryf het.",
           "note": "'n Persoon het voorname, 'n van en 'n ORCID iD. 'n Organisasie het een naam, wat heel gestuur word."
+        },
+        "officialPage": {
+          "title": "Amptelike bladsy",
+          "about": "Waar die verslag amptelik gepubliseer is, soos jou organisasie se eie webwerf. Dit word net gevra wanneer die DOI daarheen lei. Andersins is die verslag se bladsy hier sy amptelike bladsy.",
+          "note": "Die bladsy moet die verslag se DOI wys. Openscholar kan dit nie vir jou kontroleer nie, want baie werwe weier outomatiese besoeke."
+        },
+        "doiLeads": {
+          "title": "Waarheen die DOI lei",
+          "about": "Waarheen lesers gaan wanneer hulle die verslag se DOI volg. Crossref kry die adres van die gekose plek. As jy die verslag se bladsy hier kies, word dit die amptelike bladsy.",
+          "note": "Elke bladsy waarheen ’n DOI lei, moet daardie DOI wys, sodat lesers weet hulle het die regte verslag bereik. Crossref vra dit van elke DOI wat hy registreer. As die amptelike bladsy ophou om die DOI te wys of van die web af verdwyn, verander dit terug na die verslag se bladsy."
         }
       }
     },

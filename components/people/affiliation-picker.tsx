@@ -5,7 +5,7 @@
 
 import { useTranslations } from "next-intl";
 import { OpenAlexLookupFilter } from "@/components/openalex-lookup-filter";
-import { RorLink } from "@/components/papers/paper-entities";
+import { RorLink } from "@/components/people/ror-link";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { findRor } from "@/app/actions/people-lookup";
 import { countryOfPlace } from "@/lib/reports/places";

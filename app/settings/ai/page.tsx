@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { useModelCatalog } from "@/lib/ai/use-model-catalog";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Check, ChevronsUpDown, Coins, ExternalLink, FallbackRouteIcon, KeyRound, Monitor, Save } from "@/components/icons";
 import { api } from "@/convex/_generated/api";
@@ -51,7 +51,7 @@ export default function AISettingsPage() {
   const [hover, setHover] = useState<Hover>(null);
   const [payOpen, setPayOpen] = useState(false);
   // Signed out, saving a key moves tasks it can't run onto models it can, picked from the catalog.
-  const catalog = useQuery(api.models.queries.listCatalogOptions, signedOut ? {} : "skip");
+  const catalog = useModelCatalog(signedOut);
 
   const scope = useWorkspaceScope();
   const account = useOptionalAuthQuery(api.billing.accounts.mine, creditsEnabled && scope !== "skip" ? scope : "skip");

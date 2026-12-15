@@ -15,8 +15,9 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
+import { libraryRanges } from "@/lib/library/filters";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { usePhoneView } from "@/lib/hooks";
+import { usePhoneView } from "@/lib/hooks/use-media-query";
 import {
   endOfDayTimestampFromParam,
   dateToParam,
@@ -47,6 +48,7 @@ import {
 import { AddedBy, CollectionRatings, MembersAverage, useRateInCollection } from "@/components/workspaces/collection-ratings";
 import { useCurrentWorkspace } from "@/components/workspaces/parts";
 import { PaperCard } from "@/components/paper-card";
+import { PaperCardList } from "@/components/papers/list-icons";
 import { FocusMode } from "@/components/ui/focus-mode";
 import { SidebarLayout } from "@/components/shared/sidebar-layout";
 import { PageWrapper } from "@/components/PageWrapper";
@@ -56,7 +58,7 @@ import { cn } from "@/lib/utils";
 import { ManageCollectionsDialog, NewCollectionDialog, useCollectionDialogsReady, useManageCollections } from "./collection-dialogs";
 import { ActivityButton, MoveButton } from "@/components/workspaces/activity";
 import { ShareButton } from "@/components/workspaces/share-dialog";
-import { GuestChips } from "@/components/workspaces/shared";
+import { GuestChips } from "@/components/workspaces/guest-access";
 import { LibraryCommandCenter } from "./library-command-center";
 import { LibraryEmptyState } from "./library-empty-state";
 import { LibraryFilterSidebar } from "./library-filter-sidebar";
@@ -122,10 +124,15 @@ export function LibraryPageClient() {
     setCollectionDialog(which);
   };
 
-  const { data: totalCount } = useProtectedQuery(
-    api.library.queries.getLibraryCount,
-    inWorkspace(workspaceId, {}),
+  const { data: selectedCollection } = useProtectedQuery(
+    api.library.collections.getCollection,
+    inWorkspace(workspaceId, params.col ? { collectionId: params.col as Id<"collections"> } : "skip"),
   );
+  const { data: libraryCount } = useProtectedQuery(
+    api.library.queries.getLibraryCount,
+    inWorkspace(workspaceId, params.col ? "skip" : {}),
+  );
+  const totalCount = params.col ? selectedCollection?.itemCount : libraryCount;
 
   const queryText = debouncedSearch.trim();
   const { sortBy: resolvedSortBy, sortOrder: resolvedSortOrder } = useMemo(
@@ -165,17 +172,6 @@ export function LibraryPageClient() {
       savedBefore,
     ],
   );
-  const filteredCountQueryArgs = useMemo(
-    () => ({
-      ...libraryFilters,
-      searchText: queryText || undefined,
-    }),
-    [libraryFilters, queryText],
-  );
-  const { data: filteredTotalCount } = useProtectedQuery(
-    api.library.queries.getLibraryFilteredCount,
-    inWorkspace(workspaceId, filteredCountQueryArgs),
-  );
 
   // One place in the address for the two reads: only the one running reads it.
   const browseItems = useCursorPageAt(
@@ -189,8 +185,19 @@ export function LibraryPageClient() {
     api.library.queries.searchLibrary,
     inWorkspace(workspaceId, queryText ? { ...libraryFilters, searchText: queryText } : "skip"),
     PAGE_SIZE,
+    { exactEnd: true },
   );
   const paged = queryText ? searchItems : browseItems;
+  // A search counts its matches as it reads them. An older server may still answer with just the page.
+  // Browsing needs a separate count only when a range filters the library or collection.
+  const narrowed = !!queryText || libraryRanges(libraryFilters).length > 0;
+  const searchTotal = searchItems.lastRead?.total;
+  const countSeparately = queryText ? !searchTotal && !paged.isLoading && !paged.isStale : narrowed;
+  const { data: counted } = useProtectedQuery(
+    api.library.queries.getLibraryFilteredCount,
+    inWorkspace(workspaceId, countSeparately ? { ...libraryFilters, searchText: queryText || undefined } : "skip"),
+  );
+  const filteredTotalCount = searchTotal ?? counted;
 
   const [isExporting, setIsExporting] = useState(false);
   const convex = useConvex();
@@ -306,12 +313,8 @@ export function LibraryPageClient() {
   const pageStart = paged.offset;
   const rangeStart = pageResults.length > 0 ? pageStart + 1 : 0;
   const rangeEnd = rangeStart + pageResults.length - 1;
-  const filteredTotal =
-    filteredTotalCount && !filteredTotalCount.capped
-      ? filteredTotalCount.count
-      : paged.hasPages || paged.isLoading
-        ? undefined
-        : pageItems.length;
+  const exact = !narrowed ? totalCount : filteredTotalCount?.capped ? undefined : filteredTotalCount?.count;
+  const filteredTotal = exact ?? (paged.hasPages || paged.isLoading ? undefined : pageItems.length);
   // A count that stopped before the end: at least this many, and at least what's been paged to.
   const filteredAtLeast =
     filteredTotal === undefined && filteredTotalCount?.capped
@@ -321,11 +324,6 @@ export function LibraryPageClient() {
     filteredTotal === undefined
       ? undefined
       : Math.max(1, Math.ceil(filteredTotal / PAGE_SIZE));
-
-  const { data: selectedCollection } = useProtectedQuery(
-    api.library.collections.getCollection,
-    inWorkspace(workspaceId, params.col ? { collectionId: params.col as Id<"collections"> } : "skip"),
-  );
 
   const guest = selectedCollection?.guest;
   const workspace = useCurrentWorkspace();
@@ -457,15 +455,8 @@ export function LibraryPageClient() {
     params.yt,
   ]);
 
-  const hasNarrowingCriteria =
-    queryText.length > 0 ||
-    params.rmin !== null ||
-    params.rmax !== null ||
-    params.sf !== null ||
-    params.st !== null ||
-    params.yf !== null ||
-    params.yt !== null ||
-    params.col !== null;
+  // A mistyped date in the address can still be cleared even when it gave no range.
+  const hasNarrowingCriteria = narrowed || params.sf !== null || params.st !== null || params.col !== null;
 
   const isEmptyLibrary =
     !isLoading &&
@@ -568,7 +559,7 @@ export function LibraryPageClient() {
                   onSearchChange={setRawSearch}
                   // In a collection the count is the collection's, for a guest and the owner alike: "1 / 36" read as one of the
                   // collection's 36. Filtered within it, it's out of the collection's papers.
-                  totalCount={params.col ? selectedCollection?.itemCount : totalCount}
+                  totalCount={totalCount}
                   filteredCount={filteredTotal ?? filteredAtLeast}
                   filteredCountIsAtLeast={filteredAtLeast !== undefined}
                   activeFilterLabels={activeFilterLabels}
@@ -618,7 +609,7 @@ export function LibraryPageClient() {
                     {/* The page shown stays, dimmed and still, until the one it steps to arrives. */}
                     {/* Only the cards rate in the open collection. Focus mode keeps the person's own rating, on its stars, its shortcuts and its phone control alike. */}
                     <CollectionRatingContext.Provider value={collectionScope}>
-                    <div className={cn(GRID_CLASSES[effectiveViewMode], paged.isStale && STALE_ROWS)}>
+                    <PaperCardList count={pageResults.length} className={cn(GRID_CLASSES[effectiveViewMode], paged.isStale && STALE_ROWS)}>
                       {pageResults.map((paper, index) => {
                         const globalIndex = pageStart + index;
                         return (
@@ -646,7 +637,7 @@ export function LibraryPageClient() {
                           />
                         );
                       })}
-                    </div>
+                    </PaperCardList>
                     </CollectionRatingContext.Provider>
 
                     <CommandCenterContainer>

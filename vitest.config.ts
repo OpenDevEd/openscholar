@@ -10,17 +10,32 @@ const domTests = [
   "tests/*.test.tsx",
 ];
 
+// Follow each test's own path through the imports. In a cycle, a mock can be
+// reachable through a parent whose other imports we haven't visited yet.
+const imports = new Map<string, string[] | "mock">();
+
+function localImports(file: string) {
+  const source = readFileSync(file, "utf8");
+  if (/\bvi\.(mock|doMock)\(/.test(source)) return "mock";
+  const paths: string[] = [];
+  for (const [, specifier] of source.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)) {
+    const base = path.join(path.dirname(file), specifier);
+    const local = [base, `${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+    if (local) paths.push(local);
+  }
+  return paths;
+}
+
 /** Whether a test file replaces a module with vi.mock, itself or through a local file it imports. */
 function mocksModules(file: string, seen = new Set<string>()): boolean {
   if (seen.has(file)) return false;
   seen.add(file);
-  const source = readFileSync(file, "utf8");
-  if (/\bvi\.(mock|doMock)\(/.test(source)) return true;
-  return [...source.matchAll(/from\s+["'](\.{1,2}\/[^"']+)["']/g)].some(([, specifier]) => {
-    const base = path.join(path.dirname(file), specifier);
-    const local = [base, `${base}.ts`, `${base}.tsx`].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
-    return local !== undefined && mocksModules(local, seen);
-  });
+  let local = imports.get(file);
+  if (!local) {
+    local = localImports(file);
+    imports.set(file, local);
+  }
+  return local === "mock" || local.some((dependency) => mocksModules(dependency, seen));
 }
 
 type Project = { name: string; environment: string; include: string[]; exclude?: string[]; setupFiles?: string[] };
@@ -43,7 +58,11 @@ function sharingModules(project: Project) {
 // worker and run in forks: code that calls Node's webcrypto, which refuses typed arrays made in
 // a VM context, and code that loads html-react-parser, whose CommonJS build requires an ES
 // module, which a VM context can't.
-const workerTests = ["tests/components/library-page-client.test.tsx", "tests/citation-text.test.tsx"];
+const workerTests = [
+  "tests/components/library-page-client.test.tsx",
+  "tests/citation-text.test.tsx",
+  "tests/components/citation-control.test.tsx",
+];
 
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
@@ -73,6 +92,7 @@ export default defineConfig({
     },
     setupFiles: ["./tests/setup.ts"],
     tags: [
+      { name: "screeningScale", description: "Screening at plan limits runs separately from other nightly size tests." },
       {
         name: "size",
         description: "Seeds the largest sizes the product allows (#350), or enough rows to cross a page or batch. Over half of the suite's CPU, so `npm test` leaves these out and CI runs them nightly (`npm run test:size`).",
@@ -85,6 +105,6 @@ export default defineConfig({
     testTimeout: 30_000,
     // The size tag gives a test ten minutes, but a tag can't set a hook's limit. A size run gives
     // hooks the same, so the cleanup after a big case isn't cut off at Vitest's ten seconds.
-    hookTimeout: process.argv.includes("--tags-filter=size") ? 600_000 : undefined,
+    hookTimeout: process.argv.some((arg) => arg.startsWith("--tags-filter=size")) ? 600_000 : undefined,
   },
 });

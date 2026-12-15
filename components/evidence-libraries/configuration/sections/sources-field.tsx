@@ -45,7 +45,8 @@ import type {
   EvidenceSourceEntry,
   OpenScholarCollectionSourceEntry,
 } from "@/lib/evidence-libraries/configuration/sources";
-import { ChipInput, EmptyList, MetaList, Panel } from "../fields";
+import { ChipInput, MetaList, Panel } from "../fields";
+import { EmptyList } from "@/components/ui/empty-list";
 import { FieldError } from "../section-card";
 import { AddedPapersRow, useAddedPapersCommunity } from "./added-papers-row";
 import { useReadOnly } from "../read-only";

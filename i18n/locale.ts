@@ -1,19 +1,12 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { locales, type Locale } from "./config";
-
-const COOKIE_NAME = "NEXT_LOCALE";
-const ONE_YEAR = 60 * 60 * 24 * 365;
+import { isLocale, localeCookie, type Locale } from "./config";
 
 export async function setLocale(locale: Locale): Promise<void> {
-  if (!locales.includes(locale)) {
+  if (!isLocale(locale)) {
     throw new Error(`Invalid locale: ${locale}`);
   }
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, locale, {
-    maxAge: ONE_YEAR,
-    path: "/",
-    sameSite: "lax",
-  });
+  cookieStore.set({ ...localeCookie, value: locale });
 }

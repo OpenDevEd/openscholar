@@ -2,7 +2,7 @@
 // vote, how a paper's votes become its result, who a paper goes to, and how two reviewers agree.
 // The server settles papers with these, and the pages say what a change would do with the same ones.
 
-import EFFORTS from "../../messages/screening-fragments/efforts.json";
+import EFFORTS from "./file-words/efforts.json";
 
 export type Answer = "yes" | "no" | "unclear";
 export const ANSWERS: Answer[] = ["yes", "no", "unclear"];
@@ -238,7 +238,7 @@ export const nameHas = (name: string, typed: string) => {
   return typed.toLocaleLowerCase().split(/\s+/).filter(Boolean).every((word) => lower.includes(word));
 };
 
-/** A model on a screening at two efforts, named by its effort in the server's and a file's English, as the model picker names it (messages/screening-fragments/efforts.json). */
+/** A model on a screening at two efforts, named by its effort in the server's and a file's English, as the model picker names it (lib/screening/file-words/efforts.json). */
 export const modelAtEffortInEnglish = (name: string, effort: string) => `${name}, ${(EFFORTS[effort as keyof typeof EFFORTS] ?? effort).toLocaleLowerCase()} effort`;
 
 /**

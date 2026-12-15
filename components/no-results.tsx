@@ -1,5 +1,6 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { SearchX, ArrowRight, Loader2, CircleAlert, BookOpen, RefreshCw } from "@/components/icons";
@@ -36,7 +37,7 @@ export function NoResults({ query, variant = "search", onTryNewSearch }: NoResul
         className="flex flex-col items-center text-center max-w-md px-4"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.3, ease: EASE }}
       >
         {/* Icon */}
         <motion.div
@@ -120,7 +121,7 @@ export function QueryErrorState({ detail, oql }: { detail: QueryErrorDetail; oql
         className="flex flex-col items-center text-center max-w-xl px-4"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.3, ease: EASE }}
       >
         <CircleAlert className="mb-6 h-12 w-12 text-destructive opacity-60" aria-hidden />
         <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
@@ -164,7 +165,7 @@ export function UncheckedState({ onRetry }: { onRetry: () => void }) {
         className="flex flex-col items-center text-center max-w-xl px-4"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.3, ease: EASE }}
       >
         <CircleAlert className="mb-6 h-12 w-12 text-destructive opacity-60" aria-hidden />
         <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">{t("failed.verify")}</h2>
@@ -200,7 +201,7 @@ export function LoadingResults({ variant = "full" }: LoadingResultsProps) {
         className="flex flex-col items-center text-center max-w-md px-4"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.3, ease: EASE }}
       >
         {/* Animated loader */}
         <motion.div

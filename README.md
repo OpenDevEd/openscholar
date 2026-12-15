@@ -24,7 +24,7 @@ This repository holds the app, its [Convex](https://convex.dev) backend, and the
 
 ## Running your own copy
 
-You need Node.js 22 or later, a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)), and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
+Use Node.js 22.22.2 or newer on the 22.x line, 24.15.0 or newer on 24.x, or Node.js 26 or later for jsdom. You also need a Convex deployment (Convex Cloud or [self-hosted](https://github.com/get-convex/convex-backend)) and a Clerk application. Billing needs an [Autumn](https://useautumn.com) server and a Stripe account, and AI features need an OpenRouter key.
 
 ```bash
 git clone https://github.com/OpenDevEd/openscholar.git
@@ -47,6 +47,12 @@ npm test                  # unit tests (Vitest)
 npm run build             # production build
 npm run check:ui-rules    # the UI rules CI enforces
 ```
+
+Coolify builds a standalone server with `npm run build:standalone`. The
+runtime image contains that output and the worker launcher. To check it
+locally after building, run `HOSTNAME=localhost PORT=3000 node scripts/start.mjs --standalone`.
+Keep the regular build for Playwright because its test proxy requires files
+that Next.js omits from standalone output.
 
 `npm run dev` and `npm run convex:push` are for the core team: they only run against Openscholar's shared development deployment.
 
@@ -150,13 +156,16 @@ a running preview. For another port, set both `E2E_BASE_URL` and
 E2E specs import `test` and `expect` from `e2e/test.ts` so every test initializes
 the proxy. Responses stay real unless a spec supplies a network fixture.
 
-- CI workflow:
-  - `.github/workflows/ci.yml` runs:
-    - `unit-and-build` (`npm run test`, `npm run build`)
-    - `e2e-auth` (`npm run test:e2e:auth`)
-  - Branch protection should require the aggregate `CI` check. It covers the
-    required jobs while allowing runtime E2E to skip documentation-only pull
-    requests.
+The [CI workflow](.github/workflows/ci.yml) runs unit and contract tests
+alongside the repository rules and type check in `unit-tests`. The
+`e2e-auth` job builds the app and runs the auth and citation browser tests
+when the test environment is available. Different PRs queue for the shared
+test backend. A new revision replaces the previous run of the same PR.
+Changes confined to `tests/` or the separate marketing site skip the app
+browser job, except for the planet script the app serves. CI checks the
+pinned email source when its inputs or tooling change and on unknown paths.
+The full regular suite also runs on dev each Sunday. Branch protection
+should require the aggregate `CI` check, which verifies every selected job.
 
 ## Project Structure
 

@@ -4,12 +4,15 @@ import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
+import { trackMousePosition } from "@/lib/pointer-movement"
 
 function TooltipProvider({
   delayDuration = 0,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+  // One set of document listeners for hints and controls that prepare on hover.
   React.useEffect(trackPointerPresses, [])
+  React.useEffect(trackMousePosition, [])
   return (
     <TooltipPrimitive.Provider
       data-slot="tooltip-provider"

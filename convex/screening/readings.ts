@@ -7,6 +7,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
+import { availableModel } from "../models/catalog";
 import type { MutationCtx } from "../_generated/server";
 import { availableCredits } from "../billing/accounts";
 import { internalMutation, internalQuery, withAppWrites } from "../lib/functions";
@@ -58,7 +59,7 @@ export const context = internalQuery({
       criteria: job.criteria ?? [],
       paper: { title: paper.title, ...(paper.abstract ? { abstract: paper.abstract } : {}), ...(paper.file ? { file: paper.file } : {}), ...(paper.pages === undefined ? {} : { pages: paper.pages }) },
       ...(reviewer.effort ? { effort: reviewer.effort } : {}),
-      model: { slug: model.modelId, name: model.name, ...pricingOf(model), available: model.retiredAt === undefined && !model.hidden, files: readsPdfs(model.inputModalities), ...(model.contextLength === undefined ? {} : { room: model.contextLength }) },
+      model: { slug: model.modelId, name: model.name, ...pricingOf(model), available: availableModel(model), files: readsPdfs(model.inputModalities), ...(model.contextLength === undefined ? {} : { room: model.contextLength }) },
     };
   },
 });

@@ -7,8 +7,8 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "../lib/functions";
 import { libraryPaper } from "../library/validators";
-import { MAX_AUTHORS } from "../lib/listCaps";
-import { trimPaperData } from "../../lib/library/trim-paper-data";
+import { librarySearchFields } from "../../lib/library/paper-metadata";
+import { paperArgs } from "../../lib/library/trim-paper-data";
 import { reportPaper } from "../../lib/reports/report-paper";
 import { readersGetFile } from "../../lib/reports/report";
 import { detailsOf } from "./flow";
@@ -50,7 +50,7 @@ async function copyOf(ctx: QueryCtx, report: Doc<"reports">): Promise<Infer<type
   const paper = reportPaper({ key: report.key, doi: report.doi, pdfUrl: live && readersGetFile(report) ? "its own address" : null, updatedAt: report.updatedAt }, metadata, await seriesFor(ctx, report));
   // ponytail: a withdrawn copy is told apart by its title alone; give library cards a mark of their own if more is wanted.
   const work = live ? paper : { ...paper, title: `Withdrawn: ${paper.title}`, display_name: `Withdrawn: ${paper.title}`, open_access: { is_oa: false, oa_status: "closed", oa_url: null } };
-  return { ...trimPaperData(work), paper: `report:${report.key}`, paperData: JSON.stringify(work) };
+  return { ...paperArgs(work), paper: `report:${report.key}` };
 }
 
 /**
@@ -79,8 +79,7 @@ export const follow = internalMutation({
     const copy = report && (await copyOf(ctx, report));
     if (!copy) return null;
     const { paper: _key, crossRefs: _refs, authors = [], ...kept } = copy;
-    const named = authors.length > MAX_AUTHORS ? { authors: undefined, authorsUnparsed: authors.join(", ") } : { authors, authorsUnparsed: undefined };
-    const fields = { ...kept, ...named, searchableText: [kept.title, kept.abstract, authors.join(", ")].filter(Boolean).join(" ") };
+    const fields = { ...kept, ...librarySearchFields({ ...kept, authors }) };
     const copies = await ctx.db.query("libraryItems").withIndex("by_paperKey", (q) => q.eq("paperKey", copy.paper)).paginate({ cursor, numItems: COPIES_PER_STEP });
     const now = Date.now();
     for (const saved of copies.page) await ctx.db.patch("libraryItems", saved._id, { ...fields, updatedAt: now });

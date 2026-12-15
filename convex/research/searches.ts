@@ -12,7 +12,7 @@ import { assistantAction, assistantMutation, defineUserAction, defineUserMutatio
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "../lib/functions";
 import { countSearch, PAGE_ORDERED_SORT, readSearchPage } from "../paperSets/openalex";
 import { ASSISTANT_FIELDS, keptByRating, requestOf, savedSearchValidator, spender, toPaper, type SavedSearchRequest, type SearchPaper, type Work } from "../paperSets/search";
-import { COUNTRY_HIERARCHY, getCountryCodesForRegions, MIN_YEAR } from "../../lib/constants";
+import { AUTHOR_COUNTRIES_MAX, getCountryCodesForRegions, MIN_YEAR, placeCatalog, regionId } from "../../lib/constants";
 import { withoutQuotedQuestionMarks } from "../../lib/search/wildcard";
 import { authorFilterValue } from "../../lib/openalex/author-filter";
 import { institutionId, openAlexId, sourceId, workId } from "../../lib/openalex/ids";
@@ -95,14 +95,6 @@ function invalid(message: string): never {
   throw createError("VALIDATION_ERROR", message);
 }
 
-type Region = { label: string; children?: Region[] };
-/** The regions the page's two geographic filters name, as it names them: africa, western_africa, and so on. */
-const REGIONS = (function names(region: Region): string[] {
-  return region.children?.length ? [region.label.toLowerCase().replace(/\s+/g, "_"), ...region.children.flatMap(names)] : [];
-})(COUNTRY_HIERARCHY);
-/** Countries the page lets one filter on where authors work reach: OpenAlex takes no more in one request. */
-const AUTHOR_COUNTRIES_MAX = 100;
-
 /**
  * The World Bank's income groups, country by country, as its API listed them on 2026-10-05
  * (api.worldbank.org/v2/country). It revises them every July, so they are read again then.
@@ -147,10 +139,11 @@ function places(given: string[], setting: string) {
     ...new Set(
       given.flatMap((value) => {
         // The page's own name for a region keeps its hyphen (south-eastern_asia). A name people use is taken with or without one.
-        const place = value.trim().length === 2 ? value.trim().toUpperCase() : value.trim().toLowerCase().replace(/\s+/g, "_");
+        const label = value.trim();
+        const place = label.length === 2 ? label.toUpperCase() : regionId(label);
         const group = REGION_GROUPS[place.replace(/-/g, "_")];
         if (group) return group;
-        if (!getCountryCodesForRegions([place], true).totalCount) invalid(`"${value}" isn't a place \`${setting}\` takes. Give a two-letter country code, or one of these regions: ${[...REGIONS, ...Object.keys(REGION_GROUPS)].join(", ")}.`);
+        if (!getCountryCodesForRegions([place], true).totalCount) invalid(`"${value}" isn't a place \`${setting}\` takes. Give a two-letter country code, or one of these regions: ${[...placeCatalog().regions.keys(), ...Object.keys(REGION_GROUPS)].join(", ")}.`);
         return [place];
       }),
     ),

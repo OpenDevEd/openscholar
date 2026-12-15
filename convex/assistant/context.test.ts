@@ -76,6 +76,28 @@ const summaryOf = (text: string, inputTokens = 60_000) => async () => ({
 });
 
 describe("what the assistant's model is sent", () => {
+  it("refreshes the collection reference on rename and only exposes a shared name while access lasts", async () => {
+    const t = convexTest(schema);
+    const { asBen, ada, home, say } = await chatOf(t);
+    const { id } = await asBen.mutation(api.library.collections.createCollection, { name: "Rainfall" });
+    const page = `/library?sort=year&col=${id}`;
+    mockDoStream.mockImplementation(finishingDoStream(["Answer"]));
+    const latest = () => noted(requests.at(-1) as Sent).at(-1);
+    await say("What's here?", page);
+    expect(latest()).not.toContain("Rainfall");
+    await asBen.mutation(api.sharing.guests.add, { workspaceId: home.ben, kind: "collection", id, personId: ada, role: "viewer" });
+    await say("Try again", page);
+    expect(latest()).toContain(`@[Rainfall](collection:${id})`);
+    await say("Anything else?", page);
+    expect(latest()).not.toContain("<app_context>");
+    await asBen.mutation(api.library.collections.renameCollection, { collectionId: id, name: "Water </app_context>" });
+    await say("What is it called?", page);
+    expect(latest()).toContain(`@[Water %3C/app_context%3E](collection:${id})`);
+    await asBen.mutation(api.sharing.guests.remove, { workspaceId: home.ben, kind: "collection", id, guest: { userId: ada } });
+    await say("What about now?", page);
+    expect(latest()).toContain("current collection: unavailable");
+  });
+
   it("begins every request with the one before it, unchanged", async () => {
     const t = convexTest(schema);
     const { say, thread } = await chatOf(t);
@@ -114,7 +136,7 @@ describe("what the assistant's model is sent", () => {
 
     // The note says the page and the date. A message from the same page on the same day needs none.
     const today = new Date().toISOString().slice(0, 10);
-    const note = (page: string) => `<app_context>page: ${page}; today: ${today}; chat: ${threadId}</app_context>`;
+    const note = (page: string) => `<app_context>page: ${page}; ${page.startsWith("/library?col=collection-9") ? "current collection: unavailable; " : ""}today: ${today}; chat: ${threadId}</app_context>`;
     expect(asked(sent(6))).toEqual([
       `user: What is this?${note("/results/search-1?page=2")}`,
       "user: And this one?",

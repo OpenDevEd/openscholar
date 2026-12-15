@@ -1,16 +1,16 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import useSWRInfinite from "swr/infinite";
-import { readProfileAuthorWorks, type AuthorWorksPage } from "@/app/actions/authors";
-import type { AuthorCard } from "@/app/actions/author-card";
+import type { AuthorWorksPage } from "@/app/actions/authors";
+import { useAuthorWorks } from "./use-author-works";
+import type { AuthorCard } from "@/lib/authors/card";
 import { UserPlus } from "@/components/icons";
 import { BAR_ACTION, BAR_LABEL } from "@/components/evidence-libraries/configuration/panel-header";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import { readConvexErrorData } from "@/convex/lib/errors";
 import type { Id } from "@/convex/_generated/dataModel";
-import { OpenAlexLimitedError, unlessLimited } from "@/lib/openalex/limited";
+import { OpenAlexLimitedError } from "@/lib/openalex/limited";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { useAppToast } from "@/lib/toast";
 import { useWorkspaceRouter } from "@/lib/workspaces/href";
@@ -53,10 +53,7 @@ function ClaimAuthor({ card }: { card: AuthorCard }) {
 export function AutomaticAuthor({ card, firstWorks }: { card: AuthorCard; firstWorks: AuthorWorksPage | null }) {
   const source = useSearchSource();
   const t = useTranslations("authorPages");
-  const works = useSWRInfinite((page, previous: { results: unknown[] } | null) => {
-    if (previous && previous.results.length < 10) return null;
-    return ["author-profile-works", card.id, page + 1, source] as const;
-  }, ([, id, page, reading]) => unlessLimited(readProfileAuthorWorks(id, page, reading)), firstWorks ? { fallbackData: [firstWorks], revalidateFirstPage: false, revalidateIfStale: false } : undefined);
+  const { error, ...works } = useAuthorWorks(card.id, source, firstWorks);
   const profile: AuthorProfile = {
     id: card.id as Id<"authorProfiles">,
     revision: 0,
@@ -71,7 +68,6 @@ export function AutomaticAuthor({ card, firstWorks }: { card: AuthorCard; firstW
     featured: [],
     match: { id: card.id, name: card.name, affiliation: card.institution?.name ?? "", topics: "", works: [] },
   };
-  const results = works.data?.flatMap((page) => page.results) ?? [];
   return (
     <AuthorPage
       profile={profile}
@@ -84,13 +80,9 @@ export function AutomaticAuthor({ card, firstWorks }: { card: AuthorCard; firstW
       loadingPublications={false}
       loadingAuthors={false}
       openAlexAuthors={[]}
-      openAlexPapers={results as never}
+      {...works}
       onSearchAuthors={() => {}}
-      openAlexError={works.error instanceof OpenAlexLimitedError ? works.error.message : works.error ? t("couldNotLoadThisAuthorS") : null}
-      hasMoreWorks={results.length < (works.data?.[0]?.meta.count ?? 0)}
-      workCount={works.data?.[0]?.meta.count ?? 0}
-      loadingWorks={works.isLoading || works.isValidating}
-      onLoadMoreWorks={() => void works.setSize(works.size + 1)}
+      openAlexError={error instanceof OpenAlexLimitedError ? error.message : error ? t("couldNotLoadThisAuthorS") : null}
       card={card}
       automatic
       extraActions={<ClaimAuthor card={card} />}

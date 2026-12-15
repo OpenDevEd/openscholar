@@ -1,59 +1,79 @@
-import { auth } from "@clerk/nextjs/server";
 import { fetchQuery, preloadedQueryResult, preloadQuery } from "convex/nextjs";
+import type { Preloaded } from "convex/react";
+import { redirect } from "next/navigation";
 import { LibraryList } from "@/components/evidence-libraries/library-list";
-import { PUBLIC_PER_PAGE, SIDEBAR_PER_PAGE } from "@/lib/evidence-libraries/directory";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import type { CommunityFilter } from "@/components/evidence-libraries/your-communities";
-import { redirect } from "next/navigation";
-import { APPLICATIONS_SHOWN, APPLY_PARAM, applySignInPath, SUBMISSIONS_SIGN_IN_PATH } from "@/lib/evidence-libraries/applications";
+import { APPLY_PARAM, applySignInPath, SUBMISSIONS_SIGN_IN_PATH } from "@/lib/evidence-libraries/applications";
+import {
+  communitiesToReview, firstApplications, showsInvitationsAndApplications, sidebarArgs,
+  PUBLIC_PER_PAGE, SIDEBAR_PER_PAGE, type CommunityFilter,
+} from "@/lib/evidence-libraries/directory";
+import { pageToken } from "@/lib/auth/server";
+import { pageWorkspace } from "@/lib/workspaces/server";
 
-/**
- * Communities open in every workspace, and to anyone signed out, who sees the public ones (#1090). Whether the person may
- * create one here arrives with the page, so New community is there from the first frame.
- */
-export default async function EvidenceLibrariesPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ from?: string; view?: string; [APPLY_PARAM]?: string }> }) {
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
-  const [{ slug }, { from, view, [APPLY_PARAM]: applyTo }] = await Promise.all([params, searchParams]);
-  // A link to apply, or to Your submissions, as a community's own site gives: signed out, sign-in comes first and
-  // returns here with the dialog or the list open. From the server, so the page isn't drawn and then left.
-  if (!token && applyTo) redirect(applySignInPath(applyTo));
-  if (!token && view === "submissions") redirect(SUBMISSIONS_SIGN_IN_PATH);
-  const workspaceId = token ? (slug ? await fetchQuery(api.workspaces.queries.bySlug, { slug }, { token }) : await fetchQuery(api.workspaces.queries.personal, {}, { token })) : null;
-  const organization = slug && workspaceId ? (await fetchQuery(api.organizations.queries.workspace, { workspaceId }, { token })).organizationId : undefined;
-  // The sidebar's filter as its address names it: "all", an organization's own ("here"), "own", "shared", or a workspace.
-  const filter = (from || "all") as CommunityFilter;
-  // "All" and "here" read the same list as the sidebar does; any other names where from.
-  const sidebarArgs = { ...(organization ? { organization } : {}), ...(filter === "all" || filter === "here" ? {} : { from: filter as "own" | "shared" | Id<"workspaces"> }), paginationOpts: { numItems: SIDEBAR_PER_PAGE, cursor: null } };
-  // The directory's and the sidebar's first pages too, so their rows are there from the first frame instead of arriving after it.
-  // The directory is everyone's: signed out, it's the page.
-  const [firstPublic, opens, firstSidebar, invitations] = await Promise.all([
-    preloadQuery(api.evidenceLibraries.directory.directory, { sort: "newest", paginationOpts: { numItems: PUBLIC_PER_PAGE, cursor: null } }, token ? { token } : {}),
-    workspaceId ? preloadQuery(api.organizationFeatures.opens, { workspaceId }, { token }) : undefined,
-    // An address naming no workspace of theirs reads nothing here: the sidebar reads it in the browser and says so.
-    workspaceId ? preloadQuery(api.evidenceLibraries.queries.listLibraries, sidebarArgs, { token }).catch(() => undefined) : undefined,
-    workspaceId && !slug && (filter === "all" || filter === "shared") ? preloadQuery(api.evidenceLibraries.invitations.listInvitations, {}, { token }) : undefined,
-  ]);
-  // Where the person stands with the first page of cards, their applications, and how many wait on the communities
-  // they answer for (OS-31), so each card's corner and sidebar row is right on the first frame.
-  const read = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
-  const cardIds = preloadedQueryResult(firstPublic).page.map((card) => card._id);
-  const answered = firstSidebar ? preloadedQueryResult(firstSidebar).page.filter((library) => (library.role === "owner" || library.role === "editor") && library.status === "active").map((library) => library._id) : [];
-  const mine = (state: "waiting" | "declined") => (workspaceId && !slug && (filter === "all" || filter === "shared")
-    ? read(preloadQuery(api.evidenceLibraries.applications.mine, { workspaceId, state, paginationOpts: { numItems: APPLICATIONS_SHOWN, cursor: null } }, { token })) : undefined);
-  const [standing, applicationsWaiting, applicationsDeclined, waitingCounts] = workspaceId ? await Promise.all([
-    cardIds.length ? read(preloadQuery(api.evidenceLibraries.applications.standing, { workspaceId, libraryIds: cardIds }, { token })) : undefined,
+// These optional first pages fall back to their live reads in the browser.
+const optional = <T,>(promise: Promise<T>) => promise.catch(() => undefined);
+
+async function sidebar(workspaceId: Id<"workspaces">, token: string, filter: CommunityFilter, slug?: string) {
+  const organization = slug ? (await fetchQuery(api.organizations.queries.workspace, { workspaceId }, { token })).organizationId : undefined;
+  const list = await optional(preloadQuery(api.evidenceLibraries.queries.listLibraries, {
+    ...sidebarArgs(filter, organization), paginationOpts: { numItems: SIDEBAR_PER_PAGE, cursor: null },
+  }, { token }));
+  if (!list) return;
+  const libraryIds = communitiesToReview(preloadedQueryResult(list).page);
+  const waitingCounts = libraryIds.length ? await optional(preloadQuery(api.evidenceLibraries.applications.waitingCounts, { workspaceId, libraryIds }, { token })) : undefined;
+  return { filter, list, ...(waitingCounts ? { waitingCounts } : {}) };
+}
+
+async function forVisitor(token: string, slug: string | undefined, filter: CommunityFilter, directory: Promise<Preloaded<typeof api.evidenceLibraries.directory.directory>>) {
+  const workspaceId = await pageWorkspace(token, slug);
+  // An address naming no workspace of theirs reads nothing private.
+  if (!workspaceId) return;
+  const personal = showsInvitationsAndApplications(!slug, filter);
+  const mine = (state: "waiting" | "declined") => personal
+    ? optional(preloadQuery(api.evidenceLibraries.applications.mine, firstApplications(workspaceId, state), { token })) : undefined;
+  // Only standing needs the directory. Only the sidebar needs the organization.
+  const [opens, first, invitations, applicationsWaiting, applicationsDeclined, standing] = await Promise.all([
+    preloadQuery(api.organizationFeatures.opens, { workspaceId }, { token }),
+    sidebar(workspaceId, token, filter, slug),
+    personal ? preloadQuery(api.evidenceLibraries.invitations.listInvitations, {}, { token }) : undefined,
     mine("waiting"),
     mine("declined"),
-    answered.length ? read(preloadQuery(api.evidenceLibraries.applications.waitingCounts, { workspaceId, libraryIds: answered }, { token })) : undefined,
-  ]) : [];
+    directory.then(page => {
+      const libraryIds = preloadedQueryResult(page).page.map(card => card._id);
+      return libraryIds.length ? optional(preloadQuery(api.evidenceLibraries.applications.standing, { workspaceId, libraryIds }, { token })) : undefined;
+    }),
+  ]);
+  return {
+    opens, standing,
+    sidebar: first ? {
+      ...first,
+      ...(invitations ? { invitations } : {}),
+      ...(applicationsWaiting ? { applicationsWaiting } : {}),
+      ...(applicationsDeclined ? { applicationsDeclined } : {}),
+    } : undefined,
+  };
+}
+
+/** The public directory and the visitor's workspace load together. */
+export default async function EvidenceLibrariesPage({ params, searchParams }: { params: Promise<{ slug?: string }>; searchParams: Promise<{ from?: string; view?: string; [APPLY_PARAM]?: string }> }) {
+  const [token, { slug }, { from, view, [APPLY_PARAM]: applyTo }] = await Promise.all([
+    pageToken(), params, searchParams,
+  ]);
+  // A signed-out link to apply or see submissions goes straight to sign-in.
+  if (!token && applyTo) redirect(applySignInPath(applyTo));
+  if (!token && view === "submissions") redirect(SUBMISSIONS_SIGN_IN_PATH);
+  const filter = (from || "all") as CommunityFilter;
+  const directory = preloadQuery(api.evidenceLibraries.directory.directory, { sort: "newest", paginationOpts: { numItems: PUBLIC_PER_PAGE, cursor: null } }, token ? { token } : {});
+  const [firstPublic, visitor] = await Promise.all([directory, token ? forVisitor(token, slug, filter, directory) : undefined]);
   return (
     <LibraryList
       signedIn={Boolean(token)}
-      preloadedOpens={opens}
+      preloadedOpens={visitor?.opens}
       preloadedPublic={firstPublic}
-      preloadedStanding={standing}
-      preloadedSidebar={filter && firstSidebar ? { filter, list: firstSidebar, ...(invitations ? { invitations } : {}), ...(applicationsWaiting ? { applicationsWaiting } : {}), ...(applicationsDeclined ? { applicationsDeclined } : {}), ...(waitingCounts ? { waitingCounts } : {}) } : undefined}
+      preloadedStanding={visitor?.standing}
+      preloadedSidebar={visitor?.sidebar}
     />
   );
 }

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
-import { auth } from "@clerk/nextjs/server";
+import { convexToken, serverSession } from "@/lib/auth/server";
 import { fetchMutation } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { isVerifiedCrawler } from "@/lib/verified-crawler";
+import { waitUpTo } from "@/lib/wait-up-to";
 import { OPENALEX_REQUEST_LIMITS, RequestLimiter, type RequestLimit } from "./request-limiter";
 import { OPENALEX_LIMITED, type OpenAlexLimited } from "./limited";
 
@@ -22,11 +23,6 @@ export function hashedClientAddress(secret: string, list: Headers) {
   return createHash("sha256").update(`${secret}:${clientAddress(list)}`).digest("hex");
 }
 
-/** The session's Convex token, chosen as `ConvexProviderWithClerk` chooses it. */
-async function convexToken(session: Awaited<ReturnType<typeof auth>>) {
-  return session.sessionClaims?.aud === "convex" ? session.getToken() : session.getToken({ template: "convex" });
-}
-
 /** Whose requests are counted: the key they're counted under here, their allowance, and how Convex counts them. */
 type Spender = { key: string; limit: RequestLimit; inConvex: (count: number) => Promise<boolean | null> };
 
@@ -37,13 +33,14 @@ type Spender = { key: string; limit: RequestLimit; inConvex: (count: number) => 
  * get errors (Googlebot on author pages, 19 November 2026). Its own crawl rate holds it back, as on paper pages.
  */
 async function spender(): Promise<Spender | null> {
-  const session = await auth();
+  const session = await serverSession();
   if (session.userId) {
     return {
       key: `account:${session.userId}`,
       limit: OPENALEX_REQUEST_LIMITS.account,
       inConvex: async (count) => {
-        const token = await convexToken(session);
+        // Like ConvexProviderWithClerk, use a session token already issued for Convex.
+        const token = session.sessionClaims?.aud === "convex" ? await session.getToken() : await convexToken(session.getToken);
         return token ? await fetchMutation(api.openalex.limits.spend, { count }, { token }) : null;
       },
     };
@@ -64,13 +61,12 @@ async function spender(): Promise<Spender | null> {
  * instead, so a search neither waits nor goes uncounted.
  */
 async function spendAs(who: Spender, count: number): Promise<OpenAlexLimited | null> {
-  const timeout = new Promise<null>((resolve) => setTimeout(resolve, CONVEX_COUNT_TIMEOUT_MS, null));
-  const counted = who.inConvex(count).catch((error: unknown) => {
+  const counted = () => who.inConvex(count).catch((error: unknown) => {
     // Caught here, not around the race, so a call that fails after the timeout is caught too.
     console.error("[openalex] couldn't count requests in Convex", error);
     return null;
   });
-  const allowed = (await Promise.race([counted, timeout])) ?? limiter.take(who.key, who.limit, count);
+  const allowed = (await waitUpTo(CONVEX_COUNT_TIMEOUT_MS, counted, null)) ?? limiter.take(who.key, who.limit, count);
   return allowed ? null : OPENALEX_LIMITED;
 }
 

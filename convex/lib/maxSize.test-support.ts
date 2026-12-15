@@ -4,7 +4,7 @@
  * on 2026-09-30; the content is synthetic.
  */
 import type { convexTest } from "convex-test";
-import { vi } from "vitest";
+import { finishWorkers } from "./workerClock.test-support";
 import { runUntriggered } from "../../tests/convex-test-with-limits";
 import { facetsOf } from "../library/facets";
 import { createHash } from "node:crypto";
@@ -107,12 +107,8 @@ export async function seedLibrary(t: Test, userId: Id<"users">, { items = MAX_SI
   await insertMany(t, "libraryItemCollections", itemIds.map((libraryItemId, i) => ({ userId, collectionId, libraryItemId, assignedAt: 1, ...facetsOf(docs[i] as never) })), 1_000, { triggered: counted });
   await t.run((ctx) => ctx.db.insert("libraryCounts", { userId, count: items }));
   if (!counted) return { itemIds, collectionId };
-  // The library's filtered counts are a moment behind its writes: let their queue catch up,
-  // on fake timers, since its worker waits a moment between batches.
-  const faked = vi.isFakeTimers();
-  if (!faked) vi.useFakeTimers();
-  await t.finishAllScheduledFunctions(vi.runAllTimers, 10_000);
-  if (!faked) vi.useRealTimers();
+  // The filtered counts trail the writes. Counted fixtures run on the test clock.
+  await finishWorkers(t);
   return { itemIds, collectionId };
 }
 

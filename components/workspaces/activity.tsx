@@ -5,7 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ItemPresence } from "./presence";
-import { GuestChips, type From } from "./shared";
+import { GuestChips, type From } from "./guest-access";
 import { MoveDialog, type Movable } from "./move-dialog";
 import { usePaginatedQuery, type UsePaginatedQueryReturnType } from "convex/react";
 import { useFormatter, useNow, useTranslations } from "next-intl";

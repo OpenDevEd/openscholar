@@ -2,6 +2,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { hasPlanFeature } from "../billing/accounts";
 import { createError } from "../lib/errors";
+import { flagByKey } from "./queries";
 
 /**
  * Asserts that a feature flag is on for the user.
@@ -18,10 +19,7 @@ export async function requireFeature(
   userId?: Id<"users">,
   workspaceId?: Id<"workspaces">,
 ): Promise<void> {
-  const flag = await ctx.db
-    .query("featureFlags")
-    .withIndex("by_key", (q) => q.eq("key", flagKey))
-    .unique();
+  const flag = await flagByKey(ctx, flagKey);
 
   if (!flag || !flag.enabled) {
     throw createError("FEATURE_DISABLED", `Feature "${flagKey}" is disabled`);
@@ -46,9 +44,6 @@ export async function getFlag(
   ctx: QueryCtx | MutationCtx,
   flagKey: string,
 ): Promise<{ enabled: boolean } | null> {
-  const flag = await ctx.db
-    .query("featureFlags")
-    .withIndex("by_key", (q) => q.eq("key", flagKey))
-    .unique();
+  const flag = await flagByKey(ctx, flagKey);
   return flag ? { enabled: flag.enabled } : null;
 }

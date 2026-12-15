@@ -12,7 +12,7 @@
  */
 
 import type { ActionCtx } from "../_generated/server";
-import { api, internal } from "../_generated/api";
+import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { getProviderModel } from "../../lib/ai/server/providers";
 import { SERVER_AI_CONFIG, SERVER_MODEL_SLUG } from "../ai/config";
@@ -73,17 +73,9 @@ export async function resolveOpenRouterModel(
       output: row.outputPricePerMillion,
     };
   } else {
-    // Fallback to the server default. Matches the UX contract that
-    // ModelPicker auto-picks the first served model on first render.
+    // Check availability and price against the same catalog row.
     modelSlug = SERVER_MODEL_SLUG;
-    const [p, offered] = await Promise.all([
-      ctx.runQuery(internal.models.queries.getPricing, { modelId: modelSlug }),
-      ctx.runQuery(api.models.queries.getCatalogOption, { modelId: modelSlug }),
-    ]);
-    // A catalog model an admin switched off (or that retired) never runs, even as the default.
-    if (p && !offered) {
-      throw createError("VALIDATION_ERROR", MODEL_UNAVAILABLE_MESSAGE);
-    }
+    const p = await ctx.runQuery(internal.models.queries.getPricing, { modelId: modelSlug, forRun: true });
     pricing = p ?? { input: 0, output: 0 };
   }
 

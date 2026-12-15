@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { pick } from "convex-helpers";
+import { flagByKey } from "../featureFlags/queries";
 import {
   action,
   internalAction,
@@ -202,7 +203,7 @@ export async function opensLibraries(ctx: Pick<QueryCtx, "db">, workspaceId: Id<
 
 /** Whether the Team plan and its seats are on sale. Off, an organization has no member limit and every one has member caps. */
 export async function seatBillingOn(ctx: Pick<QueryCtx, "db">): Promise<boolean> {
-  return (await ctx.db.query("featureFlags").withIndex("by_key", (q) => q.eq("key", "subscriptions.team")).unique())?.enabled === true;
+  return (await flagByKey(ctx, "subscriptions.team"))?.enabled === true;
 }
 
 /**

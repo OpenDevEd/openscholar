@@ -5,8 +5,7 @@ import { creativeCommons } from "@/lib/papers/licence";
 import { Fragment, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { useAuth, useClerk } from "@clerk/nextjs";
-import { dateMoment, dateStyleOf } from "@/lib/reports/report";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { copyText } from "@/components/copy-text";
 import Link from "@/components/workspace-link";
 import { LibraryPageShell } from "@/components/evidence-libraries/library-page-shell";
@@ -14,7 +13,8 @@ import { BAR_ACTION, BAR_LABEL } from "@/components/evidence-libraries/configura
 import { IntroGlow, Stat } from "@/components/entity-cards";
 import { PaperRows } from "@/components/papers/paper-rows";
 import { PaperShare } from "@/components/papers/paper-links";
-import { AuthorName, FunderName, InstitutionName, JournalName, RorLink } from "@/components/papers/paper-entities";
+import { AuthorName, FunderName, InstitutionName, JournalName } from "@/components/papers/paper-entities";
+import { RorLink } from "@/components/people/ror-link";
 import { CountryFilterFlag } from "@/components/country-filter-flag";
 import { PaperCover } from "@/components/papers/paper-cover";
 import { LogoMark } from "@/components/logo";
@@ -34,14 +34,15 @@ import { topicHref } from "@/lib/topics/links";
 import { buildShareableUrl } from "@/lib/search-params";
 import { similarSearchHref } from "@/lib/search/similar-href";
 import { paperPath } from "@/lib/papers/page-address";
+import { paperTitle } from "@/lib/papers/paper-ref";
 import { abstractSections } from "@/lib/papers/abstract-sections";
 import { cn } from "@/lib/utils";
 import { readPaperListsLater } from "@/app/actions/paper-lists";
 import { PassNotEarned } from "@/lib/visitor-pass";
-import type { PaperLists } from "@/lib/papers/paper-page-data";
+import type { PageDetail, PaperLists } from "@/lib/papers/paper-page-data";
+import type { ReportDisplay } from "@/lib/reports/report-display";
 import type { CommunityCopy } from "@/lib/papers/community-copies";
 import { useLiveCopies } from "@/components/papers/use-live-copies";
-import type { PaperDetail } from "@/lib/papers/paper-detail";
 import type { PaperResult } from "@/lib/types/search.types";
 import { plainAbstract } from "@/lib/papers/abstract-text";
 
@@ -54,7 +55,7 @@ const MESH_SHOWN = 12;
 type Props = {
   paper: PaperResult;
   id: string;
-  detail: PaperDetail;
+  detail: PageDetail;
   /** The papers like it and the ones it cites. Null for a visitor the server ran no searches for: their browser reads them. */
   lists: PaperLists | null;
   /** The paper's records in communities as the server read them, with their PDFs. */
@@ -62,7 +63,7 @@ type Props = {
   /** The keys they're found by, which the page follows for records published while it's open. */
   copyKeys: string[];
   /** What a report published on Openscholar has beyond a paper's record: sections under the authors and in the sidebar, its PDF's cover, and what only its workspace does. */
-  extra?: { main?: ReactNode; side?: ReactNode; /** Under the DOI: a report's other identifiers, such as its DOCiD. */ identifiers?: ReactNode; /** Under the cover: a report's PDF held back. */ fileNote?: ReactNode; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
+  extra?: { main?: ReactNode; side?: ReactNode; /** Under the DOI: a report's other identifiers, such as its DOCiD. */ identifiers?: ReactNode; /** Only the repository keeps a readers-only file back. */ held?: ReportDisplay["held"]; cover?: string | null; /** The report's cover's width over its height, when kept. */ coverShape?: number | null; actions?: ReactNode; /** The licence its author chose, which may be their own. */ licence?: { name: string; url: string } };
 };
 
 /** A paper's own page: everything our index and OpenAlex hold about it, at an address search engines and people can open. */
@@ -72,7 +73,7 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
   const tTopics = useTranslations("topics");
   const tAuthors = useTranslations("authorPages");
   const tp = useTranslations("paperCard");
-  const title = paper.title ?? paper.display_name ?? "";
+  const title = paperTitle(paper);
   const communities = useLiveCopies(read, copyKeys);
   // A record published while the page is open fades in; the ones the page opened with are just there.
   const atOpen = new Set(read.map((copy) => copy.id));
@@ -121,7 +122,12 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
               href={communityCover?.pdf ?? pdf ?? doi}
               pdf={!!communityCover?.pdf || !!pdf}
             />
-            {extra?.fileNote}
+            {extra?.held?.onCover ? (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Lock aria-hidden className="size-3.5 shrink-0" />
+                {extra.held.note}
+              </p>
+            ) : null}
           </div>
           <div className="flex min-w-0 flex-col">
             <HeaderChips paper={paper} detail={detail} licence={extra?.licence} />
@@ -195,7 +201,7 @@ export function PaperPage({ paper, id, detail, lists, communities: read, copyKey
               <Impact detail={detail} citations={detail.citations} references={paper.referenced_works_count ?? null} fwci={paper.fwci ?? null} year={paper.publication_year ?? null} citingHref={buildShareableUrl("", { cites: appId })} />
             </div>
           )}
-          <Copies copies={detail.copies} />
+          <Copies copies={detail.copies} held={extra?.held?.note} />
           {detail.funding.length ? (
             <Section id="paper-funding" title={t("funding")}>
               <ul className="space-y-3">
@@ -257,12 +263,12 @@ function Lists({ paper, lists: { similar, references } }: { paper: PaperResult; 
     <>
       {similar.length ? (
         <Section id="paper-similar" title={tSimilar("title")} action={<SeeAll href={similarSearchHref([paper.id]) ?? "/results"} />}>
-          <PaperRows papers={similar} link={(row) => ({ href: paperPath(row.id, row.title) })} />
+          <PaperRows papers={similar} />
         </Section>
       ) : null}
       {references.length ? (
         <Section id="paper-references" title={t("references")} count={paper.referenced_works_count ?? references.length} action={<SeeAll href={buildShareableUrl("", { citedBy: paper.id.split("/").at(-1)! })} />}>
-          <PaperRows papers={references} link={(row) => ({ href: paperPath(row.id, row.title) })} />
+          <PaperRows papers={references} />
         </Section>
       ) : null}
     </>
@@ -323,19 +329,15 @@ function SeeAll({ href }: { href: string }) {
   );
 }
 
-function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: PaperDetail; licence?: { name: string; url: string } | undefined }) {
+function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: PageDetail; licence?: { name: string; url: string } | undefined }) {
   const { workType } = useVocabulary();
   const t = useTranslations("paperPage");
-  const format = useFormatter();
-  const locale = useLocale();
-  // As precisely as the work states it: a report's PDF may give only a month or a year.
-  const dated = paper.publication_date ? dateMoment(paper.publication_date) : null;
+  const { dateLabel, languageLabel } = detail;
   const license = licence ?? detail.copies.map((copy) => creativeCommons(copy.license)).find(Boolean);
-  const language = detail.language && detail.language !== locale.split("-")[0] ? new Intl.DisplayNames([locale], { type: "language" }).of(detail.language) : null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {detail.retracted ? <span className={`${CHIP} bg-destructive/10 text-destructive`}><TriangleAlert aria-hidden className="size-3.5" />{t("retracted")}</span> : null}
-      {dated || paper.publication_year ? <span className={CHIP}><Calendar aria-hidden className="size-3.5" />{dated ? format.dateTime(dated.at, dateStyleOf(dated.parts, "short")) : paper.publication_year}</span> : null}
+      {dateLabel ? <span className={CHIP}><Calendar aria-hidden className="size-3.5" />{dateLabel}</span> : null}
       {paper.type ? <span className={CHIP}><FileText aria-hidden className="size-3.5" />{workType(paper.type)}</span> : null}
       {/* Bronze is free to read without a licence that lets anyone share it: "Open access" read as leave to pass it on. */}
       {paper.open_access?.is_oa ? <span className={`${CHIP} bg-success/15 ink-success`}><LockOpen aria-hidden className="size-3.5" />{t(paper.open_access.oa_status === "bronze" ? "freeToRead" : "openAccess")}</span> : null}
@@ -344,14 +346,14 @@ function HeaderChips({ paper, detail, licence }: { paper: PaperResult; detail: P
       ) : license ? (
         <span className={CHIP}>{license.name}</span>
       ) : null}
-      {language ? <span className={CHIP}><Globe aria-hidden className="size-3.5" />{language}</span> : null}
+      {languageLabel ? <span className={CHIP}><Globe aria-hidden className="size-3.5" />{languageLabel}</span> : null}
     </div>
   );
 }
 
 
 /** The first few authors under the title; the rest are in the Authors part below. */
-function AuthorLine({ detail, fallback }: { detail: PaperDetail; fallback?: string }) {
+function AuthorLine({ detail, fallback }: { detail: PageDetail; fallback?: string }) {
   const t = useTranslations("paperPage");
   const [all, setAll] = useState(false);
   const shown = all ? detail.authors : detail.authors.slice(0, 6);
@@ -372,7 +374,7 @@ function AuthorLine({ detail, fallback }: { detail: PaperDetail; fallback?: stri
 }
 
 /** The citation count and where it stands, how it grew year by year, and how the field and Semantic Scholar weigh it. */
-function Impact({ detail, citations, references, fwci, year, citingHref }: { detail: PaperDetail; citations: number; references: number | null; fwci: number | null; year: number | null; citingHref: string }) {
+function Impact({ detail, citations, references, fwci, year, citingHref }: { detail: PageDetail; citations: number; references: number | null; fwci: number | null; year: number | null; citingHref: string }) {
   const t = useTranslations("paperPage");
   const tCard = useTranslations("entityCards");
   const format = useFormatter();
@@ -440,7 +442,7 @@ function Impact({ detail, citations, references, fwci, year, citingHref }: { det
 }
 
 /** Every author, with their ORCID iD and institutions; the first few show, the rest on request. */
-function Authors({ detail }: { detail: PaperDetail }) {
+function Authors({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
   const [all, setAll] = useState(false);
   if (!detail.authors.length && !detail.institutions.length) return null;
@@ -491,11 +493,8 @@ function Authors({ detail }: { detail: PaperDetail }) {
 }
 
 /** Every place the paper can be read: the journal, repositories and indexes, with which hold a PDF and under what licence. */
-function Copies({ copies }: { copies: PaperDetail["copies"] }) {
+function Copies({ copies, held }: { copies: PageDetail["copies"]; held?: string }) {
   const t = useTranslations("paperPage");
-  // A copy that keeps its file back says so as a report's page does under its cover (ReportFileNote).
-  const tFile = useTranslations("publishReports.page");
-  const format = useFormatter();
   const [all, setAll] = useState(false);
   if (!copies.length) return null;
   const kind = { publisher: t("kindPublisher"), repository: t("kindRepository"), index: t("kindIndex") };
@@ -520,7 +519,7 @@ function Copies({ copies }: { copies: PaperDetail["copies"] }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium group-hover:text-primary">{copy.name}</span>
                   <span className="block text-xs text-muted-foreground">{kind[copy.kind]}{copy.pdf ? <span className="ms-1.5 ink-success">{t("pdf")}</span> : null}{creativeCommons(copy.license) ? <span className="ms-1.5 whitespace-nowrap">{creativeCommons(copy.license)!.name}</span> : null}</span>
-                  {copy.restricted ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden className="size-3 shrink-0" />{copy.restricted.until ? tFile("fileUntil", { date: format.dateTime(new Date(`${copy.restricted.until}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) }) : tFile("filePrivate")}</span> : null}
+                  {copy.restricted && held ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock aria-hidden className="size-3 shrink-0" />{held}</span> : null}
                 </span>
                 <ArrowUpRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               </a>
@@ -533,7 +532,7 @@ function Copies({ copies }: { copies: PaperDetail["copies"] }) {
 }
 
 /** What the paper is about: its topics by how closely they fit, the goals it serves and its MeSH terms. */
-function Subjects({ detail }: { detail: PaperDetail }) {
+function Subjects({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
   const { sdg } = useVocabulary();
   const [allMesh, setAllMesh] = useState(false);
@@ -570,17 +569,16 @@ function Subjects({ detail }: { detail: PaperDetail }) {
 }
 
 /** The paper's identifiers, each opening where it leads, and what the journal charges to publish. */
-function Details({ detail }: { detail: PaperDetail }) {
+function Details({ detail }: { detail: PageDetail }) {
   const t = useTranslations("paperPage");
-  const format = useFormatter();
-  const { ids } = detail;
+  const { ids, chargeLabel } = detail;
   const rows: { label: string; value: string; href?: string; icon?: ReactNode }[] = [
     ids.pmid ? { label: "PubMed", value: ids.pmid, href: `https://pubmed.ncbi.nlm.nih.gov/${ids.pmid}/` } : null,
     ids.pmcid ? { label: "PubMed Central", value: ids.pmcid, href: `https://pmc.ncbi.nlm.nih.gov/articles/${ids.pmcid}/` } : null,
     ids.issn ? { label: "ISSN", value: ids.issn } : null,
     ids.openalex ? { label: "OpenAlex", value: ids.openalex, href: `https://openalex.org/${ids.openalex}`, icon: <OpenAlexIcon className="size-3.5" /> } : null,
     { label: t("openscholarId"), value: ids.openscholar },
-    detail.charge ? { label: t("charge"), value: format.number(detail.charge.amount, { style: "currency", currency: detail.charge.currency, maximumFractionDigits: 0 }) } : null,
+    chargeLabel ? { label: t("charge"), value: chargeLabel } : null,
   ].filter((row) => row !== null);
   return (
     <Section id="paper-details" title={t("details")}>

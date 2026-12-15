@@ -32,8 +32,10 @@ import { CommandCenterContainer } from "@/components/command-center/command-cent
 import { BAR_ACTION, BAR_LABEL } from "./configuration/panel-header";
 import { ListSearch } from "./list-controls";
 import { PublicCommunities } from "./public-communities";
-import { ApplyDialog, ApplySeedProvider, type ApplySeed } from "./applications/apply-dialog";
-import { YourCommunities, type Accept, type Community, type CommunityFilter, type SidebarFirstPage } from "./your-communities";
+import { ApplyDialog } from "./applications/apply-dialog";
+import { ApplySeedProvider, type ApplySeed } from "./applications/open-application";
+import { YourCommunities, type Accept, type Community, type SidebarFirstPage } from "./your-communities";
+import type { CommunityFilter } from "@/lib/evidence-libraries/directory";
 
 /**
  * The Communities page (#1090): every community you can open, in the page's sidebar, beside every

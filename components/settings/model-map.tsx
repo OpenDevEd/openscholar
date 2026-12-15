@@ -3,18 +3,17 @@
 // The tasks-to-models map shared by the AI settings page and the admin AI models
 // page, and the cost meter.
 
-import { EASE } from "@/components/ui/opening";
+import { EASE } from "@/lib/motion";
 import { type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { usePresetPicks } from "@/lib/ai/use-model-catalog";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowUpDown, Brain, ChevronsUpDown, Cloud, FileText, Filter, ListChecks, MessageSquare, PiggyBank, SlidersHorizontal, Search, PenLine, Scale, Zap, ExtractionIcon, TranslateIcon } from "@/components/icons";
-import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { getModelIcon } from "@/components/icons/provider-icons";
-import { stripProviderPrefix } from "@/lib/ai/model-display";
+import { modelInputs, stripProviderPrefix } from "@/lib/ai/model-display";
 import type { LongPrompt } from "@/lib/pricing/estimate";
 import { BROWSER_TASKS, CLOUD_TASKS, PRESET_KEYS, type AiTask, type PresetKey } from "@/lib/ai/tasks";
 import type { Effort } from "@/lib/ai/core/call-options";
@@ -105,7 +104,7 @@ export function toMapModel(
     reasoningEfforts: row.reasoningEfforts,
     defaultEffort: row.defaultEffort,
     intelligenceIndex: row.intelligenceIndex,
-    inputs: row.inputModalities ?? row.modality?.split("->")[0]?.split("+"),
+    inputs: modelInputs(row),
     ...(effort && { effort }),
   };
 }
@@ -125,7 +124,6 @@ const TASK_Y = Object.fromEntries([
   ...CLOUD_TASKS.map((t, i) => [t, LABEL + i * ROW + ROW / 2]),
   ...BROWSER_TASKS.map((t, i) => [t, BROWSER_TOP + LABEL + i * ROW + ROW / 2]),
 ]) as Record<AiTask, number>;
-export { EASE };
 
 export type MapNode = { id: string; model: MapModel; paidBy: "credits" | "key"; tasks: AiTask[]; target: number };
 type Edge = { task: AiTask; node: string; y0: number };
@@ -526,8 +524,8 @@ export function PresetSwitch<T extends PresetKey | "custom">({
 }
 
 /** What each preset runs a task on, from the preset maps; undefined while loading. */
-export function usePresetModels() {
-  const presets = useQuery(api.aiModelConfig.queries.presetPicks, {});
+export function usePresetModels(enabled = true) {
+  const presets = usePresetPicks(enabled);
   if (!presets) return undefined;
   return (preset: PresetKey, task: AiTask): PickedModel | null => {
     const pick = presets[preset].find((r) => r.task === task);

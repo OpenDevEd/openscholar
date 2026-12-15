@@ -4,7 +4,7 @@
 // it costs, one line each with an icon for its kind, then which results move, as counts that open
 // the papers behind them.
 
-import { EASE } from "@/components/settings/model-map";
+import { EASE } from "@/lib/motion";
 import { advisory, canConflict, modelsAdvise } from "@/lib/screening/rules";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ComponentProps } from "react";

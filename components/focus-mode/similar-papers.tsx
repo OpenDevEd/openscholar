@@ -11,15 +11,12 @@ import { Spinner } from "@/components/ui/spinner";
 import Link from "@/components/workspace-link";
 import { unlessLimited } from "@/lib/openalex/limited";
 import { similarSearchHref } from "@/lib/search/similar-href";
-import { paperPath } from "@/lib/papers/page-address";
-
-const SHOWN = 8;
 
 /** The papers closest in meaning to the open one. It holds its height while they're read, so nothing moves. */
 export function SimilarPapers({ paperId }: { paperId: string }) {
   const t = useTranslations("similarPapers");
   const closeFocus = useCloseFocus();
-  const { data, error, isLoading } = useSWR(["similar-papers", paperId], ([, id]) => unlessLimited(readSimilarPapers(id, SHOWN)), { revalidateOnFocus: false });
+  const { data, error, isLoading } = useSWR(["similar-papers", paperId], ([, id]) => unlessLimited(readSimilarPapers(id)), { revalidateOnFocus: false });
   return (
     <section aria-label={t("title")} className="border-t pt-2">
       <div className="mb-1 flex min-h-8 items-center justify-between gap-2">
@@ -39,12 +36,7 @@ export function SimilarPapers({ paperId }: { paperId: string }) {
         ) : !data?.length ? (
           <p className="py-2 text-sm text-muted-foreground">{t("none")}</p>
         ) : (
-          <PaperRows
-            className="fade-enter"
-            papers={data}
-            // Each opens its page here, which holds its DOI and where to read it; focus mode closes as it goes.
-            link={(paper) => ({ href: paperPath(paper.id.split("/").at(-1)!, paper.title), onNavigate: closeFocus })}
-          />
+          <PaperRows className="fade-enter" papers={data} onNavigate={closeFocus} />
         )}
       </div>
     </section>

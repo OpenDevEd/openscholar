@@ -16,7 +16,7 @@ import { Field, hintId } from "../section-card";
 import { FieldGroup, PanelRow, ToggleRow } from "../fields";
 import type { SectionProps } from "../section-shell";
 
-export function NotificationsFields({libraryId, draft, patch}: Pick<SectionProps, "libraryId" | "draft" | "patch">) {
+export function NotificationsFields({libraryId, draft, patch}: Pick<SectionProps<"notifications">, "libraryId" | "draft" | "patch">) {
   const tLabels = useTranslations("libraryNotificationSettings");
   const locale = useLocale();
   const t = useTranslations("libraryNotificationSettings");

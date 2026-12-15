@@ -1,19 +1,18 @@
 'use client'
 
 import { api } from '@/convex/_generated/api'
-import * as clientExecutor from './executor'
 import { createAIHook } from './hook-factory'
 import { decodeQuestionResponseMap } from '../core/question-key-codec'
 export const useEnhanceSearchQuery = createAIHook(
   api.ai.actions.enhanceSearchQuery,
-  clientExecutor.enhanceSearchQuery,
+  client => client.enhanceSearchQuery,
   undefined,
   { task: (params) => params.task ?? 'questionToQuery' },
 )
 
 export const useGenerateScreeningQuestions = createAIHook(
   api.ai.actions.generateScreeningQuestions,
-  clientExecutor.generateScreeningQuestions,
+  client => client.generateScreeningQuestions,
   undefined,
   // Writing questions needs a text model; the Screening pick may be Jev, which only answers them.
   { task: 'extraction' },
@@ -21,28 +20,28 @@ export const useGenerateScreeningQuestions = createAIHook(
 
 export const useGenerateScreeningCriteria = createAIHook(
   api.ai.actions.generateScreeningCriteria,
-  clientExecutor.generateScreeningCriteria,
+  client => client.generateScreeningCriteria,
   undefined,
   { task: 'extraction' },
 )
 
 export const useGenerateExtractionQuestions = createAIHook(
   api.ai.actions.generateExtractionQuestions,
-  clientExecutor.generateExtractionQuestions,
+  client => client.generateExtractionQuestions,
   undefined,
   { task: 'extraction' },
 )
 
 export const useTranslateQuery = createAIHook(
   api.ai.actions.translateQuery,
-  clientExecutor.translateQuery,
+  client => client.translateQuery,
   undefined,
   { task: 'translate' },
 )
 
 export const useBatchScreeningResponses = createAIHook(
   api.ai.actions.generateBatchScreeningResponses,
-  clientExecutor.generateBatchScreeningResponses,
+  client => client.generateBatchScreeningResponses,
   (result) => ({
     ...result,
     results: Object.fromEntries(
@@ -69,7 +68,7 @@ export const useBatchScreeningResponses = createAIHook(
 // server-only to keep coordination centralized.
 export const useBatchTranslations = createAIHook(
   api.ai.actions.generateBatchTranslations,
-  clientExecutor.generateBatchTranslations,
+  client => client.generateBatchTranslations,
   undefined,
   {
     task: 'translate',

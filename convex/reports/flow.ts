@@ -20,7 +20,7 @@ import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
 import { assistantQuery, defineUserQuery, userQuery, workspaceMutation, workspaceQuery } from "../lib/userActions";
 import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
-import { PLACES } from "../../lib/constants";
+import { placeCatalog } from "../../lib/constants";
 import { SDGS, STUDY_DESIGNS } from "../../lib/openalex/vocabulary";
 import { PENDING_DOCID, PENDING_DOI, bylineOf, canRegister, doisUnder, keyedDoi, numberedUnder, type DoiEdit, type Landings } from "../../lib/reports/settings";
 import { requireAppUrl } from "../lib/env";
@@ -131,7 +131,7 @@ const FROM_A_LIST: Array<[what: string, values: (metadata: Metadata) => string[]
   ["a language", (metadata) => (metadata.language ? [metadata.language] : []), (code) => REPORT_LANGUAGES.includes(code)],
   ["a goal", (metadata) => metadata.sdgs, listed(SDGS)],
   ["a study design", (metadata) => metadata.studyDesigns, listed(STUDY_DESIGNS)],
-  ["a place", (metadata) => metadata.countries, listed(PLACES)],
+  ["a place", (metadata) => metadata.countries, (id) => placeCatalog().places.has(id)],
 ];
 
 /**

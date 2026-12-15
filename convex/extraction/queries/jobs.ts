@@ -2,10 +2,8 @@
  * Job-scoped public queries: list the user's jobs, read a job's details,
  * subscribe to job-level progress counters.
  *
- * subscribeToJobProgress intentionally reads only the extractionJobs row
- * (not the paper set) — maybeFinalizeJob/markPaperTerminalTx keep the
- * counters up-to-date so Convex reactivity fires exactly once per
- * transition instead of replaying the full paper set to every tab.
+ * While a job runs, only the progress subscription follows counter changes.
+ * Its questions and sharing details don't need to reload for every paper.
  */
 
 import { query, type QueryCtx } from "../../_generated/server";
@@ -22,6 +20,7 @@ import { requireFeature } from "../../featureFlags/guard";
 import { assistantQuery, defineUserQuery, userQuery, workspaceQuery } from "../../lib/userActions";
 import { countRow } from "../../research/recordCounts";
 import { readJobCounters } from "../jobCounters";
+import { RUNNING_JOB_STATUSES_LIST, TERMINAL_JOB_STATUSES } from "../stateMachine";
 import { extractionJobValidator, jobQuestionsValidator } from "../validators";
 import { makersIn, makerValidator } from "../../workspaces/makers";
 
@@ -147,29 +146,51 @@ export const getJobDetailsAction = defineUserQuery({
     if (!read) return noAccess();
     const { job } = read;
     await requireFeature(ctx, "extraction.enabled", actor.userId);
-    const questions = await ctx.db
-      .query("extractionQuestions")
-      .withIndex("by_job", (q) => q.eq("jobId", jobId))
-      .order("asc")
-      .take(MAX_QUESTIONS_PER_JOB);
-    return ok({ job, questions, ...(await sharingOf(ctx, job, read.guest)) });
+    const [questions, sharing] = await Promise.all([
+      ctx.db
+        .query("extractionQuestions")
+        .withIndex("by_job", (q) => q.eq("jobId", jobId))
+        .order("asc")
+        .take(MAX_QUESTIONS_PER_JOB),
+      sharingOf(ctx, job, read.guest),
+    ]);
+    return ok({ job, questions, ...sharing });
   },
 });
 export const getJobDetails = userQuery(getJobDetailsAction, { signedOut: unauthenticated() });
 export const getJobDetailsForAssistant = assistantQuery(getJobDetailsAction);
 
-/** The job as its page opens with it: the job, and how it's shared, so the page knows from its first read what its reader may do. */
+const progress = v.object({
+  totalPapers: v.number(),
+  processedPapers: v.number(),
+  failedPapers: v.number(),
+});
+
+async function progressOf(ctx: QueryCtx, job: Doc<"extractionJobs">) {
+  const { processed, failed } = await readJobCounters(ctx, job._id);
+  return { totalPapers: job.totalPapers ?? 0, processedPapers: processed, failedPapers: failed };
+}
+
+/** The job, how it's shared, and how many papers it processed and failed if it's finished. */
 export const getJobShell = query({
   // The page reads the ID from its address: text that is no extraction's ID answers no_access, as a job that is gone does (#836).
   args: { jobId: v.string() },
   returns: statusResultValidator({
     job: extractionJobValidator,
+    progress: v.optional(progress),
     ...sharingValidators,
   }),
   handler: async (ctx, args) => {
     const access = await resolveReadableJob(ctx, args.jobId);
     if (access.status !== "ok") return access;
-    return ok({ job: access.job, ...(await sharingOf(ctx, access.job, access.guest)) });
+    const { job, guest } = access;
+    // A finished job can open with its counts. If it's retried, this query
+    // drops the counts and the page follows the live subscription again.
+    const [sharing, finished] = await Promise.all([
+      sharingOf(ctx, job, guest),
+      job.status && TERMINAL_JOB_STATUSES.has(job.status) ? progressOf(ctx, job) : undefined,
+    ]);
+    return ok({ job, ...sharing, progress: finished });
   },
 });
 
@@ -177,30 +198,16 @@ export const subscribeToJobProgress = query({
   args: { jobId: v.id("extractionJobs") },
   returns: statusResultValidator({
     job: extractionJobValidator,
-    totalPapers: v.number(),
-    processedPapers: v.number(),
-    failedPapers: v.number(),
+    ...progress.fields,
   }),
   handler: async (ctx, args) => {
     const access = await resolveReadableJob(ctx, args.jobId);
     if (access.status !== "ok") return access;
     const { job } = access;
-    // The counts live in the job's counts row, not on the job: this query reads that row, so
-    // it runs again whenever a count changes.
-    const { processed, failed } = await readJobCounters(ctx, args.jobId);
-
-    return ok({
-      job,
-      totalPapers: job.totalPapers ?? 0,
-      processedPapers: processed,
-      failedPapers: failed,
-    });
+    return ok({ job, ...(await progressOf(ctx, job)) });
   },
 });
 
-
-/** The statuses of an extraction that's running, which the rail shows as a ring. */
-const RUNNING = ["pending", "downloading_pdfs", "indexing", "extracting"] as const;
 
 /** The workspace's newest running extraction, for the rail's ring around Extract (#651): its name and how many of its papers are done. */
 export const runningJob = workspaceQuery({
@@ -208,7 +215,7 @@ export const runningJob = workspaceQuery({
   returns: v.union(v.null(), v.object({ jobId: v.id("extractionJobs"), name: v.string(), done: v.number(), total: v.number() })),
   signedOut: null,
   handler: async (ctx, { workspaceId }) => {
-    const newest = await Promise.all(RUNNING.map((status) => ctx.db.query("extractionJobs").withIndex("by_workspace_status", (q) => q.eq("workspaceId", workspaceId).eq("status", status)).order("desc").first()));
+    const newest = await Promise.all(RUNNING_JOB_STATUSES_LIST.map((status) => ctx.db.query("extractionJobs").withIndex("by_workspace_status", (q) => q.eq("workspaceId", workspaceId).eq("status", status)).order("desc").first()));
     const job = newest.filter((row) => row !== null).sort((a, b) => b._creationTime - a._creationTime)[0];
     if (!job) return null;
     const counts = (await countsRow(ctx, job._id))?.counts;

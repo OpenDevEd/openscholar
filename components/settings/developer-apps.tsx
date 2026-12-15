@@ -3,6 +3,7 @@
 // Apps people build on Openscholar, on the connections page: each signs people in with
 // Openscholar's sign-in and calls Convex as them (convex/developerApps).
 
+import { EASE } from "@/lib/motion";
 import { useState, type ReactNode } from "react";
 import { useAction } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -17,7 +18,6 @@ import { Input } from "@/components/ui/input";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DIVIDED_ROW, LIST, Paged, Segmented, Tile, Working, Zone } from "@/components/settings/parts";
-import { EASE } from "@/components/settings/model-map";
 import type { useCursorPage } from "@/lib/hooks/use-cursor-page";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 

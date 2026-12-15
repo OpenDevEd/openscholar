@@ -5,7 +5,7 @@
 // This is the chat itself. The run map, the cards, the sheets and the spending controls
 // arrive with the issues that build what they show; the @ picker is ./mentions.tsx.
 
-import { useWorkspaceRouter } from "@/lib/workspaces/href";
+import useSWRImmutable from "swr/immutable";
 import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { useKeyboardViewport } from "@/lib/hooks/use-keyboard-viewport";
 import { useRoomHeartbeat } from "@/lib/hooks/use-room-heartbeat";
@@ -18,9 +18,8 @@ import { useSmoothText } from "@convex-dev/agent/react";
 import { insertAtTop, useConvex, useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
-import Link from "@/components/workspace-link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, ChevronDown, CircleAlert, CirclePause, CircleStop, Coins, ExternalLink, Eye, FileSearch, Gauge, Globe, MessagesSquare, PictureInPicture2, Square, SquarePen, UserPlus, X } from "@/components/icons";
+import { ArrowUp, ChevronDown, CircleAlert, CirclePause, CircleStop, Coins, Eye, FileSearch, Gauge, Globe, MessagesSquare, PictureInPicture2, Square, SquarePen, UserPlus, X } from "@/components/icons";
 import { useTranslations, useLocale } from "next-intl";
 import { isRightToLeft } from "@/lib/i18n/locale-map";
 import { api } from "@/convex/_generated/api";
@@ -28,13 +27,11 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { ASSISTANT_REQUESTS_BEFORE_ASKING } from "@/convex/lib/constants";
 import { Conversation, ConversationContent } from "@/components/ai-elements/conversation";
 import type { StickToBottomContext } from "use-stick-to-bottom";
-import { MessageResponse } from "@/components/ai-elements/message";
-import { LinkSafetyDialog } from "@/components/ai-elements/link-safety-dialog";
 import { getModelIcon } from "@/components/icons/provider-icons";
 import { EffortMeter } from "@/components/models/meters";
 import { ModelPicker } from "@/components/models/model-picker";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
-import { EASE, effortOf, toMapModel, usePresetModels, type PickedModel, type PresetPick } from "@/components/settings/model-map";
+import { effortOf, toMapModel, usePresetModels, type PickedModel, type PresetPick } from "@/components/settings/model-map";
 import { Button } from "@/components/ui/button";
 import { EDGE_FADE } from "@/components/ui/scroll-area";
 import { IdentityAvatar } from "@/components/ui/identity-avatar";
@@ -44,21 +41,10 @@ import type { Effort } from "@/lib/ai/core/call-options";
 import { stripProviderPrefix } from "@/lib/ai/model-display";
 import { titleFrom } from "@/lib/assistant/title";
 import { stillNamed, withTokens, type Mention } from "@/lib/assistant/mentions";
-import { MentionComposer, MessageText, RECORD_CHIP, recordChipStyle } from "./mentions";
-import { CITED_PDF, Cited, WebSources, safeDecode, useCited } from "./citations";
+import { MentionComposer, MessageText, recordChipStyle } from "./mentions";
+import { CITED_PDF, Cited, WebSources, safeDecode } from "./citations";
 import { AttachButton, DropZone, Reattach, SentFiles, Tray, freePreviews, release, sendingOf, startShrinker, uploaded, useAttach, useRemove, type Attachment } from "./attachments";
 import { MAX_FILES_PER_MESSAGE, readsImages, readsPdfs } from "@/lib/assistant/files";
-import { inApp, recordOf } from "@/lib/assistant/view";
-import { recordLinks } from "./record-links";
-import { actionNames, stepNameOf } from "./action-names";
-import { defaultRemarkPlugins } from "streamdown";
-import useSWR, { mutate, preload } from "swr";
-import { readWork } from "@/app/actions/topics";
-import { unlessLimited } from "@/lib/openalex/limited";
-import { useRatedPapers } from "@/lib/research/reads";
-import { FocusMode } from "@/components/ui/focus-mode";
-import { downloadLibraryEssentialItem, downloadLibraryItem } from "@/lib/library/download-handlers";
-import type { PaperResult } from "@/lib/types";
 import { useFeatureFlag } from "@/lib/feature-flags/hook";
 import { getErrorMessage, payOpenAction, useAppToast } from "@/lib/toast/use-app-toast";
 import { toast as notify } from "sonner";
@@ -66,11 +52,12 @@ import { cn } from "@/lib/utils";
 import { OrbitMark, type OrbitClock } from "./orbit-mark";
 import { observeActivity, restingObservation, type Activity, type OrbitMotion } from "@/lib/assistant/activity";
 import { panelPlace, panelSeed, threadIn, withThread } from "@/lib/assistant/place";
-import { AddCredits, KIND, KindTile, Steps, type StepItem } from "./steps";
+import { AddCredits, KindTile } from "./step-parts";
+import type { StepItem } from "./steps";
 import { DockedJobs, JobDock, JobFlight, type Flight } from "./job-cards";
 import { IconButton, WorkingText } from "./parts";
 import { Dim, HistorySheet, ShareSheet, Sheet, SpendingSheet, TopUpSheet, changed, stackedUnder, type OpenSheet, type Purchase } from "./sheets";
-import { SHEET_SPRING } from "@/lib/motion";
+import { EASE, SHEET_SPRING } from "@/lib/motion";
 import { inWorkspace, useWorkspace, useWorkspaceAction, useWorkspaceMutation } from "@/lib/workspaces/url";
 
 type ThreadId = Id<"assistantThreads">;
@@ -89,6 +76,16 @@ const PANEL_W = 440;
 const CHIP_ROW = 40;
 const SHELL_SPRING = { type: "spring" as const, stiffness: 380, damping: 36, mass: 0.9 };
 const FIRST_MESSAGES = 30;
+
+// SWR shares the renderers across threads and loads them alongside the messages.
+// A lazy boundary held the first answer back 300 ms even with both chunks ready.
+async function loadReplies() {
+  const [{ ReplyBody }, { Steps }] = await Promise.all([import("./reply-body"), import("./steps")]);
+  return { ReplyBody, Steps };
+}
+function prepareReplies() {
+  void loadReplies().catch(() => {});
+}
 /** Steps whose sources a reply cites: a web search's pages, listed under the reply, and a paper's PDF it read, cited by page. */
 const WEB_SEARCH = "research/web:search";
 const PAPER_PDF = "research/papers:readPdf";
@@ -242,6 +239,12 @@ function Overlay({
   const locale = useLocale();
   const t = useTranslations("assistant");
   const tc = useTranslations("common");
+  // Ask the browser to cache the reply scripts even for a folded chat. A
+  // returning tab can reopen it by keyboard with no hover first.
+  const hasChat = !!threadId;
+  useEffect(() => {
+    if (hasChat) prepareReplies();
+  }, [hasChat]);
   // Read here, not in the chat, so the launcher shows a reply being written while the panel is folded.
   const live = useQuery(api.assistant.replies.live, threadId ? { threadId } : "skip") ?? null;
   // What the mark shows: what the reply at work is doing, or how the chat's last one ended.
@@ -401,7 +404,10 @@ function Overlay({
                   onSending={setSendingFor}
                   onComposerFocus={setFocused}
                   onFold={fold}
-                  onHistory={() => push({ kind: "history" })}
+                  onHistory={() => {
+                    if (!threadId) prepareReplies();
+                    push({ kind: "history" });
+                  }}
                   onShare={(id, title, role) => push({ kind: "share", threadId: id, title, role })}
                   // Opened from the header and from the reply's meter; never twice on top of itself.
                   onSpending={(id, title) => setSheets((all) => (all.at(-1)?.kind === "spending" ? all : [...all, { kind: "spending", threadId: id, title }]))}
@@ -508,7 +514,6 @@ function Chat({
     if (now) store.setQuery(api.assistant.spending.get, { threadId: args.threadId }, { ...now, [args.tool]: args.allowed });
   });
   const { results, status, loadMore } = usePaginatedQuery(api.assistant.replies.messages, inWorkspace(workspaceId, threadId ? { threadId, stepsAhead: true as const } : "skip"), { initialNumItems: FIRST_MESSAGES });
-  const presetModel = usePresetModels();
   // The model picked before the chat exists; once it does, the chat keeps its own.
   const [picked, setPicked] = useState<PickedModel | null>(null);
   const draft = drafts.of(threadId);
@@ -635,6 +640,7 @@ function Chat({
   const send = async () => {
     const typed = draft.trim();
     if (!typed || busy || !canWrite) return;
+    if (!threadId) prepareReplies();
     // Each record picked with @ goes as its token, which the model reads its ID from.
     const sentPicks = stillNamed(typed, drafts.picks(threadId));
     const text = withTokens(typed, sentPicks);
@@ -808,7 +814,7 @@ function Chat({
       </div>
       <Footer
         dock={threadId && running ? <JobDock key={threadId} threadId={threadId} jobs={running} open={stackOpen} onOpen={openStack} /> : null}
-        composer={composer} draft={draft} setDraft={(text) => drafts.set(threadId, text)} picked={drafts.picks(threadId)} onPick={(mention) => drafts.pick(threadId, mention)} busy={busy} summarizing={live?.compacting === true} canWrite={canWrite} onSend={send} onStop={stop} onComposerFocus={onComposerFocus} model={model} onModel={pickModel} presetModel={presetModel} modelFixed={inOrganization}
+        composer={composer} draft={draft} setDraft={(text) => drafts.set(threadId, text)} picked={drafts.picks(threadId)} onPick={(mention) => drafts.pick(threadId, mention)} busy={busy} summarizing={live?.compacting === true} canWrite={canWrite} onSend={send} onStop={stop} onComposerFocus={onComposerFocus} model={model} onModel={pickModel} modelFixed={inOrganization}
         meter={meter}
         allowance={spending?.allowance ?? null}
         allowed={{ web: spending?.web ?? false, files: spending?.files ?? false }}
@@ -889,6 +895,8 @@ function Thread({
   older: (() => void) | "loading" | "first" | null;
 }) {
   const t = useTranslations("assistant");
+  const tc = useTranslations("common");
+  const { data: views, error, mutate, isValidating } = useSWRImmutable(threadId ? "assistant/reply-views" : null, loadReplies);
   // What the reply being written has said so far. A message of it that also ran actions isn't its last.
   const said = live ? messages.filter((m): m is Message => m.role === "assistant" && m.order === live.order) : [];
   // A reply at work with no message being written: its action is starting, or it is between two of its requests.
@@ -963,12 +971,12 @@ function Thread({
           const { reply, place } = replies.get(m)!;
           // A reply's map is drawn above the rest of it, wherever the page holds its steps: the newest page brings
           // them with one of the reply's own rows when the message it answers is on a page before.
-          const map = reply.head === m && reply.steps.length && threadId ? [<Steps key={`steps:${reply.order}`} threadId={threadId} steps={reply.steps} />] : [];
+          const map = reply.head === m && reply.steps.length && threadId && views ? [<views.Steps key={`steps:${reply.order}`} threadId={threadId} steps={reply.steps} />] : [];
           if (m.role === "step") return map;
           return [
             ...map,
             <div key={`reply:${reply.order}:${place}`} className="space-y-3">
-              <Reply message={m} live={live?.order === m.order ? live.text : ""} acting={reply.steps.some((step) => step.status === "running")} />
+              <Reply Body={views?.ReplyBody ?? (error ? PlainReply : undefined)} message={m} live={live?.order === m.order ? live.text : ""} acting={reply.steps.some((step) => step.status === "running")} />
               {/* Under the reply's last words, what its searches found. */}
               {m.role === "assistant" && m.status === "done" && !m.acted ? <WebSources sources={[...new Map(reply.steps.flatMap((step) => (step.action === WEB_SEARCH ? (step.sources ?? []) : [])).map((source) => [source.url, source])).values()]} /> : null}
               {m.status === "stopped" ? <StoppedRow /> : null}
@@ -977,158 +985,34 @@ function Thread({
           ];
         })}
         </Cited.Provider>
+        {error && !views ? (
+          <div role="alert" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <CircleAlert className="size-4 shrink-0" />
+            {tc("somethingWentWrong")}
+            <Button size="sm" variant="secondary" disabled={isValidating} onClick={() => void mutate()}>
+              {tc("retry")}
+            </Button>
+          </div>
+        ) : null}
       </ConversationContent>
     </Conversation>
   );
 }
 
+/** Keep answers readable if the formatting scripts failed to download. */
+function PlainReply({ text }: { text: string }) {
+  return <div className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed">{text}</div>;
+}
+
 /** A reply: its text as it arrives, or "Thinking" until the first of it does. `acting`: one of its actions is running. */
-function Reply({ message, live, acting }: { message: Message; live: string; acting: boolean }) {
-  const t = useTranslations("assistant");
-  // Streamdown's own plugins, then one that makes a record's address left bare a link (./record-links.ts) and one that
-  // shows an action's own name as its step's (./action-names.ts). The same list until the language changes, so its blocks stay cached.
-  const remarkPlugins = useMemo(() => [...Object.values(defaultRemarkPlugins), recordLinks((kind) => t(`records.${kind}`)), actionNames(stepNameOf(t))], [t]);
+function Reply({ Body, message, live, acting }: { Body?: typeof import("./reply-body").ReplyBody; message: Message; live: string; acting: boolean }) {
   const pending = message.status === "pending";
   // One hook for the reply's whole life, so text still being revealed carries on when the reply is done.
   const [text, { isStreaming }] = useSmoothText(pending ? live : message.text, { startStreaming: pending });
   if (!text) return pending ? <Thinking wordless={acting} /> : null;
-  return (
-    <div className="text-sm leading-relaxed text-foreground">
-      <MessageResponse isAnimating={pending || isStreaming} parseIncompleteMarkdown={pending || isStreaming || message.status === "stopped"} components={REPLY_PARTS} remarkPlugins={remarkPlugins}>
-        {text}
-      </MessageResponse>
-    </div>
-  );
+  return Body ? <Body text={text} isAnimating={pending || isStreaming} parseIncompleteMarkdown={pending || isStreaming || message.status === "stopped"} /> : null;
 }
 
-/** The address Streamdown gives a link whose own is still streaming in. */
-const UNFINISHED_LINK = "streamdown:incomplete-link";
-
-/** A chip for any link that isn't to one record: the muted tint, and the arrow of a page outside the app. */
-const LINK_TINT = "var(--muted-foreground)";
-const CHIP_LINK = `${RECORD_CHIP} wrap-anywhere transition-colors hover:bg-[color-mix(in_oklab,var(--tint)_28%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--tint)]`;
-const workKey = (paperId: string) => ["work", paperId] as const;
-const readWorkOf = ([, paperId]: ReturnType<typeof workKey>) => unlessLimited(readWork(paperId));
-
-/**
- * A link in a reply, as a chip. One to a record shows its kind's tint and icon, as a record
- * picked with @ does: a saved search, collection, job, library, topic or chat opens its page
- * here, in this tab, with the panel still up, and a paper opens in focus mode on its own. Any
- * other page of the app opens the same way, as a plain chip; an address outside the app was
- * written by the model, so the person sees where it goes and says yes first.
- */
-function ReplyLink({ href, children }: { href?: string; children?: ReactNode }) {
-  // A page of an attached PDF, or a web page a search found (./citations.tsx).
-  const cited = useCited(href, children);
-  const [asking, setAsking] = useState(false);
-  // The paper focus mode is on, and whether it's open: it stays mounted once read, so it slides out when closed.
-  const [reading, setReading] = useState<{ paperId: string; open: boolean } | null>(null);
-  const router = useWorkspaceRouter();
-  // Its address hasn't arrived yet: a chip already, with room for its icon, so nothing moves when it does.
-  if (!href || href === UNFINISHED_LINK) {
-    return (
-      <span className={`${RECORD_CHIP} wrap-anywhere`} style={recordChipStyle(LINK_TINT)}>
-        <span className="me-1 inline-block size-3" />
-        {children}
-      </span>
-    );
-  }
-  if (cited) return cited;
-  const record = recordOf(href);
-  const { icon: Icon, tint } = record ? KIND[record.kind] : { icon: ExternalLink, tint: LINK_TINT };
-  const inside = (
-    <>
-      <Icon className="me-1 inline size-3 -translate-y-px" />
-      {children}
-    </>
-  );
-  if (record?.paperId) {
-    const paperId = record.paperId;
-    // Its page here, whatever address the reply wrote (older replies wrote OpenAlex's): a new tab opens it there.
-    const page = `/papers/${paperId}`;
-    return (
-      <>
-        <a
-          href={page}
-          className={CHIP_LINK}
-          style={recordChipStyle(tint)}
-          // Read while the pointer is on it, so focus mode opens on the click.
-          onPointerEnter={() => void preload(workKey(paperId), readWorkOf).catch(() => {})}
-          onClick={async (event) => {
-            // Cmd, Ctrl or Shift opens the page in a new tab or window, as any link does.
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-            event.preventDefault();
-            // Focus mode on it, beside the chat; a paper it can't read opens on its page instead. Read again on each
-            // click, so a read that failed once (the network dropped) doesn't keep it from opening.
-            const work = await readWorkOf(workKey(paperId)).catch(() => null);
-            if (!work) return router.push(page);
-            await mutate(workKey(paperId), work, { revalidate: false });
-            setReading({ paperId, open: true });
-          }}
-        >
-          {inside}
-        </a>
-        {reading ? <PaperFocus paperId={reading.paperId} open={reading.open} onClose={() => setReading({ ...reading, open: false })} /> : null}
-      </>
-    );
-  }
-  if (record?.page || inApp(href)) {
-    return (
-      <Link href={record?.page ?? href} className={CHIP_LINK} style={recordChipStyle(tint)}>
-        {inside}
-      </Link>
-    );
-  }
-  return (
-    <>
-      {/* A link, so it wraps as text does. Any click on it, a new-tab one too, asks first. */}
-      <a
-        href={href}
-        rel="noreferrer"
-        className={CHIP_LINK}
-        style={recordChipStyle(tint)}
-        onClick={(event) => {
-          event.preventDefault();
-          setAsking(true);
-        }}
-        onAuxClick={(event) => {
-          // The middle button opens a link in a new tab. The right one opens the browser's menu, which stays the person's.
-          if (event.button !== 1) return;
-          event.preventDefault();
-          setAsking(true);
-        }}
-      >
-        {inside}
-      </a>
-      <LinkSafetyDialog
-        isOpen={asking}
-        url={href}
-        onClose={() => setAsking(false)}
-        onConfirm={() => {
-          window.open(href, "_blank", "noreferrer");
-          setAsking(false);
-        }}
-      />
-    </>
-  );
-}
-
-/**
- * Focus mode on the one paper a reply links to, with no list to step through. It opens once
- * the paper and the person's rating of it are read, so it opens whole. Its chip opens only a paper it could read.
- */
-function PaperFocus({ paperId, open, onClose }: { paperId: string; open: boolean; onClose: () => void }) {
-  const { data, error } = useSWR(workKey(paperId), readWorkOf, { revalidateOnFocus: false });
-  const rated = useRatedPapers(data ? [data as PaperResult] : []);
-  if (error !== undefined || data === null) return null;
-  const paper = rated.papers[0];
-  if (!paper || rated.loading) return null;
-  return <FocusMode isOpen={open} onClose={onClose} papers={[paper]} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />;
-}
-/** One object for every reply, so a reply's text isn't rendered again for a new one. */
-const REPLY_PARTS = { a: ReplyLink };
-
-/** Under a reply that was stopped. */
 /** Where the chat heard that jobs it started ended: one line each, before the assistant's readout. */
 function JobsEndedRow({ event }: { event: JobsEnded }) {
   const t = useTranslations("assistant.jobs");
@@ -1144,6 +1028,7 @@ function JobsEndedRow({ event }: { event: JobsEnded }) {
   );
 }
 
+/** Under a reply that was stopped. */
 function StoppedRow() {
   const t = useTranslations("assistant");
   return (
@@ -1270,17 +1155,16 @@ function Header({ title, detail, onHistory, onShare, onSpending, onRestart, onFo
 function ModelPill({
   model,
   onChange,
-  presetModel,
   readOnly,
 }: {
   model: PickedModel | null;
   onChange: (model: PickedModel, effort: Effort | undefined) => void;
-  presetModel: ReturnType<typeof usePresetModels>;
   /** Someone who only reads the chat sees its model and can't change it. */
   readOnly: boolean;
 }) {
   const t = useTranslations("assistant");
   const tm = useTranslations("settingsAi");
+  const presetModel = usePresetModels(!readOnly);
   const presets: PresetPick[] = presetModel
     ? PRESET_KEYS.flatMap((preset) => {
         const m = presetModel(preset, "chat");
@@ -1309,7 +1193,6 @@ function ModelPill({
     <ModelPicker
       align="end"
       side="top"
-      tasks={["chat"]}
       presets={presets}
       efforts
       current={model ?? undefined}
@@ -1369,7 +1252,6 @@ function Footer({
   onComposerFocus,
   model,
   onModel,
-  presetModel,
   modelFixed = false,
   meter,
   allowance,
@@ -1398,7 +1280,6 @@ function Footer({
   onComposerFocus: (focused: boolean) => void;
   model: PickedModel | null;
   onModel: (model: PickedModel, effort: Effort | undefined) => void;
-  presetModel: ReturnType<typeof usePresetModels>;
   /** The chat runs on its organization's preset, which only its admins change, in AI settings (#651). */
   modelFixed?: boolean;
   /** What the reply being written has cost the person reading, when it's theirs. */
@@ -1504,7 +1385,7 @@ function Footer({
           <span className="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-muted/60 px-2.5 text-xs text-muted-foreground">
             <Eye className="size-3" /> {t("sees", { view })}
           </span>
-          <ModelPill model={model} onChange={onModel} presetModel={presetModel} readOnly={!canWrite || modelFixed} />
+          <ModelPill model={model} onChange={onModel} readOnly={!canWrite || modelFixed} />
           {/* The span keeps the hint reachable while the button is disabled. */}
           <TooltipHint label={!canWrite ? t("readOnly") : busy ? t("stop") : t("send")}>
             <span className="flex shrink-0 max-sm:@max-[13rem]:ms-auto" tabIndex={canWrite ? undefined : 0}>

@@ -24,7 +24,7 @@ export const BULK_CEILING = 10_000;
 /** Papers OpenAlex is asked for by ID in one request: its filter takes this many values. */
 const IDS_A_REQUEST = 50;
 
-const SAVE = "library/mutations:saveToLibrary";
+export const SAVE = "library/mutations:saveToLibrary";
 const IN_COLLECTION = "library/mutations:setPaperInCollection";
 const REMOVE = "library/mutations:removeFromLibrary";
 const RATE = "library/mutations:setLibraryRating";

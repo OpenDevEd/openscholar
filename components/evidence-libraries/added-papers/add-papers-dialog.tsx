@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { useAction } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Check, Link2, ReviewQueueIcon, Search, X } from "@/components/icons";
-import { OpenAlexIcon } from "@/components/icons/openalex-icon";
+import { Check, ReviewQueueIcon, Search, X } from "@/components/icons";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,59 +14,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { readConvexErrorData } from "@/convex/lib/errors";
-import { ADDED_PAPERS_MAX, paperHref, parsePaste, type PastedPaper } from "@/lib/evidence-libraries/added-papers";
-import { cn } from "@/lib/utils";
+import { PaperLine } from "./paper-line";
+import { refusalOr } from "@/lib/errors/refusal";
+import { ADDED_PAPERS_MAX, parsePaste, type PastedPaper } from "@/lib/evidence-libraries/added-papers";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { StatusChip } from "../configuration/status-chip";
 import { PublishChoice } from "./publish-choice";
-
-/** Our own refusal as written, such as a creator choosing Publish; anything else, including a community's own words, as `fallback`. */
-export function refusalOr(error: unknown, fallback: string) {
-  const refusal = readConvexErrorData(error);
-  return refusal?.code === "FORBIDDEN" && refusal.message ? refusal.message : fallback;
-}
-
-/** A link that reads as one: underlined on hover and when focused. */
-export const LINK = "underline-offset-2 decoration-foreground/40 outline-none hover:underline focus-visible:underline";
-
-type ShownPaper = { title: string; authors: string; year: number | null; openalexId: string | null; doi: string | null };
-
-/** A paper on one line and its authors under it, with where it was found as its icon. Every list of added papers uses it. */
-export function PaperLine({ paper, trailing, muted, newTab, under }: {
-  paper: ShownPaper;
-  trailing?: ReactNode;
-  muted?: boolean;
-  /** Opens the paper's page in a new tab, as from a dialog, which the page would otherwise replace. */
-  newTab?: boolean;
-  /** In place of the authors and year, such as a reviewer's reason for returning it. */
-  under?: ReactNode;
-}) {
-  const t = useTranslations("addedPapers");
-  return (
-    <div className={cn("flex h-14 items-center gap-3 px-3", muted && "opacity-60")}>
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted" aria-hidden>
-        {paper.openalexId ? <OpenAlexIcon className="size-4" /> : <Link2 className="size-4 text-muted-foreground" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <TooltipHint label={paper.title} onlyWhenClipped>
-          <a href={paperHref(paper)} {...(newTab || !paper.openalexId ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cn("block truncate text-sm font-medium", LINK)}>
-            {paper.title}
-          </a>
-        </TooltipHint>
-        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          {under ?? (
-            <>
-              <span className="min-w-0 truncate">{paper.authors || t("noAuthors")}</span>
-              {paper.year ? <span className="shrink-0 tabular-nums">{paper.year}</span> : null}
-            </>
-          )}
-        </div>
-      </div>
-      {trailing}
-    </div>
-  );
-}
 
 type Preview = FunctionReturnType<typeof api.evidenceLibraries.assistant.previewPapers>[number];
 /** A pasted paper and what the community said of it; no answer while it's being looked up. */

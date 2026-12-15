@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { paginationOptsValidator, paginationResultValidator, type PaginationOptions } from "convex/server";
+import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import { stream } from "convex-helpers/server/stream";
 import schema from "../schema";
 import { internalMutation, query, type MutationCtx, type QueryCtx } from "../lib/functions";
@@ -8,18 +8,13 @@ import type { Doc } from "../_generated/dataModel";
 import { createError, readConvexErrorData } from "../lib/errors";
 import { digestOpaqueToken } from "../lib/opaqueTokenDigest";
 import { MAX_LOCATIONS_READ_PER_GROUP } from "../lib/queryBounds";
-import { readEvidenceLibraryAdminLaunchTarget } from "../evidenceLibraries/setupRecords";
-import { readActiveTopicsEnabled } from "../evidenceLibraries/activeTopics";
 import { topicAssociationBatchRequestSchema, topicAssociationRequestSchema, topicIdSchema, type TopicAssociationRequest } from "../../lib/topics/contract";
-import { metadataValidator, recordTopicIdsValidator } from "./validators";
 import { normalizeDoi, publicationGroupKey } from "../../lib/topics/identity";
 import { authenticate } from "./auth";
+import { eligibleLocations, groupOf, linkedDois, locationsPage, locationValidator, publicLocations } from "./locations";
 
 type Location = Doc<"topicLocations">;
-export async function linkedDois(ctx: Pick<QueryCtx, "db">, id: string | null) {
-  if (!id) return [];
-  return (await ctx.db.query("topicOpenAlexDois").withIndex("by_openalexId_and_doi", q => q.eq("openalexId", id)).take(2)).map(row => row.doi);
-}
+
 export async function changeDoiLink(ctx: MutationCtx, row: Pick<Location, "openalexId" | "doi" | "state">, delta: number) {
   if (!row.openalexId || !row.doi || row.state !== "published") return;
   const link = await ctx.db.query("topicOpenAlexDois").withIndex("by_openalexId_and_doi", q => q.eq("openalexId", row.openalexId!).eq("doi", row.doi!)).unique();
@@ -120,7 +115,7 @@ async function applyDelivery(ctx: MutationCtx, libraryId: Location["libraryId"],
     const sameLink = previous !== null && previous.openalexId === input.openalexId && previous.doi === doi && previous.state === input.state;
     if (previous && !sameLink) await changeDoiLink(ctx, previous, -1);
     if (!sameLink) await changeDoiLink(ctx, {...input, doi}, 1);
-    const groupKey = publicationGroupKey(libraryId, input.itemKey, doi, input.openalexId, await linkedDois(ctx, input.openalexId));
+    const groupKey = await groupOf(ctx, {libraryId, itemKey: input.itemKey, doi, openalexId: input.openalexId});
     const row = {libraryId, itemKey: input.itemKey, generation: input.generation, publishedRevision: input.publishedRevision,
       state: input.state, topicIds, doi, openalexId: input.openalexId, metadata: input.metadata, groupKey};
     const sameGroups = previous !== null && previous.state === row.state && previous.groupKey === row.groupKey && previous.topicIds.join() === topicIds.join();
@@ -167,28 +162,10 @@ export const replaceManyFromLibrary = internalMutation({
   },
 });
 
-async function publicLibrary(ctx: QueryCtx, libraryId: Location["libraryId"]) {
-  const library = await ctx.db.get("evidenceLibraries", libraryId);
-  // Every live community its owners haven't unlisted, as the public directory lists them: a paper page lists each one
-  // that holds the paper. A topic page lists only those with Topics on, which `topics` says.
-  if (!library || library.state !== "active" || library.unlisted) return null;
-  const url = await readEvidenceLibraryAdminLaunchTarget(ctx, library);
-  return url ? {id: library._id, name: library.name, url, topics: await readActiveTopicsEnabled(ctx, library)} : null;
-}
-type PublicLibraries = (libraryId: Location["libraryId"]) => ReturnType<typeof publicLibrary>;
-/** Reads each library once per query, however many groups or locations share it. */
-function publicLibraries(ctx: QueryCtx): PublicLibraries {
-  const cache = new Map<Location["libraryId"], ReturnType<typeof publicLibrary>>();
-  return libraryId => {
-    if (!cache.has(libraryId)) cache.set(libraryId, publicLibrary(ctx, libraryId));
-    return cache.get(libraryId)!;
-  };
-}
-async function hasPublicTopic(ctx: QueryCtx, libraries: PublicLibraries, topicId: string, groupKey: string) {
+async function hasPublicTopic(ctx: QueryCtx, visible: ReturnType<typeof publicLocations>, topicId: string, groupKey: string) {
   // Reads the group a row at a time and stops at its first public copy, so a page of large groups stays within one query's limits.
   const read = await stream(ctx.db, schema).query("topicLocations").withIndex("by_groupKey_and_libraryId_and_itemKey", q => q.eq("groupKey", groupKey))
-    .filterWith(async row => row.state === "published" && row.topicIds.includes(topicId) && await libraries(row.libraryId) !== null
-      && publicationGroupKey(row.libraryId, row.itemKey, row.doi, row.openalexId, await linkedDois(ctx, row.openalexId)) === groupKey)
+    .filterWith(async row => row.topicIds.includes(topicId) && await visible(row) !== null)
     .paginate({cursor: null, numItems: 1, maximumRowsRead: MAX_LOCATIONS_READ_PER_GROUP + 1});
   if (read.page.length > 0) return true;
   if (read.isDone) return false;
@@ -196,8 +173,7 @@ async function hasPublicTopic(ctx: QueryCtx, libraries: PublicLibraries, topicId
   console.error("[topics] A publication group has more locations than one read checks", {groupKey, topicId, read: MAX_LOCATIONS_READ_PER_GROUP});
   throw createError("VALIDATION_ERROR", "This topic has a publication with more copies than its page can check.");
 }
-const publicLibraryValidator = v.object({id: v.id("evidenceLibraries"), name: v.string(), url: v.string(), topics: v.boolean()});
-const locationValidator = v.object({id: v.id("topicLocations"), itemKey: v.string(), topicIds: recordTopicIdsValidator, metadata: metadataValidator, library: publicLibraryValidator});
+
 /** Most publication groups one page holds. */
 const GROUPS_PAGE_MAX = 50;
 
@@ -207,29 +183,12 @@ async function groupsAfter(ctx: QueryCtx, topicId: string, cursor: string | null
   const state = await ctx.db.query("topicProjectionState").withIndex("by_key", q => q.eq("key", "publications")).unique();
   const groups = await ctx.db.query("topicPublicationGroups").withIndex("by_topicId_and_groupKey", q => q.eq("topicId", topicId).gt("groupKey", cursor ?? "")).take(limit + 1);
   const candidates = groups.slice(0, limit);
-  const libraries = publicLibraries(ctx);
+  const visible = publicLocations(ctx);
   const page = [];
   for (const group of candidates) {
-    if (await hasPublicTopic(ctx, libraries, topicId, group.groupKey)) page.push({key: group.groupKey});
+    if (await hasPublicTopic(ctx, visible, topicId, group.groupKey)) page.push({key: group.groupKey});
   }
   return {page, updating: (state?.pending ?? 0) > 0, last: groups.length > limit ? candidates.at(-1)!.groupKey : null};
-}
-
-/** One page of a group's locations: the published copies in public libraries that still belong to the group. A page can hold fewer than it read. */
-async function locationsPage(ctx: QueryCtx, groupKey: string, paginationOpts: PaginationOptions) {
-  if (groupKey.length > 2200 || paginationOpts.numItems > 100) throw createError("VALIDATION_ERROR", "Invalid location page");
-  const read = await ctx.db.query("topicLocations").withIndex("by_groupKey_and_libraryId_and_itemKey", q => q.eq("groupKey", groupKey)).paginate(paginationOpts);
-  const libraries = publicLibraries(ctx);
-  const eligible = await Promise.all(read.page.map(async row => {
-    if (row.state !== "published" || !row.metadata) return null;
-    // During a batched identity rebuild, never leak a conflicting DOI through an old group.
-    const actual = publicationGroupKey(row.libraryId, row.itemKey, row.doi, row.openalexId, await linkedDois(ctx, row.openalexId));
-    if (actual !== groupKey) return null;
-    const library = await libraries(row.libraryId);
-    if (!library) return null;
-    return {id: row._id, itemKey: row.itemKey, topicIds: row.topicIds, metadata: row.metadata, library};
-  }));
-  return {...read, page: eligible.flatMap(row => row ? [row] : [])};
 }
 
 /**
@@ -250,6 +209,8 @@ export const listGroups = query({
 export const listLocations = query({
   args: {groupKey: v.string(), paginationOpts: paginationOptsValidator},
   returns: paginationResultValidator(locationValidator),
-  handler: (ctx, args) => locationsPage(ctx, args.groupKey, args.paginationOpts),
+  handler: async (ctx, args) => {
+    const read = await locationsPage(ctx, args.groupKey, args.paginationOpts);
+    return {...read, page: await eligibleLocations(publicLocations(ctx, true), read.page)};
+  },
 });
-

@@ -1,7 +1,7 @@
 "use server";
 import { fetchAction } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
-import { readOpenAlexWorks } from "@/lib/openalex/read-works";
+import { readOpenAlexWorks, readWorkById } from "@/lib/openalex/read-works";
 import { topicIdSchema } from "@/lib/topics/contract";
 import { ensureTopicCatalog } from "@/lib/topics/ensure-catalog";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
@@ -28,6 +28,5 @@ export async function readWork(id: string) {
   const source = sourceForId(work, await activeSearchSource());
   const limited = await spendOpenAlexRequests();
   if (limited) return limited;
-  const read = await readOpenAlexWorks({filter: {openalex_id: work} as never, cursor: "*", perPage: 1}, source);
-  return read.results[0] ?? null;
+  return readWorkById(work, source);
 }

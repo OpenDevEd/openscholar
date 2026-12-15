@@ -6,6 +6,7 @@
 // collections are rows under it; and the address of any library OpenScholar runs, pasted beside the
 // picker, becomes a row of its own: a search, a collection, someone's collection or a record.
 
+import { EASE } from "@/lib/motion";
 import { SEARCH_PILL } from "./pieces";
 import { searchHistory } from "./address";
 import { FadeRow } from "@/components/ui/fade-row";
@@ -25,7 +26,6 @@ import { CommandCenterPagination } from "@/components/command-center/command-cen
 import { SkeletonBar } from "@/components/library/library-item-skeleton";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { faceOf } from "@/components/workspaces/run-by";
-import { EASE } from "@/components/settings/model-map";
 import { LIST } from "@/components/settings/parts";
 import { PageStepper } from "@/components/shared/page-stepper";
 import { Input } from "@/components/ui/input";

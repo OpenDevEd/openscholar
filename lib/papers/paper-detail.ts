@@ -64,6 +64,19 @@ type Raw = {
   is_retracted?: boolean | null;
 };
 
+/** What the page takes from a second record, including its type and access badges. */
+const detailFields = [
+  "id", "ids", "type", "open_access", "authorships", "counts_by_year", "citation_normalized_percentile",
+  "cited_by_percentile_year", "locations", "funders", "awards", "primary_location", "apc_list", "cited_by_count",
+  "institutions", "keywords", "topics", "sustainable_development_goals", "mesh", "doi", "language", "is_retracted",
+] as const satisfies readonly (keyof Raw | "id" | "type" | "open_access" | "cited_by_count")[];
+const selection = detailFields.join(",");
+type SelectedDetails = Pick<Raw, keyof Raw & (typeof detailFields)[number]>;
+
+export function paperDetailFields(own: PaperResult) {
+  return own.abstract ? selection : `${selection},abstract_inverted_index`;
+}
+
 const bare = (id: string | null | undefined) => id?.split("/").at(-1) ?? null;
 /** Names some sources send escaped for a web page, such as "Poverty &amp; Public Policy". */
 const plain = (name: string) => name.replace(/&(amp|lt|gt|quot|#39);/g, (_, entity: string) => ({ amp: "&", lt: "<", gt: ">", quot: "\"", "#39": "'" } as Record<string, string>)[entity]!);
@@ -101,7 +114,7 @@ function kindOf(location: Location): PaperDetail["copies"][number]["kind"] {
 /** The two records of one paper as one: ours holds the address and the abstract, OpenAlex fills in what ours leaves empty. */
 export function paperDetail(own: PaperResult, openalex: PaperResult | null, openscholarId: string, thisYear: number): PaperDetail {
   const ours = own as unknown as Raw;
-  const theirs = (openalex ?? {}) as unknown as Raw;
+  const theirs = (openalex ?? {}) as unknown as SelectedDetails;
   // OpenAlex's authors carry ORCID iDs, institutions and the corresponding author, none of which ours has.
   // OpenAlex sometimes lists one person twice; each is shown once.
   const authorships = onceEach(some(theirs.authorships) ?? ours.authorships ?? []);

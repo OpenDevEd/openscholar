@@ -4,6 +4,7 @@ import type { QueryCtx } from "../_generated/server";
 import { MAX_FEATURE_FLAGS } from "../lib/queryBounds";
 import { v } from "convex/values";
 import { FLAG_REGISTRY, type FlagDefault } from "../../lib/feature-flags/registry";
+import { flagByKey } from "./queries";
 
 /** Refuses another flag once the table holds MAX_FEATURE_FLAGS, so every read of it is one small query. */
 export async function assertFlagRoom(ctx: Pick<QueryCtx, "db">) {
@@ -31,10 +32,7 @@ export const upsert = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("featureFlags")
-      .withIndex("by_key", (q) => q.eq("key", args.key))
-      .unique();
+    const existing = await flagByKey(ctx, args.key);
 
     if (existing) {
       await ctx.db.patch("featureFlags", existing._id, {
@@ -60,10 +58,7 @@ export const seed = internalMutation({
   returns: v.null(),
   handler: async (ctx) => {
     for (const [key, flag] of Object.entries<FlagDefault>(FLAG_REGISTRY)) {
-      const existing = await ctx.db
-        .query("featureFlags")
-        .withIndex("by_key", (q) => q.eq("key", key))
-        .unique();
+      const existing = await flagByKey(ctx, key);
       if (!existing) {
         await assertFlagRoom(ctx);
         await ctx.db.insert("featureFlags", {

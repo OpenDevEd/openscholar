@@ -4,7 +4,8 @@
 // top, a tinted curve out to each step's card, one card per action it ran. An action it
 // asks the person about first shows under the map as the mock's approval card.
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { EASE } from "@/lib/motion";
+import { useContext, useState, type ReactNode } from "react";
 import Link from "@/components/workspace-link";
 import { SearchHoverCard } from "@/components/search-tooltip-content";
 import { FilterChips } from "@/components/ui/filter-display";
@@ -17,20 +18,18 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useAction, useMutation, usePaginatedQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, AuthorsIcon, Check, ChevronDown, CircleAlert, Coins, Compass, FileSearch, Globe, Plus, Undo2, X, type AppIcon } from "@/components/icons";
-import { RECORD_KINDS } from "@/components/record-kinds";
-import { ZoteroIcon } from "@/components/icons/zotero-icon";
+import { ArrowRight, Check, ChevronDown, CircleAlert, Coins, Plus, Undo2, X } from "@/components/icons";
+import { AddCredits, KIND, KindTile } from "./step-parts";
 import { AnimatedNumber } from "@/components/screening/parts";
 import { Button } from "@/components/ui/button";
 import { TooltipHint } from "@/components/ui/tooltip";
-import { EASE } from "@/components/settings/model-map";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { STEPS_SHOWN } from "@/lib/assistant/steps";
 import { getErrorMessage, useAppToast } from "@/lib/toast/use-app-toast";
 import { cn } from "@/lib/utils";
-import { viewOf, type Kind } from "@/lib/assistant/actions";
-import { askedGroups, runsOf, shownSteps, whyAsked } from "@/lib/assistant/step-cards";
+import { viewOf } from "@/lib/assistant/actions";
+import { askedGroups, runsOf, shownSteps, titleCountsCalls, whyAsked } from "@/lib/assistant/step-cards";
 import { OrbitMark } from "./orbit-mark";
 import { CARD_SPRING, DockedJobs, JOB_STARTS, JobCard } from "./job-cards";
 import { WorkingText } from "./parts";
@@ -42,23 +41,6 @@ import { useCurrentWorkspace, WorkspaceTile } from "@/components/workspaces/part
 
 type Item = FunctionReturnType<typeof api.assistant.replies.messages>["page"][number];
 export type StepItem = Extract<Item, { role: "step" }>;
-
-/** Each kind's icon, the same as everywhere in the app, and its colour, which only the assistant uses (components/record-kinds.ts). `other` is an action on no one record. */
-export const KIND = {
-  web: { icon: Globe, tint: "var(--kind-web)" },
-  file: { icon: FileSearch, tint: "var(--kind-file)" },
-  search: RECORD_KINDS.search,
-  paper: RECORD_KINDS.paper,
-  collection: RECORD_KINDS.collection,
-  screening: RECORD_KINDS.screening,
-  extraction: RECORD_KINDS.extraction,
-  chat: RECORD_KINDS.chat,
-  library: RECORD_KINDS.library,
-  topic: RECORD_KINDS.topic,
-  zotero: { icon: ZoteroIcon, tint: "var(--kind-zotero)" },
-  author: { icon: AuthorsIcon, tint: "var(--kind-author)" },
-  other: { icon: Compass, tint: "var(--muted-foreground)" },
-} satisfies Record<Kind, { icon: AppIcon; tint: string }>;
 
 const CARD = 56;
 const GAP = 8;
@@ -81,7 +63,7 @@ function searchOf(href: string) {
 /**
  * What a step was about, as its card shows it. A query it looked up opens that query's
  * results in this tab, as a new search, and the panel stays up with its chat. Hovered, it
- * shows the search's card out to the left, over the page, as the sidebar's history does.
+ * shows the search's card out to the left, over the page.
  */
 function Subject({ text, step, chips, unqueried = false, className = "truncate" }: { text: string; step: Pick<StepItem, "id" | "href" | "opens" | "count" | "at">; /** The settings that tell this search from the others on its card, as chips after its query. */ chips?: FilterParams; /** `text` stands in for a query the search didn't have: written as the search history writes it, and never cut to make room for its chips. */ unqueried?: boolean; className?: string }) {
   const underlined = "underline decoration-muted-foreground/40 underline-offset-2 transition-colors hover:text-foreground hover:decoration-foreground";
@@ -96,7 +78,7 @@ function Subject({ text, step, chips, unqueried = false, className = "truncate" 
   const search = searchOf(step.href);
   const at = new Date(step.at).toISOString();
   return (
-    <SearchHoverCard side="left" delay={300} id={step.id} query={search.query} count={step.count} filters={search} createdAt={at} updatedAt={at}>
+    <SearchHoverCard side="left" delay={300} query={search.query} count={step.count} filters={search} createdAt={at}>
       {chips ? (
         <Link href={step.href} className={cn(className, "group flex items-center gap-1.5")}>
           {text ? <span className={unqueried ? "shrink-0 italic" : cn("min-w-0 truncate", underlined)}>{text}</span> : null}
@@ -122,22 +104,6 @@ function Unqueried({ step, chips, className }: { step: StepItem & { href: string
 
 /** Whether a step is a search that ran with no query. */
 const unqueried = (step: StepItem): step is StepItem & { href: string } => !step.subject && step.href !== undefined;
-
-/** A tinted icon square; the tile of the model cards, one size down. */
-export function KindTile({ kind, size = "md", working, className }: { kind: Kind; size?: "sm" | "md"; working?: boolean; className?: string }) {
-  const { icon: Icon, tint } = KIND[kind];
-  const reduceMotion = useReducedMotion();
-  return (
-    <motion.span
-      animate={working && !reduceMotion ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-      transition={working ? { duration: 1.1, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
-      className={cn("flex shrink-0 items-center justify-center", size === "sm" ? "size-5 rounded-md" : "size-9 rounded-xl", className)}
-      style={{ backgroundColor: `color-mix(in oklab, ${tint} 18%, transparent)`, color: tint }}
-    >
-      <Icon className={size === "sm" ? "size-3" : "size-4"} />
-    </motion.span>
-  );
-}
 
 /** A fact on a card: a number and a short label, instead of a sentence. */
 function Fact({ value, children }: { value?: ReactNode; children: ReactNode }) {
@@ -219,11 +185,6 @@ const NAMED = ["query", "file", "range", "thread", "collection", "user", "organi
 /** Arguments that are a setting turned on or off. */
 const SWITCHES = new Set(["prune", "inCollection", "usePdfs", "openAccessOnly", "withAbstractOnly", "reviewsOnly", "includeRetracted", "ratedOnly"]);
 
-/** What the credits a card's top-up is for: the call that waits, as the Add credits sheet names it. */
-export type Waiting = { kind: Kind; title: string; credits: number };
-/** Opens the Add credits sheet over the panel, for a call that waits on a balance too low for it. */
-export const AddCredits = createContext<(waiting: Waiting) => void>(() => {});
-
 /**
  * A step's title. One that waits for an answer, or was allowed or not, hasn't happened: it's
  * named as what was asked, then as what it's doing, then as what it did. A bulk change is one
@@ -233,10 +194,10 @@ export const AddCredits = createContext<(waiting: Waiting) => void>(() => {});
 function useStepTitle() {
   const t = useTranslations("assistant");
   const formOf = (step: Pick<StepItem, "status">) => (step.status === "asking" || step.status === "allowed" || step.status === "declined" ? "ask" : step.status === "running" || step.status === "failed" ? "doing" : "did");
-  /** Whether the words have a title for many calls in this form that says how many: "Saved 5 papers", not "Removed all your searches". Without one, a card for many says how many beside its title. */
+  // Compiled messages have no raw ICU string. The catalog test checks which titles take a count.
   const saysMany = (words: string, step: Pick<StepItem, "status">) => {
     const many = `steps.${words}.${formOf(step)}Many` as "steps.other.askMany";
-    return t.has(many) && String(t.raw(many)).includes("{count");
+    return t.has(many) && titleCountsCalls(words);
   };
   /** `calls`: how many calls one card stands for, folded or asked together. */
   const title = (words: string, step: Pick<StepItem, "status" | "batch" | "count">, calls = 1): string => {

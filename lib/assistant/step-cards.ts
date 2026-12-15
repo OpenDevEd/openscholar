@@ -1,5 +1,8 @@
 import { viewOf } from "./actions";
 
+/** Clearing a list names the whole list. Show how many calls there were beside that title. */
+export const titleCountsCalls = (words: string) => words !== "clearBookmarks" && words !== "clearSearches";
+
 /** What deciding a step's card needs of it. */
 type CardStep = { status: string; action: string; variant?: string; batch?: unknown; credits?: number };
 

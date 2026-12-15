@@ -7,7 +7,8 @@ import { Switch } from "@/components/ui/switch";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
 import { useAppToast } from "@/lib/toast";
 import { getErrorMessage } from "@/lib/toast/use-app-toast";
-import { FLAG_REGISTRY, type FlagName } from "@/lib/feature-flags/registry";
+import type { FlagName } from "@/lib/feature-flags/registry";
+import { configuredSwitch } from "@/lib/feature-flags/resolve";
 import { Enter, LIST, Zone } from "@/components/settings/parts";
 import { SearchSourceZone } from "@/components/settings/search-source-zone";
 
@@ -41,7 +42,7 @@ export default function SwitchesPage() {
     const current = store.getQuery(api.featureFlags.queries.list, {});
     if (current) store.setQuery(api.featureFlags.queries.list, {}, { ...current, page: current.page.map((r) => (r.key === key ? { ...r, enabled } : r)) });
   });
-  const on = (key: FlagName) => rows?.page.find((r) => r.key === key)?.enabled ?? FLAG_REGISTRY[key].enabled;
+  const on = (key: FlagName) => configuredSwitch(rows?.page, key);
 
   return (
     <Enter ready={rows !== undefined}>

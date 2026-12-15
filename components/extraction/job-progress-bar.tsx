@@ -22,7 +22,7 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { HATCH } from "@/components/screening/pieces";
+import { HATCH } from "@/components/ui/waiting-hatch";
 
 export interface JobProgressBarProps {
   /** Human-readable job name used as aria-label. */

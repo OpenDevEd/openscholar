@@ -1,6 +1,6 @@
 /**
  * A screening's rows checked against one another: what its pages and files show must follow from what is stored.
- * The rules test runs it after every change made mid-course (./changes.test.ts), and it runs on a live screening:
+ * The screening tests run it after every change made mid-course (./changes.test-support.ts). To check a live screening, run
  *
  *   npx convex run screening/audit:check '{"jobId": "..."}'
  *

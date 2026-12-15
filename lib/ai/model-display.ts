@@ -13,3 +13,8 @@ export function stripProviderPrefix(name: string): string {
   const idx = name.indexOf(": ");
   return idx >= 0 ? name.slice(idx + 2) : name;
 }
+
+/** Model summaries list their inputs. Catalog rows carry a string such as "text+image+file->text". */
+export function modelInputs(model?: { inputModalities?: string[]; modality?: string }) {
+  return model?.inputModalities ?? model?.modality?.split("->")[0]?.split("+");
+}

@@ -18,7 +18,7 @@ export const COLOUR_PRESETS: {
 }[] = [
   // The brand orange: deep enough for the white text on a community's buttons, the brand ink, and a deeper orange for links.
   { key: "openscholar", colors: { ...THEME_DEFAULTS.colors, accent: "#c9500a", tertiary: "#361307", link: "#b2440a" } },
-  { key: "sunrise", colors: { ...THEME_DEFAULTS.colors, accent: "#e68124", tertiary: "#2b4c7e", link: "#c2410c" } },
+  { key: "sunrise", colors: { ...THEME_DEFAULTS.colors } },
   { key: "forest", colors: { ...THEME_DEFAULTS.colors, accent: "#1d9a6c", tertiary: "#0f3d3e", link: "#047857" } },
   { key: "ocean", colors: { ...THEME_DEFAULTS.colors, accent: "#2563eb", tertiary: "#1e293b", link: "#1d4ed8" } },
   { key: "violet", colors: { ...THEME_DEFAULTS.colors, accent: "#7c3aed", tertiary: "#3b0764", link: "#6d28d9" } },

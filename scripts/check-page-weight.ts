@@ -17,11 +17,18 @@ import ts from "typescript6";
 const root = path.resolve(import.meta.dirname, "..");
 const options = ts.parseJsonConfigFileContent(ts.readConfigFile(path.join(root, "tsconfig.json"), ts.sys.readFile).config, ts.sys, root).options;
 
-/** What must not load with every page, and where it loads instead. */
-const HEAVY: { name: string; is: (file: string) => boolean; instead: string }[] = [
+type Deferred = { name: string; is: (file: string) => boolean; instead: string };
+const replies: Deferred = { name: "assistant reply rendering", is: (file) => /^components\/assistant\/(reply-body|steps)\.tsx$/.test(file), instead: "loadReplies in components/assistant/panel.tsx" };
+/** What must wait until it is used, and where to load it. */
+const HEAVY: Deferred[] = [
+  replies,
+  { name: "the profile setup form", is: (file) => file === "components/profile/profile-setup.tsx", instead: "components/profile/profile-setup-gate.tsx" },
   { name: "the assistant's chat", is: (file) => file === "components/assistant/panel.tsx", instead: "components/assistant/lazy-panel.tsx" },
   { name: "the topic catalog", is: (file) => file === "lib/topics/openalex-topics.json", instead: "an `import()` where a topic's name or place is needed, as components/entity-cards.tsx does" },
   { name: "a language's translations", is: (file) => /^messages\/[^/]+\.json$/.test(file), instead: "components/i18n/locale-messages.tsx" },
+  { name: "the shared items page", is: (file) => file === "components/workspaces/shared.tsx", instead: "lib/workspaces/use-waiting-invitations.ts for the sidebar count or components/workspaces/guest-access.tsx for guest roles" },
+  { name: "the model settings map", is: (file) => file === "components/settings/model-map.tsx", instead: "lib/motion.ts for the easing constant" },
+  { name: "paper filters and hover cards", is: (file) => file === "components/papers/paper-entities.tsx", instead: "components/people/ror-link.tsx for an institution link" },
 ];
 
 /** The project files a module imports as it loads: `import` and `export … from`, not types and not `import()`. */
@@ -38,28 +45,38 @@ function imports(file: string) {
   return found;
 }
 
-// Breadth first from the root layout, so the chain printed for a module is a shortest one.
-const layout = path.join(root, "app/layout.tsx");
-const from = new Map<string, string | null>([[layout, null]]);
-const queue = [layout];
-for (let file = queue.shift(); file; file = queue.shift()) {
-  for (const imported of imports(file)) {
-    if (from.has(imported)) continue;
-    from.set(imported, file);
-    queue.push(imported);
+// Breadth first so a failure shows a shortest path to the heavy module.
+function loadedWith(entry: string) {
+  const from = new Map<string, string | null>([[entry, null]]);
+  const queue = [entry];
+  for (let file = queue.shift(); file; file = queue.shift()) {
+    for (const imported of imports(file)) {
+      if (from.has(imported)) continue;
+      from.set(imported, file);
+      queue.push(imported);
+    }
   }
+  return from;
 }
 
-const problems = [...from.keys()].flatMap((file) => {
-  const heavy = HEAVY.find(({ is }) => is(path.relative(root, file)));
-  if (!heavy) return [];
-  const chain: string[] = [];
-  for (let step: string | null = file; step; step = from.get(step) ?? null) chain.unshift(path.relative(root, step));
-  return [`${heavy.name} loads with every page:\n    ${chain.join("\n    > ")}\n  Load it through ${heavy.instead}.`];
-});
-
+const problems: string[] = [];
+// The chat picker uses the model settings helpers. Replies can wait until there's a thread to show.
+const entries = { "app/layout.tsx": HEAVY, "components/assistant/panel.tsx": [replies] };
+for (const [entry, checks] of Object.entries(entries)) {
+  const start = path.join(root, entry);
+  const from = loadedWith(start);
+  for (const file of from.keys()) {
+    if (file === start) continue;
+    const heavy = checks.find(({ is }) => is(path.relative(root, file)));
+    if (!heavy) continue;
+    const chain: string[] = [];
+    for (let step: string | null = file; step; step = from.get(step) ?? null) chain.unshift(path.relative(root, step));
+    problems.push(`${heavy.name} loads with ${entry}:\n    ${chain.join("\n    > ")}\n  Load it through ${heavy.instead}.`);
+  }
+  console.log(`Page weight: ${entry} loads ${from.size} project files.`);
+}
 if (problems.length) {
-  console.error(`Every page would load something only some pages use.\n\n  ${problems.join("\n\n  ")}`);
+  console.error(`A module loads before it's needed.\n\n  ${problems.join("\n\n  ")}`);
   process.exit(1);
 }
-console.log(`Page weight: the root layout loads ${from.size} project files with every page, none of them the assistant's chat, the topic catalog or translations.`);
+console.log(`All ${Object.values(entries).flat().length} import checks passed.`);

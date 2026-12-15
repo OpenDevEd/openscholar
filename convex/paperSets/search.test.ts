@@ -8,6 +8,7 @@ import { seedCreditsForTest } from "../billing/billing.test-support";
 import { setupScreeningWorkpool } from "../screening/workpool.test-support";
 import { personalWorkspaceOf } from "../workspaces/personal";
 import { screeningPool } from "../workpool";
+import { pauseWorkers } from "../workpool.test-support";
 import { OQL_FIELD } from "../../lib/openalex/oql";
 import type { SavedSearch } from "../../lib/research/records";
 import { toPaper } from "./search";
@@ -27,7 +28,6 @@ let total = 900;
 /** Answers OpenAlex gives its next requests in place of works. */
 let refusals: Response[] = [];
 const instances: ReturnType<typeof convexTest>[] = [];
-const maxParallelism = screeningPool.options.maxParallelism;
 /** OpenAlex's pages of papers wait for this before they answer. */
 let held: Promise<void> | undefined;
 let releaseHeld: (() => void) | undefined;
@@ -52,9 +52,7 @@ const openAlex = vi.fn(async (input: string | URL, init?: RequestInit) => {
 });
 
 beforeEach(() => {
-  // Starting a job is under test here; its scheduled screening runs belong to their own tests.
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  screeningPool.options.maxParallelism = 0;
   requests = [];
   refusals = [];
   held = undefined;
@@ -63,6 +61,7 @@ beforeEach(() => {
   vi.stubEnv("OPENALEX_API_KEY", "platform-key");
   vi.stubEnv("OPENALEX_CONTACT_EMAIL", "contact@example.test");
   vi.stubGlobal("fetch", openAlex);
+  pauseWorkers(screeningPool);
 });
 afterEach(async () => {
   try {
@@ -71,7 +70,6 @@ afterEach(async () => {
   } finally {
     vi.clearAllTimers();
     vi.useRealTimers();
-    screeningPool.options.maxParallelism = maxParallelism;
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   }

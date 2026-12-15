@@ -3,11 +3,10 @@ import type { AuthorPublication } from "@/components/authors/types";
 import type { api } from "@/convex/_generated/api";
 import type { PublicationCard } from "../evidence-libraries/publication-cards";
 import { publicationOf } from "../evidence-libraries/publication-cards";
+import { recordHref } from "../evidence-libraries/record-address";
+import { MAX_LOCATIONS } from "./identity";
 export type TopicPublication = AuthorPublication & {locations: {name: string; url: string}[]; metadataLocation: {libraryId: string; itemKey: string}};
 export type TopicPublicationPage = {papers: TopicPublication[]; nextCursor: string | null; unavailableCount: number; updating: boolean; complete: boolean};
-
-/** Copies of one publication a page lists: the most `topics/publications:listLocations` reads at once. */
-export const MAX_LOCATIONS = 100;
 
 /** What a page of a topic's publications is read with: the app's pages through Next, the assistant through Convex. */
 export type TopicPublicationReads = {
@@ -58,7 +57,7 @@ export async function readTopicPublicationsWith(reads: TopicPublicationReads, to
         // The picture on any copy's card, else the one a copy's community sent with its PDF.
         cover: available.map(({card}) => card.PDFCoverPageImage).find(Boolean) ?? pdf?.cover ?? undefined,
         ...(pdf !== undefined && {pdf: pdf && {url: pdf.url}}),
-        locations: available.map(({location}) => ({name: location.library.name, url: new URL(`/lib/${location.itemKey}`, location.library.url).href})),
+        locations: available.map(({location}) => ({name: location.library.name, url: recordHref(location.library.url, location.itemKey)})),
         metadataLocation: {libraryId: location.library.id, itemKey: location.itemKey},
       } satisfies TopicPublication;
     } catch (error) {

@@ -35,7 +35,38 @@ describe("a visitor's requests when the app server can reach Convex", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("releases the count timer as soon as Convex answers, including a refusal", async () => {
+    vi.useFakeTimers();
+    convexCounts.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await spendOpenAlexRequests()).toBeNull();
+    expect(await spendOpenAlexRequests()).not.toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("counts locally after two seconds and handles a late Convex failure", async () => {
+    vi.useFakeTimers();
+    requestHeaders.set("cf-connecting-ip", "203.0.113.42");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail!: (reason: Error) => void;
+    convexCounts.mockReturnValueOnce(new Promise<boolean>((_, reject) => { fail = reject; }));
+    const answer = vi.fn();
+    const request = spendOpenAlexRequests(OPENALEX_REQUEST_LIMITS.visitor.perMinute).then(answer);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(answer).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await request;
+    expect(answer).toHaveBeenCalledWith(null);
+    const error = new Error("Late count");
+    fail(error);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining("count requests"), error);
+    convexCounts.mockRejectedValueOnce(new Error("Offline"));
+    expect(await spendOpenAlexRequests()).not.toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("are limited by Convex's count, which every server process shares, not by this process's own", async () => {

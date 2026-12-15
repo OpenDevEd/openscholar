@@ -6,9 +6,9 @@ import type { Id } from "../_generated/dataModel";
 import { seedCreditsForTest } from "../billing/billing.test-support";
 import { encrypt } from "../lib/crypto";
 import { personalWorkspaceOf } from "../workspaces/personal";
-import { runAll } from "./reviewers.test-support";
+import { runReading } from "./reviewers.test-support";
 import { setupScreeningWorkpool } from "./workpool.test-support";
-import { createReadySetupFixture } from "../../tests/helpers/evidence-library-setup-fixture";
+import { createReadySetupFixture, settleScheduledWork } from "../../tests/helpers/evidence-library-setup-fixture";
 
 const KEY = "1".repeat(64);
 
@@ -23,7 +23,10 @@ const record = (key: string, extra: Record<string, unknown> = {}) => ({ key, rev
 
 /** A running library whose service the screening reads, and the person who reads it in their own workspace. */
 async function library(name: string) {
-  const { t, created, clerkUserId } = await createReadySetupFixture(name);
+  const fixture = await createReadySetupFixture(name);
+  // The fixture completed setup by hand. Its queued actions must not run against the screening’s fetch stub.
+  await settleScheduledWork(fixture);
+  const { t, created, clerkUserId } = fixture;
   const libraryId = created.libraryId;
   setupScreeningWorkpool(t);
   vi.stubEnv("ENCRYPTION_KEY", KEY);
@@ -56,7 +59,7 @@ it("reads a library collection by the keys the library gave, as the person who a
   }));
   const source = { readerCollection: "6f1c2a7e-0000-4000-8000-000000000001" };
   const { jobId } = await screen(source);
-  await runAll(t, vi.runAllTimers);
+  await runReading(t);
 
   const results = await t.run((ctx) => ctx.db.query("screeningResults").withIndex("by_job", (q) => q.eq("jobId", jobId as Id<"screeningJobs">)).collect());
   expect(results.map((result) => result.paperKey).sort()).toEqual([`library:${libraryId}:AAAAAAAA`, `library:${libraryId}:CCCCCCCC`]);
@@ -75,7 +78,7 @@ it("leaves a private collection's source failed, saying the library refused it",
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "private", message: "This collection is private." }, { status: 403 })));
   const { jobId } = await screen({ readerCollection: "6f1c2a7e-0000-4000-8000-000000000002" });
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await runAll(t, vi.runAllTimers);
+  await runReading(t);
   const sources = await t.run((ctx) => ctx.db.query("screeningSources").withIndex("by_job", (q) => q.eq("jobId", jobId as Id<"screeningJobs">)).collect());
   expect(sources).toMatchObject([{ state: "failed", failure: expect.stringMatching(/private/) }]);
   expect(await t.run((ctx) => ctx.db.query("screeningResults").collect())).toEqual([]);
@@ -95,7 +98,7 @@ it("asks for a source past one window of keys a window at a time", { tags: ["siz
     return Response.json({ records: (body.keys as string[]).map((key) => record(key)), unread: [] });
   }));
   await screen({ library: true });
-  await runAll(t, vi.runAllTimers);
+  await runReading(t);
   // A window at a time, each as wide as one: the screening learns where the source ends from what a window gives back.
   expect(windows.slice(0, 2)).toEqual([[1, 5_000], [5_001, 10_000]]);
 });

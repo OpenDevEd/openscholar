@@ -2,6 +2,7 @@
 // report-paper or dissertation deposit and to Zenodo's record, as new-el's publication worker hands it a community's. It carries every
 // field of a report's details that either registrar takes (plans/registrar-metadata).
 import { CREDIT_ROLES, type CreditRole } from "@opendeved/doi-sync-core";
+import { displayNames } from "../i18n/display-names";
 import { SDGS, STUDY_DESIGNS } from "../openalex/vocabulary";
 import { LICENCES, depositFileAccess, doiIn, fileAccessOf, isAuthor, licenceOpen, personName, type FileAccess, type Metadata, type RelationKind, wholeDate, liveSupplements, supplementAddress } from "./report";
 import { issnOf, namedOf, type Series } from "./settings";
@@ -37,9 +38,8 @@ const creditId = (role: string): CreditRole | undefined => {
 };
 
 /** Places in English, which both registrars read: a country's name, or a region's ("eastern_africa": "Eastern Africa"). */
-const COUNTRY = new Intl.DisplayNames(["en"], { type: "region" });
 const placeOf = (code: string) =>
-  /^[A-Z]{2}$/.test(code) ? { place: COUNTRY.of(code) ?? code, country: code } : { place: code.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) };
+  /^[A-Z]{2}$/.test(code) ? { place: displayNames("en", "region").of(code) ?? code, country: code } : { place: code.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()) };
 
 /** A person's name as the registrars keep one: their family name, then given names. An organisation keeps its name whole. */
 function creator(author: Metadata["authors"][number], institutions: RegistryIds["institutions"]) {

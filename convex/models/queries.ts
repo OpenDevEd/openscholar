@@ -1,11 +1,12 @@
 import { query, internalQuery, type QueryCtx } from "../_generated/server";
-import { v } from "convex/values";
-import { activeModels, MAX_CATALOG_MODELS, pickable } from "./catalog";
+import { type Infer, v } from "convex/values";
+import { activeModels, availableModel, modelBySlug, MAX_CATALOG_MODELS, pickable, requireAvailable } from "./catalog";
 import { effortValidator, longPromptValidator, modelEffortsValidator, modelParametersValidator } from "../aiModelConfig/validators";
 import type { Doc } from "../_generated/dataModel";
 import schema from "../schema";
 import { isVariant, toNativeModelId } from "../../lib/ai/native-model-id";
 import { refuseApps } from "../lib/auth";
+import { parametersForPicker } from "../../lib/ai/tasks";
 
 const catalogOptionValidator = v.object({
   _id: v.id("models"),
@@ -27,38 +28,31 @@ const catalogOptionValidator = v.object({
   supportedParameters: modelParametersValidator,
 });
 
-function catalogOption(model: Doc<"models">) {
+function catalogOption(model: Doc<"models">, forPicker = false): Infer<typeof catalogOptionValidator> {
   return {
     _id: model._id,
     modelId: model.modelId,
     name: model.name,
     provider: model.provider,
-    description: model.description,
     contextLength: model.contextLength,
     inputPricePerMillion: model.inputPricePerMillion,
     outputPricePerMillion: model.outputPricePerMillion,
     longPrompt: model.longPrompt,
-    category: model.category,
     modality: model.modality,
-    tokenizer: model.tokenizer,
     intelligenceIndex: model.intelligenceIndex,
     reasoningEfforts: model.reasoningEfforts,
     defaultEffort: model.defaultEffort,
     createdOnOpenRouter: model.createdOnOpenRouter,
-    supportedParameters: model.supportedParameters,
+    ...(forPicker
+      ? { supportedParameters: parametersForPicker(model.supportedParameters) }
+      : { description: model.description, category: model.category, tokenizer: model.tokenizer, supportedParameters: model.supportedParameters }),
   };
 }
 
 async function modelsById(ctx: QueryCtx, modelIds: readonly string[]) {
-  const models: Doc<"models">[] = [];
-  for (const modelId of new Set(modelIds.slice(0, 20))) {
-    const model = await ctx.db
-      .query("models")
-      .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-      .unique();
-    if (model && model.retiredAt === undefined && !model.hidden) models.push(model);
-  }
-  return models;
+  const slugs = new Set(modelIds.slice(0, 20));
+  const models = await Promise.all(Array.from(slugs, slug => modelBySlug(ctx, slug)));
+  return models.filter(availableModel);
 }
 
 /**
@@ -76,15 +70,15 @@ export const list = query({
 });
 
 /**
- * Public query: every model users can pick, with the fields pickers show and
- * filter by task on (`usableFor`). One subscription serves every picker on a page.
+ * Keep the original catalog for clients that ask for it. Current pickers share
+ * one subscription with just the fields they show or filter by task on (`usableFor`).
  */
 export const listCatalogOptions = query({
-  args: {},
+  args: { forPicker: v.optional(v.literal(true)) },
   returns: v.array(catalogOptionValidator),
-  handler: async (ctx) => {
+  handler: async (ctx, { forPicker }) => {
     await refuseApps(ctx);
-    return pickable(await activeModels(ctx).take(MAX_CATALOG_MODELS)).map(catalogOption);
+    return pickable(await activeModels(ctx).take(MAX_CATALOG_MODELS)).map(model => catalogOption(model, forPicker));
   },
 });
 
@@ -105,11 +99,8 @@ export const getCatalogOption = query({
       const model = rows.find((row) => !isVariant(row.modelId) && toNativeModelId(row.modelId, provider) === modelId);
       return model ? catalogOption(model) : null;
     }
-    const model = await ctx.db
-      .query("models")
-      .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-      .unique();
-    return model && model.retiredAt === undefined && !model.hidden ? catalogOption(model) : null;
+    const model = await modelBySlug(ctx, modelId);
+    return availableModel(model) ? catalogOption(model) : null;
   },
 });
 
@@ -165,10 +156,7 @@ export const listServed = internalQuery({
 export const getServedByModelId = internalQuery({
   args: { modelId: v.string() },
   handler: async (ctx, { modelId }) => {
-    const model = await ctx.db
-      .query("models")
-      .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-      .unique();
+    const model = await modelBySlug(ctx, modelId);
 
     if (!model || model.retiredAt !== undefined || !model.isServed) return null;
     return model;
@@ -196,7 +184,7 @@ export const getById = internalQuery({
   ),
   handler: async (ctx, { modelId }) => {
     const row = await ctx.db.get(modelId);
-    if (!row || row.retiredAt !== undefined || row.hidden) return null;
+    if (!availableModel(row)) return null;
     return {
       _id: row._id,
       modelId: row.modelId,
@@ -214,18 +202,18 @@ export const getById = internalQuery({
  * Used by the credit billing system.
  */
 export const getPricing = internalQuery({
-  args: { modelId: v.string() },
+  args: { modelId: v.string(), forRun: v.optional(v.literal(true)) },
   returns: v.union(
     v.object({ input: v.number(), output: v.number() }),
     v.null(),
   ),
-  handler: async (ctx, { modelId }) => {
-    const row = await ctx.db
-      .query("models")
-      .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
-      .unique();
+  handler: async (ctx, { modelId, forRun }) => {
+    if (forRun) await refuseApps(ctx);
+    const row = await modelBySlug(ctx, modelId);
 
     if (!row) return null;
+    // Historical prices survive retirement. A new run must still be allowed to use the model.
+    if (forRun) requireAvailable(row);
     return { input: row.inputPricePerMillion, output: row.outputPricePerMillion };
   },
 });

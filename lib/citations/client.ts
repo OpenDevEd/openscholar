@@ -1,15 +1,16 @@
-import type { CitationData } from "./formats";
+import type { CitationData, CitationStyle } from "./formats";
+import { formatCitation } from "./formatter";
 
-export type PaperCitationRequest = readonly ["paper-citations", CitationData, string];
-
-export async function loadPaperCitations([, data, locale]: PaperCitationRequest) {
-  const { formatCitations } = await import("./formatter");
-  return { citations: await formatCitations(data, locale) };
+export function citationRequest(data: CitationData, locale: string, style: CitationStyle) {
+  return ["citation-style", data, locale, style] as const;
 }
 
-export async function loadAdditionalCitation([, record, locale, style]: readonly [
-  "citation-style", import("./formats").CitationData, string, import("./formats").CitationStyle,
-]): Promise<import("./formats").FormattedCitation> {
-  const { formatAdditionalCitation } = await import("./formatter");
-  return formatAdditionalCitation(record, locale, style);
+export function loadCitation([, data, locale, style]: ReturnType<typeof citationRequest>) {
+  return formatCitation(data, locale, style);
 }
+
+export const citationOptions = {
+  revalidateOnFocus: false,
+  revalidateOnReconnect: false,
+  revalidateIfStale: false,
+};

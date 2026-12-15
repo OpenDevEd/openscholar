@@ -45,6 +45,7 @@ describe("public route auth matrix", () => {
 
   it("keeps API routes signed in", () => {
     expect(isPublicPath("/api/openalex/search")).toBe(false);
+    expect(isPublicPath("/api/citations/metadata/extra")).toBe(false);
     expect(isPublicPath("/api/private")).toBe(false);
   });
 
@@ -59,6 +60,7 @@ describe("public route auth matrix", () => {
     const pages = appRoutes().map(({ path }) => path);
     expect(pages.filter(isPublicPath).sort()).toEqual([
       "/",
+      "/api/citations/metadata",
       // The contact form on openscholar.ai, which proves its visitors are people with Turnstile.
       "/api/contact",
       "/api/contact/institutions",

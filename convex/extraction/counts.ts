@@ -132,8 +132,9 @@ export async function hasWaitingChanges(ctx: QueryCtx | MutationCtx, jobId: Id<"
  * until nothing is left to fold (mutations/internal/lifecycle.ts).
  */
 export async function readCounts(ctx: QueryCtx | MutationCtx, jobId: Id<"extractionJobs">): Promise<Counts> {
-  const counts = { ...(await countsRow(ctx, jobId))?.counts };
-  addInto(counts, (await waitingDeltas(ctx, jobId)) ?? {});
+  const [row, deltas] = await Promise.all([countsRow(ctx, jobId), waitingDeltas(ctx, jobId)]);
+  const counts = { ...row?.counts };
+  addInto(counts, deltas ?? {});
   return counts;
 }
 

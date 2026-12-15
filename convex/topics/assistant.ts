@@ -8,7 +8,8 @@ import { api } from "../_generated/api";
 import { createError } from "../lib/errors";
 import { assistantAction, defineUserAction, userAction } from "../lib/userActions";
 import { topicIdSchema } from "../../lib/topics/contract";
-import { MAX_LOCATIONS, readTopicPublicationsWith } from "../../lib/topics/publications";
+import { MAX_LOCATIONS } from "../../lib/topics/identity";
+import { readTopicPublicationsWith } from "../../lib/topics/publications";
 import { fetchPublicationCard } from "../../lib/evidence-libraries/publication-cards";
 import { TOPIC_PUBLICATIONS_PAGE, topicPublicationsReadValidator } from "./validators";
 

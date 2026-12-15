@@ -2,7 +2,8 @@
 
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { defaultRangeExtractor, useVirtualizer, useWindowVirtualizer, type Range } from "@tanstack/react-virtual";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useFocusedRange } from "@/lib/hooks/use-focused-range";
 import {
   Table,
   TableBody,
@@ -179,47 +180,35 @@ export const TableView = memo(function TableView({
     onSelectionChange(newSet);
   }, [selectedIds, onSelectionChange]);
 
-  // Only the rows near the screen are drawn. A page holds hundreds of papers, and
-  // drawing all of them made every frame of a side panel's slide re-lay and
-  // repaint the whole table. The rows scroll with the page, or inside the results
-  // pane on a phone with an answer open, so the virtualizer needs that scroller and
-  // where the rows start in it; anything above them can grow, so its size is watched.
+  // The table scrolls with the page. Phones and tablets show cards instead.
+  // Content above the table can grow, so keep the first row's page offset current.
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  const [pane, setPane] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    const scroller = body.closest<HTMLElement>("[data-results-scroller]");
-    setPane(scroller);
     const measure = () => {
-      const top = scroller ? scroller.getBoundingClientRect().top - scroller.scrollTop : -window.scrollY;
-      setScrollMargin(Math.round(body.getBoundingClientRect().top - top));
+      setScrollMargin(Math.round(body.getBoundingClientRect().top + window.scrollY));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(scroller?.firstElementChild ?? document.body);
+    observer.observe(document.body);
     return () => observer.disconnect();
   }, []);
   // A row holding keyboard focus stays drawn after it scrolls away, so focus is not
   // dropped, and so do its neighbours, so Tab and Shift+Tab still reach the next and previous paper.
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const focused = focusedId ? papers.findIndex((paper) => paper._id === focusedId) : -1;
-  const options = {
+  const getItemKey = useCallback((index: number) => papers[index]._id, [papers]);
+  const rangeExtractor = useFocusedRange(focused, 1);
+  const rows = useWindowVirtualizer({
     count: papers.length,
     estimateSize: () => ROW_ESTIMATE,
     overscan: 6,
     scrollMargin,
-    getItemKey: (index: number) => papers[index]._id,
-    rangeExtractor: (range: Range) => {
-      const indexes = new Set(defaultRangeExtractor(range));
-      if (focused >= 0) for (const index of [focused - 1, focused, focused + 1]) if (index >= 0 && index < papers.length) indexes.add(index);
-      return [...indexes].sort((a, b) => a - b);
-    },
-  };
-  const windowRows = useWindowVirtualizer({ ...options, enabled: !pane });
-  const paneRows = useVirtualizer({ ...options, getScrollElement: () => pane, enabled: !!pane });
-  const rows = pane ? paneRows : windowRows;
+    getItemKey,
+    rangeExtractor,
+  });
   const columnCount = 1 + (showCredits ? 1 : 0) + questions.length;
   const spacer = (height: number) => height > 0 ? <tr aria-hidden style={{ height }}><td colSpan={columnCount} className="p-0" /></tr> : null;
   let drawnTo = scrollMargin;

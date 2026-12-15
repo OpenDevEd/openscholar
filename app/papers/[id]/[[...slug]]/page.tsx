@@ -2,46 +2,41 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/PageWrapper";
-import { auth } from "@clerk/nextjs/server";
+import { convexToken, serverSession } from "@/lib/auth/server";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PaperPage } from "@/components/papers/paper-page";
-import { CorrectReport, ReportFileNote, ReportMain, ReportSide } from "@/components/reports/report-extras";
+import { CorrectReport, ReportMain, ReportSide } from "@/components/reports/report-extras";
 import { WithdrawnReport } from "@/components/reports/withdrawn-report";
 import { DocidLine } from "@/components/reports/docid-line";
 import { LandingNotice, OfficialLine } from "@/components/reports/doi-landing";
-import { handleUrl } from "@/lib/reports/report";
 import { readReport } from "@/lib/reports/paper-data";
-import { VIA_DOI, fileHidden, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
+import { reportDisplay } from "@/lib/reports/report-display";
+import { handleUrl, landingPlaceOf, licenceName, licenceUrl } from "@/lib/reports/report";
 import { indexedPage, isLiveSite, SITE_URL } from "@/lib/seo/page-metadata";
-import { citeFilePath, paperPageId, paperPath, paperSlug } from "@/lib/papers/page-address";
+import { citeFilePath, paperPageId, paperPath } from "@/lib/papers/page-address";
 import { CITATION_FILES, type CitationFile } from "@/lib/citations/formats";
-import { copyKeysOf, quietly, readCommunityCopies, readPaperLists, readPaperPage } from "@/lib/papers/paper-page-data";
-import { isKnownVisitor } from "@/lib/known-visitor";
-import { isVerifiedCrawler } from "@/lib/verified-crawler";
+import { completePaperPage, copyKeysOf, pageDetailOf, paperDestination, quietly, readCommunityCopies, readPaperLists, readPaperRoute } from "@/lib/papers/paper-page-data";
+import { knownVisitor } from "@/lib/known-visitor";
 import { topicHref } from "@/lib/topics/links";
 import type { PaperResult } from "@/lib/types/search.types";
 
 type Params = { params: Promise<{ id: string; slug?: string[] }> };
 
-/** The paper the address names, both its records as one, or the page's 404. Read once per request, for the metadata and the page. */
-const paperOf = cache(async (raw: string) => (await readPaperPage(raw)) ?? notFound());
+const paperOf = async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound();
+const detailsOf = cache(completePaperPage);
+
+async function myReport(id: string, session: Awaited<ReturnType<typeof serverSession>>) {
+  const token = await convexToken(session.getToken);
+  return token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null;
+}
 
 /** The abstract cut at a word, about as long as a search result shows. */
 function snippet(text: string, length = 160) {
   if (text.length <= length) return text;
   return `${text.slice(0, text.lastIndexOf(" ", length - 1))}…`;
-}
-
-/** The slug as the title gives it: Next passes some slugs still percent-encoded, and a stray `%` mustn't throw. */
-function slugOf(given: string | undefined) {
-  try {
-    return decodeURIComponent(given ?? "");
-  } catch {
-    return given ?? "";
-  }
 }
 
 /** When the record last changed, as the index stamps it. */
@@ -53,14 +48,17 @@ const dateOf = (paper: PaperResult) => paper.publication_date ?? (paper.publicat
 const reportOf = (asked: string) => readReport(paperPageId(asked) ?? "");
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const report = await reportOf((await params).id);
+  const { id: asked, slug } = await params;
+  const report = await reportOf(asked);
   if (report?.state === "withdrawn") return { title: `Withdrawn: ${report.title}`, robots: { index: false, follow: false } };
-  const { paper, id, detail } = await paperOf((await params).id);
+  const route = await paperOf(asked, slug?.join("/") ?? "");
+  if (route.redirect !== undefined) return {};
+  const { paper, id, detail } = await detailsOf(route);
   const t = await getTranslations("metadata");
-  const title = paper.title ?? paper.display_name ?? "";
+  const { title, path } = route;
   const journal = paper.primary_location?.source?.display_name;
   const description = detail.abstract ? snippet(detail.abstract) : [title, journal, paper.publication_year].filter(Boolean).join(", ");
-  const page = await indexedPage({ path: paperPath(id, title), title: `${title || id} | ${t("siteName")}`, description });
+  const page = await indexedPage({ path, title: `${title || id} | ${t("siteName")}`, description });
   const live = await isLiveSite();
   // A report's PDF is at an address of ours, which the tags name in full.
   const copy = detail.copies.find((found) => found.pdf)?.url;
@@ -85,34 +83,39 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       citation_issn: detail.ids.issn,
       citation_publisher: detail.publisher,
       citation_language: detail.language,
-      citation_abstract_html_url: `${SITE_URL}${paperPath(id, title)}`,
+      citation_abstract_html_url: `${SITE_URL}${path}`,
     }).filter(([, value]) => value != null && value !== "" && !(Array.isArray(value) && !value.length))) as Record<string, string | string[]>,
   };
 }
 
 export default async function Page({ params, searchParams }: Params & { searchParams: Promise<{ via?: string | string[] }> }) {
   const { id: asked, slug } = await params;
-  // A report's DOI that leads on to its official page arrives marked, and keeps the mark through the move to its one address.
-  const via = (await searchParams).via === VIA_DOI ? `?via=${VIA_DOI}` : "";
   const report = await reportOf(asked);
   if (report?.state === "withdrawn") return <PageWrapper><WithdrawnReport report={report} /></PageWrapper>;
-  const { paper, id, work, detail } = await paperOf(asked);
-  const title = paper.title ?? paper.display_name ?? "";
-  // One address per paper: an OpenAlex ID, our bare ID or an old title all lead to it.
-  if (asked !== id || slugOf(slug?.[0]) !== paperSlug(title) || (slug?.length ?? 0) > 1) permanentRedirect(`${paperPath(id, title)}${via}`);
+  const route = await paperOf(asked, slug?.join("/") ?? "");
+  if (route.redirect !== undefined) permanentRedirect(paperDestination(route.redirect, (await searchParams).via));
+  const { id, work } = route;
   // A report's own details beyond a paper's record, and whether the person reading may correct it: its owner and
   // its workspace's admins, whom only a signed-in read can tell.
   const live = report?.state === "live" ? report : null;
   // The official page its DOI leads on to, where it leads past this page.
   const official = live?.metadata.landing && landingPlaceOf(live.metadata) !== "page" ? live.metadata.landing : null;
-  const token = live ? ((await (await auth()).getToken({ template: "convex" })) ?? undefined) : undefined;
-  const [lists, communities, mine] = await Promise.all([
-    // The lists are searches, run here only for a visitor we know; anyone else's browser reads them once it holds its pass.
-    (await isKnownVisitor()) ? readPaperLists(paper, isVerifiedCrawler(await headers()) ? "crawler" : "person") : null,
-    readCommunityCopies(paper.doi ?? null, work).catch(quietly("community copies", id, [])),
-    token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null,
+  const [session, list] = await Promise.all([serverSession(), headers()]);
+  const visitor = knownVisitor(session.userId, list);
+  const copyKeys = copyKeysOf(route.paper.doi ?? null, work);
+  // Lists and community copies need only the indexed record. Start them as
+  // soon as the address is canonical, alongside the OpenAlex details.
+  const [{ paper, detail }, lists, communities, mine, format, locale, sections] = await Promise.all([
+    detailsOf(route),
+    visitor ? readPaperLists(route.paper, visitor) : null,
+    readCommunityCopies(copyKeys).catch(quietly("community copies", id, [])),
+    live ? myReport(id, session) : null,
+    getFormatter(),
+    getLocale(),
+    live ? reportDisplay(live) : null,
   ]);
-  const address = `${SITE_URL}${paperPath(id, title)}`;
+  const { title } = route;
+  const address = `${SITE_URL}${route.path}`;
   const topic = paper.primary_topic;
   const structured = {
     "@context": "https://schema.org",
@@ -148,6 +151,23 @@ export default async function Page({ params, searchParams }: Params & { searchPa
       },
     ].filter(Boolean),
   };
+  const shown = pageDetailOf(paper, detail, locale, format);
+  const extra = live && sections ? {
+    licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) },
+    main: <ReportMain {...sections.main} />,
+    identifiers: live.docid || official ? (
+      <>
+        {live.docid ? <DocidLine handle={live.docid} /> : null}
+        {official ? <OfficialLine landing={official} /> : null}
+        {official?.place === "notice" ? <LandingNotice url={official.url} /> : null}
+      </>
+    ) : undefined,
+    side: <ReportSide {...sections.side} />,
+    held: sections.held,
+    cover: live.coverUrl,
+    coverShape: live.coverShape ?? null,
+    actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined,
+  } : undefined;
   return (
     <PageWrapper>
       {/* `<` escaped, so a title can't close the script. */}
@@ -167,7 +187,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
       {detail.copies.find((copy) => copy.pdf) && <link rel="item" type="application/pdf" href={detail.copies.find((copy) => copy.pdf)!.url} />}
       {detail.authors.flatMap((author) => author.orcid ? [<link key={author.orcid} rel="author" href={author.orcid} />] : [])}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <PaperPage paper={paper} id={id} detail={detail} lists={lists} communities={communities} copyKeys={copyKeysOf(paper.doi ?? null, work)} extra={live ? { licence: { name: licenceName(live.metadata.licence), url: licenceUrl(live.metadata.licence) }, main: <ReportMain m={live.metadata} reportKey={live.key} filesOut={!!live.pdfUrl} />, ...((live.docid || official) && { identifiers: <>{live.docid ? <DocidLine handle={live.docid} /> : null}{official ? <OfficialLine landing={official} /> : null}{official?.place === "notice" ? <LandingNotice url={official.url} /> : null}</> }), side: <ReportSide m={live.metadata} />, ...(fileHidden(live.fileAccess) && { fileNote: <ReportFileNote access={live.fileAccess} /> }), cover: live.coverUrl, coverShape: live.coverShape ?? null, actions: mine ? <CorrectReport id={id} waiting={mine.waiting} slug={mine.slug} /> : undefined } : undefined} />
+      <PaperPage paper={paper} id={id} detail={shown} lists={lists} communities={communities} copyKeys={copyKeys} extra={extra} />
     </PageWrapper>
   );
 }

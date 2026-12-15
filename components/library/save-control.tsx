@@ -7,11 +7,12 @@ import { useAuth, useClerk } from "@clerk/nextjs";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { BookCheck, BookPlus, Building2, Folder, FolderCheck, Plus, Search, UserRound } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { trimPaperData, type WorkInput } from "@/lib/library/trim-paper-data";
+import { paperArgs, type WorkInput } from "@/lib/library/trim-paper-data";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Badge } from "@/components/ui/badge";
@@ -97,7 +98,7 @@ function forgetRemoval(userId: string | null | undefined, paperId: string) {
 const NO_PENDING_COLLECTIONS: Record<string, Pending> = {};
 
 /** A paper as the library mutations take it: its metadata plus the full result for rich cards. */
-/** A Save pressed before signing in, by the paper's id, kept with the tab: after signing in its button asks to finish. */
+/** A Save pressed before signing in or before the library was read, by the paper's id, kept with the tab: once it's read, its button asks to finish. */
 const SAVE_AFTER_SIGN_IN = "library:save-after-sign-in";
 const pendingSave = () => {
   try {
@@ -115,10 +116,6 @@ const forgetPendingSave = () => {
 };
 /** Read as the page is drawn; written only by a press, which draws it again. */
 const unwatched = () => () => undefined;
-
-export function paperArgs(paper: WorkInput) {
-  return { ...trimPaperData(paper), paperData: JSON.stringify(paper) };
-}
 
 /**
  * One paper's place in the library and the actions that change it. The Save button
@@ -141,7 +138,8 @@ export function useSavePaper(paper: WorkInput | undefined) {
   const restore = useWorkspaceMutation(api.library.mutations.restoreLibraryItem);
 
   const isSaved = pendingSaved ?? Boolean(saved);
-  // Save was pressed before signing in, on this paper: now signed in, its button asks to finish it, and one press does.
+  // Save was pressed before signing in, or before the library was read, on this paper: now it's read, its button asks to
+  // finish it, and one press does.
   const pending = useSyncExternalStore(unwatched, pendingSave, () => null);
   const finishing = !!isSignedIn && ready && !!paper && saved !== undefined && !isSaved && pending === paper.id;
 
@@ -177,18 +175,27 @@ export function useSavePaper(paper: WorkInput | undefined) {
   // A click's `detail`: the second click of a double click lands on the pressed button and would take the save back.
   const toggle = (event?: { detail: number }) => {
     if (event && event.detail > 1) return;
-    if (!isSignedIn) {
+    const keep = () => {
       try {
         if (paper) window.sessionStorage.setItem(SAVE_AFTER_SIGN_IN, paper.id);
       } catch {
-        // Without the tab's storage, Save is simply pressed again after signing in.
+        // Without the tab's storage, Save is simply pressed again.
       }
+    };
+    if (!isSignedIn) {
+      keep();
       openSignIn();
+      return;
+    }
+    // Signed in, but the library isn't read yet, nor the workspace a save goes to: the press is kept as a signed-out
+    // one is, and once both are read the button asks to finish it.
+    if (!ready) {
+      keep();
       return;
     }
     // Only this paper's press is used up: another paper's Save, pressed meanwhile, leaves it waiting.
     if (paper && pending === paper.id) forgetPendingSave();
-    if (!ready || !paper) return;
+    if (!paper) return;
     const key = `${userId}:${paper.id}`;
     if (!isSaved) {
       // Saved again: the note that it was removed no longer holds.
@@ -273,7 +280,7 @@ export function SaveControl({
       {inCollection ? (
         <FolderCheck className="text-primary" />
       ) : (
-        <Folder className="text-muted-foreground" />
+        <PaperIcon icon={Folder} className="text-muted-foreground" />
       )}
       {named ? <span className={NAME}>{t("addToCollection")}</span> : null}
     </Button>
@@ -303,7 +310,7 @@ export function SaveControl({
           {isSaved ? (
             <BookCheck />
           ) : (
-            <BookPlus className={finishing ? undefined : "text-muted-foreground"} />
+            <PaperIcon icon={BookPlus} className={finishing ? undefined : "text-muted-foreground"} />
           )}
           {!compact && (
             <span className={cn("inline-grid [&>*]:col-start-1 [&>*]:row-start-1", named && NAME)}>

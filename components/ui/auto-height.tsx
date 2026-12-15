@@ -1,8 +1,8 @@
 "use client";
 
+import { EASE } from "@/lib/motion";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { EASE } from "@/components/settings/model-map";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
  */
 export function AutoHeight({ className, children }: { className?: string; children: ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | "auto">("auto");
+  // Empty sections already have a known height. Starting at auto would let fast content
+  // appear in full before Motion finished measuring the empty frame for its first slide.
+  const [height, setHeight] = useState<number | "auto">(children == null || children === false ? 0 : "auto");
   const reduceMotion = useReducedMotion();
   // A ResizeObserver: the content's height is the outside system.
   useLayoutEffect(() => {

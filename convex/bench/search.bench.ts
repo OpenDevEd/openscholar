@@ -1,12 +1,12 @@
 // What searching a person's lists by text costs as they grow (#631, #636): saved searches,
 // bookmarks and extraction jobs, for a word one row in a hundred has and for one no row has.
 import { convexTest } from "convex-test";
-import { afterAll, afterEach, beforeEach, describe, it, vi } from "vitest";
+import { describe, it } from "vitest";
 import schema from "../schema";
 import { listedSearchesAction, listedShortcutsAction } from "../research/records";
 import { listJobsAction } from "../extraction/queries/jobs";
 import { insertMany, seedAccount, text } from "../lib/maxSize.test-support";
-import { measure, save } from "./measure.test-support";
+import { measure, setUpBenchmark } from "./measure.test-support";
 import { jobText, searchText, shortcutText } from "../lib/searchText";
 import { ownActor } from "../workspaces/actor.test-support";
 
@@ -16,12 +16,7 @@ const page = { cursor: null, numItems: 20 };
 const words = (i: number, length: number) => `${i % 100 === 0 ? "malaria " : ""}${text(length, i)}`;
 
 describe("text search of a person's lists by size", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-  });
-  afterAll(() => save(__filename));
+  setUpBenchmark(__filename);
 
   for (const size of SIZES) {
     it(`${size} rows each`, async () => {

@@ -5,19 +5,25 @@ import { newId, SCHEMA_LIMITS } from "@/lib/evidence-libraries/configuration/rul
 import { Field } from "../section-card";
 import {
   AddButton,
-  EmptyList,
   ListRow,
   move,
   SortableList,
   UploadField,
 } from "../fields";
-import { SectionShell, type SectionProps } from "../section-shell";
+import { EmptyList } from "@/components/ui/empty-list";
+import { sectionEditor, SectionShell } from "../section-shell";
 import { InstitutionNamePicker } from "./institution-pickers";
 import { BuildingsIcon } from "@/components/icons";
 
 const LIMITS = SCHEMA_LIMITS.institutions;
 
-export function InstitutionsSection({ libraryId, draft, saved, patch, reset }: SectionProps) {
+export const InstitutionsSection = sectionEditor(["institutions"], function InstitutionsSection({
+  libraryId,
+  draft,
+  review,
+  patch,
+  reset,
+}) {
   const t = useTranslations("evidenceLibraryConfiguration.institutions");
   const institutions = draft.institutions;
 
@@ -26,8 +32,7 @@ export function InstitutionsSection({ libraryId, draft, saved, patch, reset }: S
       sectionKey="institutions"
       icon={BuildingsIcon}
       description={t("description")}
-      draft={draft}
-      saved={saved}
+      review={review}
       reset={reset}
     >
       {institutions.length === 0 ? (
@@ -105,4 +110,4 @@ export function InstitutionsSection({ libraryId, draft, saved, patch, reset }: S
       </div>
     </SectionShell>
   );
-}
+});

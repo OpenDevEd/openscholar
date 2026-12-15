@@ -9,7 +9,7 @@ import { createError } from "./errors";
 export type AuthContext = QueryCtx | MutationCtx;
 export type ActionAuthContext = ActionCtx;
 
-async function getUserByClerkId(
+export async function getUserByClerkId(
   ctx: IdentityCtx,
   clerkId: string
 ): Promise<Doc<"users"> | null> {

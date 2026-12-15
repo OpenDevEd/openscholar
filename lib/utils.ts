@@ -317,28 +317,16 @@ export async function downloadWithMetadata(
   }
 }
 
-/**
- * Creates search parameters object for OpenAlex API calls
- * Used by both the OpenAlex action and search metadata creation.
- *
- * `perPageOverride` is for the count-only path — pass `1` when only
- * `meta.count` is needed so the request payload is ~200x smaller than
- * the default search page.
- */
 const COUNTRIES_OQL_REFUSES = new Set(['EH', 'TF', 'UM']);
 const KEYWORD_FIELDS = new Set<string>(['title_and_abstract', 'default', 'title', 'abstract', 'fulltext', 'display_name']);
 
 /** A work as a cites, cited_by or related_to filter takes it: its address, or our index's ID as it is. */
 const workFilterValue = (id: string) => (id.startsWith('https://') || id.startsWith('OS') ? id : `https://openalex.org/${id}`);
 
-export function createSearchParameters(
-  rawQuery: string,
-  filters: SearchFilters,
-  options?: { perPageOverride?: number }
-) {
+/** Search parameters shared by the results, counts and stored searches. */
+export function createSearchParameters(rawQuery: string, filters: SearchFilters) {
   interface OpenAlexSearchParams {
     perPage: number;
-    AbstractArrayToString: boolean;
     search?: string;
     filter?: Record<string, unknown>;
     sortBy?: SortByWork;
@@ -348,10 +336,7 @@ export function createSearchParameters(
     similar?: string;
   }
 
-  const searchParams: OpenAlexSearchParams = {
-    perPage: options?.perPageOverride ?? 200,
-    AbstractArrayToString: true
-  };
+  const searchParams: OpenAlexSearchParams = { perPage: 200 };
 
   // Build filter object
   const apiFilters: Record<string, unknown> = {};

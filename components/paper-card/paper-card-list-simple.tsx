@@ -10,12 +10,13 @@ import { useTranslations, useFormatter } from "next-intl";
 import { workToCoins } from "@/lib/utils";
 import { useUIStore } from "@/lib/store";
 import { getEffectiveSearchId } from "@/lib/utils";
-import { useIsTablet } from "@/lib/hooks";
+import { useIsTablet } from "@/lib/hooks/use-media-query";
 import { openFocusMode } from "@/lib/search-actions";
 import { RatingSelector } from "@/components/rating-selector";
 import { SaveControl } from "@/components/library/save-control";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { BookOpen, Quote } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { useAuthorFilter, useJournalFilter, useTranslate, useCitationHandlers } from "./hooks";
 import { SimilarIconButton } from "./similar-button";
 import { cn } from "@/lib/utils";
@@ -123,7 +124,7 @@ export function PaperCardListSimple({
                 ) : null}
                 {journal && (
                   <span className="flex min-w-3 shrink-[100] items-center gap-1.5 italic">
-                    <BookOpen aria-hidden className="h-3 w-3 shrink-0" />
+                    <PaperIcon icon={BookOpen} className="h-3 w-3 shrink-0" />
                     <JournalName source={result.primary_location?.source} selected={journalFilter.selected} onToggle={journalFilter.toggle} className="min-w-0 truncate" />
                   </span>
                 )}
@@ -164,7 +165,7 @@ export function PaperCardListSimple({
                   }}
                   className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ink-cites hover:bg-cites/10 transition-colors cursor-pointer"
                 >
-                  <Quote className="h-3 w-3" />
+                  <PaperIcon icon={Quote} className="h-3 w-3" />
                   <span>{format.number(result.cited_by_count ?? 0)}</span>
                 </div>
               </TooltipHint>
@@ -213,7 +214,7 @@ export function PaperCardListSimple({
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <Quote className="h-3 w-3" />
+            <PaperIcon icon={Quote} className="h-3 w-3" />
             <span className="font-medium">{format.number(result.cited_by_count ?? 0)}</span>
           </div>
         </div>

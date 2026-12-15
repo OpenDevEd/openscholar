@@ -1,4 +1,5 @@
-import { v, type Infer } from "convex/values";
+import { v, type GenericValidator, type Infer } from "convex/values";
+import type { PaperMetadata } from "../../lib/library/paper-metadata";
 import { crossRefsValidator, paperIdentityFields } from "../lib/paperRef";
 import { capped, MAX_AUTHORS, MAX_RATERS_KEPT } from "../lib/listCaps";
 
@@ -60,6 +61,26 @@ export const libraryPapersValidator = v.object({
   next: v.optional(v.string()),
 });
 
+/** The details a save can supply, a merge can update and a library card can show. */
+const paperDetails = {
+  title: v.string(),
+  authors: v.optional(v.array(v.string())),
+  authorsUnparsed: v.optional(v.string()),
+  doi: v.optional(v.string()),
+  abstract: v.optional(v.string()),
+  publicationYear: v.optional(v.number()),
+  journal: v.optional(v.string()),
+  citedByCount: v.optional(v.number()),
+  workType: v.optional(v.string()),
+  isOpenAccess: v.optional(v.boolean()),
+  oaStatus: v.optional(v.string()),
+  oaUrl: v.optional(v.string()),
+  pdfUrl: v.optional(v.string()),
+  paperData: v.optional(v.string()),
+} satisfies Record<keyof PaperMetadata, GenericValidator>;
+
+export const PAPER_METADATA = Object.keys(paperDetails) as (keyof typeof paperDetails)[];
+
 /** What the library keeps of a saved paper. */
 export const libraryItemFields = {
     workspaceId: v.id("workspaces"),
@@ -71,22 +92,10 @@ export const libraryItemFields = {
     // and the first of them with what each gave, kept in step with it (convex/ratings.ts). Unset in a person's own workspace.
     ratingCount: v.optional(v.number()),
     ratedBy: capped(v.optional(v.array(v.object({ id: v.id("ratings"), userId: v.id("users"), rating: v.number() }))), MAX_RATERS_KEPT),
-    title: v.string(),
+    ...paperDetails,
     authors: capped(v.optional(v.array(v.string())), MAX_AUTHORS),
-    authorsUnparsed: v.optional(v.string()),
     metadataVersion: v.optional(v.literal(2)),
     metadataRecoveredAt: v.optional(v.number()),
-    doi: v.optional(v.string()),
-    abstract: v.optional(v.string()),
-    publicationYear: v.optional(v.number()),
-    journal: v.optional(v.string()), // primary_location.source.display_name
-    citedByCount: v.optional(v.number()),
-    workType: v.optional(v.string()), // OpenAlex `type` — "article" | "review" | "book-chapter" | ...
-    isOpenAccess: v.optional(v.boolean()),
-    oaStatus: v.optional(v.string()), // "gold" | "green" | "bronze" | "hybrid" | "closed"
-    oaUrl: v.optional(v.string()),
-    pdfUrl: v.optional(v.string()),
-    paperData: v.optional(v.string()), // Full PaperResult JSON for rich card rendering
     searchableText: v.string(), // title + abstract + authors (for Phase 23 search index)
     savedAt: v.number(),
     updatedAt: v.number(),
@@ -102,18 +111,5 @@ export const libraryPaper = v.object({
   paper: v.string(),
   /** Its OpenAlex ID and DOI where they are known, which find the same paper from another source. */
   crossRefs: v.optional(crossRefsValidator),
-  title: v.string(),
-  authors: v.optional(v.array(v.string())),
-  authorsUnparsed: v.optional(v.string()),
-  doi: v.optional(v.string()),
-  abstract: v.optional(v.string()),
-  publicationYear: v.optional(v.number()),
-  journal: v.optional(v.string()),
-  citedByCount: v.optional(v.number()),
-  workType: v.optional(v.string()),
-  isOpenAccess: v.optional(v.boolean()),
-  oaStatus: v.optional(v.string()),
-  oaUrl: v.optional(v.string()),
-  pdfUrl: v.optional(v.string()),
-  paperData: v.optional(v.string()),
+  ...paperDetails,
 });

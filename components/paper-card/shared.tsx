@@ -18,6 +18,7 @@ import {
   Table,
   AiIcon,
   TranslateIcon, Compass } from "@/components/icons";
+import { PaperIcon } from "@/components/papers/list-icons";
 import { cn } from "@/lib/utils";
 import { authorValue, useScreening, type FilterValue } from "./hooks";
 import { institutionId, sourceId } from "@/lib/openalex/ids";
@@ -463,7 +464,7 @@ export function CitationBadge({
             colorClasses[color]
           )}
         >
-          <Icon className="h-3 w-3" />
+          <PaperIcon icon={Icon} className="h-3 w-3" />
           {count !== undefined && <span>{format.number(count)}</span>}
         </button>
       </TooltipHint>
@@ -477,7 +478,7 @@ export function CitationBadge({
       onClick={onClick}
       className={cn("flex items-center gap-2 flex-shrink-0", colorClasses[color])}
     >
-      <Icon className="h-4 w-4" />
+      <PaperIcon icon={Icon} className="h-4 w-4" />
       <span className="text-sm">
         {label}{count !== undefined && <> <span className="font-semibold tabular-nums">{format.number(count)}</span></>}
       </span>
@@ -571,7 +572,7 @@ export function DOIBadge({
           }}
           className="flex items-center justify-center p-1.5 rounded-md ink-info hover:bg-info/10 transition-colors cursor-pointer"
         >
-          <ExternalLink className="h-4 w-4" />
+          <PaperIcon icon={ExternalLink} className="h-4 w-4" />
         </div>
       </TooltipHint>
     );
@@ -594,7 +595,7 @@ export function DOIBadge({
           className,
         )}
       >
-        <ExternalLink className="h-3 w-3" />
+        <PaperIcon icon={ExternalLink} className="h-3 w-3" />
         <span dir="ltr" className="truncate text-xs font-mono">{shortDoi}</span>
       </Button>
     </TooltipHint>
@@ -797,7 +798,7 @@ export function AuthorsLine({
 
   return (
     <div className={cn("flex gap-2 text-sm text-muted-foreground", className)}>
-      <Users className="h-4 w-4 flex-shrink-0 mt-0.5" />
+      <PaperIcon icon={Users} className="h-4 w-4 flex-shrink-0 mt-0.5" />
       {/* With controls it is not cut to one line: a name hidden by the cut would still take keyboard focus. */}
       <span dir="auto" className={cn(!onToggleAuthor && "line-clamp-1")}>
         <AuthorNames authorships={authorships ?? []} unparsed={unparsed} maxLength={maxLength} selected={selected} onToggleAuthor={onToggleAuthor} />
@@ -824,7 +825,7 @@ export function JournalLine({
 
   return (
     <div className={cn("flex gap-2 text-sm text-muted-foreground", className)}>
-      <BookOpen className="h-4 w-4 flex-shrink-0 mt-0.5" />
+      <PaperIcon icon={BookOpen} className="h-4 w-4 flex-shrink-0 mt-0.5" />
       <span dir="auto" className="italic line-clamp-1">
         <JournalName source={source} selected={selected} onToggle={onToggle} />
         {biblio?.volume && `, ${tp("vol")} ${biblio.volume}`}

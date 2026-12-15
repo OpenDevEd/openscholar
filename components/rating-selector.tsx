@@ -54,8 +54,7 @@ import { CollectionRatingContext, useEffectiveRating } from "@/components/result
 import posthog from "posthog-js";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
-import type { WorkInput } from "@/lib/library/trim-paper-data";
-import { paperArgs } from "@/components/library/save-control";
+import { paperArgs, type WorkInput } from "@/lib/library/trim-paper-data";
 import { useAuthReadiness } from "@/components/providers/convex-provider";
 import { useWorkspaceMutation } from "@/lib/workspaces/url";
 import { TooltipHint } from "@/components/ui/tooltip";

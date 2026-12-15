@@ -5,6 +5,7 @@
  */
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
+import { availableModel, rowsForSlug } from "../models/catalog";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { effortValidator } from "../aiModelConfig/validators";
@@ -91,8 +92,8 @@ export const legacyOf = (criteria: Criterion[], stars: number[]) => ({
 
 /** A model as a screening runs it: one of the catalogue's that can screen, by its slug. */
 export async function modelFor(ctx: Pick<MutationCtx, "db">, slug: string) {
-  const model = await ctx.db.query("models").withIndex("by_model_id", (q) => q.eq("modelId", slug)).first();
-  if (!model || model.retiredAt !== undefined || model.hidden || !usableFor(model, "screenAll")) throw createError("VALIDATION_ERROR", "That model can't screen papers. Pick another.");
+  const model = await rowsForSlug(ctx, slug).first();
+  if (!availableModel(model) || !usableFor(model, "screenAll")) throw createError("VALIDATION_ERROR", "That model can't screen papers. Pick another.");
   return model;
 }
 

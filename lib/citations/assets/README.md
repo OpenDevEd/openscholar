@@ -25,4 +25,6 @@ Run `npm run citations:generate` with Node 22.18 or newer after deliberately
 updating the pinned dependency. Commit the generated JSON and compressed assets,
 and run the citation formatting and style-loading tests. The generator replaces
 only `public/citation-styles/`, keeping 32 compressed groups out of the initial
-JavaScript bundle.
+JavaScript bundle. The generator removes sorting and unused macros from the
+five bundled styles because each request formats one reference. Keep both
+layouts so the processor can distinguish contributors with similar names.

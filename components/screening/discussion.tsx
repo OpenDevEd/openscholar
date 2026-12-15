@@ -3,12 +3,12 @@
 // What the reviewers say to each other about one paper: a short thread under its votes, on Screen and in
 // the Papers drawer. A line can ask one reviewer, and then waits with them until they answer.
 
+import { EASE } from "@/lib/motion";
 import { useRef, useState } from "react";
 import { usePaginatedQuery } from "convex/react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronUp, Hourglass, MessagesSquare, Send } from "@/components/icons";
 import { ListRowsSkeleton } from "@/components/evidence-libraries/list-controls";
-import { EASE } from "@/components/settings/model-map";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 

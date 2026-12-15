@@ -10,6 +10,7 @@ import {insertMany, text} from "../lib/maxSize.test-support";
 import {publicationGroupKey} from "../../lib/topics/identity";
 import type {TopicAssociationRequest} from "../../lib/topics/contract";
 import {readTopicPublications} from "../../app/actions/topic-publications";
+import {copyKeysOf, readCommunityCopies} from "../../lib/papers/paper-page-data";
 const {fetchQueryMock} = vi.hoisted(() => ({fetchQueryMock: vi.fn()}));
 vi.mock("convex/nextjs", () => ({fetchQuery: fetchQueryMock}));
 vi.mock("server-only", () => ({}));
@@ -117,6 +118,85 @@ it("groups DOI variants, returns the locations in live listed communities, and r
   // A community with Topics off sends its records without topics: its paper pages list it, its topic pages don't.
   await t.run(ctx => ctx.db.patch("evidenceLibraryConfigSections", a.sectionId, {payload: {enabled: false}}));
   expect((await read()).page).toHaveLength(2);
+});
+it("reads paper copies in DOI then work order, including communities with Topics off, without the full publication", async () => {
+  const {t, a, b, request, send} = await fixture();
+  const groupKey = "doi:10.1234/abc";
+  const also = "openalex:W1234";
+  const paginationOpts = {cursor: null, numItems: 100};
+  const read = () => t.query(api.topics.locations.paperLocations, {groupKey, also, paginationOpts});
+  expect(await read()).toMatchObject({page: [], separate: false});
+  await send(request());
+  const pdf = {url: "https://first.example.test/file.pdf", cover: null};
+  await send(request(a.libraryId, {itemKey: "NODOI001", idempotencyKey: "without-doi", doi: null, metadata: {...request().metadata!, pdf}}));
+  await send(request(b.libraryId, {doi: "10.1234/conflict"}), "second-credential");
+  await t.run(ctx => ctx.db.patch("evidenceLibraryConfigSections", a.sectionId, {payload: {enabled: false}}));
+  const combined = await read();
+  const pages = await Promise.all([groupKey, also].map(key => t.query(api.topics.publications.listLocations, {groupKey: key, paginationOpts})));
+  expect(combined.page).toStrictEqual(pages.flatMap(part => part.page.map(({id, itemKey, metadata, library: {id: libraryId, name, url}}) => ({
+    id, itemKey, library: {id: libraryId, name, url}, ...(metadata.pdf !== undefined && {pdf: metadata.pdf}),
+  }))));
+  expect(combined.page.map(row => row.itemKey)).toEqual(["ABCD1234", "NODOI001"]);
+  expect(combined.page[1]?.pdf).toEqual(pdf);
+  await t.run(ctx => ctx.db.patch("evidenceLibraries", a.libraryId, {unlisted: true}));
+  expect((await read()).page).toEqual([]);
+});
+it("requests a paper's copies once, asking only an older community for its missing PDF", async () => {
+  const {t, a, request, send} = await fixture();
+  const keys = copyKeysOf("https://doi.org/10.1234/ABC", "W1234");
+  expect(keys).toEqual(["doi:10.1234/abc", "openalex:W1234"]);
+  fetchQueryMock.mockImplementation((reference, args) => t.query(reference, args));
+  expect(await readCommunityCopies(copyKeysOf("bad", null))).toEqual([]);
+  expect(fetchQueryMock).not.toHaveBeenCalled();
+  await send(request());
+  const pdf = {url: "https://first.example.test/paper.pdf", cover: null};
+  for (const [itemKey, file] of [["HASPDF01", pdf], ["NOPDF001", null]] as const) {
+    await send(request(a.libraryId, {itemKey, idempotencyKey: itemKey, metadata: {...request().metadata!, pdf: file}}));
+  }
+  const getPdf = vi.fn(async () => new Response(null, {status: 503}));
+  vi.stubGlobal("fetch", getPdf);
+  const copies = await readCommunityCopies(keys);
+  expect(fetchQueryMock).toHaveBeenCalledTimes(1);
+  expect(getPdf).toHaveBeenCalledTimes(1);
+  expect(copies.map(row => [row.url, row.pdf])).toEqual([
+    ["https://first.example.test/lib/ABCD1234", null],
+    ["https://first.example.test/lib/HASPDF01", pdf.url],
+    ["https://first.example.test/lib/NOPDF001", null],
+  ]);
+});
+it("uses the first hundred work records it already read and reports overflow before visibility filtering", async () => {
+  const {t, a, request, send} = await fixture();
+  await send(request(a.libraryId, {itemKey: "WORK0000", doi: null}));
+  await t.run(async ctx => {
+    const first = await ctx.db.query("topicLocations").unique();
+    if (!first) throw new Error("Missing test location");
+    const {_id, _creationTime, ...work} = first;
+    for (let i = 1; i <= 100; i++) {
+      await ctx.db.insert("topicLocations", {...work, itemKey: `WORK${String(i).padStart(4, "0")}`});
+    }
+    await ctx.db.patch("topicLocations", _id, {metadata: null});
+  });
+  const read = await t.query(api.topics.locations.paperLocations, {
+    groupKey: "doi:10.1234/abc", also: "openalex:W1234", paginationOpts: {cursor: null, numItems: 100},
+  });
+  expect(read.separate).toBe(false);
+  expect(read.extraAtLimit).toBe(true);
+  expect(read.page).toHaveLength(99);
+  expect(read.page[0]?.itemKey).toBe("WORK0001");
+  expect(read.page.at(-1)?.itemKey).toBe("WORK0099");
+});
+it("keeps the work's own page and cursor when its copies don't fit alongside the DOI", async () => {
+  const {t, a, request, send} = await fixture();
+  await send(request(a.libraryId, {openalexId: null}));
+  for (const itemKey of ["WORK0001", "WORK0002"]) await send(request(a.libraryId, {itemKey, doi: null, idempotencyKey: itemKey}));
+  const also = "openalex:W1234";
+  const paginationOpts = {cursor: null, numItems: 1};
+  const first = await t.query(api.topics.locations.paperLocations, {groupKey: "doi:10.1234/abc", also, paginationOpts});
+  expect(first.separate).toBe(true);
+  expect(first.page.map(row => row.itemKey)).toEqual(["ABCD1234"]);
+  const second = await t.query(api.topics.locations.paperLocations, {groupKey: also, paginationOpts});
+  const rest = await t.query(api.topics.locations.paperLocations, {groupKey: also, paginationOpts: {...paginationOpts, cursor: second.continueCursor}});
+  expect([...second.page, ...rest.page].map(row => row.itemKey)).toEqual(["WORK0001", "WORK0002"]);
 });
 it("keeps a record's PDF and cover as its community last sent them, so a paper page shows them live", async () => {
   const {t, request, send} = await fixture();

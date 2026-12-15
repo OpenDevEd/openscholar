@@ -2,7 +2,8 @@
 // because Vitest runs a file's tests one after another and this read is the slowest in the suite.
 import { convexTest } from "convex-test";
 import { getDocumentSize } from "convex/values";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { runWorkersOnTestClock } from "../lib/workerClock.test-support";
 import { api } from "../_generated/api";
 import schema from "../schema";
 import { RESULTS_PAGE_SIZE_MAX } from "../../lib/extraction/limits";
@@ -13,11 +14,7 @@ const filters = { searchQuery: "", confidenceRange: [0, 100], statusFilters: [],
 export function pagesAFullExtractionJob(searchQuery: string) {
   describe("at the largest sizes the product allows", { tags: ["size"] }, () => {
     // seedExtractionJob folds the count changes explicitly. No scheduled work is needed for reads.
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => {
-      vi.clearAllTimers();
-      vi.useRealTimers();
-    });
+    runWorkersOnTestClock();
     it(`pages a full extraction job with search ${JSON.stringify(searchQuery)} by answer and citation bytes without losing papers`, async () => {
       const t = convexTest(schema);
       const { userId, as } = await seedAccount(t);

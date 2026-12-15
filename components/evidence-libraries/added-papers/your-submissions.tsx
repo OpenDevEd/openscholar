@@ -14,14 +14,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TooltipHint } from "@/components/ui/tooltip";
 import { api } from "@/convex/_generated/api";
 import { useProtectedQuery } from "@/lib/auth/use-auth-query";
-import { paperHref, recordHref, SUBMISSIONS_COUNTED } from "@/lib/evidence-libraries/added-papers";
+import { paperHref, SUBMISSIONS_COUNTED } from "@/lib/evidence-libraries/added-papers";
+import { recordHref } from "@/lib/evidence-libraries/record-address";
 import { useCursorPageAt } from "@/lib/hooks/use-cursor-page";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspaces/url";
 import { StatusChip } from "../configuration/status-chip";
 import { LIST_FILTER, ListEmpty, ListLoading, STALE_ROWS } from "../list-controls";
-import { CommunityIcon } from "../your-communities";
-import { LINK, refusalOr } from "./add-papers-dialog";
+import { CommunityIcon, submissionOwner } from "../community-identity";
+import { LINK } from "./paper-line";
+import { refusalOr } from "@/lib/errors/refusal";
 
 /** Submissions a page shows. */
 const PER_PAGE = 8;
@@ -146,7 +148,7 @@ function SubmissionRow({ submission, date }: { submission: Submission; date: str
   const words = { queued: t("inQueue"), published: t("statusPublished"), returned: t("returned"), withdrawn: t("statusWithdrawn"), removed: t("statusRemoved") };
   return (
     <li style={{ height: `${ROW_REM}rem` }} className="flex items-center gap-3 px-3">
-      <CommunityIcon fadeIn community={{ faviconUrl: community.faviconUrl, owner: community.owner ?? { name: community.name, imageUrl: null, kind: "organization" } }} />
+      <CommunityIcon fadeIn community={{ faviconUrl: community.faviconUrl, owner: submissionOwner(community) }} />
       <div className="min-w-0 flex-1">
         <TooltipHint label={submission.title} onlyWhenClipped>
           {/* A narrow row gives a long title two lines, so it can be told apart; a wide one cuts it at one. */}

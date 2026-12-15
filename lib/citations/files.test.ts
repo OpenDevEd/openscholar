@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { citationFile } from "./files";
 import { formatCitation } from "./formatter";
+import { APA, commonStyle } from "./formats";
 import { paperToCitationData } from "./paper-data";
 import type { PaperResult } from "@/lib/types/search.types";
 
@@ -32,15 +33,15 @@ describe("a citation file", () => {
     expect(citationFile(data, "bibtex").text).toContain("number = {R100018}");
   });
 
-  it("cites a report's authors by surname and initials, as its record splits them, and keeps others' names whole", () => {
+  it("cites a report's authors by surname and initials, as its record splits them, and keeps others' names whole", async () => {
     const people = [{ author: { display_name: "Diego Ramírez", given: "Diego", family: "Ramírez" } }, { author: { display_name: "Ana Maria Torres", given: "Ana Maria", family: "Torres" } }];
     const report = { id: "R100556", title: "Agua segura", type: "report", publication_year: 2026, authorships: people, primary_location: { source: { display_name: "Openscholar Reports", type: "repository" } } } as unknown as PaperResult;
-    expect(formatCitation(paperToCitationData(report)!, "en", "apa").text).toMatch(/^Ramírez, D\., & Torres, A\. M\./);
+    expect((await formatCitation(paperToCitationData(report)!, "en", APA)).text).toMatch(/^Ramírez, D\., & Torres, A\. M\./);
     // An organisation that wrote the report keeps its whole name.
     const body = { ...report, authorships: [{ author: { display_name: "Open Development and Education", organisation: true } }] } as unknown as PaperResult;
-    expect(formatCitation(paperToCitationData(body)!, "en", "apa").text).toMatch(/^Open Development and Education\./);
+    expect((await formatCitation(paperToCitationData(body)!, "en", APA)).text).toMatch(/^Open Development and Education\./);
     const work = { ...report, id: "W1", authorships: [{ author: { display_name: "Diego Ramírez" } }, { author: { display_name: "Ana Maria Torres" } }], primary_location: { source: { display_name: "A Journal", type: "journal" } } } as unknown as PaperResult;
-    expect(formatCitation(paperToCitationData(work)!, "en", "apa").text).toMatch(/^Diego Ramírez, & Ana Maria Torres/);
+    expect((await formatCitation(paperToCitationData(work)!, "en", APA)).text).toMatch(/^Diego Ramírez, & Ana Maria Torres/);
   });
 
   it("cites a dissertation with its first author's university, or as a report without one, as Zenodo files it", () => {
@@ -49,8 +50,8 @@ describe("a citation file", () => {
     expect(paperToCitationData(paper([]))).toMatchObject({ type: "report", publisher: "Openscholar" });
   });
 
-  it("copies BibTeX with a report's number, as its file has it", () => {
-    expect(formatCitation({ ...report, "collection-number": "R100018" }, "en", "bibtex").text).toContain("number = {R100018}");
+  it("copies BibTeX with a report's number, as its file has it", async () => {
+    expect((await formatCitation({ ...report, "collection-number": "R100018" }, "en", commonStyle("bibtex")!)).text).toContain("number = {R100018}");
   });
 
   it("names a report's series in both formats", () => {

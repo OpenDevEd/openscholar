@@ -908,7 +908,7 @@
     "filteringByCountries": "A filtrar por um total de {count} países",
     "regionsGroup": "Regiões",
     "nCountries": "{count} países",
-    "countryLimit": "Só são usados os primeiros 100 países. Escolha menos países ou regiões mais pequenas.",
+    "countryLimit": "Só são usados os primeiros {max} países. Escolha menos países ou regiões mais pequenas.",
     "addCountryFocus": "Adicionar foco no país à pesquisa",
     "searchFocusActive": "Foco da pesquisa em",
     "searchFocusDescription": "Os resultados da pesquisa serão melhorados para dar prioridade a artigos que mencionem:",
@@ -1077,7 +1077,6 @@
     "deleteSearchEntry": "Eliminar pesquisa",
     "deleteConfirm": "Tem a certeza de que quer eliminar esta pesquisa?",
     "queryHistory": "Histórico de pesquisas",
-    "queryEvolution": "Evolução da pesquisa",
     "bookmarkNamePlaceholder": "nome-do-marcador",
     "recentSearches": "Pesquisas recentes",
     "clearAllHistoryConfirmWhole": "Tem certeza de que deseja excluir todo o seu histórico de pesquisa? Esta ação não pode ser desfeita."
@@ -3300,7 +3299,7 @@
       "missing": "Este espaço de trabalho já não existe. Abra outro a partir da lista.",
       "series": "Série",
       "own": "Próprias",
-      "whose": "De quem são as definições que {section} usa",
+      "whose": "{section, select, landing {De quem são as definições que decidem para onde leva o DOI} other {De quem são as definições que a secção {name} usa}}",
       "locked": "Esta secção segue a série. Escolha {own} para a alterar neste espaço de trabalho.",
       "sections": {
         "publishing": "Publicação",
@@ -3309,6 +3308,7 @@
         "series": "Série",
         "registration": "Registo de DOI",
         "identifiers": "Identificadores",
+        "landing": "Para onde leva o DOI",
         "metadata": "Metadados",
         "checks": "Verificações",
         "agreement": "Acordo"
@@ -6244,6 +6244,68 @@
     "sayMore": "Conte mais sobre seu trabalho na mensagem abaixo e envie de novo."
   },
   "publishReports": {
+    "lead": {
+      "title": "Para onde leva o DOI",
+      "page": "A página do relatório no Openscholar",
+      "pageHint": "O DOI abre aqui a página do relatório.",
+      "pageBody": "Quem segue o DOI chega aqui, à página do relatório.",
+      "notice": "A página do relatório e depois a página oficial",
+      "noticeHint": "O DOI abre a página do relatório com um aviso que leva os leitores à página oficial após {seconds} segundos.",
+      "noticeBody": "Os leitores chegam primeiro aqui e seguem para a página oficial após {seconds} segundos.",
+      "official": "A página oficial",
+      "officialHint": "O DOI abre a página oficial indicada pelo autor.",
+      "officialBody": "Quem segue o DOI vai diretamente para a página oficial.",
+      "short_page": "Página do Openscholar",
+      "short_notice": "Openscholar, depois a oficial",
+      "short_official": "Página oficial",
+      "offer": "Permitir {choice}",
+      "lastOn": "Um DOI tem de levar a algum lugar. Ative primeiro outro destino.",
+      "authorsPick": "O autor escolhe",
+      "crossrefOff": "Só um DOI Crossref pode levar a outra página, e o Crossref está desativado em Identificadores.",
+      "pickNote": "O autor escolhe um dos destinos ativados aqui nos dados do relatório, e pode alterá-lo depois como correção.",
+      "fixedNote": "O DOI de cada relatório leva para {to}.",
+      "fixedUrlNote": "O DOI de cada relatório leva para {to}. O autor indica o endereço nos dados do relatório.",
+      "to_page": "a página do relatório no Openscholar",
+      "to_notice": "a página do relatório e depois a página oficial",
+      "to_official": "a página oficial",
+      "fixedWhy": "O único destino permitido aqui.",
+      "now": "Atual",
+      "noLonger": "Já não é permitido",
+      "url_missing": "Indique o endereço da página oficial.",
+      "url_invalid": "Isso não é um endereço web. Começa por https://.",
+      "leadsTo": "O DOI leva para",
+      "doiStepIntro": "Onde chegam os leitores que seguem este DOI. Ainda não há página oficial? Mantenha por agora a página do relatório. Pode alterar isto nos dados ou depois de o relatório ser publicado.",
+      "doiStepIntroNeeded": "Onde chegam os leitores que seguem este DOI. Ainda sem endereço? Pode indicá-lo ao verificar os dados e alterá-lo depois de o relatório ser publicado.",
+      "adminWhy": "Aos autores que escolhem um destino além da página do relatório pede-se que coloquem o DOI nessa página, explicando porquê. Os leitores que vêm do DOI encontram-no lá, como o Crossref pede a todas as páginas para onde um DOI leva.",
+      "todoPage": "Quem segue o DOI chega aqui, à página do relatório, por isso essa é a sua página oficial. Não há nada a acrescentar noutro lugar.",
+      "todoTitle": "Coloque o DOI em {host}",
+      "todoTitleNoHost": "Coloque o DOI na página oficial",
+      "todoDoi": "Mostre este DOI nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
+      "todoDoiLater": "O seu DOI é reservado quando assina e é-lhe mostrado no passo seguinte. Mostre-o nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
+      "todoWhy_notice": "Quem segue o DOI vê aqui a página do relatório durante {seconds} segundos e depois passa para essa página. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
+      "todoWhy_official": "Quem segue o DOI chega diretamente a essa página e nunca vê o Openscholar. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
+      "todoUnchecked": "O Openscholar não verifica a página, porque muitos sites recusam visitas automáticas.",
+      "copyDoi": "Copiar o DOI",
+      "copied": "Copiado",
+      "leadsToAfter": "{host} após {seconds} s",
+      "url_long": "Esse endereço é demasiado longo. Use no máximo 500 caracteres.",
+      "url_gone": "Este destino já não é permitido para este relatório. Escolha outro.",
+      "url_ours": "Indique uma página fora do Openscholar e do doi.org, senão o DOI levaria a si próprio.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Página oficial",
+      "officialLine": "Página oficial",
+      "noticeTitle": "A levá-lo para a página oficial",
+      "noticeSays": "A página oficial deste relatório está em {host}.",
+      "noticeCount": "{seconds, plural, =0 {A abrir agora} one {Abre dentro de # segundo} other {Abre dentro de # segundos}}",
+      "stay": "Ficar no Openscholar",
+      "noticeStopped": "Fique aqui ou continue quando estiver pronto.",
+      "goNow": "Ir para {host}",
+      "officialShort": "Oficial",
+      "officialHint2": "Onde o relatório está oficialmente publicado. A página do relatório aqui tem uma ligação para ela.",
+      "mustShow": "{host} tem de mostrar {doi}, para que os leitores saibam que chegaram ao relatório certo."
+    },
     "privateFile": {
       "title": "Este PDF é privado",
       "signedOut": "Por enquanto, só quem está publicando este relatório pode abrir o PDF. Se for seu, entre para abri-lo.",
@@ -6416,7 +6478,8 @@
       "funding": "Financiamento",
       "references": "Referências",
       "links": "Ligações",
-      "supplements": "Materiais suplementares"
+      "supplements": "Materiais suplementares",
+      "landing": "Para onde leva o DOI"
     },
     "review": {
       "show": {
@@ -6870,6 +6933,8 @@
       "saveFailed": "Não foi possível guardar as suas alterações",
       "agreementTitle": "Acordo de publicação para {series}",
       "version": "Versão {version}",
+      "agreementVersionWhy": "O texto do acordo que assinou. Se a série alterar o acordo mais tarde, o seu continua a ser este.",
+      "checksVersionWhy": "O conjunto de verificações com que o seu relatório foi verificado. Alterações posteriores às verificações da série nunca o voltam a verificar.",
       "agreementIntro": "Você mantém os direitos autorais e escolhe a licença. A assinatura reserva seu {id, select, docid {DOCiD} other {DOI}}. A assinatura não publica o relatório.",
       "signAgainIntro": "Assine novamente para mudar a licença de {key}. O identificador e o PDF serão mantidos. Se adicionou a linha de publicação, confirme que a licença no PDF corresponde à escolhida. Envie o relatório novamente para verificação.",
       "signAgain": "Assinar novamente",
@@ -6971,6 +7036,8 @@
         "flagged": "Assinalada",
         "unclear": "Incerto",
         "sure": "{percent}",
+        "sureWhy": "Quão segura a verificação está de que o relatório passa. Passa a partir de {need}, a linha na barra.",
+        "unclearWhy": "A verificação não conseguiu perceber pelo relatório se ele passa. Um revisor analisa-o.",
         "foundIn": "Encontrado em {where}",
         "foundAs": "Encontrado como",
         "said": {
@@ -7048,6 +7115,8 @@
       "waitingIn": "{count, plural, one {# relatório de {name} está pronto para você publicar.} other {# relatórios de {name} estão prontos para você publicar.}}",
       "waitingOwn": "{count, plural, one {# relatório do seu próprio espaço está pronto para você publicar.} other {# relatórios do seu próprio espaço estão prontos para você publicar.}}",
       "waitingOpen": "{count, plural, one {Abrir} other {Abrir}}",
+      "unfinishedIn": "{count, plural, one {Tem # relatório em {name} que ainda não está publicado.} other {Tem # relatórios em {name} que ainda não estão publicados.}}",
+      "unfinishedOwn": "{count, plural, one {Tem # relatório no seu próprio espaço que ainda não está publicado.} other {Tem # relatórios no seu próprio espaço que ainda não estão publicados.}}",
       "registering": "{id, select, docid {A página já está aberta e pode ser compartilhada. O DOCiD começa a funcionar quando é registrado, geralmente em alguns minutos.} other {A página já está aberta e pode ser compartilhada. O DOI começa a funcionar quando é registrado, geralmente em alguns minutos.}}",
       "requestFailed": "Não foi possível enviar o pedido.",
       "reviewIntro": "Um revisor lê o seu relatório e o que as verificações disseram. Peça quando achar que uma verificação se enganou.",
@@ -7752,6 +7821,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "O que é um ISSN"
+        },
+        "crossrefLanding": {
+          "name": "Páginas de destino do Crossref",
+          "detail": "O que uma página para onde um DOI leva tem de mostrar"
         }
       },
       "parts": {
@@ -7944,6 +8017,16 @@
           "title": "Pessoa ou organização",
           "about": "Se o relatório foi escrito por uma pessoa ou por uma organização, como um ministério ou um grupo de pesquisa.",
           "note": "Uma pessoa tem prenomes, sobrenome e iD ORCID. Uma organização tem um só nome, enviado inteiro."
+        },
+        "officialPage": {
+          "title": "Página oficial",
+          "about": "Onde o relatório está oficialmente publicado, como o site da sua organização. Só é pedida quando o DOI leva para lá. Caso contrário, a página do relatório aqui é a sua página oficial.",
+          "note": "A página tem de mostrar o DOI do relatório. O Openscholar não o pode verificar por si, porque muitos sites recusam visitas automáticas."
+        },
+        "doiLeads": {
+          "title": "Para onde leva o DOI",
+          "about": "Para onde vão os leitores quando seguem o DOI do relatório. O Crossref recebe o endereço do destino escolhido. Escolher aqui a página do relatório torna-a a página oficial.",
+          "note": "Todas as páginas para onde um DOI leva têm de mostrar esse DOI, para que os leitores saibam que chegaram ao relatório certo. O Crossref pede isto para cada DOI que regista. Se a página oficial deixar de mostrar o DOI ou deixar de estar disponível, volte a escolher a página do relatório."
         }
       }
     },

@@ -1,7 +1,7 @@
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { toPaperKey } from "../lib/papers/paper-ref";
-import { findItem } from "./library/find";
+import { findItem, placeOf } from "./library/find";
 import { MAX_RATERS_KEPT } from "./lib/listCaps";
 import { createError } from "./lib/errors";
 import type { Change } from "convex-helpers/server/triggers";
@@ -210,10 +210,6 @@ async function ratePlace(ctx: MutationCtx, place: Doc<"libraryItemCollections">,
   const { rating, count } = await placeRated(ctx, place.collectionId, item);
   if (rating !== place.rating || count !== place.ratingCount) await ctx.db.patch("libraryItemCollections", place._id, { rating, ratingCount: count });
 }
-
-/** A paper's place in a collection. */
-export const placeOf = (ctx: Pick<QueryCtx, "db">, collectionId: Id<"collections">, libraryItemId: Id<"libraryItems">) =>
-  ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collectionId).eq("libraryItemId", libraryItemId)).unique();
 
 /** A person's rating of a paper within an organization's collection, which its members see. */
 export const collectionRatingRow = (ctx: Pick<QueryCtx, "db">, userId: Id<"users">, collectionId: Id<"collections">, paperId: string) => ratingRow(ctx, userId, collectionId, paperId);

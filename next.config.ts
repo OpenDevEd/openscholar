@@ -6,12 +6,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMMUNITY_FILE_PATTERNS } from "./lib/papers/cover";
 
-const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./i18n/request.ts",
+  // Only translation catalogs belong here. Screening exports also need plain English templates.
+  experimental: { messages: { path: "./messages", format: "json", locales: "infer", precompile: true } },
+});
 
 // The question stage's planet script is cached, so its address carries a hash of its contents: an old copy is never used.
 const earthScriptVersion = createHash("sha256").update(readFileSync(join(process.cwd(), "marketing/src/planet/earth.js"))).digest("hex").slice(0, 10);
 
 const nextConfig: NextConfig = {
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   reactCompiler: true,
   env: { QUESTION_STAGE_EARTH_VERSION: earthScriptVersion },
   serverExternalPackages: ["citeproc-ts"],

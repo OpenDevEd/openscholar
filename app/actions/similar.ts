@@ -1,26 +1,13 @@
 "use server";
-import { fetchOwnWorks } from "@/lib/openalex/read-works";
+import { readSimilarRows } from "@/lib/papers/paper-lists";
 import { OPENALEX_TIMEOUT_MS, openAlexFetch } from "@/lib/openalex/fetch";
 import { searchUrl } from "@/lib/openalex/request-url";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 import type { OpenAlexLimited } from "@/lib/openalex/limited";
 
-export type SimilarPaper = { id: string; title: string; year: number | null; citations: number; doi: string | null };
-
 /** The papers closest in meaning to a paper, from our index, for focus mode. Only ours can say. */
-export async function readSimilarPapers(paperId: string, count: number): Promise<SimilarPaper[] | OpenAlexLimited> {
-  const limited = await spendOpenAlexRequests();
-  if (limited) return limited;
-  const answer = await fetchOwnWorks({ filter: { is_retracted: false } as never }, { perPage: count }, { similar_to: paperId.split("/").at(-1)! });
-  if (!answer.ok) throw new Error(answer.message);
-  return answer.data.results.map((work) => ({
-    // Our own ID, so each row links straight to its paper's page.
-    id: (work as { openscholar_id?: string }).openscholar_id ?? work.id,
-    title: work.title ?? work.display_name ?? "",
-    year: work.publication_year ?? null,
-    citations: work.cited_by_count ?? 0,
-    doi: work.doi ?? null,
-  }));
+export async function readSimilarPapers(paperId: string) {
+  return (await spendOpenAlexRequests()) ?? readSimilarRows(paperId);
 }
 
 /** The most papers the API scores in one request. */

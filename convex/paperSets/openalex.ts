@@ -12,8 +12,8 @@ import { appWork, selectWithIds } from "../../lib/openalex/work-id";
 import { oqlForOwnIndex } from "../../lib/openalex/oql-for-own-index";
 import { questionAsWords, SEARCH_SOURCE_NAMES, servedFilterText, servedOql, SIMILAR_NEEDS_OWN_INDEX, type SearchSource } from "../../lib/search/source";
 import { OpenAlexLimitedError } from "../../lib/openalex/limited";
-import { autocompleteOptions, autocompleteParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "../../lib/openalex/autocomplete";
-import { pairedRecords } from "../../lib/openalex/whole-person";
+import { autocompleteOptions, autocompleteParameters, namesParameters, sourceTypesParameters, withSourceTypes, type LookupEntity, type LookupOption } from "../../lib/openalex/autocomplete";
+import { pairedAuthorParameters, pairedRecords } from "../../lib/openalex/whole-person";
 
 /** OpenAlex's largest page. */
 export const PAGE_SIZE = 200;
@@ -293,7 +293,7 @@ export const readWork = async <Work>(id: string, select: string, spend: (pages: 
 export const readPairedAuthors = async <Author extends { ids?: { openalex?: string | null } | null }>(id: string, select: string, spend: (pages: number) => Promise<boolean>) => {
   contact("openscholar");
   if (!(await spend(1))) throw limited();
-  const body = (await readLookup("authors", { filter: `openalex:${id}`, select, "per-page": "200" }, "openscholar")) as { results?: Author[] };
+  const body = (await readLookup("authors", pairedAuthorParameters([id], select), "openscholar")) as { results?: Author[] };
   return pairedRecords(id, body.results ?? []);
 };
 
@@ -303,7 +303,7 @@ export const readAuthor = <Author>(id: string, select: string, spend: (pages: nu
 export async function readNames(entity: LookupEntity, ids: readonly string[], spend: (pages: number) => Promise<boolean>, source: SearchSource = "openalex"): Promise<Array<{ id: string; name: string }>> {
   contact(source);
   if (!(await spend(1))) throw limited();
-  const body = (await readLookup(entity, { filter: `openalex_id:${ids.join("|")}`, select: source === "openscholar" ? "id,display_name,ids" : "id,display_name", "per-page": "100" }, source)) as { results?: Array<{ id?: unknown; display_name?: unknown; ids?: { openalex?: unknown } | null }> };
+  const body = (await readLookup(entity, namesParameters(ids, source), source)) as { results?: Array<{ id?: unknown; display_name?: unknown; ids?: { openalex?: unknown } | null }> };
   // Our index answers an OpenAlex ID with its own record, so the name goes back under the ID that was asked for.
   const named = (body.results ?? []).flatMap(({ id, display_name: name, ids: paired }) => {
     if (typeof id !== "string" || typeof name !== "string") return [];

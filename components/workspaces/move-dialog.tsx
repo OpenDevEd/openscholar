@@ -82,7 +82,7 @@ function Move({ close, kind, id, name, from: itemWorkspace, onMoved, lead, effec
   const current = useCurrentWorkspace();
   const workspaces = useWorkspaces();
   const workspaceId = itemWorkspace ?? page;
-  const from = itemWorkspace ? workspaces.list?.find((workspace) => workspace.workspaceId === itemWorkspace) : current;
+  const from = itemWorkspace ? workspaces.byId.get(itemWorkspace) : current;
   const { data: held } = useProtectedQuery(api.workspaces.move.held, inWorkspace(workspaceId, { kind, id }));
   // The workspaces that won't take it, which the picker shows as such before one is picked: only a community or an author profile is turned away.
   const refusals = useProtectedQuery(api.workspaces.move.refusals, kind === "community" || kind === "author" ? inWorkspace(workspaceId, { kind, id }) : "skip").data?.page;
@@ -94,7 +94,7 @@ function Move({ close, kind, id, name, from: itemWorkspace, onMoved, lead, effec
   const run = useMutation(api.workspaces.move.move);
   const [to, setTo] = useState<Id<"workspaces">>();
   const [busy, setBusy] = useState(false);
-  const target = workspaces.list?.find((workspace) => workspace.workspaceId === to);
+  const target = to ? workspaces.byId.get(to) : undefined;
 
   const go = async () => {
     if (!target || held || !workspaceId) return;

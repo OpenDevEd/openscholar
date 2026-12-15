@@ -9,12 +9,12 @@ import type { FunctionReturnType } from "convex/server";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useState } from "react";
 import useSWR from "swr";
-import useSWRInfinite from "swr/infinite";
+import { useAuthorWorks } from "./use-author-works";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { readProfileAuthor, readProfileAuthorWorks, searchProfileAuthors } from "@/app/actions/authors";
+import { readProfileAuthor, searchProfileAuthors } from "@/app/actions/authors";
 import { useSearchSource } from "@/lib/search/use-search-source";
-import type { AuthorCard } from "@/app/actions/author-card";
+import type { AuthorCard } from "@/lib/authors/card";
 import AuthorPage from "./author-page";
 import { LinkedRecords } from "./linked-records";
 import { ProfileAccess } from "./profile-access";
@@ -73,10 +73,7 @@ function AuthorProfileBody({profileId, record, references, configuration = false
   const authors = useSWR(query ? ["author-profile-search", query, source] : null, ([, value, reading]) => unlessLimited(searchProfileAuthors(value, reading)));
   const records = useQuery(api.authors.links.records, {profileId}) ?? firstRecords ?? [];
   const ids = [...new Set([record?.openalex, ...records].filter((id): id is string => Boolean(id)))];
-  const works = useSWRInfinite((page, previous) => {
-    if (!ids.length || (previous && previous.results.length < 10)) return null;
-    return ["author-profile-works", ids.join("|"), page + 1, source] as const;
-  }, ([, id, page, reading]) => unlessLimited(readProfileAuthorWorks(id, page, reading)));
+  const { error: worksError, ...works } = useAuthorWorks(ids.join("|"), source);
   if ((configuration && authLoading) || record === undefined || references === undefined) return <PageWrapper><AuthStatePanel variant="loading" layout="fullscreen" title={t("loadingAuthorProfile")} /></PageWrapper>;
   if (!record) return <p className="p-6">{t("authorProfileNotFound")}</p>;
   if (configuration && !record.role) return <PageWrapper><AuthStatePanel layout="fullscreen" variant="no_access" /></PageWrapper>;
@@ -92,12 +89,10 @@ function AuthorProfileBody({profileId, record, references, configuration = false
     card={card ?? undefined} searchIds={ids}
     linkedRecords={<LinkedRecords profileId={record._id} main={[record.openalex, ...(match.data && "id" in match.data ? [match.data.id] : [])]} name={match.data && "name" in match.data ? match.data.name : record.name} suggestions={authors.data && !("limited" in authors.data) ? authors.data : []} />}
     canEdit={Boolean(record.role)} member={record.member} atHome={record.workspaceId !== undefined && record.workspaceId === workspaceId} moveFrom={record.role === "owner" ? record.workspaceId : undefined} accessSection={configuration && record.role && record.workspaceId ? <ProfileAccess profileId={profileId} workspaceId={record.workspaceId} /> : null}
-    papers={publications.data?.papers ?? []} loadingPublications={publications.isLoading} loadingAuthors={authors.isValidating || search !== debouncedSearch} publicationStatus={publications.error ? tLabels("publicationsCouldNotBeLoadedTry") : publications.data?.unavailableCount ? tLabels("somePublicationsCouldNotBeLoaded") : null} openAlexAuthors={authors.data ?? []} openAlexPapers={works.data?.flatMap(page => page.results) ?? []}
-    openAlexError={[authors.error, match.error, works.error].find((error) => error instanceof OpenAlexLimitedError)?.message ?? (authors.error || match.error || works.error ? tLabels("openalexIsUnavailableTryAgain") : null)}
+    papers={publications.data?.papers ?? []} loadingPublications={publications.isLoading} loadingAuthors={authors.isValidating || search !== debouncedSearch} publicationStatus={publications.error ? tLabels("publicationsCouldNotBeLoadedTry") : publications.data?.unavailableCount ? tLabels("somePublicationsCouldNotBeLoaded") : null} openAlexAuthors={authors.data ?? []}
+    openAlexError={[authors.error, match.error, worksError].find((error) => error instanceof OpenAlexLimitedError)?.message ?? (authors.error || match.error || worksError ? tLabels("openalexIsUnavailableTryAgain") : null)}
     onSearchAuthors={value => { setSearch(value); if (value === search) void authors.mutate(); }}
-    hasMoreWorks={(works.data?.flatMap(page => page.results).length ?? 0) < (works.data?.[0]?.meta.count ?? 0)}
-    workCount={works.data?.[0]?.meta.count ?? 0} loadingWorks={works.isLoading || works.isValidating}
-    onLoadMoreWorks={() => { void works.setSize(works.size + 1); }}
+    {...works}
     onSave={async (next, previous) => {
       const {name, headline, affiliation, bio, website, linkedin, orcid, openalex} = next;
       try {

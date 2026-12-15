@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { auth } from "@clerk/nextjs/server";
-import { fetchQuery } from "convex/nextjs";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { api } from "@/convex/_generated/api";
 import { ADDRESS_HEADER, outsiderTarget } from "@/lib/workspaces/paths";
+import { pageToken } from "@/lib/auth/server";
+import { organizationWorkspace } from "@/lib/workspaces/server";
 
 /**
  * An organization's pages (#651): each one under /o/<slug> is the page of the same path outside
@@ -14,9 +13,9 @@ import { ADDRESS_HEADER, outsiderTarget } from "@/lib/workspaces/paths";
  */
 export default async function OrganizationLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
+  const token = await pageToken();
   if (!token) notFound();
-  if (!(await fetchQuery(api.workspaces.queries.bySlug, { slug }, { token }))) {
+  if (!(await organizationWorkspace(token, slug))) {
     const address = new URL((await headers()).get(ADDRESS_HEADER) ?? "/", "http://address");
     redirect(outsiderTarget(address.pathname, address.search));
   }

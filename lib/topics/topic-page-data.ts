@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { readTopicPublications } from "@/app/actions/topic-publications";
 import type { TopicPublicationPage } from "@/lib/topics/publications";
+import { waitUpTo } from "@/lib/wait-up-to";
 
 /**
  * A topic's first page of community records, kept 10 minutes: crawlers read many topic pages once each, and a page
@@ -22,8 +23,5 @@ const WAIT_MS = 1500;
 
 /** The topic's first page of records for its HTML, or null when they aren't ready in time (or failed): the page then loads them itself. */
 export function readTopicPublicationsForPage(topicId: string): Promise<TopicPublicationPage | null> {
-  return Promise.race([
-    readFirstPage(topicId).catch(() => null),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), WAIT_MS)),
-  ]);
+  return waitUpTo(WAIT_MS, () => readFirstPage(topicId).catch(() => null), null);
 }

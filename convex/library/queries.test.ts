@@ -366,6 +366,7 @@ describe("searchLibrary", () => {
       "Alpha machine paper",
       "Beta machine paper",
     ]);
+    expect(firstPage.total).toEqual({ count: 3, capped: false });
     expect(firstPage.isDone).toBe(false);
 
     const secondPage = await asUser.query(api.library.queries.searchLibrary, {
@@ -378,6 +379,7 @@ describe("searchLibrary", () => {
     expect(secondPage.page.map((item) => item.title)).toEqual([
       "Gamma machine paper",
     ]);
+    expect(secondPage.total).toEqual(firstPage.total);
     expect(secondPage.isDone).toBe(true);
   });
 
@@ -402,10 +404,8 @@ describe("searchLibrary", () => {
       paginationOpts: { numItems: 10, cursor: null },
     });
 
-    expect(result.page.length).toBeGreaterThanOrEqual(1);
-    expect(result.page.some((item: { rating?: number; title: string }) => item.title.includes("Machine"))).toBe(
-      true
-    );
+    expect(result.page.map((paper) => paper.title)).toEqual(["Machine Learning for Climate"]);
+    expect(result.page[0]).not.toHaveProperty("searchableText");
   });
 
   it("filters by minRating when provided (rating >= N)", async () => {
@@ -432,6 +432,7 @@ describe("searchLibrary", () => {
       paginationOpts: { numItems: 10, cursor: null },
     });
 
+    expect(result.total).toEqual({ count: 1, capped: false });
     expect(result.page.every((item: { rating?: number; title: string }) => item.rating! >= 4)).toBe(true);
   });
 

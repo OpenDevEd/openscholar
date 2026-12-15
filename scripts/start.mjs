@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// `next start`, as `WEB_CONCURRENCY` server processes sharing one port (one when it isn't set).
+// Run the Next.js server in WEB_CONCURRENCY processes sharing one port (one when it isn't set).
 //
 // A Next server draws pages on a single thread, so one process serves one page at a time and the rest wait. On
 // discover in the 15 days to 4 December 2026 that process ran at 145% of a core, and a person's paper page took
@@ -44,6 +44,8 @@ if (cluster.isPrimary && count > 1) {
       for (const worker of Object.values(cluster.workers ?? {})) worker?.kill(signal);
     });
   }
+} else if (process.argv[2] === "--standalone") {
+  await import("../.next/standalone/server.js");
 } else {
   // Next's own command line, with whatever followed `npm run start --`.
   process.argv.splice(2, 0, "start");

@@ -6,10 +6,12 @@ import userEvent from "@testing-library/user-event";
 import { ConvexError } from "convex/values";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  card,
+  confirmationButton,
   draftResult,
   fillField,
   harness,
-  identityCard,
+  headerButton,
   mutationMock,
   queryMock,
   refuseNextSave,
@@ -42,12 +44,12 @@ describe("<ConfigurationWorkspace>", () => {
     });
     await renderWorkspace();
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
-    await user.type(name, "Renamed Library");
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await fillField(user, name, "Renamed Library");
+    await user.click(headerButton("saveDraft"));
 
-    const refusal = await waitFor(() => identityCard().getByRole("alert"));
+    const refusal = await waitFor(() => card("identity").getByRole("alert"));
     expect(refusal).toHaveTextContent("saveRefused");
     expect(refusal).toHaveTextContent("This name is already taken.");
     expect(refusal).not.toHaveTextContent("/identity/name");
@@ -75,17 +77,17 @@ describe("<ConfigurationWorkspace>", () => {
     });
     await renderWorkspace();
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
-    await user.type(name, "Renamed Library");
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
-    await waitFor(() => identityCard().getByRole("alert"));
+    await fillField(user, name, "Renamed Library");
+    await user.click(headerButton("saveDraft"));
+    await waitFor(() => card("identity").getByRole("alert"));
 
     refuse = false;
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await user.click(headerButton("saveDraft"));
 
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(identityCard().queryByRole("alert")).not.toBeInTheDocument();
+    expect(card("identity").queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("keeps a refused activation on screen after the save that came first", async () => {
@@ -120,21 +122,21 @@ describe("<ConfigurationWorkspace>", () => {
     });
     const { reread } = await renderWorkspace();
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
-    await user.type(name, "Renamed Library");
-    await user.click(screen.getByRole("button", { name: "activate" }));
-    await user.click(screen.getByRole("button", { name: "activateConfirm" }));
+    await fillField(user, name, "Renamed Library");
+    await user.click(headerButton("activate"));
+    await user.click(confirmationButton("activateConfirm"));
     await waitFor(() => expect(saved).toHaveLength(1));
 
     // The platform now has the newer draft. The form holds what it sent until the activation answers.
     await reread();
-    expect(identityCard().getByLabelText("identity.nameLabel")).toHaveValue(
+    expect(card("identity").getByLabelText("identity.nameLabel")).toHaveValue(
       "Renamed Library",
     );
 
     releaseActivate();
-    const refusal = await waitFor(() => identityCard().getByRole("alert"));
+    const refusal = await waitFor(() => card("identity").getByRole("alert"));
     expect(refusal).toHaveTextContent("saveRefused");
     expect(refusal).toHaveTextContent("This name is already taken.");
   });
@@ -146,8 +148,8 @@ describe("<ConfigurationWorkspace>", () => {
     const user = userEvent.setup();
     harness.publishRuntimeAnswer = answer;
     await renderWorkspace();
-    await user.type(identityCard().getByLabelText("identity.nameLabel"), " 2");
-    await user.click(screen.getByRole("button", { name: "activate" }));
+    await user.type(card("identity").getByLabelText("identity.nameLabel"), " 2");
+    await user.click(headerButton("activate"));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("activateBody");
     if (mentioned) expect(dialog).toHaveTextContent("activateBodySoftware");
@@ -169,10 +171,10 @@ describe("<ConfigurationWorkspace>", () => {
     });
     await renderWorkspace();
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
-    await user.type(name, "Renamed Library");
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
+    await fillField(user, name, "Renamed Library");
+    await user.click(headerButton("saveDraft"));
 
     const refusal = await waitFor(() => screen.getByRole("alert"));
     expect(refusal).toHaveTextContent("saveRefusedAll");
@@ -187,35 +189,35 @@ describe("<ConfigurationWorkspace>", () => {
     await refuseNextSave();
     await renderWorkspace();
 
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
-    await user.type(name, "Renamed Library");
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
-    await waitFor(() => identityCard().getByRole("alert"));
+    await fillField(user, name, "Renamed Library");
+    await user.click(headerButton("saveDraft"));
+    await waitFor(() => card("identity").getByRole("alert"));
 
-    await user.type(identityCard().getByLabelText("identity.nameLabel"), "!");
-    expect(identityCard().queryByRole("alert")).not.toBeInTheDocument();
+    await user.type(card("identity").getByLabelText("identity.nameLabel"), "!");
+    expect(card("identity").queryByRole("alert")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "saveDraft" }));
-    await waitFor(() => identityCard().getByRole("alert"));
+    await user.click(headerButton("saveDraft"));
+    await waitFor(() => card("identity").getByRole("alert"));
 
-    await user.click(identityCard().getByRole("button", { name: "fields.reset" }));
-    expect(identityCard().queryByRole("alert")).not.toBeInTheDocument();
+    await user.click(card("identity").getByRole("button", { name: "fields.reset" }));
+    expect(card("identity").queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("resets a section back to the saved values", async () => {
     const user = userEvent.setup();
     await renderWorkspace();
-    const name = identityCard().getByLabelText("identity.nameLabel");
+    const name = card("identity").getByLabelText("identity.nameLabel");
     await user.clear(name);
     await fillField(user, name, "Renamed Library");
-    expect(identityCard().getByText("sectionState.edited")).toBeInTheDocument();
+    expect(card("identity").getByText("sectionState.edited")).toBeInTheDocument();
 
-    await user.click(identityCard().getByRole("button", { name: "fields.reset" }));
+    await user.click(card("identity").getByRole("button", { name: "fields.reset" }));
 
-    expect(identityCard().getByLabelText("identity.nameLabel")).toHaveValue("Saved Library");
-    expect(identityCard().getByText("sectionState.complete")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "saveDraft" })).toBeDisabled();
+    expect(card("identity").getByLabelText("identity.nameLabel")).toHaveValue("Saved Library");
+    expect(card("identity").getByText("sectionState.complete")).toBeInTheDocument();
+    expect(headerButton("saveDraft")).toBeDisabled();
     expect(screen.queryByText("unsaved")).not.toBeInTheDocument();
   });
 });

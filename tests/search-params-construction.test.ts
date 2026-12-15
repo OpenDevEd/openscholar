@@ -159,10 +159,10 @@ describe("createSearchParameters", () => {
     });
   });
 
-  it("always includes perPage and AbstractArrayToString", () => {
+  it("asks for 200 works with the original word positions", () => {
     const result = createSearchParameters("test", baseFilters);
     expect(result.perPage).toBe(200);
-    expect(result.AbstractArrayToString).toBe(true);
+    expect(result).not.toHaveProperty("AbstractArrayToString");
   });
 
   it("combines multiple filters correctly", () => {

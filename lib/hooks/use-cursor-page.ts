@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQueries as useLiveQueries } from "convex/react";
 import { createParser, useQueryState } from "nuqs";
 import { useQueries } from "convex-helpers/react/cache/hooks";
 import { getFunctionName, type FunctionReference, type PaginationResult, type paginationOptsValidator } from "convex/server";
@@ -13,12 +14,78 @@ type PageQuery = FunctionReference<"query", "public", { paginationOpts: Paginati
 type PageArgs<Query extends PageQuery> = Omit<Query["_args"], "paginationOpts">;
 type PageItem<Query extends PageQuery> = Query["_returnType"]["page"][number];
 type Read = { cursor: string | null; numItems: number };
-type Result<Query extends PageQuery> = { page: PageItem<Query>[]; isDone: boolean; continueCursor: string };
-type Shown<Query extends PageQuery> = Result<Query> & { key: string; list: string | undefined; number: number; offset: number; from: Result<Query>[] };
+type Result<Query extends PageQuery> = {
+  page: PageItem<Query>[];
+  isDone: boolean;
+  continueCursor: string;
+};
+type Shown<Query extends PageQuery> = Result<Query> & { key: string; list: string | undefined; number: number; offset: number; from: Query["_returnType"][] };
 /** Where a page after the first starts, and how many rows the pages before it held. */
 type Start = { cursor: string; offset: number };
 /** The first page's place: one array, so a list at its first page is the same place on every draw. */
 const NO_STARTS: Start[] = [];
+
+// Stable arguments share the same live reads across copies of a picker. Only a refused
+// cursor or a page that needs repacking calls for a fresh query id.
+function usePageRequests<Query extends PageQuery>(query: Query, args: PageArgs<Query> | "skip", run: boolean, key: string, reads: Read[], id: number, past?: string) {
+  return useMemo(() => {
+    if (!run || args === "skip") return {};
+    const request = (read: Read) => ({ query, args: { ...args, paginationOpts: { ...read, id } } });
+    const page = Object.fromEntries(reads.map((read, i) => [String(i), request(read)]));
+    return past === undefined ? page : { ...page, after: request({ cursor: past, numItems: 1 }) };
+    // `key` includes the arguments. The api.* query reference itself changes on every read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run, getFunctionName(query), key, reads, id, past]);
+}
+
+const samePages = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((page, i) => page === b[i]);
+const follows = (previous: { isDone: boolean; continueCursor: string }, read: Read) => !previous.isDone && previous.continueCursor === read.cursor;
+
+/** An expanding list for queries whose own cursor can move as rows arrive or leave.
+ * If a boundary moves, follow the new cursor to the same depth before showing the
+ * result, so a row cannot be lost or repeated. Keep prior rows while searching. */
+export function useGrowingPages<Query extends PageQuery>(query: Query, args: PageArgs<Query> | "skip", pageSize: number) {
+  const { canRunProtectedQueries } = useAuthReadiness();
+  const key = JSON.stringify([getFunctionName(query), args, pageSize]);
+  const first = () => ({ key, reads: [{ cursor: null, numItems: pageSize }] as Read[], want: 1, id: 0 });
+  const [state, setState] = useState(first);
+  const current = state.key === key ? state : first();
+  if (current !== state) setState(current);
+  const { reads, want, id } = current;
+  // Drop old searches when the picker leaves them instead of caching each subscription.
+  const requests = usePageRequests(query, args, canRunProtectedQueries, key, reads, id);
+  const results = useLiveQueries(requests) as Record<string, Result<Query> | Error | undefined>;
+  const received = reads.map((_, index) => results[index]);
+  const gap = received.findIndex((page, index) => {
+    const previous = received[index - 1];
+    return !page || page instanceof Error || (previous && !(previous instanceof Error) && !follows(previous, reads[index]));
+  });
+  const pages = (gap === -1 ? received : received.slice(0, gap)) as Result<Query>[];
+  const problem = received[gap];
+  if (problem instanceof Error && (!gap || follows(pages[gap - 1], reads[gap]))) {
+    if (!invalidCursor(problem)) throw problem;
+    setState({ ...first(), id: id + 1 });
+  }
+  const last = pages.at(-1);
+  const ready = last && (last.isDone || pages.length === want);
+  if (last?.isDone && pages.length < want) {
+    setState({ ...current, reads: reads.slice(0, pages.length), want: pages.length });
+  } else if (last && !ready && last.continueCursor !== reads[pages.length]?.cursor) {
+    setState({ ...current, reads: [...reads.slice(0, pages.length), { cursor: last.continueCursor, numItems: pageSize }] });
+  }
+  const [shown, setShown] = useState<{ key: string; pages: Result<Query>[]; items: PageItem<Query>[] }>();
+  if (ready && (key !== shown?.key || !samePages(pages, shown.pages))) setShown({ key, pages, items: pages.flatMap(page => page.page) });
+  const canLoadMore = !!ready && !last.isDone;
+  return {
+    items: args === "skip" ? [] : shown?.items ?? [],
+    loading: !shown,
+    stale: !!shown && (shown.key !== key || !canRunProtectedQueries || (!ready && !samePages(shown.pages, pages))),
+    canLoadMore,
+    loadMore: () => {
+      if (canLoadMore) setState({ ...current, want: want + 1, reads: [...reads, { cursor: last.continueCursor, numItems: pageSize }] });
+    },
+  };
+}
 
 /**
  * Reads one page may take to fill. A filtered query stops after a set number of rows, so
@@ -49,11 +116,12 @@ const invalidCursor = (error: Error) =>
  */
 /**
  * `open`: a query anyone may read, signed in or not, which doesn't wait for sign-in.
+ * `exactEnd`: the query knows when even a full page ends the list and updates it when more rows arrive.
  * `list`: what makes it another list rather than another page, search or order of the same one, such as a tab or a
  * filter. While the rows up are of another list than the one asked for, `isOther` says so: a page shows skeletons
  * then, never the last list's rows under the new tab, and only dims rows of the same list (`isStale`).
  */
-type Options = { open?: boolean; list?: string };
+type Options = { open?: boolean; list?: string; exactEnd?: boolean };
 /** `scroll: false` for a list that is one part of a long page: its next page opens where the list is, not at the page's top. */
 type PlacedOptions = Options & { scroll?: boolean };
 
@@ -101,7 +169,7 @@ export function useCursorPageAt<Query extends PageQuery>(name: string, query: Qu
   return usePages({ placed, setPlaced: (next) => void setPlaced(next) }, query, args, pageSize, options);
 }
 
-function usePages<Query extends PageQuery>(place: Place | null, query: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list }: Options) {
+function usePages<Query extends PageQuery>(place: Place | null, query: Query, args: PageArgs<Query> | "skip", pageSize: number, { open = false, list, exactEnd = false }: Options) {
   const { canRunProtectedQueries } = useAuthReadiness();
   // A page of another size starts somewhere else, so the size is part of what the pages are of.
   const key = JSON.stringify([args, pageSize]);
@@ -140,22 +208,8 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const { starts, reads, id, known, want, peek, found: foundBefore } = current;
   const ended = current.end?.page === starts.length ? current.end.cursor : undefined;
 
-  const run = args !== "skip" && (open || canRunProtectedQueries);
-  // useQueries subscribes again whenever its request object changes, so it changes only with the reads.
-  const requests = useMemo(
-    () => {
-      if (!run) return {};
-      const request = (read: Read) => ({ query, args: { ...args, paginationOpts: { ...read, id } } });
-      const page = Object.fromEntries(reads.map((read, i) => [String(i), request(read)]));
-      // On the page the list ended on, the read after it stays up, so next comes back when a row is added there.
-      // After a full page, the read of one row past it says whether there is a next page before anyone steps to it.
-      const past = ended ?? peek;
-      return past === undefined ? page : { ...page, after: request({ cursor: past, numItems: 1 }) };
-    },
-    // `key` stands for `args`, and the name for `query`, whose `api.*` reference is a new object on every read.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [run, getFunctionName(query), key, reads, id, ended, peek],
-  );
+  // Watch the row past a full page, or past the point the list ended, so Next follows additions.
+  const requests = usePageRequests(query, args, open || canRunProtectedQueries, key, reads, id, ended ?? peek);
   const results = useQueries(requests) as Record<string, Result<Query> | Error | undefined>;
   const read = reads.map((_, i) => results[String(i)]);
   const error = read.find((result) => result instanceof Error);
@@ -169,10 +223,10 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const [shown, setShown] = useState<Shown<Query> | undefined>(undefined);
   let data: Shown<Query> | undefined;
   if (args !== "skip" && !error && read.every((result) => result !== undefined)) {
-    const from = read as Result<Query>[];
+    const from = read as Query["_returnType"][];
     const last = from[from.length - 1];
     const count = from.reduce((sum, result) => sum + result.page.length, 0);
-    if (count > pageSize || from.some((result, i) => result.page.length > reads[i].numItems || (i + 1 < from.length && result.continueCursor !== reads[i + 1].cursor))) {
+    if (count > pageSize || from.some((result, i) => result.page.length > reads[i].numItems || (i + 1 < from.length && !follows(result, reads[i + 1])))) {
       // Live rows grew a read, rows added to an earlier read pushed the page past its size, or a
       // read now stops somewhere else than where the next one starts: read the page again from
       // its start, so no row falls between two reads or shows in both.
@@ -185,7 +239,7 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
       // person works through it, the rows past its last read never reach it: it is read again from its start, which
       // they fill. A sparse filter leaves it as short as it was, and it is then shown as it is.
       setState({ ...current, reads: [{ cursor: starts.at(-1)?.cursor ?? null, numItems: pageSize }], id: id + 1, end: undefined, packed: count });
-    } else if (shown?.key === key && shown.list === list && shown.number === starts.length + 1 && shown.from.length === from.length && shown.from.every((result, i) => result === from[i])) {
+    } else if (shown?.key === key && shown.list === list && shown.number === starts.length + 1 && samePages(shown.from, from)) {
       data = shown;
     } else {
       const offset = starts.at(-1)?.offset ?? 0;
@@ -203,8 +257,11 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const emptied = data !== undefined && data.page.length === 0 && data.isDone && starts.length > 0;
   // A page on the way to the one the place names: read on from where it stops, and show nothing of it.
   const passing = data !== undefined && !emptied && starts.length < want && !data.isDone;
-  if (emptied) setState({ ...current, want: starts.length - 1, starts: starts.slice(0, -1), reads: [{ cursor: starts.at(-2)?.cursor ?? null, numItems: pageSize }], end: { page: starts.length - 1, cursor: starts[starts.length - 1].cursor } });
-  else if (passing) setState({ ...from([...starts, { cursor: data!.continueCursor, offset: data!.offset + data!.page.length }], known, want), id });
+  if (emptied) {
+    // A search updates its own end with the results. A cursor over a live range still needs the read just beyond it.
+    const end = exactEnd ? undefined : { page: starts.length - 1, cursor: starts[starts.length - 1].cursor };
+    setState({ ...current, want: starts.length - 1, starts: starts.slice(0, -1), reads: [{ cursor: starts.at(-2)?.cursor ?? null, numItems: pageSize }], end });
+  } else if (passing) setState({ ...from([...starts, { cursor: data!.continueCursor, offset: data!.offset + data!.page.length }], known, want), id });
   else if (data !== undefined) {
     // The list ends before the page the place names: this is the page to show, and it stays the one shown when rows
     // added after it make it no longer the last.
@@ -212,7 +269,7 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
     if (data !== shown) setShown(data);
   }
   if (passing) data = undefined;
-  const peekAt = data !== undefined && !data.isDone && data.page.length >= pageSize && ended === undefined ? data.continueCursor : undefined;
+  const peekAt = data !== undefined && !exactEnd && !data.isDone && data.page.length >= pageSize && ended === undefined ? data.continueCursor : undefined;
   if (data !== undefined && !emptied && peekAt !== peek) setState({ ...current, peek: peekAt });
 
   // Past the page the list ended on there is more once the read after it finds a row, or stops short of the end.
@@ -235,6 +292,8 @@ function usePages<Query extends PageQuery>(place: Place | null, query: Query, ar
   const items = useMemo(() => (visible?.page ?? []).slice(0, pageSize), [visible, pageSize]);
   return {
     items,
+    /** The last read that supplied these rows, including any counts the query returned with them. */
+    lastRead: visible?.from.at(-1),
     /** Nothing has loaded yet, or a first full page still waits, the first time only, to know whether a page comes after it: the pager comes with the rows, never after them. */
     isLoading: visible === undefined || (page === 1 && peek !== undefined && ended === undefined && after === undefined && foundBefore === undefined),
     /** What's shown is an earlier page or earlier arguments, still waiting for the new one. */

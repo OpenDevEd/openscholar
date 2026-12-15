@@ -23,10 +23,10 @@ const PRIVATE_PATHS = [
 ] as const;
 
 /**
- * Open pages inside a private section: a signed-out visitor's AI overview is written through /api/overviews (#1070), and
- * the contact form on openscholar.ai sends and looks up institutions through /api/contact.
+ * Signed-out readers can cite papers, request an AI overview (#1070) and
+ * use the marketing site's contact form and institution lookup.
  */
-const OPEN_INSIDE_PRIVATE = ["/settings/ai", "/api/overviews", "/api/contact", "/api/contact/institutions"] as const;
+const OPEN_INSIDE_PRIVATE = ["/settings/ai", "/api/citations/metadata", "/api/overviews", "/api/contact", "/api/contact/institutions"] as const;
 
 function normalizePathname(pathname: string) {
   if (!pathname) return "/";

@@ -1,37 +1,28 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { hasEarlierQueries } from "@/lib/research/history";
+import { useQueryHistoryArrows, type QueryHistory } from "@/lib/hooks/use-query-history";
+import { useSearch } from "@/lib/search";
 
-interface QueryHistoryNavProps {
-  historyIndex: number;
-  historyLength: number;
-  canGoPrevious: boolean;
-  canGoNext: boolean;
-  onPrevious: () => void;
-  onNext: () => void;
-  disabled?: boolean;
-}
-
-export function QueryHistoryNav({
-  historyIndex,
-  historyLength,
-  canGoPrevious,
-  canGoNext,
-  onPrevious,
-  onNext,
-  disabled,
-}: QueryHistoryNavProps) {
-  if (historyLength <= 1) return null;
+export function QueryHistoryNav({ history, disabled }: { history: QueryHistory; disabled?: boolean }) {
+  const search = useSearch();
+  const tc = useTranslations("common");
+  const ta = useTranslations("accessibility");
+  const { historyIndex, historyLength, canGoPrevious, canGoNext, goToPrevious, goToNext } = useQueryHistoryArrows(history, search.setQuery);
+  if (!hasEarlierQueries(historyLength)) return null;
 
   return (
-    <div className="flex items-center gap-0.5 bg-background rounded px-1">
+    <div role="group" aria-label={ta("queryHistory")} className="flex items-center gap-0.5 bg-background rounded px-1">
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        onClick={onPrevious}
+        onClick={goToPrevious}
+        aria-label={tc("previous")}
         disabled={!canGoPrevious || disabled}
         className="h-5 w-5"
       >
@@ -44,7 +35,8 @@ export function QueryHistoryNav({
         type="button"
         variant="ghost"
         size="icon"
-        onClick={onNext}
+        onClick={goToNext}
+        aria-label={tc("next")}
         disabled={!canGoNext || disabled}
         className="h-5 w-5"
       >

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { FileText, PanelLeftOpen } from "@/components/icons";
 import { motion, AnimatePresence } from "motion/react";
 import { ListViewTabs } from "@/components/evidence-libraries/list-controls";
-import { useIsMobile } from "@/lib/hooks";
+import { useIsMobile } from "@/lib/hooks/use-media-query";
 import { AnswerPanel, openAnswerKey, type OpenAnswer } from "@/components/extraction/answer-panel";
 import { subtleSpring } from "@/lib/animation-config";
 import { useTranslations } from "next-intl";
@@ -82,8 +82,6 @@ export function ExtractionResultsShell({
                   exit="exit"
                   transition={subtleSpring}
                   className="absolute inset-0 overflow-auto"
-                  // The results table draws the rows in view of this pane.
-                  data-results-scroller
                 >
                   {children}
                 </motion.div>

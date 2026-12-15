@@ -95,7 +95,6 @@ export function SearchCommandCenter({
       <SearchCommandBody
         mode={mode}
         searchId={searchId}
-        currentQuery={currentQuery}
         isLoading={isLoading}
         isValidating={isValidating}
       />
