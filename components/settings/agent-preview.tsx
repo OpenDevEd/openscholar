@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AutoHeight } from "@/components/ui/auto-height";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AVATARS_FADE_IN } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
@@ -307,7 +306,6 @@ function AccessPanel({
       <div className={AVATARS_FADE_IN}>
         <Zone
           label="Workspace"
-          className="space-y-0"
           aside={
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               All workspaces
@@ -315,15 +313,9 @@ function AccessPanel({
             </label>
           }
         >
-          <AutoHeight>
-            {!allWorkspaces && (
-              <div className="pt-2.5">
-                <ScrollArea shades className="max-h-[min(12rem,26dvh)]">
-                  <WorkspacePicker value={workspace} onChange={setWorkspace} />
-                </ScrollArea>
-              </div>
-            )}
-          </AutoHeight>
+          <ScrollArea shades className="max-h-32 [@media(min-height:960px)]:max-h-48">
+            <WorkspacePicker value={allWorkspaces ? undefined : workspace} onChange={setWorkspace} disabled={allWorkspaces} />
+          </ScrollArea>
         </Zone>
       </div>
       <Choice
