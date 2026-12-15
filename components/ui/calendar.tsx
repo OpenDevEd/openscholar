@@ -1,5 +1,5 @@
 "use client";
-"use no memo"; // try/finally in handlers
+"use no memo"; // Compiling the class map adds to the initial search page script.
 
 import * as React from "react"
 import {
@@ -10,6 +10,7 @@ import {
 import {
   DayPicker,
   getDefaultClassNames,
+  type CustomComponents,
   type DayButton,
   type Modifiers,
 } from "react-day-picker"
@@ -19,6 +20,51 @@ import { useLocale, useTranslations } from "next-intl"
 import { isRightToLeft } from "@/lib/i18n/locale-map"
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/ui/button"
+
+const defaultClassNames = getDefaultClassNames()
+
+const calendarComponents: Partial<CustomComponents> = {
+  Root: ({ className, rootRef, ...props }) => {
+    return (
+      <div
+        data-slot="calendar"
+        ref={rootRef}
+        className={cn(className)}
+        {...props}
+      />
+    )
+  },
+  Chevron: ({ className, orientation, ...props }) => {
+    if (orientation === "left") {
+      return (
+        <ChevronLeftIcon className={cn("size-4", className)} {...props} />
+      )
+    }
+
+    if (orientation === "right") {
+      return (
+        <ChevronRightIcon
+          className={cn("size-4", className)}
+          {...props}
+        />
+      )
+    }
+
+    return (
+      <ChevronDownIcon className={cn("size-4", className)} {...props} />
+    )
+  },
+  DayButton: CalendarDayButton,
+  WeekNumber: ({ children, ...props }) => {
+    return (
+      <td {...props}>
+        <div className="flex size-(--cell-size) items-center justify-center text-center">
+          {children}
+        </div>
+      </td>
+    )
+  },
+}
 
 function Calendar({
   className,
@@ -32,13 +78,26 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
-  const defaultClassNames = getDefaultClassNames()
   const locale = useLocale()
   const t = useTranslations("common")
 
+  // Share the six formats across both months in the same time zone as the grid.
+  const { timeZone } = props
+  const dateFormat = React.useMemo(() => {
+    const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone }).format
+    return {
+      full: format({ dateStyle: "full" }),
+      caption: format({ month: "long", year: "numeric" }),
+      month: format({ month: "short" }),
+      weekday: format({ weekday: "long" }),
+      shortWeekday: format({ weekday: "short" }),
+      day: format({ day: "numeric" }),
+    }
+  }, [locale, timeZone])
+
   // What a screen reader says for a day. The library's own says it in English, whatever the page's language.
   const dayName = (date: Date, modifiers?: Modifiers) => {
-    const day = date.toLocaleDateString(locale, { dateStyle: "full" })
+    const day = dateFormat.full(date)
     const named = modifiers?.today ? t("calendarToday", { date: day }) : day
     return modifiers?.selected ? t("calendarSelected", { date: named }) : named
   }
@@ -57,17 +116,17 @@ function Calendar({
         labelPrevious: () => t("previous"),
         labelDayButton: dayName,
         labelGridcell: dayName,
-        labelGrid: (date) => date.toLocaleString(locale, { month: "long", year: "numeric" }),
-        labelWeekday: (date) => date.toLocaleString(locale, { weekday: "long" }),
+        labelGrid: dateFormat.caption,
+        labelWeekday: dateFormat.weekday,
         labelMonthDropdown: () => t("calendarMonth"),
         labelYearDropdown: () => t("calendarYear"),
         labelNav: () => t("calendarNavigation"),
       }}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString(locale, { month: "short" }),
-        formatCaption: (date) => date.toLocaleString(locale, { month: "long", year: "numeric" }),
-        formatWeekdayName: (date) => date.toLocaleString(locale, { weekday: "short" }),
-        formatDay: (date) => date.toLocaleString(locale, { day: "numeric" }),
+        formatMonthDropdown: dateFormat.month,
+        formatCaption: dateFormat.caption,
+        formatWeekdayName: dateFormat.shortWeekday,
+        formatDay: dateFormat.day,
         ...formatters,
       }}
       classNames={{
@@ -157,49 +216,7 @@ function Calendar({
         hidden: cn("invisible", defaultClassNames.hidden),
         ...classNames,
       }}
-      components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          )
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === "left") {
-            return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
-            )
-          }
-
-          if (orientation === "right") {
-            return (
-              <ChevronRightIcon
-                className={cn("size-4", className)}
-                {...props}
-              />
-            )
-          }
-
-          return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
-          )
-        },
-        DayButton: CalendarDayButton,
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          )
-        },
-        ...components,
-      }}
+      components={{ ...calendarComponents, ...components }}
       {...props}
     />
   )
@@ -211,8 +228,6 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
-  const defaultClassNames = getDefaultClassNames()
-
   const ref = React.useRef<HTMLButtonElement>(null)
   React.useEffect(() => {
     if (modifiers.focused) ref.current?.focus()
