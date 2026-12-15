@@ -21,7 +21,7 @@ import { DEFAULT_PRESET } from "../../lib/ai/tasks";
 import { parseSearchParamsFromUrl } from "../../lib/search-params/parsers";
 import { paramsToBucketSearchFilters } from "../../lib/bucket/search-filters";
 import { isRatingFilterActive } from "../../lib/search/rating-filter";
-import { locales } from "../../i18n/config";
+import { isLocale } from "../../i18n/config";
 import { BUILT_IN_LENSES, SIGNED_OUT_PER_ADDRESS } from "./overviewValidators";
 import { writeOverview } from "./overviewWriter";
 
@@ -93,7 +93,7 @@ export const stream = httpAction(async (ctx, request) => {
     typeof address !== "string" || !/^[0-9a-f]{64}$/.test(address) ||
     typeof params !== "string" || params.length > PARAMS_MAX ||
     typeof lens !== "string" || !LENSES.has(lens) ||
-    typeof locale !== "string" || !(locales as readonly string[]).includes(locale)
+    !isLocale(locale)
   ) return json(400, { error: "invalid_request" });
 
   const prepared = await ctx.runQuery(internal.research.signedOutOverviews.prepare, { params });

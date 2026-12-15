@@ -28,6 +28,22 @@ describe("the profile setup", () => {
     expect(await t.query(api.users.profileSetup.due, {})).toBe(false);
   });
 
+  it("gives the first page the active account's language and whether to show setup", async () => {
+    const { t, newcomer } = await world();
+    const page = { withLocale: true } as const;
+    expect(await t.query(api.users.profileSetup.due, page)).toEqual({ due: false, locale: null });
+    expect(await t.withIdentity({ subject: "just-signed-up" }).query(api.users.profileSetup.due, page)).toEqual({ due: true, locale: null });
+    await newcomer.mutation(api.users.profileSetup.setLocale, { locale: "fr" });
+    expect(await newcomer.query(api.users.profileSetup.due, page)).toEqual({ due: true, locale: "fr" });
+    await newcomer.mutation(api.users.profileSetup.skip, {});
+    expect(await newcomer.query(api.users.profileSetup.due, page)).toEqual({ due: false, locale: "fr" });
+    await t.run(async (ctx) => {
+      const user = await ctx.db.query("users").withIndex("by_clerk_id", (q) => q.eq("clerkId", "new")).unique();
+      await ctx.db.patch("users", user!._id, { state: "suspended" });
+    });
+    expect(await newcomer.query(api.users.profileSetup.due, page)).toEqual({ due: false, locale: null });
+  });
+
   it("is done once the answers are saved, which an older account edits in Settings the same way", async () => {
     const { newcomer, old } = await world();
     await newcomer.mutation(api.users.profileSetup.save, answers);

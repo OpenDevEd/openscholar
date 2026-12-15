@@ -16,7 +16,7 @@ import { useMutation } from "convex/react";
 import { useLocale } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { Toaster } from "@/components/ui/sonner";
-import { locales, type Locale } from "@/i18n/config";
+import { isLocale } from "@/i18n/config";
 import { setLocale } from "@/i18n/locale";
 import { inFlow } from "@/lib/profile/setup";
 import { useProfileSetup, type Person } from "./use-profile-setup";
@@ -40,13 +40,12 @@ export function ProfileSetupGate({ due: dueOnLoad, person, children }: { due: bo
   const [doneFor, setDoneFor] = useState<string | null>(null);
   const [leaving, startLeaving] = useTransition();
   const done = !!user && doneFor === user.id;
-  // This browser keeps the language in a cookie, the outside system here. Signed in, the cookie follows the account:
-  // a language chosen on one device is the language on the next, and on this one from the moment it is chosen
-  // (LanguageSwitcher). An account that never chose one leaves each browser its own.
+  // The proxy applies the account language on the first page check. Keep this browser's cookie
+  // in sync when the person signs in on an open page or changes language here or on another device.
   const locale = useLocale();
   const chosen = setup.data?.locale;
   useEffect(() => {
-    if (chosen && chosen !== locale && (locales as readonly string[]).includes(chosen)) void setLocale(chosen as Locale);
+    if (chosen !== locale && isLocale(chosen)) void setLocale(chosen);
   }, [chosen, locale]);
   // A page the server left out stays the setup until the refreshed page replaces it, whatever the answers say
   // meanwhile; otherwise the person's answers decide.
