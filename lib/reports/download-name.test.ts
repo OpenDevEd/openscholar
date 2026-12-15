@@ -18,6 +18,17 @@ describe("report downloads", () => {
     expect(header).toMatch(/^[ -~]+$/);
     expect(decodeURIComponent(header.split("UTF-8''")[1]!)).toBe(name);
   });
+  it("shortens a long byline or title at a whole word", () => {
+    const organisation = "Clovernook Center for the Blind & Visually Impaired";
+    const title = "Braille Challenge and Inclusive Robotics Pilot Report on Accessible Learning Materials for Blind and Visually Impaired Learners in Kenya";
+    const name = reportPdfName("R100659", { title, date: "2026-01-01", authors: [{ name: organisation, organisation: true }] });
+    const [byline, shortTitle] = name.split(" - ");
+    for (const [part, whole] of [[byline, organisation], [shortTitle, title]] as const) {
+      expect(part.length).toBeLessThan(whole.length);
+      expect(whole.startsWith(part)).toBe(true);
+      expect(whole[part.length]).toBe(" ");
+    }
+  });
   it("falls back to the key before metadata is available", () => {
     expect(reportPdfName("R100012")).toBe("R100012.pdf");
   });

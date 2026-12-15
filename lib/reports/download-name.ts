@@ -7,12 +7,20 @@ type Details = { authors: Byline[]; title: string; date: string };
 function fragment(text: string, budget: number) {
   const safe = text.normalize("NFC").replace(/[\p{Cc}\p{Cs}<>:"/\\|?*\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/gu, " ").trim().replace(/^[. ]+/, "");
   let kept = "";
+  let cut = false;
   const encoder = new TextEncoder();
   for (const char of safe) {
     budget -= encoder.encode(char).length;
-    if (budget < 0) break;
+    if (budget < 0) {
+      cut = char !== " ";
+      break;
+    }
     kept += char;
   }
+  // A shortened name ends on a whole word ("\u2026for the Blind", not "\u2026for the Blind & Vi"), with no dangling "&" or
+  // comma. Text without spaces (Chinese, Japanese) has no words to keep whole, so it is cut where the budget ends.
+  const space = kept.lastIndexOf(" ");
+  if (cut && space > kept.length / 2) kept = kept.slice(0, space).replace(/[\s\p{Pd}\p{Po}+]+$/u, "");
   return kept.replace(/[. ]+$/, "");
 }
 
