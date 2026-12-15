@@ -18,6 +18,27 @@ describe("report downloads", () => {
     expect(header).toMatch(/^[ -~]+$/);
     expect(decodeURIComponent(header.split("UTF-8''")[1]!)).toBe(name);
   });
+  it("shortens a long byline or title at a whole word, with no separator left hanging", () => {
+    const title = "Braille Challenge and Inclusive Robotics Pilot Report on Accessible Learning Materials for Blind and Visually Impaired Learners in Kenya";
+    const organisations = [
+      "Clovernook Center for the Blind & Visually Impaired",
+      // The budget ends on the space after "&".
+      "Center for Educational Research UK & Development",
+      "Institute for Neuropsychopharmacology Research",
+      "المركز للاستراتيجيات الدولية",
+      "Center for Programming in C++ Education",
+    ];
+    for (const organisation of organisations) {
+      const [byline, shortTitle] = reportPdfName("R100659", { title, date: "2026-01-01", authors: [{ name: organisation, organisation: true }] }).split(" - ");
+      for (const [part, whole] of [[byline, organisation], [shortTitle, title]] as const) {
+        expect(part.length).toBeLessThan(whole.length);
+        expect(whole.startsWith(part)).toBe(true);
+        expect(whole[part.length]).toBe(" ");
+        expect(part).not.toMatch(/[\s&,\p{Pd}]$/u);
+      }
+    }
+    expect(reportPdfName("R1", { title: "T", date: "", authors: [{ name: "Center for Programming in C++ Education", organisation: true }] })).toMatch(/^Center for Programming in C\+\+ - /);
+  });
   it("falls back to the key before metadata is available", () => {
     expect(reportPdfName("R100012")).toBe("R100012.pdf");
   });
