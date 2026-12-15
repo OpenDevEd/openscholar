@@ -21,7 +21,7 @@ import { AgentMark, preloadAgents } from "./agent-mark";
 import { useAgentSamples, type Access } from "./agent-samples";
 
 const durations = ["30 days", "90 days", "1 year"];
-const { prompt } = agentLinks();
+const { guide, prompt } = agentLinks();
 
 function Choice({ label, value, items, onChange }: { label: string; value: string; items: string[]; onChange: (s: string) => void }) {
   return (
@@ -79,17 +79,23 @@ export default function ConnectionsPreview() {
                   <Plus /> Create key
                 </Button>
               ) : (
-                <Button
-                  size="sm"
-                  className="h-7"
-                  onClick={() => void copyText(prompt, {
-                    copied: "Prompt copied. Paste it into your agent.",
-                    failed: tToast("couldntCopy"),
-                    select: tToast("copyFailedDescription"),
-                  })}
-                >
-                  <Copy /> Copy prompt
-                </Button>
+                <div className="flex items-center gap-3 @max-[18rem]/access:gap-2">
+                  <a href={guide} className="inline-flex h-7 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+                    <span className="@max-[21rem]/access:hidden">Setup guide</span>
+                    <span className="@min-[21rem]/access:hidden">Docs</span>
+                  </a>
+                  <Button
+                    size="sm"
+                    className="h-7 @max-[18rem]/access:text-xs @max-[18rem]/access:has-[>svg]:px-1.5"
+                    onClick={() => void copyText(prompt, {
+                      copied: "Prompt copied. Paste it into your agent.",
+                      failed: tToast("couldntCopy"),
+                      select: tToast("copyFailedDescription"),
+                    })}
+                  >
+                    <Copy className="@max-[18rem]/access:hidden" /> Copy prompt
+                  </Button>
+                </div>
               )
             }
           >
