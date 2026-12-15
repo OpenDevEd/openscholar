@@ -14,7 +14,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function index() {
+/** Our index, holding one paper (OS2, W1) unless told it holds none. */
+function index(holds = true) {
   vi.stubEnv("OPENSCHOLAR_API_URL", "https://index.invalid");
   vi.stubEnv("OPENSCHOLAR_API_KEY", "reader");
   vi.stubEnv("OPENSCHOLAR_CRAWLER_API_KEY", "bot");
@@ -29,7 +30,7 @@ function index() {
       title: null, display_name: "A fallback", publication_year: 2025, cited_by_count: 42, doi: "10.1234/test",
     };
     const result = Object.fromEntries(Object.entries(paper).filter(([key]) => fields?.includes(key)));
-    return Response.json({ meta: { count: 1, next_cursor: null }, results: [result] });
+    return Response.json(holds ? { meta: { count: 1, next_cursor: null }, results: [result] } : { meta: { count: 0, next_cursor: null }, results: [] });
   });
   return calls;
 }
@@ -55,12 +56,26 @@ it("keeps the same linked rows and visitor keys on a paper and in focus mode", a
   }
 });
 
-it("does not request a list for a report with no references or for a limited visitor", async () => {
+it("does not request a list for a report, a paper our index lacks, or a limited visitor", async () => {
   const calls = index();
   expect(await readPaperLists({ id: "R123" }, "person")).toEqual({ similar: [], references: [] });
+  // Read from OpenAlex because our index lacks it: our index answers similar_to for it with a 400.
+  expect(await readPaperLists({ id: "https://openalex.org/W7220758872" }, "person")).toEqual({ similar: [], references: [] });
   vi.mocked(spendOpenAlexRequests).mockResolvedValueOnce(OPENALEX_LIMITED);
   expect(await readSimilarPapers("OS3")).toEqual(OPENALEX_LIMITED);
   expect(calls).toEqual([]);
+});
+
+it("finds papers like a saved paper known only by its OpenAlex ID through our own ID, and none when our index lacks it", async () => {
+  const calls = index();
+  expect(await readSimilarPapers("https://openalex.org/W1")).toEqual([{ id: "OS2", title: "A fallback", year: 2025, citations: 42, doi: "10.1234/test" }]);
+  expect(spendOpenAlexRequests).toHaveBeenCalledWith(2);
+  expect(calls.map(({ params }) => params.get("filter") ?? params.get("similar_to"))).toEqual(["openalex_id:W1", "is_retracted:false"]);
+  expect(calls[1]!.params.get("similar_to")).toBe("OS2");
+
+  const lacking = index(false);
+  expect(await readSimilarPapers("W7220758872")).toEqual([]);
+  expect(lacking.map(({ params }) => params.get("filter"))).toEqual(["openalex_id:W7220758872"]);
 });
 
 it("reads the address of a paired DOI without the rest of the record", async () => {

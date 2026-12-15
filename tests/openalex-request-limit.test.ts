@@ -10,7 +10,8 @@ const { works, caller } = vi.hoisted(() => ({
 vi.mock("@/lib/search/active-source", () => ({ chosenSource: async () => "openalex", activeSearchSource: async () => "openalex" }));
 vi.mock("@/lib/openalex", () => ({ fetchNumberedWorks: works }));
 vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: caller.userId }) }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-connecting-ip": caller.address }) }));
+// Each request has passed Clerk's proxy, which marks it so auth() reads it (lib/auth/server.ts).
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "cf-connecting-ip": caller.address, "x-clerk-auth-status": "signed-in" }) }));
 
 const filters = DEFAULT_FILTERS as never;
 
