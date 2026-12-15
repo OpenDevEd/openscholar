@@ -1079,7 +1079,7 @@ function Screens({ revising, form, beside, preparing, onPrepared, onUnprepare, i
               terms={terms}
               onActivate={(payWith, code, price, expect, otherCard) => {
                 setFresh({ key: report.key, step: "live" });
-                return activate({ ...here, key: report.key, payWith, ...(code && { code }), price, expect, locale, card: terms?.card?.last4 ?? null, ...(otherCard && { otherCard }) }).then(
+                return activate({ ...here, key: report.key, payWith, ...(code && { code }), price, expect, locale, card: terms?.card?.last4 ?? null, ...(otherCard && { otherCard }), note: t("payment.stripeNote", { key: report.key, title: report.title ?? t("untitled") }) }).then(
                   (done) => {
                     // The payment is made on Stripe's page, or confirmed at the bank: both come back here.
                     if ("url" in done) {

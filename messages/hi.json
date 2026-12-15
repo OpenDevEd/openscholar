@@ -7328,7 +7328,8 @@
         "charged": "कार्ड से लिया गया",
         "voucher": "वाउचर",
         "fee": "प्रकाशन शुल्क",
-        "feeFor": "प्रकाशन शुल्क ({licence})"
+        "feeFor": "प्रकाशन शुल्क ({licence})",
+        "stripeNote": "{key} का प्रकाशन शुल्क, “{title}”"
       },
       "activateFree": "रिपोर्ट प्रकाशित करें",
       "paid": {

@@ -20,7 +20,7 @@ import { createError } from "../lib/errors";
 import { workspaceQuery } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { customerOf, fundsOf, readAccount, refreshAccount } from "../billing/accounts";
-import { AutumnError, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
+import { AutumnError, STRIPE_NOTE_MAX, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
 import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
@@ -765,6 +765,8 @@ const activateArgs = {
     card: v.optional(v.union(v.string(), v.null())),
     /** Paid this once with a card other than the saved one: on Stripe's page, which offers the saved cards and takes a new one. */
     otherCard: v.optional(v.boolean()),
+    /** What Stripe's page says beside its Pay button, in the page's language: the fee, and the report's key and title. */
+    note: v.optional(v.string()),
 };
 const activateArgsValidator = v.object(activateArgs);
 
@@ -773,12 +775,13 @@ export const activate = action({
   returns: v.union(v.object({ live: v.literal(true) }), v.object({ url: v.string() })),
   handler: async (ctx, { workspaceId, ...args }): Promise<{ live: true } | { url: string }> => {
     await refuseApps(ctx);
+    if ((args.note?.length ?? 0) > STRIPE_NOTE_MAX) throw createError("VALIDATION_ERROR", `Keep the note for Stripe's page to ${STRIPE_NOTE_MAX.toLocaleString("en")} characters.`);
     return await activateAs(ctx, await actorIn(ctx, workspaceId), args);
   },
 });
 
 /** Activating as `actor`: what Activate does, and what an approval does for a report with nothing to pay (`activateApproved`). */
-async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: typed, price, expect, locale, card, otherCard }: Infer<typeof activateArgsValidator>, /** Only with nothing to pay at all: the code takes the whole price off, before any credit at Stripe, which is the author's to spend. */ nothingToPay = false): Promise<{ live: true } | { url: string }> {
+async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: typed, price, expect, locale, card, otherCard, note }: Infer<typeof activateArgsValidator>, /** Only with nothing to pay at all: the code takes the whole price off, before any credit at Stripe, which is the author's to spend. */ nothingToPay = false): Promise<{ live: true } | { url: string }> {
     const { workspaceId } = actor;
     const code = codeOf(typed);
     const once = code ? await eventCode(code) : false;
@@ -882,7 +885,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
             await invoicesName(invoiced, key, true);
           }
           const charged = await autumn
-            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) })
+            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere, note }, ...(cardless && free && { unbilled: true }) })
             .catch(refusedCode<AutumnCharge>(code))
             .finally(() => (invoiced ? invoicesName(invoiced, key, false) : undefined));
           // Declined, its invoice is voided so the decline changes nothing: the next try, with another card or a code,

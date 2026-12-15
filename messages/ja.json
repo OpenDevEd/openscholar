@@ -7328,7 +7328,8 @@
         "charged": "カードへの請求",
         "voucher": "クーポン",
         "fee": "公開料",
-        "feeFor": "公開料 ({licence})"
+        "feeFor": "公開料 ({licence})",
+        "stripeNote": "{key}「{title}」の公開料"
       },
       "activateFree": "レポートを公開",
       "paid": {

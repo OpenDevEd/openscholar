@@ -7328,7 +7328,8 @@
         "charged": "Débité sur une carte",
         "voucher": "Bon de réduction",
         "fee": "Frais de publication",
-        "feeFor": "Frais de publication ({licence})"
+        "feeFor": "Frais de publication ({licence})",
+        "stripeNote": "Frais de publication de {key}, « {title} »"
       },
       "activateFree": "Publier le rapport",
       "paid": {

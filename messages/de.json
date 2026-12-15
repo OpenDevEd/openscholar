@@ -7329,7 +7329,8 @@
         "charged": "Der Karte belastet",
         "voucher": "Gutschein",
         "fee": "Publikationsgebühr",
-        "feeFor": "Publikationsgebühr ({licence})"
+        "feeFor": "Publikationsgebühr ({licence})",
+        "stripeNote": "Publikationsgebühr für {key}, „{title}“"
       },
       "activateFree": "Bericht veröffentlichen",
       "paid": {

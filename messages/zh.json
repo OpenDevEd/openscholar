@@ -7328,7 +7328,8 @@
         "charged": "银行卡扣款",
         "voucher": "优惠券",
         "fee": "发布费",
-        "feeFor": "发布费 ({licence})"
+        "feeFor": "发布费 ({licence})",
+        "stripeNote": "{key}《{title}》的发布费"
       },
       "activateFree": "发布报告",
       "paid": {

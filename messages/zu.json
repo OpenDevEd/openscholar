@@ -7328,7 +7328,8 @@
         "charged": "Okukhokhiswe ekhadini",
         "voucher": "Ivawusha",
         "fee": "Imali yokushicilela",
-        "feeFor": "Imali yokushicilela ({licence})"
+        "feeFor": "Imali yokushicilela ({licence})",
+        "stripeNote": "Imali yokushicilela ye-{key}, “{title}”"
       },
       "activateFree": "Shicilela umbiko",
       "paid": {
