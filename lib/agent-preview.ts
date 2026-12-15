@@ -21,13 +21,16 @@ export const permissions = {
 
 // Brand marks in marketing/public/agents are from Lobe Icons (MIT).
 export const agents = [
-  { name: "Claude Code", mark: "claude-color" },
-  { name: "Codex", mark: "codex-color" },
-  { name: "Cursor", mark: "cursor" },
-  { name: "Gemini CLI", mark: "gemini-color" },
-  { name: "OpenCode", mark: "opencode" },
-  { name: "OpenClaw", mark: "openclaw-color" },
-];
+  { id: "claude", name: "Claude Code", mark: "claude-color" },
+  { id: "codex", name: "Codex", mark: "codex-color" },
+  { id: "cursor", name: "Cursor", mark: "cursor" },
+  { id: "gemini", name: "Gemini CLI", mark: "gemini-color" },
+  { id: "opencode", name: "OpenCode", mark: "opencode" },
+  { id: "openclaw", name: "OpenClaw", mark: "openclaw-color" },
+] as const;
+
+// The guide and unrecognized request links use an unbranded example.
+export const exampleAgent = { id: "1", name: "Example agent" };
 
 // The scope and permission set are independent. A preset is only a shortcut
 // for the switches that the connection dialog shows before granting access.
@@ -39,3 +42,10 @@ export const permissionPresets: Record<string, string[]> = {
   Publishing: [permissions.prepare, permissions.publish],
   "All permissions": Object.values(permissions),
 };
+
+export function presetFor(allowed: string[]) {
+  return Object.keys(permissionPresets).find((key) => {
+    const set = permissionPresets[key];
+    return set.length === allowed.length && set.every((p) => allowed.includes(p));
+  }) ?? "Custom";
+}

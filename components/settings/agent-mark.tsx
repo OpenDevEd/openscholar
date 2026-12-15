@@ -4,7 +4,7 @@ import { preload } from "react-dom";
 import { FadeImage } from "@/components/ui/fade-image";
 import { agents } from "@/lib/agent-preview";
 import { Tile } from "./parts";
-import { KeyRound } from "@/components/icons";
+import { KeyRound, Plug } from "@/components/icons";
 import claude from "@/marketing/public/agents/claude-color.svg";
 import codex from "@/marketing/public/agents/codex-color.svg";
 import cursor from "@/marketing/public/agents/cursor.svg";
@@ -17,12 +17,13 @@ const marks = { "claude-color": claude, "codex-color": codex, cursor, "gemini-co
 export function preloadAgents() {
   for (const mark of Object.values(marks)) preload(mark.src, { as: "image" });
 }
-export function AgentMark({ name, isKey }: { name: string; isKey?: boolean }) {
+export function AgentMark({ id, isKey }: { id: string; isKey?: boolean }) {
   if (isKey) return <Tile icon={KeyRound} tint="#8b84e8" />;
-  const mark = agents.find((a) => a.name === name)!.mark as keyof typeof marks;
+  const agent = agents.find((a) => a.id === id);
+  if (!agent) return <Tile icon={Plug} tint="#60a5fa" />;
   return (
     <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-black/10 bg-white shadow-xs">
-      <FadeImage src={marks[mark].src} className="size-[26px]" />
+      <FadeImage src={marks[agent.mark].src} className="size-[26px]" />
     </span>
   );
 }

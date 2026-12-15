@@ -1,4 +1,4 @@
-import { agentLinks, permissions, permissionPresets } from "../../../lib/agent-preview";
+import { agentLinks, agents, exampleAgent, permissions, permissionPresets } from "../../../lib/agent-preview";
 import { estimates } from "../data/agent-estimates.mjs";
 import { connectionPreview } from "../data/site.mjs";
 import { skills } from "../data/research-skills.mjs";
@@ -18,10 +18,16 @@ ${description}
   );
   const markdown = `# Openscholar setup preview
 
-Show the user the [Codex connection preview](${connectionPreview}) and the
-[setup guide](${guide}). They choose workspaces and permissions in Openscholar.
-Setup ends there. Continue in chat when the user asks for something.
-The preview does not issue a token. Do not ask for credentials or claim a live connection.
+If you already have authorized Openscholar access for this task, use it.
+Otherwise, offer one preview link for the agent you are running in. If you
+cannot identify it, use the [example request](${connectionPreview(exampleAgent)}).
+Do not ask the user to choose an agent or show them the whole list.
+
+${agents.map((agent) => "- [" + agent.name + "](" + connectionPreview(agent) + ")").join("\n")}
+
+The user chooses workspaces and permissions in Openscholar, then returns to
+chat. The [setup guide](${guide}) explains the preview. It issues no token.
+Do not ask for credentials or claim a live connection. Setup ends here.
 
 ## Read-only estimates
 

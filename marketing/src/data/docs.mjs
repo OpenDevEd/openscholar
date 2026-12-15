@@ -20,7 +20,7 @@ export const DOC_SECTIONS = [
   ] },
   { title: "Agents and API", guides: [
     { id: "agents", icon: "spark", title: "Connect your agent",
-      intro: ["Paste the prompt below into your agent to preview setup. Choose a workspace or allow all workspaces. Pick a permission preset, adjust access, then return to your agent. The preview leaves your account unchanged."] },
+      intro: ["Paste the prompt into your agent. It will give you a link to preview the access request. Choose one workspace or all of them, pick a permission preset, then return to your chat. You can change or disconnect the sample connection in Settings under Connections. The preview grants no real access."] },
     { id: "skills", icon: "layers", title: "Research skills",
       intro: ["Open a task to see a prompt you can give your agent and what to check in its answer."] },
     { id: "keys", icon: "key", title: "Personal API keys",

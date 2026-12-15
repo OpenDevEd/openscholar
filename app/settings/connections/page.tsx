@@ -3,7 +3,6 @@
 import { EASE } from "@/lib/motion";
 import { ZenodoMark, preloadZenodoMark } from "@/components/icons/zenodo-mark";
 import ConnectionsPreview from "@/components/settings/agent-preview";
-import { useQueryState } from "nuqs";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -32,12 +31,11 @@ const PER_PAGE = 8;
 const APP_TINTS = ["#a78bfa", "#60a5fa", "#34d399", "#f472b6", "#2dd4bf", "#d9a27c"];
 
 export default function ConnectionsPage() {
-  const [setup] = useQueryState("setup");
   return (
     <AutoHeight>
       <Integrations />
       <AutoHeight>
-        <ConnectionsPreview setup={setup === "1"} />
+        <ConnectionsPreview />
       </AutoHeight>
       {/* Reserve space for connected apps, developer apps and sites while their queries resolve. */}
       <div className="min-h-[46rem] pt-8">

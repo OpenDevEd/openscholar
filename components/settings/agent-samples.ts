@@ -8,6 +8,7 @@ import { useWorkspaces } from "@/components/workspaces/parts";
 
 export type Access = {
   id: string;
+  agentId?: string;
   name: string;
   workspace: Id<"workspaces">;
   allWorkspaces?: boolean;
@@ -20,9 +21,10 @@ export type Access = {
 };
 
 function initial(workspace: Access["workspace"]): Access[] {
+  // Existing examples are separate installations from the one requesting access.
   return [
-    { id: "claude", name: "Claude Code", workspace, permissions: permissionPresets.Screening, limit: "100", requests: 248, lastUsed: "12 minutes ago" },
-    { id: "cursor", name: "Cursor", workspace, permissions: permissionPresets.Publishing, requests: 36, lastUsed: "Yesterday" },
+    { id: "laptop", agentId: "claude", name: "Claude Code on MacBook", workspace, permissions: permissionPresets.Screening, limit: "100", requests: 248, lastUsed: "12 minutes ago" },
+    { id: "desktop", agentId: "cursor", name: "Cursor on desktop", workspace, permissions: permissionPresets.Publishing, requests: 36, lastUsed: "Yesterday" },
     {
       id: "key",
       name: "Weekly literature search",
