@@ -7,7 +7,8 @@
  * 3. SearchFilters (used for API calls)
  */
 
-import { format, parseISO } from 'date-fns';
+import { calendarDay } from '../calendar-day';
+import { dateRangeFromParams } from './dates';
 import { doiOfQuery, SEMANTIC_FIELD } from '../search/source';
 import type { DateRange } from 'react-day-picker';
 import type { SearchResult, SearchFilters, SearchField } from '../types';
@@ -61,8 +62,18 @@ export type NewSearchResultData = {
 };
 
 /** An address may name one end of a year range: the other is as far as the range goes. */
-function yearRangeOf({ yf, yt }: ParsedSearchParams): [number, number] | undefined {
+export function yearRangeOf({ yf, yt }: Pick<ParsedSearchParams, "yf" | "yt">): [number, number] | undefined {
   return yf || yt ? [yf || MIN_YEAR, yt || new Date().getFullYear()] : undefined;
+}
+
+export function timeframeFromParams(params: ParsedSearchParams) {
+  const yearRange = yearRangeOf(params);
+  return {
+    yearRange,
+    isYearRangeEnabled: !!yearRange,
+    dateRange: dateRangeFromParams(params),
+    filterType: params.ft as 'date' | 'year',
+  };
 }
 
 /**
@@ -71,28 +82,13 @@ function yearRangeOf({ yf, yt }: ParsedSearchParams): [number, number] | undefin
  * Returns object with required fields (query, field, count) always defined
  */
 export function paramsToSearchResult(params: ParsedSearchParams): NewSearchResultData {
-  // Build date range only if we have at least one date
-  let dateRange: DateRange | undefined;
-  if (params.df || params.dt) {
-    dateRange = {
-      from: params.df ? parseISO(params.df) : undefined,
-      to: params.dt ? parseISO(params.dt) : undefined,
-    };
-  }
-
   return {
     query: params.q ?? '',
     field: (params.field ?? 'title_and_abstract') as SearchField,
     count: 0, // Will be updated after search
     sortBy: params.sort,
     
-    // Year range
-    yearRange: yearRangeOf(params),
-    isYearRangeEnabled: !!(params.yf || params.yt),
-
-    // Date range
-    dateRange,
-    filterType: params.ft as 'date' | 'year',
+    ...timeframeFromParams(params),
     
     // Rating
     ratingRange: [params.rmin, params.rmax],
@@ -156,10 +152,10 @@ export function searchResultToParams(result: Partial<SearchResult>): Partial<Par
   // Date range
   if (result.filterType === 'date' && result.dateRange) {
     if (result.dateRange.from) {
-      params.df = format(result.dateRange.from, 'yyyy-MM-dd');
+      params.df = calendarDay(result.dateRange.from);
     }
     if (result.dateRange.to) {
-      params.dt = format(result.dateRange.to, 'yyyy-MM-dd');
+      params.dt = calendarDay(result.dateRange.to);
     }
   }
   
@@ -253,15 +249,7 @@ export function paramsToFilters(params: ParsedSearchParams): SearchFilters {
   return {
     searchField: params.field as SearchField,
     sortBy: params.sort,
-    filterType: params.ft as 'date' | 'year',
-    
-    yearRange: yearRangeOf(params),
-    isYearRangeEnabled: !!(params.yf || params.yt),
-
-    dateRange: params.df || params.dt ? {
-      from: params.df ? parseISO(params.df) : undefined,
-      to: params.dt ? parseISO(params.dt) : undefined,
-    } : undefined,
+    ...timeframeFromParams(params),
     
     ratingRange: [params.rmin, params.rmax],
     onlyRatedPapers: params.rated,
@@ -323,10 +311,10 @@ export function paramsMatchState(params: ParsedSearchParams, state: SearchResult
   
   // Date range
   const stateDateFrom = state.filterType === 'date' && state.dateRange?.from 
-    ? format(state.dateRange.from, 'yyyy-MM-dd') 
+    ? calendarDay(state.dateRange.from)
     : null;
   const stateDateTo = state.filterType === 'date' && state.dateRange?.to 
-    ? format(state.dateRange.to, 'yyyy-MM-dd') 
+    ? calendarDay(state.dateRange.to)
     : null;
   if (params.df !== stateDateFrom || params.dt !== stateDateTo) return false;
   

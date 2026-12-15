@@ -8,16 +8,19 @@
  * mapper is client-safe — called from `useHistoryCount` to build the
  * server-action payload.
  */
-import type { SearchFilters, SearchResult } from "@/lib/types";
+import { publicationRange } from "@/lib/search-params/dates";
+import { dateRangeDays } from "@/lib/calendar-day";
+import type { SearchRequestFilters, SearchResult } from "@/lib/types";
 
-export function toSearchFilters(entry: SearchResult): SearchFilters {
+export function toSearchFilters(entry: SearchResult): SearchRequestFilters {
+  const { dateRange, yearRange } = publicationRange(entry);
   return {
     searchField: entry.field,
     sortBy: entry.sortBy ?? "relevance_score:desc",
     filterType: entry.filterType ?? "year",
-    yearRange: entry.yearRange,
-    isYearRangeEnabled: entry.isYearRangeEnabled,
-    dateRange: entry.dateRange,
+    yearRange,
+    isYearRangeEnabled: !!yearRange,
+    dateRange: dateRange && dateRangeDays(dateRange),
     ratingRange: entry.ratingRange,
     onlyRatedPapers: entry.onlyRatedPapers,
     selectedRegions: entry.selectedRegions ?? [],

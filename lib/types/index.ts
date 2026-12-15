@@ -10,7 +10,7 @@ export type { AIProvider, AIKeyMode } from './ai.types';
 export type { ScreeningQuestionEntry, ScreeningResponses } from './screening.types';
 
 // Search Types
-export type { PaperResult, SearchField, YearRangePreset, QueryHistoryEntry, QuestionHistoryEntry, SearchFilters, SearchResult, ViewMode, HistorySortBy, BookmarkSortBy, ExtractionSortBy, BookmarkData } from './search.types';
+export type { PaperResult, SearchField, YearRangePreset, QueryHistoryEntry, QuestionHistoryEntry, SearchFilters, SearchRequestFilters, SearchResult, ViewMode, HistorySortBy, BookmarkSortBy, ExtractionSortBy, BookmarkData } from './search.types';
 
 export { SEARCH_FIELDS } from './search.types';
 

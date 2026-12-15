@@ -2,7 +2,7 @@
 
 import { fetchOpenAlexCount, fetchOpenAlexQueryCounts } from "@/lib/openalex/count";
 import type { OpenAlexWorksQuery } from "@/lib/openalex/search-params";
-import type { SearchFilters } from "@/lib/types";
+import type { SearchRequestFilters } from "@/lib/types";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
 import type { OpenAlexLimited } from "@/lib/openalex/limited";
 import { chosenSource } from "@/lib/search/active-source";
@@ -15,7 +15,7 @@ import type { SearchSource } from "@/lib/search/source";
  */
 export async function searchOpenAlexCount(
   query: string,
-  filters: SearchFilters,
+  filters: SearchRequestFilters,
   source?: SearchSource,
 ): Promise<{ count: number } | OpenAlexLimited> {
   return (await spendOpenAlexRequests()) ?? (await fetchOpenAlexCount(query, filters, await chosenSource(source)));

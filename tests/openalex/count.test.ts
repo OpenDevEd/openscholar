@@ -199,6 +199,25 @@ describe("toSearchFilters", () => {
     expect(out.selectedRegions).toEqual(["US"]);
   });
 
+  it.each(["openalex", "openscholar"] as const)("counts only the active range on %s after switching from dates to years", async (source) => {
+    const earlierDates = { from: new Date(2016, 0, 1), to: new Date(2016, 6, 1) };
+    answer(42);
+    await fetchOpenAlexCount(entry.query, toSearchFilters({ ...entry, dateRange: earlierDates }), source);
+    const filter = request().searchParams.get("filter");
+    expect(filter).toContain("from_publication_date:2020-01-01");
+    expect(filter).toContain("to_publication_date:2024-12-31");
+  });
+
+  it("sends the last day of a saved search to the count action even without a first day", () => {
+    const filters = toSearchFilters({
+      ...entry,
+      filterType: "date",
+      yearRange: undefined,
+      dateRange: { from: undefined, to: new Date(2024, 1, 29) },
+    });
+    expect(filters.dateRange).toEqual({ to: "2024-02-29" });
+  });
+
   it("supplies empty-string defaults for optional ID filters", () => {
     const spare: SearchResult = {
       ...entry,

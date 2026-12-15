@@ -8,51 +8,10 @@
  * to avoid duplication. Re-exported from lib/search/index.ts for convenience.
  */
 
-import type { SearchField, SearchFilters, PaperResult } from '../types';
+import type { SearchField, PaperResult } from '../types';
+import type { ParsedSearchParams } from '../search-params/parsers';
 
-/**
- * Parsed URL search parameters
- * These map directly to URL query params
- */
-export interface SearchParams {
-  /** Papers a search finds the closest to by meaning, on our index. */
-  like: string[];
-  q: string;
-  field: string;
-  sort: string;
-  page: number;
-  yf: number | null;      // yearFrom
-  yt: number | null;      // yearTo
-  df: string | null;      // dateFrom (ISO string)
-  dt: string | null;      // dateTo (ISO string)
-  ft: string;             // filterType: 'year' | 'date'
-  rmin: number;           // ratingMin
-  rmax: number;           // ratingMax
-  rated: boolean;         // onlyRated
-  reg: string[];          // regions
-  focus: string[];        // countryFocus
-  cites: string;
-  citedBy: string;
-  rel: string;            // relatedTo
-  review: boolean;        // reviewOnly
-  area: string[];         // research area catalog ids
-  sdg: string[];          // sustainable development goals
-  oa: boolean;            // open access only
-  type: string[];         // OpenAlex work types
-  wlang: string[];        // languages the works are written in
-  itype: string[];        // author institution types
-  funder: string[];       // OpenAlex funder ids
-  author: string[];       // OpenAlex author ids, or names OpenAlex has no author record for
-  journal: string[];      // OpenAlex source ids (S…), the paper's main venue
-  inst: string[];         // OpenAlex institution ids (I…), child institutions included
-  design: string[];       // study designs (STUDY_DESIGNS ids)
-  top10: boolean;         // only papers in the top 10% of their field by citations
-  venue: boolean;         // only papers in a journal, conference or book series
-  mincite: number | null; // minimum citations
-  abs: boolean;           // only works with an abstract
-  retracted: boolean;     // include retracted works
-  lang: string | null;
-}
+export type SearchParams = ParsedSearchParams;
 
 /**
  * Search results from the API
@@ -119,9 +78,6 @@ export interface SearchContextValue {
   setField: (field: SearchField) => void;
   setSort: (sort: string) => void;
   setPage: (page: number) => void;
-  setYearRange: (from: number | null, to: number | null) => void;
-  setDateRange: (from: Date | null, to: Date | null) => void;
-  setFilterType: (type: 'year' | 'date') => void;
   setRatingRange: (min: number, max: number) => void;
   setOnlyRated: (value: boolean) => void;
   setRegions: (regions: string[]) => void;
@@ -138,6 +94,5 @@ export interface SearchContextValue {
   
   // Utilities
   getShareableUrl: () => string;
-  toSearchFilters: () => SearchFilters;
   mutate: () => void;
 }

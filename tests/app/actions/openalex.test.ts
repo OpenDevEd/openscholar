@@ -12,9 +12,9 @@ vi.mock("@/lib/openalex/spend-requests", () => ({
 import { spendOpenAlexRequests, spendWhile } from "@/lib/openalex/spend-requests";
 import { getSearchResults } from "@/app/actions/openalex";
 import { readProfileAuthorWorks } from "@/app/actions/authors";
-import type { SearchFilters } from "@/lib/types";
+import type { SearchRequestFilters } from "@/lib/types";
 
-const filters: SearchFilters = {
+const filters: SearchRequestFilters = {
   searchField: "title_and_abstract",
   sortBy: "relevance_score:desc",
   filterType: "year",

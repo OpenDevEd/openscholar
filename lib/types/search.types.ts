@@ -145,6 +145,11 @@ export interface SearchFilters {
   includeRetracted: boolean;
 }
 
+/** The browser sends the picked days to the server without converting them to instants. */
+export type SearchRequestFilters = Omit<SearchFilters, "dateRange"> & {
+  dateRange?: { from?: string; to?: string };
+};
+
 /**
  * A saved search result in history
  */

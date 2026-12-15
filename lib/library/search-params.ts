@@ -11,6 +11,7 @@ import {
   parseAsInteger,
   parseAsStringLiteral,
 } from "nuqs";
+import { parseCalendarDay } from "../calendar-day";
 
 // Combined sort values: "field:direction"
 const librarySortCombinedValues = [
@@ -44,7 +45,6 @@ export function parseLibrarySort(combined: LibrarySortCombined): {
   return { sortBy, sortOrder };
 }
 
-
 /**
  * Parser map for all library URL state parameters.
  *
@@ -72,78 +72,13 @@ export const librarySearchParams = {
   col: parseAsString, // Collection ID filter (null = all collections)
 };
 
-/**
- * Serialize a Date into a local YYYY-MM-DD string for URL params.
- */
-export function dateToParam(date: Date): string {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-/**
- * Parse a local YYYY-MM-DD date param into a Date.
- * Returns undefined for invalid or missing values.
- */
-export function parseDateParam(value: string | null | undefined): Date | undefined {
-  if (!value) return undefined;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return undefined;
-
-  const year = Number.parseInt(match[1], 10);
-  const month = Number.parseInt(match[2], 10);
-  const day = Number.parseInt(match[3], 10);
-
-  if (
-    Number.isNaN(year) ||
-    Number.isNaN(month) ||
-    Number.isNaN(day) ||
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31
-  ) {
-    return undefined;
-  }
-
-  return new Date(year, month - 1, day);
-}
-
-/**
- * Convert a local YYYY-MM-DD date param into the inclusive start-of-day timestamp.
- */
-export function startOfDayTimestampFromParam(
-  value: string | null | undefined,
-): number | undefined {
-  const date = parseDateParam(value);
-  if (!date) return undefined;
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    0,
-    0,
-    0,
-    0,
-  ).getTime();
-}
-
-/**
- * Convert a local YYYY-MM-DD date param into the inclusive end-of-day timestamp.
- */
-export function endOfDayTimestampFromParam(
-  value: string | null | undefined,
-): number | undefined {
-  const date = parseDateParam(value);
-  if (!date) return undefined;
-  return new Date(
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    23,
-    59,
-    59,
-    999,
-  ).getTime();
+/** The picker, label and inclusive saved-at bounds all use the same local days. */
+export function savedDates(sf: string | null, st: string | null) {
+  const from = parseCalendarDay(sf);
+  const to = parseCalendarDay(st);
+  return {
+    range: from || to ? { from, to } : undefined,
+    savedAfter: from?.getTime(),
+    savedBefore: to && new Date(to).setHours(23, 59, 59, 999),
+  };
 }
