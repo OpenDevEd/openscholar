@@ -55,9 +55,11 @@ it("keeps the same linked rows and visitor keys on a paper and in focus mode", a
   }
 });
 
-it("does not request a list for a report with no references or for a limited visitor", async () => {
+it("does not request a list for a report, a paper our index lacks, or a limited visitor", async () => {
   const calls = index();
   expect(await readPaperLists({ id: "R123" }, "person")).toEqual({ similar: [], references: [] });
+  // Read from OpenAlex because our index lacks it: our index answers similar_to for it with a 400.
+  expect(await readPaperLists({ id: "https://openalex.org/W7220758872" }, "person")).toEqual({ similar: [], references: [] });
   vi.mocked(spendOpenAlexRequests).mockResolvedValueOnce(OPENALEX_LIMITED);
   expect(await readSimilarPapers("OS3")).toEqual(OPENALEX_LIMITED);
   expect(calls).toEqual([]);
