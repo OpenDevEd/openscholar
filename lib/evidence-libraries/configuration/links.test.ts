@@ -37,7 +37,7 @@ describe("hrefFor and targetFor", () => {
   });
 
   it("shows an unknown internal path as an address so the owner can fix it", () => {
-    expect(targetFor("/statistics")).toEqual({ kind: "url", url: "/statistics" });
+    expect(targetFor("/unknown")).toEqual({ kind: "url", url: "/unknown" });
   });
 });
 
@@ -94,10 +94,14 @@ describe("readLink and linkPayload", () => {
     });
   });
 
-  it("reads the evidence map as a page, not a broken address", () => {
-    const draft = readLink({ id: "nav_4", label: "Visualise", href: "/evidence", target: "self" });
-    expect(draft.target).toEqual({ kind: "page", page: "evidence" });
+  it.each([
+    ["/evidence", "evidence"],
+    ["/statistics", "statistics"],
+  ])("accepts saved %s links as built-in pages", (href, page) => {
+    const draft = readLink({ id: "nav_4", label: "Explore", href, target: "self" });
+    expect(draft.target).toEqual({ kind: "page", page });
     expect(linkProblems(draft)).toEqual([]);
+    expect(linkPayload(draft, { children: false }).href).toBe(href);
   });
 
   it("never asks for a new tab on a page link", () => {
