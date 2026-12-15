@@ -47,7 +47,9 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
   const samples = useAgentSamples();
   const workspace = useWorkspace();
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
-  if (!samples || !workspace) return <div aria-busy className="min-h-[37rem] md:min-h-[29rem]" />;
+  // Reserve the three sample rows while workspace access loads. On phones the
+  // guide button, key prefix and help text wrap onto additional lines.
+  if (!samples || !workspace) return <div aria-busy className="h-[34.375rem] md:h-[29.375rem]" />;
   const { entries, label } = samples;
   const connected = findConnection(entries);
   const close = () => setPanel(null);
