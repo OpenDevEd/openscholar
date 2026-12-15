@@ -17,7 +17,6 @@ import {
   RemotePickerDialog,
 } from "./remote-picker-dialog";
 
-const PAGE_SIZE = 50;
 let rowsPromise: Promise<PickerRow[]> | undefined;
 
 function iconRows(): Promise<PickerRow[]> {
@@ -29,8 +28,8 @@ function iconRows(): Promise<PickerRow[]> {
       if (!catalog || typeof catalog !== "object" || Array.isArray(catalog)) {
         throw new Error("Icon catalog is not an object");
       }
-      const ids = Object.keys(catalog).filter(isNavbarIconId);
-      if (ids.length !== Object.keys(catalog).length) {
+      const ids = Object.keys(catalog);
+      if (!ids.every(isNavbarIconId)) {
         throw new Error("Icon catalog contains an invalid id");
       }
       return ids.map((id) => ({ id, title: iconDisplayName(id) }));
@@ -43,7 +42,7 @@ function iconRows(): Promise<PickerRow[]> {
 }
 
 const iconSource: PickerSource = async (input) =>
-  localPickerSource(await iconRows(), PAGE_SIZE)(input);
+  localPickerSource(await iconRows())(input);
 
 export function IconPreview({
   iconId,
