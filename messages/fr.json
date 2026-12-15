@@ -3298,7 +3298,7 @@
       "missing": "Cet espace de travail n'existe plus. Ouvrez-en un autre dans la liste.",
       "series": "Collection",
       "own": "Propres",
-      "whose": "{section, select, landing {Paramètres qui décident où mène le DOI} other {Paramètres utilisés par {name}}}",
+      "whose": "{section, select, landing {Paramètres qui décident où mène le DOI} other {Paramètres utilisés par la section {name}}}",
       "locked": "Cette section suit la collection. Choisissez {own} pour la modifier pour cet espace de travail.",
       "sections": {
         "publishing": "Publication",
