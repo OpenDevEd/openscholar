@@ -214,7 +214,7 @@ describe("a report's record for its registrars", () => {
 });
 
 describe("registering a live report", () => {
-  it("delivers production reports once, only after deposit, independently of the publishing state", async () => {
+  it.each(["added", "existing", "queued", "returned"] as const)("hands off production reports once and respects the community response (%s)", async (outcome) => {
     const fixture = await createReadySetupFixture("reports_delivery");
     await settleScheduledWork(fixture);
     const libraryId = fixture.created.libraryId;
@@ -236,8 +236,14 @@ describe("registering a live report", () => {
     const read = () => world.t.query(internal.reports.registration.communityReport, { reportId });
     vi.stubEnv("REPORTS_COMMUNITY_ID", libraryId);
     expect(await read()).toBeNull();
-    vi.stubEnv("REPORTS_COMMUNITY_ID", "");
+    const jobs = () => world.t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name.includes("publishReport") && job.args[0]?.reportId === reportId));
+    await world.t.run((ctx) => ctx.db.patch("reports", reportId, { archive: "queued" }));
+    await settle(world, reportId, "zenodo", "done");
+    expect(await jobs()).toHaveLength(0);
     await settle(world, reportId, "crossref", "done");
+    expect(await jobs()).toHaveLength(1);
+    await settleScheduledWork(fixture);
+    vi.stubEnv("REPORTS_COMMUNITY_ID", "");
     expect(await read()).toBeNull();
     vi.stubEnv("REPORTS_COMMUNITY_ID", libraryId);
     const { doi, updatedAt } = await row(world.t, key);
@@ -246,12 +252,16 @@ describe("registering a live report", () => {
     expect(await read()).toBeNull();
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { ownSeries: undefined, zenodoHost: "sandbox.zenodo.org" }));
     expect(await read()).toBeNull();
+    await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
+    expect(await jobs()).toHaveLength(1);
     await world.t.run((ctx) => ctx.db.patch("reports", reportId, { zenodoHost: undefined }));
     const send = vi.fn().mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome: "not_found" }] }))
-      .mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome: "existing", itemKey: "ABC12345" }] }));
+      .mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome }] }))
+      .mockResolvedValueOnce(Response.json({ results: [{ at: 0, outcome, itemKey: "ABC12345" }] }));
     vi.stubGlobal("fetch", send);
     try {
       await expect(world.t.action(internal.evidenceLibraries.sourceActions.publishReport, { reportId })).rejects.toThrow("not_found");
+      await expect(world.t.action(internal.evidenceLibraries.sourceActions.publishReport, { reportId })).rejects.toThrow(outcome);
       expect(await read()).toMatchObject({ reportKey: key });
       await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
       await settled(world);
@@ -261,8 +271,8 @@ describe("registering a live report", () => {
       expect(await read()).toBeNull();
       await world.t.mutation(internal.reports.registration.reconcileCommunity, {});
       await settled(world);
-      expect(send).toHaveBeenCalledTimes(2);
-      expect(await row(world.t, key)).toMatchObject({ updatedAt, status: "live", deposit: "deposited", communityDelivery: { libraryId, doi, itemKey: "ABC12345" } });
+      expect(send).toHaveBeenCalledTimes(3);
+      expect(await row(world.t, key)).toMatchObject({ updatedAt, status: "live", deposit: "deposited", communityDelivery: { libraryId, doi, itemKey: "ABC12345", outcome } });
     } finally {
       vi.unstubAllGlobals();
     }

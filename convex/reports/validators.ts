@@ -359,9 +359,14 @@ export const zenodoVerificationValidator = v.object({ recordId: v.string(), host
 export type ZenodoVerification = Infer<typeof zenodoVerificationValidator>;
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
+/** Only added and existing are receipts. Queued and returned leave the next decision to an editor. */
+export const communityDeliveryValidator = v.object({
+  libraryId: v.id("evidenceLibraries"), doi: v.string(), itemKey: v.string(),
+  outcome: v.union(v.literal("added"), v.literal("existing"), v.literal("queued"), v.literal("returned")),
+});
+
 export const reportFields = {
-  /** One acknowledgement per DOI and destination. The community owns subsequent edits and removals. */
-  communityDelivery: v.optional(v.object({ libraryId: v.id("evidenceLibraries"), doi: v.string(), itemKey: v.string() })),
+  communityDelivery: v.optional(communityDeliveryValidator),
   /** The report's key, R and six digits, which its page is named by. */
   key: v.string(),
   workspaceId: v.id("workspaces"),

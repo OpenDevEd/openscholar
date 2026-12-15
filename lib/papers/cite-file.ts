@@ -1,4 +1,5 @@
 import "server-only";
+import { fileDisposition } from "@/lib/files/disposition";
 import { citationFile } from "@/lib/citations/files";
 import type { CitationFile } from "@/lib/citations/formats";
 import { paperToCitationData } from "@/lib/citations/paper-data";
@@ -23,7 +24,7 @@ export async function citeFileResponse(params: Promise<{ id: string }>, kind: Ci
     headers: {
       "Content-Type": `${file.type}; charset=utf-8`,
       // An ASCII name for every browser, and the real one, UTF-8 encoded, for those that read it (RFC 6266).
-      "Content-Disposition": `attachment; filename="${file.name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "")}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      "Content-Disposition": fileDisposition(file.name, false),
       // A record barely changes: browsers and Cloudflare keep it a day. A report's can be corrected or withdrawn at
       // any time, so its file is asked for each time.
       "Cache-Control": read.id.startsWith("R") ? "no-store" : "public, max-age=86400",

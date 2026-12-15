@@ -562,10 +562,10 @@ export const publishReport = internalAction({
     const { libraryId, reportKey, doi } = delivery;
     const target = await libraryTarget(ctx, libraryId);
     const [result] = await asked(libraryId, "papers/report", null, () => addLibraryPapers(fetch, target, { reportKey, doi }));
-    if (!result?.itemKey || (result.outcome !== "added" && result.outcome !== "existing")) {
+    if (!result?.itemKey || result.outcome === "not_found" || result.outcome === "failed") {
       throw new Error(`Reports community did not accept ${reportKey}: ${result?.outcome ?? "missing response"} ${result?.message ?? ""}`);
     }
-    await ctx.runMutation(internal.reports.registration.communityReceived, { reportId, libraryId, doi, itemKey: result.itemKey });
+    await ctx.runMutation(internal.reports.registration.communityReceived, { reportId, delivery: { libraryId, doi, itemKey: result.itemKey, outcome: result.outcome } });
     return null;
   },
 });

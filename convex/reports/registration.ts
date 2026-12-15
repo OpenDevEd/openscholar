@@ -16,7 +16,7 @@ import { notify } from "./mail";
 import { register } from "./registering";
 import { reportSettings, seriesFor } from "./settings";
 import { PENDING_DOCID, bylineWith, docidPlaceholder } from "../../lib/reports/settings";
-import { docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, zenodoVerificationValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
+import { communityDeliveryValidator, docidRegistrationValidator, fileAccessValidator, metadataValidator, registrationValidator, zenodoHostValidator, zenodoVerificationValidator, filePendingValidator, supplementArchiveValidator, docidSupplementsValidator } from "./validators";
 
 const providerValidator = v.union(v.literal("crossref"), v.literal("zenodo"), v.literal("docid"));
 
@@ -341,9 +341,15 @@ export const mintRefused = internalMutation({
 
 // Delivery is independent of the registrars. The community reads the live report back over its own
 // authenticated connection, including only the files this community may receive.
-function undelivered(report: Doc<"reports">, destination: string) {
-  return report.status === "live" && !report.ownSeries && report.registration.crossref && report.deposit === "deposited" && !!report.doi &&
-    !(report.communityDelivery?.libraryId === destination && report.communityDelivery.doi === report.doi);
+async function needsDelivery(ctx: QueryCtx, report: Doc<"reports">, destination: string) {
+  if (report.status !== "live" || report.ownSeries || !report.registration.crossref || report.deposit !== "deposited" || !report.doi) return false;
+  if (report.communityDelivery?.libraryId === destination && report.communityDelivery.doi === report.doi) return false;
+  if (report.registrations?.docid?.sandbox || report.zenodoHost === "sandbox.zenodo.org") return false;
+  // A legacy report without signed accounts needs a production archive. Never substitute
+  // current credentials for a missing signed account when deciding whether to deliver it.
+  if (!report.accountsId && report.zenodoHost !== "zenodo.org") return false;
+  const accounts = report.accountsId ? await ctx.db.get("reportAccounts", report.accountsId) : (await reportSettings(ctx)).registration;
+  return accounts?.publication.crossref.mode === "custom";
 }
 
 export const communityReport = internalQuery({
@@ -352,11 +358,7 @@ export const communityReport = internalQuery({
   handler: async (ctx, { reportId }) => {
     const destination = process.env.REPORTS_COMMUNITY_ID;
     const report = await ctx.db.get("reports", reportId);
-    if (!destination || !report || !undelivered(report, destination)) return null;
-    // Before signed accounts were kept, only include reports with a production archive.
-    if (!report.accountsId && report.zenodoHost !== "zenodo.org") return null;
-    const { publication } = await accountsOf(ctx, report);
-    if (publication.crossref.mode !== "custom" || report.registrations?.docid?.sandbox || report.zenodoHost === "sandbox.zenodo.org") return null;
+    if (!destination || !report || !(await needsDelivery(ctx, report, destination))) return null;
     const libraryId = ctx.db.normalizeId("evidenceLibraries", destination);
     if (!libraryId || (await ctx.db.get("evidenceLibraries", libraryId))?.slug !== "openscholar-reports") {
       throw new Error("REPORTS_COMMUNITY_ID must identify the Openscholar Reports community");
@@ -366,12 +368,12 @@ export const communityReport = internalQuery({
 });
 
 export const communityReceived = internalMutation({
-  args: { reportId: v.id("reports"), libraryId: v.id("evidenceLibraries"), doi: v.string(), itemKey: v.string() },
+  args: { reportId: v.id("reports"), delivery: communityDeliveryValidator },
   returns: v.null(),
-  handler: async (ctx, { reportId, ...receipt }) => {
+  handler: async (ctx, { reportId, delivery }) => {
     const report = await ctx.db.get("reports", reportId);
-    if (report?.doi === receipt.doi && receipt.libraryId === process.env.REPORTS_COMMUNITY_ID) {
-      await ctx.db.patch("reports", reportId, { communityDelivery: receipt });
+    if (report?.doi === delivery.doi && delivery.libraryId === process.env.REPORTS_COMMUNITY_ID) {
+      await ctx.db.patch("reports", reportId, { communityDelivery: delivery });
     }
     return null;
   },
@@ -387,7 +389,7 @@ export const reconcileCommunity = internalMutation({
     const batch = await ctx.db.query("reports").withIndex("by_status_and_updatedAt", (q) => q.eq("status", "live")).paginate({ cursor: cursor ?? null, numItems: 50 });
     let delay = 0;
     for (const report of batch.page) {
-      if (!undelivered(report, destination)) continue;
+      if (!(await needsDelivery(ctx, report, destination))) continue;
       await ctx.scheduler.runAfter(delay, internal.evidenceLibraries.sourceActions.publishReport, { reportId: report._id });
       delay += 2000;
     }
