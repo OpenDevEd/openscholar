@@ -1,0 +1,92 @@
+---
+import AgentScene from "./AgentScene.astro";
+import AgentMark from "./AgentMark.astro";
+import { agents, prompt } from "../../../lib/agent-preview";
+import Icon from "./Icon.astro";
+import Art from "./Art.astro";
+import Arrow from "./Arrow.astro";
+const { compact = false } = Astro.props;
+
+---
+<section id="agents" class:list={["setup", compact ? "compact" : "bleed"]} aria-label="Connect an agent">
+  {!compact && <Art name="dark-ribbon" pos="center bottom" />}
+  <div class="content">
+    {!compact && <h2 data-in="edge">Use Openscholar with your agent</h2>}
+    <p class="lead" data-in="edge" style="--d:.1s">Paste this prompt into your agent, then approve access in your browser.</p>
+    {compact && <ul aria-label="Research agents">
+      {agents.map(({ name, mark },i) =>
+        <li data-in="edge" style={`--d:${140+i*80}ms`}><span><AgentMark mark={mark} size={38}/></span>{name}</li>
+      )}
+    </ul>}
+    <div class="prompt" data-in="edge" style="--d:.22s">
+      <code>{prompt}</code>
+      <button type="button" data-copy={prompt}><Icon name="copy" size={19}/><span aria-live="polite">Copy prompt</span></button>
+    </div>
+    {!compact && <a data-in="edge" style="--d:.36s" href="/docs/agents/">Setup guide and API reference <Arrow /></a>}
+    {!compact && <AgentScene />}
+  </div>
+</section>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const label = button.querySelector("span")!;
+    const initial = label.textContent;
+    let reset: number;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        label.textContent = "Copied";
+      } catch {
+        label.textContent = "Select text";
+        const code = button.closest("[data-example], .prompt")?.querySelector("code:not([hidden])");
+        if (code) window.getSelection()?.selectAllChildren(code);
+      }
+      clearTimeout(reset);
+      reset = window.setTimeout(() => label.textContent = initial, 2000);
+    });
+  }
+</script>
+<style>
+  .setup { --sub: #c7cee2; text-align:center; background: #080b19; color:white; }
+  .bleed { margin-top:calc(-1 * var(--gap)); padding:clamp(76px,8vw,138px) 24px; background:linear-gradient(var(--sky),#080b19 24%,#080b19 74%,var(--sky)); }
+  .bleed::after { content:""; position:absolute; inset:0; background:url(/img/sky-plate.avif) center 38%/cover; z-index:-2; opacity:.52; mask-image:linear-gradient(transparent,#000 26%, transparent 90%); }
+  .bleed.paused :global(.art img) { animation-play-state:paused; }
+  .bleed :global(.art) { z-index:-2; top:32%; opacity:.74; mask-image:linear-gradient(transparent,#000 27%,#000 80%,transparent); }
+  .bleed :global(.art img) { object-fit:fill; animation:drift 12s ease-in-out infinite alternate; }
+  .bleed::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse 47% 68% at 50% 82%,#080b19 0%,rgb(8 11 25/.88) 42%,transparent 100%); }
+  .content { max-width: 1200px; margin:auto; }
+  p { color:var(--sub); margin:20px auto 0; font-size:clamp(16px,1.42vw,19px); }
+  ul { display:grid; grid-template-columns:repeat(6,1fr); max-width:680px; margin:38px auto 34px; gap:12px 0; }
+  li { display:grid; justify-items:center; gap:10px; font-size:14px; font-weight:500; }
+  li span { display:grid; place-items:center; width:64px; aspect-ratio:1; border-radius:18px; background:linear-gradient(150deg,#fff 20%,#e7ecfa); box-shadow:0 6px 16px #0003,inset 0 -3px 3px #0001; transition:transform .35s var(--ease); }
+  li:hover span { transform:translateY(-5px) rotate(-5deg); }
+  .bleed .prompt { margin-top:36px; }
+  :global(.js) .prompt:not(:global(.in)) { transform:translateY(36px) scale(.92); }
+  :global(.js) .prompt:global(.in) button { animation:pop .65s cubic-bezier(.2,.85,.3,1.32) .48s backwards; }
+  @keyframes pop { from { opacity:0; transform:scale(.72); } }
+  .bleed .prompt code { min-height:2.9em; }
+  .prompt { margin:auto; width:min(100%,830px); display:flex; align-items:center; text-align:left; gap:20px; padding:19px 20px 19px 24px; background:rgb(21 27 49/.89); border:1px solid #ffffff38; box-shadow:inset 0 1px #fff1,0 12px 36px #0002; backdrop-filter:blur(24px); border-radius:20px; }
+  code { font:16px/1.45 var(--mono); overflow-wrap:anywhere; color:#f4f5ff; user-select:all; }
+  button, a { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:15px; font-weight:500; }
+  button { flex:none; width:152px; height:46px; border-radius:40px; color:var(--brand-on); background:var(--brand-bright); transition:background .2s; }
+  button:hover { background:#ffb760; }
+  a { margin-top:30px; text-shadow:0 1px 5px #080b19; }
+  a:hover { color:var(--brand-bright); }
+  .compact { --sub:var(--t2); background:none; color:var(--ink); text-align:left; }
+  .compact ul { margin:24px 0; max-width:600px; }
+  .compact li span { box-shadow:0 4px 10px #132c5010,inset 0 0 0 1px #0001; width:52px; border-radius:15px; background:white; }
+  .compact li :global(img) { width:30px; }
+  .compact .prompt { margin:0; background:var(--sky); box-shadow:none; }
+  @keyframes drift { from { transform:scale(1.02) translateX(-.8%); } to { transform:scale(1.1) translateX(3%); } }
+  @media(max-width:680px) {
+    .bleed { padding:62px 20px; }
+    .bleed .prompt { margin-top:28px; }
+    .bleed :global(.art img) { object-fit:cover; }
+    ul, .compact ul { grid-template-columns:repeat(3,1fr); max-width:360px; margin:26px auto; row-gap:20px; }
+    li { font-size:13px; gap:6px; }
+    li span { width:50px; border-radius:14px; }
+    .prompt { padding:18px; display:grid; gap:14px; }
+    button { width:100%; } code { font-size:15px; }
+    .bleed::before { background:linear-gradient(transparent 52%,#080b19cc 85%,#080b19aa); }
+  }
+  @media(prefers-reduced-motion:reduce) { .bleed :global(.art img) { animation:none; } li:hover span { transform:none; } }
+</style>

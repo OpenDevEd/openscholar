@@ -1,0 +1,461 @@
+---
+import { agents } from "../../../lib/agent-preview";
+import AgentMark from "./AgentMark.astro";
+
+const anchors = [[16,14],[7,49],[16,84],[84,14],[93,49],[84,84]];
+const colors = ["#ff956e","#82a8ff","#bbabff","#66dcff","#82edc8","#ff7e7e"];
+const groups = [
+  { label: "Included", color: "#6ce7bf", total: 12 },
+  { label: "Excluded", color: "#9ebaff", total: 30 },
+  { label: "To review", color: "#ffc16e", total: 6 },
+];
+const scenarios = [
+  ["Screen papers", "Screen these 48 papers for trials of peer tutoring."],
+  ["Extract data", "Find the sample size, duration and reading gain."],
+  ["Publish", "Get my tutoring report ready for publication."],
+];
+---
+<div class="paper-flow" data-agent-scene>
+  <svg class="streams" data-in="edge" style="--d:.48s" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+    {anchors.map(([x,y],i)=>{
+      const side=x<50 ? 1 : -1;
+      const curve=`M${x*10} ${y*5-16} C${x*10+side*140} ${y*5-16} ${500-side*310} 243 ${500-side*128} 243`;
+      return <g style={`--tint:${colors[i]};--delay:${-i*.72}s`}>
+        <path class="line" d={curve} pathLength="100"/>
+        <path class="spark" d={curve} pathLength="100"/>
+      </g>
+    })}
+  </svg>
+  <ul aria-label="Research agents">
+    {agents.map(({name,mark},i)=>
+      <li data-agent={name} data-in="edge" class:list={{active:i===0}}
+        style={`--x:${anchors[i][0]}%;--y:${anchors[i][1]}%;--tint:${colors[i]};--delay:${-i*1.23}s;--i:${i};--row:${i%3};--side:${i<3?-1:1}`}>
+        <div class="mark">
+          <span><AgentMark mark={mark} size={36}/></span>
+          <b>{name}</b>
+        </div>
+      </li>)}
+  </ul>
+  <div class="example">
+    <div class="status" data-in="edge" style="--d:.12s" role="group" aria-label="Example tasks">
+      {scenarios.map(([label], i)=>
+        <button type="button" data-task aria-pressed={i===0?"true":"false"}>{label}</button>)}
+      <button data-play type="button" aria-label="Pause example">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+          <path class="pause" d="M3 2h3v10H3zm5 0h3v10H8z"/><path class="play" d="M3 1l10 6-10 6Z" />
+        </svg>
+      </button>
+    </div>
+    <div class="request" data-in="edge" style="--d:.25s">
+      {scenarios.map(([,request],i)=><span aria-hidden={i!==0?"true":"false"}>“{request}”</span>)}
+    </div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="counts">
+      {groups.map(({label,color,total},i)=>
+        <span data-in="edge" style={{color,"--d":(270+i*110)+"ms"}} data-color={color} data-total={total}><b>{total}</b><em>{label}</em></span>)}
+    </div>
+    <div class="progress" data-in="edge" style="--d:.56s"><strong data-name>{agents[0].name}</strong> <span data-progress>screened all 48 papers</span></div>
+  </div>
+</div>
+<script>
+  const scene = document.querySelector<HTMLElement>("[data-agent-scene]")!;
+  const root = scene.closest<HTMLElement>(".setup")!;
+  const marks = Array.from(scene.querySelectorAll<HTMLElement>("[data-agent]"));
+  const groups = Array.from(scene.querySelectorAll<HTMLElement>("[data-total]"));
+  const tasks = Array.from(scene.querySelectorAll<HTMLButtonElement>("[data-task]"));
+  const requests = scene.querySelectorAll(".request span");
+  const progress = scene.querySelector("[data-progress]")!;
+  const play = scene.querySelector("button[data-play]")!;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = scene.querySelector("canvas")!;
+  const ctx = canvas.getContext("2d")!;
+  const colors = groups.map(group=>group.dataset.color!);
+  const totals = groups.map(group=>group.querySelector("b")!);
+  const captions = groups.map(group=>group.querySelector("em")!);
+  const labels = [captions.map(el=>el.textContent!),["Pupils","Weeks","Reading gain"],["PDF","Byline","Licence"]];
+  const extracted = ["240","12","+0.24 SD"];
+  const slots = groups.flatMap((group,i)=>Array(Number(group.dataset.total)).fill(i) as number[]);
+  // Interleave the three groups so every replay ends with the same results.
+  const papers = slots.map((_,i)=>slots[(i*17+3)%slots.length]);
+  const interval = 175, flight = 1400;
+  const finish = (papers.length-1)*interval + flight;
+  const durations = [finish + 2000,9200,9200];
+  let task = 0;
+  let width = 0, height = 0, scale = 1;
+  let elapsed = reduce.matches ? finish : -420;
+  let entered = reduce.matches;
+  let paused = reduce.matches, visible = false, frame = 0, last = 0, previous = -1, agent = 0;
+
+  function sheet(x:number, y:number, angle:number, tilt:number, color:string, size:number) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(size,size*tilt);
+    ctx.rotate(angle);
+    const paper = ctx.createLinearGradient(-28,-36,28,36);
+    paper.addColorStop(0,"#fff");
+    paper.addColorStop(1,color);
+    ctx.fillStyle = paper;
+    ctx.beginPath();
+    ctx.roundRect(-28,-36,56,72,5);
+    ctx.fill();
+    ctx.fillStyle = "#263968";
+    ctx.fillRect(-20,-26,33,4);
+    ctx.fillRect(-20,-19,23,3);
+    ctx.fillStyle = "#45558199";
+    for (let i=0;i<7;i++) ctx.fillRect(-20,-9+i*5,i%3===2 ? 27 : 40,1.8);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(-20,27,14,3);
+    ctx.restore();
+  }
+
+  function screenPapers(time:number) {
+    const count = Math.max(0,Math.min(papers.length,Math.floor((time-flight)/interval)+1));
+    const values = groups.map(()=>0);
+    for (let i=0;i<count;i++) values[papers[i]]++;
+    if (previous!==count) {
+      totals.forEach((total,i)=>total.textContent=String(values[i]));
+      progress.textContent = count === papers.length ? "screened all 48 papers" : "screened " + count + " of " + papers.length;
+      previous=count;
+    }
+    const gap = Math.min(190,width/3);
+    const center = (n:number)=>width/2 + (n-1)*gap;
+    const floor = height - 48*scale;
+    const tilt = .52;
+    ctx.save();
+    // Each stack settles onto a lit platform. A ripple marks the latest landing.
+    for (const [n,color] of colors.entries()) {
+      const x = center(n);
+      const pulse = papers[count-1]===n ? Math.max(0,1-(time-flight-(count-1)*interval)/420) : 0;
+      ctx.save();
+      const entry = entered ? 1 : Math.max(0,Math.min(1,(time-110*n)/720));
+      const lift = 1+(entry-1)**2*(2.5*entry-1);
+      ctx.globalAlpha = Math.min(1,entry*2);
+      ctx.translate(x,floor+24*(1-entry));
+      ctx.scale(scale*lift,scale*.48*lift);
+      const light = ctx.createRadialGradient(0,0,0,0,0,92);
+      light.addColorStop(0,color+"9f");
+      light.addColorStop(1,color+"00");
+      ctx.fillStyle = light;
+      ctx.fillRect(-92,-92,184,184);
+      ctx.rotate(-.65);
+      ctx.beginPath();
+      ctx.roundRect(-41,-51,82,102,12);
+      ctx.fillStyle = color+"40";
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      if (pulse) {
+        ctx.scale(1.45-.45*pulse,1.45-.45*pulse);
+        ctx.globalAlpha=pulse;
+        ctx.stroke();
+      }
+      ctx.restore();
+      const top = floor - (4+values[n]*1.7)*scale;
+      for (let k=values[n]-1;k>0;k--) {
+        ctx.save();
+        ctx.translate(x,top+k*1.7*scale);
+        ctx.scale(scale,scale*tilt);
+        ctx.rotate(-.65);
+        ctx.fillStyle=k%2 ? color : "#546280";
+        ctx.beginPath();
+        ctx.roundRect(-28,-36,56,72,5);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (values[n]) sheet(x,top,-.65,tilt,color,scale);
+      ctx.globalAlpha=1;
+    }
+
+    // Sheets arc in from both sides, banking until they lie flat on their stack.
+    for (let i=count;i<papers.length;i++) {
+      const t=(time-i*interval)/flight;
+      if (t<0) break;
+      const n=papers[i], side=i%2 ? 1 : -1;
+      const x0=width/2 + side*Math.min(width*.48,400);
+      const y0=height*(.50+.16*Math.sin(i*2.4));
+      const x1=center(n);
+      const y1=floor-(4+(values[n]+1)*1.7)*scale;
+      const arc=height*(.29+.065*Math.cos(i*4));
+      const x=(u:number)=>x1+(x0-x1)*(1-u)**2;
+      const y=(u:number)=>y0+(y1-y0)*u-arc*Math.sin(Math.PI*u);
+      const color=colors[n];
+      ctx.globalAlpha=Math.min(1,t*5);
+      const trail=ctx.createLinearGradient(x(t-.24),y(t-.24),x(t),y(t));
+      trail.addColorStop(0,color+"00");
+      trail.addColorStop(1,color+"a0");
+      ctx.strokeStyle=trail;
+      ctx.lineWidth=scale*2;
+      ctx.beginPath();
+      for (let j=12;j>=0;j--) {
+        const u=t-j*.02;
+        ctx.lineTo(x(u),y(u));
+      }
+      ctx.stroke();
+      sheet(x(t),y(t),-.65+(1-t)*(.65+side*1.15*Math.cos(4*t+i)),tilt+.47*Math.sin(t*Math.PI),color,scale*(.38+.62*t));
+    }
+    ctx.restore();
+  }
+
+  // Both report examples share a timeline with three steps. Draw in local
+  // coordinates so the source, highlights and labels stay aligned at any size.
+  const clamp = (t:number)=>Math.min(1,Math.max(0,t));
+  const ease = (t:number)=>1-(1-clamp(t))**3;
+  function rect(x:number,y:number,w:number,h:number,r:number,color:string) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,r);
+    ctx.fill();
+  }
+  function write(text:string,x:number,y:number,size:number,color:string) {
+    ctx.fillStyle=color;
+    ctx.font="500 "+size+"px Ubuntu, sans-serif";
+    ctx.fillText(text,x,y);
+  }
+
+  function extract(time:number) {
+    const intro=ease(time/900);
+    ctx.save();
+    ctx.translate(-112-60*(1-intro),6*Math.sin(time/1250));
+    ctx.rotate(-.08-(1-intro)*.3);
+    rect(-79,-95,158,190,9,"#ebf1ff");
+    write("Trial results",-60,-65,16,"#23314c");
+    for(let i=0;i<3;i++) {
+      const t=clamp((time-700-i*2100)/1700);
+      const y=-45+i*46;
+      rect(-60,y,118,4,2,"#b3bfd5");
+      rect(-60,y+23,80,4,2,"#b3bfd5");
+      rect(-60,y+9,104,9,3,"#c6d0e3");
+      rect(-60,y+9,104*ease(t*1.6),9,3,colors[i]);
+    }
+    const scan=clamp((time-500)/6300);
+    if (scan<1) {
+      ctx.shadowBlur=14;
+      ctx.shadowColor="#4c8eff";
+      rect(-85,-70+scan*154,170,3,2,"#6196ff");
+    }
+    ctx.restore();
+    for (let i=0;i<3;i++) {
+      const t=clamp((time-700-i*2100)/1700);
+      const y=-54+i*58;
+      const reveal=ease((t-.58)/.42);
+      ctx.save();
+      ctx.translate(0,y);
+      rect(26,-22,162,46,10,"#1c2943");
+      if (t>0) {
+        ctx.strokeStyle=colors[i];
+        ctx.lineWidth=2;
+        ctx.setLineDash([80*t,100]);
+        ctx.beginPath();
+        ctx.moveTo(-40,16-i*12);
+        ctx.bezierCurveTo(-6,16-i*12,-6,0,26,0);
+        ctx.stroke();
+      }
+      ctx.translate(20*(1-reveal),0);
+      ctx.globalAlpha*=reveal;
+      rect(26,-22,5,46,3,colors[i]);
+      write(["Sample size","Duration","Reading gain"][i],40,6,14,"#dbe5f6");
+      ctx.textAlign="right";
+      write(["p. 2","p. 3","p. 5"][i],177,6,14,colors[i]);
+      ctx.restore();
+    }
+  }
+
+  function prepareReport(time:number) {
+    const intro=ease(time/1000);
+    for(let i=2;i>=0;i--) {
+      ctx.save();
+      const direction=i===1 ? -1 : 1;
+      const turn=1-ease((time-4800)/1200);
+      ctx.translate(direction*i*(52*turn+3),i*5+(1-intro)*80);
+      ctx.rotate(direction*i*.16*turn+(1-intro)*.45);
+      rect(-71,-93,142,186,8,i===0 ? "#fff7eb" : "#cbd7f2");
+      if (i) {
+        for(let j=0;j<12;j++) rect(-54,-72+j*12,j%4===3 ? 76 : 108,4,2,"#879dc1");
+      } else {
+        rect(-54,-76,27,6,3,"#ed863f");
+        write("Peer tutoring",-54,-43,17,"#213454");
+        write("and reading",-54,-22,17,"#213454");
+        rect(-54,-8,98,4,2,"#9daac3");
+        for(let j=0;j<6;j++) {
+          const h=(16+j*7)*ease((time-j*160-700)/800);
+          rect(-54+j*18,66-h,12,h,2,j===5?"#e88038":"#628ad9");
+        }
+      }
+      ctx.restore();
+    }
+    for (let i=0;i<3;i++) {
+      const t=ease((time-1650-i*2100)/740);
+      if (!t) continue;
+      const side=i===0?-1:1;
+      ctx.save();
+      ctx.translate(side*(156-(i===2?84:0))*(1.4-.4*t),[-34,2,68][i]);
+      ctx.scale(t,t);
+      ctx.fillStyle=colors[i];
+      ctx.beginPath();
+      ctx.arc(0,0,i===2?27:19,0,2*Math.PI);
+      ctx.fill();
+      ctx.lineWidth=3.5;
+      ctx.lineCap="round";
+      ctx.strokeStyle="#121f38";
+      ctx.beginPath();
+      ctx.moveTo(-8,0);
+      ctx.lineTo(-2,6);
+      ctx.lineTo(9,-7);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    const remaining=durations[task]-elapsed;
+    if (remaining<450 || canvas.style.opacity) {
+      canvas.style.opacity=remaining<450 && !paused ? String(clamp(remaining/450)) : "";
+    }
+    ctx.clearRect(0,0,width,height);
+    if (!task) {
+      screenPapers(elapsed);
+      return;
+    }
+    const step=Math.min(3,Math.max(0,Math.floor((elapsed-1800)/2100)+1));
+    if (step!==previous) {
+      previous=step;
+      totals.forEach((total,i)=>total.textContent=i>=step ? "–" : task===1 ? extracted[i] : "✓");
+      progress.textContent=task===1
+        ? (step===3 ? "found all three values" : "is reading the results section")
+        : (step===3 ? "is waiting for your approval" : "is checking the "+(step===0 ? "PDF" : labels[2][step].toLowerCase()));
+    }
+    ctx.save();
+    ctx.translate(width/2,height/2+6);
+    const zoom=Math.min(width/430,height/240,1.18);
+    ctx.scale(zoom,zoom);
+    ctx.globalAlpha=ease(elapsed/750);
+    if (task===1) extract(elapsed);
+    else prepareReport(elapsed);
+    ctx.restore();
+  }
+
+  function select(index:number) {
+    task=index;
+    previous=-1;
+    elapsed=paused ? durations[task]-1500 : 0;
+    entered=paused;
+    tasks.forEach((button,i)=>{
+      button.setAttribute("aria-pressed",String(i===task));
+      requests[i].setAttribute("aria-hidden",String(i!==task));
+      captions[i].textContent=labels[task][i];
+    });
+    draw();
+  }
+  tasks.forEach((button,i)=>button.addEventListener("click",()=>select(i)));
+
+  function tick(now:number) {
+    if (last) elapsed+=Math.min(64,now-last);
+    if (elapsed>1000) entered=true;
+    last=now;
+    if (elapsed>=durations[task]) {
+      agent=(agent+1)%marks.length;
+      marks.forEach((mark,i)=>mark.classList.toggle("active",agent===i));
+      scene.querySelector("[data-name]")!.textContent=marks[agent].dataset.agent!;
+      select((task+1)%tasks.length);
+    }
+    draw();
+    frame=requestAnimationFrame(tick);
+  }
+  function run() {
+    cancelAnimationFrame(frame);
+    last=0;
+    root.classList.toggle("paused",paused || !visible);
+    play.setAttribute("aria-label",paused ? "Play example" : "Pause example");
+    if (!paused && visible) frame=requestAnimationFrame(tick);
+  }
+  play.addEventListener("click",()=>{
+    paused=!paused;
+    if (paused) {
+      if (!entered) elapsed=durations[task]-1500;
+      entered=true;
+      draw();
+    }
+    run();
+  });
+  reduce.addEventListener("change",()=>{
+    paused=reduce.matches;
+    if (paused) { entered=true; elapsed=durations[task]-1500; draw(); }
+    run();
+  });
+  new ResizeObserver(()=>{
+    width=canvas.clientWidth;
+    height=canvas.clientHeight;
+    scale=Math.min(1,width/500);
+    const ratio=Math.min(2,devicePixelRatio);
+    canvas.width=width*ratio;
+    canvas.height=height*ratio;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    draw();
+  }).observe(canvas);
+  new IntersectionObserver(([entry])=>{
+    visible = entry.isIntersecting && (entered || entry.intersectionRatio>=.25);
+    run();
+  },{threshold:[0,.25]}).observe(canvas);
+</script>
+<style>
+  .paper-flow { position:relative; width:100%; margin:68px auto 0; isolation:isolate; }
+  .streams { position:absolute; inset:0; width:100%; height:100%; z-index:-1; fill:none; mask-image:linear-gradient(90deg,#000 18%,transparent 37% 63%,#000 82%); }
+  .streams path { stroke:var(--tint); opacity:.28; }
+  .streams .spark { opacity:.95; stroke-width:2; stroke-linecap:round; stroke-dasharray:7 93; animation:spark 3.2s linear var(--delay) infinite; filter:drop-shadow(0 0 4px var(--tint)); }
+  :global(.js) .streams:global(.in) .line { stroke-dasharray:100; animation:connect 1.15s var(--ease) .48s backwards; }
+  @keyframes connect { from { stroke-dashoffset:100; } }
+  li { position:absolute; left:var(--x); top:var(--y); translate:-50% -50%; --d:calc(.18s + var(--row)*.16s + var(--side)*.055s); }
+  :global(.js) li[data-in]:not(:global(.in)) { transform:translate(calc(var(--side)*78px),35px) rotate(calc(var(--side)*22deg)) scale(.4); }
+  :global(.js) li[data-in]:global(.in) { transition:transform .85s cubic-bezier(.18,.9,.32,1.22) var(--d), opacity .45s ease-out var(--d); }
+  .mark { display:grid; justify-items:center; gap:14px; color:#dfe8ff; animation:bob 5s ease-in-out var(--delay) infinite; }
+  li b { font-size:15px; font-weight:500; white-space:nowrap; text-shadow:0 1px 5px #060915; }
+  li span { position:relative; display:grid; place-items:center; width:66px; height:66px; background:linear-gradient(155deg,white 30%,#dbe5fa); border-radius:19px; box-shadow:inset 0 -3px 3px #0001,0 6px 18px #02030b80; transition:scale .35s var(--ease),box-shadow .45s; }
+  li span::before { content:""; position:absolute; inset:-7px; border-radius:25px; border:1px solid var(--tint); opacity:0; transition:opacity .3s; }
+  .active span { box-shadow:0 0 48px color-mix(in srgb,var(--tint) 58%,transparent); scale:1.08; }
+  .active span::before { opacity:1; }
+  .active b { color:var(--tint); }
+  .status { display:flex; justify-content:center; gap:clamp(10px,2vw,28px); align-items:center; color:#b9c5df; font-size:clamp(13px,1.3vw,16px); }
+  [data-task] { position:relative; padding:10px 0; white-space:nowrap; transition:color .3s; }
+  [data-task]::after { content:""; position:absolute; bottom:0; left:0; right:0; height:2px; background:var(--brand-bright); scale:0 1; transition:scale .4s var(--ease); }
+  [data-task][aria-pressed=true]::after { scale:1; }
+  [data-task]:hover,[data-task][aria-pressed=true] { color:white; }
+  [data-play] { border-radius:50%; width:34px; height:34px; display:grid; place-items:center; background:#ffffff12; }
+  [data-play]:hover { background:#fff3; }
+  .play,[aria-label="Play example"] .pause { display:none; }
+  [aria-label="Play example"] .play { display:block; }
+  .request { display:grid; font-size:clamp(21px,2.15vw,29px); letter-spacing:-.025em; line-height:1.3; text-wrap:balance; max-width:25ch; margin:22px auto 0; }
+  .request span { grid-area:1/1; align-self:center; transition:opacity .4s .18s,translate .55s var(--ease) .18s; }
+  .request [aria-hidden=true] { opacity:0; translate:0 12px; transition-delay:0s; transition-duration:.16s; pointer-events:none; user-select:none; }
+  canvas { display:block; margin:auto; width:80%; height:clamp(240px,20vw,280px); }
+  .counts { display:grid; grid-template-columns:repeat(3,1fr); max-width:570px; margin:14px auto 0; font-size:16px; }
+  .counts span { display:grid; justify-items:center; white-space:nowrap; }
+  .counts b { font-weight:500; font-size:24px; font-variant-numeric:tabular-nums; min-width:2ch; text-align:center; }
+  .counts em { font-style:normal; }
+  .progress strong { color:white; font-weight:500; }
+  .progress { margin-top:18px; font-size:15px; color:#c3ceea; font-variant-numeric:tabular-nums; }
+  @keyframes bob { 0%,100% { translate:0 -10px; } 50% { translate:0 10px; } }
+  @keyframes spark { to { stroke-dashoffset:-100; } }
+  :global(.paused) :is(.mark,.spark) { animation-play-state:paused; }
+  @media(max-width:1000px) {
+    li { left:calc((var(--x) - 50%) * 1.06 + 50%); }
+    li span { width:56px; height:56px; }
+  }
+  @media(max-width:850px) {
+    .streams { display:none; }
+    .paper-flow { margin:54px auto 0; }
+    ul { display:flex; max-width:460px; margin:0 auto 40px; justify-content:space-between; }
+    li { position:static; translate:none; --d:calc(.1s + var(--i)*.09s); }
+    :global(.js) li[data-in]:not(:global(.in)) { transform:translateY(36px) rotate(-14deg) scale(.5); }
+    li span { width:clamp(34px,10vw,50px); height:clamp(34px,10vw,50px); border-radius:12px; }
+    li span::before { inset:-4px; border-radius:15px; }
+    li :global(img) { width:63%; }
+    li b { position:absolute; clip-path:inset(50%); width:1px; overflow:hidden; }
+    canvas { width:100%; height:clamp(185px,43vw,245px); }
+    .counts { margin-top:10px; }
+    .counts span { font-size:clamp(12px,3.45vw,14px); }
+    .counts b { font-size:clamp(17px,5vw,21px); }
+    .request { margin-top:12px; }
+  }
+  @media(prefers-reduced-motion:reduce) { .mark,.streams .spark { animation:none; } }
+</style>

@@ -11,7 +11,7 @@ const TOPICS = [["start", "flag", "#ff9d36", "Get started", "Your first search t
   <nav class="topics" aria-label="Start here" data-topics>{TOPICS.map(([id, ic, c, t, d]) => <a href={`#${id}`} style={`--c:${c}`}><i><Icon name={ic} size={20} /></i><b>{t}</b><span>{d}</span></a>)}</nav>
   <div class="docs">
     <aside>
-      <nav aria-label="Documentation">{GUIDES.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}</nav>
+      <nav aria-label="Documentation"><a href="/docs/agents/">Agents and API</a>{GUIDES.map((g) => <a href={`#${g.id}`}>{g.title}</a>)}</nav>
     </aside>
     <article>
       {GUIDES.map((g) => (
@@ -31,7 +31,7 @@ const TOPICS = [["start", "flag", "#ff9d36", "Get started", "Your first search t
 </Base>
 <script>
   const input = document.querySelector("[data-find]"), rows = [...document.querySelectorAll("[data-text]")], blocks = [...document.querySelectorAll("[data-block]")], guides = [...document.querySelectorAll("[data-guide]")], none = document.querySelector("[data-none]");
-  const topics = document.querySelector("[data-topics]"); input.addEventListener("input", () => { const q = input.value.trim().toLowerCase(); topics.hidden = !!q; let n = 0; for (const r of rows) { const on = !q || r.dataset.text.includes(q); r.hidden = !on; n += on; } for (const b of blocks) { const any = !!b.querySelector("[data-text]:not([hidden])"); b.hidden = !any; b.open = !!q && any; } for (const g of guides) { const prose = g.textContent.toLowerCase().includes(q); g.hidden = !!q && !g.querySelector("[data-block]:not([hidden])") && !prose; } none.hidden = !q || guides.some((g) => !g.hidden); for (const a of document.querySelectorAll("aside nav a")) a.hidden = !!document.querySelector(a.getAttribute("href"))?.hidden; });
+  const topics = document.querySelector("[data-topics]"); input.addEventListener("input", () => { const q = input.value.trim().toLowerCase(); topics.hidden = !!q; let n = 0; for (const r of rows) { const on = !q || r.dataset.text.includes(q); r.hidden = !on; n += on; } for (const b of blocks) { const any = !!b.querySelector("[data-text]:not([hidden])"); b.hidden = !any; b.open = !!q && any; } for (const g of guides) { const prose = g.textContent.toLowerCase().includes(q); g.hidden = !!q && !g.querySelector("[data-block]:not([hidden])") && !prose; } none.hidden = !q || guides.some((g) => !g.hidden); for (const a of document.querySelectorAll('aside nav a[href^="#"]')) a.hidden = !!document.querySelector(a.getAttribute("href"))?.hidden; });
   // Matching words light up where they appear, without touching the page's markup.
   if (window.Highlight) input.addEventListener("input", () => { const q = input.value.trim().toLowerCase(), ranges = []; if (q.length > 1) for (const root of document.querySelectorAll("[data-guide]:not([hidden])")) { const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, t = n.nodeValue.toLowerCase(); if (n.parentElement.closest("[hidden]")) continue; for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + q.length)) { const r = new Range(); r.setStart(n, i); r.setEnd(n, i + q.length); ranges.push(r); } } } CSS.highlights.set("find", new Highlight(...ranges)); });
   // A screen opens large, and any click or Escape closes it.

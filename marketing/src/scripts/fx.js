@@ -105,5 +105,14 @@ if (fine) {
 for (const d of $$("[data-wipe]")) d.parentElement.addEventListener("pointermove", (e) => { const r = $(".glass", d).getBoundingClientRect(), box = d.parentElement; box.classList.add("held"); box.style.setProperty("--w", `${Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)).toFixed(1)}%`); }, { passive: true });
 
 // Entrances: each section gets one deliberate move as it arrives, once.
-const inView = $$("[data-in]");
-if (inView.length) { const io = new IntersectionObserver((list) => { for (const en of list) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }, { threshold: 0, rootMargin: "0px 0px -18% 0px" }); inView.forEach((el) => io.observe(el)); }
+for (const [selector, margin] of [['[data-in]:not([data-in="edge"])', "-18%"], ['[data-in="edge"]', "-16px"]]) {
+  const items = $$(selector);
+  if (!items.length) continue;
+  const io = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) if (isIntersecting) {
+      target.classList.add("in");
+      io.unobserve(target);
+    }
+  }, { rootMargin: "0px 0px " + margin + " 0px" });
+  items.forEach((el) => io.observe(el));
+}

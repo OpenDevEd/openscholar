@@ -1,0 +1,182 @@
+---
+import Base from "../../../layouts/Base.astro";
+import AgentSetup from "../../../components/AgentSetup.astro";
+import Icon from "../../../components/Icon.astro";
+import Art from "../../../components/Art.astro";
+import Arrow from "../../../components/Arrow.astro";
+import { connections } from "../../../../../lib/agent-preview";
+
+const sections = [
+  ["guide", "Agent setup", "spark"],
+  ["skills", "Research skills", "layers"],
+  ["keys", "Personal API keys", "key"],
+  ["reference", "API reference", "cite"],
+];
+const skills = [
+  ["sieve", "Screen papers", "Review criteria, collect votes and resolve disagreements.",
+    "Show me the criteria for my tutoring review. Check which papers still need votes and list disagreements separately. Show the cost before running any model.",
+    "Check individual votes and unresolved papers before reporting the final inclusion count."],
+  ["pen", "Publish a report", "Prepare a PDF, check the byline and track registration.",
+    "Help me publish my report. Check the agreement, licence, authors and PDF. Show me any issues and the total price. Ask before signing, submitting or publishing.",
+    "Check review and payment separately. Confirm the public link, DOI registration and archive status."],
+  ["search", "Find papers", "Turn a research question into a reproducible search.",
+    "Find controlled trials of peer tutoring in secondary schools since 2020. Show the exact search and filters before saving anything.",
+    "Report the source, search date and number of results."],
+  ["list", "Organize a library", "Save papers and build collections.",
+    "Find duplicates in my tutoring collection using DOIs and titles. Show me the matches before changing the collection.",
+    "Leave uncertain matches for review and check the collection count after any change."],
+  ["table", "Extract data", "Define fields and check answers against the source.",
+    "Draft fields for sample size, intervention and effect size. Estimate the cost of a three-paper pilot and wait for approval.",
+    "Give a source passage for each value and mark missing evidence explicitly."],
+  ["merge", "Synthesize findings", "Compare results and trace claims back to papers.",
+    "Summarize the included studies by age group. Cite the papers for every finding and flag conflicting outcomes.",
+    "Verify each citation against its source and distinguish missing evidence from a null result."],
+];
+const examples = [
+  { title: "List workspaces", path: "/workspaces", scope: "Account access", result: { data: [{ id: "ws_47", name: "Personal", role: "admin" }] } },
+  { title: "List screenings", path: "/workspaces/ws_47/screenings", scope: "Read screenings", result: { data: [{ id: "sc_21", title: "Peer tutoring", remaining: 24 }] } },
+  { title: "Check a report", path: "/reports/R100123", scope: "Read reports", result: { id: "R100123", status: "review", registration: "pending", available_actions: [] } },
+].map((example) => {
+  const url = `https://api.openscholar.ai/v1${example.path}`;
+  return { ...example, code: {
+    curl: `curl "${url}" \\\n  -H "Authorization: Bearer $OPENSCHOLAR_API_KEY"`,
+    Python: `import os, requests\n\nkey = os.environ["OPENSCHOLAR_API_KEY"]\nresponse = requests.get(\n    "${url}",\n    headers={"Authorization": f"Bearer {key}"},\n)\nresponse.raise_for_status()\nprint(response.json())`,
+    JavaScript: `const key = process.env.OPENSCHOLAR_API_KEY;\nconst response = await fetch(\n  "${url}",\n  { headers: { Authorization: \`Bearer \${key}\` } }\n);\nif (!response.ok) throw Error(response.statusText);\nconsole.log(await response.json());`,
+  }};
+});
+---
+<Base top="#ffffff" title="Agents and API | Openscholar" description="Connect an agent, explore research skills and try API examples.">
+  <section class="bleed intro">
+    <Art name="docs-ribbon" eager pos="100% 35%" />
+    <div class="inner rises">
+      <a href="/docs/">Documentation</a>
+      <h1 style="--i:1">Agents and API</h1>
+      <p class="lead" style="--i:2">Work with Openscholar from your agent or a script.</p>
+    </div>
+  </section>
+  <div class="guide">
+    <nav aria-label="Developer documentation">
+      {sections.map(([id,label,icon],i) => <a data-in="edge" style={`--d:${i*75}ms`} href={`#${id}`}><Icon name={icon} size={18}/>{label}</a>)}
+    </nav>
+    <article>
+      <section id="guide">
+        <h2 data-in="edge">Connect your agent</h2>
+        <AgentSetup compact />
+        <p>Your agent installs the research skills and opens Openscholar. Choose a workspace, review permissions and allow access. Your agent can then confirm which workspace it can see.</p>
+        <a data-in="edge" style="--d:.1s" class="next" href={`${connections}?setup=1`}>Preview the approval screen <Arrow /></a>
+      </section>
+      <section id="skills">
+        <h2 data-in="edge">Research skills</h2>
+        <p>Each skill guides your agent through a task. Open one to try an example prompt.</p>
+        <div class="skills">
+          {skills.map(([icon,name,description,example,verify],i) =>
+            <details data-in="edge" style={`--d:${i*55}ms`} name="skill" open={i===0}>
+              <summary><i><Icon name={icon} size={22}/></i><span><b>{name}</b>{description}</span></summary>
+              <div class="body rise">
+                <div data-example><code>{example}</code><button data-copy={example}><Icon name="copy" size={16}/><span aria-live="polite">Copy example</span></button></div>
+                <p>{verify}</p>
+              </div>
+            </details>)}
+        </div>
+      </section>
+      <section id="keys">
+        <h2 data-in="edge">Personal API keys</h2>
+        <p>For a script, create a key in Settings under Connections. Choose the workspace and permissions it needs, then save the key as <code>OPENSCHOLAR_API_KEY</code>. You can revoke it in Connections.</p>
+        <p>Agents that connect through your browser don’t need a personal key.</p>
+        <a data-in="edge" style="--d:.1s" class="next" href={connections}>Manage connections <Arrow /></a>
+      </section>
+      <section id="reference">
+        <h2 data-in="edge">API reference</h2>
+        <p>Preview sample requests and responses. These endpoints and keys are illustrative.</p>
+        <div data-in="edge" class="choices" role="group" aria-label="Request">
+          {examples.map(({title},i) => <button data-method={i} aria-pressed={i===0?"true":"false"}>{title}</button>)}
+        </div>
+        {examples.map(({path,scope,code,result},i) =>
+          <div data-method-panel={i} hidden={i!==0}>
+            <h3><b>GET</b> <code>/v1{path}</code></h3>
+            <p>Requires {scope.toLowerCase()}</p>
+            <div class="sample rise" data-example>
+              <div class="bar">
+                {Object.keys(code).map((lang,j) => <button data-lang={lang} aria-pressed={j===0?"true":"false"}>{lang}</button>)}
+                <button data-copy={code.curl}><Icon name="copy" size={16}/><span aria-live="polite">Copy</span></button>
+              </div>
+              {Object.entries(code).map(([lang,value],j) => <pre hidden={j!==0}><code data-code={lang} hidden={j!==0}>{value}</code></pre>)}
+            </div>
+            <div class="response rise" style="--i:1"><b>200 OK</b><pre><code>{JSON.stringify(result,null,2)}</code></pre></div>
+          </div>)}
+      </section>
+    </article>
+  </div>
+</Base>
+<script>
+  const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+  for (const button of all("[data-method]")) button.onclick = () => {
+    for (const item of all("[data-method]")) item.setAttribute("aria-pressed", String(item === button));
+    for (const panel of all("[data-method-panel]")) panel.hidden = panel.dataset.methodPanel !== button.dataset.method;
+  };
+  for (const button of all("[data-lang]")) button.onclick = () => {
+    for (const item of all("[data-lang]")) item.setAttribute("aria-pressed", String(item.dataset.lang === button.dataset.lang));
+    for (const code of all("[data-code]")) {
+      code.hidden = code.parentElement!.hidden = code.dataset.code !== button.dataset.lang;
+      if (!code.hidden) code.closest(".sample")!.querySelector<HTMLElement>("[data-copy]")!.dataset.copy = code.textContent!;
+    }
+  };
+  const links = all(".guide nav a");
+  function highlight() {
+    const index = all("article > section").filter(s => s.getBoundingClientRect().top < innerHeight * .35).length - 1;
+    links.forEach((a,i) => i === Math.max(index,0) ? a.setAttribute("aria-current","location") : a.removeAttribute("aria-current"));
+  }
+  addEventListener("scroll",highlight,{passive:true});
+  highlight();
+</script>
+<style>
+  .intro { background:white; color:var(--ink); padding:clamp(115px,9vw,145px) 0 46px; }
+  .intro .inner { padding-inline:var(--gap); }
+  .intro :global(.art) { left:28%; mask-image:linear-gradient(black 58%,transparent); }
+  .intro a,.next { color:var(--brand-ink); font-weight:500; display:inline-flex; gap:8px; align-items:center; }
+  .intro a:hover,.next:hover { text-decoration:underline; }
+  h1 { margin:12px 0; }
+  .guide { display:grid; grid-template-columns:240px minmax(0,790px); gap:clamp(28px,6vw,105px); align-items:start; padding-bottom:80px; }
+  nav { position:sticky; top:110px; display:grid; gap:4px; }
+  nav a,button { display:inline-flex; gap:9px; align-items:center; font-size:15px; font-weight:500; padding:9px 14px; border-radius:12px; color:var(--t2); }
+  nav a:hover,button:hover { background:var(--soft); }
+  nav a[aria-current], .choices [aria-pressed=true] { background:#fff1e1; color:var(--brand-ink); }
+  article > section { padding:10px 0 44px; }
+  article > section + section { border-top:1px solid var(--line); padding-top:42px; }
+  h2 { font-size:clamp(26px,2.4vw,34px); }
+  p { margin-top:14px; color:var(--t2); font-size:17px; }
+  .next,.skills,.sample,.response { margin-top:18px; }
+  .skills { border-block:1px solid var(--line); }
+  details + details { border-top:1px solid var(--line); }
+  summary { display:flex; align-items:center; gap:15px; padding:18px 0; cursor:pointer; list-style:none; color:var(--t2); }
+  summary::-webkit-details-marker { display:none; }
+  summary i { display:grid; place-items:center; background:#fff1e1; color:var(--brand-ink); width:42px; height:42px; flex:none; border-radius:13px; }
+  summary b { display:block; font-size:19px; color:var(--ink); }
+  summary::after { content:"+"; margin-left:auto; font-size:22px; }
+  details[open] summary::after { content:"−"; }
+  .body { padding:0 0 22px 57px; }
+  .body p { font-size:15px; }
+  .body div,.response { padding:18px 22px; background:var(--soft); border-radius:15px; }
+  .body button { display:flex; padding:0; margin-top:12px; color:var(--brand-ink); }
+  .body code { font-family:inherit; }
+  code { font:16px/1.5 var(--mono); overflow-wrap:anywhere; }
+  .choices,.bar { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+  .choices { margin:20px 0; }
+  .bar { padding:10px; border-bottom:1px solid #ffffff25; }
+  .bar button { padding:6px 10px; color:#c1c7db; font-size:14px; }
+  .bar button:hover,.bar [aria-pressed=true] { background:#ffffff1a; color:white; }
+  .bar button:last-child { margin-left:auto; }
+  h3 b,.response b { font-size:14px; color:#00714d; }
+  .sample { border-radius:16px; background:var(--sky); color:#f5f6ff; }
+  pre { margin:0; white-space:pre-wrap; }
+  .sample pre { padding:20px; }
+  @media(max-width:840px) {
+    .intro :global(.art) { left:26%; opacity:.55; mask-image:linear-gradient(90deg,transparent,black 90%),linear-gradient(black 50%,transparent); mask-composite:intersect; }
+    .guide { grid-template-columns:minmax(0,1fr); gap:25px; }
+    nav { position:static; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    nav a { font-size:14px; padding:9px 5px; gap:5px; }
+    .body { padding-left:0; }
+    .bar button { padding:6px; }
+    .choices button { padding:8px; font-size:13px; }
+  }
+</style>

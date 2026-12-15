@@ -2,6 +2,8 @@
 
 import { EASE } from "@/lib/motion";
 import { ZenodoMark, preloadZenodoMark } from "@/components/icons/zenodo-mark";
+import ConnectionsPreview from "@/components/settings/agent-preview";
+import { useQueryState } from "nuqs";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -30,6 +32,19 @@ const PER_PAGE = 8;
 const APP_TINTS = ["#a78bfa", "#60a5fa", "#34d399", "#f472b6", "#2dd4bf", "#d9a27c"];
 
 export default function ConnectionsPage() {
+  const [setup] = useQueryState("setup");
+  return (
+    <AutoHeight>
+      <ConnectionsPreview setup={setup === "1"} />
+      {/* Reserve the space occupied by the four existing groups while their account queries resolve. */}
+      <div className="min-h-[58rem] pt-8">
+        <AccountConnections />
+      </div>
+    </AutoHeight>
+  );
+}
+
+function AccountConnections() {
   const workspaceId = useWorkspace();
   const t = useTranslations("connectionsPage");
   const tc = useTranslations("common");
