@@ -1,0 +1,8 @@
+---
+import { readFileSync } from "node:fs";
+
+const { mark, size } = Astro.props;
+// Keep each small mark in the page so the whole tile arrives together.
+const svg = readFileSync(`public/agents/${mark}.svg`).toString("base64");
+---
+<img src={`data:image/svg+xml;base64,${svg}`} width={size} height={size} alt="" />

@@ -1,0 +1,42 @@
+---
+import Icon from "./Icon.astro";
+import { skills } from "../data/research-skills.mjs";
+---
+<div class="skills">
+  {skills.map(({slug,icon,name,description,permission,extra,example,verify},i) =>
+    <details name="skill" open={i===0}>
+      <summary><i><Icon name={icon} size={22}/></i><span><b>{name}</b>{description}</span></summary>
+      <div class="body">
+        <div data-example><code>{example}</code><button data-copy={example}><Icon name="copy" size={16}/><span aria-live="polite">Copy example</span></button></div>
+        <p><b>Access</b> — {permission}. {extra}</p>
+        <p><b>What to check</b> — {verify}</p>
+        <a href={`/skills/${slug}/SKILL.md`}>Read the agent instructions</a>
+      </div>
+    </details>)}
+</div>
+<script>
+  const search = document.querySelector<HTMLInputElement>("[data-find]")!;
+  const skills = Array.from(document.querySelectorAll<HTMLDetailsElement>(".skills details"));
+  search.addEventListener("input",()=>{
+    const query=search.value.trim().toLowerCase();
+    if (query.length<2) return;
+    const matches=skills.filter(item=>item.textContent.toLowerCase().includes(query));
+    if (matches.length && !matches.some(item=>item.open)) matches[0].open=true;
+  });
+</script>
+<style>
+  .skills { margin-top:18px; border-block:1px solid var(--line); }
+  details + details { border-top:1px solid var(--line); }
+  summary { display:flex; align-items:center; gap:15px; padding:18px 0; cursor:pointer; list-style:none; color:var(--t2); }
+  summary::-webkit-details-marker { display:none; }
+  summary i { display:grid; place-items:center; background:#fff1e1; color:var(--brand-ink); width:42px; height:42px; flex:none; border-radius:13px; }
+  summary b { display:block; font-size:17px; color:var(--ink); }
+  summary::after { content:"+"; margin-left:auto; font-size:22px; }
+  details[open] summary::after { content:"−"; }
+  .body { padding:0 0 22px 57px; }
+  .body p { margin-top:14px; color:var(--t2); font-size:15px; }
+  .body div { padding:18px 22px; background:var(--soft); border-radius:12px; }
+  .body button { display:flex; padding:0; margin-top:12px; color:var(--brand-ink); }
+  .body code { font-family:inherit; }
+  @media(max-width:680px) { .body { padding-left:0; } }
+</style>

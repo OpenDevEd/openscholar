@@ -185,16 +185,23 @@ export const editDetails = action({
   },
 });
 
+const checkArgs = { workspaceId: v.id("workspaces"), key: v.string(), metadata: metadataValidator, from: runFromValidator, locale: localeValidator };
+const checkResult = v.union(v.null(), v.literal("live"), changeStageValidator);
 export const run = action({
-  // The page's language, which the checks say why in: the author's.
-  args: { workspaceId: v.id("workspaces"), key: v.string(), metadata: metadataValidator, from: runFromValidator, locale: localeValidator },
-  // Where changes to a live report stand after the run; null for a report's first checks.
-  returns: v.union(v.null(), v.literal("live"), changeStageValidator),
-  // The return is typed because a handler that returns what its own module's functions return has no type to infer.
-  handler: async (ctx, { workspaceId, key, metadata, from, locale }): Promise<"live" | ChangeStage | null> => {
+  args: checkArgs, returns: checkResult,
+  handler: async (ctx, args) => {
     await refuseApps(ctx);
+    return checkReport(ctx, args);
+  },
+});
+export const runForAccess = internalAction({
+  args: { ...checkArgs, userId: v.id("users") }, returns: checkResult,
+  handler: async (ctx, { userId, ...args }) => checkReport(ctx, { ...args, actingAs: userId }),
+});
+const checkInput = v.object({ ...checkArgs, actingAs: v.optional(v.id("users")) });
+const checkReport = async (ctx: ActionCtx, { actingAs, workspaceId, key, metadata, from, locale }: typeof checkInput.type): Promise<"live" | ChangeStage | null> => {
     const runId = crypto.randomUUID();
-    const started = await ctx.runMutation(internal.reports.checkRuns.start, { workspaceId, key, metadata, runId, from });
+    const started = await ctx.runMutation(internal.reports.checkRuns.start, { actingAs, workspaceId, key, metadata, runId, from });
     if ("unchanged" in started) throw createError("VALIDATION_ERROR", `These are the details your report already has, so there is nothing to change.${started.waiting ? " To give up the changes that are waiting, discard them." : ""}`);
     const { reportId } = started;
     const text = started.text ? await fileText(ctx, started.text) : "";
@@ -255,5 +262,4 @@ export const run = action({
       }),
     );
     return await ctx.runMutation(internal.reports.checkRuns.finish, { reportId, runId, results, version: started.version, ...(started.changes && { metadata }) });
-  },
-});
+};

@@ -19,7 +19,7 @@ vi.mock("../../lib/ai/core/batch", () => ({
 describe("a model's reading of a paper", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("is charged no more than the paper was quoted at, at the effort the model reads at", async () => {
+  it.each(["app", "capped", "revoked", "refund"])("respects the quoted ceiling and payer for a %s reading", async mode => {
     fakeAutumn.reset();
     vi.stubGlobal("fetch", fakeAutumnFetch());
     const made = await team(["ann"]);
@@ -30,7 +30,29 @@ describe("a model's reading of a paper", () => {
       const reviewerId = await ctx.db.insert("screeningReviewers", { jobId, kind: "model", modelId, effort: "medium", addedAt: 1, addedBy: made.ids.ann!, dealt: 1 });
       return await ctx.db.insert("screeningVotes", { jobId, resultId: papers[0]!._id, reviewerId, place: 0, status: "waiting" });
     });
+    const quoted = screeningPaperCredits(price, "medium");
+    const payer = mode === "app" ? null : await made.t.run(async ctx => {
+      const grant = await ctx.db.insert("accessGrants", { owner: made.ids.ann!, name: "Lab assistant", permissions: ["screen", "spend"], workspaces: [made.workspaceId], month: "", requests: 1, used: 0, ...(mode === "revoked" && { revoked: Date.now() }) });
+      const accessCall = await ctx.db.insert("accessCalls", { operation: "screening/screenings:create", result: JSON.stringify({ jobId }), grant, workspace: made.workspaceId, maximum: mode === "capped" ? quoted - 1 : quoted });
+      await ctx.db.patch("screeningJobs", jobId, { accessCall });
+      return grant;
+    });
+    if (mode === "refund") {
+      const batch = await import("../../lib/ai/core/batch");
+      vi.spyOn(batch, "processScreeningBatch").mockRejectedValueOnce(new Error("Provider unavailable"));
+      await expect(made.t.action(internal.screening.reading.readPaper, { voteId })).rejects.toThrow();
+      expect((await made.t.run(ctx => ctx.db.get("accessGrants", payer!)))?.used).toBe(0);
+      return;
+    }
     const read = await made.t.action(internal.screening.reading.readPaper, { voteId });
-    expect(read).toMatchObject({ read: true, credits: screeningPaperCredits(price, "medium") });
+    if (mode === "capped") {
+      expect(read).toEqual({ read: false, why: "held" });
+      const job = await made.t.run(ctx => ctx.db.get("screeningJobs", jobId));
+      expect(job?.paused).toBe(true);
+      expect(job?.outOfCredits).toBeFalsy();
+    } else {
+      expect(read).toMatchObject({ read: true, credits: quoted });
+    }
+    if (payer) expect((await made.t.run(ctx => ctx.db.get("accessGrants", payer)))?.used).toBe(mode === "capped" ? 0 : quoted);
   });
 });

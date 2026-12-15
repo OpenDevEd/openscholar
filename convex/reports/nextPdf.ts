@@ -15,7 +15,7 @@ import { fileRefValidator } from "../files/validators";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { internalMutation, internalQuery, mutation } from "../lib/functions";
-import { workspaceMutation } from "../lib/userActions";
+import { sharedMutation, workspaceMutation } from "../lib/userActions";
 import { isCoverShape } from "../../lib/papers/cover";
 import { REPORT_PDF_BYTES, REPORT_PDF_MB } from "../../lib/files/limits";
 import { FILE_NAME_MAX, keptFileAddress, licenceOf, pdfChangeableUntil } from "../../lib/reports/report";
@@ -56,7 +56,7 @@ async function waiting(ctx: MutationCtx, report: Doc<"reports">) {
 }
 
 /** Whether a live report takes a new PDF now, asked before the browser sends one, so a refusal comes before the upload. */
-export const startNextUpload = workspaceMutation({
+export const { browser: startNextUpload, delegated: startNextUploadForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -110,7 +110,7 @@ async function drop(ctx: MutationCtx, report: Doc<"reports">) {
 export { drop as dropNextPdf };
 
 /** The author, or an admin of its workspace, gives a live report a new PDF with their corrections. */
-export const attachNextPdf = workspaceMutation({
+export const { browser: attachNextPdf, delegated: attachNextPdfForAccess } = sharedMutation({
   args: attachArgs,
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, ...upload }) => {

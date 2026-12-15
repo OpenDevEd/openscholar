@@ -1,3 +1,4 @@
+import { client as agentClient, grantFields } from "./access/validators";
 import { defineSchema, defineTable } from "convex/server";
 import { exportFormatValidator, exportSourceValidator } from "./exportValidators";
 import { libraryItemFields, removedItemValidator } from "./library/validators";
@@ -475,6 +476,12 @@ export default defineSchema({
 
   // Rate limiting (convex-helpers)
   ...rateLimitTables,
+  accessGrants: defineTable({ ...grantFields, owner: v.id("users"), digest: v.optional(v.string()), revoked: v.optional(v.number()) })
+    .index("by_owner_and_revoked", ["owner", "revoked"]).index("by_digest", ["digest"]),
+  accessRequests: defineTable({ client: agentClient, code: v.string(), deviceHash: v.string(), expires: v.number(), lastPoll: v.optional(v.number()), grant: v.optional(v.id("accessGrants")), declined: v.optional(v.boolean()) })
+    .index("by_code", ["code"]).index("by_deviceHash", ["deviceHash"]),
+  accessCalls: defineTable({ grant: v.id("accessGrants"), workspace: v.optional(v.id("workspaces")), operation: v.string(), requestId: v.optional(v.string()), fingerprint: v.optional(v.string()), result: v.optional(v.string()), failed: v.optional(v.boolean()), credits: v.optional(v.number()), maximum: v.optional(v.number()), month: v.optional(v.string()) })
+    .index("by_grant_and_requestId", ["grant", "requestId"]),
 
   // ═══════════════════════════════════════════════════════════════
   // MODELS - Unified AI model catalog, auto-synced from OpenRouter
@@ -824,6 +831,7 @@ export default defineSchema({
     release: v.id("_scheduled_functions"),
     // An approved job's hold (convex/billing/charge.ts `holdSpend`): its items are recorded under it and charge nothing by themselves.
     spend: v.optional(v.literal(true)),
+    accessCall: v.optional(v.id("accessCalls")),
     // Set once such a hold is being confirmed with what was spent under it: nothing more is recorded under it.
     settling: v.optional(v.literal(true)),
     // Set before a settle confirms the hold as it stands and charges the rest
@@ -1298,6 +1306,7 @@ export default defineSchema({
   // SCREENING JOBS - bulk screening job records
   // ═══════════════════════════════════════════════════════════════
   screeningJobs: defineTable({
+    accessCall: v.optional(v.id("accessCalls")),
     workspaceId: v.id("workspaces"),
     createdBy: v.id("users"),
     status: v.union(

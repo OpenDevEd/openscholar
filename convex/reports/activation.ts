@@ -1,3 +1,4 @@
+import { sharedQuery } from "../lib/userActions";
 // Activating a report (#1261): what makes its DOI live. Only an admin of the report's workspace activates. A report
 // costs its licence's price, in US dollars, set on Admin > Publications (`priceOf`). It is paid from the workspace's
 // publication balance, which Autumn keeps (lib/billing/plans.ts PUBLICATION_FEATURE): plans and balances given in
@@ -159,7 +160,7 @@ export async function billFor(ctx: QueryCtx, report: Doc<"reports">): Promise<In
  * workspace), what the report costs, the workspace's publication balance, the way of paying and the code kept with the
  * report, and the saved card a charge would go to, if there is one.
  */
-export const terms = workspaceQuery({
+export const { browser: terms, delegated: termsForAccess } = sharedQuery({
   args: { key: v.string() },
   returns: v.union(
     v.object({
@@ -1390,5 +1391,39 @@ export const settleFor = internalAction({
   handler: async (ctx, { workspaceId }): Promise<null> => {
     await settlePending(ctx, workspaceId);
     return null;
+  },
+});
+
+
+export const activateForAccess = internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), ...activateArgs, expect: v.number() },
+  returns: v.union(v.object({ live: v.literal(true) }), v.object({ url: v.string() })),
+  handler: async (ctx, { userId, workspaceId, ...args }): Promise<{ live: true } | { url: string }> => {
+    if (!Number.isFinite(args.expect) || args.expect < 0 || !Number.isFinite(args.price) || args.price < 0) throw createError("VALIDATION_ERROR", "Check the publication price and maximum due.");
+    const actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
+    return activateAs(ctx, actor, args);
+  },
+});
+export const quoteCodeForAccess = internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), code: v.string(), amount: v.number() },
+  returns: v.object({ off: v.number() }),
+  handler: async (ctx, args): Promise<{ off: number }> => ({ off: await offFor(ctx, args) }),
+});
+
+// Uses the page's balance, credit and minimum-charge calculation. Return only the
+// estimate. Access to receipts, card details and payment links stays separate.
+export const estimateForAccess = internalAction({
+  args: { userId: v.id("users"), workspaceId: v.id("workspaces"), key: v.string(), payWith: payWithValidator, code: v.optional(v.string()) },
+  returns: v.object({ price: v.number(), fromBalance: v.number(), fromCredit: v.number(), discount: v.number(), due: v.number(), spare: v.number(), checkout: v.boolean() }),
+  handler: async (ctx, { userId, workspaceId, key, payWith, code }): Promise<{ price: number; fromBalance: number; fromCredit: number; discount: number; due: number; spare: number; checkout: boolean }> => {
+    const terms = await ctx.runQuery(internal.reports.activation.termsForAccess, { userId, workspaceId, key });
+    if (!terms) throw createError("NOT_FOUND", "Report unavailable.");
+    const { price, balance, credit, cardSaved } = terms;
+    const estimate = (off: number) => payment({ price, balance, credit, cardSaved, payWith, off });
+    const plain = estimate(0);
+    const { fromBalance, fromCredit, discount, due, spare } = code && plain.bought > 0
+      ? estimate(await offFor(ctx, { userId, workspaceId, code, amount: plain.bought }))
+      : plain;
+    return { price, fromBalance, fromCredit, discount, due, spare, checkout: !cardSaved && due > 0 };
   },
 });

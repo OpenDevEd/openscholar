@@ -1,0 +1,41 @@
+---
+import AgentMark from "./AgentMark.astro";
+import { agents } from "../../../lib/agent-access";
+const { ribbon = false } = Astro.props;
+---
+<ul class:list={["marks", ribbon ? "line" : "grid"]} aria-label="Research agents" data-in={ribbon ? "edge" : undefined} style={{"--columns":agents.length}}>
+  {agents.map(({name,mark},i) =>
+    <li style={ribbon ? {"--bend":Math.cos((i+.5)/agents.length*Math.PI*2),"--i":i} : undefined}>
+      <span><AgentMark mark={mark} size={ribbon ? 42 : 34} /></span><b>{name}</b>
+    </li>)}
+</ul>
+<style>
+  ul { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); }
+  li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:9px; font-size:14px; }
+  span { display:grid; place-items:center; }
+  b { font-weight:400; }
+  .grid { grid-template-columns:repeat(3,1fr); align-self:center; max-width:360px; gap:26px 4px; padding-block:18px; color:var(--t2); }
+  @media(max-width:1100px) { .grid { grid-row:3; padding:0; } }
+  @media(min-width:681px) and (max-width:1100px) { .grid { max-width:680px; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); } }
+
+  .line { --size:clamp(46px,6vw,76px); --arc:clamp(8px,2vw,26px); position:relative; width:calc(100% - 16px); max-width:1180px; margin:auto; padding-block:var(--arc); }
+  .line li { translate:0 calc(var(--bend) * var(--arc)); gap:14px; }
+  .line span {
+    width:var(--size); aspect-ratio:1; border-radius:50%; background:#fff;
+    box-shadow:0 0 0 5px var(--sky),0 0 0 6px #ffffff4a,0 10px 30px #03091fc9;
+  }
+  .line :global(img) { width:56%; }
+  /* Only move the marks on entry. The wave should never show through a disc. */
+  :global(.js) .line[data-in] { opacity:1; transform:none; transition:none; }
+  @media(prefers-reduced-motion:no-preference) {
+    :global(.js) .line li { transition:transform .72s var(--ease) calc(var(--i) * 55ms); }
+    :global(.js) .line:not(.in) li { transform:translateY(24px) scale(.84); }
+  }
+  .line b { color:white; font-size:clamp(12px,1.4vw,16px); line-height:1.25; font-weight:500; text-wrap:balance; text-shadow:0 1px 6px var(--sky); }
+  @media(max-width:620px) {
+    .line { --size:clamp(34px,10.2vw,48px); }
+    .line li { gap:10px; }
+    .line b { font-size:clamp(10px,2.9vw,12px); letter-spacing:-.02em; max-width:4.55em; }
+    .line span { box-shadow:0 0 0 3px var(--sky),0 0 0 4px #ffffff4a; }
+  }
+</style>

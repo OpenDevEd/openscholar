@@ -1,0 +1,63 @@
+---
+import Icon from "./Icon.astro";
+import { agentLinks } from "../../../lib/agent-access";
+const { compact = false } = Astro.props;
+const { prompt } = agentLinks(Astro.url);
+---
+<div class:list={["prompt", compact ? "compact" : "launch"]}>
+  <code>{prompt}</code>
+  <button class:list={{btn:!compact, brand:!compact}} type="button" data-copy={prompt}>
+    {compact && <Icon name="copy" size={19} />}
+    <span aria-live="polite">{compact ? "Copy prompt" : "Copy setup prompt"}</span>
+    {!compact && <i aria-hidden="true"><Icon name="copy" size={18} /><Icon name="check" size={19} /></i>}
+  </button>
+</div>
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+    const label = button.querySelector("span")!;
+    const initial = label.textContent;
+    const container = button.closest<HTMLElement>("[data-example], .prompt");
+    let reset: number;
+    button.addEventListener("click", async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy!);
+        label.textContent = "Copied";
+        button.setAttribute("data-copied", "");
+      } catch {
+        if (container?.matches(".launch")) container.setAttribute("data-manual", "");
+        button.removeAttribute("data-copied");
+        label.textContent = matchMedia("(pointer: coarse)").matches ? "Hold text to copy" :
+          /Mac/.test(navigator.platform) ? "Press ⌘C" : "Press Ctrl+C";
+        const code = container?.querySelector("code:not([hidden])");
+        if (code) window.getSelection()?.selectAllChildren(code);
+      }
+      reset = window.setTimeout(() => {
+        label.textContent = initial;
+        button.removeAttribute("data-copied");
+      }, 3600);
+    });
+  }
+</script>
+<style>
+  .compact { display:flex; align-items:center; gap:20px; background:var(--sky); padding:19px 20px 19px 24px; border-radius:12px; }
+  .compact code { flex:1; }
+  code { display:block; font:16px/1.45 var(--mono); overflow-wrap:anywhere; color:#f4f5ff; user-select:all; }
+  .compact button { display:inline-flex; align-items:center; justify-content:center; gap:9px; flex:none; border-radius:40px; height:46px; color:var(--brand-on); background:var(--brand-bright); font-weight:500; }
+  .compact button { width:152px; font-size:15px; }
+  .compact button[data-copied] { background:#95efcf; color:#073c34; }
+  :global(html:not(.has-js)) button { display:none; }
+
+  .launch { display:grid; justify-items:center; gap:14px; max-width:100%; }
+  :global(.has-js) .launch:not([data-manual]) code { display:none; }
+  .launch code { grid-row:2; max-width:26em; text-align:left; font-size:14px; }
+  .launch button { width:100%; }
+  .launch span { flex:1; }
+  .launch button:not([data-copied]) :global(svg:last-of-type), .launch button[data-copied] :global(svg:first-of-type) { display:none; }
+  .launch button:hover :global(svg) { transform:none; }
+  @media(max-width:680px) {
+    .compact { padding:18px; display:grid; gap:14px; }
+    .compact button { width:100%; }
+    code { font-size:15px; }
+  }
+</style>

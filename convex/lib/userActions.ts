@@ -130,6 +130,7 @@ export type UserMutation<Args extends PropertyValidators, Returns extends Generi
  * ends the step, in the write's own transaction, as a change that is a mutation does.
  */
 export type ChangeCall = {
+  accessCall?: Id<"accessCalls">;
   stepId?: Id<"assistantSteps">;
   /** The step of the reply this call is, on any action: a job it starts keeps it, so its chat hears when the job ends (#328). */
   from?: Id<"assistantSteps">;
@@ -237,7 +238,7 @@ const workspaceArg = { workspaceId: v.id("workspaces") };
  * doesn't end it; and `approved`, set when the person themselves asked for it, as when they
  * press Undo.
  */
-const changeArgs = { ...userArg, ...workspaceArg, stepId: v.optional(v.id("assistantSteps")), fromStep: v.optional(v.id("assistantSteps")), approved: v.optional(v.boolean()), approvedCredits: v.optional(v.number()) };
+const changeArgs = { accessCall: v.optional(v.id("accessCalls")), ...userArg, ...workspaceArg, stepId: v.optional(v.id("assistantSteps")), fromStep: v.optional(v.id("assistantSteps")), approved: v.optional(v.boolean()), approvedCredits: v.optional(v.number()) };
 /** What the assistant is told when a call asks the person first. */
 export const ASKS_FIRST = "This needs the person's say first, and it can't be asked for here. Tell them what you would have done, so they can do it themselves.";
 
@@ -293,6 +294,21 @@ export function workspaceQuery<Args extends PropertyValidators, Returns extends 
   return Object.assign(built, { checksWorkspace: true }) as typeof built;
 }
 
+export function sharedQuery<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: QueryCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>>; signedOut?: Infer<Returns> }) {
+  // Only the explicitly exported siblings below are callable by the credential gateway.
+  // They use the page's argument and result validators and resolve membership again.
+  const delegated = internalQuery<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...userArg, ...workspaceArg },
+    returns: fn.returns,
+    handler: async (ctx, args) => {
+      const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof userArg & typeof workspaceArg> & Record<string, unknown>;
+      const user = await requireActiveUser(ctx, userId);
+      return fn.handler(await asSignedIn(ctx, user), await actorFor(ctx, user, workspaceId), rest as ObjectType<Args>);
+    },
+  });
+  return { browser: workspaceQuery(fn), delegated };
+}
+
 /** `workspaceQuery`'s mutation: a page's own change to a workspace's records that isn't a user action yet. */
 export function workspaceMutation<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: MutationCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
   const built = mutation<Args & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
@@ -304,6 +320,21 @@ export function workspaceMutation<Args extends PropertyValidators, Returns exten
     },
   });
   return Object.assign(built, { checksWorkspace: true }) as typeof built;
+}
+
+export function sharedMutation<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: MutationCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
+  // Only the explicitly exported siblings below are callable by the credential gateway.
+  // They use the page's argument and result validators and resolve membership again.
+  const delegated = internalMutation<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...userArg, ...workspaceArg },
+    returns: fn.returns,
+    handler: async (ctx, args) => {
+      const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof userArg & typeof workspaceArg> & Record<string, unknown>;
+      const user = await requireActiveUser(ctx, userId);
+      return fn.handler(await asSignedIn(ctx, user), await actorFor(ctx, user, workspaceId), rest as ObjectType<Args>);
+    },
+  });
+  return { browser: workspaceMutation(fn), delegated };
 }
 
 /** `workspaceQuery`'s action: a page's own work in a workspace that isn't a user action. */
@@ -319,6 +350,20 @@ export function workspaceAction<Args extends PropertyValidators, Returns extends
     },
   });
   return Object.assign(built, { checksWorkspace: true }) as typeof built;
+}
+
+/** Run the same workspace action for a grant. No browser session is inherited by an HTTP call. */
+export function sharedAction<Args extends PropertyValidators, Returns extends GenericValidator>(fn: { args: Args; returns: Returns; handler: (ctx: ActionCtx, actor: Actor, args: ObjectType<Args>) => Promise<Infer<Returns>> }) {
+  const delegated = internalAction<Args & typeof userArg & typeof workspaceArg, Returns, Promise<Infer<Returns>>>({
+    args: { ...fn.args, ...userArg, ...workspaceArg },
+    returns: fn.returns,
+    handler: async (ctx, args) => {
+      const { userId, workspaceId, ...rest } = args as unknown as ObjectType<typeof userArg & typeof workspaceArg> & Record<string, unknown>;
+      const actor: Actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { workspaceId, userId });
+      return fn.handler(ctx, actor, rest as ObjectType<Args>);
+    },
+  });
+  return { browser: workspaceAction(fn), delegated };
 }
 
 /** The public query the UI calls, for the signed-in user. */
@@ -421,7 +466,7 @@ export function assistantMutation<Args extends PropertyValidators, Returns exten
       args: { ...entry.args, ...changeArgs },
       returns: entry.returns,
       handler: async (ctx, args) => {
-        const { userId, workspaceId, stepId, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
+        const { userId, workspaceId, stepId, accessCall: _accessCall, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
         const rest = own as ObjectType<Args>;
         // The sender may have been suspended or deleted since the turn began.
         const actor: Acting = { ...(await actingAs(ctx, userId, workspaceId, "assistant")), ...(approved ? { approved: true as const } : {}) };
@@ -469,11 +514,11 @@ export function assistantAction<Args extends PropertyValidators, Returns extends
       args: { ...entry.args, ...changeArgs },
       returns: entry.returns,
       handler: async (ctx, args) => {
-        const { userId, workspaceId, stepId, fromStep, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
+        const { userId, workspaceId, stepId, fromStep, accessCall, approved, approvedCredits, ...own } = args as unknown as ObjectType<typeof changeArgs> & Record<string, unknown>;
         // The sender may have been suspended or deleted since the turn began.
         const actor: Actor = await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
         const from = stepId ?? fromStep;
-        return entry.run(ctx, { ...actor, author: "assistant" }, own as ObjectType<Args>, { ...(stepId ? { stepId } : {}), ...(from ? { from } : {}), approved: approved === true, ...(approvedCredits === undefined ? {} : { credits: approvedCredits }) });
+        return entry.run(ctx, { ...actor, author: "assistant" }, own as ObjectType<Args>, { ...(accessCall && { accessCall }), ...(stepId ? { stepId } : {}), ...(from ? { from } : {}), approved: approved === true, ...(approvedCredits === undefined ? {} : { credits: approvedCredits }) });
       },
     }),
     entry.path,

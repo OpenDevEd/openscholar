@@ -14,21 +14,21 @@ import { useWorkspaces, WorkspaceTile, type WorkspaceRow } from "./parts";
  * `except` leaves one out, such as the one an item is moving from; `detail` says what each line under its name says,
  * its credits unless given; `refused` says why one can't be picked, which then shows in its place, the line off.
  */
-export function WorkspacePicker({ value, onChange, disabled = false, except, detail, refused }: { value: Id<"workspaces"> | undefined; onChange: (workspaceId: Id<"workspaces">) => void; disabled?: boolean; except?: Id<"workspaces">; detail?: (workspace: WorkspaceRow) => string; refused?: (workspace: WorkspaceRow) => string | undefined }) {
+export function WorkspacePicker({ value, onChange, disabled = false, except, detail, refused }: { value: Id<"workspaces"> | Id<"workspaces">[] | undefined; onChange: (workspaceId: Id<"workspaces">) => void; disabled?: boolean; except?: Id<"workspaces">; detail?: (workspace: WorkspaceRow) => string; refused?: (workspace: WorkspaceRow) => string | undefined }) {
   const t = useTranslations("workspaces");
   const tc = useTranslations("common");
   const format = useFormatter();
   const workspaces = useWorkspaces();
   return (
-    <div role="radiogroup" aria-label={t("workspace")} className={LIST}>
+    <div role={Array.isArray(value) ? "group" : "radiogroup"} aria-label={t("workspace")} className={LIST}>
       {(workspaces.list ?? []).filter((workspace) => workspace.workspaceId !== except).map((workspace) => {
-        const on = workspace.workspaceId === value;
+        const on = Array.isArray(value) ? value.includes(workspace.workspaceId) : workspace.workspaceId === value;
         const why = refused?.(workspace);
         return (
           <button
             key={workspace.workspaceId}
             type="button"
-            role="radio"
+            role={Array.isArray(value) ? "checkbox" : "radio"}
             aria-checked={on}
             disabled={disabled || why !== undefined}
             onClick={() => onChange(workspace.workspaceId)}

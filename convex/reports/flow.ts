@@ -17,7 +17,7 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../lib/functi
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { MAX_ORGANIZATIONS_PER_PERSON } from "../lib/queryBounds";
-import { assistantQuery, defineUserQuery, userQuery, workspaceMutation, workspaceQuery } from "../lib/userActions";
+import { sharedQuery, sharedMutation, assistantQuery, defineUserQuery, userQuery, workspaceMutation } from "../lib/userActions";
 import { actorIn, type Actor } from "../workspaces/actor";
 import { workspacesOf } from "../workspaces/personal";
 import { placeCatalog } from "../../lib/constants";
@@ -355,7 +355,7 @@ function canSignAgain(report: Doc<"reports">) {
  * workspace may start only so many a day. `version` is the agreement the person read: one changed since is read
  * again before it's signed. Answers the new report's key.
  */
-export const sign = workspaceMutation({
+export const { browser: sign, delegated: signForAccess } = sharedMutation({
   args: { newAfter: v.optional(v.union(v.string(), v.null())), revise: v.optional(v.object({ key: v.string(), updatedAt: v.number() })), name: v.string(), onBehalfOfAll: v.boolean(), version: v.number(), /** The licence the report is published under. */ licence: licenceValidator, /** A promotion code applied to the licence's price, kept for the activation. */ voucher: v.optional(voucherValidator), /** What pays for it, as chosen with the licence. */ payWith: v.optional(payWithValidator), /** Who may get its PDF, as its licence allows (`fileAccessOf`). */ fileAccess: v.optional(fileAccessValidator), /** Where its copy is archived: Openscholar's Zenodo account, or the signer's own, connected. */ archive: v.optional(v.union(v.literal("openscholar"), v.literal("own"))), /** The services it gets of those the series lets authors pick (lib/reports/identifiers.ts). */ services: v.optional(v.array(serviceIdValidator)) },
   returns: v.string(),
   handler: async (ctx, actor, { newAfter, revise, name, onBehalfOfAll, version, licence: chosen, voucher: applied, payWith, fileAccess: asked, archive, services = [] }) => {
@@ -488,7 +488,7 @@ function problemOfPick(identifiers: Identifiers, services: ServiceId[]) {
 }
 
 /** Asks again for the identifier a report was left without at signing: its numbered DOI, or the DOCiD its byline prints. */
-export const mintAgain = workspaceMutation({
+export const { browser: mintAgain, delegated: mintAgainForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -515,7 +515,7 @@ function keptFileAccess(asked: FileAccess | undefined): FileAccess | null {
  * Who may get a report's PDF, changed by anyone who may change the report, as its licence allows. A live report's
  * registrars take the change (Zenodo restricts or opens the file), and its page, search and saved copies follow.
  */
-export const setFileAccess = workspaceMutation({
+export const { browser: setFileAccess, delegated: setFileAccessForAccess } = sharedMutation({
   args: { key: v.string(), fileAccess: fileAccessValidator },
   returns: v.null(),
   handler: async (ctx, actor, { key, fileAccess }) => {
@@ -540,7 +540,7 @@ export async function changeFileAccess(ctx: MutationCtx, report: Doc<"reports">,
 
 /** The author's corrections, kept as they make them, so leaving the details step loses nothing. A title being
  * retyped is kept empty; the checks are what need one. */
-export const saveDetails = workspaceMutation({
+export const { browser: saveDetails, delegated: saveDetailsForAccess } = sharedMutation({
   args: {
     key: v.string(),
     /** The fields this form changed. The rest stay as they are, so a field another tab saved meanwhile isn't written over. */
@@ -572,7 +572,7 @@ export const saveDetails = workspaceMutation({
  * until then the report's. Checked like the rest of its details when its checks run (`requireLanding`): an address is
  * kept as it is typed here.
  */
-export const chooseLanding = workspaceMutation({
+export const { browser: chooseLanding, delegated: chooseLandingForAccess } = sharedMutation({
   args: { key: v.string(), landing: landingValidator },
   returns: v.null(),
   handler: async (ctx, actor, { key, landing }) => {
@@ -609,7 +609,7 @@ export const discard = workspaceMutation({
  * ready to activate or waiting for a reviewer (or for one its author asked for) is `reopened`: with nothing changed it goes back to its checks as they
  * were (`backToChecks`), and anything changed runs them again.
  */
-export const goTo = workspaceMutation({
+export const { browser: goTo, delegated: goToForAccess } = sharedMutation({
   args: { key: v.string(), step: v.union(v.literal("doi"), v.literal("upload"), v.literal("details")) },
   returns: v.null(),
   handler: async (ctx, actor, { key, step }) => {
@@ -653,7 +653,7 @@ export const paymentOf = async (ctx: QueryCtx, reportId: Id<"reports">) => {
  * its `off` is the share Autumn quoted for it (`activation.quoteCode`), kept to show the bill, never to charge by.
  * Not a change to the report itself: its place in the list and its forms are left as they are.
  */
-export const choosePayment = workspaceMutation({
+export const { browser: choosePayment, delegated: choosePaymentForAccess } = sharedMutation({
   args: { key: v.string(), payWith: v.optional(payWithValidator), voucher: v.optional(v.union(voucherValidator, v.null())) },
   returns: v.null(),
   handler: async (ctx, actor, { key, payWith, voucher }) => {
@@ -666,7 +666,7 @@ export const choosePayment = workspaceMutation({
 });
 
 /** Back to the checks a report left with nothing changed (`reopened`): as they were, approval and all, without running them again. */
-export const backToChecks = workspaceMutation({
+export const { browser: backToChecks, delegated: backToChecksForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -682,7 +682,7 @@ export const backToChecks = workspaceMutation({
  * Reads the report's details again, from the PDF that replaced another: the ones it kept were read from the PDF
  * before, which may have been the wrong file. What was typed over them goes with them, as the author asked.
  */
-export const readAgain = workspaceMutation({
+export const { browser: readAgain, delegated: readAgainForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -703,7 +703,7 @@ export const readAgain = workspaceMutation({
  * The author has Openscholar add the byline to the PDF already uploaded, which lacks it: the PDF is read again, and
  * that reading adds the page (./reading.ts). The report's details stay as they are.
  */
-export const addByline = workspaceMutation({
+export const { browser: addByline, delegated: addBylineForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -721,7 +721,7 @@ export const addByline = workspaceMutation({
  * Whether the report takes a PDF now, asked before the browser sends one (lib/files/upload.ts), so a refusal comes
  * before the upload and not after it.
  */
-export const startUpload = workspaceMutation({
+export const { browser: startUpload, delegated: startUploadForAccess } = sharedMutation({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }) => {
@@ -739,7 +739,7 @@ export const startUpload = workspaceMutation({
  * A PDF that replaces another keeps the report's details as its author left them: only its text and pages are read
  * anew, for the checks. A file that can't be this report's is deleted, and why is the answer: a throw would keep the file.
  */
-export const attachPdf = workspaceMutation({
+export const { browser: attachPdf, delegated: attachPdfForAccess } = sharedMutation({
   args: { key: v.string(), file: v.id("storedFiles"), name: v.string(), cover: v.optional(v.id("storedFiles")), /** The cover's width over its height, as the browser drew it. */ coverShape: v.optional(v.number()), /** Who adds the byline, as the author chose at the upload. A page still open from before the choice sends none. */ bylineBy: v.optional(bylineByValidator) },
   returns: v.union(v.null(), v.string()),
   handler: async (ctx, actor, { key, file, name, cover, coverShape, bylineBy }) => {
@@ -782,7 +782,7 @@ export const attachPdf = workspaceMutation({
  * The author of a report its checks failed asks a person to look, with what they think the checks got wrong. That
  * shows the words to a reviewer and nothing else: a reviewer can approve or decline any report, asked or not.
  */
-export const requestReview = workspaceMutation({
+export const { browser: requestReview, delegated: requestReviewForAccess } = sharedMutation({
   args: { key: v.string(), comment: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key, comment }) => {
@@ -820,7 +820,7 @@ async function waitingChanges(ctx: QueryCtx, actor: Actor, key: string, seenAt: 
  * The author of changes a check refused asks a person to look, with what they think the check got wrong. The
  * changes then wait for a reviewer.
  */
-export const requestChangesReview = workspaceMutation({
+export const { browser: requestChangesReview, delegated: requestChangesReviewForAccess } = sharedMutation({
   args: { key: v.string(), seenAt: v.number(), comment: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key, seenAt, comment }) => {
@@ -841,7 +841,7 @@ export const requestChangesReview = workspaceMutation({
  * `since` is what the form was opened on: ones typed over a report that has changed since are not kept. Null
  * gives up what was typed, as Cancel does.
  */
-export const typeChanges = workspaceMutation({
+export const { browser: typeChanges, delegated: typeChangesForAccess } = sharedMutation({
   args: {
     key: v.string(),
     since: v.number(),
@@ -1181,7 +1181,7 @@ export async function signedAgreement(ctx: QueryCtx, report: Doc<"reports">) {
 }
 
 /** A report's signed agreement, for its workspace to read, save or print from its own page. */
-export const agreement = workspaceQuery({
+export const { browser: agreement, delegated: agreementForAccess } = sharedQuery({
   args: { key: v.string() },
   returns: v.union(v.null(), signedAgreementValidator),
   handler: async (ctx, actor, { key }) => {

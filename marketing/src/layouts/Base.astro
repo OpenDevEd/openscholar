@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { APP, COMMUNITIES, COMPARISONS, INTENTS, NAV, SECTIONS } from "../data/site.mjs";
-import { GUIDES } from "../data/docs.mjs";
+import { DOC_SECTIONS } from "../data/docs.mjs";
 import { ORGANIZATION } from "../../../lib/seo/organization";
 import Icon from "../components/Icon.astro";
 import Arrow from "../components/Arrow.astro";
@@ -11,6 +11,7 @@ import AfewDock from "../components/AfewDock.astro";
 import markFile from "../data/mark.svg?raw";
 const { title, description, og = "/og.jpg", top = "#091026" } = Astro.props;
 const path = Astro.url.pathname, sections = SECTIONS[path] ?? [];
+const docs = path === "/docs" || path.startsWith("/docs/");
 // The logo inline, so it can tilt on hover and its colours follow the page.
 const MARK = markFile.replace(/<\/?svg[^>]*>/g, "");
 // Who we are, the same on every page, so search engines and answer engines tie the site, the app and the name together.
@@ -19,15 +20,15 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
   { "@type": "SoftwareApplication", name: "Openscholar", url: APP, applicationCategory: "ReferenceApplication", operatingSystem: "Web", publisher: { "@id": "https://openscholar.ai/#org" }, description: "The evidence workspace for research teams: find the literature, screen it against your criteria, extract the data and publish what you learn." },
   ...(path === "/" ? [{ "@type": "WebSite", "@id": "https://openscholar.ai/#website", name: "Openscholar", url: "https://openscholar.ai/", publisher: { "@id": "https://openscholar.ai/#org" } }] : []),
 ] };
-const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize", "list"], ["screening", "sieve"], ["extraction", "table"], ["assistant", "spark"]]], ["Teams", [["workspaces", "merge"], ["account", "key"]]], ["Communities", [["community-setup", "globe"], ["community-readers", "cite"], ["community-admin", "pen"]]]];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-docs={docs ? "" : undefined}>
 <head>
   <meta charset="utf-8" />
   {/* The page's colour comes first, so the browser never shows white while the rest of the page arrives. */}
   {top !== "#ffffff" && <meta name="color-scheme" content="dark" />}
   <style is:inline set:html={`html{background:${top}}`} />
+  {!docs && <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
@@ -66,7 +67,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
         : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.end).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
       el.dataset.ltDone = "";
     } }; }</script>
-  <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
+  <script is:inline>document.documentElement.classList.add("has-js"); if (!document.documentElement.hasAttribute("data-docs") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}
   <link rel="expect" href="#top" blocking="render" />
@@ -86,7 +87,17 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
       frame reads as the start of it, not as a flash before a second move. */}
   <script is:inline>{
     const bar = () => document.querySelector(".bar"), html = document.documentElement;
-    addEventListener("pageswap", (e) => { html.cut = !!html.move; if (html.held) e.viewTransition?.skipTransition(); try { sessionStorage.setItem("bar", Math.round(bar()?.getBoundingClientRect().width || 0)); } catch {} });
+    addEventListener("pageswap", (e) => {
+      html.cut = !!html.move;
+      // Documentation opts out of the transition even when the outgoing page opted in.
+      if (e.viewTransition && e.activation && new URL(e.activation.entry.url).pathname.startsWith("/docs/")) {
+        e.viewTransition.ready.catch(error => { if (error.name !== "AbortError") throw error; });
+        e.viewTransition.skipTransition();
+        return;
+      }
+      if (html.held) e.viewTransition?.skipTransition();
+      try { sessionStorage.setItem("bar", Math.round(bar()?.getBoundingClientRect().width || 0)); } catch {}
+    });
     addEventListener("pagereveal", (e) => {
       const move = e.viewTransition, b = bar(); if (!move) return;
       if (html.cut) { html.cut = false; move.skipTransition(); return; }
@@ -126,7 +137,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
             {n.live && <div class="live"><span>See one live</span><div class="lv">{COMMUNITIES.map(({ key, name: t, url: u, color }) => <a href={u} aria-label={t} style={`--c:${color}`}><img src={`/img/comm-${key}.avif`} width="280" height="280" loading="lazy" decoding="async" alt="" /><b>{t}</b></a>)}</div></div>}
           </div>
           <div class="stage">{n.rows.map((r, i) => <div class:list={["st", `f-${r.field}`]} data-st={i}>{r.art && <img class="a" data-src={`/img/art-${r.art}-960.avif`} alt="" />}{r.img && <img class="s" data-src={`/img/screens/${r.img}-1000.avif`} alt="" />}</div>)}</div>
-        </div> : <div class="guides">{DOCS.map(([head, ids]) => <div class="g-col"><span>{head}</span>{ids.map(([id, icon]) => <a href={`/docs/#${id}`}><Icon name={icon} size={16} /><span class="roll" data-t={GUIDES.find((g) => g.id === id).title}><span>{GUIDES.find((g) => g.id === id).title}</span></span></a>)}</div>)}</div>}
+        </div> : <div class="guides">{DOC_SECTIONS.map(({title, guides}) => <div class="g-col"><span>{title}</span>{guides.map(({id, icon, title}) => <a href={`/docs/#${id}`}><Icon name={icon} size={16} /><span class="roll" data-t={title}><span>{title}</span></span></a>)}</div>)}</div>}
       </div>)}
     </div>
   </div>
@@ -159,7 +170,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   /* A dark glass capsule that tightens once the page moves under it. */
   .top { position: sticky; top: max(10px, env(safe-area-inset-top)); z-index: 50; max-width: 1280px; height: 64px; margin: max(10px, env(safe-area-inset-top)) auto calc(-64px - max(10px, env(safe-area-inset-top))); padding-inline: var(--gap); color: #fff; }
   .bar { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 64px; margin-inline: auto; padding: 0 10px 0 16px; border-radius: 20px; background: linear-gradient(#171c2b, #0b0f1a); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .08), 0 18px 40px -20px rgb(4 7 16 / .7); transition: width .4s var(--ease); }
-  .stuck .bar { width: min(100%, 1180px); }
+  :global(html:not([data-docs])) .stuck .bar { width: min(100%, 1180px); }
   /* Light from the pointer catches the capsule's edge. */
   .bar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: radial-gradient(180px circle at var(--bx, 50%) 50%, rgb(255 222 186 / .9), transparent 70%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; } .bar:hover::before { opacity: 1; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 18px; letter-spacing: -.02em; flex: none; }
@@ -203,7 +214,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   .live { position: relative; display: grid; gap: 6px; margin-top: 6px; padding: 12px 10px 8px; border-top: 1px solid rgb(255 255 255 / .1); font-size: 13px; } .live > span { color: rgb(255 255 255 / .55); transition: opacity .12s var(--ease); } .live:has(a:is(:hover, :focus-visible)) > span { opacity: 0; } .lv { display: flex; gap: 2px; margin-left: -4px; } .lv a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; transition: background-color .15s var(--ease); } .lv a:hover { background: rgb(255 255 255 / .09); } .lv img { width: 34px; height: 34px; object-fit: contain; filter: saturate(1.5); transition: transform .3s var(--ease), filter .2s var(--ease); } .lv a:is(:hover, :focus-visible) img { transform: scale(1.14); filter: saturate(1.8) drop-shadow(0 0 10px color-mix(in srgb, var(--c) 80%, transparent)); } .lv b { position: absolute; left: 10px; right: 10px; top: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s var(--ease); } .lv a:is(:hover, :focus-visible) b { opacity: 1; }
   .stage { position: relative; margin: 10px 10px 10px 0; border-radius: 14px; overflow: hidden; min-height: 320px; }
   .st { position: absolute; inset: 0; opacity: 0; transition: opacity .25s var(--ease); } .st.on { opacity: 1; } .st .a { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .st .s { position: absolute; left: 24px; top: 24px; width: 620px; max-width: none; border-radius: 10px 0 0 0; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 24px 48px -16px rgb(4 7 16 / .8); transform: translateY(10px); transition: transform .45s var(--ease); } .st.on .s { transform: none; }
-  .guides { display: grid; grid-template-columns: 1.2fr 1fr; gap: 4px 12px; width: 620px; padding: 14px; } .g-col { display: grid; gap: 2px; align-content: start; } .g-col:first-child { grid-row: span 2; } .g-col > span { padding: 4px 10px 6px; font: 400 13px/1 var(--mono); color: rgb(255 255 255 / .55); } .g-col a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 15px; white-space: nowrap; color: rgb(255 255 255 / .85); transition: background-color .15s var(--ease), color .15s var(--ease); } .g-col a :global(svg) { flex: none; opacity: .7; } .g-col a:hover { background: rgb(255 255 255 / .08); color: #fff; }
+  .guides { columns: 2; column-gap: 12px; width: 620px; padding: 14px; } .g-col { display: grid; gap: 2px; break-inside: avoid; } .g-col:nth-child(3) { break-before: column; } .g-col:nth-child(even) { padding-top: 12px; } .g-col > span { padding: 4px 10px 6px; font: 400 13px/1 var(--mono); color: rgb(255 255 255 / .55); } .g-col a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 15px; white-space: nowrap; color: rgb(255 255 255 / .85); transition: background-color .15s var(--ease), color .15s var(--ease); } .g-col a :global(svg) { flex: none; opacity: .7; } .g-col a:hover { background: rgb(255 255 255 / .08); color: #fff; }
   .foot { position: relative; isolation: isolate; overflow: clip; background: var(--night); color: #fff; }
   /* Our communities pass along the top of the footer. */
   .belt { display: flex; width: max-content; padding-block: 24px; border-bottom: 1px solid rgb(255 255 255 / .1); animation: belt 46s linear infinite; } .belt:hover, .belt:active, .belt:focus-within, .foot.away .belt { animation-play-state: paused; } /* Held still while pressed too, so a quick click or a tap opens the community it started on. */ @keyframes belt { to { transform: translateX(-50%); } }
@@ -227,6 +238,12 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   .veil { position: absolute; left: 0; top: 0; bottom: 0; width: 300vw; background: linear-gradient(90deg, rgb(7 11 26 / .93) 42%, rgb(7 11 26 / .3) 44.5%, transparent 45% 55%, rgb(7 11 26 / .3) 55.5%, rgb(7 11 26 / .93) 58%); transform: translateX(-150vw); animation: sweep 11s ease-in-out infinite alternate; pointer-events: none; transition: translate .35s var(--ease); }
   .foot.away .veil, .foot.held .veil { animation-play-state: paused; } @keyframes sweep { to { transform: translateX(-50vw); } }
   @media (prefers-reduced-motion: reduce) { .veil { transform: translateX(-100vw); } }
+  :global(html[data-docs]) .veil { transform: translateX(-100vw); }
+  :global(html[data-docs]) .belt { width: 100%; overflow-x: auto; }
+  :global(html[data-docs]) .belt ul[aria-hidden] { display: none; }
+  :global(html[data-docs]) .brand:hover .mark { rotate: none; scale: none; }
+  :global(html[data-docs]) .belt a:hover img, :global(html[data-docs]) .lv a:is(:hover, :focus-visible) img { transform: none; }
+  :global(html[data-docs]) .credit .meet:hover :global(i) { translate: none; }
   /* Five links, the two on the right and the button need 1024 px between them; below that the links go into the menu. */
   @media (max-width: 1023px) { .nav, .signin, .mega { display: none; } .menu { display: block; } }
   @media (max-width: 1180px) { .slot { display: none; } } @media (max-width: 380px) { .name { display: none; } }

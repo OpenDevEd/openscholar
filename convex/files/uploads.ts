@@ -5,7 +5,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { ActionCtx, MutationCtx } from "../_generated/server";
-import { refuseApps, requireAuth } from "../lib/auth";
+import { refuseApps, requireAuth, requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { action, internalAction, internalMutation, internalQuery } from "../lib/functions";
 import { UPLOAD_MAX_BYTES, UPLOAD_PART_BYTES } from "../../lib/files/limits";
@@ -35,11 +35,11 @@ function keyFor(purpose: Purpose, name: string) {
 const tidyName = (name: string) => name.trim().slice(-NAME_MAX) || "file";
 
 export const begin = internalMutation({
-  args: { purpose: uploadPurposeValidator, name: v.string(), contentType: v.string(), bytes: v.number(), key: v.string() },
+  args: { actingAs: v.optional(v.id("users")), purpose: uploadPurposeValidator, name: v.string(), contentType: v.string(), bytes: v.number(), key: v.string() },
   returns: v.id("storedFiles"),
-  handler: async (ctx, { purpose, name, contentType, bytes, key }) => {
+  handler: async (ctx, { actingAs, purpose, name, contentType, bytes, key }) => {
     await refuseApps(ctx);
-    const user = await requireAuth(ctx);
+    const user = actingAs ? await requireActiveUser(ctx, actingAs) : await requireAuth(ctx);
     if (!Number.isInteger(bytes) || bytes <= 0) throw createError("VALIDATION_ERROR", "That file is empty.");
     if (bytes > UPLOAD_MAX_BYTES[purpose]) throw createError("VALIDATION_ERROR", "That file is too large.");
     return await ctx.db.insert("storedFiles", { key, name: tidyName(name), contentType: contentType.slice(0, 200) || "application/octet-stream", bytes, purpose, by: user._id, state: "sending" });
@@ -59,28 +59,34 @@ export const sentInParts = internalMutation({
  * Where the browser sends a file: one address, or one for each part of `partBytes` when it is larger. It says when
  * it is done with `finish`.
  */
-export const start = action({
-  args: { purpose: uploadPurposeValidator, name: v.string(), contentType: v.string(), bytes: v.number() },
-  returns: uploadTargetValidator,
-  handler: async (ctx, args): Promise<{ fileId: Id<"storedFiles">; url?: string; partBytes?: number; parts?: string[] }> => {
+const startInput = v.object({ purpose: uploadPurposeValidator, name: v.string(), contentType: v.string(), bytes: v.number() });
+const startUpload = async (ctx: ActionCtx, args: typeof startInput.type, actingAs?: Id<"users">): Promise<{ fileId: Id<"storedFiles">; url?: string; partBytes?: number; parts?: string[] }> => {
     const key = keyFor(args.purpose, args.name);
-    const fileId: Id<"storedFiles"> = await ctx.runMutation(internal.files.uploads.begin, { ...args, key });
+    const fileId: Id<"storedFiles"> = await ctx.runMutation(internal.files.uploads.begin, { actingAs, ...args, key });
     if (args.bytes <= UPLOAD_PART_BYTES) return { fileId, url: await sendAddress(key) };
     const count = Math.ceil(args.bytes / UPLOAD_PART_BYTES);
     const uploadId = await startParts(key, args.contentType || "application/octet-stream");
     await ctx.runMutation(internal.files.uploads.sentInParts, { fileId, uploadId, count });
     return { fileId, partBytes: UPLOAD_PART_BYTES, parts: await partAddresses(key, uploadId, count) };
+};
+export const start = action({ args: startInput.fields, returns: uploadTargetValidator, handler: (ctx, args) => startUpload(ctx, args) });
+export const startForAccess = internalAction({
+  args: { ...startInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: uploadTargetValidator,
+  handler: async (ctx, { userId, workspaceId, ...args }) => {
+    await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
+    return startUpload(ctx, args, userId);
   },
 });
 
 /** A file the signed-in person is sending, as `start` began it; null for any other. */
 export const sending = internalQuery({
-  args: { fileId: v.id("storedFiles") },
+  args: { actingAs: v.optional(v.id("users")), fileId: v.id("storedFiles") },
   returns: v.union(v.null(), v.object({ key: v.string(), bytes: v.number(), parts: v.optional(v.object({ uploadId: v.string(), count: v.number() })) })),
-  handler: async (ctx, { fileId }) => {
-    const user = await requireAuth(ctx);
+  handler: async (ctx, { actingAs, fileId }) => {
+    const user = actingAs ? await requireActiveUser(ctx, actingAs) : await requireAuth(ctx);
     const file = await ctx.db.get("storedFiles", fileId);
     if (!file || file.by !== user._id || file.state !== "sending") return null;
+    if (actingAs && file.purpose === "report-text") return null;
     return { key: file.key, bytes: file.bytes, ...(file.parts && { parts: file.parts }) };
   },
 });
@@ -107,11 +113,9 @@ const keptKey = (key: string) => `kept/${key}`;
  * expires: the file a report holds can't be changed after it was checked. A file sent in parts needs no copy: once
  * they are joined, their addresses write to nothing.
  */
-export const finish = action({
-  args: { fileId: v.id("storedFiles"), etags: v.optional(v.array(v.string())) },
-  returns: v.null(),
-  handler: async (ctx, { fileId, etags }): Promise<null> => {
-    const file = await ctx.runQuery(internal.files.uploads.sending, { fileId });
+const finishInput = v.object({ fileId: v.id("storedFiles"), etags: v.optional(v.array(v.string())) });
+const finishUpload = async (ctx: ActionCtx, { fileId, etags }: typeof finishInput.type, actingAs?: Id<"users">): Promise<null> => {
+    const file = await ctx.runQuery(internal.files.uploads.sending, { actingAs, fileId });
     if (!file) throw createError("NOT_FOUND", "That upload isn't one of yours, or it has already finished.");
     if (file.parts) {
       if (!etags || etags.length !== file.parts.count) throw createError("VALIDATION_ERROR", "Some parts of the file didn't arrive. Upload it again.");
@@ -126,6 +130,14 @@ export const finish = action({
     }
     await ctx.runMutation(internal.files.uploads.arrived, { fileId, contentType: held.contentType, ...(key !== file.key && { key }) });
     return null;
+};
+export const finish = action({ args: finishInput.fields, returns: v.null(), handler: (ctx, args) => finishUpload(ctx, args) });
+export const finishForAccess = internalAction({
+  args: { ...finishInput.fields, userId: v.id("users"), workspaceId: v.id("workspaces") }, returns: v.null(),
+  handler: async (ctx, { userId, workspaceId, ...args }) => {
+    await ctx.runQuery(internal.workspaces.actor.activeActor, { userId, workspaceId });
+
+    return finishUpload(ctx, args, userId);
   },
 });
 

@@ -3,7 +3,6 @@
 /* A stand-in that takes up the same space as Ubuntu, so text doesn't reflow when the real font arrives on a slow connection. */
 @font-face { font-family: "Ubuntu Fallback"; src: local("Arial"), local("Helvetica"), local("Liberation Sans"); size-adjust: 101.5%; ascent-override: 91.8%; descent-override: 18.6%; line-gap-override: 0%; }
 @font-face { font-family: "Ubuntu Mono"; font-weight: 400; font-display: swap; src: url(/fonts/ubuntu-mono-latin-400-normal.woff2) format("woff2"); }
-@view-transition { navigation: auto; }
 /* Between pages the header stands above the page as it changes, and only the arriving page's header is drawn: the last
    page's is a picture of one instant (a width half way through a glide, a menu still open), and two drawn together show
    as two headers. Base.astro starts the arriving one at the width the last one had. A menu left open is the one part of
@@ -98,7 +97,15 @@ p { text-wrap: pretty; }
 .edge:hover::before { opacity: 1; animation: orbit 2.8s linear infinite; } @keyframes orbit { to { --a: 360deg; } }
 /* Text rolls up to a copy of itself. The copy has empty alt text, so a screen reader reads the label once. */
 .roll { position: relative; display: inline-block; overflow: hidden; vertical-align: top; line-height: 1.35; } .roll > span { display: block; transition: transform .32s var(--ease); } .roll::after { content: attr(data-t); content: attr(data-t) / ""; position: absolute; left: 0; top: 100%; white-space: nowrap; transition: transform .32s var(--ease); } a:hover > .roll > span, a:hover > .roll::after { transform: translateY(-100%); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } @view-transition { navigation: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* Documentation stays still, including shared menus, dialogs and the footer. */
+html[data-docs], html[data-docs] *, html[data-docs] *::before, html[data-docs] *::after, html[data-docs] *::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-docs] .btn:hover i svg, html[data-docs] .btn:active { transform: none; }
+html[data-docs]:not(.cold) .svc:hover { translate: none; }
 @media (max-width: 900px) { .panel > .art img, .hero > .art img { opacity: .24; } .art.dim::after { background: rgb(var(--sc, 6 36 54) / .74); } }
 @media (max-width: 700px) { :root { --gap: 10px; --r: 22px; } }
 @media (max-width: 400px) { .btn { height: auto; min-height: 52px; padding-block: 8px; white-space: normal; line-height: 1.2; } }

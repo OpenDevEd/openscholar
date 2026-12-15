@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Agents and API | Openscholar documentation</title>
+    <link rel="canonical" href={new URL("/docs/", Astro.site)} />
+    <script is:inline>
+      const section = ["#skills", "#keys", "#reference"].includes(location.hash) ? location.hash : "#agents";
+      location.replace("/docs/" + location.search + section);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/docs/#agents" /></noscript>
+  </head>
+  <body><a href="/docs/#agents">Agents and API</a></body>
+</html>

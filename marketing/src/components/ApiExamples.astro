@@ -1,0 +1,88 @@
+---
+import Icon from "./Icon.astro";
+import { estimates } from "../data/agent-estimates.mjs";
+import { discovery } from "../data/site.mjs";
+const examples = [
+  { title: "Workspaces", fn: "workspaces", description: "List accessible workspaces and your permissions. If isDone is false, repeat with the returned continueCursor as args.cursor.",
+    result: { page: [{ workspaceId: "…", name: "Personal" }], permissions: ["read"], isDone: true } },
+  { title: "Screening models", fn: "screening/screenings:models", description: "Choose a model ID from the returned page. Model availability depends on the catalogue.",
+    args: "{ paginationOpts: { numItems: 20, cursor: null } }", result: { page: ["example-model"], isDone: true } },
+  ...estimates,
+  { title: "Screenings", fn: "screening/view:list", description: "List up to five open screenings, newest first, with the number of papers in each.",
+    args: `{
+    show: "open", sort: "newest",
+    paginationOpts: { numItems: 5, cursor: null }
+  }`,
+    output: "result.page.map(({ name, total }) => ({ name, total }))",
+    result: [{ name: "Peer tutoring", total: 24 }] },
+  { title: "Extractions", fn: "extraction/queries:countJobs", description: "Count extraction jobs and chats in the selected workspace.", result: 12 },
+  { title: "Reports", fn: "reports/flow:counts", description: "Count reports at each stage. The toActivate count includes reports waiting for you to activate them.", result: { draft: 1, review: 2, ready: 1, live: 4, failed: 0, declined: 0, all: 8, toActivate: 1 } },
+].map(example => ({ ...example, code: `const discovery = await fetch("${discovery}");
+if (!discovery.ok) throw new Error("Could not find the API");
+const { endpoint } = await discovery.json();
+const response = await fetch(endpoint, {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer " + process.env.OPENSCHOLAR_API_KEY,
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    operation: "${example.fn}",${example.fn === "workspaces" ? "" : '\n    workspaceId: process.env.OPENSCHOLAR_WORKSPACE_ID,'}
+    args: ${example.args ?? "{}"}
+  })
+});
+const { result, error, message } = await response.json();
+if (!response.ok) throw new Error(message ?? error);
+console.log(${example.output ?? "result"});` }));
+---
+<div class="choices" role="group" aria-label="Example query">
+  {examples.map(({title},i) => <button data-method={i} aria-pressed={String(i===0)}>{title}</button>)}
+</div>
+{examples.map(({fn,description,code,result},i) =>
+  <div data-method-panel={i} hidden={i!==0}>
+    <h3><b>Query</b> <code>{fn}</code></h3>
+    <p class="scope">{description}</p>
+    <div class="sample" data-example>
+      <div class="language">
+        JavaScript
+        <button data-copy={code}><Icon name="copy" size={16}/><span aria-live="polite">Copy</span></button>
+      </div>
+      <pre><code>{code}</code></pre>
+    </div>
+    <div class="response"><b>Example result</b><pre><code>{JSON.stringify(result,null,2)}</code></pre></div>
+  </div>)}
+<script>
+  const methods = [...document.querySelectorAll<HTMLButtonElement>("#reference [data-method]")];
+  const panels = [...document.querySelectorAll<HTMLElement>("#reference [data-method-panel]")];
+  let chosen = 0;
+  function show(index: number) {
+    methods.forEach((button,i) => button.setAttribute("aria-pressed",String(i===index)));
+    panels.forEach((panel,i) => panel.hidden = i!==index);
+  }
+  methods.forEach((button,i) => button.onclick = () => show(chosen = i));
+  const search = document.querySelector<HTMLInputElement>("[data-find]")!;
+  search.addEventListener("input",()=>{
+    const query = search.value.trim().toLowerCase();
+    const matches = (i: number) => [methods[i],panels[i]].some(el=>el.textContent.toLowerCase().includes(query));
+    const first = panels.findIndex((_,i)=>matches(i));
+    show(first < 0 || matches(chosen) ? chosen : first);
+  });
+</script>
+<style>
+  .choices [aria-pressed=true] { background:var(--soft); color:var(--brand-ink); }
+  .scope { margin-top:12px; color:var(--t2); font-size:17px; }
+  .sample,.response { margin-top:16px; border-radius:12px; }
+  .response { padding:18px 22px; background:var(--soft); }
+  .choices,.language { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+  .choices { margin:20px 0; }
+  .language { padding:10px 12px 10px 20px; border-bottom:1px solid #ffffff25; font-size:14px; color:#c1c7db; }
+  .language button { padding:6px 10px; margin-left:auto; color:white; }
+  .language button:hover { background:#ffffff1a; }
+  h3 b,.response b { font-size:14px; color:#00714d; }
+  .sample { background:var(--sky); color:#f5f6ff; }
+  pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .sample pre { padding:20px; }
+  @media(max-width:840px) {
+    .choices button { padding:8px; font-size:13px; }
+  }
+</style>

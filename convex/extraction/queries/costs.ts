@@ -1,3 +1,5 @@
+import { signedInAs as accessContext } from "../../lib/userActions";
+import { internalQuery as accessQuery } from "../../lib/functions";
 /** Live credit total for one job, for the cost badge and completion toast, and what a job would cost before it runs. */
 
 import { query, type QueryCtx } from "../../_generated/server";
@@ -33,16 +35,23 @@ export const getJobCostForAssistant = assistantQuery(getJobCostAction);
  * models their extractions run on: what its start checks their balance against
  * (../mutations/jobs.ts `startJobFor`). Null when signed out.
  */
-export const estimateJob = query({
+const estimateJobArgs = v.object({ papers: v.number(), questions: v.array(questionTypeValidator), usePdfs: v.boolean(), workspaceId: v.optional(v.id("workspaces")) });
+const estimateJobDefinition = {
   // The page's workspace, whose preset an organization's work runs on (#651); none, the person's own.
-  args: { papers: v.number(), questions: v.array(questionTypeValidator), usePdfs: v.boolean(), workspaceId: v.optional(v.id("workspaces")) },
+  args: estimateJobArgs.fields,
   returns: v.union(v.number(), v.null()),
-  handler: async (ctx, { papers, questions, usePdfs, workspaceId }) => {
+  handler: async (ctx: QueryCtx, { papers, questions, usePdfs, workspaceId }: typeof estimateJobArgs.type) => {
     const working = await workingIn(ctx, await getCurrentUser(ctx), workspaceId);
     if (!working) return null;
     const pricing = await extractionPricing(ctx, await extractionStamp(ctx, working));
     return Math.max(0, papers) * extractionPaperCredits(pricing, questions.map((type) => ({ type })), usePdfs);
   },
+};
+export const estimateJob = query({ args: estimateJobArgs.fields, returns: estimateJobDefinition.returns, handler: estimateJobDefinition.handler });
+export const estimateJobForAccess = accessQuery({
+  args: { ...estimateJobArgs.fields, userId: v.id("users"), workspaceId: v.id("workspaces") },
+  returns: estimateJobDefinition.returns,
+  handler: async (ctx, { userId, ...args }) => estimateJobDefinition.handler(await accessContext(ctx, userId), args),
 });
 
 /** The most retrying a job's `count` failed questions costs (../mutations/retry.ts). */

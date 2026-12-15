@@ -5,6 +5,14 @@ const conflict = () => new Error('{"code":"OptimisticConcurrencyControlFailure",
 const noWait = async () => {};
 
 describe("retryOnConflict", () => {
+  it("recognizes the hosted response without the JSON error code", async () => {
+    let calls = 0;
+    await retryOnConflict(async () => {
+      if (++calls === 1) throw new Error('Documents read from or written to the "rateLimits" table changed while this mutation was being run and on every subsequent retry.');
+    }, 2, noWait);
+    expect(calls).toBe(2);
+  });
+
   it("runs a write again after a write conflict, until it succeeds", async () => {
     let calls = 0;
     const result = await retryOnConflict(async () => { calls++; if (calls < 3) throw conflict(); return "done"; }, 5, noWait);

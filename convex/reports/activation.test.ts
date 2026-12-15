@@ -943,3 +943,58 @@ describe("a member's report ready to activate", () => {
     expect(await emailed(world, own.key)).toEqual([]);
   });
 });
+
+describe("publishing with a scoped personal key", () => {
+  async function publication(cardAccess = false) {
+    const w = await setup();
+    const { key } = await checked(w, [passed("byline")]);
+    const token = await w.author.action(api.access.keys.issue, { request: {
+      fields: { name: "Publisher", workspaces: [w.own], permissions: cardAccess ? ["publish", "card"] : ["publish"] }, days: 30,
+    } });
+    return async (params: Record<string, unknown>, requestId = "activate") => {
+      const reply = await w.t.fetch("/access", {
+        method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ operation: "reports/activation:activate", workspaceId: w.own, requestId, args: { key, payWith: "balance", price: 10, expect: 0, ...params } }),
+      });
+      return { status: reply.status, ...await reply.json() };
+    };
+  }
+
+  it.each([
+    ["publication balance", { monthly: 10 }, {}],
+    ["100% coupon", {}, { code: "FREEDOI" }],
+    ["customer credit", { credit: 10 }, { payWith: "card" }],
+  ] as const)("uses %s without requiring a card or permission to charge one", async (_, funds, args) => {
+    const pay = await publication();
+    const billing = autumnStub(funds);
+    expect(await pay(args)).toMatchObject({ status: 200, result: { live: true } });
+    const calls = billing.asked.length;
+    expect(await pay(args)).toMatchObject({ status: 200, result: { live: true } });
+    expect(billing.asked).toHaveLength(calls);
+  });
+
+  it("offers hosted checkout without authorizing an automatic charge", async () => {
+    const pay = await publication();
+    const billing = autumnStub({});
+    expect(await pay({ expect: 10 })).toMatchObject({ status: 403 });
+    expect(await pay({}, "zero")).toMatchObject({ status: 409 });
+    expect(billing.asked.map(call => call.path)).not.toContain("billing.attach");
+    expect(await pay({ otherCard: true, payWith: "card", expect: 10 }, "checkout")).toMatchObject({ status: 200, result: { url: CHECKOUT } });
+  });
+
+  it("won't charge a saved card unless explicitly permitted, even if it appears during checkout", async () => {
+    const pay = await publication();
+    const billing = autumnStub({ card: true });
+    expect(await pay({ expect: 10 })).toMatchObject({ status: 403 });
+    expect(await pay({ otherCard: true, payWith: "card", expect: 10 }, "checkout")).toMatchObject({ status: 200, result: { url: CHECKOUT } });
+    expect(billing.asked.filter(call => call.path === "billing.attach")).toMatchObject([{ redirect: "always" }]);
+  });
+
+  it("only charges within the caller's ceiling, once", async () => {
+    const pay = await publication(true);
+    const billing = autumnStub({ card: true });
+    expect(await pay({ expect: 9 })).toMatchObject({ status: 409 });
+    for (let i = 0; i < 2; i++) expect(await pay({ expect: 10 }, "accepted")).toMatchObject({ status: 200, result: { live: true } });
+    expect(billing.asked.filter(call => call.path === "billing.attach")).toHaveLength(1);
+  });
+});

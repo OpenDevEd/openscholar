@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { fileRefValidator } from "../files/validators";
 import { internalMutation } from "../lib/functions";
-import { requireAuth } from "../lib/auth";
+import { requireAuth, requireActiveUser } from "../lib/auth";
 import { createError } from "../lib/errors";
 import { taskModels } from "../ai/serverModel";
 import { actorFor } from "../workspaces/actor";
@@ -22,6 +22,7 @@ import { changeStageValidator, checkResultValidator, checkResultsValidator, chec
  */
 export const start = internalMutation({
   args: {
+    actingAs: v.optional(v.id("users")),
     workspaceId: v.id("workspaces"),
     key: v.string(),
     metadata: metadataValidator,
@@ -45,8 +46,8 @@ export const start = internalMutation({
     /** The PDF whose last page Openscholar added, for a report on its way out: that page is written again with these details. */
     page: v.optional(v.object({ file: fileRefValidator, name: v.string(), at: v.number(), line: v.string(), series: v.string(), publisher: v.string(), /** The PDF as its author uploaded it, which the page is made from. */ original: v.optional(fileRefValidator), /** A live report's new PDF (./nextPdf.ts), not its own. */ next: v.optional(v.boolean()) })),
   })),
-  handler: async (ctx, { workspaceId, key, metadata, runId, from }) => {
-    const actor = await actorFor(ctx, await requireAuth(ctx), workspaceId);
+  handler: async (ctx, { actingAs, workspaceId, key, metadata, runId, from }) => {
+    const actor = await actorFor(ctx, actingAs ? await requireActiveUser(ctx, actingAs) : await requireAuth(ctx), workspaceId);
     const report = await ctx.db.query("reports").withIndex("by_key", (q) => q.eq("key", key)).unique();
     if (!report || report.workspaceId !== workspaceId) throw createError("NOT_FOUND", "This report isn't one of this workspace's, or it was discarded.");
     if (!mayChange(actor, report)) throw createError("FORBIDDEN", OWNERS_ONLY);

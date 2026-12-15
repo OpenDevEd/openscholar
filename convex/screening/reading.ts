@@ -16,6 +16,7 @@ import { answerOf } from "../../lib/screening/rules";
 import { screeningPaperCredits } from "../../lib/pricing";
 import { readsPdfOf, screeningPdfCredits } from "../../lib/pricing/estimate";
 import type { AITrackingEntry } from "../../lib/posthog-ai-shared";
+import { chargeDescription } from "../access/budget";
 import { outOfCredits, withUserCredits } from "../ai/helpers";
 import { openRouterModel } from "../ai/provider";
 import { createError } from "../lib/errors";
@@ -45,10 +46,20 @@ export const readPaper = internalAction({
     if (file && !address) return { read: false, why: "unreadable", error: "This paper's PDF is gone." };
     // What the screening quoted this paper at, at the effort the model reads at: it is never charged more.
     const quoted = file ? screeningPdfCredits(pricing, pages, context.effort) : screeningPaperCredits(pricing, context.effort);
+    let reservedIn: string | undefined;
     try {
+      if (context.accessCall) {
+        try {
+          reservedIn = await ctx.runMutation(internal.access.calls.reserve, { call: context.accessCall, amount: quoted });
+        } catch (error) {
+          if (!outOfCredits(error)) throw error;
+          await ctx.runMutation(internal.screening.readings.pauseAtLimit, { jobId: context.jobId, call: context.accessCall });
+          return { read: false, why: "held" };
+        }
+      }
       const { result, credits } = await withUserCredits<ScreeningReadData>(
         ctx,
-        { userId: context.userId, workspaceId: context.workspaceId, chargeId: `screening:${voteId}:${crypto.randomUUID()}`, estimate: quoted, most: quoted, hold: false, balance: context.balance, clerkId: context.clerkId, kind: "screening", description: "Screening", model: context.model.slug },
+        { userId: context.userId, workspaceId: context.workspaceId, chargeId: `screening:${voteId}:${crypto.randomUUID()}`, estimate: quoted, most: quoted, hold: false, balance: context.balance, clerkId: context.clerkId, kind: "screening", description: chargeDescription("Screening", context.connection), model: context.model.slug },
         pricing,
         async () => {
           const batch = await processScreeningBatch({ model: await openRouterModel(context.model.slug), effort: context.effort, decisionsKey: process.env.OPENROUTER_API_KEY, sessionId: String(context.jobId), papers: [{ id: voteId, title: context.paper.title, abstract: context.paper.abstract ?? "", ...(address ? { file: { data: new URL(address), filename: "paper.pdf" } } : {}) }], questions, passages: true });
@@ -61,6 +72,9 @@ export const readPaper = internalAction({
           return { result: read, totalUsage, trackingEntries };
         },
       );
+      const heldIn = reservedIn;
+      reservedIn = undefined;
+      if (context.accessCall && quoted > credits) await ctx.runMutation(internal.access.calls.reserve, { call: context.accessCall, amount: credits - quoted, reservedIn: heldIn });
       // By criterion, in the order they were asked.
       const answers = Object.fromEntries(context.criteria.map((criterion, i) => [criterion.key, answerOf(result.responses[questions[i]!] ?? null)]));
       const confidences = Object.fromEntries(context.criteria.flatMap((criterion, i) => (result.confidences[questions[i]!] === undefined ? [] : [[criterion.key, result.confidences[questions[i]!]!]])));
@@ -71,6 +85,7 @@ export const readPaper = internalAction({
       return { read: true, answers, confidences, ...(passages && Object.keys(passages).length ? { passages } : {}), credits, askedAt };
     } catch (error) {
       // The workspace can't pay for this paper: its screening's models stop where they are until it can.
+      if (context.accessCall && reservedIn) await ctx.runMutation(internal.access.calls.reserve, { call: context.accessCall, amount: -quoted, reservedIn });
       if (outOfCredits(error)) return { read: false, why: "credits" };
       throw error;
     }
