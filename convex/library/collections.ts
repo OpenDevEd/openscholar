@@ -14,8 +14,8 @@ import { createError } from "../lib/errors";
 import { planLimit } from "../billing/accounts";
 import { assistantMutation, assistantQuery, defineUserMutation, defineUserQuery, reversedBy, userMutation, userQuery, workspaceMutation } from "../lib/userActions";
 import { addCollectionMembership, editableCollection, readableCollection, removeCollectionMembership } from "./collectionMembership";
-import { findItem } from "./find";
-import { asRaters, collectionRatingRow, collectionRatingsOf, everyRater, organizationOfCollection, placeOf, purgeCollectionRatings, raterValidator, ratingOrNone, requireRating, setCollectionRating as setRating, shownRater } from "../ratings";
+import { findItem, placeOf } from "./find";
+import { asRaters, collectionRatingRow, collectionRatingsOf, everyRater, organizationOfCollection, purgeCollectionRatings, raterValidator, ratingOrNone, requireRating, setCollectionRating as setRating, shownRater } from "../ratings";
 import { collectionHome, followed, shownOutside } from "./followed";
 import { copyFacetBatch } from "./facets";
 import { collectionSortName } from "./sortName";
@@ -383,14 +383,7 @@ export const removeFromCollectionAction = defineUserMutation({
   seenOutside: true,
   run: async (ctx, actor, args) => {
     await editableCollection(ctx, actor, args.collectionId);
-    const existing = await ctx.db
-      .query("libraryItemCollections")
-      .withIndex("by_collection_item", (q) =>
-        q
-          .eq("collectionId", args.collectionId)
-          .eq("libraryItemId", args.libraryItemId)
-      )
-      .unique();
+    const existing = await placeOf(ctx, args.collectionId, args.libraryItemId);
     if (!existing) {
       // An undo for a paper that has left the library since says so: put back, it's under a new ID.
       if (args.assignedAt !== undefined && !(await ctx.db.get("libraryItems", args.libraryItemId))) throw createError("NOT_FOUND", "This paper has left the library since then.");
@@ -460,12 +453,7 @@ export const listCollectionsAction = defineUserQuery({
           name: collection.name,
           itemCount: collection.itemCount,
           ...(await makerOf(collection.workspaceId === workspaceId ? collection.createdBy : undefined).then((maker) => (maker ? { by: maker } : {}))),
-          containsItem:
-            libraryItemId !== undefined &&
-            (await ctx.db
-              .query("libraryItemCollections")
-              .withIndex("by_collection_item", (q) => q.eq("collectionId", collection._id).eq("libraryItemId", libraryItemId))
-              .unique()) !== null,
+          containsItem: libraryItemId !== undefined && (await placeOf(ctx, collection._id, libraryItemId)) !== null,
         })),
       ),
     };

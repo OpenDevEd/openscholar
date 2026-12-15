@@ -38,7 +38,7 @@ export const findAction = defineUserQuery({
         ? ctx.db.query("collections").withSearchIndex("search_name", (q) => q.search("name", searchTerms(needle)!).eq("workspaceId", actor.workspaceId))
         : ctx.db.query("collections").withIndex("by_workspace_sortName", (q) => q.eq("workspaceId", actor.workspaceId))
       ).take(EACH),
-      readLibraryPage(ctx, actor.workspaceId, { ...(needle ? { searchText: needle } : {}), sortBy: "savedAt", sortOrder: "desc" }, first),
+      readLibraryPage(ctx, { workspaceId: actor.workspaceId }, { ...(needle ? { searchText: needle } : {}), sortBy: "savedAt", sortOrder: "desc" }, first),
     ]);
     const groups = [
       // A search found by its filters alone has no query: it's named by its question, or left out when it has neither.

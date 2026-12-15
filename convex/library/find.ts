@@ -16,3 +16,7 @@ export async function findItem(ctx: Pick<QueryCtx, "db">, workspaceId: Id<"works
   if (!key) return null;
   return await ctx.db.query("libraryItems").withIndex("by_workspace_paperKey", (q) => q.eq("workspaceId", workspaceId).eq("paperKey", key)).first();
 }
+
+/** A paper's place in a collection. */
+export const placeOf = (ctx: Pick<QueryCtx, "db">, collectionId: Id<"collections">, libraryItemId: Id<"libraryItems">) =>
+  ctx.db.query("libraryItemCollections").withIndex("by_collection_item", (q) => q.eq("collectionId", collectionId).eq("libraryItemId", libraryItemId)).unique();
