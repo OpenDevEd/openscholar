@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { searchTerms } from "../lib/searchText";
 import { paginationOptsValidator, paginationResultValidator, type Cursor, type PaginationOptions } from "convex/server";
 import { v, type Infer, type ObjectType } from "convex/values";
+import { pick } from "convex-helpers";
 import { stream, type QueryStream } from "convex-helpers/server/stream";
 import schema from "../schema";
 import { createError } from "../lib/errors";
@@ -18,7 +19,7 @@ import { countInRange } from "./facets";
 import { libraryRanges, type LibraryRange } from "../../lib/library/filters";
 import { assistantQuery, defineUserQuery, userQuery, workspaceQuery } from "../lib/userActions";
 import { LIBRARY_SEARCH_RESULTS_MAX as SEARCH_RESULTS_MAX } from "../../lib/library/limits";
-import { libraryFilterFields, libraryPapersValidator, librarySortOrderValidator, librarySortValidator, PAPERS_PAGE, type LibraryView } from "./validators";
+import { libraryFilterFields, libraryPapersValidator, librarySortOrderValidator, librarySortValidator, PAPERS_PAGE, PAPER_METADATA, type LibraryView } from "./validators";
 
 /**
  * Rows one page of a filtered view reads at most. A sparse filter gets a short page and a
@@ -39,22 +40,25 @@ const FILTERED_BYTES = 8 * 1024 * 1024;
 const RATERS_SHOWN = 3;
 const libraryTotal = v.object({ count: v.number(), capped: v.boolean() });
 
+type LibraryItem = Doc<"libraryItems">;
+
+// The card needs the source record and any fields the reader saved over it.
+// Keep the search index text and the raw user and workspace IDs on the server.
+const cardFields = ["_id", "paperKey", "rating", ...PAPER_METADATA] satisfies (keyof LibraryItem)[];
+export type LibraryCardItem = Pick<LibraryItem, (typeof cardFields)[number]>;
+
 /**
  * A page of the library view, each paper with `myRating`: the person's own rating of it, where `rating` is its people's average (#655).
  * In an organization's collection, `collection` is how its members rated it there: the person's own, the first few who did, and how many did.
  * In an organization's library outside a collection, `members` is how they rated it themselves (#801): the first few and how many, the ratings `rating` averages.
  */
-export const libraryPageValidator = paginationResultValidator(schema.tables.libraryItems.validator.extend({
-  _id: v.id("libraryItems"),
-  _creationTime: v.number(),
+const libraryPageValidator = paginationResultValidator(schema.doc("libraryItems").pick(...cardFields).extend({
   myRating: v.optional(v.number()),
   collection: v.optional(v.object({ mine: v.optional(v.number()), raters: v.array(raterValidator), count: v.number() })),
   members: v.optional(v.object({ raters: v.array(raterValidator), count: v.number() })),
   /** In an organization, who saved it there: for its members, not a collection's guests. */
   by: v.optional(makerValidator),
 }));
-
-type LibraryItem = Doc<"libraryItems">;
 
 const SORT_INDEX_MAP = {
   savedAt: "by_workspace_savedAt",
@@ -230,7 +234,7 @@ function paginateLibraryItems(
 
 export type LibraryPage = { page: LibraryItem[]; isDone: boolean; continueCursor: Cursor; total?: Infer<typeof libraryTotal> };
 
-const emptyPage: LibraryPage = { page: [], isDone: true, continueCursor: "" as Cursor };
+const emptyPage = { page: [], isDone: true, continueCursor: "" as Cursor } satisfies LibraryPage;
 
 /**
  * One page of a library view. A search reads its every match, the search engine's
@@ -284,7 +288,7 @@ export async function readLibraryPage(ctx: QueryCtx, library: Library | null, vi
  * members rated it themselves.
  */
 async function withOwnRatings(ctx: QueryCtx, actor: InWorkspace, library: Library | null, { total: _total, ...read }: LibraryPage) {
-  if (!library) return read;
+  if (!library) return emptyPage;
   const { userId } = actor;
   const { workspaceId, collection } = library;
   const guest = workspaceId !== actor.workspaceId;
@@ -312,10 +316,10 @@ async function withOwnRatings(ctx: QueryCtx, actor: InWorkspace, library: Librar
   return {
     ...read,
     // Who gave a paper's rating goes out as `members`, to the organization's members alone, never as the paper keeps it.
-    page: read.page.map(({ ratingCount: _count, ratedBy: _by, ...item }, at) => {
+    page: read.page.map((item, at) => {
       const myRating = own ? item.rating : mine?.[at]?.rating;
       return {
-        ...item,
+        ...pick(item, cardFields),
         ...(added?.[at] ? { by: added[at] } : {}),
         ...(myRating === undefined ? {} : { myRating }),
         ...(inCollection ? { collection: inCollection[at] } : {}),

@@ -187,8 +187,6 @@
     "extraction/mutations/retry:retryFailedQuestions": "extraction/start:retry",
     "extraction/mutations:retryFailedQuestions": "extraction/start:retry",
     "extraction/queries/papers:results": "extraction/queries:listJobResults",
-    "extraction/sources/library:list": "library/queries:papers",
-    "extraction/sources/library:listAllIds": "library/queries:papers",
     "library/queries:browseLibrary": "library/queries:papers",
     "library/queries:getLibraryCount": "library/queries:countPapers",
     "library/queries:getLibraryFilteredCount": "library/queries:countPapers",
@@ -396,7 +394,6 @@
     "library/collections",
     "library/mutations",
     "library/papers",
-    "extraction/sources/library",
     "reports/flow"
   ]
 }

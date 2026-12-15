@@ -1,11 +1,11 @@
-import type { Doc } from "@/convex/_generated/dataModel";
+import type { LibraryCardItem } from "@/convex/library/queries";
 import type { PaperResult } from "@/lib/types/search.types";
 import { authorMetadata, paperRecord } from "./paper-metadata";
 import { authorName } from "./trim-paper-data";
 import { paperIdOf } from "@/lib/papers/paper-ref";
 
 /** The ID a saved paper's card goes by: an OpenAlex paper's address, as search results name it, or another paper's key. */
-export const libraryCardId = (item: Pick<Doc<"libraryItems">, "paperKey">) => paperIdOf(item.paperKey);
+export const libraryCardId = (item: Pick<LibraryCardItem, "paperKey">) => paperIdOf(item.paperKey);
 
 function byline(names: string[], source: PaperResult["authorships"]) {
   const entries = Array.isArray(source) ? source : [];
@@ -18,7 +18,7 @@ function byline(names: string[], source: PaperResult["authorships"]) {
 }
 
 /** Saved fields fill the card's retained OpenAlex record without inventing source facts. */
-export function libraryItemToPaperResult(item: Doc<"libraryItems">): PaperResult {
+export function libraryItemToPaperResult(item: LibraryCardItem): PaperResult {
   const raw = paperRecord(item.paperData);
   const stored = typeof raw?.id === "string" ? raw as PaperResult : undefined;
   const names = authorMetadata(item, raw);

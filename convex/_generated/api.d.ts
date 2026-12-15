@@ -265,7 +265,6 @@ import type * as extraction_queue_queries from "../extraction/queue/queries.js";
 import type * as extraction_queue_release from "../extraction/queue/release.js";
 import type * as extraction_queue_status from "../extraction/queue/status.js";
 import type * as extraction_resultCounts from "../extraction/resultCounts.js";
-import type * as extraction_sources_library from "../extraction/sources/library.js";
 import type * as extraction_sources_screening from "../extraction/sources/screening.js";
 import type * as extraction_start from "../extraction/start.js";
 import type * as extraction_stateMachine from "../extraction/stateMachine.js";
@@ -846,7 +845,6 @@ declare const fullApi: ApiFromModules<{
   "extraction/queue/release": typeof extraction_queue_release;
   "extraction/queue/status": typeof extraction_queue_status;
   "extraction/resultCounts": typeof extraction_resultCounts;
-  "extraction/sources/library": typeof extraction_sources_library;
   "extraction/sources/screening": typeof extraction_sources_screening;
   "extraction/start": typeof extraction_start;
   "extraction/stateMachine": typeof extraction_stateMachine;
