@@ -1,5 +1,6 @@
 "use server";
-import { readSimilarRows } from "@/lib/papers/paper-lists";
+import { ownIndexId, readSimilarRows } from "@/lib/papers/paper-lists";
+import { isOwnId } from "@/lib/search/source";
 import { OPENALEX_TIMEOUT_MS, openAlexFetch } from "@/lib/openalex/fetch";
 import { searchUrl } from "@/lib/openalex/request-url";
 import { spendOpenAlexRequests } from "@/lib/openalex/spend-requests";
@@ -7,7 +8,11 @@ import type { OpenAlexLimited } from "@/lib/openalex/limited";
 
 /** The papers closest in meaning to a paper, from our index, for focus mode. Only ours can say. */
 export async function readSimilarPapers(paperId: string) {
-  return (await spendOpenAlexRequests()) ?? readSimilarRows(paperId);
+  // One request for a paper by our own ID; one more to find our ID for a paper known by its OpenAlex ID.
+  const limited = await spendOpenAlexRequests(isOwnId(paperId) ? 1 : 2);
+  if (limited) return limited;
+  const own = await ownIndexId(paperId);
+  return own ? readSimilarRows(own) : [];
 }
 
 /** The most papers the API scores in one request. */

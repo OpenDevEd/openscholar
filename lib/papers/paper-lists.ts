@@ -3,6 +3,7 @@ import type { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
 import { fetchWorksPage, readOpenAlexWorks } from "@/lib/openalex/read-works";
 import type { Visitor } from "@/lib/openalex/request-url";
 import { selectWithIds } from "@/lib/openalex/work-id";
+import { isOwnId } from "@/lib/search/source";
 import { ownIdOf } from "./page-address";
 import { paperTitle } from "./paper-ref";
 
@@ -22,6 +23,17 @@ function rowOf(paper: Pick<Work, "id" | "title" | "display_name" | "publication_
 }
 
 export type SimilarPaper = ReturnType<typeof rowOf>;
+
+/**
+ * A paper's ID on our index, or null when our index lacks it. A saved paper can carry only its OpenAlex ID, and our
+ * index refuses to find papers like one it doesn't hold, which focus mode showed as a failure rather than as none.
+ */
+export async function ownIndexId(id: string) {
+  if (isOwnId(id)) return id;
+  const read = await readOpenAlexWorks({ filter: { openalex_id: id.split("/").at(-1)! }, cursor: "*", perPage: 1, select: addressFields }, "openscholar");
+  const paper = read.results[0];
+  return paper ? ownIdOf(paper) : null;
+}
 
 export async function readSimilarRows(id: string, visitor?: Visitor) {
   const read = await fetchWorksPage(

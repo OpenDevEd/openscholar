@@ -4,7 +4,7 @@ import { cache } from "react";
 
 type Session = Awaited<ReturnType<typeof auth>>;
 
-/** Clerk's proxy marks each request it reads with this header, and auth() refuses a request without it. */
+/** Clerk's proxy marks each request it reads with this header, and auth() refuses a request without it, or with it empty. */
 const CLERK_READ = "x-clerk-auth-status";
 
 /** A session as a request the proxy never saw has it: nobody signed in. */
@@ -19,7 +19,7 @@ const signedOut = {
 // The proxy's matcher skips addresses that end like a file (proxy.ts), and an address no file answers draws the 404 page
 // in the root layout: scanners asking for /wp-login.html or /backup.zip got a 500 from auth() instead (15 December 2026).
 export const serverSession = cache(async (): Promise<Session | typeof signedOut> =>
-  (await headers()).has(CLERK_READ) ? auth() : signedOut
+  (await headers()).get(CLERK_READ) ? auth() : signedOut
 );
 
 export const convexToken = cache(async (getToken: Session["getToken"] | typeof signedOut.getToken) =>
