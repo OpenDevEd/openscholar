@@ -87,9 +87,11 @@ export default async function RootLayout({
   ]);
   // Skip the shell for common redirects. The page handles any missing record or error,
   // sharing the lookup and its request allowance through React's request cache.
+  // This runs while the profile setup is due too, so the setup stands at the page's own address: the refresh after
+  // Finish or Skip must not meet this redirect, which then sends the browser back for the page without end.
   const address = requestHeaders.get(ADDRESS_HEADER) ?? "/";
   const [pathname = "/"] = address.split("?", 1);
-  if (!requestHeaders.has(SETUP_HEADER) && !requestHeaders.has("next-action")) {
+  if (!requestHeaders.has("next-action")) {
     const bare = barePaperRequest(pathname, address.slice(pathname.length));
     const author = indexAuthorAt(pathname);
     if (bare) {
