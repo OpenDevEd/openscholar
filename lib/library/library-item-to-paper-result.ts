@@ -1,21 +1,28 @@
 import type { Doc } from "@/convex/_generated/dataModel";
 import type { PaperResult } from "@/lib/types/search.types";
 import { authorMetadata, paperRecord } from "./paper-metadata";
+import { authorName } from "./trim-paper-data";
 import { paperIdOf } from "@/lib/papers/paper-ref";
 
 /** The ID a saved paper's card goes by: an OpenAlex paper's address, as search results name it, or another paper's key. */
 export const libraryCardId = (item: Pick<Doc<"libraryItems">, "paperKey">) => paperIdOf(item.paperKey);
 
+function byline(names: string[], source: PaperResult["authorships"]) {
+  const entries = Array.isArray(source) ? source : [];
+  // Saves omit nameless entries. Shift profiles only when the entire remaining byline matches in order.
+  const named = entries.length > names.length ? entries.filter((entry) => authorName(entry) !== undefined) : entries;
+  if (named.length === names.length && named.every((entry, index) => entry?.author?.display_name === names[index])) return named;
+  return names.map((name, index) => entries[index]?.author?.display_name === name
+    ? entries[index]
+    : { author: { id: "", display_name: name } });
+}
+
 /** Saved fields fill the card's retained OpenAlex record without inventing source facts. */
 export function libraryItemToPaperResult(item: Doc<"libraryItems">): PaperResult {
   const raw = paperRecord(item.paperData);
-  const stored = raw && typeof raw.id === "string" ? raw as PaperResult : undefined;
-  const names = authorMetadata(item);
-  const authorships = names.authors
-    ? names.authors.map((name, index) => stored?.authorships?.[index]?.author.display_name === name
-      ? stored.authorships[index]
-      : { author: { id: "", display_name: name } })
-    : undefined;
+  const stored = typeof raw?.id === "string" ? raw as PaperResult : undefined;
+  const names = authorMetadata(item, raw);
+  const authorships = names.authors ? byline(names.authors, stored?.authorships) : undefined;
   const access = {
     ...stored?.open_access,
     ...(item.isOpenAccess !== undefined ? { is_oa: item.isOpenAccess } : {}),

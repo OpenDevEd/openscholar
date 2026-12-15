@@ -10,7 +10,7 @@ import { createError } from "../lib/errors";
 import { findItem, placeOf } from "./find";
 import { collectionRaters, keptRaters, personalRatingRow, raterValidator, shownRater } from "../ratings";
 import type { InWorkspace } from "../workspaces/actor";
-import { authorDisplay } from "../../lib/library/paper-metadata";
+import { authorDisplay, authorMetadata } from "../../lib/library/paper-metadata";
 import { libraryCount } from "./counter";
 import { livePlaces, readableCollection } from "./collectionMembership";
 import { JoinStream } from "../lib/joinStream";
@@ -473,18 +473,21 @@ export const papersAction = defineUserQuery({
     const collected = local && library.collection ? null : await inCollection(ctx, own.map((item) => item?._id));
     return {
       ...(kept ? { total: (await countLibraryView(ctx, library, view)).count } : {}),
-      papers: read.page.map((item, at) => ({
-        ...(own[at] ? { libraryItemId: own[at]._id } : {}),
-        id: item.paperKey,
-        title: short(item.title, PAPER_SHOWN.title),
-        ...(authorDisplay(item) ? { authors: short(authorDisplay(item), PAPER_SHOWN.authors) } : {}),
-        ...(item.publicationYear == null ? {} : { year: item.publicationYear }),
-        ...(item.journal ? { journal: short(item.journal, PAPER_SHOWN.journal) } : {}),
-        ...(item.rating === undefined ? {} : { rating: item.rating }),
-        inCollection: collected?.[at] ?? true,
-        savedOn: new Date(item.savedAt).toISOString().slice(0, 10),
-        ...(item.pdfUrl ? { pdf: true as const } : {}),
-      })),
+      papers: read.page.map((item, at) => {
+        const authors = authorDisplay(authorMetadata(item));
+        return {
+          ...(own[at] ? { libraryItemId: own[at]._id } : {}),
+          id: item.paperKey,
+          title: short(item.title, PAPER_SHOWN.title),
+          ...(authors ? { authors: short(authors, PAPER_SHOWN.authors) } : {}),
+          ...(item.publicationYear == null ? {} : { year: item.publicationYear }),
+          ...(item.journal ? { journal: short(item.journal, PAPER_SHOWN.journal) } : {}),
+          ...(item.rating === undefined ? {} : { rating: item.rating }),
+          inCollection: collected?.[at] ?? true,
+          savedOn: new Date(item.savedAt).toISOString().slice(0, 10),
+          ...(item.pdfUrl ? { pdf: true as const } : {}),
+        };
+      }),
       ...(read.isDone || !read.continueCursor ? {} : { next: read.continueCursor }),
     };
   },
