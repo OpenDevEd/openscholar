@@ -3307,6 +3307,7 @@
         "series": "シリーズ",
         "registration": "DOI 登録",
         "identifiers": "識別子",
+        "landing": "DOI のリンク先",
         "metadata": "メタデータ",
         "checks": "チェック",
         "agreement": "契約"
@@ -6242,6 +6243,68 @@
     "sayMore": "下のメッセージで研究内容をもう少し詳しく書いて、もう一度送信してください。"
   },
   "publishReports": {
+    "lead": {
+      "title": "DOI のリンク先",
+      "page": "Openscholar 上のレポートページ",
+      "pageHint": "DOI はここのレポートページを開きます。",
+      "pageBody": "DOI をたどった読者は、ここのレポートページに着きます。",
+      "notice": "レポートページ、次に公式ページ",
+      "noticeHint": "DOI はバナー付きでレポートページを開き、{seconds} 秒後に読者を公式ページへ案内します。",
+      "noticeBody": "読者はまずここに着き、{seconds} 秒後に公式ページへ案内されます。",
+      "official": "公式ページ",
+      "officialHint": "DOI は著者が指定した公式ページを開きます。",
+      "officialBody": "DOI をたどった読者は、公式ページへ直接移動します。",
+      "short_page": "Openscholar のページ",
+      "short_notice": "Openscholar、次に公式",
+      "short_official": "公式ページ",
+      "offer": "{choice}を許可",
+      "lastOn": "DOI にはリンク先が必要です。先に別のリンク先をオンにしてください。",
+      "authorsPick": "著者が選択",
+      "crossrefOff": "別のページにつなげられるのは Crossref の DOI だけですが、「識別子」で Crossref がオフになっています。",
+      "pickNote": "著者はここでオンにしたリンク先から一つをレポートの詳細で選び、後から訂正として変更できます。",
+      "fixedNote": "すべてのレポートの DOI は{to}につながります。",
+      "fixedUrlNote": "すべてのレポートの DOI は{to}につながります。著者はそのアドレスをレポートの詳細で入力します。",
+      "to_page": "Openscholar 上のレポートページ",
+      "to_notice": "レポートページ、次に公式ページ",
+      "to_official": "公式ページ",
+      "fixedWhy": "ここで許可されている唯一のリンク先です。",
+      "now": "現在",
+      "noLonger": "許可されなくなりました",
+      "url_missing": "公式ページのアドレスを入力してください。",
+      "url_invalid": "ウェブアドレスではありません。https:// で始まります。",
+      "leadsTo": "DOI のリンク先",
+      "doiStepIntro": "この DOI をたどった読者が着く場所です。公式ページがまだない場合は、ひとまずレポートページのままにしてください。詳細で、またはレポートの公開後に変更できます。",
+      "doiStepIntroNeeded": "この DOI をたどった読者が着く場所です。アドレスがまだない場合は、詳細を確認するときに入力し、レポートの公開後に変更できます。",
+      "adminWhy": "レポートページ以外のリンク先を選んだ著者には、そのページに DOI を載せるよう理由とともに案内します。DOI から来た読者はそこで DOI を確認できます。これは Crossref が DOI のリンク先となるすべてのページに求めていることです。",
+      "todoPage": "DOI をたどった読者はここのレポートページに着くため、そのページが公式ページです。ほかの場所に追加するものはありません。",
+      "todoTitle": "{host} に DOI を載せる",
+      "todoTitleNoHost": "公式ページに DOI を載せる",
+      "todoDoi": "レポートを公開する前に、この DOI をそのページのレポートタイトルの近くにテキストで表示してください。",
+      "todoDoiLater": "DOI は署名時に予約され、次のステップで表示されます。レポートを公開する前に、そのページのレポートタイトルの近くにテキストで表示してください。",
+      "todoWhy_notice": "DOI をたどった読者は、ここのレポートページを {seconds} 秒間見てから、そのページへ移動します。そこに DOI があれば正しいレポートに着いたとわかります。また、Crossref は DOI のリンク先となるすべてのページにこれを求めています。",
+      "todoWhy_official": "DOI をたどった読者はそのページへ直接着き、Openscholar を目にすることはありません。そこに DOI があれば正しいレポートに着いたとわかります。また、Crossref は DOI のリンク先となるすべてのページにこれを求めています。",
+      "todoUnchecked": "多くのサイトが自動アクセスを拒否するため、Openscholar はページを確認しません。",
+      "copyDoi": "DOI をコピー",
+      "copied": "コピーしました",
+      "leadsToAfter": "{seconds} 秒後に {host}",
+      "url_long": "アドレスが長すぎます。500 文字以内にしてください。",
+      "url_gone": "このリンク先は、このレポートでは許可されなくなりました。別のものを選んでください。",
+      "url_ours": "Openscholar と doi.org 以外のページを入力してください。そうしないと DOI が自分自身につながってしまいます。",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} 秒",
+      "officialPending": "公式ページ",
+      "officialLine": "公式ページ",
+      "noticeTitle": "公式ページへ移動しています",
+      "noticeSays": "このレポートの公式ページは {host} にあります。",
+      "noticeCount": "{seconds, plural, =0 {今すぐ開きます} other {# 秒後に開きます}}",
+      "stay": "Openscholar にとどまる",
+      "noticeStopped": "ここにとどまるか、準備ができたら先へ進んでください。",
+      "goNow": "{host} へ移動",
+      "officialShort": "公式",
+      "officialHint2": "レポートが正式に公開されている場所です。ここのレポートページからリンクされます。",
+      "mustShow": "読者が正しいレポートに着いたとわかるように、{host} に {doi} を表示する必要があります。"
+    },
     "privateFile": {
       "title": "この PDF は非公開です",
       "signedOut": "今はこのレポートを公開している人だけが PDF を開けます。あなたのものなら、サインインして開いてください。",
@@ -6414,7 +6477,8 @@
       "funding": "助成",
       "references": "参考文献",
       "links": "リンク",
-      "supplements": "補足資料"
+      "supplements": "補足資料",
+      "landing": "DOI のリンク先"
     },
     "review": {
       "show": {
@@ -6868,6 +6932,8 @@
       "saveFailed": "変更を保存できませんでした",
       "agreementTitle": "{series}の出版契約",
       "version": "バージョン {version}",
+      "agreementVersionWhy": "あなたが署名した契約の文面です。シリーズが後で契約を変更しても、あなたの契約はこのままです。",
+      "checksVersionWhy": "あなたのレポートに適用されたチェックの一式です。後でシリーズのチェックが変わっても、再チェックされることはありません。",
       "agreementIntro": "著作権はあなたに帰属し、ライセンスを選択できます。署名すると {id, select, docid {DOCiD} other {DOI}} が予約されます。署名だけではレポートは公開されません。",
       "signAgainIntro": "{key} のライセンスを変更するには再署名してください。識別子と PDF は保持されます。公開情報を自分で記載した場合は、PDF のライセンスが一致するか確認してください。再度提出してチェックを受けてください。",
       "signAgain": "再署名する",
@@ -6969,6 +7035,8 @@
         "flagged": "フラグあり",
         "unclear": "不明",
         "sure": "{percent}",
+        "sureWhy": "レポートがこのチェックに合格するというチェックの確信度です。{need} 以上（バー上の線）で合格です。",
+        "unclearWhy": "レポートから合格かどうかを判断できませんでした。審査者が確認します。",
         "foundIn": "{where}で見つかりました",
         "foundAs": "見つかった作品",
         "said": {
@@ -7046,6 +7114,8 @@
       "waitingIn": "{name} に、公開を待っているレポートが {count} 件あります。",
       "waitingOwn": "ご自身のワークスペースに、公開を待っているレポートが {count} 件あります。",
       "waitingOpen": "開く",
+      "unfinishedIn": "{name} に、まだ公開されていないレポートが {count} 件あります。",
+      "unfinishedOwn": "ご自身のワークスペースに、まだ公開されていないレポートが {count} 件あります。",
       "registering": "{id, select, docid {ページはすでに公開されており、共有できます。DOCiD は登録が済むと使えるようになります。通常は数分以内です。} other {ページはすでに公開されており、共有できます。DOI は登録が済むと使えるようになります。通常は数分以内です。}}",
       "requestFailed": "依頼を送信できませんでした。",
       "reviewIntro": "審査者があなたのレポートとチェックの結果を読みます。チェックが誤っていると思うときに依頼してください。",
@@ -7750,6 +7820,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "ISSN とは"
+        },
+        "crossrefLanding": {
+          "name": "Crossref のランディングページ",
+          "detail": "DOI のリンク先ページに表示すべきもの"
         }
       },
       "parts": {
@@ -7942,6 +8016,16 @@
           "title": "個人または団体",
           "about": "報告書を書いたのが個人か、省庁や研究グループなどの団体かを示します。",
           "note": "個人には名、姓、ORCID iD があります。団体は一つの名前で、そのまま送られます。"
+        },
+        "officialPage": {
+          "title": "公式ページ",
+          "about": "レポートが正式に公開されている場所で、組織のウェブサイトなどです。DOI がそこにつながる場合にのみ求められます。それ以外の場合は、ここのレポートページが公式ページです。",
+          "note": "そのページにはレポートの DOI を表示する必要があります。多くのサイトが自動アクセスを拒否するため、Openscholar が代わりに確認することはできません。"
+        },
+        "doiLeads": {
+          "title": "DOI のリンク先",
+          "about": "読者がレポートの DOI をたどったときに行く場所です。選んだリンク先のアドレスが Crossref に送られます。ここでレポートページを選ぶと、そのページが公式ページになります。",
+          "note": "DOI のリンク先となるページには、読者が正しいレポートに着いたとわかるよう、その DOI を表示する必要があります。Crossref は登録するすべての DOI にこれを求めています。公式ページに DOI が表示されなくなった場合やオフラインになった場合は、レポートページに戻してください。"
         }
       }
     },

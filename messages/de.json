@@ -3308,6 +3308,7 @@
         "series": "Reihe",
         "registration": "DOI-Registrierung",
         "identifiers": "Kennungen",
+        "landing": "Wohin der DOI führt",
         "metadata": "Metadaten",
         "checks": "Prüfungen",
         "agreement": "Vereinbarung"
@@ -6243,6 +6244,68 @@
     "sayMore": "Erzähl unten in der Nachricht mehr über deine Arbeit und sende sie dann noch einmal."
   },
   "publishReports": {
+    "lead": {
+      "title": "Wohin der DOI führt",
+      "page": "Die Seite des Berichts auf Openscholar",
+      "pageHint": "Der DOI öffnet die Seite des Berichts hier.",
+      "pageBody": "Wer dem DOI folgt, landet hier auf der Seite des Berichts.",
+      "notice": "Die Seite des Berichts, dann die offizielle Seite",
+      "noticeHint": "Der DOI öffnet die Seite des Berichts mit einem Banner, das Leser nach {seconds} Sekunden zur offiziellen Seite weiterleitet.",
+      "noticeBody": "Leser landen zuerst hier und werden nach {seconds} Sekunden zur offiziellen Seite weitergeleitet.",
+      "official": "Die offizielle Seite",
+      "officialHint": "Der DOI öffnet die offizielle Seite, die der Autor angibt.",
+      "officialBody": "Wer dem DOI folgt, gelangt direkt zur offiziellen Seite.",
+      "short_page": "Openscholar-Seite",
+      "short_notice": "Openscholar, dann offiziell",
+      "short_official": "Offizielle Seite",
+      "offer": "{choice} erlauben",
+      "lastOn": "Ein DOI muss irgendwohin führen. Schalten Sie zuerst einen anderen Ort ein.",
+      "authorsPick": "Autoren wählen",
+      "crossrefOff": "Nur ein Crossref-DOI kann zu einer anderen Seite führen, und Crossref ist unter Kennungen ausgeschaltet.",
+      "pickNote": "Der Autor wählt in den Angaben des Berichts einen der hier eingeschalteten Orte und kann ihn später als Korrektur ändern.",
+      "fixedNote": "Der DOI jedes Berichts führt zu {to}.",
+      "fixedUrlNote": "Der DOI jedes Berichts führt zu {to}. Der Autor gibt deren Adresse in den Angaben des Berichts an.",
+      "to_page": "der Seite des Berichts auf Openscholar",
+      "to_notice": "der Seite des Berichts, dann der offiziellen Seite",
+      "to_official": "der offiziellen Seite",
+      "fixedWhy": "Der einzige hier erlaubte Ort.",
+      "now": "Aktuell",
+      "noLonger": "Nicht mehr erlaubt",
+      "url_missing": "Geben Sie die Adresse der offiziellen Seite an.",
+      "url_invalid": "Das ist keine Webadresse. Sie beginnt mit https://.",
+      "leadsTo": "DOI führt zu",
+      "doiStepIntro": "Wo Leser landen, die diesem DOI folgen. Noch keine offizielle Seite? Behalten Sie vorerst die Seite des Berichts. Sie können das in den Angaben ändern oder wenn der Bericht online ist.",
+      "doiStepIntroNeeded": "Wo Leser landen, die diesem DOI folgen. Noch keine Adresse? Sie können sie angeben, wenn Sie die Angaben prüfen, und ändern, wenn der Bericht online ist.",
+      "adminWhy": "Autoren, die einen Ort jenseits der Seite des Berichts wählen, werden gebeten, den DOI auf dieser Seite anzuzeigen, und erfahren, warum. Leser, die vom DOI kommen, finden ihn dort, wie Crossref es von jeder Seite verlangt, zu der ein DOI führt.",
+      "todoPage": "Wer dem DOI folgt, landet hier auf der Seite des Berichts, also ist diese Seite seine offizielle Seite. Anderswo ist nichts hinzuzufügen.",
+      "todoTitle": "Den DOI auf {host} anzeigen",
+      "todoTitleNoHost": "Den DOI auf der offiziellen Seite anzeigen",
+      "todoDoi": "Zeigen Sie diesen DOI auf jener Seite als Text in der Nähe des Titels an, bevor der Bericht online geht.",
+      "todoDoiLater": "Ihr DOI wird reserviert, wenn Sie unterschreiben, und im nächsten Schritt angezeigt. Zeigen Sie ihn auf jener Seite als Text in der Nähe des Titels an, bevor der Bericht online geht.",
+      "todoWhy_notice": "Wer dem DOI folgt, sieht hier {seconds} Sekunden lang die Seite des Berichts und gelangt dann zu jener Seite. Wer dort den DOI findet, weiß, dass er den richtigen Bericht erreicht hat, und Crossref verlangt es von jeder Seite, zu der ein DOI führt.",
+      "todoWhy_official": "Wer dem DOI folgt, landet direkt auf jener Seite und sieht Openscholar nie. Wer dort den DOI findet, weiß, dass er den richtigen Bericht erreicht hat, und Crossref verlangt es von jeder Seite, zu der ein DOI führt.",
+      "todoUnchecked": "Openscholar prüft die Seite nicht, da viele Websites automatisierte Besuche abweisen.",
+      "copyDoi": "DOI kopieren",
+      "copied": "Kopiert",
+      "leadsToAfter": "{host} nach {seconds} s",
+      "url_long": "Diese Adresse ist zu lang. Höchstens 500 Zeichen.",
+      "url_gone": "Dieser Ort ist für diesen Bericht nicht mehr erlaubt. Wählen Sie einen anderen.",
+      "url_ours": "Geben Sie eine Seite außerhalb von Openscholar und doi.org an, sonst würde der DOI auf sich selbst zurückführen.",
+      "doi": "DOI",
+      "ourPage": "Openscholar",
+      "seconds": "{seconds} s",
+      "officialPending": "Offizielle Seite",
+      "officialLine": "Offizielle Seite",
+      "noticeTitle": "Weiter zur offiziellen Seite",
+      "noticeSays": "Die offizielle Seite dieses Berichts ist auf {host}.",
+      "noticeCount": "{seconds, plural, =0 {Wird jetzt geöffnet} one {Öffnet in # Sekunde} other {Öffnet in # Sekunden}}",
+      "stay": "Auf Openscholar bleiben",
+      "noticeStopped": "Bleiben Sie hier oder gehen Sie weiter, wenn Sie bereit sind.",
+      "goNow": "Zu {host}",
+      "officialShort": "Offiziell",
+      "officialHint2": "Wo der Bericht offiziell veröffentlicht ist. Die Seite des Berichts hier verlinkt darauf.",
+      "mustShow": "{host} muss {doi} anzeigen, damit Leser erkennen, dass sie den richtigen Bericht erreicht haben."
+    },
     "privateFile": {
       "title": "Dieses PDF ist privat",
       "signedOut": "Vorerst können nur die Personen, die diesen Bericht veröffentlichen, das PDF öffnen. Wenn es Ihres ist, melden Sie sich an, um es zu öffnen.",
@@ -6415,7 +6478,8 @@
       "funding": "Förderung",
       "references": "Literatur",
       "links": "Links",
-      "supplements": "Ergänzungen"
+      "supplements": "Ergänzungen",
+      "landing": "Wohin der DOI führt"
     },
     "review": {
       "show": {
@@ -6869,6 +6933,8 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
+      "agreementVersionWhy": "Der Wortlaut der Vereinbarung, die Sie unterschrieben haben. Ändert die Reihe ihre Vereinbarung später, gilt für Sie weiterhin diese Fassung.",
+      "checksVersionWhy": "Die Prüfungen, mit denen Ihr Bericht geprüft wurde. Spätere Änderungen an den Prüfungen der Reihe prüfen ihn nie erneut.",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz. Mit Ihrer Unterschrift wird Ihre {id, select, docid {DOCiD} other {DOI}} reserviert. Die Unterschrift veröffentlicht den Bericht noch nicht.",
       "signAgainIntro": "Unterschreiben Sie erneut, um die Lizenz für {key} zu ändern. Kennung und PDF bleiben erhalten. Haben Sie den Veröffentlichungshinweis selbst eingefügt, prüfen Sie die Lizenz im PDF. Reichen Sie den Bericht erneut zur Prüfung ein.",
       "signAgain": "Erneut unterschreiben",
@@ -6970,6 +7036,8 @@
         "flagged": "Markiert",
         "unclear": "Unklar",
         "sure": "{percent}",
+        "sureWhy": "Wie sicher die Prüfung ist, dass der Bericht besteht. Er besteht ab {need}, der Linie auf dem Balken.",
+        "unclearWhy": "Die Prüfung konnte am Bericht nicht erkennen, ob er besteht. Ein Gutachter sieht ihn sich an.",
         "foundIn": "Gefunden in {where}",
         "foundAs": "Gefunden als",
         "said": {
@@ -7047,6 +7115,8 @@
       "waitingIn": "{count, plural, one {# Bericht in {name} wartet darauf, von Ihnen veröffentlicht zu werden.} other {# Berichte in {name} warten darauf, von Ihnen veröffentlicht zu werden.}}",
       "waitingOwn": "{count, plural, one {# Bericht in Ihrem eigenen Arbeitsbereich wartet darauf, von Ihnen veröffentlicht zu werden.} other {# Berichte in Ihrem eigenen Arbeitsbereich warten darauf, von Ihnen veröffentlicht zu werden.}}",
       "waitingOpen": "{count, plural, one {Öffnen} other {Öffnen}}",
+      "unfinishedIn": "{count, plural, one {Sie haben # Bericht in {name}, der noch nicht online ist.} other {Sie haben # Berichte in {name}, die noch nicht online sind.}}",
+      "unfinishedOwn": "{count, plural, one {Sie haben # Bericht in Ihrem eigenen Arbeitsbereich, der noch nicht online ist.} other {Sie haben # Berichte in Ihrem eigenen Arbeitsbereich, die noch nicht online sind.}}",
       "registering": "{id, select, docid {Die Seite ist jetzt offen und kann geteilt werden. Die DOCiD funktioniert, sobald sie registriert ist, meist innerhalb weniger Minuten.} other {Die Seite ist jetzt offen und kann geteilt werden. Der DOI funktioniert, sobald er registriert ist, meist innerhalb weniger Minuten.}}",
       "requestFailed": "Die Anfrage konnte nicht gesendet werden.",
       "reviewIntro": "Jemand liest Ihren Bericht und was die Prüfungen gesagt haben. Fragen Sie an, wenn Sie meinen, dass eine Prüfung sich geirrt hat.",
@@ -7751,6 +7821,10 @@
         "issn": {
           "name": "ISSN",
           "detail": "Was eine ISSN ist"
+        },
+        "crossrefLanding": {
+          "name": "Crossref-Zielseiten",
+          "detail": "Was eine Seite zeigen muss, zu der ein DOI führt"
         }
       },
       "parts": {
@@ -7943,6 +8017,16 @@
           "title": "Person oder Organisation",
           "about": "Ob eine Person oder eine Organisation, etwa ein Ministerium oder eine Forschungsgruppe, den Bericht verfasst hat.",
           "note": "Eine Person hat Vornamen, einen Nachnamen und eine ORCID iD. Eine Organisation hat einen Namen, der vollständig übermittelt wird."
+        },
+        "officialPage": {
+          "title": "Offizielle Seite",
+          "about": "Wo der Bericht offiziell veröffentlicht ist, etwa auf der Website Ihrer Organisation. Sie wird nur erfragt, wenn der DOI dorthin führt. Sonst ist die Seite des Berichts hier seine offizielle Seite.",
+          "note": "Die Seite muss den DOI des Berichts anzeigen. Openscholar kann das nicht für Sie prüfen, da viele Websites automatisierte Besuche abweisen."
+        },
+        "doiLeads": {
+          "title": "Wohin der DOI führt",
+          "about": "Wohin Leser gelangen, wenn sie dem DOI des Berichts folgen. Crossref erhält die Adresse des gewählten Orts. Wählen Sie hier die Seite des Berichts, wird sie zur offiziellen Seite.",
+          "note": "Jede Seite, zu der ein DOI führt, muss diesen DOI anzeigen, damit Leser erkennen, dass sie den richtigen Bericht erreicht haben. Crossref verlangt das für jeden DOI, den es registriert. Zeigt die offizielle Seite den DOI nicht mehr an oder ist sie offline, stellen Sie dies wieder auf die Seite des Berichts um."
         }
       }
     },
