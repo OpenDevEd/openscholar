@@ -8,7 +8,7 @@
 
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Plus, Search, X } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type Ref, useImperativeHandle, useRef, useState } from "react";
+import { type ReactNode, type Ref, memo, useCallback, useImperativeHandle, useRef, useState } from "react";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -196,12 +196,7 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
     typed.length > 0 &&
     (status === "failed" || status === "not-set-up" || (status === "ready" && rows.length === 0));
 
-  function load(next: {
-    query: string;
-    sort: string | null;
-    direction: PickerDirection | null;
-    cursor: string | null;
-  }) {
+  const load = useCallback((next: Parameters<PickerSource>[0]) => {
     const id = ++run.current;
     setStatus(next.cursor ? "loading-more" : "loading");
     if (!next.cursor) setCursor(null);
@@ -223,9 +218,9 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
       .catch(() => {
         if (id === run.current) setStatus("failed");
       });
-  }
+  }, [source, onRowsLoaded]);
 
-  function reset(nextOpen: boolean) {
+  const reset = useCallback((nextOpen: boolean) => {
     setOpen(nextOpen);
     onOpenChange?.(nextOpen);
     clearTimeout(debounce.current);
@@ -242,9 +237,9 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
       return;
     }
     load({ query: "", sort: start?.value ?? null, direction: start?.direction ?? null, cursor: null });
-  }
+  }, [firstSort, load, onOpenChange]);
 
-  useImperativeHandle(ref, () => ({ open: () => reset(true) }));
+  useImperativeHandle(ref, () => ({ open: () => reset(true) }), [reset]);
 
   function search(value: string) {
     setQuery(value);
@@ -277,20 +272,20 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
     load({ query: typed, sort: next.value, direction: next.direction, cursor: null });
   }
 
-  function toggle(row: PickerRow) {
-    setPicked((current) => {
-      const next = new Map(current);
-      if (next.has(row.id)) next.delete(row.id);
-      else next.set(row.id, row);
-      return next;
-    });
-  }
-
-  function choose(row: PickerRow | null) {
-    if (props.mode !== "single") return;
-    props.onChoose(row);
-    reset(false);
-  }
+  const onChoose = props.mode === "single" ? props.onChoose : undefined;
+  const choose = useCallback((row: PickerRow | null) => {
+    if (onChoose) {
+      onChoose(row);
+      reset(false);
+    } else if (row) {
+      setPicked((current) => {
+        const next = new Map(current);
+        if (next.has(row.id)) next.delete(row.id);
+        else next.set(row.id, row);
+        return next;
+      });
+    }
+  }, [onChoose, reset]);
 
   async function confirm() {
     if (props.mode !== "multi") return;
@@ -495,83 +490,19 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
                 ) : visible.length === 0 ? (
                   <MessageRow key="empty" columnCount={columnCount}>{emptyMessage}</MessageRow>
                 ) : (
-                  visible.map((row) => {
-                    const already = used.has(row.id);
-                    const checked = picked.has(row.id);
-                    const chosen = props.mode === "single" && props.value === row.id;
-                    const act = () => {
-                      if (already) return;
-                      if (props.mode === "single") choose(row);
-                      else toggle(row);
-                    };
-                    return (
-                      <TableRow
-                        key={`${answer} ${row.id}`}
-                        data-picker-row
-                        data-picker-id={row.id}
-                        data-picked={props.mode === "multi" ? checked : chosen}
-                        tabIndex={-1}
-                        aria-disabled={already || undefined}
-                        className={cn(
-                          ARRIVES,
-                          "cursor-pointer",
-                          already && "cursor-default opacity-60",
-                          (checked || chosen) && "bg-primary/5",
-                        )}
-                        onClick={act}
-                        onKeyDown={(event) => {
-                          if (event.key !== "Enter" && event.key !== " ") return;
-                          event.preventDefault();
-                          act();
-                        }}
-                      >
-                        <TableCell onClick={(event) => event.stopPropagation()}>
-                          {props.mode === "multi" ? (
-                            <Checkbox
-                              aria-label={row.title}
-                              checked={checked}
-                              disabled={already}
-                              onCheckedChange={act}
-                            />
-                          ) : (
-                            <Check className={chosen ? "h-4 w-4" : "h-4 w-4 opacity-0"} aria-hidden />
-                          )}
-                        </TableCell>
-                        <TableCell className="min-w-0">
-                          <div className="flex min-w-0 items-center gap-3">
-                            {renderLeading ? (
-                              <span className="shrink-0 text-muted-foreground">
-                                {renderLeading(row)}
-                              </span>
-                            ) : null}
-                            <div className="min-w-0 flex-1">
-                              <TooltipHint label={row.title} onlyWhenClipped>
-                                <p className="truncate font-medium">{row.title}</p>
-                              </TooltipHint>
-                              {row.detail}
-                            </div>
-                          </div>
-                        </TableCell>
-                        {columns.meta ? (
-                          <TableCell className="min-w-0">
-                            <TooltipHint label={row.meta} onlyWhenClipped>
-                              <p className="truncate text-muted-foreground">{row.meta}</p>
-                            </TooltipHint>
-                          </TableCell>
-                        ) : null}
-                        {columns.count ? (
-                          <TableCell className="text-end font-mono text-xs tabular-nums">
-                            {row.count}
-                          </TableCell>
-                        ) : null}
-                        <TableCell>
-                          {already && usedLabel ? (
-                            <StatusChip tone="neutral">{usedLabel}</StatusChip>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
+                  visible.map((row) => (
+                    <OptionRow
+                      key={`${answer} ${row.id}`}
+                      row={row}
+                      columns={columns}
+                      multi={props.mode === "multi"}
+                      selected={props.mode === "multi" ? picked.has(row.id) : props.value === row.id}
+                      already={used.has(row.id)}
+                      usedLabel={usedLabel}
+                      renderLeading={renderLeading}
+                      choose={choose}
+                    />
+                  ))
                 )}
               </TableBody>
             </Table>
@@ -631,6 +562,87 @@ export function RemotePickerDialog(props: MultiProps | SingleProps) {
 
 // What comes after the dialog opened fades in: rows, and the line that says why there are none.
 const ARRIVES = "animate-in fade-in-0 duration-200";
+
+/** Typing or ticking a different row can leave hundreds of rows unchanged. */
+const OptionRow = memo(function OptionRow({
+  row, columns, multi, selected, already, usedLabel, renderLeading, choose,
+}: Pick<CommonProps, "columns" | "usedLabel" | "renderLeading"> & {
+  row: PickerRow;
+  multi: boolean;
+  selected: boolean;
+  already: boolean;
+  choose: (row: PickerRow) => void;
+}) {
+  const act = () => {
+    if (!already) choose(row);
+  };
+  return (
+    <TableRow
+      data-picker-row
+      data-picker-id={row.id}
+      data-picked={selected}
+      tabIndex={-1}
+      aria-disabled={already || undefined}
+      className={cn(
+        ARRIVES,
+        "cursor-pointer",
+        already && "cursor-default opacity-60",
+        selected && "bg-primary/5",
+      )}
+      onClick={act}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        act();
+      }}
+    >
+      <TableCell onClick={(event) => event.stopPropagation()}>
+        {multi ? (
+          <Checkbox
+            aria-label={row.title}
+            checked={selected}
+            disabled={already}
+            onCheckedChange={act}
+          />
+        ) : (
+          <Check className={selected ? "h-4 w-4" : "h-4 w-4 opacity-0"} aria-hidden />
+        )}
+      </TableCell>
+      <TableCell className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3">
+          {renderLeading ? (
+            <span className="shrink-0 text-muted-foreground">
+              {renderLeading(row)}
+            </span>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <TooltipHint label={row.title} onlyWhenClipped>
+              <p className="truncate font-medium">{row.title}</p>
+            </TooltipHint>
+            {row.detail}
+          </div>
+        </div>
+      </TableCell>
+      {columns.meta ? (
+        <TableCell className="min-w-0">
+          <TooltipHint label={row.meta} onlyWhenClipped>
+            <p className="truncate text-muted-foreground">{row.meta}</p>
+          </TooltipHint>
+        </TableCell>
+      ) : null}
+      {columns.count ? (
+        <TableCell className="text-end font-mono text-xs tabular-nums">
+          {row.count}
+        </TableCell>
+      ) : null}
+      <TableCell>
+        {already && usedLabel ? (
+          <StatusChip tone="neutral">{usedLabel}</StatusChip>
+        ) : null}
+      </TableCell>
+    </TableRow>
+  );
+});
 
 /** One line across the table: loading, a failure, or nothing to show. */
 function MessageRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
@@ -724,7 +736,7 @@ function SortHead({
 }
 
 /** Pages an in-memory list the same way a server source does. */
-export function localPickerSource(rows: readonly PickerRow[], pageSize = PICKER_PAGE_SIZE): PickerSource {
+export function localPickerSource(rows: readonly PickerRow[]): PickerSource {
   return async ({ query, cursor }) => {
     const text = query.trim().toLowerCase();
     const matching = text
@@ -734,12 +746,12 @@ export function localPickerSource(rows: readonly PickerRow[], pageSize = PICKER_
             (row.meta ?? "").toLowerCase().includes(text) ||
             row.id.toLowerCase().includes(text),
         )
-      : [...rows];
+      : rows;
     const from = cursor ? Number(cursor) : 0;
-    const page = matching.slice(from, from + pageSize);
+    const page = matching.slice(from, from + PICKER_PAGE_SIZE);
     return {
       items: page,
-      nextCursor: from + pageSize < matching.length ? String(from + pageSize) : null,
+      nextCursor: from + PICKER_PAGE_SIZE < matching.length ? String(from + PICKER_PAGE_SIZE) : null,
     };
   };
 }

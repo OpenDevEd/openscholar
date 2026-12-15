@@ -2090,6 +2090,7 @@
         "digests": "Community digests",
         "map": "Map",
         "evidence": "Evidence map",
+        "statistics": "Statistics",
         "contact": "Contact",
         "privacy": "Privacy",
         "cookiePolicy": "Cookie policy",
@@ -3298,7 +3299,7 @@
       "missing": "This workspace no longer exists. Open another from the list.",
       "series": "Series",
       "own": "Own",
-      "whose": "Whose settings {section} uses",
+      "whose": "{section, select, landing {Whose settings decide where the DOI leads} other {Whose settings the {name} section uses}}",
       "locked": "This section follows the series. Choose {own} to change it for this workspace.",
       "sections": {
         "publishing": "Publishing",

@@ -23,7 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SELECT_TRIGGER } from "@/components/ui/select";
 import { TooltipHint } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/lib/hooks/use-media-query";
-import { cn } from "@/lib/utils";
+import { cn, finePointer } from "@/lib/utils";
 import { ANSWERS, modelsAdvise, NO_REASON, NOTE_LENGTH, OTHER_REASON, settle, type Answer } from "@/lib/screening/rules";
 import { A4_SHAPE } from "@/lib/screening/files";
 import { Textarea } from "@/components/ui/textarea";
@@ -796,15 +796,13 @@ export function ReasonLabel({ reason, criteria, asked = false }: { reason: strin
   );
 }
 
-/** The reasons to exclude as rows to press: in the sheet a phone opens on Screen, in the Papers drawer and over a selection. The same three as the menu on Screen. */
-/** Whether the pointer is a mouse: a phone gets no focus put on a row for keys it has none of, which would move its sheet. */
-const finePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
 /** The reasons the excluding votes on a paper gave, offered to whoever settles it, under the usual ones: taken rather than written again. */
 export const votedReasonGroup = (name: string, criteria: Pick<Criterion, "key">[], cast: Array<{ vote?: { decision: string; reason?: string } | null }>) => {
   const keys = [...new Set(cast.flatMap((one) => (one.vote?.decision === "exclude" && one.vote.reason && criteria.some((criterion) => criterion.key === one.vote!.reason) ? [one.vote.reason] : [])))];
   return keys.length ? [{ name, list: keys.map((key) => ({ key })) }] : [];
 };
 
+/** The reasons to exclude as rows to press: in the sheet a phone opens on Screen, in the Papers drawer and over a selection. The same three as the menu on Screen. */
 export function ReasonRows({ criteria, many = false, titled = true, extra = [], onPick }: { criteria: Criterion[]; /** Groups offered under the usual reasons: the votes' own, when settling. */ extra?: Array<{ name: string; list: Array<{ key: string; hotkey?: string }> }>; /** The reason is for several papers picked together. */ many?: boolean; /** Whether the question is said over the rows; a sheet that has it as its own title leaves it out. */ titled?: boolean; onPick: (reason: string) => void }) {
   const words = useWords();
   const groups: Array<{ name: string; list: Array<{ key: string; hotkey?: string }> }> = [...words.excludeGroups(many), ...extra];

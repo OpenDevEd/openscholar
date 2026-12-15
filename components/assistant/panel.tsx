@@ -48,7 +48,7 @@ import { MAX_FILES_PER_MESSAGE, readsImages, readsPdfs } from "@/lib/assistant/f
 import { useFeatureFlag } from "@/lib/feature-flags/hook";
 import { getErrorMessage, payOpenAction, useAppToast } from "@/lib/toast/use-app-toast";
 import { toast as notify } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, finePointer } from "@/lib/utils";
 import { OrbitMark, type OrbitClock } from "./orbit-mark";
 import { observeActivity, restingObservation, type Activity, type OrbitMotion } from "@/lib/assistant/activity";
 import { panelPlace, panelSeed, threadIn, withThread } from "@/lib/assistant/place";
@@ -570,7 +570,7 @@ function Chat({
   // so Tab doesn't wander the page behind it. A panel open when the page loads leaves the keyboard where it is.
   useEffect(() => {
     // Not on a touch screen, where it would put the keyboard over the panel each time it opens.
-    if (takeOpenFocus() && matchMedia("(pointer: fine)").matches) composer.current?.focus({ preventScroll: true });
+    if (takeOpenFocus() && finePointer()) composer.current?.focus({ preventScroll: true });
   }, []);
   // The thread's scroller: sending a message takes the person to the end of the chat, where its reply comes.
   const scroller = useRef<StickToBottomContext>(null);

@@ -2091,6 +2091,7 @@
         "digests": "Resúmenes de la comunidad",
         "map": "Mapa",
         "evidence": "Mapa de evidencia",
+        "statistics": "Estadísticas",
         "contact": "Contacto",
         "privacy": "Privacidad",
         "cookiePolicy": "Política de cookies",
@@ -3299,7 +3300,7 @@
       "missing": "Este espacio de trabajo ya no existe. Abre otro desde la lista.",
       "series": "Serie",
       "own": "Propios",
-      "whose": "De quién son los ajustes que usa {section}",
+      "whose": "{section, select, landing {De quién son los ajustes que deciden adónde lleva el DOI} other {De quién son los ajustes que usa la sección {name}}}",
       "locked": "Esta sección sigue la serie. Elige {own} para cambiarla en este espacio de trabajo.",
       "sections": {
         "publishing": "Publicación",

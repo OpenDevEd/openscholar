@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
@@ -249,6 +249,21 @@ async function openAddMenu() {
   await userEvent.click(screen.getByRole("button", { name: `${ns}.addSource` }));
 }
 
+function zoteroGroups(count: number, capped = false) {
+  return {
+    connected: true,
+    username: "owner",
+    zoteroUserId: "1",
+    capped,
+    groups: Array.from({ length: count }, (_, index) => ({
+      id: String(index),
+      name: `Group ${index}`,
+      isPublic: true,
+      itemCount: index,
+    })),
+  };
+}
+
 async function openGroupPicker() {
   await openAddMenu();
   await userEvent.click(
@@ -460,19 +475,7 @@ describe("<SourcesField>", () => {
 
   it("pages the groups fifty at a time, searches them, and warns only at Zotero's ceiling", async () => {
     queries({ connected: true });
-    const many = Array.from({ length: 120 }, (_, index) => ({
-      id: String(index),
-      name: `Group ${index}`,
-      isPublic: true,
-      itemCount: index,
-    }));
-    mocks.listMyGroups.mockResolvedValue({
-      connected: true,
-      username: "owner",
-      zoteroUserId: "1",
-      capped: true,
-      groups: many,
-    });
+    mocks.listMyGroups.mockResolvedValue(zoteroGroups(120, true));
     render(<Harness />);
     const table = await openGroupPicker();
     expect(await within(table).findByText("Group 0")).toBeInTheDocument();
@@ -483,10 +486,35 @@ describe("<SourcesField>", () => {
     expect(await within(table).findByText("Group 60")).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole("textbox", { name: `${ns}.picker.search` }), "Group 119");
-    expect(await within(table).findByText("Group 119")).toBeInTheDocument();
-    expect(within(table).queryByText("Group 0")).not.toBeInTheDocument();
+    // "Group 11" also finds Group 119. Wait for the result of the last keystroke.
+    await waitFor(() => {
+      expect(within(table).getByText("Group 119")).toBeInTheDocument();
+      expect(within(table).queryByText("Group 11")).not.toBeInTheDocument();
+      expect(within(table).queryByText("Group 0")).not.toBeInTheDocument();
+    });
     // Zotero was asked once, not per page or per keystroke.
     expect(mocks.listMyGroups).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["success", "failure"])("ignores a late %s from a closed picker while paging through Zotero groups", async (result) => {
+    queries({ connected: true });
+    const account = zoteroGroups(51);
+    const first = Promise.withResolvers<typeof account>();
+    mocks.listMyGroups.mockReturnValueOnce(first.promise).mockResolvedValue(account);
+    render(<Harness />);
+    await openGroupPicker();
+    await userEvent.keyboard("{Escape}");
+    const table = await openGroupPicker();
+    expect(await within(table).findByText("Group 0")).toBeInTheDocument();
+
+    await act(async () => {
+      if (result === "failure") first.reject(new Error("zotero is down"));
+      else first.resolve(zoteroGroups(1, true));
+    });
+    expect(screen.queryByText(`${ns}.picker.capped`)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "evidenceLibraryConfiguration.picker.loadMore" }));
+    expect(await within(table).findByText("Group 50")).toBeInTheDocument();
+    expect(mocks.listMyGroups).toHaveBeenCalledTimes(2);
   });
 
   it("asks Zotero again when the first read failed", async () => {

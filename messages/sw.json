@@ -2091,6 +2091,7 @@
         "digests": "Muhtasari wa jumuiya",
         "map": "Ramani",
         "evidence": "Ramani ya ushahidi",
+        "statistics": "Takwimu",
         "contact": "Mawasiliano",
         "privacy": "Faragha",
         "cookiePolicy": "Sera ya vidakuzi",
@@ -3299,7 +3300,7 @@
       "missing": "Nafasi kazi hii haipo tena. Fungua nyingine kutoka kwenye orodha.",
       "series": "Mfululizo",
       "own": "Yake yenyewe",
-      "whose": "{section} inatumia mipangilio ya nani",
+      "whose": "{section, select, landing {Mipangilio ya nani inaamua DOI inaelekeza wapi} other {Sehemu ya {name} inatumia mipangilio ya nani}}",
       "locked": "Sehemu hii inafuata mfululizo. Chagua {own} ili kuibadilisha kwa nafasi kazi hii.",
       "sections": {
         "publishing": "Uchapishaji",

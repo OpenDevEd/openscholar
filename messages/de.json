@@ -2091,6 +2091,7 @@
         "digests": "Community-Übersichten",
         "map": "Karte",
         "evidence": "Evidenzkarte",
+        "statistics": "Statistiken",
         "contact": "Kontakt",
         "privacy": "Datenschutz",
         "cookiePolicy": "Cookie-Richtlinie",
@@ -3299,7 +3300,7 @@
       "missing": "Diesen Arbeitsbereich gibt es nicht mehr. Öffnen Sie einen anderen aus der Liste.",
       "series": "Reihe",
       "own": "Eigene",
-      "whose": "Wessen Einstellungen {section} verwendet",
+      "whose": "{section, select, landing {Wessen Einstellungen bestimmen, wohin der DOI führt} other {Wessen Einstellungen der Abschnitt {name} verwendet}}",
       "locked": "Dieser Abschnitt folgt der Reihe. Wählen Sie „{own}“, um ihn für diesen Arbeitsbereich zu ändern.",
       "sections": {
         "publishing": "Veröffentlichung",

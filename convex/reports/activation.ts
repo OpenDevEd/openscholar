@@ -21,6 +21,7 @@ import { workspaceQuery } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { customerOf, fundsOf, readAccount, refreshAccount } from "../billing/accounts";
 import { AutumnError, autumn, type AutumnCharge, type AutumnPreview } from "../billing/autumn";
+import { checkoutNote } from "./checkoutNote";
 import { readCatalog } from "../billing/catalog";
 import { balancePartsValidator } from "../billing/validators";
 import { isLockNotFound } from "../billing/charge";
@@ -248,6 +249,8 @@ const preparedValidator = v.object({
   doi: v.union(v.string(), v.null()),
   /** Its author chose that DOI in place of the one reserved (./ownDoi.ts). */
   chosen: v.boolean(),
+  /** Its title, which Stripe's page names it by; every report whose checks ran has one. */
+  title: v.union(v.string(), v.null()),
 });
 type Prepared = Infer<typeof preparedValidator>;
 
@@ -282,6 +285,7 @@ export const prepare = internalQuery({
       reportId: report._id,
       doi: crossrefDoi(report),
       chosen: !!report.reservedDoi,
+      title: report.title ?? null,
     };
   },
 });
@@ -882,7 +886,7 @@ async function activateAs(ctx: ActionCtx, actor: Actor, { key, payWith, code: ty
             await invoicesName(invoiced, key, true);
           }
           const charged = await autumn
-            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere }, ...(cardless && free && { unbilled: true }) })
+            .attach({ customerId: first.customerId, planId: PUBLICATION_TOP_UP_PLAN, quantity: dollars(bought), code, idempotencyKey: nameOf(activationId), report: key, successUrl: backTo(first.prefix, key, activationId), checkout: { locale, saved: elsewhere, ...(first.title && { note: checkoutNote(locale, key, first.title) }) }, ...(cardless && free && { unbilled: true }) })
             .catch(refusedCode<AutumnCharge>(code))
             .finally(() => (invoiced ? invoicesName(invoiced, key, false) : undefined));
           // Declined, its invoice is voided so the decline changes nothing: the next try, with another card or a code,
