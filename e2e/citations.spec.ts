@@ -48,6 +48,9 @@ test("focus follows the filtered list and does not swap papers when a rating cha
   const second = "Distance learning in secondary schools";
   await showResults(page, next, [paper, rated("W9999999998", first), rated("W9999999997", second)]);
   const ratings = page.getByRole("combobox", { name: "Your rating" });
+  // A closed rating control accepts a number before its menu has ever been opened.
+  await ratings.nth(1).press("3");
+  await expect(ratings.nth(1)).toHaveText(/^3\b/);
   for (const index of [1, 2]) {
     await ratings.nth(index).click();
     await page.getByRole("option", { name: "4 stars" }).click();
@@ -55,8 +58,21 @@ test("focus follows the filtered list and does not swap papers when a rating cha
 
   await page.goto(`/results?q=${encodeURIComponent(paperTitle)}&rated=true`);
   await expect(ratings).toHaveCount(2);
-  await page.getByRole("button", { name: new RegExp(first) }).click();
   const focus = page.getByRole("dialog");
+  // Enter opens the selected card once. If it also clicks the dialog's first button, the paper
+  // loses its rating and vanishes from this filtered list when the dialog closes.
+  for (const layout of ["Simple list", "2-column grid"]) {
+    await page.getByRole("button", { name: layout, exact: true }).click();
+    const card = page.getByRole("button", { name: new RegExp(second) });
+    await card.press("Enter");
+    await expect(focus.getByRole("heading", { name: second })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(card).toBeFocused();
+    await expect(ratings).toHaveCount(2);
+  }
+
+  await page.getByRole("button", { name: "Detailed list", exact: true }).click();
+  await page.getByRole("button", { name: new RegExp(first) }).click();
   await expect(focus.getByRole("heading", { name: first })).toBeVisible();
   await page.keyboard.press("x");
   await page.keyboard.press("ArrowRight");

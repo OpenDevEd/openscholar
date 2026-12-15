@@ -20,6 +20,7 @@ import {
   TranslateIcon, Compass } from "@/components/icons";
 import { PaperIcon } from "@/components/papers/list-icons";
 import { cn, workToCoins } from "@/lib/utils";
+import { openFocusMode } from "@/lib/search-actions";
 import { usePaperFocus } from "@/lib/store/focus";
 import type { FilterValue } from "@/lib/hooks";
 import { authorValue, useScreening, type TranslationContent } from "./hooks";
@@ -871,11 +872,9 @@ export function PaperCoins({ paper, focused = false }: { paper: PaperResult; foc
 export function CardContainer({
   children,
   className,
-  onClick,
 }: {
   children: React.ReactNode;
   className?: string;
-  onClick?: () => void;
 }) {
   const containerClassName = cn(
     cardContainerClasses.base,
@@ -885,23 +884,35 @@ export function CardContainer({
     className
   );
 
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        className={cn(containerClassName, "w-full text-start appearance-none")}
-        onClick={onClick}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onClick();
-          }
-        }}
+  return <div className={containerClassName}>{children}</div>;
+}
+
+/** The grid and simple list open from the whole card. Detail uses its title button. */
+export function FocusCard({
+  result,
+  resultIndex,
+  hide,
+  grid,
+  children,
+}: Pick<PaperCardProps, "result" | "resultIndex" | "hide"> & { grid?: boolean; children: React.ReactNode }) {
+  const open = hide?.focusMode ? undefined : () => openFocusMode(resultIndex, result.id);
+  return (
+    <CardContainer className={cn("overflow-hidden", grid && "h-full flex flex-col")}>
+      <PaperCoins paper={result} />
+      <div
+        role={open && "button"}
+        tabIndex={open && 0}
+        onClick={open}
+        onKeyDown={open && ((event) => {
+          if (event.target !== event.currentTarget || event.key !== "Enter") return;
+          // Otherwise Enter can also press the newly focused dialog button and clear a rating.
+          event.preventDefault();
+          open();
+        })}
+        className={cn("w-full text-start", grid && "flex-1 flex flex-col", open && "cursor-pointer")}
       >
         {children}
-      </button>
-    );
-  }
-
-  return <div className={containerClassName}>{children}</div>;
+      </div>
+    </CardContainer>
+  );
 }

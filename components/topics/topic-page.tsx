@@ -17,6 +17,7 @@ import { SEARCH_SOURCE_NAMES } from "@/lib/search/source";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { PaperCard } from "@/components/paper-card";
 import { PaperCardList } from "@/components/papers/list-icons";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipHint } from "@/components/ui/tooltip";
@@ -52,7 +53,8 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
   // A paper is shown once its rating is read, so its card opens at its final size.
   const rated = useRatedPapers(works.data?.flatMap(page => page.results) ?? []);
   const papers = rated.papers;
-  const loadingPapers = works.isLoading || rated.loading;
+  const loadingFirst = !papers.length && (works.isLoading || rated.loading);
+  const loadingMore = works.isValidating || rated.loading;
   const total = works.data?.[0]?.meta.count ?? 0;
   const isFocusModeOpen = usePaperFocus((state) => state.open);
 
@@ -86,19 +88,20 @@ export function TopicPage({ topic, path, related, detail: initialDetail, publica
   }>
     {/* Keyed by tab, so the new list fades in instead of popping. */}
     <div key={tab} className="fade-enter">
-    {tab === "libraries" ? <TopicLibraryResults state={library} /> : <div>
+    {tab === "libraries" ? <TopicLibraryResults state={library} /> : <AutoHeight className="duration-200 ease-in-out">
         <FocusMode isOpen={isFocusModeOpen} onClose={closeListFocus} papers={papers} onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />
         {works.error && <div role="alert" className="flex items-center gap-3 p-6 text-sm">{works.error instanceof OpenAlexLimitedError ? tToast("tooManyRequestsDescription") : t("publicationsFailed")}<Button variant="outline" size="sm" onClick={() => void works.mutate()}>{t("tryAgain")}</Button></div>}
-        {loadingPapers && !papers.length && <ListLoading label={t("loadingPublications")} />}
+        {/* Reserve the first screen of papers so a late reply never pushes a visible footer out of view. */}
+        {loadingFirst && <div className="min-h-svh"><ListLoading label={t("loadingPublications")} /></div>}
         {papers.length > 0 && <PaperCardList count={papers.length} className="space-y-4 p-4 sm:p-6">
           {papers.map((paper, index) => <PaperCard key={paper.id} result={paper} resultIndex={index} viewMode="list-simple" onDownloadItem={downloadLibraryItem} onDownloadEssentialItem={downloadLibraryEssentialItem} />)}
         </PaperCardList>}
-        {!loadingPapers && !works.error && !papers.length && <ListEmpty icon={SourceIcon}>{t("noPublications", {source: SEARCH_SOURCE_NAMES[source]})}</ListEmpty>}
-        {works.data?.at(-1)?.meta.next_cursor && <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-6 py-3">
+        {!loadingFirst && !works.error && !papers.length && <ListEmpty icon={SourceIcon}>{t("noPublications", {source: SEARCH_SOURCE_NAMES[source]})}</ListEmpty>}
+        {!loadingFirst && works.data?.at(-1)?.meta.next_cursor && <div className="flex items-center justify-between gap-3 border-t border-border-subtle px-6 py-3">
           <span className="text-sm text-muted-foreground">{t("progress", { loaded: papers.length, total })}</span>
-          <Button variant="ghost" size="sm" disabled={works.isValidating} onClick={() => void showMore()}>{works.isValidating && <Spinner />}{t("showMore")}</Button>
+          <Button variant="ghost" size="sm" disabled={loadingMore} onClick={() => void showMore()}>{loadingMore && <Spinner />}{t("showMore")}</Button>
         </div>}
-    </div>}
+    </AutoHeight>}
     </div>
   </LibraryPageShell>;
 }

@@ -364,7 +364,7 @@ export function PaperCardListDetail({
                 <div className="flex flex-wrap items-center gap-2">
                   {!hide?.rating && (
                     <>
-                      <RatingSelector paper={result} variant="compact" />
+                      <RatingSelector paper={result} />
                       <SaveControl paper={result} compact />
                     </>
                   )}
@@ -454,7 +454,7 @@ export function PaperCardListDetail({
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               {!hide?.rating && (
                 <>
-                  <RatingSelector paper={result} variant="compact" />
+                  <RatingSelector paper={result} />
                   <SaveControl paper={result} />
                 </>
               )}
