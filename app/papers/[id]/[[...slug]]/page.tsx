@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageWrapper } from "@/components/PageWrapper";
-import { auth } from "@clerk/nextjs/server";
+import { convexToken, serverSession } from "@/lib/auth/server";
 import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { PaperPage } from "@/components/papers/paper-page";
@@ -28,8 +28,8 @@ type Params = { params: Promise<{ id: string; slug?: string[] }> };
 const paperOf = async (id: string, slug: string) => (await readPaperRoute(id, slug)) ?? notFound();
 const detailsOf = cache(completePaperPage);
 
-async function myReport(id: string, session: Awaited<ReturnType<typeof auth>>) {
-  const token = await session.getToken({ template: "convex" });
+async function myReport(id: string, session: Awaited<ReturnType<typeof serverSession>>) {
+  const token = await convexToken(session.getToken);
   return token ? fetchQuery(api.reports.paper.mine, { key: id }, { token }).catch(quietly("report's owner", id, null)) : null;
 }
 
@@ -100,7 +100,7 @@ export default async function Page({ params, searchParams }: Params & { searchPa
   const live = report?.state === "live" ? report : null;
   // The official page its DOI leads on to, where it leads past this page.
   const official = live?.metadata.landing && landingPlaceOf(live.metadata) !== "page" ? live.metadata.landing : null;
-  const [session, list] = await Promise.all([auth(), headers()]);
+  const [session, list] = await Promise.all([serverSession(), headers()]);
   const visitor = knownVisitor(session.userId, list);
   const copyKeys = copyKeysOf(route.paper.doi ?? null, work);
   // Lists and community copies need only the indexed record. Start them as

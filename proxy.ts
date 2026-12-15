@@ -6,6 +6,7 @@ import { inFlow, isPage, SETUP_DONE_COOKIE, SETUP_HEADER, SETUP_PATH } from "@/l
 import { locales } from "@/i18n/config";
 import { detectLocaleFromAcceptLanguage } from "@/i18n/locale-detection";
 import { languageFromLink } from "@/i18n/link-language";
+import { convexToken } from "@/lib/auth/server";
 import { shouldProtectPath } from "@/lib/auth/proxy-policy";
 import { isPublicFile } from "@/lib/auth/public-routes";
 import { bareWorkLink } from "@/lib/search-params/bare-work-link";
@@ -70,7 +71,7 @@ async function profileSetup(auth: ClerkMiddlewareAuth, request: NextRequest): Pr
   const { userId, getToken } = await auth();
   if (!userId || request.cookies.get(SETUP_DONE_COOKIE)?.value === userId) return { due: false };
   try {
-    const token = await getToken({ template: "convex" });
+    const token = await convexToken(getToken);
     if (!token) return { due: false };
     return (await fetchQuery(api.users.profileSetup.due, {}, { token })) ? { due: true } : { due: false, doneFor: userId };
   } catch (error) {
@@ -116,7 +117,7 @@ async function lastWorkspaceStart(auth: ClerkMiddlewareAuth, request: NextReques
   const cache = readCache(request.cookies.get(LOOK_COOKIE)?.value, userId);
   if (cache.saved && !cache.last) return null;
   try {
-    const token = await getToken({ template: "convex" });
+    const token = await convexToken(getToken);
     if (!token) return null;
     if (cache.last) return (await fetchQuery(api.workspaces.queries.bySlug, { slug: cache.last }, { token })) ? { to: startIn(cache.last, pathname, searchParams) + search, kept: null } : null;
     const last = await fetchQuery(api.workspaces.lastUsed.get, {}, { token });
@@ -146,7 +147,7 @@ async function keepOnAccount(auth: ClerkMiddlewareAuth, request: NextRequest): P
   const slug = unsaved(cache);
   if (!slug) return null;
   try {
-    const token = await getToken({ template: "convex" });
+    const token = await convexToken(getToken);
     if (!token) return null;
     await fetchMutation(api.workspaces.lastUsed.remember, { slug }, { token });
     return savedValue(cache, userId);

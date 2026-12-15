@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { auth } from "@clerk/nextjs/server";
-import { fetchAction, fetchQuery } from "convex/nextjs";
+import { fetchAction } from "convex/nextjs";
 import { getTranslations } from "next-intl/server";
 import { api } from "@/convex/_generated/api";
 import { namedTitle } from "@/lib/seo/page-metadata";
+import { pageToken } from "@/lib/auth/server";
+import { organizationWorkspace } from "@/lib/workspaces/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workspaces");
@@ -18,11 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * An organization's billing page (`/o/<slug>/settings/billing`) uses this layout too.
  */
 export default async function BillingLayout({ children, params }: { children: ReactNode; params: Promise<{ slug?: string }> }) {
-  const token = (await (await auth()).getToken({ template: "convex" })) ?? undefined;
+  const token = await pageToken();
   const { slug } = await params;
   if (token) {
     const refresh = async () => {
-      const workspaceId = slug ? await fetchQuery(api.workspaces.queries.bySlug, { slug }, { token }) : undefined;
+      const workspaceId = slug ? await organizationWorkspace(token, slug) : undefined;
       if (workspaceId !== null) await fetchAction(api.billing.accounts.refreshMine, { workspaceId }, { token });
     };
     await refresh().catch((error) => {

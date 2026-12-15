@@ -1,4 +1,4 @@
-import { auth } from "@clerk/nextjs/server";
+import { serverSession } from "@/lib/auth/server";
 import { fetchQuery } from "convex/nextjs";
 import { cookies, headers } from "next/headers";
 import { AuthorList } from "@/components/authors/author-list";
@@ -9,7 +9,7 @@ import { readExampleAuthors } from "@/lib/authors/example-authors";
 import { LOOK_COOKIE, lookKey, readCache, WORKSPACE_HEADER } from "@/lib/workspaces/look-cache";
 
 async function firstProfiles() {
-  const [{userId}, requestHeaders, requestCookies] = await Promise.all([auth(), headers(), cookies()]);
+  const [{userId}, requestHeaders, requestCookies] = await Promise.all([serverSession(), headers(), cookies()]);
   // "Create author" from the first frame, as the rail last saw this workspace's plan, until the plan is read.
   const look = readCache(requestCookies.get(LOOK_COOKIE)?.value, userId).looks[lookKey(requestHeaders.get(WORKSPACE_HEADER) || null)];
   const createsBefore = look?.author === true;
