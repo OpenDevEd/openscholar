@@ -1,0 +1,94 @@
+---
+import Icon from "./Icon.astro";
+const examples = [
+  { title: "List workspaces", path: "/workspaces", scope: "Account access", result: { data: [{ id: "ws_47", name: "Personal", role: "admin" }] } },
+  { title: "List screenings", path: "/workspaces/ws_47/screenings", scope: "Read screenings", result: { data: [{ id: "sc_21", title: "Peer tutoring", remaining: 24 }] } },
+  { title: "Check a report", path: "/reports/R100123", scope: "Read reports", result: { id: "R100123", status: "review", registration: "pending", available_actions: [] } },
+].map((example) => {
+  const url = `https://api.openscholar.ai/v1${example.path}`;
+  return { ...example, code: {
+    curl: `curl "${url}" \\\n  -H "Authorization: Bearer $OPENSCHOLAR_API_KEY"`,
+    Python: `import os, requests\n\nkey = os.environ["OPENSCHOLAR_API_KEY"]\nresponse = requests.get(\n    "${url}",\n    headers={"Authorization": f"Bearer {key}"},\n)\nresponse.raise_for_status()\nprint(response.json())`,
+    JavaScript: `const key = process.env.OPENSCHOLAR_API_KEY;\nconst response = await fetch(\n  "${url}",\n  { headers: { Authorization: \`Bearer \${key}\` } }\n);\nif (!response.ok) throw Error(response.statusText);\nconsole.log(await response.json());`,
+  }};
+});
+---
+<div class="choices" role="group" aria-label="Request">
+  {examples.map(({title},i) => <button data-method={i} aria-pressed={i===0?"true":"false"}>{title}</button>)}
+</div>
+{examples.map(({path,scope,code,result},i) =>
+  <div data-method-panel={i} hidden={i!==0}>
+    <h3><b>GET</b> <code>/v1{path}</code></h3>
+    <p class="scope">Requires {scope.toLowerCase()}</p>
+    <div class="sample" data-example>
+      <div class="languages">
+        {Object.keys(code).map((lang,j) => <button data-lang={lang} aria-pressed={j===0?"true":"false"}>{lang}</button>)}
+        <button data-copy={code.curl}><Icon name="copy" size={16}/><span aria-live="polite">Copy</span></button>
+      </div>
+      {Object.entries(code).map(([lang,value],j) => <pre hidden={j!==0}><code data-code={lang} hidden={j!==0}>{value}</code></pre>)}
+    </div>
+    <div class="response"><b>200 OK</b><pre><code>{JSON.stringify(result,null,2)}</code></pre></div>
+  </div>)}
+<script>
+  const root = document.querySelector("#reference")!;
+  const all = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector));
+  const methods = all("[data-method]");
+  const panels = all("[data-method-panel]");
+  const languages = all("[data-lang]");
+  function showRequest(method:string) {
+    for (const item of methods) item.setAttribute("aria-pressed", String(item.dataset.method === method));
+    for (const panel of panels) panel.hidden = panel.dataset.methodPanel !== method;
+  }
+  function showLanguage(language:string) {
+    for (const item of languages) item.setAttribute("aria-pressed", String(item.dataset.lang === language));
+    for (const code of all("[data-code]")) {
+      code.hidden = code.parentElement!.hidden = code.dataset.code !== language;
+      if (!code.hidden) code.closest(".sample")!.querySelector<HTMLElement>("[data-copy]")!.dataset.copy = code.textContent!;
+    }
+  }
+  let chosenMethod = methods.find(button=>button.getAttribute("aria-pressed")==="true")!.dataset.method!;
+  let chosenLanguage = languages.find(button=>button.getAttribute("aria-pressed")==="true")!.dataset.lang!;
+  for (const button of methods) button.onclick = () => {
+    chosenMethod=button.dataset.method!;
+    showRequest(chosenMethod);
+  };
+  for (const button of languages) button.onclick = () => {
+    chosenLanguage=button.dataset.lang!;
+    showLanguage(chosenLanguage);
+  };
+
+  // An API search should reveal the matching example, including code in a hidden language.
+  const search = document.querySelector<HTMLInputElement>("[data-find]")!;
+  search.addEventListener("input",()=>{
+    const query = search.value.trim().toLowerCase();
+    const matches = (el:HTMLElement) => query.length>1 && el.textContent.toLowerCase().includes(query);
+    const matched = methods.filter(matches).map(el=>el.dataset.method)
+      .concat(panels.filter(matches).map(el=>el.dataset.methodPanel));
+    const method = matched.includes(chosenMethod) ? chosenMethod : matched[0] ?? chosenMethod;
+    showRequest(method);
+    const panel = panels.find(el=>el.dataset.methodPanel===method)!;
+    const languagesFound = Array.from(panel.querySelectorAll<HTMLElement>("[data-lang],[data-code]"))
+      .filter(matches).map(el=>el.dataset.lang ?? el.dataset.code);
+    showLanguage(languagesFound.includes(chosenLanguage) ? chosenLanguage : languagesFound[0] ?? chosenLanguage);
+  });
+</script>
+<style>
+  .choices [aria-pressed=true] { background:var(--soft); color:var(--brand-ink); }
+  .scope { margin-top:14px; color:var(--t2); font-size:17px; }
+  .sample,.response { margin-top:18px; }
+  .response { padding:18px 22px; background:var(--soft); border-radius:12px; }
+  .choices,.languages { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
+  .choices { margin:20px 0; }
+  .languages { padding:10px; border-bottom:1px solid #ffffff25; }
+  .languages button { padding:6px 10px; color:#c1c7db; font-size:14px; }
+  .languages button:hover,.languages [aria-pressed=true] { background:#ffffff1a; color:white; }
+  .languages button:last-child { margin-left:auto; }
+  h3 b,.response b { font-size:14px; color:#00714d; }
+  .sample { border-radius:12px; background:var(--sky); color:#f5f6ff; }
+  pre { margin:0; white-space:pre-wrap; }
+  .sample pre { padding:20px; }
+  @media(max-width:840px) {
+    .languages button { padding:6px; }
+    .choices button { padding:8px; font-size:13px; }
+  }
+</style>

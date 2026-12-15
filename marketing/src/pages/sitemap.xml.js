@@ -1,7 +1,9 @@
 import { COMPARISONS } from "../data/site.mjs";
 import { TEAM } from "../data/team.mjs";
 // Every page of the site, read from the pages folder at build time, so a new page is listed without anyone adding it; pages made from data are listed from it.
-const pages = [...Object.keys(import.meta.glob("./**/index.astro")).filter((file) => !file.includes("[")).map((file) => file.slice(1).replace(/index\.astro$/, "")), ...COMPARISONS.map((c) => c.href), ...TEAM.map((m) => `/about/${m.slug}/`)];
+// Old links to agent setup redirect to a section of /docs/.
+const routes = import.meta.glob(["./**/index.astro", "!./docs/agents/index.astro"]);
+const pages = [...Object.keys(routes).filter((file) => !file.includes("[")).map((file) => file.slice(1).replace(/index\.astro$/, "")), ...COMPARISONS.map((c) => c.href), ...TEAM.map((m) => `/about/${m.slug}/`)];
 
 export function GET() {
   const urls = pages.map((path) => `  <url><loc>https://openscholar.ai${path}</loc></url>`);

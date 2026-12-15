@@ -1,7 +1,6 @@
 ---
 import AgentScene from "./AgentScene.astro";
-import AgentMark from "./AgentMark.astro";
-import { agents, prompt } from "../../../lib/agent-preview";
+import { prompt } from "../../../lib/agent-preview";
 import Icon from "./Icon.astro";
 import Art from "./Art.astro";
 import Arrow from "./Arrow.astro";
@@ -9,21 +8,16 @@ const { compact = false } = Astro.props;
 const entrance = compact ? undefined : "edge";
 
 ---
-<section id="agents" class:list={["setup", compact ? "compact" : "bleed"]} aria-label="Connect an agent">
+<section id={compact ? undefined : "agents"} class:list={["setup", compact ? "compact" : "bleed"]} aria-label="Connect an agent">
   {!compact && <Art name="dark-ribbon" pos="center bottom" />}
   <div class="content">
     {!compact && <h2 data-in="edge">Use Openscholar with your agent</h2>}
-    <p class="lead" data-in={entrance}>Paste this prompt into your agent, then approve access in your browser.</p>
-    {compact && <ul aria-label="Research agents">
-      {agents.map(({ name, mark }) =>
-        <li><span><AgentMark mark={mark} size={38}/></span>{name}</li>
-      )}
-    </ul>}
+    {!compact && <p class="lead" data-in="edge">Paste this prompt into your agent, then approve access in your browser.</p>}
     <div class="prompt" data-in={entrance}>
       <code>{prompt}</code>
       <button type="button" data-copy={prompt}><Icon name="copy" size={19}/><span aria-live="polite">Copy prompt</span></button>
     </div>
-    {!compact && <a data-in="edge" style="--d:.36s" href="/docs/agents/">Setup guide and API reference <Arrow /></a>}
+    {!compact && <a data-in="edge" style="--d:.36s" href="/docs/#agents">Setup guide and API reference <Arrow /></a>}
     {!compact && <AgentScene />}
   </div>
 </section>
@@ -56,9 +50,6 @@ const entrance = compact ? undefined : "edge";
   .bleed::before { content:""; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse 47% 68% at 50% 82%,#080b19 0%,rgb(8 11 25/.88) 42%,transparent 100%); }
   .content { max-width: 1200px; margin:auto; }
   p { color:var(--sub); margin:20px auto 0; font-size:clamp(16px,1.42vw,19px); }
-  ul { display:grid; grid-template-columns:repeat(6,1fr); max-width:680px; margin:38px auto 34px; gap:12px 0; }
-  li { display:grid; justify-items:center; gap:10px; font-size:14px; font-weight:500; }
-  li span { display:grid; place-items:center; width:64px; aspect-ratio:1; border-radius:18px; background:linear-gradient(150deg,#fff 20%,#e7ecfa); box-shadow:0 6px 16px #0003,inset 0 -3px 3px #0001; }
 
   .bleed .lead { --d:.1s; }
   .bleed .prompt { --d:.22s; margin-top:36px; }
@@ -74,18 +65,12 @@ const entrance = compact ? undefined : "edge";
   a { margin-top:30px; text-shadow:0 1px 5px #080b19; }
   a:hover { color:var(--brand-bright); }
   .compact { --sub:var(--t2); background:none; color:var(--ink); text-align:left; }
-  .compact ul { margin:24px 0; max-width:600px; }
-  .compact li span { box-shadow:0 4px 10px #132c5010,inset 0 0 0 1px #0001; width:52px; border-radius:15px; background:white; }
-  .compact li :global(img) { width:30px; }
-  .compact .prompt { margin:0; background:var(--sky); box-shadow:none; }
+  .compact .prompt { width:100%; margin:0; background:var(--sky); border:0; border-radius:12px; box-shadow:none; }
   @keyframes drift { from { transform:scale(1.02) translateX(-.8%); } to { transform:scale(1.1) translateX(3%); } }
   @media(max-width:680px) {
     .bleed { padding:62px 20px; }
     .bleed .prompt { margin-top:28px; }
     .bleed :global(.art img) { object-fit:cover; }
-    ul, .compact ul { grid-template-columns:repeat(3,1fr); max-width:360px; margin:26px auto; row-gap:20px; }
-    li { font-size:13px; gap:6px; }
-    li span { width:50px; border-radius:14px; }
     .prompt { padding:18px; display:grid; gap:14px; }
     button { width:100%; } code { font-size:15px; }
     .bleed::before { background:linear-gradient(transparent 52%,#080b19cc 85%,#080b19aa); }

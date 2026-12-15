@@ -1,5 +1,5 @@
 // Local review links between the marketing site and the settings preview.
-export const guide = (process.env.NEXT_PUBLIC_PREVIEW_SITE ?? "http://localhost:4387") + "/docs/agents/";
+export const guide = (process.env.NEXT_PUBLIC_PREVIEW_SITE ?? "http://localhost:4387") + "/docs/#agents";
 export const connections = (process.env.APP_URL ?? "http://localhost:3748") + "/settings/connections";
 
 // Brand marks in marketing/public/agents are from Lobe Icons (MIT).
