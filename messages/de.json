@@ -6933,7 +6933,7 @@
       "saveFailed": "Ihre Änderungen konnten nicht gespeichert werden",
       "agreementTitle": "Veröffentlichungsvereinbarung für {series}",
       "version": "Version {version}",
-      "agreementVersionWhy": "Der Wortlaut der Vereinbarung, die Sie unterschrieben haben. Ändert die Reihe ihre Vereinbarung später, bleibt Ihre diese.",
+      "agreementVersionWhy": "Der Wortlaut der Vereinbarung, die Sie unterschrieben haben. Ändert die Reihe ihre Vereinbarung später, gilt für Sie weiterhin diese Fassung.",
       "checksVersionWhy": "Die Prüfungen, mit denen Ihr Bericht geprüft wurde. Spätere Änderungen an den Prüfungen der Reihe prüfen ihn nie erneut.",
       "agreementIntro": "Sie behalten das Urheberrecht und wählen die Lizenz. Mit Ihrer Unterschrift wird Ihre {id, select, docid {DOCiD} other {DOI}} reserviert. Die Unterschrift veröffentlicht den Bericht noch nicht.",
       "signAgainIntro": "Unterschreiben Sie erneut, um die Lizenz für {key} zu ändern. Kennung und PDF bleiben erhalten. Haben Sie den Veröffentlichungshinweis selbst eingefügt, prüfen Sie die Lizenz im PDF. Reichen Sie den Bericht erneut zur Prüfung ein.",

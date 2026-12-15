@@ -7115,7 +7115,7 @@
       "waitingOwn": "{count, plural, one {# rapport de votre espace personnel est prêt à être publié par vous.} other {# rapports de votre espace personnel sont prêts à être publiés par vous.}}",
       "waitingOpen": "{count, plural, one {L’ouvrir} other {Les ouvrir}}",
       "unfinishedIn": "{count, plural, one {Vous avez # rapport dans {name} qui n’est pas encore en ligne.} other {Vous avez # rapports dans {name} qui ne sont pas encore en ligne.}}",
-      "unfinishedOwn": "{count, plural, one {Vous avez # rapport dans votre propre espace de travail qui n’est pas encore en ligne.} other {Vous avez # rapports dans votre propre espace de travail qui ne sont pas encore en ligne.}}",
+      "unfinishedOwn": "{count, plural, one {Vous avez # rapport dans votre espace personnel qui n’est pas encore en ligne.} other {Vous avez # rapports dans votre espace personnel qui ne sont pas encore en ligne.}}",
       "registering": "{id, select, docid {La page est ouverte dès maintenant et peut être partagée. Le DOCiD fonctionne une fois enregistré, en général en quelques minutes.} other {La page est ouverte dès maintenant et peut être partagée. Le DOI fonctionne une fois enregistré, en général en quelques minutes.}}",
       "requestFailed": "La demande n'a pas pu être envoyée.",
       "reviewIntro": "Un relecteur lit votre rapport et ce qu'ont dit les vérifications. Demandez-le si vous pensez qu'une vérification s'est trompée.",

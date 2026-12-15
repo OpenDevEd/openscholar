@@ -6274,14 +6274,14 @@
       "url_missing": "Indica la dirección de la página oficial.",
       "url_invalid": "Eso no es una dirección web. Empieza por https://.",
       "leadsTo": "El DOI lleva a",
-      "doiStepIntro": "Adónde llegan quienes siguen este DOI. ¿Aún no hay página oficial? Mantén por ahora la página del informe. Puedes cambiarlo en los datos o cuando el informe esté en línea.",
-      "doiStepIntroNeeded": "Adónde llegan quienes siguen este DOI. ¿Aún no tienes la dirección? Puedes indicarla al revisar los datos y cambiarla cuando el informe esté en línea.",
+      "doiStepIntro": "Adónde llegan quienes siguen este DOI. ¿Aún no hay página oficial? Mantén por ahora la página del informe. Puedes cambiarlo en los datos o cuando el informe esté publicado.",
+      "doiStepIntroNeeded": "Adónde llegan quienes siguen este DOI. ¿Aún no tienes la dirección? Puedes indicarla al revisar los datos y cambiarla cuando el informe esté publicado.",
       "adminWhy": "A los autores que eligen un destino más allá de la página del informe se les pide que pongan el DOI en esa página, y se les explica por qué. Los lectores que vienen del DOI lo encuentran ahí, como pide Crossref para toda página a la que lleva un DOI.",
       "todoPage": "Quienes siguen el DOI llegan aquí, a la página del informe, así que esa es su página oficial. No hay que añadir nada en otro sitio.",
       "todoTitle": "Pon el DOI en {host}",
       "todoTitleNoHost": "Pon el DOI en la página oficial",
-      "todoDoi": "Muestra este DOI en esa página como texto, cerca del título del informe, antes de que el informe esté en línea.",
-      "todoDoiLater": "Tu DOI se reserva cuando firmas y se te muestra en el paso siguiente. Muéstralo en esa página como texto, cerca del título del informe, antes de que el informe esté en línea.",
+      "todoDoi": "Muestra este DOI en esa página como texto, cerca del título del informe, antes de que el informe se publique.",
+      "todoDoiLater": "Tu DOI se reserva cuando firmas y se te muestra en el paso siguiente. Muéstralo en esa página como texto, cerca del título del informe, antes de que el informe se publique.",
       "todoWhy_notice": "Quienes siguen el DOI ven aquí la página del informe durante {seconds} segundos y luego pasan a esa página. Encontrar allí el DOI les confirma que llegaron al informe correcto, y Crossref lo pide para toda página a la que lleva un DOI.",
       "todoWhy_official": "Quienes siguen el DOI llegan directamente a esa página y nunca ven Openscholar. Encontrar allí el DOI les confirma que llegaron al informe correcto, y Crossref lo pide para toda página a la que lleva un DOI.",
       "todoUnchecked": "Openscholar no comprueba la página, porque muchos sitios rechazan las visitas automáticas.",
@@ -7115,8 +7115,8 @@
       "waitingIn": "{count, plural, one {# informe de {name} está listo para que lo publique.} other {# informes de {name} están listos para que los publique.}}",
       "waitingOwn": "{count, plural, one {# informe de su propio espacio está listo para que lo publique.} other {# informes de su propio espacio están listos para que los publique.}}",
       "waitingOpen": "{count, plural, one {Abrirlo} other {Abrirlos}}",
-      "unfinishedIn": "{count, plural, one {Tienes # informe en {name} que aún no está en línea.} other {Tienes # informes en {name} que aún no están en línea.}}",
-      "unfinishedOwn": "{count, plural, one {Tienes # informe en tu propio espacio de trabajo que aún no está en línea.} other {Tienes # informes en tu propio espacio de trabajo que aún no están en línea.}}",
+      "unfinishedIn": "{count, plural, one {Tienes # informe en {name} que aún no está publicado.} other {Tienes # informes en {name} que aún no están publicados.}}",
+      "unfinishedOwn": "{count, plural, one {Tienes # informe en tu propio espacio que aún no está publicado.} other {Tienes # informes en tu propio espacio que aún no están publicados.}}",
       "registering": "{id, select, docid {La página ya está abierta y puede compartirse. El DOCiD empieza a funcionar cuando queda registrado, normalmente en unos minutos.} other {La página ya está abierta y puede compartirse. El DOI empieza a funcionar cuando queda registrado, normalmente en unos minutos.}}",
       "requestFailed": "No se pudo enviar la solicitud.",
       "reviewIntro": "Un revisor lee tu informe y lo que dijeron las comprobaciones. Pídelo cuando creas que una comprobación se equivocó.",
@@ -8026,7 +8026,7 @@
         "doiLeads": {
           "title": "Adónde lleva el DOI",
           "about": "Adónde van los lectores cuando siguen el DOI del informe. Crossref recibe la dirección del destino elegido. Elegir aquí la página del informe la convierte en la página oficial.",
-          "note": "Toda página a la que lleva un DOI tiene que mostrar ese DOI, para que los lectores sepan que llegaron al informe correcto. Crossref lo pide para cada DOI que registra. Si la página oficial deja de mostrar el DOI o deja de estar en línea, vuelve a la página del informe."
+          "note": "Toda página a la que lleva un DOI tiene que mostrar ese DOI, para que los lectores sepan que llegaron al informe correcto. Crossref lo pide para cada DOI que registra. Si la página oficial deja de mostrar el DOI o deja de estar disponible, vuelve a la página del informe."
         }
       }
     },

@@ -6274,14 +6274,14 @@
       "url_missing": "Indique o endereço da página oficial.",
       "url_invalid": "Isso não é um endereço web. Começa por https://.",
       "leadsTo": "O DOI leva para",
-      "doiStepIntro": "Onde chegam os leitores que seguem este DOI. Ainda não há página oficial? Mantenha por agora a página do relatório. Pode alterar isto nos dados ou depois de o relatório estar em linha.",
-      "doiStepIntroNeeded": "Onde chegam os leitores que seguem este DOI. Ainda sem endereço? Pode indicá-lo ao verificar os dados e alterá-lo depois de o relatório estar em linha.",
+      "doiStepIntro": "Onde chegam os leitores que seguem este DOI. Ainda não há página oficial? Mantenha por agora a página do relatório. Pode alterar isto nos dados ou depois de o relatório ser publicado.",
+      "doiStepIntroNeeded": "Onde chegam os leitores que seguem este DOI. Ainda sem endereço? Pode indicá-lo ao verificar os dados e alterá-lo depois de o relatório ser publicado.",
       "adminWhy": "Aos autores que escolhem um destino além da página do relatório pede-se que coloquem o DOI nessa página, explicando porquê. Os leitores que vêm do DOI encontram-no lá, como o Crossref pede a todas as páginas para onde um DOI leva.",
       "todoPage": "Quem segue o DOI chega aqui, à página do relatório, por isso essa é a sua página oficial. Não há nada a acrescentar noutro lugar.",
       "todoTitle": "Coloque o DOI em {host}",
       "todoTitleNoHost": "Coloque o DOI na página oficial",
-      "todoDoi": "Mostre este DOI nessa página como texto, perto do título do relatório, antes de o relatório ficar em linha.",
-      "todoDoiLater": "O seu DOI é reservado quando assina e é-lhe mostrado no passo seguinte. Mostre-o nessa página como texto, perto do título do relatório, antes de o relatório ficar em linha.",
+      "todoDoi": "Mostre este DOI nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
+      "todoDoiLater": "O seu DOI é reservado quando assina e é-lhe mostrado no passo seguinte. Mostre-o nessa página como texto, perto do título do relatório, antes de o relatório ser publicado.",
       "todoWhy_notice": "Quem segue o DOI vê aqui a página do relatório durante {seconds} segundos e depois passa para essa página. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
       "todoWhy_official": "Quem segue o DOI chega diretamente a essa página e nunca vê o Openscholar. Encontrar lá o DOI confirma que chegou ao relatório certo, e o Crossref pede-o a todas as páginas para onde um DOI leva.",
       "todoUnchecked": "O Openscholar não verifica a página, porque muitos sites recusam visitas automáticas.",
@@ -7115,8 +7115,8 @@
       "waitingIn": "{count, plural, one {# relatório de {name} está pronto para você publicar.} other {# relatórios de {name} estão prontos para você publicar.}}",
       "waitingOwn": "{count, plural, one {# relatório do seu próprio espaço está pronto para você publicar.} other {# relatórios do seu próprio espaço estão prontos para você publicar.}}",
       "waitingOpen": "{count, plural, one {Abrir} other {Abrir}}",
-      "unfinishedIn": "{count, plural, one {Tem # relatório em {name} que ainda não está em linha.} other {Tem # relatórios em {name} que ainda não estão em linha.}}",
-      "unfinishedOwn": "{count, plural, one {Tem # relatório no seu próprio espaço de trabalho que ainda não está em linha.} other {Tem # relatórios no seu próprio espaço de trabalho que ainda não estão em linha.}}",
+      "unfinishedIn": "{count, plural, one {Tem # relatório em {name} que ainda não está publicado.} other {Tem # relatórios em {name} que ainda não estão publicados.}}",
+      "unfinishedOwn": "{count, plural, one {Tem # relatório no seu próprio espaço que ainda não está publicado.} other {Tem # relatórios no seu próprio espaço que ainda não estão publicados.}}",
       "registering": "{id, select, docid {A página já está aberta e pode ser compartilhada. O DOCiD começa a funcionar quando é registrado, geralmente em alguns minutos.} other {A página já está aberta e pode ser compartilhada. O DOI começa a funcionar quando é registrado, geralmente em alguns minutos.}}",
       "requestFailed": "Não foi possível enviar o pedido.",
       "reviewIntro": "Um revisor lê o seu relatório e o que as verificações disseram. Peça quando achar que uma verificação se enganou.",
@@ -8026,7 +8026,7 @@
         "doiLeads": {
           "title": "Para onde leva o DOI",
           "about": "Para onde vão os leitores quando seguem o DOI do relatório. O Crossref recebe o endereço do destino escolhido. Escolher aqui a página do relatório torna-a a página oficial.",
-          "note": "Todas as páginas para onde um DOI leva têm de mostrar esse DOI, para que os leitores saibam que chegaram ao relatório certo. O Crossref pede isto para cada DOI que regista. Se a página oficial deixar de mostrar o DOI ou ficar offline, volte a escolher a página do relatório."
+          "note": "Todas as páginas para onde um DOI leva têm de mostrar esse DOI, para que os leitores saibam que chegaram ao relatório certo. O Crossref pede isto para cada DOI que regista. Se a página oficial deixar de mostrar o DOI ou deixar de estar disponível, volte a escolher a página do relatório."
         }
       }
     },
