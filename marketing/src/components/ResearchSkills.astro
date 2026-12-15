@@ -1,25 +1,6 @@
 ---
 import Icon from "./Icon.astro";
-const skills = [
-  ["sieve", "Screen papers", "Review criteria, collect votes and resolve disagreements.",
-    "Show me the criteria for my tutoring review. Check which papers still need votes and list disagreements separately. Show the cost before running any model.",
-    "Check individual votes and unresolved papers before reporting the final inclusion count."],
-  ["pen", "Publish a report", "Prepare a PDF, check the byline and track registration.",
-    "Help me publish my report. Check the agreement, licence, authors and PDF. Show me any issues and the total price. Ask before signing, submitting or publishing.",
-    "Check review and payment separately. Confirm the public link, DOI registration and archive status."],
-  ["search", "Find papers", "Turn a research question into a reproducible search.",
-    "Find controlled trials of peer tutoring in secondary schools since 2020. Show the exact search and filters before saving anything.",
-    "Report the source, search date and number of results."],
-  ["list", "Organize a library", "Save papers and build collections.",
-    "Find duplicates in my tutoring collection using DOIs and titles. Show me the matches before changing the collection.",
-    "Leave uncertain matches for review and check the collection count after any change."],
-  ["table", "Extract data", "Define fields and check answers against the source.",
-    "Draft fields for sample size, intervention and effect size. Estimate the cost of a three-paper pilot and wait for approval.",
-    "Give a source passage for each value and mark missing evidence explicitly."],
-  ["merge", "Synthesize findings", "Compare results and trace claims back to papers.",
-    "Summarize the included studies by age group. Cite the papers for every finding and flag conflicting outcomes.",
-    "Verify each citation against its source and distinguish missing evidence from a null result."],
-];
+import { skills } from "../data/research-skills.mjs";
 ---
 <div class="skills">
   {skills.map(([icon,name,description,example,verify],i) =>

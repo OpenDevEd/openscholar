@@ -20,8 +20,7 @@ export const DOC_SECTIONS = [
   ] },
   { title: "Agents and API", guides: [
     { id: "agents", icon: "spark", title: "Connect your agent",
-      intro: ["Use the same setup prompt for any of these agents. Browser approval gives your agent access without a personal API key."],
-      steps: ["Copy the prompt below and paste it into your agent.", "Choose a workspace in the browser and review the permissions before you approve access.", "Ask your agent to confirm the workspace and list the research skills it installed."] },
+      intro: ["Paste the prompt below into your agent to preview setup. Your agent will explain the permissions and show you a research example. The preview leaves your account unchanged."] },
     { id: "skills", icon: "layers", title: "Research skills",
       intro: ["Open a task to see a prompt you can give your agent and what to check in its answer."] },
     { id: "keys", icon: "key", title: "Personal API keys",

@@ -11,5 +11,3 @@ export const agents = [
   { name: "OpenCode", mark: "opencode" },
   { name: "OpenClaw", mark: "openclaw-color" },
 ];
-
-export const prompt = `Read ${guide} and walk me through the Openscholar setup preview. Show me the permissions and research skills. Don't connect an account or change anything.`;

@@ -1,7 +1,8 @@
 ---
-import { prompt } from "../../../lib/agent-preview";
 import Icon from "./Icon.astro";
 const { compact = false } = Astro.props;
+const site = process.env.NEXT_PUBLIC_PREVIEW_SITE || (import.meta.env.DEV ? Astro.url : Astro.site);
+const prompt = `Set up Openscholar using ${new URL("/install.md", site)}`;
 ---
 <div class:list={["prompt", compact ? "compact" : "launch"]}>
   <code>{prompt}</code>
@@ -40,6 +41,7 @@ const { compact = false } = Astro.props;
 </script>
 <style>
   .compact { display:flex; align-items:center; gap:20px; background:var(--sky); padding:19px 20px 19px 24px; border-radius:12px; }
+  .compact code { flex:1; }
   code { display:block; font:16px/1.45 var(--mono); overflow-wrap:anywhere; color:#f4f5ff; user-select:all; }
   .compact button { display:inline-flex; align-items:center; justify-content:center; gap:9px; flex:none; border-radius:40px; height:46px; color:var(--brand-on); background:var(--brand-bright); font-weight:500; }
   .compact button { width:152px; font-size:15px; }
@@ -49,7 +51,8 @@ const { compact = false } = Astro.props;
   .launch { display:grid; justify-items:center; gap:14px; max-width:100%; }
   :global(.has-js) .launch:not([data-manual]) code { display:none; }
   .launch code { grid-row:2; max-width:26em; text-align:left; font-size:14px; }
-  .launch span { min-width:9.6em; }
+  .launch button { width:100%; }
+  .launch span { flex:1; }
   .launch button:not([data-copied]) :global(svg:last-of-type), .launch button[data-copied] :global(svg:first-of-type) { display:none; }
   .launch button:hover :global(svg) { transform:none; }
   @media(max-width:680px) {

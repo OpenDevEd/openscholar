@@ -2,7 +2,7 @@
 import AgentSetup from "./AgentSetup.astro";
 import AgentMarks from "./AgentMarks.astro";
 ---
-<section class="bleed" id="agents" aria-labelledby="agents-title">
+<section class="bleed" id="agents" data-short-intro aria-labelledby="agents-title">
   <div class="inner">
     <div data-in="edge">
       <h2 id="agents-title">Use Openscholar with your AI agent</h2>
@@ -10,7 +10,7 @@ import AgentMarks from "./AgentMarks.astro";
     </div>
     <div class="start" data-in="edge">
       <AgentSetup />
-      <p>Paste it into your agent to <a href="/docs/#agents">preview setup</a>.</p>
+      <p>Paste into your agent. <a href="/docs/#agent-prompt">Prompt and guide</a></p>
     </div>
   </div>
   <div class="ribbon">
@@ -28,22 +28,20 @@ import AgentMarks from "./AgentMarks.astro";
     padding-block:clamp(108px,10vw,154px) clamp(54px,5vw,82px);
     background:var(--sky);
   }
-  .inner { display:grid; grid-template-columns:minmax(0, 1fr) 18rem; align-items:center; gap:32px; }
-  .lead { max-width:32em; margin-top:16px; color:#c9cfdc; }
-  .start { --d:.1s; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:12px; }
-  .start p { width:100%; text-align:center; font-size:15px; color:#c9cfdc; }
+  .inner { display:grid; grid-template-columns:minmax(0,1fr) 17rem; align-items:start; gap:clamp(40px,5vw,72px); }
+  .lead { max-width:32em; margin-top:16px; color:#c9cfdc; text-wrap:balance; }
+  .start { --d:.1s; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+  .start p { text-align:center; font-size:14px; line-height:1.45; color:#c9cfdc; }
   a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#79829a; }
   a:hover { color:#fff; text-decoration-color:currentColor; }
   .ribbon { position:relative; margin-top:clamp(48px,5vw,82px); }
   canvas { position:absolute; top:0; width:100%; height:clamp(106px,16vw,224px); pointer-events:none; }
   @media(max-width:900px) {
     .inner { grid-template-columns:minmax(0,1fr); gap:24px; }
-    .start { justify-items:start; }
-    .start p { text-align:left; }
+    .start { width:min(100%,17rem); gap:10px; }
     .lead { margin-top:12px; }
   }
   @media(max-width:370px) {
-    .start p { font-size:14px; }
     .inner { gap:18px; }
   }
 </style>

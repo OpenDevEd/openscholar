@@ -9,17 +9,21 @@ addEventListener("scroll", mark, { passive: true }); mark();
 // The header follows the page: the section you're reading takes the name's place, and its bar along the capsule's edge fills as you go.
 const secName = $("[data-sec]"), rail = $$("[data-to]"), targets = rail.map((a) => document.getElementById(a.dataset.to));
 if (rail.length) {
-  const agents = targets.find(t => t.id === "agents");
+  const intro = targets.find(t => t.hasAttribute("data-short-intro"));
   let raf = 0, active = -1;
   const spy = () => {
     raf = 0;
-    // On tall screens the device tour can already reach the middle of the viewport
-    // when the agent link lands. Keep the reading position within the shorter section.
-    const intro = agents?.getBoundingClientRect();
-    const mid = Math.min(innerHeight * .45, intro ? Math.max(intro.height * .6, -intro.top) : Infinity);
+    // A short introduction can fit entirely above the reading line. Ease back to
+    // the ordinary position as its first half scrolls away, before the next anchor.
+    let mid = innerHeight * .45;
+    const box = intro?.getBoundingClientRect();
+    if (box && box.height > 0 && box.top > -box.height / 2) {
+      const weight = Math.min(1, 1 + 2 * box.top / box.height);
+      mid -= Math.max(0, mid - box.height * .6) * weight;
+    }
     let now = -1;
     targets.forEach((t, i) => {
-      const r = t === agents ? intro : t.getBoundingClientRect();
+      const r = t === intro ? box : t.getBoundingClientRect();
       const p = r.top >= mid ? 0 : r.bottom <= mid ? 1 : (mid - r.top) / r.height;
       rail[i].style.setProperty("--p", p.toFixed(3));
       if (scrollY > 24 && r.top < mid && r.bottom > mid) now = i;

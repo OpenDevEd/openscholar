@@ -43,7 +43,7 @@ const topics = guides.filter(guide => guide.topic);
           {g.art && <div class="fig illustration" aria-hidden="true"><img src={`/img/art-${g.art}-960.avif`} width="960" height="540" loading="lazy" decoding="async" alt="" /></div>}
           {g.id === "agents" && <>
             <AgentMarks />
-            <div class="setup"><AgentSetup compact /></div>
+            <div class="setup" id="agent-prompt"><AgentSetup compact /></div>
           </>}
         </section>
       ))}
