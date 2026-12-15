@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 import { internalMutation } from "../lib/functions";
 import { internal } from "../_generated/api";
-import { calendarDay } from "../../lib/research/records";
+import { dateRangeDays } from "../../lib/calendar-day";
 import type { Doc } from "../_generated/dataModel";
 
 /**
  * Saved searches kept a picked date range as the browser's local midnights, as instants,
  * so the server (in UTC) and a browser in another timezone read different days. They now
- * keep calendar days (`calendarDay` in lib/research/records.ts); this rewrites the instants
+ * keep calendar days. This rewrites the instants
  * in searches and their revisions. Run once per deployment:
  *   npx convex run migrations/calendarDayDates:run '{"table":"searches"}'
  *   npx convex run migrations/calendarDayDates:run '{"table":"searchRevisions"}'
@@ -22,7 +22,7 @@ export const run = internalMutation({
     for (const row of page.page as Array<Doc<"searches"> | Doc<"searchRevisions">>) {
       const range = row.data.dateRange;
       if (!range) continue;
-      const days = { ...(range.from ? { from: calendarDay(range.from) } : {}), ...(range.to ? { to: calendarDay(range.to) } : {}) };
+      const days = dateRangeDays(range);
       if (days.from === range.from && days.to === range.to) continue;
       await ctx.db.patch(row._id, { data: { ...row.data, dateRange: days } });
       rewritten++;

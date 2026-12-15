@@ -1,3 +1,4 @@
+import { chargedBy } from "../access/budget";
 /**
  * A model's reading of one paper in a screening with reviewers (plans/screening-reviewers): what the reading
  * needs before it asks the model, and what it leaves on its row of `screeningVotes` when it ends. The row is the
@@ -20,12 +21,29 @@ import { modelRow, modelsFree, reviewersOf, touched } from "./dealing";
 import { startWaitingVotes } from "./slots";
 import { criteriaValidator, voteAnswersValidator, votePassagesValidator } from "./validators";
 
+// A grant reaching its ceiling is a pause, not an empty workspace balance.
+// A late worker must not pause a screening another payer has already resumed.
+export const pauseAtLimit = internalMutation({
+  args: { jobId: v.id("screeningJobs"), call: v.id("accessCalls") },
+  returns: v.null(),
+  handler: async (ctx, { jobId, call }) => {
+    const job = await ctx.db.get("screeningJobs", jobId);
+    if (job?.accessCall === call && !job.paused && job.finishedAt === undefined) {
+      await ctx.db.patch("screeningJobs", jobId, { paused: true, ...touched() });
+      await ctx.scheduler.runAfter(0, internal.screening.readings.hold, { jobId, cursor: null });
+    }
+    return null;
+  },
+});
+
 /** Everything one reading needs, in one read. Null when its row, paper or screening is gone. */
 export const context = internalQuery({
   args: { voteId: v.id("screeningVotes") },
   returns: v.union(
     v.null(),
     v.object({
+      connection: v.optional(v.string()),
+      accessCall: v.optional(v.id("accessCalls")),
       jobId: v.id("screeningJobs"),
       // Whether the reading should go ahead: its row still waits, and its screening's models are free to read.
       go: v.boolean(),
@@ -49,6 +67,8 @@ export const context = internalQuery({
     const user = job ? await ctx.db.get("users", job.createdBy) : null;
     if (!vote || !job || !paper || !reviewer || !model || !user) return null;
     return {
+      connection: await chargedBy(ctx, job.accessCall),
+      accessCall: job.accessCall,
       jobId: job._id,
       // Never a paper whose source was taken out: it may still have a place waiting until the bookkeeping takes it out.
       go: vote.status === "waiting" && !paper.withdrawn && reviewer.left === undefined && modelsFree(job),

@@ -52,7 +52,8 @@ export function SearchMode({ history, isLoading, isValidating }: ModeProps) {
 
   // Research question state
   const { currentQuestion, setCurrentQuestion } = useCurrentQuestionStore();
-  const { addQuestionToHistory, getSearchResult } = useSearchHistoryStore();
+  const addQuestionToHistory = useSearchHistoryStore((state) => state.addQuestionToHistory);
+  const getSearchResult = useSearchHistoryStore((state) => state.getSearchResult);
   const { apiKeyMode } = useAIConfigStore();
   const [isEnhancing, setIsEnhancing] = useState(false);
   const setSuggestedQuery = useKeywordExpansionDialogStore((state) => state.setSuggestedQuery);

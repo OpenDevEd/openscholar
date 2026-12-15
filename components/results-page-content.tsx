@@ -7,9 +7,13 @@ import {
   downloadItem,
   downloadEssentialItem,
   downloadAll,
+  type DownloadSearchState,
 } from "@/lib/search-actions";
 import { useAppToast } from "@/lib/toast";
 import { useSearch } from "@/lib/search";
+import { timeframeFromParams } from "@/lib/search-params/converters";
+import { publicationRange } from "@/lib/search-params/dates";
+import type { SearchField } from "@/lib/types";
 import { PageWrapper } from "./PageWrapper";
 import { useTranslations } from "next-intl";
 
@@ -36,25 +40,19 @@ export default function ResultsPageContent({
     totalCount,
     isLoading,
     isValidating,
-    toSearchFilters,
     oql,
   } = useSearch();
 
   const query = params.q;
 
-  // Create a searchState-like object for download functions
-  const searchState = React.useMemo(() => {
-    const filters = toSearchFilters();
-    return {
-      query,
-      field: filters.searchField,
-      similarTo: filters.similarTo,
-      dateRange: filters.dateRange,
-      yearRange: filters.yearRange,
-      searchId,
-      oql,
-    };
-  }, [query, searchId, toSearchFilters, oql]);
+  const searchState = React.useMemo<DownloadSearchState>(() => ({
+    query,
+    field: params.field as SearchField,
+    similarTo: params.like,
+    ...publicationRange(timeframeFromParams(params)),
+    searchId,
+    oql,
+  }), [params, query, searchId, oql]);
 
   const handleBackToHome = () => {
     router.push("/");

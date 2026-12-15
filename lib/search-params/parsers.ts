@@ -13,7 +13,7 @@ import {
   createParser,
   createSerializer,
 } from 'nuqs';
-import { isValid, parseISO } from 'date-fns';
+import { searchDay } from './dates';
 import { MIN_YEAR } from '../constants';
 import { SEARCH_FIELDS } from '../types/search.types';
 import { encodeRegions, decodeRegions } from './regions';
@@ -70,7 +70,7 @@ export const parseAsRegions = createParser({
  * - retracted: include retracted works, which are left out by default
  * - lang: language filter
  */
-const searchDate = (value: string) => (isValid(parseISO(value)) ? value : null);
+const searchDate = (value: string) => (value && Number.isFinite(searchDay(value).getTime()) ? value : null);
 const parseAsSearchDate = createParser({ parse: searchDate, serialize: String });
 const parseAsAuthor = createParser({ parse: authorFilterValue, serialize: String });
 const parseAsSource = createParser({ parse: (value) => sourceId(value) ?? null, serialize: String });

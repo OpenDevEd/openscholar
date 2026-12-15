@@ -1,16 +1,14 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { ScreeningResponses } from "@/lib/types";
+import type { ScreeningQuestionEntry, ScreeningResponses } from "@/lib/types";
 import { useRatingsStore } from "@/lib/store";
 
 export interface ScreeningContextValue {
+  screeningQuestions?: ScreeningQuestionEntry[];
   missingResponses?: Record<string, string[]>;
   loadingQuestions?: Record<string, Set<string>>;
   existingResponses?: ScreeningResponses;
-  setScreeningResponse?: (paperId: string, question: string, response: boolean) => void;
-  setScreeningResponses?: (paperId: string, responses: Record<string, boolean | null>) => void;
-  canStartScreening?: boolean;
   /**
    * Whether the screening panel is currently open for the active
    * search. Sourced from `useUIStore.screeningPanelOpenBySearchId`.

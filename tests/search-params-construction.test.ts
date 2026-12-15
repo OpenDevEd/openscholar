@@ -82,8 +82,8 @@ describe("createSearchParameters", () => {
       const filters: SearchFilters = {
         ...baseFilters,
         dateRange: {
-          from: new Date("2024-01-15T00:00:00Z"),
-          to: new Date("2024-06-30T00:00:00Z"),
+          from: new Date(2024, 0, 15),
+          to: new Date(2024, 5, 30),
         },
       };
       const result = createSearchParameters("test", filters);
@@ -109,8 +109,8 @@ describe("createSearchParameters", () => {
     const filters: SearchFilters = {
       ...baseFilters,
       dateRange: {
-        from: new Date("2024-03-01T00:00:00Z"),
-        to: new Date("2024-09-01T00:00:00Z"),
+        from: new Date(2024, 2, 1),
+        to: new Date(2024, 8, 1),
       },
       yearRange: [2020, 2024] as [number, number],
     };

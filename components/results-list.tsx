@@ -9,6 +9,7 @@ import React, {
   useCallback,
 } from "react";
 import { usePathname } from "next/navigation";
+import { useShallow } from "zustand/react/shallow";
 import {
   Pagination,
   PaginationContent,
@@ -326,25 +327,6 @@ export function ResultsList({
   const ratingRange: [number, number] = [search.params.rmin, search.params.rmax];
   const onlyRatedPapers = search.params.rated;
 
-  // Create searchState for download functions (backwards compatibility)
-  const searchState = {
-    query: search.params.q,
-    field: search.params.field,
-    oql: search.oql,
-    similarTo: search.params.like,
-    dateRange:
-      search.params.df || search.params.dt
-        ? {
-            from: search.params.df ? new Date(search.params.df) : undefined,
-            to: search.params.dt ? new Date(search.params.dt) : undefined,
-          }
-        : undefined,
-    yearRange:
-      search.params.yf && search.params.yt
-        ? ([search.params.yf, search.params.yt] as [number, number])
-        : undefined,
-  };
-
   const { ratings } = useRatingsStore();
   const resultsContainerRef = useRef<HTMLDivElement>(null);
   const [canStartScreening, setCanStartScreening] = useState(false);
@@ -370,12 +352,15 @@ export function ResultsList({
     }, 2000);
   }, []);
 
-  // Get the current search result
-  const currentSearchResult = useSearchHistoryStore((state) =>
-    searchId ? state.searchHistory.find((item) => item.id === searchId) : null
+  // A count or query history update doesn't change the answers shown on the cards.
+  const { screeningQuestions, screeningResponses } = useSearchHistoryStore(
+    useShallow((state) => {
+      const saved = searchId ? state.getSearchResult(searchId) : undefined;
+      return { screeningQuestions: saved?.screeningQuestions, screeningResponses: saved?.screeningResponses };
+    }),
   );
 
-  const { setScreeningResponse, setScreeningResponses } = useSearchHistoryStore();
+  const setScreeningResponses = useSearchHistoryStore((state) => state.setScreeningResponses);
   const manualRunRequestId = useResultsTranslationSettingsStore(
     (state) => state.manualRunRequestId
   );
@@ -432,13 +417,13 @@ export function ResultsList({
   const missingResponses = useMemo(() => {
     return generateMissingScreeningCombinationsByPaper(
       papersForBatchScreening,
-      currentSearchResult?.screeningQuestions || [],
-      currentSearchResult?.screeningResponses || {}
+      screeningQuestions || [],
+      screeningResponses || {}
     );
   }, [
     papersForBatchScreening,
-    currentSearchResult?.screeningQuestions,
-    currentSearchResult?.screeningResponses,
+    screeningQuestions,
+    screeningResponses,
   ]);
 
   // Manual-retry trigger for the screening alert. Bumping it appends a
@@ -453,12 +438,12 @@ export function ResultsList({
   const questionSetKey = useMemo(
     () =>
       [
-        ...(currentSearchResult?.screeningQuestions ?? []).map(
+        ...(screeningQuestions ?? []).map(
           (q) => q.question,
         ),
         `retry:${screeningRetryVersion}`,
       ].join("|"),
-    [currentSearchResult?.screeningQuestions, screeningRetryVersion]
+    [screeningQuestions, screeningRetryVersion]
   );
 
   // Stable callback for batch screening results
@@ -550,14 +535,8 @@ export function ResultsList({
       value={{
         missingResponses,
         loadingQuestions,
-        existingResponses: currentSearchResult?.screeningResponses || {},
-        setScreeningResponse: (paperId, question, response) => {
-          setScreeningResponse(searchId || "", paperId, question, response);
-        },
-        setScreeningResponses: (paperId, responses) => {
-          setScreeningResponses(searchId || "", paperId, responses);
-        },
-        canStartScreening: canStartScreening && !preview,
+        screeningQuestions,
+        existingResponses: screeningResponses,
         isScreeningPanelOpen: isScreeningPanelOpen && !preview,
       }}
     >

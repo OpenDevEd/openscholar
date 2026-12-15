@@ -10,7 +10,7 @@ import type { ActionCtx } from "../_generated/server";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../lib/functions";
 import { refuseApps } from "../lib/auth";
 import { createError } from "../lib/errors";
-import { workspaceAction } from "../lib/userActions";
+import { sharedAction } from "../lib/userActions";
 import { actorValidator, type Actor } from "../workspaces/actor";
 import { typedDoi } from "../../lib/reports/settings";
 import { MOVED_ON, changing, doiBackOf, doiEditOf, doiHolder, changeByline, paymentOf } from "./flow";
@@ -99,7 +99,7 @@ export const take = internalMutation({
  * Changes a report's DOI to the one typed after the part its author can't change, or back to the one reserved for it
  * (`rest` null). One another report holds, or doi.org knows, is refused with why.
  */
-export const change = workspaceAction({
+export const { browser: change, delegated: changeForAccess } = sharedAction({
   args: { key: v.string(), rest: v.union(v.string(), v.null()) },
   returns: v.union(v.null(), problemValidator),
   handler: async (ctx, actor, { key, rest }): Promise<Problem | null> => {
@@ -154,7 +154,7 @@ export const beforeLive = internalQuery({
  * Asks doi.org whether a ready report's DOI was registered elsewhere since, so its Checks offers to change it in place
  * of Activate, which would refuse it (the page reads `doiTaken`).
  */
-export const recheck = workspaceAction({
+export const { browser: recheck, delegated: recheckForAccess } = sharedAction({
   args: { key: v.string() },
   returns: v.null(),
   handler: async (ctx, actor, { key }): Promise<null> => {

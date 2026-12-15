@@ -1,3 +1,4 @@
+import { device, token, call } from "./access/http";
 import { paperSubmissionStatus } from "./evidenceLibraries/submissionsHttp";
 import { reportRecords, resolvePapers, searchPapersByTitle, storedPdf } from "./evidenceLibraries/paperLinks";
 import { zenodoToken } from "./evidenceLibraries/zenodoToken";
@@ -30,6 +31,9 @@ import {
 } from "./wallet/gateway/handler";
 
 const http = httpRouter();
+http.route({ path: "/access/device", method: "POST", handler: device });
+http.route({ path: "/access/token", method: "POST", handler: token });
+http.route({ path: "/access", method: "POST", handler: call });
 http.route({path: "/export", method: "GET", handler: downloadExport});
 http.route({path: "/reports/file", method: "GET", handler: keptReportFile});
 http.route({path: "/reports/open", method: "GET", handler: openReportFile});

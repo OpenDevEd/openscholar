@@ -14,6 +14,7 @@ import {
   type OpenScholarCollectionSourceEntry,
 } from "@/lib/evidence-libraries/configuration/sources";
 import {
+  PICKER_PAGE_SIZE,
   type PickerHandle,
   type PickerSource,
   RemotePickerDialog,
@@ -22,9 +23,6 @@ import { SourceRow, SourceSwitch } from "./source-row";
 import { sourceScreening } from "./source-screening";
 import type { SourceLive } from "./source-activity";
 import { useWorkspace } from "@/lib/workspaces/url";
-
-/** Collections the picker reads at a time. */
-const COLLECTION_PICKER_PAGE_SIZE = 50;
 
 /** OpenScholar's own icon, as the logo shows it. */
 export function CollectionSourceIcon() {
@@ -69,7 +67,7 @@ export function useCollectionSources({
     const page = await convex.query(api.library.collections.listCollections, {
       workspaceId,
       search: query || undefined,
-      paginationOpts: { cursor, numItems: COLLECTION_PICKER_PAGE_SIZE },
+      paginationOpts: { cursor, numItems: PICKER_PAGE_SIZE },
     });
     return {
       items: page.page.map((collection) => ({ id: collection._id, title: collection.name, count: collection.itemCount })),

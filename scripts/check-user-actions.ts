@@ -15,6 +15,7 @@ import path from "node:path";
 // TypeScript 7 ships no JavaScript API until 7.1, so this script parses with TypeScript 6.
 import ts from "typescript6";
 import { USER_ACTIONS } from "../convex/lib/userActionRegistry";
+import { checkAccess } from "./access-reference";
 import { assistantPath } from "../convex/lib/userActions";
 
 type ConvexFunction = { isPublic?: boolean; isInternal?: boolean; isQuery?: boolean; isMutation?: boolean; isAction?: boolean; userActionPath?: string; checksWorkspace?: boolean; exportArgs?: () => string };
@@ -39,6 +40,7 @@ function files(dir: string, keep: (file: string) => boolean): string[] {
 }
 
 const problems: string[] = [];
+const endpoints = new Map<string, ConvexFunction>();
 const raw = new Set<string>();
 const registered = new Map<string, string>(); // public function ID → the entry path it was built from
 const twins = new Map<string, string>(); // entry path → its internal twin's ID
@@ -52,6 +54,7 @@ for (const file of convexModules) {
   for (const [name, fn] of Object.entries(exports)) {
     if (!fn || !(fn.isQuery || fn.isMutation || fn.isAction)) continue;
     const id = `${module}:${name}`;
+    if (fn.isInternal) endpoints.set(id, fn);
     if (fn.isPublic && !checksWorkspace(fn)) withoutWorkspace.add(id);
     if (fn.isPublic) {
       if (fn.userActionPath) registered.set(id, fn.userActionPath);
@@ -59,6 +62,8 @@ for (const file of convexModules) {
     } else if (fn.userActionPath && name.endsWith("ForAssistant")) twins.set(fn.userActionPath, id);
   }
 }
+
+checkAccess(endpoints, problems);
 
 // Every public function built from an entry is in the list the assistant's tools come from,
 // and every listed entry has its public function and its internal twin.
@@ -153,7 +158,7 @@ for (const id of manual.keys()) {
   const declaration = sourceOf(file)
     .statements.filter(ts.isVariableStatement)
     .flatMap((statement) => statement.declarationList.declarations)
-    .find((decl) => ts.isIdentifier(decl.name) && decl.name.text === name);
+    .find((decl) => ts.isIdentifier(decl.name) ? decl.name.text === name : ts.isObjectBindingPattern(decl.name) && decl.name.elements.some((el) => ts.isIdentifier(el.name) && el.name.text === name));
   const refuses = declaration?.initializer && hasCall(declaration.initializer, (callee) => ts.isIdentifier(callee) && callee.text === "refuseApps");
   if (!refuses) problems.push(`${id}: listed as manual, so its handler starts with \`await refuseApps(ctx)\` (convex/lib/auth.ts).`);
 }

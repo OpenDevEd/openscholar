@@ -1,6 +1,6 @@
 // The header, its menus and the pointer effects. Everything here is an extra: every link works without it.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const top = $(".top"), mega = $("[data-mega]"), nav = $(".nav"), pill = $(".pill"), fine = matchMedia("(hover: hover) and (pointer: fine)").matches, still = matchMedia("(prefers-reduced-motion: reduce)");
+const top = $(".top"), mega = $("[data-mega]"), nav = $(".nav"), pill = $(".pill"), staticDocs = document.documentElement.hasAttribute("data-docs"), fine = !staticDocs && matchMedia("(hover: hover) and (pointer: fine)").matches, still = matchMedia("(prefers-reduced-motion: reduce)");
 
 // The bar turns to glass once the page has moved under it.
 const mark = () => top.classList.toggle("stuck", scrollY > 24);
@@ -8,7 +8,37 @@ addEventListener("scroll", mark, { passive: true }); mark();
 
 // The header follows the page: the section you're reading takes the name's place, and its bar along the capsule's edge fills as you go.
 const secName = $("[data-sec]"), rail = $$("[data-to]"), targets = rail.map((a) => document.getElementById(a.dataset.to));
-if (rail.length) { let raf = 0, active = -1; const spy = () => { raf = 0; const mid = innerHeight * .45; let now = -1; targets.forEach((t, i) => { const r = t.getBoundingClientRect(); const p = r.top >= mid ? 0 : r.bottom <= mid ? 1 : (mid - r.top) / r.height; rail[i].style.setProperty("--p", p.toFixed(3)); if (scrollY > 24 && r.top < mid && r.bottom > mid) now = i; }); if (now !== active) { active = now; rail.forEach((a, i) => a.classList.toggle("now", i === now)); top.classList.toggle("has-sec", now >= 0); if (now >= 0) secName.textContent = rail[now].dataset.label; } }; addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true }); addEventListener("resize", spy, { passive: true }); spy(); }
+if (rail.length) {
+  const intro = targets.find(t => t.hasAttribute("data-short-intro"));
+  let raf = 0, active = -1;
+  const spy = () => {
+    raf = 0;
+    // A short introduction can fit entirely above the reading line. Ease back to
+    // the ordinary position as its first half scrolls away, before the next anchor.
+    let mid = innerHeight * .45;
+    const box = intro?.getBoundingClientRect();
+    if (box && box.height > 0 && box.top > -box.height / 2) {
+      const weight = Math.min(1, 1 + 2 * box.top / box.height);
+      mid -= Math.max(0, mid - box.height * .6) * weight;
+    }
+    let now = -1;
+    targets.forEach((t, i) => {
+      const r = t === intro ? box : t.getBoundingClientRect();
+      const p = r.top >= mid ? 0 : r.bottom <= mid ? 1 : (mid - r.top) / r.height;
+      rail[i].style.setProperty("--p", p.toFixed(3));
+      if (scrollY > 24 && r.top < mid && r.bottom > mid) now = i;
+    });
+    if (now !== active) {
+      active = now;
+      rail.forEach((a, i) => a.classList.toggle("now", i === now));
+      top.classList.toggle("has-sec", now >= 0);
+      if (now >= 0) secName.textContent = rail[now].dataset.label;
+    }
+  };
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
+  addEventListener("resize", spy, { passive: true });
+  spy();
+}
 
 // One highlight slides between the links.
 const links = $$(".lk", nav);
@@ -56,7 +86,7 @@ addEventListener("pagehide", () => {
   for (const el of fading) el.style.transition = "";
 });
 
-// The hero's stars, the communities' laptop and the closing ribbons only move while they're on screen.
+// Pause loops while their section is off screen.
 for (const el of $$("[data-orbit], .p-lap, .close, .ah, .research, .orgs, .ph")) new IntersectionObserver(([e]) => el.classList.toggle("away", !e.isIntersecting)).observe(el);
 // The footer only moves while it's on screen, and the pointer takes over from its slow sweep.
 const foot = $("[data-foot]");
@@ -64,10 +94,10 @@ new IntersectionObserver(([e]) => { foot.classList.toggle("away", !e.isIntersect
 // Safari tints its bars from the body's colour, so at the end of the page they take the footer's.
 { const top = document.body.style.backgroundColor, meta = $('meta[name="theme-color"]'), metaTop = meta.content; new IntersectionObserver(([e]) => { document.body.style.backgroundColor = e.isIntersecting ? "#070b1a" : top; meta.content = e.isIntersecting ? "#070b1a" : metaTop; }, { rootMargin: "0px 0px -40% 0px" }).observe(foot); }
 // The belt is a moving strip, so a keyboard focus stops it and slides the focused name into view.
-{ const belt = $(".belt", foot); belt.addEventListener("focusin", (e) => { const x = new DOMMatrix(getComputedStyle(belt).transform).m41, left = e.target.getBoundingClientRect().left; belt.style.animation = "none"; belt.style.transform = `translateX(${x - left + 40}px)`; }); belt.addEventListener("focusout", (e) => { if (!belt.contains(e.relatedTarget)) { belt.style.animation = ""; belt.style.transform = ""; } }); }
+if (!staticDocs) { const belt = $(".belt", foot); belt.addEventListener("focusin", (e) => { const x = new DOMMatrix(getComputedStyle(belt).transform).m41, left = e.target.getBoundingClientRect().left; belt.style.animation = "none"; belt.style.transform = `translateX(${x - left + 40}px)`; }); belt.addEventListener("focusout", (e) => { if (!belt.contains(e.relatedTarget)) { belt.style.animation = ""; belt.style.transform = ""; } }); }
 const stand = $(".stand", foot); new IntersectionObserver(([e], o) => { if (e.isIntersecting) { stand.classList.add("up"); o.disconnect(); } }, { threshold: .15 }).observe(stand);
 // A lifted letter's reflection moves with it, so both copies take the class.
-const copies = [...stand.querySelectorAll(".word")].map((w) => [...w.children]); const lift = (n) => copies.forEach((c) => c.forEach((s, i) => { s.classList.toggle("lift", i === n); s.classList.toggle("lift2", n >= 0 && Math.abs(i - n) === 1); })); copies[0].forEach((s, i) => s.addEventListener("pointerenter", () => lift(i))); copies[0][0].parentElement.addEventListener("pointerleave", () => lift(-1));
+const copies = [...stand.querySelectorAll(".word")].map((w) => [...w.children]); const lift = (n) => copies.forEach((c) => c.forEach((s, i) => { s.classList.toggle("lift", i === n); s.classList.toggle("lift2", n >= 0 && Math.abs(i - n) === 1); })); if (!staticDocs) { copies[0].forEach((s, i) => s.addEventListener("pointerenter", () => lift(i))); copies[0][0].parentElement.addEventListener("pointerleave", () => lift(-1)); }
 const veil = $(".veil", foot);
 // With a mouse the bright window follows the pointer across the name. The sweep pauses where it is and the window is offset
 // from there, so it glides to the pointer and back again without a jump.
@@ -105,5 +135,14 @@ if (fine) {
 for (const d of $$("[data-wipe]")) d.parentElement.addEventListener("pointermove", (e) => { const r = $(".glass", d).getBoundingClientRect(), box = d.parentElement; box.classList.add("held"); box.style.setProperty("--w", `${Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)).toFixed(1)}%`); }, { passive: true });
 
 // Entrances: each section gets one deliberate move as it arrives, once.
-const inView = $$("[data-in]");
-if (inView.length) { const io = new IntersectionObserver((list) => { for (const en of list) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }, { threshold: 0, rootMargin: "0px 0px -18% 0px" }); inView.forEach((el) => io.observe(el)); }
+for (const [selector, margin] of [['[data-in]:not([data-in="edge"])', "-18%"], ['[data-in="edge"]', "-16px"]]) {
+  const items = $$(selector);
+  if (!items.length) continue;
+  const io = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) if (isIntersecting) {
+      target.classList.add("in");
+      io.unobserve(target);
+    }
+  }, { rootMargin: "0px 0px " + margin + " 0px" });
+  items.forEach((el) => io.observe(el));
+}

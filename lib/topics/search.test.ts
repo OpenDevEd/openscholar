@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { catalogNode, searchCatalogTopics, searchTopicCatalog } from "./search";
-import { areaById, areas } from "./tree";
+import { allAreas, areaById } from "./tree";
 
 it("can resolve every parent in the bundled catalog", () => {
-  expect(areas.filter(({ parent }) => parent && !areaById(parent))).toEqual([]);
+  expect(allAreas().filter(({ parent }) => parent && !areaById(parent))).toEqual([]);
 });
 
 it("matches part of a word across every level, names that start with it first", () => {

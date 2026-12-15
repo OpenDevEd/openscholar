@@ -4,9 +4,9 @@ import { bareWorkspacePath } from "@/lib/workspaces/paths";
 import { extendTailwindMerge } from "tailwind-merge"
 import { Work } from "@sickrin/openalex-sdk/dist/src/types/work";
 import type { SortByWork } from "@sickrin/openalex-sdk/dist/src/types/work";
-import { format } from "date-fns";
+import { publicationDay } from "./openalex/publication-day";
 import { DateRange } from "react-day-picker";
-import type { SearchResult, SearchField, SearchFilters } from './types'
+import type { SearchResult, SearchField, SearchFilters, SearchRequestFilters } from './types'
 import type { FilterType } from './filters/filter-types'
 import { getCountryCodesForRegions, MIN_YEAR } from './constants'
 import { buildSearchSubfilter } from './search/search-field'
@@ -324,7 +324,7 @@ const KEYWORD_FIELDS = new Set<string>(['title_and_abstract', 'default', 'title'
 const workFilterValue = (id: string) => (id.startsWith('https://') || id.startsWith('OS') ? id : `https://openalex.org/${id}`);
 
 /** Search parameters shared by the results, counts and stored searches. */
-export function createSearchParameters(rawQuery: string, filters: SearchFilters) {
+export function createSearchParameters(rawQuery: string, filters: SearchFilters | SearchRequestFilters) {
   interface OpenAlexSearchParams {
     perPage: number;
     search?: string;
@@ -396,25 +396,13 @@ export function createSearchParameters(rawQuery: string, filters: SearchFilters)
     apiFilters.related_to = cleanItemId;
   }
 
-  // Helper function to convert date to ISO string format
-  const toISODateString = (date: Date | string): string => {
-    if (typeof date === 'string') {
-      // Already an ISO string, extract date part
-      return date.split('T')[0];
-    }
-    // It's a Date object, convert to ISO string
-    return format(date, 'yyyy-MM-dd');
-  };
-
   // Add date filtering
   if (filters.dateRange?.from || filters.dateRange?.to || filters.yearRange) {
     if (filters.dateRange?.from) {
-      const fromDate = toISODateString(filters.dateRange.from);
-      apiFilters.from_publication_date = fromDate;
+      apiFilters.from_publication_date = publicationDay(filters.dateRange.from);
     }
     if (filters.dateRange?.to) {
-      const toDate = toISODateString(filters.dateRange.to);
-      apiFilters.to_publication_date = toDate;
+      apiFilters.to_publication_date = publicationDay(filters.dateRange.to);
     }
     if (filters.yearRange && !filters.dateRange?.from && !filters.dateRange?.to) {
       apiFilters.from_publication_date = `${filters.yearRange[0]}-01-01`;

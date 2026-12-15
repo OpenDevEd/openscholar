@@ -1,3 +1,4 @@
+import { sharedMutation } from "../lib/userActions";
 /**
  * What a screening's reviewers say to each other about a paper (plans/screening-reviewers). A line can be put to one
  * person, and then waits with them until they write on the paper. What is written about a paper is kept from a
@@ -8,7 +9,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { createError } from "../lib/errors";
-import { assistantQuery, defineUserQuery, userQuery, workspaceMutation } from "../lib/userActions";
+import { assistantQuery, defineUserQuery, userQuery } from "../lib/userActions";
 import type { InWorkspace } from "../workspaces/actor";
 import { standingOn } from "./access";
 import { nameOf, reviewersOf, seesPaper, votesOf } from "./dealing";
@@ -86,7 +87,7 @@ export const allForAssistant = assistantQuery(allAction);
  * conflicts. With `to`, it is a question put to that person, who is on the screening: it waits on their list until
  * they write on the paper.
  */
-export const say = workspaceMutation({
+export const { browser: say, delegated: sayForAccess } = sharedMutation({
   args: { jobId: v.id("screeningJobs"), paperId: v.id("screeningResults"), text: v.string(), to: v.optional(v.id("users")) },
   returns: v.null(),
   handler: async (ctx, actor, { jobId, paperId, text, to }) => {

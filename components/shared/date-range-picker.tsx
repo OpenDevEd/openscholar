@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { isSameDay } from "date-fns";
 import { motion, useReducedMotion } from "motion/react";
 import { SHEET_SPRING } from "@/lib/motion";
 import { useFormatter, useTranslations } from "next-intl";
+import { formatCalendarDay } from "@/lib/calendar-day";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,14 @@ interface DateRangePickerProps {
   className?: string;
 }
 
+function sameDay(a: Date | undefined, b: Date | undefined) {
+  return a === b || (a !== undefined && b !== undefined && isSameDay(a, b));
+}
+
+function sameRange(a?: DateRange, b?: DateRange) {
+  return sameDay(a?.from, b?.from) && sameDay(a?.to, b?.to);
+}
+
 /**
  * Shared date range picker with Calendar popover and optional presets.
  *
@@ -60,17 +69,10 @@ export function DateRangePicker({
   const [isOpen, setIsOpen] = useState(false);
   const [tempRange, setTempRange] = useState<DateRange | undefined>(value);
 
-  // Sync temp range with external value when popover is closed
-  useEffect(() => {
-    if (!isOpen) {
-      setTempRange(value);
-    }
-  }, [isOpen, value]);
-
   const handleOpenChange = (open: boolean) => {
     if (open) {
       setTempRange(value);
-    } else {
+    } else if (!sameRange(value, tempRange)) {
       onValueChange(tempRange);
     }
     setIsOpen(open);
@@ -83,20 +85,20 @@ export function DateRangePicker({
 
   // A preset is on while the filter is exactly its range, which ends today.
   const ranges = (presets?.options ?? []).map((preset) => ({ preset, range: preset.getRange() }));
-  const activePreset = ranges.find(({ range }) => value?.from && value.to && range.from && range.to && isSameDay(value.from, range.from) && isSameDay(value.to, range.to))?.preset.key ?? null;
+  const activePreset = ranges.find(({ range }) => sameRange(value, range))?.preset.key ?? null;
   const counts = presets?.counts;
 
   const isActive = Boolean(value?.from || value?.to);
 
   const label = useMemo(() => {
     if (value?.from && value?.to) {
-      return `${format.dateTime(value.from, { year: "numeric", month: "short", day: "numeric" })} → ${format.dateTime(value.to, { year: "numeric", month: "short", day: "numeric" })}`;
+      return `${formatCalendarDay(value.from, format.dateTime)} → ${formatCalendarDay(value.to, format.dateTime)}`;
     }
     if (value?.from) {
-      return `${tc("from")} ${format.dateTime(value.from, { year: "numeric", month: "short", day: "numeric" })}`;
+      return `${tc("from")} ${formatCalendarDay(value.from, format.dateTime)}`;
     }
     if (value?.to) {
-      return `${tc("to")} ${format.dateTime(value.to, { year: "numeric", month: "short", day: "numeric" })}`;
+      return `${tc("to")} ${formatCalendarDay(value.to, format.dateTime)}`;
     }
     return placeholder ?? tf("chooseDateRange");
   }, [value, tc, tf, format, placeholder]);

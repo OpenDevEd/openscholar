@@ -29,6 +29,7 @@ import type { Id } from "../_generated/dataModel";
 import { autumn, AutumnError } from "./autumn";
 import { customerOf, requestRefresh, zeroCachedBalance } from "./accounts";
 import { billingUsageFields, usageKindValidator } from "./validators";
+import { adjust, chargeDescription, chargedBy } from "../access/budget";
 import { insertUsage } from "./ledger";
 import { capReached, chargedAs, noSeat, waitsForSeat } from "./memberCaps";
 import { createError } from "../lib/errors";
@@ -493,7 +494,8 @@ export const recordUnder = internalMutation({
     }
     // Recorded once, however often its action runs: on the ledger, and beside the hold for its sum. The hold's workspace paid.
     if (await usageFor(ctx, usage.chargeId)) return true;
-    await insertUsage(ctx, { ...usage, workspaceId: (await payerOf(ctx, usage, row)).workspaceId });
+    const name = await chargedBy(ctx, row.accessCall);
+    await insertUsage(ctx, { ...usage, description: chargeDescription(usage.description, name), workspaceId: (await payerOf(ctx, usage, row)).workspaceId });
     await ctx.db.insert("billingHoldItems", { under, chargeId: usage.chargeId, credits: usage.credits });
     return true;
   },
@@ -572,11 +574,16 @@ export const laterSpent = internalMutation({
  * job's cost say what they paid.
  */
 export const endSpent = internalMutation({
-  args: { chargeId: v.string(), over: v.number() },
+  args: { chargeId: v.string(), spent: v.number() },
   returns: v.null(),
-  handler: async (ctx, { chargeId, over }) => {
+  handler: async (ctx, { chargeId, spent }) => {
     const row = await holdFor(ctx, chargeId);
     if (!row) return null;
+    const over = Math.max(0, spent - row.credits);
+    if (row.accessCall && row.credits > spent) {
+      const call = await ctx.db.get("accessCalls", row.accessCall);
+      if (call?.credits) await adjust(ctx, row.accessCall, -Math.min(call.credits, row.credits - spent), call.month);
+    }
     // The last item recorded under the hold: the correction is dated with it, so it lands in the month it offsets (#652).
     const item = over > 0 ? await ctx.db.query("billingHoldItems").withIndex("by_under", (q) => q.eq("under", chargeId)).order("desc").first() : null;
     const charged = item && (await usageFor(ctx, item.chargeId));
@@ -648,7 +655,7 @@ export const confirmSpent = internalAction({
       }
       if (spent > 0) await confirm(ctx, { chargeId, credits: Math.min(spent, held) }, await ctx.runMutation(internal.billing.charge.holdCustomer, { chargeId }), held, false);
       else await releaseHold(chargeId);
-      await ctx.runMutation(internal.billing.charge.endSpent, { chargeId, over: Math.max(0, spent - held) });
+      await ctx.runMutation(internal.billing.charge.endSpent, { chargeId, spent });
     } catch (error) {
       console.error(`[billing] confirming what was spent under ${chargeId} failed; trying again`, error);
       // If this can't be scheduled either, the takeover `settleSpent` left is still coming.

@@ -1,0 +1,47 @@
+---
+import AgentSetup from "./AgentSetup.astro";
+import AgentMarks from "./AgentMarks.astro";
+---
+<section class="bleed" id="agents" data-short-intro aria-labelledby="agents-title">
+  <div class="inner">
+    <div data-in="edge">
+      <h2 id="agents-title">Use Openscholar with your AI agent</h2>
+      <p class="lead">Find papers, screen them against your criteria and compare results in a table, all in the same conversation.</p>
+    </div>
+    <div class="start" data-in="edge">
+      <AgentSetup />
+      <p>Paste into your agent. <a href="/docs/#agent-prompt">Prompt and guide</a></p>
+    </div>
+  </div>
+  <div class="ribbon">
+    <canvas aria-hidden="true"></canvas>
+    <AgentMarks ribbon />
+  </div>
+</section>
+<script>
+  import { drawRibbon } from "../scripts/agent-ribbon";
+  drawRibbon(document.querySelector<HTMLCanvasElement>("#agents canvas")!);
+</script>
+<style>
+  #agents {
+    margin-top:calc(-1 * var(--gap)); scroll-margin-top:-88px;
+    padding-block:clamp(108px,10vw,154px) clamp(54px,5vw,82px);
+    background:var(--sky);
+  }
+  .inner { display:grid; grid-template-columns:minmax(0,1fr) 17rem; align-items:start; gap:clamp(40px,5vw,72px); }
+  .lead { max-width:32em; margin-top:16px; color:#c9cfdc; text-wrap:balance; }
+  .start { --d:.1s; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+  .start p { text-align:center; font-size:14px; line-height:1.45; color:#c9cfdc; }
+  a { text-decoration:underline; text-underline-offset:4px; text-decoration-color:#79829a; }
+  a:hover { color:#fff; text-decoration-color:currentColor; }
+  .ribbon { position:relative; margin-top:clamp(48px,5vw,82px); }
+  canvas { position:absolute; top:0; width:100%; height:clamp(106px,16vw,224px); pointer-events:none; }
+  @media(max-width:900px) {
+    .inner { grid-template-columns:minmax(0,1fr); gap:24px; }
+    .start { width:min(100%,17rem); gap:10px; }
+    .lead { margin-top:12px; }
+  }
+  @media(max-width:370px) {
+    .inner { gap:18px; }
+  }
+</style>

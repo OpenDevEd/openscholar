@@ -13,9 +13,9 @@ vi.mock("@/lib/openalex/count", () => ({
 }));
 
 import { searchOpenAlexCount } from "@/app/actions/openalex-count";
-import type { SearchFilters } from "@/lib/types";
+import type { SearchRequestFilters } from "@/lib/types";
 
-function filters(overrides: Partial<SearchFilters> = {}): SearchFilters {
+function filters(overrides: Partial<SearchRequestFilters> = {}): SearchRequestFilters {
   return {
     searchField: "title_and_abstract",
     sortBy: "relevance_score:desc",

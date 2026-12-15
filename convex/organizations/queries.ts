@@ -30,7 +30,7 @@ const WORKSPACES_PAGE = 20;
 const roleOf = (role: Doc<"organizationMemberships">["role"]) => (role === "org:admin" ? ("admin" as const) : ("member" as const));
 const ROLE = v.union(v.literal("admin"), v.literal("member"));
 
-const workspaceValidator = v.object({
+export const workspaceValidator = v.object({
   workspaceId: v.id("workspaces"),
   kind: v.union(v.literal("personal"), v.literal("organization")),
   name: v.string(),

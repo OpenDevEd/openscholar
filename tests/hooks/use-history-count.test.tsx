@@ -93,14 +93,17 @@ describe("useHistoryCount", () => {
     expect(result.current.count).toBeUndefined();
   });
 
-  it("shares one network call when two entries produce the same filter hash", async () => {
+  it.each(["year", "date"] as const)("shares one count for the same active %s range", async (filterType) => {
     searchCountMock.mockResolvedValue({ count: 77 });
-    const a = makeEntry("sr_a");
-    const b = makeEntry("sr_b"); // same filters, different id
+    const both = makeEntry("sr_a", { filterType, dateRange: { from: new Date(2015, 0, 1) } });
+    const active = filterType === "year"
+      ? { dateRange: undefined }
+      : { yearRange: undefined, isYearRangeEnabled: false };
+    const other = { ...both, ...active, id: "sr_b" };
     const { result } = renderHook(
       () => ({
-        a: useHistoryCount(a),
-        b: useHistoryCount(b),
+        a: useHistoryCount(both),
+        b: useHistoryCount(other),
       }),
       { wrapper: isolatedWrapper() },
     );

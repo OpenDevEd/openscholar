@@ -57,6 +57,22 @@ describe("getSearchResultsWithFilters", () => {
     expect(out.results).toEqual({ results: [], meta: { count: 3 } });
   });
 
+  it("sends publication days to the search action without a time or offset", async () => {
+    getSearchResultsMock.mockResolvedValueOnce({
+      ok: true,
+      data: { results: [], meta: { count: 0 } },
+    });
+    await getSearchResultsWithFilters({
+      query: "education",
+      filters: {
+        ...filters,
+        filterType: "date",
+        dateRange: { from: new Date(2025, 2, 10), to: new Date(2025, 2, 14) },
+      },
+    });
+    expect(getSearchResultsMock.mock.calls[0][1].dateRange).toEqual({ from: "2025-03-10", to: "2025-03-14" });
+  });
+
   it("uses current country names in English while retaining former names in publication searches", async () => {
     expect(getRegionDisplayName("NR", "en-US")).toBe("Naoero");
     getSearchResultsMock.mockResolvedValue({

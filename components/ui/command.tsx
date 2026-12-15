@@ -5,6 +5,7 @@ import { Command as CommandPrimitive } from "cmdk"
 import { SearchIcon } from "@/components/icons"
 import { Spinner } from "@/components/ui/spinner"
 
+import { SLIDE_TIMING } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 // cmdk 1.1.1 scores each row against the search as the row mounts, even with filtering off. A row holding a long
@@ -69,7 +70,8 @@ function CommandList({
       data-slot="command-list"
       className={cn(
         "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",
-        grows && "h-[min(var(--cmdk-list-height),300px)] transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-safe:[&_[cmdk-group-heading]]:animate-in motion-safe:[&_[cmdk-group-heading]]:fade-in-0 motion-safe:[&_[cmdk-item]]:animate-in motion-safe:[&_[cmdk-item]]:fade-in-0",
+        grows && SLIDE_TIMING,
+        grows && "h-[min(var(--cmdk-list-height),300px)] transition-[height] motion-safe:[&_[cmdk-group-heading]]:animate-in motion-safe:[&_[cmdk-group-heading]]:fade-in-0 motion-safe:[&_[cmdk-item]]:animate-in motion-safe:[&_[cmdk-item]]:fade-in-0",
         className
       )}
       {...props}

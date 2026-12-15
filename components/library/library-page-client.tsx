@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { calendarDay, formatCalendarDay } from "@/lib/calendar-day";
 import { parsePaperKey } from "@/lib/papers/paper-ref";
 import { useSearchSource } from "@/lib/search/use-search-source";
 import { similarSearchHref } from "@/lib/search/similar-href";
@@ -19,12 +20,9 @@ import { libraryRanges } from "@/lib/library/filters";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { usePhoneView } from "@/lib/hooks/use-media-query";
 import {
-  endOfDayTimestampFromParam,
-  dateToParam,
   librarySearchParams,
-  parseDateParam,
   parseLibrarySort,
-  startOfDayTimestampFromParam,
+  savedDates,
   type LibrarySortCombined,
   type LibraryViewMode,
 } from "@/lib/library/search-params";
@@ -139,13 +137,9 @@ export function LibraryPageClient() {
     () => parseLibrarySort(params.sort),
     [params.sort],
   );
-  const savedAfter = useMemo(
-    () => startOfDayTimestampFromParam(params.sf),
-    [params.sf],
-  );
-  const savedBefore = useMemo(
-    () => endOfDayTimestampFromParam(params.st),
-    [params.st],
+  const { range: savedRange, savedAfter, savedBefore } = useMemo(
+    () => savedDates(params.sf, params.st),
+    [params.sf, params.st],
   );
 
   const libraryFilters = useMemo(
@@ -382,31 +376,13 @@ export function LibraryPageClient() {
       labels.push(`${t("sortRating")}: ${ratingLabel}`);
     }
 
-    const savedFromDate = parseDateParam(params.sf);
-    const savedToDate = parseDateParam(params.st);
-    if (savedFromDate || savedToDate) {
-      const formattedSavedRange =
-        savedFromDate && savedToDate
-          ? `${format.dateTime(savedFromDate, {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })} → ${format.dateTime(savedToDate, {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}`
-          : savedFromDate
-            ? `${format.dateTime(savedFromDate, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}+`
-            : format.dateTime(savedToDate!, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              });
+    if (savedRange) {
+      const { from, to } = savedRange;
+      const formattedSavedRange = from && to
+        ? `${formatCalendarDay(from, format.dateTime)} → ${formatCalendarDay(to, format.dateTime)}`
+        : from
+          ? `${formatCalendarDay(from, format.dateTime)}+`
+          : formatCalendarDay(to!, format.dateTime);
       labels.push(`${t("filterDateSaved")}: ${formattedSavedRange}`);
     }
 
@@ -425,9 +401,8 @@ export function LibraryPageClient() {
     format,
     params.rmax,
     params.rmin,
-    params.sf,
     params.sort,
-    params.st,
+    savedRange,
     params.yf,
     params.yt,
     selectedCollection,
@@ -491,16 +466,11 @@ export function LibraryPageClient() {
                 setParams({ rmin: isDefault ? null : range[0], rmax: isDefault ? null : range[1] });
               }}
               isRatingActive={params.rmin !== null || params.rmax !== null}
-              savedDateRange={(() => {
-                const from = parseDateParam(params.sf);
-                const to = parseDateParam(params.st);
-                if (!from && !to) return undefined;
-                return { from, to } as DateRange;
-              })()}
+              savedDateRange={savedRange}
               onSavedDateRangeChange={(range) =>
                 setParams({
-                  sf: range?.from ? dateToParam(range.from) : null,
-                  st: range?.to ? dateToParam(range.to) : null,
+                  sf: range?.from ? calendarDay(range.from) : null,
+                  st: range?.to ? calendarDay(range.to) : null,
                 })
               }
               isSavedDateActive={params.sf !== null || params.st !== null}

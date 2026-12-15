@@ -42,15 +42,47 @@ const tabs = [
     ws.addEventListener("animationend", (e) => { if (e.animationName.includes("fill")) pick((tabs.indexOf(e.target.parentElement) + 1) % tabs.length); });
     tabs.forEach((t, i) => { t.addEventListener("click", () => { ws.classList.add("held"); pick(i); }); t.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); } }); });
     ws.querySelector("[data-mode]").addEventListener("click", () => { want = want === "light" ? "dark" : "light"; ws.dataset.want = want; const asked = ++asks, theme = want, n = wanted; fill(n); ready(n).then(() => { if (asked === asks) ws.dataset.theme = theme; }); });
-    // The tabs only start moving by themselves once the tour has finished opening.
-    const go = document.querySelector("[data-ws-go]"); let seen = false, opened = getComputedStyle(go).display === "none"; const pace = () => ws.classList.toggle("off", !(seen && opened));
-    new IntersectionObserver(([en]) => { seen = en.isIntersecting; pace(); }, { threshold: .2 }).observe(ws);
-    new IntersectionObserver(([en]) => { if (en.isIntersecting || en.boundingClientRect.top < 0) { opened = true; pace(); } }).observe(go);
-    const near = new IntersectionObserver(([en]) => { if (en.isIntersecting) { fill(1); near.disconnect(); } }); near.observe(ws);
+    // Crossing a marker starts a complete transition. The browser can reverse
+    // it from its current pose without taking over the wheel or touch input.
+    const pin = ws.parentElement;
+    const go = pin.querySelector("[data-ws-go]");
+    let seen = false, past = false;
+    function present() {
+      const open = past || !!ws.querySelector(":focus-visible");
+      ws.toggleAttribute("data-open", open);
+      ws.classList.toggle("off", !seen || !open);
+    }
+    function checkMarker() {
+      const marker = go.getBoundingClientRect();
+      // Use opposite edges on the way back so small trackpad movements
+      // around the opening point don't keep reversing the laptop.
+      past = !marker.width || (past ? marker.top < innerHeight : marker.bottom <= innerHeight);
+      present();
+    }
+    new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting && entry.intersectionRatio >= .12;
+      ws.toggleAttribute("data-arrived", seen);
+      if (entry.isIntersecting) fill(1);
+      checkMarker();
+    }, { threshold:[0, .12] }).observe(ws);
+    // A large jump can skip the whole marker between frames. Its position
+    // still decides only the destination, never the progress of the motion.
+    addEventListener("scroll", checkMarker, { passive:true });
+    new ResizeObserver(checkMarker).observe(go);
+    ws.addEventListener("focusin", present);
+    ws.addEventListener("focusout", () => queueMicrotask(present));
+    checkMarker();
+    // A lazy screenshot can arrive after its pane or the fan is already visible.
+    for (const image of ws.querySelectorAll("img")) {
+      if (image.complete && image.naturalWidth) image.dataset.loaded = "";
+      else image.addEventListener("load", () => { image.dataset.loaded = ""; }, { once:true });
+    }
   }
 </script>
 <style>
   .ws { position: relative; }
+  :global(.has-js) .ws :global(.scr img) { transition:opacity .35s ease; }
+  :global(.has-js) .ws :global(.scr img:not([data-loaded])), :global(.has-js) .ws .fan img:not([data-loaded]) { opacity:0; }
   /* Symmetry: laptop on the centre line, tablet and phone balanced at its feet, and colour blooming from behind in the step's own colour. */
   .stage { position: relative; aspect-ratio: 1248 / 720; }
   .bloom { position: absolute; left: 50%; top: 2%; width: 118%; height: 92%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: .34; transition: background-color .5s var(--ease); pointer-events: none; }
@@ -68,38 +100,67 @@ const tabs = [
   [role="tab"] { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding-inline: 14px; border-radius: 14px; color: rgb(255 255 255 / .72); font-size: 15px; white-space: nowrap; flex: none; transition: color .2s var(--ease), background-color .2s var(--ease); } [role="tab"]:hover { color: #fff; background: rgb(255 255 255 / .09); } [role="tab"][aria-selected="true"] { color: #fff; background: rgb(255 255 255 / .14); } [role="tab"][aria-selected="true"] :global(svg) { color: var(--c); }
   u { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--c); transform: scaleX(0); transform-origin: left; text-decoration: none; } [aria-selected="true"] u { animation: fill 7s linear forwards; } .ws:is(:hover, :focus-within, .off) u { animation-play-state: paused; } .ws:global(.held) u { animation: none; transform: none; opacity: 0; } @keyframes fill { to { transform: scaleX(1); } }
   .mode { position: relative; display: flex; flex: none; gap: 2px; margin-left: 4px; padding: 3px; border-radius: 14px; background: rgb(255 255 255 / .08); color: rgb(255 255 255 / .72); } .mode::before { content: ""; position: absolute; left: 3px; top: 3px; width: 34px; height: 38px; border-radius: 11px; background: #fff; transition: transform .32s var(--ease); } [data-want="dark"] .mode::before { transform: translateX(36px); } .mode i { position: relative; display: grid; place-items: center; width: 34px; height: 38px; transition: color .25s var(--ease); } [data-want="light"] .sun, [data-want="dark"] .moon { color: var(--ink); }
-  /* The one scroll-tied moment on the site. The stage holds still while the closed laptop opens on its hinge and its screen wakes, then the tablet and phone slide in from the sides and the dock arrives. Browsers without scroll timelines just show it open, with no pause. Ranges count from the pin's top edge meeting the bottom of the screen. */
-  @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) and (min-width: 701px) and (min-height: 520px) {
-    /* The sticky box fills the space under the header and centres the stage in it. Arriving, the headline lights up word by word while the five real screens spread out over a closed laptop. They settle slowly and linger through --hold, then ease away, gathering and dropping while the lid rises in front of them, followed by the tablet and phone, and the dock last. */
-    .ws-pin { --at: calc(100svh - 74px); --hold: 50svh; --go: calc(var(--at) + var(--hold)); position: relative; view-timeline: --ws block; } .ws-pin::after { content: ""; display: block; height: calc(116svh + var(--hold)); } .ws-pin .ws { position: sticky; top: 74px; display: grid; align-content: center; height: calc(100svh - 74px); }
-    .ws-go { display: block; position: absolute; left: 0; top: calc(174svh + var(--hold)); width: 1px; height: 1px; }
-    .ws > :global(h2) { position: absolute; z-index: 4; left: 0; right: 0; top: 56px; margin: 0; animation: head-out linear both; animation-range: cover calc(var(--go) + 8svh) cover calc(var(--go) + 26svh); } .ws > :global(h2) :global(span) { animation: word-on linear both; animation-range: cover calc(var(--at) * (.1 + var(--i) * .06)) cover calc(var(--at) * (.26 + var(--i) * .06)); }
-    /* The heading sits midway between the header and the screens, so it needs less room on a short window. */
-    @media (max-height: 800px) { .ws > :global(h2) { top: 44px; } }
-    /* The screens sit behind the laptop, so it covers them as they drop in. */
-    .fan { display: block; position: absolute; inset: 0; z-index: 0; pointer-events: none; } .fan img { position: absolute; z-index: var(--z); left: 30%; top: 15%; width: 40%; height: auto; max-width: none; border-radius: 12px; box-shadow: 0 0 0 1.5px var(--c), 0 0 60px -8px var(--c), 0 30px 60px -24px #000; animation: fan-in cubic-bezier(.3, .55, .3, 1) both, fan-out cubic-bezier(.6, 0, .85, .55) forwards; animation-range: cover 0 cover calc(var(--at) + var(--hold) * .7), cover var(--go) cover calc(var(--go) + 44svh + var(--z) * 2svh); }
-    .pane :global(.lap .body) { transform-origin: 50% 100%; animation: lid linear both; animation-range: cover calc(var(--go) + 2svh) cover calc(var(--go) + 46svh); }
-    /* Closed, you see the back of the lid, and it crossfades straight to the screen as the lid rises. */
-    .pane :global(.lap .body)::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: url(/favicon-dark.svg) 50% 50% / 7% auto no-repeat, linear-gradient(#f2f4f7, #c9ccd4 60%, #aeb2bc); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6); pointer-events: none; animation: back linear both; animation-range: cover calc(var(--go) + 2svh) cover calc(var(--go) + 46svh); } @keyframes back { 0%, 10% { opacity: 1; } 72%, 100% { opacity: 0; } }
-    .pane :global(.tb) { animation: out-l linear both; animation-range: cover calc(var(--go) + 44svh) cover calc(var(--go) + 66svh); } .pane :global(.ph) { animation: out-r linear both; animation-range: cover calc(var(--go) + 44svh) cover calc(var(--go) + 66svh); }
-    .ws .bloom { animation: bloom linear both; animation-range: cover 0 cover calc(var(--go) + 50svh); } .ws .dock { animation: dock linear both; animation-range: cover calc(var(--go) + 62svh) cover calc(var(--go) + 74svh); }
-    /* Tabbing to the dock always shows it, wherever the scroll has got to. */
-    .ws .dock:focus-within { opacity: 1 !important; translate: -50% 0 !important; }
-    /* Separate from the shorthands above: the minifier folds animation-timeline into them otherwise, and the browser then rejects the whole declaration. */
-    .pane :global(.lap .body), .pane :global(.lap .body)::before, .pane :global(.tb), .pane :global(.ph), .ws .bloom, .ws .dock, .ws > :global(h2), .ws > :global(h2) :global(span), .fan img { animation-timeline: --ws; }
-    @keyframes lid { from { transform: perspective(5200px) rotateX(-84deg); } to { transform: perspective(5200px) rotateX(0); } }
-    @keyframes out-l { from { translate: -60% 0; opacity: 0; } 30% { opacity: 1; } to { translate: 0 0; opacity: 1; } } @keyframes out-r { from { translate: 80% 0; opacity: 0; } 30% { opacity: 1; } to { translate: 0 0; opacity: 1; } }
-    @keyframes word-on { from { opacity: .16; } to { opacity: 1; } } @keyframes head-out { to { opacity: 0; translate: 0 -18px; } }
-    @keyframes fan-in { from { translate: calc(var(--n) * 12%) 34%; scale: .78; } to { translate: calc(var(--n) * (70% - (var(--n) * var(--n) - 1) * 4%)) 0; scale: calc(1 - (2 - var(--z)) * .14); } } @keyframes fan-out { 99.9% { opacity: 1; translate: 0 92%; scale: .24; } 100% { opacity: 0; translate: 0 92%; scale: .24; } }
-    @keyframes bloom { from { opacity: 0; } to { opacity: .34; } } @keyframes dock { from { opacity: 0; translate: -50% 14px; } to { opacity: 1; translate: -50% 0; } }
-  } }
-  /* Phones get the same lid and the phone sliding in, without the pause. */
-  @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) and (max-width: 700px) {
-    .ws { view-timeline: --wsp block; }
-    .pane :global(.lap .body) { transform-origin: 50% 100%; animation: lid-p linear both; animation-range: cover 6% cover 36%; } .pane :global(.lap .glass)::after { content: ""; position: absolute; inset: 0; z-index: 2; background: #070b1a; pointer-events: none; animation: wake-p linear both; animation-range: cover 14% cover 38%; } .pane :global(.ph) { animation: out-p linear both; animation-range: cover 30% cover 46%; }
-    .pane :global(.lap .body), .pane :global(.lap .glass)::after, .pane :global(.ph) { animation-timeline: --wsp; }
-    @keyframes lid-p { from { transform: perspective(1200px) rotateX(-80deg); } to { transform: perspective(1200px) rotateX(0); } } @keyframes wake-p { from { opacity: 1; } to { opacity: 0; } } @keyframes out-p { from { translate: 130% 0; } to { translate: 0 0; } }
-  } }
+  /* The two markers choose a pose. All movement between poses runs on time. */
+  .ws-pin { position:relative; }
+  .ws-go { position:absolute; left:0; width:1px; height:1px; pointer-events:none; }
+  @media (prefers-reduced-motion:no-preference) {
+    .ws .pane :global(.lap .body) {
+      transform-origin:50% 100%;
+      transform:perspective(var(--depth,5200px)) rotateX(0);
+      transition:transform var(--duration,.92s) cubic-bezier(.26,.72,.22,1);
+    }
+    .ws[data-open] .pane :global(.lap .body) { transition-delay:90ms; }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.lap .body) { transform:perspective(var(--depth,5200px)) rotateX(var(--closed,-84deg)); }
+  }
+  @media (prefers-reduced-motion:no-preference) and (min-width:701px) and (min-height:520px) {
+    /* Pause on the spread for the first part of the pin, then leave room to use the dock. */
+    :global(.has-js) .ws-pin::after { content:""; display:block; height:108svh; }
+    :global(.has-js) .ws-pin .ws { position:sticky; top:74px; display:grid; align-content:center; height:calc(100svh - 74px); }
+    :global(.has-js) .ws-go { display:block; top:118svh; height:10svh; }
+    :global(.has-js) .ws > :global(h2) { position:absolute; z-index:4; inset:56px 0 auto; margin:0; transition:opacity .38s ease .34s, translate .55s var(--ease) .3s; }
+    @media (max-height:800px) { :global(.has-js) .ws > :global(h2) { top:44px; } }
+    .ws[data-open] > :global(h2) { opacity:0; translate:0 -18px; transition-delay:0s; }
+    .ws[data-open] > :global(h2) :global(span), .ws[data-arrived] > :global(h2) :global(span) { transition:opacity .42s ease calc(var(--i) * 44ms); }
+    :global(.has-js) .ws:not([data-arrived],[data-open]) > :global(h2) :global(span) { opacity:.16; }
+    :global(.has-js) .fan { display:block; position:absolute; inset:0; z-index:0; pointer-events:none; }
+    .fan img {
+      position:absolute; z-index:var(--z); left:30%; top:15%; width:40%; height:auto; max-width:none; border-radius:12px;
+      box-shadow:0 0 0 1.5px var(--c),0 0 60px -8px var(--c),0 30px 60px -24px #000;
+      translate:calc(var(--n) * 12%) 34%; scale:.78; opacity:0;
+      transition:translate .85s var(--ease), scale .85s var(--ease), opacity .35s ease;
+    }
+    .ws[data-arrived] .fan img {
+      translate:calc(var(--n) * (70% - (var(--n) * var(--n) - 1) * 4%)) 0;
+      scale:calc(1 - (2 - var(--z)) * .14); opacity:1; transition-delay:calc((2 - var(--z)) * 55ms);
+    }
+    .ws[data-open] .fan img {
+      translate:0 92%; scale:.24; opacity:0;
+      transition:translate .72s cubic-bezier(.45,0,.25,1), scale .72s ease-in-out, opacity .26s ease .38s;
+    }
+    .pane :global(.lap .body)::before {
+      content:""; position:absolute; inset:0; z-index:3; border-radius:inherit; pointer-events:none;
+      background:url(/favicon-dark.svg) center / 7% auto no-repeat,linear-gradient(#f2f4f7,#c9ccd4 60%,#aeb2bc);
+      box-shadow:inset 0 0 0 1px #ffffff99; opacity:0; transition:opacity .48s ease .14s;
+    }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.lap .body)::before { opacity:1; }
+    .pane :global(.tb), .pane :global(.ph) { transition:translate .66s var(--ease) .52s, opacity .38s ease .52s; }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.tb) { translate:-60% 0; opacity:0; transition-delay:0s; }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.ph) { translate:80% 0; opacity:0; transition-delay:0s; }
+    .ws .bloom { transition:opacity .85s ease; }
+    :global(.has-js) .ws:not([data-arrived],[data-open]) .bloom { opacity:0; }
+    .ws .dock { transition:opacity .34s ease .78s, translate .55s var(--ease) .78s; }
+    .ws:not([data-open]) .dock { opacity:0; pointer-events:none; translate:-50% 14px; transition-delay:0s; }
+    .ws .dock:focus-within { transition:none; }
+  }
+  /* Phones open as they enter the viewport, without pinning the page. */
+  @media (prefers-reduced-motion:no-preference) and (max-width:700px) {
+    .ws { --depth:1200px; --closed:-80deg; --duration:.8s; }
+    :global(.has-js) .ws-go { display:block; top:20%; height:8%; }
+    .pane :global(.lap .glass)::after { content:""; position:absolute; inset:0; z-index:2; background:#070b1a; pointer-events:none; opacity:0; transition:opacity .54s ease .12s; }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.lap .glass)::after { opacity:1; }
+    .pane :global(.ph) { transition:translate .6s var(--ease) .32s; }
+    :global(.has-js) .ws:not([data-open]) .pane :global(.ph) { translate:130% 0; transition-delay:0s; }
+  }
   /* Only the chosen tab shows its name here, and the name opens and closes rather than snapping. */
   @media (max-width: 1320px), (max-height: 860px) { [role="tab"] span { max-width: 0; margin-left: -8px; overflow: hidden; opacity: 0; transition: max-width .35s var(--ease), margin-left .35s var(--ease), opacity .25s var(--ease); } [role="tab"][aria-selected="true"] span { max-width: 96px; margin-left: 0; opacity: 1; } }
   @media (max-width: 480px) { [role="tab"] span, [role="tab"][aria-selected="true"] span { display: none; } }

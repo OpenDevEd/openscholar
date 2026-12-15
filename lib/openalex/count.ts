@@ -1,5 +1,5 @@
 import { createSearchParameters } from "@/lib/utils";
-import type { SearchFilters } from "@/lib/types";
+import type { SearchFilters, SearchRequestFilters } from "@/lib/types";
 import { OQL_FIELD, worksOql } from "./oql";
 import { OPENALEX_SEARCH_GET, OPENALEX_TIMEOUT_MS, openAlexFetch } from "./fetch";
 import { fetchOqlWorks } from "./oql-works";
@@ -32,7 +32,7 @@ async function openAlexCount(url: () => URL, options: Parameters<typeof openAlex
 
 export async function fetchOpenAlexCount(
   query: string,
-  filters: SearchFilters,
+  filters: SearchFilters | SearchRequestFilters,
   source: SearchSource = "openalex",
 ): Promise<{ count: number }> {
   if (source === "openalex" && filters.similarTo?.length) throw new Error(`OpenAlex API error: ${SIMILAR_NEEDS_OWN_INDEX}`);

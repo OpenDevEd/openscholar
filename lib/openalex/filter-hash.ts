@@ -1,3 +1,5 @@
+import { publicationDay } from "./publication-day";
+
 /**
  * Deterministic, filter-only hash for an OpenAlex search shape.
  *
@@ -34,16 +36,13 @@ const IGNORE = new Set([
 ]);
 
 function isoDate(value: unknown): string | null {
-  if (value instanceof Date) return value.toISOString().split("T")[0];
-  if (typeof value === "string") {
-    return value.includes("T") ? value.split("T")[0] : value;
-  }
-  return null;
+  return value instanceof Date || typeof value === "string" ? publicationDay(value) : null;
 }
 
 function canonicalise(input: object): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(input)) {
+  for (const key of Object.keys(input)) {
+    const value = (input as Record<string, unknown>)[key];
     if (IGNORE.has(key) || value === undefined || value === null || value === "") continue;
     if (Array.isArray(value)) {
       if (value.length === 0) continue;

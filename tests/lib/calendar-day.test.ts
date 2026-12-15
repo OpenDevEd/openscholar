@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { calendarDay, restoreSearch, serializeSearch } from "@/lib/research/records";
+import { calendarDay } from "@/lib/calendar-day";
+import { restoreSearch, serializeSearch } from "@/lib/research/records";
+import { savedDates } from "@/lib/library/search-params";
 import { expandShortcuts } from "@/lib/query-shortcuts";
 import type { SearchResult } from "@/lib/types/search.types";
 
@@ -19,6 +21,12 @@ describe("a saved search's picked days", () => {
     expect([restored.from!.getFullYear(), restored.from!.getMonth(), restored.from!.getDate()]).toEqual([2025, 0, 1]);
     expect([restored.to!.getFullYear(), restored.to!.getMonth(), restored.to!.getDate()]).toEqual([2025, 0, 31]);
   });
+});
+
+it("ignores impossible calendar days in a library link and includes all of the last day", () => {
+  const dates = savedDates("2025-02-29", "2025-03-09");
+  expect(dates.savedAfter).toBeUndefined();
+  expect(dates.savedBefore).toBe(new Date(2025, 2, 9, 23, 59, 59, 999).getTime());
 });
 
 describe("query shortcuts", () => {

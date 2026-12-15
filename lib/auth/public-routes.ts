@@ -54,7 +54,7 @@ function matchesPattern(pathname: string, pattern: string) {
  */
 // The .txt file is the IndexNow key in public/, named in full: another name of the same shape is a page that isn't found.
 export const isPublicFile = (pathname: string) =>
-  /^\/(?:robots\.txt|sitemap\.xml|6be290a44567a13bf59a858fe61708f7\.txt|papers\/sitemap\/\d+\.xml|papers\/doi\/.+|papers\/[^/]+\/(?:report\.pdf|cite\.(?:bib|ris)|cover\.png|supplements\/[^/]+)|question-stage\/(?:hold|earth\.js)|settings\/connections\/zenodo)$/.test(pathname);
+  /^\/(?:\.well-known\/openscholar\.json|robots\.txt|sitemap\.xml|6be290a44567a13bf59a858fe61708f7\.txt|papers\/sitemap\/\d+\.xml|papers\/doi\/.+|papers\/[^/]+\/(?:report\.pdf|cite\.(?:bib|ris)|cover\.png|supplements\/[^/]+)|question-stage\/(?:hold|earth\.js)|settings\/connections\/zenodo)$/.test(pathname);
 
 export function isPublicPath(pathname: string) {
   const normalizedPath = normalizePathname(pathname);

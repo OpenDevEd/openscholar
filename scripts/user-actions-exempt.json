@@ -234,6 +234,12 @@
     "reports/paper:get": "research/papers:get"
   },
   "manual": {
+    "access/keys:issue": "Only the account owner can issue or rotate personal keys.",
+    "access/grants:list": "The owner manages their credentials in Connections.",
+    "access/grants:request": "The owner inspects a pending device request.",
+    "access/grants:decide": "Only a signed-in person can connect an agent.",
+    "access/grants:save": "Only the owner can edit access.",
+    "access/grants:revoke": "Only the owner can revoke access.",
     "evidenceLibraries/releases:overview": "Site administration, for Openscholar's own admins on the admin pages.",
     "evidenceLibraries/releases:setChannel": "Site administration, for Openscholar's own admins on the admin pages.",
     "evidenceLibraries/releases:startRollout": "Site administration, for Openscholar's own admins on the admin pages.",

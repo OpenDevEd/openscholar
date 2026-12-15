@@ -4,6 +4,7 @@ import Feature from "../components/Feature.astro";
 import Literature from "../components/Literature.astro";
 import Art from "../components/Art.astro";
 import Workspace from "../components/Workspace.astro";
+import AgentScene from "../components/AgentScene.astro";
 import HomeHero from "../components/HomeHero.astro";
 import Traced from "../components/Traced.astro";
 import Faq from "../components/Faq.astro";
@@ -30,6 +31,7 @@ const faq = [
 ---
 <Base top="#091026" title="Openscholar: the evidence workspace for research teams" description="The evidence workspace for research teams. Find the literature, screen it against your criteria, extract the data and publish what you learn.">
   <HomeHero />
+  <AgentScene />
 
   <section class="tour" id="tour"><Workspace><h2 aria-label="Every step of the work, on every screen">{"Every step of the work, on every screen".split(" ").map((w, i) => <><span aria-hidden="true" style={`--i:${i}`}>{w}</span>{" "}</>)}</h2></Workspace></section>
 
@@ -61,6 +63,9 @@ const faq = [
   <Close />
 </Base>
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not(.handing)) { scroll-behavior: smooth; }
+  }
   /* The dark carries on from the hero, and the devices glow against it, before the page opens up to white. */
   .tour { --bg: var(--sky); position: relative; overflow: clip; margin-top: calc(var(--gap) * -1); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(20px, 2.6vw, 36px); width: 100vw; margin-inline: calc(50% - 50vw); padding: clamp(32px, 4vw, 56px) calc(var(--gap) + var(--pad)) clamp(40px, 4.4vw, 64px); background: var(--bg); color: #fff; border-radius: 0 0 clamp(28px, 4vw, 56px) clamp(28px, 4vw, 56px); text-align: center; } .tour h2 { margin-inline: auto; font-size: clamp(30px, 3.6vw, 52px); } .tour :global(.ws) { width: min(100%, calc((100svh - 190px) * 1.733)); max-width: 1248px; margin-inline: auto; } @media (max-height: 519px) { .tour :global(.ws) { width: min(100%, 760px); } }
   /* Find: the field for one real query, floating on the sea. */
@@ -71,7 +76,7 @@ const faq = [
   /* The laptop keeps moving between real communities, each one's own site under its own name. */
   .cyc { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0; animation: cyc 24s var(--ease) calc(4s + var(--i) * 4s) infinite; } @keyframes cyc { 0% { opacity: 0; } 3% { opacity: 1; } 17% { opacity: 1; } 20% { opacity: 0; } } .p-lap.away .cyc { animation-play-state: paused; }
   .p-devices { position: relative; height: 520px; } .p-lap { position: absolute; left: 0; top: 40px; width: 92%; display: block; } .p-devices :global(.p-ph) { position: absolute; right: 7%; bottom: -10px; width: 168px; }
-  
+
   @media (max-width: 900px) { .publish { grid-template-columns: minmax(0, 1fr); padding: 0 var(--pad); } .who { padding-inline: 8px; } .p-devices { height: 88vw; margin-inline: calc(var(--pad) * -1 + 8px); } .p-lap { width: 94%; top: 0; } .p-devices :global(.p-ph) { width: 30%; right: 6%; bottom: 0; }
     :global(.find) :global(.view) { padding: 0 0 var(--pad); } }
 </style>

@@ -264,10 +264,9 @@ Return a more targeted version of this query.`;
         <motion.div
           layout
           transition={contextualTransition}
-          className={cn(
-            "flex w-full items-center justify-between rounded-2xl border border-border bg-field p-1 shadow-sm @3xl:inline-flex @3xl:w-auto @3xl:justify-start"
-          )}
+          className="flex w-full items-center justify-between rounded-2xl border border-border bg-field p-1 shadow-sm @3xl:inline-flex @3xl:w-auto @3xl:justify-start relative"
         >
+          {/* The exiting button stays relative to the strip even when its transform ends. */}
           <AnimatePresence initial={false} mode="popLayout">
             {contextualAction && (
               <motion.div

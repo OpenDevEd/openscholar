@@ -1,6 +1,6 @@
 import { topicLevelOf, type TopicLevel } from "@/lib/openalex/vocabulary";
 import type { TopicNode } from "./contract";
-import { areaById, areaNode, areas, childrenOf, lineage, topicSearchText, type Area } from "./tree";
+import { areaById, areaNode, broadAreas, childrenOf, lineage, topicAreas, topicSearchText, type Area } from "./tree";
 
 /** `path` holds the ancestors' names, broadest first, a repeated name once. */
 export type TopicOption = { id: string; name: string; level: TopicLevel; path: string[] };
@@ -38,15 +38,17 @@ function option(area: Area): TopicOption {
 
 // Equal matches keep the broader areas first, then alphabetical order.
 // Only sort the 4,500 topics once someone types or opens the directory.
-let groups: { broad: Area[]; topics: () => Area[] } | undefined;
-function byLevel() {
-  if (groups) return groups;
+let sortedBroad: Area[] | undefined;
+function broadByLevel() {
+  if (sortedBroad) return sortedBroad;
   const levels: Record<TopicLevel, Area[]> = { domain: [], field: [], subfield: [], topic: [] };
-  for (const area of areas) levels[topicLevelOf(area.id)].push(area);
-  const broad = [levels.domain, levels.field, levels.subfield].flatMap((group) => group.sort(byName));
-  let sorted: Area[] | undefined;
-  groups = { broad, topics: () => sorted ??= levels.topic.sort(byName) };
-  return groups;
+  for (const area of broadAreas) levels[topicLevelOf(area.id)].push(area);
+  return sortedBroad = [levels.domain, levels.field, levels.subfield].flatMap((group) => group.sort(byName));
+}
+
+let sortedTopics: Area[] | undefined;
+function topicsByName() {
+  return sortedTopics ??= [...topicAreas()].sort(byName);
 }
 
 type Entry<T> = { value: T; name: string; text: string; ancestors?: string[] };
@@ -83,9 +85,9 @@ let options: Entry<Area>[] | undefined;
 /** Finds research areas of every level in our OpenAlex catalog, matching parts of words. */
 export function searchTopicCatalog(search: string, limit = 50): TopicOption[] {
   const query = search.trim().toLowerCase();
-  const { broad, topics } = byLevel();
+  const broad = broadByLevel();
   if (!query && limit >= 0 && limit <= broad.length) return broad.slice(0, limit).map(option);
-  options ??= [...broad, ...topics()].map((value) => {
+  options ??= [...broad, ...topicsByName()].map((value) => {
     const name = value.name.toLowerCase();
     return { value, name, text: name };
   });
@@ -98,8 +100,7 @@ let directory: Entry<TopicNode>[] | undefined;
 /** Topics under `ancestor` whose names, their areas' names or ID hold every word; names that start with the search first. */
 export function searchCatalogTopics(search: string, ancestor?: string): TopicNode[] {
   const query = search.trim().toLowerCase();
-  const { topics } = byLevel();
-  directory ??= topics().map((area) => {
+  directory ??= topicsByName().map((area) => {
     const path = lineage(area);
     const value = areaNode(area, path);
     const text = topicSearchText(value).toLowerCase();
