@@ -1,3 +1,4 @@
+import { fileDisposition } from "../../lib/files/disposition";
 // The files people upload, and the ones made from them, kept in Cloudflare R2 (#1695): the bucket the `UPLOADS_*`
 // settings name, one per deployment. The browser sends a file straight there through an address signed here, so no
 // upload goes through our proxy, which takes at most 100 MB a request on dev. Signed with `aws4fetch`, as the paper
@@ -115,6 +116,6 @@ export async function remove(key: string) {
  * `contentType` whatever it was sent as: a file uploaded as a report's PDF is never served as a page.
  */
 export async function readAddress(key: string, { filename, inline, contentType }: { filename: string; inline: boolean; contentType: string }) {
-  const disposition = `${inline ? "inline" : "attachment"}; filename="${filename.replace(/["\\\r\n]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  const disposition = fileDisposition(filename, inline);
   return await signed(`${bucket().url(key)}?response-content-disposition=${encodeURIComponent(disposition)}&response-content-type=${encodeURIComponent(contentType)}`, "GET", READ_SECONDS);
 }

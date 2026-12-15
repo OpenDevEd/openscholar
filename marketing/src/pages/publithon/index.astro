@@ -13,11 +13,11 @@ import { AFEW, DAYS } from "../../data/afew.mjs";
 // emblem of the icon its step has in the app's step trail (PenLine, Hash, FileUp, FileText, ShieldCheck, BadgeCheck).
 const steps = [
   ["sign", "#3b82f6", "Sign the agreement", "You keep the copyright and choose the license."],
-  ["doi", "#38bdf8", "Get your DOI", "Reserved the moment you sign. It goes live with the report."],
+  ["doi", "#38bdf8", "Reserve your DOI", "Reserved the moment you sign. We register it when you publish."],
   ["upload", "#22d3ee", "Upload your PDF", "With one line naming the series and the DOI. We can add it for you."],
   ["details", "#34d399", "Check the details", "Title, authors, ORCID iDs, institutions and funders, read from the PDF."],
   ["checks", "#a3e635", "Automatic checks", "They look for that line and for anything published before."],
-  ["live", "#fbbf24", "Activate", "The DOI is registered and the report goes live on its own page."],
+  ["live", "#fbbf24", "Publish your report", "Your report gets its own page. Openscholar registers its DOI and DOCiD and archives a copy on Zenodo."],
 ];
 // What a DOI takes on your own, each beside what Openscholar does instead, row for row (laid out like Ploy's and
 // Zaro's before and after sections on Mobbin). Every right-hand row is something the publish flow does today.
@@ -47,7 +47,7 @@ const faq = [
   ["What can I publish?", "Your own finished work as a PDF: a report, a working paper, a policy brief or a study. You keep the copyright and choose its license: CC BY, CC BY-SA or another."],
   ["What if it's already published?", "Suggest it to a community instead. Every upload is checked against work that's already published."],
   ["What does AI do here?", "It reads the title, authors, institutions and funders from your PDF, so you don't type them in. You check them and change anything before the report goes live."],
-  ["Does anyone review my report first?", "No. Automatic checks look for the series line with your DOI and for anything published before, and once they pass, you activate your report and it goes live straight away."],
+  ["Does anyone review my report first?", "We check the publishing line and look for earlier publications. If a check flags something or your series requires review, a reviewer checks your report before you can publish it."],
   ["Can I run a publithon for my field?", "Yes. Tell us the topic and who you'd invite, and we'll plan it with you."],
 ];
 ---
@@ -61,7 +61,7 @@ const faq = [
       and a light keeps passing along the thread, each emblem answering as it goes by. */}
   <section class="bleed how" id="publish" aria-labelledby="how-h" data-how>
     <div class="inner how-in">
-      <div class="how-head" data-in><h2 id="how-h">From PDF to DOI in a few clicks</h2><p class="lead">About five minutes from start to finish. Once the automatic checks pass, you activate your report and it goes live straight away.</p></div>
+      <div class="how-head" data-in><h2 id="how-h">From PDF to published report</h2><p class="lead">About five minutes from start to finish. Once your report passes the checks and any required review, you can publish it.</p></div>
       <ol class="road">
         <i class="thread" aria-hidden="true"><i></i><b></b></i>
         {steps.map(([id, c, t, d], i) => <li style={`--i:${i};--c:${c}`}><span class="em"><img src={`/img/step-${id}.avif`} width="400" height="400" loading="lazy" decoding="async" alt="" /></span><b>{t}</b><span class="d">{d}</span></li>)}
@@ -75,10 +75,10 @@ const faq = [
   {/* The paperwork a DOI takes on your own, crossed off row by row beside what's done for you instead. The picture
       over the two columns is the same story: the cold pile over "On your own", the sealed page over "With Openscholar". */}
   <section class="chores" id="done" aria-labelledby="ch-h">
-    <div class="ch-head"><h2 id="ch-h">We do the paperwork</h2><p class="lead">On your own, a DOI means going through a journal or repository, or joining a registration agency and doing the rest yourself. Here it's done for you.</p></div>
+    <div class="ch-head"><h2 id="ch-h">We do the paperwork</h2><p class="lead">When you publish with Openscholar, we check the report, create its publication page, register its identifiers and archive a copy.</p></div>
     <div class="panel ch-table" data-in>
       <img class="ch-art" src="/img/art-pub-paperwork-wide.avif" srcset="/img/art-pub-paperwork-wide-960.avif 960w, /img/art-pub-paperwork-wide.avif 1672w" sizes="(max-width: 1280px) 100vw, 1280px" width="1672" height="941" loading="lazy" decoding="async" alt="" />
-      <div class="ch-cols" role="table" aria-label="What a DOI takes on your own, and what Openscholar does instead">
+      <div class="ch-cols" role="table" aria-label="What publishing involves and how Openscholar helps">
         <div class="ch-row ch-th" role="row"><span role="columnheader">On your own</span><i class="ch-arrow" aria-hidden="true"><Arrow /></i><span role="columnheader">With Openscholar</span></div>
         {chores.map(([[wt, wd], [nt, nd]], i) => <div class="ch-row" role="row" style={`--i:${i}`}><span class="was" role="cell"><b>{wt}</b><span>{wd}</span></span><span class="now" role="cell"><b>{nt}</b><span>{nd}</span></span></div>)}
       </div>
@@ -116,7 +116,7 @@ const faq = [
   </section>
 
   <Faq items={faq} title="Questions about publithons" />
-  <Close title="Give your work a DOI" art="close-green"><a slot="action" class="btn" href={`${APP}/publish`}>Publish your work<Arrow /></a></Close>
+  <Close title="Publish your research with Openscholar" art="close-green"><a slot="action" class="btn" href={`${APP}/publish`}>Publish your work<Arrow /></a></Close>
 </Base>
 <script>
   // The steps play once, when half the row of emblems is on screen. What keeps moving afterwards rests while the

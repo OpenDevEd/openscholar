@@ -359,7 +359,14 @@ export const zenodoVerificationValidator = v.object({ recordId: v.string(), host
 export type ZenodoVerification = Infer<typeof zenodoVerificationValidator>;
 export type ZenodoHost = Infer<typeof zenodoHostValidator>;
 
+/** Only added and existing are receipts. Queued and returned leave the next decision to an editor. */
+export const communityDeliveryValidator = v.object({
+  libraryId: v.id("evidenceLibraries"), doi: v.string(), itemKey: v.string(),
+  outcome: v.union(v.literal("added"), v.literal("existing"), v.literal("queued"), v.literal("returned")),
+});
+
 export const reportFields = {
+  communityDelivery: v.optional(communityDeliveryValidator),
   /** The report's key, R and six digits, which its page is named by. */
   key: v.string(),
   workspaceId: v.id("workspaces"),
@@ -530,6 +537,7 @@ export const reportDetailFields = {
   /** The DOIs of the references read from its PDF, looked up after the reading (./referenceLookup.ts). */
   lookup: v.optional(referenceLookupValidator),
   /** Each author's OpenAlex ID by their ORCID iD, as OpenAlex answered (./authorIds.ts): null where it has none. */
+  authorIdsAt: v.optional(v.number()),
   authorIds: capped(v.optional(v.array(authorIdValidator)), DETAIL_CAPS.authors),
 };
 

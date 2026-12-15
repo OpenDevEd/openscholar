@@ -1,6 +1,7 @@
 // A published report as the rest of Openscholar reads it (plans/publish-reports): its paper page at /papers/R…, and
 // the DOI a community is given for a link to that page. Only a live report, or one withdrawn after going live, is
 // ever read here: a report that never went live has no page and nothing finds it.
+import { reportPdfName } from "../../lib/reports/download-name";
 import { fileAddress } from "../files/read";
 import { v } from "convex/values";
 import { fileRefValidator } from "../files/validators";
@@ -57,6 +58,13 @@ export const get = query({
   },
 });
 
+const namedFile = v.union(v.null(), v.object({ file: fileRefValidator, name: v.string() }));
+async function downloadName(ctx: QueryCtx, report: Doc<"reports">, part: "pdf" | "cover" | "next") {
+  if (part === "cover") return `${report.key}-page-1.jpg`;
+  const details = await detailsOf(ctx, report._id);
+  return reportPdfName(report.key, part === "next" ? details.correction?.metadata ?? details.metadata : details.metadata);
+}
+
 /**
  * A report's PDF or first-page picture, for whoever its workspace's page shows the file to (those who may change the
  * report, and anyone there once its readers get it) and Openscholar's reviewers; null for anyone else. Read by
@@ -66,7 +74,7 @@ export const get = query({
  */
 export const keptFile = internalQuery({
   args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover"), v.literal("next")) },
-  returns: v.union(v.null(), fileRefValidator),
+  returns: namedFile,
   handler: async (ctx, { key, part }) => {
     const user = appClientId(await getIdentity(ctx)) ? null : await getCurrentUser(ctx);
     const report = user ? await byKey(ctx, key) : null;
@@ -75,18 +83,19 @@ export const keptFile = internalQuery({
     const actor = await actorIn(ctx, user, report.workspaceId);
     // A live report's new PDF is only its own people's and the reviewers' until its changes go live.
     const sees = (actor && (mayChange(actor, report) || (part !== "next" && readersGetFile(report)))) || (await isAdmin(ctx, user._id));
-    return sees ? file : null;
+    return sees ? { file, name: await downloadName(ctx, report, part) } : null;
   },
 });
 
 /** A report's PDF or first-page picture while it is out for everyone (live, and its readers get it); null otherwise. */
 export const outFile = internalQuery({
   args: { key: v.string(), part: v.union(v.literal("pdf"), v.literal("cover")) },
-  returns: v.union(v.null(), fileRefValidator),
+  returns: namedFile,
   handler: async (ctx, { key, part }) => {
     const report = await byKey(ctx, key);
     if (!report || !fileOut(report)) return null;
-    return (part === "pdf" ? report.pdf?.file : report.cover?.file) ?? null;
+    const file = part === "pdf" ? report.pdf?.file : report.cover?.file;
+    return file ? { file, name: await downloadName(ctx, report, part) } : null;
   },
 });
 
@@ -214,7 +223,7 @@ const communityReportValidator = v.union(
     date: v.string(),
     licence: v.string(),
     abstract: v.string(),
-    authors: v.array(v.object({ name: v.string(), orcid: v.union(v.string(), v.null()), affiliations: metadataValidator.fields.authors.element.fields.affiliations })),
+    authors: v.array(v.object({ name: v.string(), orcid: v.union(v.string(), v.null()), openalexId: v.union(v.string(), v.null()), organisation: v.boolean(), affiliations: metadataValidator.fields.authors.element.fields.affiliations })),
     keywords: v.array(v.string()),
     // The rest of the details a community's record can take, or its deposits: everything but the references, whose
     // thousand DOIs would make a request of 25 reports too large to answer.
@@ -227,6 +236,7 @@ const communityReportValidator = v.union(
     /** Its supplements still its own: a link, or a file the community gets as it gets the PDF (#949). */
     supplements: v.array(v.object({ id: v.string(), title: v.string(), description: v.string(), url: v.optional(v.string()), file: v.optional(v.object({ name: v.string(), type: v.string(), bytes: v.number() })) })),
     series: v.string(),
+    pdfFilename: v.string(),
     hasPdf: v.boolean(),
   }),
 );
@@ -252,7 +262,7 @@ export const forCommunity = internalQuery({
         const report = doi.trim() ? await ctx.db.query("reports").withIndex("by_doi", (q) => q.eq("doi", doi.trim().toLowerCase())).first() : null;
         if (!report) return null;
         if (report.status !== "live") return report.withdrawnAt === undefined ? null : { state: "withdrawn" as const, key: report.key, doi: report.doi, ...docidOf(report), version: version(report.updatedAt) };
-        const { metadata } = await detailsOf(ctx, report._id);
+        const { metadata, authorIdsAt } = await detailsOf(ctx, report._id);
         if (!metadata) return null;
         // Whether this community gets the report's files: its PDF, and its uploaded supplements with it.
         const getsFile = communityGetsFile(fileAccessOf(licenceOf(report), report.fileAccess), report.pdfCommunities?.some((id) => id === libraryId) ?? false);
@@ -262,7 +272,7 @@ export const forCommunity = internalQuery({
           doi: report.doi,
           ...docidOf(report),
           // Every change to a report moves its `updatedAt`: an edit made while it was withdrawn, and its reinstatement, too.
-          version: version(report.updatedAt),
+          version: version(Math.max(report.updatedAt, authorIdsAt ?? 0)),
           title: metadata.title,
           subtitle: metadata.subtitle,
           type: metadata.type,
@@ -270,7 +280,7 @@ export const forCommunity = internalQuery({
           date: metadata.date,
           licence: licenceName(metadata.licence),
           abstract: metadata.abstract,
-          authors: metadata.authors.filter((author) => isAuthor(author) && author.name.trim()).map((author) => ({ name: author.name, orcid: author.orcid || null, affiliations: author.affiliations })),
+          authors: metadata.authors.filter((author) => isAuthor(author) && author.name.trim()).map((author) => ({ name: author.name, orcid: author.orcid || null, openalexId: author.openalexId, organisation: !!author.organisation, affiliations: author.affiliations })),
           keywords: metadata.keywords,
           topics: metadata.topics,
           sdgs: metadata.sdgs,
@@ -282,6 +292,7 @@ export const forCommunity = internalQuery({
           // the report's files, which ./paperLinks.ts gives the address of.
           supplements: liveSupplements(metadata).flatMap((supplement) => (supplement.file && !getsFile ? [] : [{ id: supplement.id, title: supplement.title, description: supplement.description, ...(supplement.url && { url: supplement.url }), ...(supplement.file && { file: { name: supplement.file.name, type: supplement.file.type, bytes: supplement.file.bytes } }) }])),
           series: namedOf(await seriesOf(report)),
+          pdfFilename: reportPdfName(report.key, metadata),
           hasPdf: report.pdf !== undefined && getsFile,
         };
       }),

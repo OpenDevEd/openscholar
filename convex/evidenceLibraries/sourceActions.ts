@@ -551,3 +551,21 @@ export const removePaper = internalAction({
     return await asked(libraryId, "papers/remove", clerkUserId, () => removeLibraryPaper(fetch, target, itemKey, { clerkUserId, name, role }));
   },
 });
+
+/** The Reports community owns deduplication and editorial decisions. An interrupted call is retried by reconciliation. */
+export const publishReport = internalAction({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, { reportId }): Promise<null> => {
+    const delivery = await ctx.runQuery(internal.reports.registration.communityReport, { reportId });
+    if (!delivery) return null;
+    const { libraryId, reportKey, doi } = delivery;
+    const target = await libraryTarget(ctx, libraryId);
+    const [result] = await asked(libraryId, "papers/report", null, () => addLibraryPapers(fetch, target, { reportKey, doi }));
+    if (!result?.itemKey || result.outcome === "not_found" || result.outcome === "failed") {
+      throw new Error(`Reports community did not accept ${reportKey}: ${result?.outcome ?? "missing response"} ${result?.message ?? ""}`);
+    }
+    await ctx.runMutation(internal.reports.registration.communityReceived, { reportId, delivery: { libraryId, doi, itemKey: result.itemKey, outcome: result.outcome } });
+    return null;
+  },
+});

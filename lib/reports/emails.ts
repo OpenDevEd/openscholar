@@ -69,8 +69,8 @@ const failedIn = (results: CheckResult[] | undefined, none: string, told: boolea
 const reviewLink = (r: MailFacts, origin: string): Row => ["Open it", `${origin}/settings/admin/publishing?report=${r.key}`];
 // Under the report's workspace, so an organisation's report opens there, not one step away in the person's own.
 const publishLink = (label: string, r: MailFacts, origin: string): Row => [label, `${origin}${r.prefix}/publish?report=${r.key}`];
-/** Who makes the report's DOI live: in an organisation one of its admins, not necessarily the author being written to. */
-const activating = (r: MailFacts) => (r.admins ? `An admin of ${r.admins.organization} activates it to make its DOI live` : "Activate it to make its DOI live");
+/** Who publishes the report: in an organisation one of its admins, not necessarily the author being written to. */
+const activating = (r: MailFacts) => (r.admins ? `An admin of ${r.admins.organization} can publish the report` : "Publish your report");
 const pageLink = (r: MailFacts, origin: string): Row => ["Its page", `${origin}/papers/${r.key}`];
 const noteOf = (note: string | undefined): Row[] => (note ? [["The reviewer's note", note]] : []);
 /** Replies to an author's email reach the team's inbox. */
@@ -78,7 +78,7 @@ const QUESTIONS: Row = ["Questions", "Reply to this email."];
 /** What a payment for a report that then couldn't go live says: where what it bought is now, and why. */
 const keptRows = (r: MailFacts, origin: string): Row[] => [
   ["Why", "The report couldn't go live when its payment went through, for example because it had changed, been declined, or whoever paid no longer had access."],
-  ["What you paid", `It stays in ${r.admins ? `${r.admins.organization}'s` : "your"} publication balance. The next report activated is paid from it, and nothing more is charged.`],
+  ["What you paid", `It stays in ${r.admins ? `${r.admins.organization}'s` : "your"} publication balance. It goes towards your next publication fee.`],
   publishLink("The report", r, origin),
   QUESTIONS,
 ];
@@ -145,12 +145,12 @@ const EVENTS = {
   "waiting-for-admin": {
     to: "admins",
     label: "Waiting for an admin",
-    heading: "A report is waiting for you to activate",
+    heading: "A report is ready for you to publish",
     rows: (r, origin) => [
       ["Started by", `${r.signer}${r.authorEmail ? ` <${r.authorEmail}>` : ""}`],
       // One a reviewer approved over a check that didn't pass is said as that: its checks still read as they did.
-      ["What happens next", `${r.results.every((result) => result.pass) ? "It passed its checks." : "A reviewer approved it."} An admin of ${r.admins?.organization ?? "the organisation"} activates it to make its DOI live.`],
-      publishLink("Activate it", r, origin),
+      ["What happens next", `${r.results.every((result) => result.pass) ? "It passed its checks." : "A reviewer approved it."} An admin of ${r.admins?.organization ?? "the organisation"} can publish the report.`],
+      publishLink("Publish the report", r, origin),
     ],
   },
   "kept-admins": { to: "admins", label: "Payment kept", heading: "What you paid for a report is kept for the next one", rows: keptRows },
@@ -168,8 +168,8 @@ const EVENTS = {
   approved: { to: "author", label: "Approved", heading: "A reviewer approved your report", rows: (r, origin) => [publishLink(activating(r), r, origin)] },
   released: {
     to: "author",
-    label: "Ready to activate",
-    heading: "Your report can be activated now",
+    label: "Ready to publish",
+    heading: "Your report is ready to publish",
     rows: (r, origin) => [["What changed", "Reports no longer wait for a reviewer, and yours passed its checks."], publishLink(activating(r), r, origin)],
   },
   declined: { to: "author", label: "Declined", heading: "A reviewer declined your report", rows: (r, origin) => [...noteOf(r.note), publishLink("Your report and what its checks said", r, origin), QUESTIONS] },

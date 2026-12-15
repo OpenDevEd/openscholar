@@ -17,8 +17,7 @@ export const details = (title = "Shade trees and maize yields"): Metadata => ({ 
 export const passed = (checkId: string, pass = true, blocking = true) => ({ checkId, name: checkId, model: "typesafe/jev-1.13", pass, blocking });
 
 /** Publishing switched on with Crossref's sandbox, an author, and an organisation with an admin and a member. */
-export async function setup({ humanReview = false } = {}) {
-  const t = convexTest(schema);
+export async function setup({ humanReview = false, t = convexTest(schema) } = {}) {
   // A report's page keeps its person in its room, which a finished reading asks about (./readingState.ts `mailIfAway`).
   registerPresence(t);
   // A finished reading queues its references' lookup on Crossref's pool (./referenceLookup.ts), which never runs here.
