@@ -1,10 +1,16 @@
 import reference from "../data/access-reference.json";
 import { discovery } from "../data/site.mjs";
-import { permissions } from "../../../lib/agent-access";
+import { permissions, agentLinks } from "../../../lib/agent-access";
+import { helper } from "../data/agent-helper.mjs";
 
-export function GET() {
+export function GET({ url }) {
   const text = `# Openscholar API
 
+If you used the [setup helper](${new URL("/install.md", agentLinks(url).guide).href}),
+pass one JSON body on stdin to node ~/.openscholar/${helper(url).folder}/agent.mjs call --agent YOUR_ID.
+Use the same agent ID as setup. The helper handles authorization and adds status to the JSON response.
+
+For direct HTTP clients, send a descriptive User-Agent such as Openscholar-Agent/1.0.
 GET ${discovery} for endpoint. POST JSON directly to that address.
 Send Content-Type: application/json and Authorization: Bearer YOUR_TOKEN.
 Keep credentials in a secret store. Use either a personal key or an agent token.

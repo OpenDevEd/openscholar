@@ -6,6 +6,7 @@ import { useQueryState } from "nuqs";
 import { copyText } from "@/components/copy-text";
 import { Check, ChevronRight, Copy, Plus, RefreshCw } from "@/components/icons";
 import { Enter, LIST, Zone } from "@/components/settings/parts";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -115,7 +116,7 @@ export default function AgentAccess() {
                 )
               }
             >
-              {rows.length ? (
+              <AutoHeight>{rows.length ? (
                 <ul className={LIST}>
                   {rows.map((e) => (
                     <li key={e.id}>
@@ -132,8 +133,8 @@ export default function AgentAccess() {
                               {keys ? <span className="ms-2 inline-block font-mono">{e.prefix}…</span> : ` (${presetFor(e.permissions.map(p => permissions[p]))})`}
                             </span>
                           </span>
-                          <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground @min-[25rem]/access:block @min-[25rem]/access:text-right">
-                            <span className="block @min-[25rem]/access:text-foreground">{e.requests.toLocaleString("en-US")} calls</span>
+                          <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground @min-[25rem]/access:block @min-[25rem]/access:w-40 @min-[25rem]/access:text-right">
+                            <span className="block @min-[25rem]/access:text-foreground">{e.requests.toLocaleString("en-US")} {e.requests === 1 ? "call" : "calls"}</span>
                             {e.lastUsed ? new Date(e.lastUsed).toLocaleString() : "Never used"}
                           </span>
                         </span>
@@ -143,10 +144,10 @@ export default function AgentAccess() {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p className="grid min-h-[4.875rem] place-items-center rounded-2xl border border-dashed px-6 py-4 text-center text-sm text-muted-foreground @min-[25rem]/access:min-h-[4.125rem]">
                   {keys ? "No personal keys. Create one for a script." : "Copy the prompt and paste it into your agent to connect."}
                 </p>
-              )}
+              )}</AutoHeight>
             </Zone>
           );
         })}
@@ -157,7 +158,7 @@ export default function AgentAccess() {
           }}
         >
           <DialogContent aria-describedby={undefined}>
-            {workspace && panel && <AccessPanel key={setup ?? panel.kind} panel={panel} requester={requester} defaultWorkspace={workspace} close={close} />}
+            {workspace && entries && panel && <AccessPanel key={setup ?? panel.kind} panel={panel} requester={requester} entries={entries} defaultWorkspace={workspace} close={close} />}
           </DialogContent>
         </Dialog>
       </div>
@@ -165,17 +166,43 @@ export default function AgentAccess() {
   );
 }
 type PanelProps = { panel: Panel; defaultWorkspace: Workspace; close: () => void };
-function AccessPanel({ requester, ...props }: PanelProps & { requester: Access["client"] | null | undefined }) {
-  const { panel } = props;
-  // Preserve the submitted request only while its decision invalidates the live query.
+type Requester = FunctionReturnType<typeof api.access.grants.request>;
+function AccessPanel({ requester, entries, ...props }: PanelProps & { requester: Requester | undefined; entries: Access[] }) {
+  const label = useScopeLabel();
   const [submitted, setSubmitted] = useState<Access["client"]>();
-  const client = submitted ?? requester;
-  if (panel.kind === "agent" && !client) {
-    return <DialogHeader><DialogTitle>This request has expired or was already used</DialogTitle></DialogHeader>;
+  const [approved, setApproved] = useState<Access["id"]>();
+  const grant = approved ?? (requester && "grant" in requester ? requester.grant : undefined);
+  if (grant) {
+    const entry = entries.find(e => e.id === grant);
+    if (!entry) return <DialogHeader><DialogTitle>This connection is no longer active</DialogTitle></DialogHeader>;
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle className="wrap-anywhere" aria-live="polite">
+            {entry.lastUsed ? `${entry.name} connected` : `Connecting ${entry.name}…`}
+          </DialogTitle>
+        </DialogHeader>
+        <p className="text-sm">
+          {entry.lastUsed
+            ? `${entry.name} has access to ${label(entry.workspaces)}. Return to your conversation to continue.`
+            : "Access approved. Return to your chat so your agent can finish connecting."}
+        </p>
+        <DialogFooter><Button className="min-w-20" onClick={props.close}>{entry.lastUsed ? "Done" : "Close"}</Button></DialogFooter>
+      </>
+    );
   }
-  return <AccessForm {...props} requester={client ?? undefined} onSubmit={setSubmitted} />;
+  const client = submitted ?? (requester && "name" in requester ? requester : undefined);
+  if (props.panel.kind === "agent" && !client) {
+    return (
+      <DialogHeader>
+        <DialogTitle>This setup link is no longer active</DialogTitle>
+        <p className="text-sm">Check your connected agents below. If your agent is missing, ask it for a new link.</p>
+      </DialogHeader>
+    );
+  }
+  return <AccessForm {...props} requester={client} onSubmit={setSubmitted} onApprove={setApproved} />;
 }
-function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit }: PanelProps & { requester?: Access["client"]; onSubmit: (request?: Access["client"]) => void }) {
+function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit, onApprove }: PanelProps & { requester?: Access["client"]; onSubmit: (request?: Access["client"]) => void; onApprove: (id: Access["id"]) => void }) {
   const now = useNow({ updateInterval: 60_000 });
   const label = useScopeLabel();
   const current = panel.kind === "manage" ? panel.entry : null;
@@ -193,7 +220,7 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit }: Pan
   const [expiry, setExpiry] = useState(durations[0]);
   const [allowed, setAllowed] = useState<string[]>(current?.permissions.map(p => permissions[p]) ?? permissionPresets["Read only"]);
   const [limit, setLimit] = useState(current?.monthlyCredits?.toString() ?? "");
-  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied">("edit");
+  const [step, setStep] = useState<"edit" | "remove" | "rotate" | "done" | "denied" | "approved">("edit");
   const [secret, setSecret] = useState("");
   const [copy, setCopy] = useState("Copy key");
   const preset = presetFor(allowed);
@@ -211,8 +238,10 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit }: Pan
       };
       if (panel.kind === "agent") {
         onSubmit(requester);
-        await decide({ code: panel.code, fields: decline ? null : fields });
-        setStep(decline ? "denied" : "done");
+        const grant = await decide({ code: panel.code, fields: decline ? null : fields });
+        if (grant) onApprove(grant);
+        // During rollout the previous backend returns null for both decisions.
+        else setStep(decline ? "denied" : "approved");
       } else if (current && step !== "rotate") {
         if (step === "remove") await revoke({ id: current.id });
         else await save({ id: current.id, fields });
@@ -229,13 +258,13 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit }: Pan
       setBusy(false);
     }
   };
-  if (step === "denied")
+  if (step === "denied" || step === "approved")
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Access declined</DialogTitle>
+          <DialogTitle>{step === "denied" ? "Access declined" : "Access approved"}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm">No new connection was made. You can return to your chat.</p>
+        <p className="text-sm">{step === "denied" ? "No new connection was made. You can return to your chat." : "Return to your chat so your agent can finish connecting."}</p>
         <DialogFooter>
           <Button onClick={close}>Done</Button>
         </DialogFooter>
@@ -246,37 +275,26 @@ function AccessForm({ panel, defaultWorkspace, close, requester, onSubmit }: Pan
       <>
         <DialogHeader>
           <DialogTitle className="px-3 wrap-anywhere sm:ps-0">
-            {secret ? "Copy your API key" : `${name} connected`}
+            Copy your API key
           </DialogTitle>
         </DialogHeader>
-        {secret ? (
-          <>
-            <p className="text-sm">This key is shown only once. Store it somewhere secure.</p>
-            <code className="select-all rounded-xl bg-muted p-4 text-sm break-all">{secret}</code>
-          </>
-        ) : (
-          <p className="text-sm">
-            {name} has access to {label(allWorkspaces ? null : selected)}.
-            Return to your conversation to continue.
-          </p>
-        )}
+        <p className="text-sm">This key is shown only once. Store it somewhere secure.</p>
+        <code className="select-all rounded-xl bg-muted p-4 text-sm break-all">{secret}</code>
         <DialogFooter>
-          {secret && (
-            <Button
-              variant="outline"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(secret);
-                  setCopy("Copied");
-                } catch {
-                  setCopy("Select key above");
-                }
-              }}
-            >
-              {copy === "Copied" ? <Check /> : <Copy />}
-              {copy}
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(secret);
+                setCopy("Copied");
+              } catch {
+                setCopy("Select key above");
+              }
+            }}
+          >
+            {copy === "Copied" ? <Check /> : <Copy />}
+            {copy}
+          </Button>
           <Button onClick={close}>Done</Button>
         </DialogFooter>
       </>

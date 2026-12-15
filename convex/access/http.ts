@@ -53,9 +53,12 @@ export const device = endpoint(async (ctx, { name, icon, device }, request) => {
   await retryOnConflict(() => ctx.runMutation(internal.access.grants.begin, input));
   return response({ device_code, user_code: code, verification_uri_complete: link.href, expires_in: lifetime, interval });
 });
-export const token = endpoint(async (ctx, { device_code }, request) => {
+export const token = endpoint(async (ctx, { device_code, nonce }, request) => {
   if (typeof device_code !== "string") throw invalid("Supply the private device code.");
-  const access_token = "os_agent_" + random() + random();
+  if (nonce !== undefined && (typeof nonce !== "string" || !/^[a-f0-9]{64}$/.test(nonce))) throw invalid("Invalid exchange nonce.");
+  // Only the same private pair can recover a lost reply. Neither secret is stored
+  // on the server. Clients without a nonce still get a one-shot exchange.
+  const access_token = "os_agent_" + (nonce ? await hash(`agent-v1:${device_code}:${nonce}`) : random() + random());
   const input = { source: await clientKey(request), deviceHash: await hash(device_code), digest: await hash(access_token) };
   const result = await retryOnConflict(() => ctx.runMutation(internal.access.grants.exchange, input));
   return result === "ok" ? response({ access_token, token_type: "Bearer" }) : response({ error: result }, 400);

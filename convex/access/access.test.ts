@@ -48,6 +48,55 @@ it("binds the decision to one installation, keeps independent devices separate a
   expect((await use(other.access_token)).status).toBe(200);
 });
 
+it("recovers a lost exchange reply only for that installation until its first authenticated call", async () => {
+  const w = await setup();
+  const { user_code: code, device_code } = await send(w, "/device", { name: "Notebook" });
+  const poll = (nonce: string) => send(w, "/token", { device_code, nonce });
+  const nonce = "a".repeat(64);
+  const id = await w.author.mutation(api.access.grants.decide, { code, fields: fields(w) });
+  expect(await w.author.query(api.access.grants.request, { code })).toEqual({ grant: id });
+  expect(await w.stranger.query(api.access.grants.request, { code })).toBeNull();
+  const first = await poll(nonce);
+  expect(first.status).toBe(200);
+  expect(await poll("b".repeat(64))).toMatchObject({ error: "expired_token" });
+  const retry = await poll(nonce);
+  expect(retry.access_token).toBe(first.access_token);
+  expect((await send(w, "", { operation: "workspaces" }, retry.access_token)).status).toBe(200);
+  expect(await poll(nonce)).toMatchObject({ error: "expired_token" });
+  await vi.advanceTimersByTimeAsync(601_000);
+  await w.t.finishInProgressScheduledFunctions();
+  expect((await send(w, "", { operation: "workspaces" }, retry.access_token)).status).toBe(200);
+});
+
+it("can recover a last-second exchange for one minute without extending the setup link", async () => {
+  const w = await setup();
+  const { user_code: code, device_code } = await send(w, "/device", { name: "Notebook" });
+  const poll = () => send(w, "/token", { device_code, nonce: "a".repeat(64) });
+  await w.author.mutation(api.access.grants.decide, { code, fields: fields(w) });
+  await vi.advanceTimersByTimeAsync(599_000);
+  const { access_token } = await poll();
+  expect(access_token).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(2000);
+  await w.t.finishInProgressScheduledFunctions();
+  expect((await poll()).access_token).toEqual(access_token);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await w.t.finishInProgressScheduledFunctions();
+  expect(await poll()).toMatchObject({ error: "expired_token" });
+  expect((await send(w, "", { operation: "workspaces" }, access_token)).status).toBe(401);
+});
+
+it("cleans up an exchanged credential abandoned before verification", async () => {
+  const w = await setup();
+  const { user_code: code, device_code } = await send(w, "/device", { name: "Notebook" });
+  await w.author.mutation(api.access.grants.decide, { code, fields: fields(w) });
+  const { access_token } = await send(w, "/token", { device_code });
+  expect(access_token).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(601_000);
+  await w.t.finishInProgressScheduledFunctions();
+  expect((await send(w, "", { operation: "workspaces" }, access_token)).status).toBe(401);
+  expect((await w.author.query(api.access.grants.list, { paginationOpts: { numItems: 100, cursor: null } })).page).toEqual([]);
+});
+
 it("never issues a declined or expired request", async () => {
   const w = await setup();
   for (const decline of [true, false]) {
