@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Copy, ExternalLink, Plus, RefreshCw } from "@/components/icons";
+import { Check, ChevronRight, Copy, Plus, RefreshCw } from "@/components/icons";
 import { LIST, Zone } from "@/components/settings/parts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,30 +46,13 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
   const samples = useAgentSamples();
   const workspace = useWorkspace();
   const [panel, setPanel] = useState<Panel | null>(setup ? { kind: "agent" } : null);
-  // Reserve the three sample rows while workspace access loads. On phones the
-  // guide button, key prefix and help text wrap onto additional lines.
-  if (!samples || !workspace) return <div aria-busy className="h-[34.375rem] md:h-[29.375rem]" />;
+  // Reserve both groups while workspace access loads. The key prefix wraps on phones.
+  if (!samples || !workspace) return <div aria-busy className="h-[23.3125rem] md:h-[22.0625rem]" />;
   const { entries, label } = samples;
   const connected = findConnection(entries);
   const close = () => setPanel(null);
   return (
-    <div className="space-y-8 border-b border-border-subtle pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-medium">Agents and API</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Preview only. Changes stay in this tab.{" "}
-            <button className="cursor-pointer underline underline-offset-2" onClick={samples.reset}>
-              Reset preview
-            </button>
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <a href={guide}>
-            Setup guide <ExternalLink />
-          </a>
-        </Button>
-      </div>
+    <div className="space-y-8">
       {(["agent", "key"] as const).map((kind) => {
         const keys = kind === "key";
         const rows = entries.filter((e) => Boolean(e.prefix) === keys);
@@ -115,7 +98,21 @@ export default function ConnectionsPreview({ setup }: { setup: boolean }) {
               </p>
             )}
             <p className="ps-1 text-xs text-muted-foreground">
-              {keys ? "Select a key to edit access, rotate it or revoke it." : "Select an agent to change or remove its access."}
+              {keys ? (
+                <>
+                  Sample keys cannot grant access.{" "}
+                  <button className="cursor-pointer underline underline-offset-2" onClick={samples.reset}>
+                    Reset preview
+                  </button>
+                </>
+              ) : (
+                <>
+                  Preview only. Changes stay in this tab.{" "}
+                  <a className="underline underline-offset-2" href={guide}>
+                    Setup guide
+                  </a>
+                </>
+              )}
             </p>
           </Zone>
         );
