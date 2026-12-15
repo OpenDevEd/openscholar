@@ -4,7 +4,7 @@
 // and cover were handed to everyone who read its page: when the report is withdrawn each is stored again under a new
 // address and the old file is deleted, so the addresses already out stop working.
 import { v } from "convex/values";
-import { fileDisposition } from "../../lib/files/disposition";
+import { fileDisposition, shownInline } from "../../lib/files/disposition";
 import { fileOut } from "../../lib/reports/report";
 import { internal } from "../_generated/api";
 import { httpAction, type ActionCtx } from "../_generated/server";
@@ -105,8 +105,7 @@ async function answerSupplement(ctx: Pick<ActionCtx, "runQuery" | "storage">, pa
   });
   const kept = found && (await ctx.runQuery(internal.files.uploads.keyOf, { id: found.file }));
   if (!found || !kept) return NOT_FOUND();
-  // Shown in the browser only as a PDF or a picture: anything else, whatever it says it is, is saved as a file.
-  const shown = found.type === "application/pdf" || /^image\/(png|jpeg|gif|webp)$/.test(found.type);
+  const shown = shownInline(found.type);
   const location = await readAddress(kept.key, { filename: found.name, inline: shown, contentType: shown ? found.type : "application/octet-stream" });
   return new Response(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
 }
