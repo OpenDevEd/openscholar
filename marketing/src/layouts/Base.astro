@@ -11,6 +11,7 @@ import AfewDock from "../components/AfewDock.astro";
 import markFile from "../data/mark.svg?raw";
 const { title, description, og = "/og.jpg", top = "#091026" } = Astro.props;
 const path = Astro.url.pathname, sections = SECTIONS[path] ?? [];
+const docs = path === "/docs" || path.startsWith("/docs/");
 // The logo inline, so it can tilt on hover and its colours follow the page.
 const MARK = markFile.replace(/<\/?svg[^>]*>/g, "");
 // Who we are, the same on every page, so search engines and answer engines tie the site, the app and the name together.
@@ -22,12 +23,13 @@ const ENTITY = { "@context": "https://schema.org", "@graph": [
 const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize", "list"], ["screening", "sieve"], ["extraction", "table"], ["assistant", "spark"]]], ["Teams", [["workspaces", "merge"], ["account", "key"]]], ["Communities", [["community-setup", "globe"], ["community-readers", "cite"], ["community-admin", "pen"]]]];
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" data-docs={docs ? "" : undefined}>
 <head>
   <meta charset="utf-8" />
   {/* The page's colour comes first, so the browser never shows white while the rest of the page arrives. */}
   {top !== "#ffffff" && <meta name="color-scheme" content="dark" />}
   <style is:inline set:html={`html{background:${top}}`} />
+  {!docs && <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{title}</title>
   <meta name="description" content={description} />
@@ -66,7 +68,7 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
         : k === "span" ? `${at.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} to ${new Date(el.dataset.end).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : el.textContent;
       el.dataset.ltDone = "";
     } }; }</script>
-  <script is:inline>document.documentElement.classList.add("has-js"); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
+  <script is:inline>document.documentElement.classList.add("has-js"); if (!document.documentElement.hasAttribute("data-docs") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js")</script>
   <script type="application/ld+json" set:html={JSON.stringify(ENTITY)} />
   {/* The first frame waits for the header, so a page move always has the arriving page's header to draw. */}
   <link rel="expect" href="#top" blocking="render" />
@@ -227,6 +229,12 @@ const DOCS = [["Research", [["start", "flag"], ["search", "search"], ["organize"
   .veil { position: absolute; left: 0; top: 0; bottom: 0; width: 300vw; background: linear-gradient(90deg, rgb(7 11 26 / .93) 42%, rgb(7 11 26 / .3) 44.5%, transparent 45% 55%, rgb(7 11 26 / .3) 55.5%, rgb(7 11 26 / .93) 58%); transform: translateX(-150vw); animation: sweep 11s ease-in-out infinite alternate; pointer-events: none; transition: translate .35s var(--ease); }
   .foot.away .veil, .foot.held .veil { animation-play-state: paused; } @keyframes sweep { to { transform: translateX(-50vw); } }
   @media (prefers-reduced-motion: reduce) { .veil { transform: translateX(-100vw); } }
+  :global(html[data-docs]) .veil { transform: translateX(-100vw); }
+  :global(html[data-docs]) .belt { width: 100%; overflow-x: auto; }
+  :global(html[data-docs]) .belt ul[aria-hidden] { display: none; }
+  :global(html[data-docs]) .brand:hover .mark { rotate: none; scale: none; }
+  :global(html[data-docs]) .belt a:hover img, :global(html[data-docs]) .lv a:is(:hover, :focus-visible) img { transform: none; }
+  :global(html[data-docs]) .credit .meet:hover :global(i) { translate: none; }
   /* Five links, the two on the right and the button need 1024 px between them; below that the links go into the menu. */
   @media (max-width: 1023px) { .nav, .signin, .mega { display: none; } .menu { display: block; } }
   @media (max-width: 1180px) { .slot { display: none; } } @media (max-width: 380px) { .name { display: none; } }

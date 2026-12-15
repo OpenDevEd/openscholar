@@ -48,31 +48,31 @@ const examples = [
 <Base top="#ffffff" title="Agents and API | Openscholar" description="Connect an agent, explore research skills and try API examples.">
   <section class="bleed intro">
     <Art name="docs-ribbon" eager pos="100% 35%" />
-    <div class="inner rises">
+    <div class="inner">
       <a href="/docs/">Documentation</a>
-      <h1 style="--i:1">Agents and API</h1>
-      <p class="lead" style="--i:2">Work with Openscholar from your agent or a script.</p>
+      <h1>Agents and API</h1>
+      <p class="lead">Work with Openscholar from your agent or a script.</p>
     </div>
   </section>
   <div class="guide">
     <nav aria-label="Developer documentation">
-      {sections.map(([id,label,icon],i) => <a data-in="edge" style={`--d:${i*75}ms`} href={`#${id}`}><Icon name={icon} size={18}/>{label}</a>)}
+      {sections.map(([id,label,icon]) => <a href={`#${id}`}><Icon name={icon} size={18}/>{label}</a>)}
     </nav>
     <article>
       <section id="guide">
-        <h2 data-in="edge">Connect your agent</h2>
+        <h2>Connect your agent</h2>
         <AgentSetup compact />
         <p>Your agent installs the research skills and opens Openscholar. Choose a workspace, review permissions and allow access. Your agent can then confirm which workspace it can see.</p>
-        <a data-in="edge" style="--d:.1s" class="next" href={`${connections}?setup=1`}>Preview the approval screen <Arrow /></a>
+        <a class="next" href={`${connections}?setup=1`}>Preview the approval screen <Arrow /></a>
       </section>
       <section id="skills">
-        <h2 data-in="edge">Research skills</h2>
+        <h2>Research skills</h2>
         <p>Each skill guides your agent through a task. Open one to try an example prompt.</p>
         <div class="skills">
           {skills.map(([icon,name,description,example,verify],i) =>
-            <details data-in="edge" style={`--d:${i*55}ms`} name="skill" open={i===0}>
+            <details name="skill" open={i===0}>
               <summary><i><Icon name={icon} size={22}/></i><span><b>{name}</b>{description}</span></summary>
-              <div class="body rise">
+              <div class="body">
                 <div data-example><code>{example}</code><button data-copy={example}><Icon name="copy" size={16}/><span aria-live="polite">Copy example</span></button></div>
                 <p>{verify}</p>
               </div>
@@ -80,29 +80,29 @@ const examples = [
         </div>
       </section>
       <section id="keys">
-        <h2 data-in="edge">Personal API keys</h2>
+        <h2>Personal API keys</h2>
         <p>For a script, create a key in Settings under Connections. Choose the workspace and permissions it needs, then save the key as <code>OPENSCHOLAR_API_KEY</code>. You can revoke it in Connections.</p>
         <p>Agents that connect through your browser don’t need a personal key.</p>
-        <a data-in="edge" style="--d:.1s" class="next" href={connections}>Manage connections <Arrow /></a>
+        <a class="next" href={connections}>Manage connections <Arrow /></a>
       </section>
       <section id="reference">
-        <h2 data-in="edge">API reference</h2>
+        <h2>API reference</h2>
         <p>Preview sample requests and responses. These endpoints and keys are illustrative.</p>
-        <div data-in="edge" class="choices" role="group" aria-label="Request">
+        <div class="choices" role="group" aria-label="Request">
           {examples.map(({title},i) => <button data-method={i} aria-pressed={i===0?"true":"false"}>{title}</button>)}
         </div>
         {examples.map(({path,scope,code,result},i) =>
           <div data-method-panel={i} hidden={i!==0}>
             <h3><b>GET</b> <code>/v1{path}</code></h3>
             <p>Requires {scope.toLowerCase()}</p>
-            <div class="sample rise" data-example>
+            <div class="sample" data-example>
               <div class="bar">
                 {Object.keys(code).map((lang,j) => <button data-lang={lang} aria-pressed={j===0?"true":"false"}>{lang}</button>)}
                 <button data-copy={code.curl}><Icon name="copy" size={16}/><span aria-live="polite">Copy</span></button>
               </div>
               {Object.entries(code).map(([lang,value],j) => <pre hidden={j!==0}><code data-code={lang} hidden={j!==0}>{value}</code></pre>)}
             </div>
-            <div class="response rise" style="--i:1"><b>200 OK</b><pre><code>{JSON.stringify(result,null,2)}</code></pre></div>
+            <div class="response"><b>200 OK</b><pre><code>{JSON.stringify(result,null,2)}</code></pre></div>
           </div>)}
       </section>
     </article>

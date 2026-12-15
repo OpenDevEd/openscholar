@@ -6,19 +6,20 @@ import Icon from "./Icon.astro";
 import Art from "./Art.astro";
 import Arrow from "./Arrow.astro";
 const { compact = false } = Astro.props;
+const entrance = compact ? undefined : "edge";
 
 ---
 <section id="agents" class:list={["setup", compact ? "compact" : "bleed"]} aria-label="Connect an agent">
   {!compact && <Art name="dark-ribbon" pos="center bottom" />}
   <div class="content">
     {!compact && <h2 data-in="edge">Use Openscholar with your agent</h2>}
-    <p class="lead" data-in="edge" style="--d:.1s">Paste this prompt into your agent, then approve access in your browser.</p>
+    <p class="lead" data-in={entrance}>Paste this prompt into your agent, then approve access in your browser.</p>
     {compact && <ul aria-label="Research agents">
-      {agents.map(({ name, mark },i) =>
-        <li data-in="edge" style={`--d:${140+i*80}ms`}><span><AgentMark mark={mark} size={38}/></span>{name}</li>
+      {agents.map(({ name, mark }) =>
+        <li><span><AgentMark mark={mark} size={38}/></span>{name}</li>
       )}
     </ul>}
-    <div class="prompt" data-in="edge" style="--d:.22s">
+    <div class="prompt" data-in={entrance}>
       <code>{prompt}</code>
       <button type="button" data-copy={prompt}><Icon name="copy" size={19}/><span aria-live="polite">Copy prompt</span></button>
     </div>
@@ -57,11 +58,12 @@ const { compact = false } = Astro.props;
   p { color:var(--sub); margin:20px auto 0; font-size:clamp(16px,1.42vw,19px); }
   ul { display:grid; grid-template-columns:repeat(6,1fr); max-width:680px; margin:38px auto 34px; gap:12px 0; }
   li { display:grid; justify-items:center; gap:10px; font-size:14px; font-weight:500; }
-  li span { display:grid; place-items:center; width:64px; aspect-ratio:1; border-radius:18px; background:linear-gradient(150deg,#fff 20%,#e7ecfa); box-shadow:0 6px 16px #0003,inset 0 -3px 3px #0001; transition:transform .35s var(--ease); }
-  li:hover span { transform:translateY(-5px) rotate(-5deg); }
-  .bleed .prompt { margin-top:36px; }
-  :global(.js) .prompt:not(:global(.in)) { transform:translateY(36px) scale(.92); }
-  :global(.js) .prompt:global(.in) button { animation:pop .65s cubic-bezier(.2,.85,.3,1.32) .48s backwards; }
+  li span { display:grid; place-items:center; width:64px; aspect-ratio:1; border-radius:18px; background:linear-gradient(150deg,#fff 20%,#e7ecfa); box-shadow:0 6px 16px #0003,inset 0 -3px 3px #0001; }
+
+  .bleed .lead { --d:.1s; }
+  .bleed .prompt { --d:.22s; margin-top:36px; }
+  :global(.js) .bleed .prompt:not(:global(.in)) { transform:translateY(36px) scale(.92); }
+  :global(.js) .bleed .prompt:global(.in) button { animation:pop .65s cubic-bezier(.2,.85,.3,1.32) .48s backwards; }
   @keyframes pop { from { opacity:0; transform:scale(.72); } }
   .bleed .prompt code { min-height:2.9em; }
   .prompt { margin:auto; width:min(100%,830px); display:flex; align-items:center; text-align:left; gap:20px; padding:19px 20px 19px 24px; background:rgb(21 27 49/.89); border:1px solid #ffffff38; box-shadow:inset 0 1px #fff1,0 12px 36px #0002; backdrop-filter:blur(24px); border-radius:20px; }
@@ -88,5 +90,5 @@ const { compact = false } = Astro.props;
     button { width:100%; } code { font-size:15px; }
     .bleed::before { background:linear-gradient(transparent 52%,#080b19cc 85%,#080b19aa); }
   }
-  @media(prefers-reduced-motion:reduce) { .bleed :global(.art img) { animation:none; } li:hover span { transform:none; } }
+  @media(prefers-reduced-motion:reduce) { .bleed :global(.art img) { animation:none; } }
 </style>
