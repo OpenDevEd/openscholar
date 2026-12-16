@@ -104,7 +104,7 @@ export function readProxiedAddress(
     return null;
   }
   const wanted = host.trim().toLowerCase().replace(/\.$/u, "");
-  if (!PROXIED_HOST.test(wanted) || !Object.hasOwn(named, wanted)) return null;
+  if (!PROXIED_HOST.test(wanted) || !Object.prototype.hasOwnProperty.call(named, wanted)) return null;
   const secret = (named as Record<string, unknown>)[wanted];
   return typeof secret === "string" && PROXIED_SECRET.test(secret)
     ? { host: wanted, secret }
