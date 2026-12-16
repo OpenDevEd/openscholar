@@ -10,7 +10,7 @@ export const MOVE_ADDRESS = listing(
   {
     path: "evidenceLibraries/addressActions:moveLibraryAddress",
     description:
-      "Moves a running Evidence Community to the next free address Openscholar can give its name, for an owner: the way out when evidenceLibraries/updates:getAddressNotice says another site answers on the address it has (`addressState` not-ours) or nothing does (unreachable). " +
+      "Moves a running Evidence Community to the next free address Openscholar can give its name, for an owner: the way out when evidenceLibraries/updates:getAddressNotice says another site answers on the address it has (`addressState` not-ours) or nothing does (unreachable), and refused while its address answers as its own. The address it leaves stops answering, with nothing sending visitors on, so a working one is never moved to suit a new name: a domain of the person's own gives a community another address (evidenceLibraries/domainActions:addDomain). " +
       "The site is deployed again at the new address, and the records take it only once it answers there, so a move that fails leaves the community where it is. Addresses of its own (custom domains) stay as they are: when its main domain is the one that stopped answering, evidenceLibraries/versions:setDomainPrimary with `primary` false sends it back to Openscholar's address instead. " +
       "Returns `movedFrom` and `movedTo`, or unavailable with why: check-failed (the addresses couldn't be checked just now) or no-address (none is free). It runs on, and evidenceLibraries/assistant:draft shows how it stands.",
     outsideEffect: true,
@@ -22,7 +22,7 @@ export const ADD_DOMAIN = listing(
   {
     path: "evidenceLibraries/domainActions:addDomain",
     description:
-      "Adds a domain of the person's own to a running Evidence Community, for an owner: `host` is the name alone, such as library.example.org. It is refused, with why, when the name isn't a valid one (invalid), is one of Openscholar's own addresses (platform-host), is already served by another site here (host-taken), the community has as many domains as it may (too-many), or it couldn't be checked just now (check-failed). " +
+      "Adds a domain of the person's own to a running Evidence Community, for an owner: `host` is the name alone, such as library.example.org. It is refused, with why, when the name isn't a valid one (invalid), is one of Openscholar's own addresses (platform-host), is already served by another site here (host-taken), the community has as many domains as it may (too-many), nothing in DNS holds the name (no-zone: the domain it is under isn't registered, or is misspelt), or it couldn't be checked just now (check-failed: try again in a moment). " +
       "Adding it changes nothing on the site yet. evidenceLibraries/domains:listDomains then gives the DNS records to set where the domain's DNS is managed, which Openscholar can't do, and evidenceLibraries/domainActions:checkDomains checks them and puts the domain to work. `isApex` says the name is its DNS zone's own, which takes an A record where a name under it takes a CNAME.",
   },
   { libraryId: v.id("evidenceLibraries"), host: v.string() },
@@ -65,8 +65,8 @@ export const INVITE_ORGANIZATION = listing(
   {
     path: "evidenceLibraries/invitationActions:inviteOrganization",
     description:
-      "Invites a whole organization to an Evidence Community, for an owner, by an email to one of that organization's admins: on accepting, they pick which of the organizations they're an admin of gets it, and every member of that one then has `role` on the community, editor or creator. " +
-      "For an organization the owner is an admin of themselves, evidenceLibraries/organizationGrants:grant shares it straight away. The invitation waits seven days; evidenceLibraries/assistant:team lists it with `toOrganization`, and evidenceLibraries/assistant:changeInvitation changes or withdraws it.",
+      "Invites a whole organization to an Evidence Community, for an owner, by an email to one of that organization's admins: on accepting, they pick which of the organizations they're an admin of gets it, and every member of that one then has `role` on the community: editor (reviews and publishes its records and manages its content) or creator (adds and edits records and sends them for review). Neither changes its settings or its team, which are its owners'. " +
+      "For an organization the owner is an admin of themselves, evidenceLibraries/organizationGrants:grant shares it straight away. The invitation waits seven days; evidenceLibraries/assistant:team lists it with `toOrganization`, and evidenceLibraries/assistant:changeInvitation changes or withdraws it. It answers with nothing: the team's list shows it was sent.",
     outsideEffect: true,
   },
   { libraryId: v.id("evidenceLibraries"), email: v.string(), role: v.union(v.literal("editor"), v.literal("creator")) },

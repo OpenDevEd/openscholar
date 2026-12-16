@@ -2874,6 +2874,7 @@
         "platform-host": "Daardie adres behoort reeds aan die platform",
         "host-taken": "Daardie domein word reeds deur ’n ander webwerf gebruik",
         "too-many": "Hierdie gemeenskap het reeds soveel domeine as wat dit kan hou",
+        "no-zone": "Ons kan nie daardie domein vind nie. Kontroleer die spelling, of registreer dit eers.",
         "check-failed": "Ons kon nie die domein nagaan nie. Probeer weer."
       },
       "tlsActive": "TLS: Aktief",

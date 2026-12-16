@@ -58,7 +58,13 @@ const ALSO: Record<string, string> = {
   "library/mutations:setPaperInCollection": "With a paper's ID and no more of its record, library/papers:save with `collectionId` saves it into a collection, and library/papers:collect puts a saved one in or takes it out.",
   "library/collections:addToCollection": "library/papers:collect does the same by the paper's ID or key, with no library item ID to find first.",
   "evidenceLibraries/assistant:addPapers": "A report of the person's own whose PDF only Openscholar's readers may get goes without its PDF until reports/communityPdf:answer says yes for that community.",
-  "evidenceLibraries/assistant:draft": "`underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
+  "evidenceLibraries/assistant:draft":
+    "A setting that is switched off or was never given can be left out of what is read: evidenceLibraries/assistant:shape says everything a section takes. " +
+    "`underway` is what is being done to it now, with the step it is at. A `failed` one that is `retryable` is tried again, as on its page, with evidenceLibraries/mutations:retrySetup when its `kind` is setup, and otherwise with evidenceLibraries/configurationDeployment:retryConfigurationDeployment by its `operationId`.",
+  "evidenceLibraries/assistant:putLive":
+    "A community's site answers people's browsers and turns a script's request away with 403 and the header `x-ode-library-shield`, which says nothing is wrong with it: `state` active in evidenceLibraries/assistant:draft is what says it is up, at `liveAddress`. " +
+    "A site with no sources connected is live and empty, which nothing flags.",
+  "evidenceLibraries/assistant:startLibrary": "Where the workspace can't have one it is refused with nothing reserved: communities come with a workspace's plan, or are switched on for it by Openscholar.",
   "evidenceLibraries/assistant:team": "A community is shared with a whole organization by evidenceLibraries/organizationGrants:grant, or by evidenceLibraries/invitationActions:inviteOrganization where the person isn't an admin of it.",
   "reports/flow:get": "`activates` on a ready report says the person may pay for it and put it live. With `paying`, reports/activation:terms gives the page that payment waits on, and reports/activation:cancelPayment gives up one still unpaid, which opens the report again.",
 };

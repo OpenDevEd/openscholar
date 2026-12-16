@@ -177,7 +177,7 @@ export const call = endpoint(async (ctx, body, request) => {
     const reached = await workspaces(BRIEF_WORKSPACES);
     return response({
       result: {
-        brief: agentBrief({ person: access.person, name: access.name, held: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, settings: settingsUrl(), organizations: reached.page.flatMap((workspace) => (workspace.kind === "organization" && workspace.slug ? [{ name: workspace.name, slug: workspace.slug }] : [])) }),
+        brief: agentBrief({ person: access.person, name: access.name, held: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, settings: settingsUrl(), limited: access.limited === true, organizations: reached.page.flatMap((workspace) => (workspace.kind === "organization" && workspace.slug ? [{ name: workspace.name, slug: workspace.slug }] : [])) }),
         workspaces: reached.page,
         ...(reached.isDone ? {} : { moreWorkspaces: { operation: "workspaces", args: { cursor: reached.continueCursor } } }),
         connection: { name: access.name, permissions: access.permissions, monthlyCredits: access.monthlyCredits, used: access.used, ...(access.expires ? { expires: new Date(access.expires).toISOString() } : {}) },

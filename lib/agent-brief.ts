@@ -7,7 +7,7 @@ import { permissions, type Permission } from "./agent-access";
  * does and what its choices mean (convex/access/catalogue.ts). Parts a connection has no
  * permission for are left out.
  */
-export function agentBrief({ person, name, held, monthlyCredits, used, settings, organizations }: { person: string; name: string; held: readonly Permission[]; monthlyCredits?: number; used: number; settings: string; /** The organizations this connection reaches, each with the part of the address its pages sit under. */ organizations: readonly { name: string; slug: string }[] }) {
+export function agentBrief({ person, name, held, monthlyCredits, used, settings, limited, organizations }: { person: string; name: string; held: readonly Permission[]; monthlyCredits?: number; used: number; settings: string; /** The person gave it some of their workspaces, not every one they are in. */ limited: boolean; /** The organizations this connection reaches, each with the part of the address its pages sit under. */ organizations: readonly { name: string; slug: string }[] }) {
   /** The app's address, which the connections page is under. */
   const app = new URL(settings).origin;
   const may = (key: Permission) => held.includes(key);
@@ -15,7 +15,9 @@ export function agentBrief({ person, name, held, monthlyCredits, used, settings,
     `You act for ${person} in their Openscholar account, through the connection "${name}". What you do there is recorded as theirs.`,
 
     "How Openscholar is laid out\n" +
-      "Everything is in a workspace: the person's own, or an organization's, which its members share. `workspaces` in this answer lists the ones this connection reaches. Every action names one, and what you make in an organization's workspace its members see.\n" +
+      "Everything is in a workspace: the person's own, or an organization's, which its members share. `workspaces` in this answer lists the ones this connection reaches. Every action names one, and what you make in an organization's workspace its members see." +
+      (limited ? ` The person gave this connection only those. A workspace of theirs that isn't listed, an organization's included, is one it wasn't given: they add it at ${settings}.` : "") +
+      "\n" +
       "Papers come from a search index of scholarly works. A search's query is keywords, or with `field` set to oql, OpenAlex Query Language: the part after \"works where\", where text is searched with has and other filters join with and, as in title/abstract has ((\"school feeding\" or \"school meals\") and attendance) and year >= (2010). Saving a paper puts it in the workspace's library, and collections group saved papers. A saved search keeps a query with its filters, and a screening or an extraction reads straight from one, so results don't have to be saved first.\n" +
       "A screening gives a set of papers to reviewers, people and AI models, who vote to include or exclude each against criteria. An extraction asks the same questions of every paper in a set and gives a table of answers, with the passage an answer rests on where the model quoted one.\n" +
       "A report is a PDF published in a series, with a DOI. Its author signs an agreement, uploads the PDF, corrects the details read from it and runs the series' checks. It goes live once it is paid for and, where the series asks, a reviewer has approved it. A live report is corrected in place." +

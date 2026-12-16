@@ -2873,6 +2873,7 @@
         "platform-host": "That address already belongs to the platform",
         "host-taken": "That domain is already used by another site",
         "too-many": "This community already has as many domains as it can hold",
+        "no-zone": "We could not find that domain. Check its spelling, or register it first.",
         "check-failed": "We could not check the domain. Try again."
       },
       "tlsActive": "TLS: Active",

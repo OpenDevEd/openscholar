@@ -2873,6 +2873,7 @@
         "platform-host": "Leli kheli sele liyeleka kunkundla",
         "host-taken": "Leyo domeyini isisetshenziswa esinye isayithi",
         "too-many": "Lo mphakathi sele unamadomeyini amaningi kakhulu angawubamba",
+        "no-zone": "Asiyitholi leyo domeyini. Hlola isipelingi sayo, noma uyibhalise kuqala.",
         "check-failed": "Asikwazanga ukuhlola idomeyini. Zama futhi."
       },
       "tlsActive": "I-TLS: Iyasebenza",

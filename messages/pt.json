@@ -2874,6 +2874,7 @@
         "platform-host": "Esse endereço já pertence à plataforma",
         "host-taken": "Esse domínio já é usado por outro site",
         "too-many": "Esta comunidade já tem tantos domínios quantos pode ter",
+        "no-zone": "Não encontramos esse domínio. Verifique como está escrito ou registre-o primeiro.",
         "check-failed": "Não foi possível verificar o domínio. Tente novamente."
       },
       "tlsActive": "TLS: ativo",

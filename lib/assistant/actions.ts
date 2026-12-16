@@ -273,17 +273,29 @@ export function variantIn(action: string, input: unknown) {
 /** `variant`: which of its several jobs the action did, for one that has more than one. */
 export const viewOf = (action: string, variant?: string): { kind: Kind; words: Words; searching?: boolean } => (variant ? ACTIONS[`${action}#${variant}`] : undefined) ?? ACTIONS[action] ?? { kind: "other", words: "other" };
 
+/** A word as a name or a description may spell it: itself, and its singular or plural. */
+const spellings = (word: string) => [...new Set([word, word.replace(/ies$/, "y"), word.replace(/y$/, "ies"), word.length > 3 ? word.replace(/s$/, "") : word])];
+
 /**
- * The actions whose name or description hold the most of these words, best first; one named
- * outright comes first. One rule for the built-in assistant's find_action and a connection's find.
+ * The actions these words fit best, best first. A word counts most in an action's name, then in the
+ * opening sentence that says what it does, then anywhere else in its description: an action about
+ * a thing comes before the many that only mention it. One named outright comes first. One rule for
+ * the built-in assistant's find_action and a connection's find.
  */
 export function ranked<Entry extends { path: string; description: string }>(entries: readonly Entry[], keywords: string): Entry[] {
   const asked = keywords.toLowerCase();
-  const words = asked.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
+  const words = asked.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1).map(spellings);
   return entries
     .map((entry) => {
-      const text = `${entry.path} ${entry.description}`.toLowerCase();
-      return { entry, score: words.filter((word) => text.includes(word)).length + (asked.includes(entry.path.toLowerCase()) ? words.length : 0) };
+      const name = entry.path.toLowerCase();
+      const description = entry.description.toLowerCase();
+      const end = description.search(/[.:](?:\s|$)/);
+      const opening = end < 0 ? description : description.slice(0, end);
+      const weight = (word: string[]) => {
+        const within = (text: string) => word.some((spelling) => text.includes(spelling));
+        return within(name) ? 3 : within(opening) ? 2 : within(description) ? 1 : 0;
+      };
+      return { entry, score: words.reduce((sum, word) => sum + weight(word), 0) + (asked.includes(name) ? words.length * 3 : 0) };
     })
     .filter((match) => match.score > 0)
     .sort((a, b) => b.score - a.score)

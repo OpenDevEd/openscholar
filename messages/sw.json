@@ -2874,6 +2874,7 @@
         "platform-host": "Anwani hiyo tayari ni ya jukwaa",
         "host-taken": "Kikoa hicho tayari kinatumiwa na tovuti nyingine",
         "too-many": "Jumuiya hii tayari ina vikoa vingi kadiri inavyoweza kubeba",
+        "no-zone": "Hatuwezi kupata kikoa hicho. Kagua tahajia yake, au kisajili kwanza.",
         "check-failed": "Hatukuweza kukagua kikoa. Jaribu tena."
       },
       "tlsActive": "TLS: Inatumika",

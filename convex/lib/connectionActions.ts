@@ -13,6 +13,7 @@ import { fileForAccess as exportFileForAccess } from "../exports";
 import { fileForAccess as extractionFileForAccess } from "../extraction/exports";
 import { fileForAccess as screeningFileForAccess } from "../screening/exports";
 import { saveForAccess as saveProfileForAccess } from "../authors/photos";
+import { shapeForAccess } from "../evidenceLibraries/assistant";
 import { clearForAccess as clearFileForAccess, placeForAccess as placeFileForAccess } from "../evidenceLibraries/uploads";
 import { retryConfigurationDeploymentForAccess } from "../evidenceLibraries/configurationDeployment";
 // Actions that run in Node, by their listings: this module is loaded where a Node module can't be.
@@ -69,7 +70,7 @@ const FUNCTIONS: readonly object[] = [
   extractFilesForAccess, saveProfileForAccess, placeFileForAccess, clearFileForAccess, setLogoForAccess,
   retrySetupForAccess, retryConfigurationDeploymentForAccess, MOVE_ADDRESS, listDomainsForAccess, chooseMainAddressForAccess, stageMainDomainRemovalForAccess, ADD_DOMAIN, CHECK_DOMAINS, REMOVE_DOMAIN,
   listVersionRowsForAccess, startRuntimeUpdateForAccess, restoreRevisionForAccess, setDomainPrimaryForAccess, checkSoftwareForAccess, getAddressNoticeForAccess, SEND_DIGEST,
-  grantableForAccess, grantForAccess, changeOrganizationRoleForAccess, removeOrganizationForAccess, INVITE_ORGANIZATION,
+  grantableForAccess, grantForAccess, changeOrganizationRoleForAccess, removeOrganizationForAccess, INVITE_ORGANIZATION, shapeForAccess,
   seatCountsForAccess, exportFileForAccess, screeningFileForAccess, extractionFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
 ];
 

@@ -1653,6 +1653,23 @@ export function changedSectionRows(
   }));
 }
 
+/**
+ * The sections that have no row yet, each as the page reads one that was never saved. Save writes the required ones
+ * with its first change (`changedSectionRows`). An `optional` one stays out until an owner changes it, and its row
+ * then stays for good. Anything that reads or changes a draft off the page starts from these, so it works on what the
+ * page shows.
+ */
+export function unsavedSectionRows(
+  rows: readonly SectionRow[],
+  saved = readDraft(rows),
+): { sectionKey: RowKey; payload: unknown; optional: boolean }[] {
+  return ROW_KEYS.filter((rowKey) => !hasRow(rows, rowKey)).map((rowKey) => ({
+    sectionKey: rowKey,
+    payload: rowPayload(saved, rowKey),
+    optional: OPTIONAL_ROWS.has(rowKey),
+  }));
+}
+
 /** Every uploaded file a draft points at: logos, favicon, share image, institution and funder logos. */
 function uploadUrls(draft: ConfigurationDraft): string[] {
   return [

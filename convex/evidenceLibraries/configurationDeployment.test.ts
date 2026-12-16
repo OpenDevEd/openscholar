@@ -16,6 +16,7 @@ import { configurationOperationRequiresDeployment } from "./operationState";
 import {
   createDeployedSetupFixture,
   essentialSetupSections,
+  stopAnswering,
   TEST_RUNTIME_IMAGE,
   toSectionRows,
 } from "../../tests/helpers/evidence-library-setup-fixture";
@@ -2519,6 +2520,7 @@ describe("Evidence Library configuration deployment", () => {
     });
 
     // An address move needs a deployment and carries no software update.
+    await stopAnswering(fixture);
     const moved = await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
       { libraryId: fixture.created.libraryId },
@@ -2812,6 +2814,7 @@ describe("Evidence Library configuration deployment", () => {
     });
     stubFetch(network.fetchImpl);
 
+    await stopAnswering(fixture);
     const moved = await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
       { libraryId: fixture.created.libraryId },
@@ -2910,6 +2913,28 @@ describe("Evidence Library configuration deployment", () => {
       status: "succeeded",
       addressMove: { to: movedTo, applied: true },
     });
+
+    // The version that was live before the move still comes back, at the
+    // address the library answers on now.
+    const restored = await fixture.admin.mutation(
+      api.evidenceLibraries.versions.restoreRevision,
+      {
+        libraryId: fixture.created.libraryId,
+        revisionId: fixture.activated.revisionId,
+      },
+    );
+    const comesBack = await fixture.t.run(async (ctx) => {
+      const queued = await ctx.db.get(restored.operationId);
+      return await ctx.db
+        .query("evidenceLibraryConfigSections")
+        .withIndex("by_revisionId_and_sectionKey", (query) =>
+          query
+            .eq("revisionId", queued!.revisionId!)
+            .eq("sectionKey", "identity"),
+        )
+        .unique();
+    });
+    expect(comesBack?.payload).toMatchObject({ baseUrl: movedTo });
   });
 
   it("waits out a Coolify outage instead of failing the publish", async () => {
@@ -2929,6 +2954,7 @@ describe("Evidence Library configuration deployment", () => {
     };
     stubFetch(flaky);
 
+    await stopAnswering(fixture);
     await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
       { libraryId: fixture.created.libraryId },
@@ -2984,6 +3010,7 @@ describe("Evidence Library configuration deployment", () => {
     };
     stubFetch(failing);
 
+    await stopAnswering(fixture);
     const moved = await fixture.admin.action(
       api.evidenceLibraries.addressActions.moveLibraryAddress,
       { libraryId: fixture.created.libraryId },
