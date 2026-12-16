@@ -1824,18 +1824,40 @@ export function saveRefusal(
   };
 }
 
+/**
+ * A card counts as edited only while Save would write one of its rows: a field Save trims, leaves out or
+ * writes only with another (a lone space, PostHog's address while PostHog is off) must not mark the card
+ * while Save has nothing to write.
+ */
+function cardChanged(
+  draft: ConfigurationDraft,
+  rows: readonly SectionRow[],
+  sectionKey: PageSectionKey,
+  saved: ConfigurationDraft,
+  written: ReadonlySet<string>,
+): boolean {
+  if (ROWS_FOR_CARD[sectionKey].some((key) => missingRow(rows, key)))
+    return true;
+  return (
+    ROWS_FOR_CARD[sectionKey].some((key) => written.has(key)) &&
+    !sameDraftValue(cardSlice(draft, sectionKey), cardSlice(saved, sectionKey))
+  );
+}
+
+/** The rows Save would write for a draft. */
+const writtenRows = (
+  draft: ConfigurationDraft,
+  rows: readonly SectionRow[],
+  saved: ConfigurationDraft,
+) => new Set(changedSectionRows(draft, rows, saved).map((row) => row.sectionKey));
+
 export function sectionChanged(
   draft: ConfigurationDraft,
   rows: readonly SectionRow[],
   sectionKey: PageSectionKey,
   saved = readDraft(rows),
 ): boolean {
-  if (ROWS_FOR_CARD[sectionKey].some((key) => missingRow(rows, key)))
-    return true;
-  return !sameDraftValue(
-    cardSlice(draft, sectionKey),
-    cardSlice(saved, sectionKey),
-  );
+  return cardChanged(draft, rows, sectionKey, saved, writtenRows(draft, rows, saved));
 }
 
 function allLinkProblems(links: readonly LinkDraft[]): LinkProblem[] {
@@ -2099,16 +2121,17 @@ export function reviewDraft(
   saved = readDraft(rows),
 ) {
   const cards = {} as Record<PageSectionKey, SectionReview>;
+  const changes = changedSectionRows(draft, rows, saved);
+  const written = new Set(changes.map((row) => row.sectionKey));
   for (const key of PAGE_SECTION_KEYS) {
     const problems = sectionProblems(draft, key);
-    const changed = sectionChanged(draft, rows, key, saved);
+    const changed = cardChanged(draft, rows, key, saved, written);
     cards[key] = {
       changed,
       problems,
       state: problems.length ? "attention" : changed ? "edited" : "complete",
     };
   }
-  const changes = changedSectionRows(draft, rows, saved);
   return {
     cards,
     changes,

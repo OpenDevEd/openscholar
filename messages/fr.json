@@ -8534,6 +8534,7 @@
         "removedCriteria": "{count, plural, =1 {A retiré {names}} =2 {A retiré {names}} other {A retiré # critères}}",
         "changedCriteria": "{count, plural, =1 {A modifié {names}} =2 {A modifié {names}} other {A modifié # critères}}",
         "guidance": "{count, plural, =1 {A modifié les consignes de {names}} =2 {A modifié les consignes de {names}} other {A modifié les consignes de # critères}}",
+        "markedWords": "{count, plural, =1 {A modifié les mots surlignés de {names}} =2 {A modifié les mots surlignés de {names}} other {A modifié les mots surlignés de # critères}}",
         "renamedOne": "{was} en {is}",
         "renamedCriteria": "{count, plural, =1 {A renommé {names}} =2 {A renommé {names}} other {A renommé # critères}}",
         "scoring": "A modifié la notation",

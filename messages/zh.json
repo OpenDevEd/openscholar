@@ -8534,6 +8534,7 @@
         "removedCriteria": "{count, plural, =1 {移除了 {names}} =2 {移除了 {names}} other {移除了 # 条标准}}",
         "changedCriteria": "{count, plural, =1 {更改了 {names}} =2 {更改了 {names}} other {更改了 # 条标准}}",
         "guidance": "{count, plural, =1 {更改了 {names} 的说明} =2 {更改了 {names} 的说明} other {更改了 # 条标准的说明}}",
+        "markedWords": "{count, plural, =1 {更改了 {names} 的标记词} =2 {更改了 {names} 的标记词} other {更改了 # 条标准的标记词}}",
         "renamedOne": "{was} 改为 {is}",
         "renamedCriteria": "{count, plural, =1 {重命名了 {names}} =2 {重命名了 {names}} other {重命名了 # 条标准}}",
         "scoring": "更改了评分",

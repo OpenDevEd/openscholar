@@ -8534,6 +8534,7 @@
         "removedCriteria": "{count, plural, =1 {{names} हटाया} =2 {{names} हटाए} other {# मानदंड हटाए}}",
         "changedCriteria": "{count, plural, =1 {{names} बदला} =2 {{names} बदले} other {# मानदंड बदले}}",
         "guidance": "{count, plural, =1 {{names} का मार्गदर्शन बदला} =2 {{names} का मार्गदर्शन बदला} other {# मानदंडों का मार्गदर्शन बदला}}",
+        "markedWords": "{count, plural, =1 {{names} के चिह्नित शब्द बदले} =2 {{names} के चिह्नित शब्द बदले} other {# मानदंडों के चिह्नित शब्द बदले}}",
         "renamedOne": "{was} से {is}",
         "renamedCriteria": "{count, plural, =1 {{names} का नाम बदला} =2 {{names} के नाम बदले} other {# मानदंडों के नाम बदले}}",
         "scoring": "स्कोरिंग बदली",
