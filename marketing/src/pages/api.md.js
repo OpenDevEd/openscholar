@@ -117,6 +117,10 @@ args.cursor set to the continueCursor it returned.
 
 ${offered(Object.keys(permissions), false).map((k) => "- " + k + " — " + permissions[k]).join("\n")}
 
+One more, admin — ${permissions.admin}, is offered only to an admin of
+Openscholar itself. Its actions are in find for a connection of theirs and never
+in the open catalogue.
+
 ## Done on Openscholar's own pages
 
 Entering keys and credentials, connecting Zotero or Zenodo, buying credits or a
