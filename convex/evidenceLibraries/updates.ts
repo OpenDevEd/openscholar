@@ -1,6 +1,5 @@
 import { internal } from "../_generated/api";
 import {
-  action,
   internalAction,
   internalMutation,
   internalQuery,
@@ -8,6 +7,7 @@ import {
   type ActionCtx,
   type QueryCtx,
 } from "../lib/functions";
+import { actingArg, sessionAction, sessionQuery, signedInAs } from "../lib/userActions";
 import type { Doc } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { createError } from "../lib/errors";
@@ -54,7 +54,7 @@ type RuntimeUpdateState = {
 };
 
 export const readRunningRelease = internalQuery({
-  args: { libraryId: v.id("evidenceLibraries") },
+  args: { libraryId: v.id("evidenceLibraries"), ...actingArg },
   returns: v.object({
     running: v.string(),
     bindingId: v.id("evidenceLibraryRuntimeBindings"),
@@ -63,7 +63,7 @@ export const readRunningRelease = internalQuery({
   }),
   handler: async (ctx, args) => {
     const access = await requireEvidenceLibraryAccess(
-      ctx,
+      await signedInAs(ctx, args.actingAs),
       args.libraryId,
       "manage",
     );
@@ -417,16 +417,22 @@ export const checkAddress = internalAction({
  * address check is started here but never waited for; its answer reaches the
  * page through the binding row.
  */
-export const check = action({
+export const { browser: check, delegated: checkForAccess } = sessionAction({
+  connection: {
+    path: "evidenceLibraries/updates:check",
+    description:
+      "Checks whether a running Evidence Community's software has a newer release, for an owner: `running` is the release it runs and `latest` the newest one, each a commit, the same when it is up to date. `releases` says what each release between them brings, in a summary and notes, and `changes` lists their commits. " +
+      "An answer under ten minutes old is given again unless `refresh` is true. evidenceLibraries/versions:startRuntimeUpdate moves the community to `latest`, and takes this check first. It also starts a check of the community's address, whose answer evidenceLibraries/updates:getAddressNotice reads.",
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     refresh: v.optional(v.boolean()),
   },
   returns: runtimeUpdateStateValidator,
-  handler: async (ctx, args): Promise<RuntimeUpdateState> => {
+  handler: async (ctx, args, acting): Promise<RuntimeUpdateState> => {
     const state = await ctx.runQuery(
       internal.evidenceLibraries.updates.readRunningRelease,
-      { libraryId: args.libraryId },
+      { libraryId: args.libraryId, ...acting },
     );
     await ctx.scheduler.runAfter(
       0,
@@ -483,7 +489,13 @@ async function addressNoticeOf(ctx: QueryCtx, library: Doc<"evidenceLibraries">)
 }
 
 /** One library's address notice, for its Versions section; null when there is none. */
-export const getAddressNotice = query({
+export const { browser: getAddressNotice, delegated: getAddressNoticeForAccess } = sessionQuery({
+  connection: {
+    path: "evidenceLibraries/updates:getAddressNotice",
+    description:
+      "Says what is wrong with an Evidence Community's address, or null when nothing is. For a running one, `addressState` is what the last check found answering at `address`: not-ours (another site) or unreachable (nothing). evidenceLibraries/updates:check runs that check. " +
+      "evidenceLibraries/addressActions:moveLibraryAddress moves it to a free address, or where `address` is one of its own domains, evidenceLibraries/versions:setDomainPrimary sends it back to the one Openscholar gave it. For one still being launched, `movedFrom` is the address it reserved and couldn't keep, so `address` is where it will answer.",
+  },
   args: { libraryId: v.id("evidenceLibraries") },
   returns: v.union(addressNoticeValidator, v.null()),
   handler: async (ctx, args) => addressNoticeOf(ctx, (await requireEvidenceLibraryAccess(ctx, args.libraryId, "read")).library),

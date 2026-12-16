@@ -1,6 +1,8 @@
 /**
  * The actions only connections run (lib/access-operations.ts), in one list: each is the internal
  * function a call reaches, which carries what an agent is told about it (`forConnections`).
+ * One that runs in Node is here by its listing instead (`listing`), which says the same of it: this module is
+ * loaded where a Node module can't be, and `npm run check:user-actions` holds each listing to its function.
  * The built-in assistant has no tool for these, so none is in `userActionRegistry.ts`.
  * `npm run check:user-actions` fails when an operation that isn't a registered action is missing here.
  */
@@ -12,6 +14,14 @@ import { fileForAccess as extractionFileForAccess } from "../extraction/exports"
 import { fileForAccess as screeningFileForAccess } from "../screening/exports";
 import { saveForAccess as saveProfileForAccess } from "../authors/photos";
 import { clearForAccess as clearFileForAccess, placeForAccess as placeFileForAccess } from "../evidenceLibraries/uploads";
+import { retryConfigurationDeploymentForAccess } from "../evidenceLibraries/configurationDeployment";
+// Actions that run in Node, by their listings: this module is loaded where a Node module can't be.
+import { ADD_DOMAIN, CHECK_DOMAINS, INVITE_ORGANIZATION, MOVE_ADDRESS, REMOVE_DOMAIN, SEND_DIGEST } from "../evidenceLibraries/connectionListings";
+import { chooseMainAddressForAccess, listDomainsForAccess, stageMainDomainRemovalForAccess } from "../evidenceLibraries/domains";
+import { retrySetupForAccess } from "../evidenceLibraries/mutations";
+import { changeRoleForAccess as changeOrganizationRoleForAccess, grantForAccess, grantableForAccess, removeForAccess as removeOrganizationForAccess } from "../evidenceLibraries/organizationGrants";
+import { checkForAccess as checkSoftwareForAccess, getAddressNoticeForAccess } from "../evidenceLibraries/updates";
+import { listVersionRowsForAccess, restoreRevisionForAccess, setDomainPrimaryForAccess, startRuntimeUpdateForAccess } from "../evidenceLibraries/versions";
 import { setLogoForAccess } from "../organizations/manage";
 import { finishForAccess as finishUploadForAccess, startForAccess as startUploadForAccess } from "../files/uploads";
 import { activateForAccess, cancelPaymentForAccess, estimateForAccess as estimateActivationForAccess, quoteCodeForAccess, receiptForAccess, settleForAccess, termsForAccess } from "../reports/activation";
@@ -57,6 +67,9 @@ const FUNCTIONS: readonly object[] = [
   checkNowForAccess, readSourceAgainForAccess, checkChangeForAccess, saveForAccess, saveToCommunityForAccess, previewForAccess, pdfLookForAccess, lookForAccess, keepDoisForAccess, correctDoiForAccess, dropForAccess, listPdfsForAccess,
   addPdfsForAccess, sendFilesForAccess,
   extractFilesForAccess, saveProfileForAccess, placeFileForAccess, clearFileForAccess, setLogoForAccess,
+  retrySetupForAccess, retryConfigurationDeploymentForAccess, MOVE_ADDRESS, listDomainsForAccess, chooseMainAddressForAccess, stageMainDomainRemovalForAccess, ADD_DOMAIN, CHECK_DOMAINS, REMOVE_DOMAIN,
+  listVersionRowsForAccess, startRuntimeUpdateForAccess, restoreRevisionForAccess, setDomainPrimaryForAccess, checkSoftwareForAccess, getAddressNoticeForAccess, SEND_DIGEST,
+  grantableForAccess, grantForAccess, changeOrganizationRoleForAccess, removeOrganizationForAccess, INVITE_ORGANIZATION,
   seatCountsForAccess, exportFileForAccess, screeningFileForAccess, extractionFileForAccess, discardForAccess, discardChangesForAccess, dropNextPdfForForAccess, writeAbstractForAccess, communityPdfQuestionForAccess, answerCommunityPdfForAccess, paperPdfForAccess,
 ];
 

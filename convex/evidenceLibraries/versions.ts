@@ -1,11 +1,11 @@
 import { SECTION_REGISTRY } from "../../lib/evidence-libraries/configuration/section-registry";
 import {
   internalMutation,
-  mutation,
   query,
   type MutationCtx,
   type QueryCtx,
 } from "../lib/functions";
+import { actingArg, sessionMutation, sessionQuery, signedInAs } from "../lib/userActions";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v } from "convex/values";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
@@ -828,7 +828,14 @@ const VERSIONS_PAGE_MAX = 10;
 const VERSION_ROWS_READ = 14;
 
 /** One row per setup, publish or software update, newest first, a page at a time. */
-export const listVersionRows = query({
+export const { browser: listVersionRows, delegated: listVersionRowsForAccess } = sessionQuery({
+  connection: {
+    path: "evidenceLibraries/versions:listVersionRows",
+    description:
+      `Lists an Evidence Community's versions, for an owner, newest first, up to ${VERSIONS_PAGE_MAX} a page: one for its launch and for each time its draft was put live, its software was updated or an earlier version was restored. ` +
+      "Each has its `status` (live, previous, failed or deploying), its `kind` (config for settings, runtime for a software update, with `runtimeCommit` the software it runs), when it was made and `by` whom, and the `changedSections` of its settings. " +
+      "`revisionId` is the settings it carried: evidenceLibraries/assistant:revision reads them, and evidenceLibraries/versions:restoreRevision brings them back. `operationId` is what evidenceLibraries/configurationDeployment:retryConfigurationDeployment takes for a failed one.",
+  },
   args: { libraryId: v.id("evidenceLibraries"), paginationOpts: paginationOptsValidator },
   returns: paginationResultValidator(versionRowValidator),
   handler: async (ctx, args) => {
@@ -854,7 +861,14 @@ export const countVersions = query({
   },
 });
 
-export const startRuntimeUpdate = mutation({
+export const { browser: startRuntimeUpdate, delegated: startRuntimeUpdateForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/versions:startRuntimeUpdate",
+    description:
+      "Updates a running Evidence Community to the latest release of its software, for an owner, as its Versions section's Update does. evidenceLibraries/updates:check says which release that is and what it changes, and must have run in the last ten minutes: without it, or when the community already runs the latest, this is refused. " +
+      "The site is deployed again on the new software, which takes a few minutes, and its settings stay as they are. Returns the release it moves `from` and `to`. It runs on: evidenceLibraries/assistant:draft shows it as `underway`, or `failed` if it fails, when the community stays on the software it had.",
+    outsideEffect: true,
+  },
   args: { libraryId: v.id("evidenceLibraries") },
   returns: v.object({
     operationId: v.id("evidenceLibraryConfigOperations"),
@@ -977,7 +991,14 @@ export const startRuntimeRollback = internalMutation({
   },
 });
 
-export const restoreRevision = mutation({
+export const { browser: restoreRevision, delegated: restoreRevisionForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/versions:restoreRevision",
+    description:
+      "Brings an earlier version of a running Evidence Community's settings back, for an owner: `revisionId` of a version evidenceLibraries/versions:listVersionRows lists. Its settings go live again as a new version, and they replace the draft, so changes in the draft that were never put live are lost. " +
+      "The software it runs stays, unless those settings need a newer one, which then comes with it. Returns the new version and the draft's new `editVersion`. It runs on, and evidenceLibraries/assistant:draft shows how it stands.",
+    outsideEffect: true,
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     revisionId: v.id("evidenceLibraryConfigRevisions"),
@@ -1000,6 +1021,7 @@ export const startAddressMove = internalMutation({
   args: {
     libraryId: v.id("evidenceLibraries"),
     candidate: evidenceLibraryAddressCandidateValidator,
+    ...actingArg,
   },
   returns: v.object({
     operationId: v.id("evidenceLibraryConfigOperations"),
@@ -1008,7 +1030,7 @@ export const startAddressMove = internalMutation({
     movedFrom: v.string(),
     movedTo: v.string(),
   }),
-  handler: startEvidenceLibraryAddressMove,
+  handler: async (caller, { actingAs, ...args }) => await startEvidenceLibraryAddressMove(await signedInAs(caller, actingAs), args),
 });
 
 /**
@@ -1029,13 +1051,15 @@ export const startDomainDeployment = internalMutation({
       v.literal("detach"),
       v.literal("canonical"),
     ),
+    ...actingArg,
   },
   returns: v.object({
     operationId: v.id("evidenceLibraryConfigOperations"),
     revisionId: v.id("evidenceLibraryConfigRevisions"),
     status: v.literal("running"),
   }),
-  handler: async (ctx, args) => {
+  handler: async (caller, args) => {
+    const ctx = await signedInAs(caller, args.actingAs);
     const running = await requireRunningLibrary(ctx, args.libraryId);
     // Checked before anything is queued or written: an action that was
     // overtaken while it worked must not replace a newer handoff.
@@ -1115,13 +1139,15 @@ export const startDomainDeploymentBatch = internalMutation({
         host: v.string(),
       }),
     ),
+    ...actingArg,
   },
   returns: v.object({
     operationId: v.id("evidenceLibraryConfigOperations"),
     revisionId: v.id("evidenceLibraryConfigRevisions"),
     status: v.literal("running"),
   }),
-  handler: async (ctx, args) => {
+  handler: async (caller, args) => {
+    const ctx = await signedInAs(caller, args.actingAs);
     if (
       args.changes.length < 1 ||
       args.changes.length > MAX_EVIDENCE_LIBRARY_DOMAINS
@@ -1214,7 +1240,14 @@ export const startDomainDeploymentBatch = internalMutation({
  * redirecting for ever, because DOI landing pages already registered point
  * at it.
  */
-export const setDomainPrimary = mutation({
+export const { browser: setDomainPrimary, delegated: setDomainPrimaryForAccess } = sessionMutation({
+  connection: {
+    path: "evidenceLibraries/versions:setDomainPrimary",
+    description:
+      "Changes straight away which address a running Evidence Community calls its own, for an owner, without waiting for its draft to be put live: with `primary` true the working domain `domainId` becomes its address; with false the community goes back from that domain to the address Openscholar gave it, which is the way out when a main domain has stopped answering (evidenceLibraries/updates:getAddressNotice). " +
+      "The community's address is also where its readers sign in, so everyone signed in there is signed out. The address Openscholar gave it keeps redirecting whichever is chosen. To change it with the draft's next version instead, use evidenceLibraries/domains:chooseMainAddress. Returns the `address` it moves to; it runs on, and evidenceLibraries/assistant:draft shows how it stands.",
+    outsideEffect: true,
+  },
   args: {
     libraryId: v.id("evidenceLibraries"),
     domainId: v.id("evidenceLibraryDomains"),

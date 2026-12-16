@@ -2,6 +2,7 @@ import { assert } from "vitest";
 /// <reference types="vite/client" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVIDENCE_LIBRARY_CONFIG_PROVENANCE } from "../../lib/evidence-libraries/configuration/contract";
+import type { FunctionReturnType } from "convex/server";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -9,6 +10,7 @@ import {
   settleScheduledWork,
   TEST_RUNTIME_IMAGE,
 } from "../../tests/helpers/evidence-library-setup-fixture";
+import { seedFeatureUser } from "../organizationFeatures.test-support";
 import { createLibraryStorageBucketNames } from "./storageSetupClient";
 import { readTeardownStep } from "./teardownActions";
 
@@ -390,6 +392,20 @@ async function bindApplication(fixture: Fixture) {
     }
   });
   return `openscholar-library-${fixture.created.libraryId}`;
+}
+
+/** The fixture's owner as a connection's call names them: their account, and the workspace of their community. */
+async function connectionOf(fixture: Fixture) {
+  return await fixture.t.run(async (ctx) => {
+    const user = await ctx.db.query("users").withIndex("by_clerk_id", (query) => query.eq("clerkId", fixture.clerkUserId)).unique();
+    const library = await ctx.db.get(fixture.created.libraryId);
+    return { userId: user!._id, workspaceId: library!.workspaceId!, libraryId: fixture.created.libraryId };
+  });
+}
+
+/** Adds a domain as a connection does. A connection's twin is reached by name, so its reference carries no types: the page's function gives the result's. */
+async function addAsConnection(fixture: Fixture, who: Awaited<ReturnType<typeof connectionOf>>) {
+  return (await fixture.t.action(internal.evidenceLibraries.domainActions.addDomainForAccess, { ...who, host: CUSTOM_HOST })) as FunctionReturnType<typeof api.evidenceLibraries.domainActions.addDomain>;
 }
 
 /** Moves a row straight to verified, the way two passing checks would. */
@@ -1185,6 +1201,99 @@ describe("custom domains", () => {
 
     expect(routes).toEqual([[]]);
     expect(await readRow(fixture, added.domainId)).toBeNull();
+  });
+
+  // A connection's call carries no session: every step of a domain change is made as the person it names.
+  it("adds, attaches and removes a domain for a connection through a route file", async () => {
+    const fixture = await createReadySetupFixture("domain-connection-route");
+    const who = await connectionOf(fixture);
+    const tag = await bindApplication(fixture);
+    vi.stubGlobal("fetch", createWorld({}, tag).fetchImpl);
+    const added = await addAsConnection(fixture, who);
+    if (added.status !== "added") throw new Error("not added");
+    await markVerified(fixture, added.domainId);
+
+    const routes: string[][] = [];
+    vi.stubGlobal("fetch", createWorld({ routesDomains: routes }, tag).fetchImpl);
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.checkDomainsForAccess, who)).resolves.toMatchObject({ status: "deploying" });
+    expect(routes).toEqual([[`https://${CUSTOM_HOST}`]]);
+    expect((await readRow(fixture, added.domainId))?.attachedAt).toBeTypeOf("number");
+    await expect(fixture.t.query(internal.evidenceLibraries.domains.listDomainsForAccess, who)).resolves.toMatchObject({ domains: [{ domainId: added.domainId, host: CUSTOM_HOST, attached: true }] });
+
+    await fixture.t.run(async (ctx) => {
+      await ctx.db.patch(added.domainId, { state: "active", updatedAt: Date.now() });
+    });
+    const after: string[][] = [];
+    vi.stubGlobal("fetch", createWorld({ serving: [`https://${CUSTOM_HOST}`], routesDomains: after }, tag).fetchImpl);
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.removeDomainForAccess, { ...who, domainId: added.domainId })).resolves.toEqual({ status: "removed" });
+    expect(after).toEqual([[]]);
+    expect(await readRow(fixture, added.domainId)).toBeNull();
+  });
+
+  it("attaches and removes a domain for a connection through deployments, where the proxy takes no route file", async () => {
+    const fixture = await createReadySetupFixture("domain-connection-deploy");
+    const who = await connectionOf(fixture);
+    const tag = await bindApplication(fixture);
+    vi.stubGlobal("fetch", createWorld({}, tag).fetchImpl);
+    const added = await addAsConnection(fixture, who);
+    if (added.status !== "added") throw new Error("not added");
+    await markVerified(fixture, added.domainId);
+
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.checkDomainsForAccess, who)).resolves.toMatchObject({ status: "deploying" });
+    const attach = (await readOperations(fixture)).find((operation) => operation.domainChange?.reason === "attach");
+    // The deployment is asked for by the person the connection acts for.
+    expect(attach?.requestedByClerkUserId).toBe(fixture.clerkUserId);
+    await runDeploymentCompletion(fixture, attach!._id);
+
+    await fixture.t.run(async (ctx) => {
+      await ctx.db.patch(added.domainId, { state: "active", updatedAt: Date.now() });
+    });
+    vi.stubGlobal("fetch", createWorld({ serving: [`https://${CUSTOM_HOST}`] }, tag).fetchImpl);
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.removeDomainForAccess, { ...who, domainId: added.domainId })).resolves.toEqual({ status: "removing" });
+    await runDeploymentCompletion(fixture, await readPendingOperationId(fixture, added.domainId));
+    expect(await readRow(fixture, added.domainId)).toBeNull();
+  });
+
+  it("settles a domain already live, and carries on one that is owed a deployment, for a connection", async () => {
+    const fixture = await createReadySetupFixture("domain-connection-owed");
+    const who = await connectionOf(fixture);
+    const tag = await bindApplication(fixture);
+    vi.stubGlobal("fetch", createWorld({}, tag).fetchImpl);
+    const added = await addAsConnection(fixture, who);
+    if (added.status !== "added") throw new Error("not added");
+    await markVerified(fixture, added.domainId);
+    const owed = () => fixture.t.run(async (ctx) => {
+      await ctx.db.patch(added.domainId, { state: "verified", attachedAt: Date.now(), deploymentPending: true });
+    });
+
+    // The proxy holds it and the site doesn't answer there yet: the deployment it is owed is started.
+    await owed();
+    vi.stubGlobal("fetch", createWorld({ cname: TARGET }, tag).fetchImpl);
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.checkDomainsForAccess, who)).resolves.toMatchObject({ status: "deploying" });
+    await runDeploymentCompletion(fixture, await readPendingOperationId(fixture, added.domainId));
+
+    // The site answers there already: nothing more is deployed.
+    await owed();
+    const before = (await readOperations(fixture)).length;
+    vi.stubGlobal("fetch", createWorld({ cname: TARGET, health: { revision: await readLiveRevisionKey(fixture), redirect: true } }, tag).fetchImpl);
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.checkDomainsForAccess, who)).resolves.toMatchObject({ status: "checked", results: [{ domainId: added.domainId, state: "active" }] });
+    expect((await readOperations(fixture)).length).toBe(before);
+  });
+
+  it("refuses a connection acting for someone who isn't an owner of the community", async () => {
+    const fixture = await createReadySetupFixture("domain-connection-stranger");
+    const who = await connectionOf(fixture);
+    const tag = await bindApplication(fixture);
+    vi.stubGlobal("fetch", createWorld({}, tag).fetchImpl);
+    // A member of the organization, who views its community and manages nothing on it.
+    const memberId = await fixture.t.run(async (ctx) => {
+      const userId = await seedFeatureUser(ctx, "user_domain_member");
+      await ctx.db.insert("organizationMemberships", { organizationId: fixture.organizationId, clerkMembershipId: "orgmem_domain_member", clerkUserId: "user_domain_member", role: "org:member", state: "active", clerkCreatedAt: 1, clerkUpdatedAt: 1, createdAt: 1, updatedAt: 1 });
+      return userId;
+    });
+    await expect(fixture.t.action(internal.evidenceLibraries.domainActions.addDomainForAccess, { ...who, userId: memberId, host: CUSTOM_HOST })).rejects.toThrow();
+    await expect(fixture.t.query(internal.evidenceLibraries.domains.listDomainsForAccess, { ...who, userId: memberId })).rejects.toThrow();
+    expect(await fixture.t.run((ctx) => ctx.db.query("evidenceLibraryDomains").collect())).toHaveLength(0);
   });
 
   it("writes the route file from the attached records only, one writer at a time", async () => {

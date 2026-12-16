@@ -1354,7 +1354,9 @@ export const assistantDraftValidator = v.object({
   sections: draftSectionsValidator,
   problems: draftProblemsValidator,
   // The last time it was put live, or a version restored, when that failed: why, and what the full check found.
-  failed: v.optional(v.object({ kind: v.string(), error: v.optional(v.string()), issues: capped(v.array(configurationIssueValidator), MAX_CONFIGURATION_ISSUES) })),
+  failed: v.optional(v.object({ operationId: v.id("evidenceLibraryConfigOperations"), kind: v.string(), retryable: v.boolean(), error: v.optional(v.string()), issues: capped(v.array(configurationIssueValidator), MAX_CONFIGURATION_ISSUES) })),
+  // The same while it is still being done: what, and the step it is at.
+  underway: v.optional(v.object({ operationId: v.id("evidenceLibraryConfigOperations"), kind: v.string(), stage: v.string() })),
 });
 /** How deep a path into a draft section goes, and how many changes one edit of the assistant's makes (./assistant.ts). */
 export const DRAFT_PATH_DEPTH = 12;

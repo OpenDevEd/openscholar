@@ -126,6 +126,7 @@ import type * as evidenceLibraries_configurationDeployment from "../evidenceLibr
 import type * as evidenceLibraries_configurationDeploymentActions from "../evidenceLibraries/configurationDeploymentActions.js";
 import type * as evidenceLibraries_configurationMigration from "../evidenceLibraries/configurationMigration.js";
 import type * as evidenceLibraries_configurationSnapshot from "../evidenceLibraries/configurationSnapshot.js";
+import type * as evidenceLibraries_connectionListings from "../evidenceLibraries/connectionListings.js";
 import type * as evidenceLibraries_coolifyApplication from "../evidenceLibraries/coolifyApplication.js";
 import type * as evidenceLibraries_coolifyClient from "../evidenceLibraries/coolifyClient.js";
 import type * as evidenceLibraries_credentialActions from "../evidenceLibraries/credentialActions.js";
@@ -726,6 +727,7 @@ declare const fullApi: ApiFromModules<{
   "evidenceLibraries/configurationDeploymentActions": typeof evidenceLibraries_configurationDeploymentActions;
   "evidenceLibraries/configurationMigration": typeof evidenceLibraries_configurationMigration;
   "evidenceLibraries/configurationSnapshot": typeof evidenceLibraries_configurationSnapshot;
+  "evidenceLibraries/connectionListings": typeof evidenceLibraries_connectionListings;
   "evidenceLibraries/coolifyApplication": typeof evidenceLibraries_coolifyApplication;
   "evidenceLibraries/coolifyClient": typeof evidenceLibraries_coolifyClient;
   "evidenceLibraries/credentialActions": typeof evidenceLibraries_credentialActions;
