@@ -25,7 +25,7 @@ export const fileForAccess = forConnections(
     path: "extraction/exports:file",
     description:
       "Writes an extraction job's answers as a file, as its Export gives them, and returns `url`, the address to download it from with a plain GET for the next hour (no token: the address is the key, so keep it out of anything shared), with a `name` to save it under, its `papers` and `bytes`. " +
-      "`format` is csv (a row a paper, with a group of columns for each question: the answer, its status, its confidence, the model's reasoning and the quotes it rests on), json (the job, its questions, and each paper with every answer) " +
+      "`format` is csv (a row a paper, with a group of columns for each question: the answer, its status, its confidence and the model's own before its evidence was weighed, the model's reasoning and the quotes it rests on), json (the job, its questions, and each paper with every answer) " +
       "or xlsx (an Excel workbook with sheets for the results, the questions, the job, every quoted piece of evidence and a summary by question). " +
       "`metadata`, `confidence`, `reasoning` and `citations` are each in unless set false: the papers' authors, abstract, venue and access details, the confidence scores, the models' reasoning, and the quoted evidence. " +
       "The papers are narrowed and ordered as extraction/queries:listJobResults narrows them, by the same `filters` and `sortBy`: with neither it is every paper, in the order they were added. A search too broad to list whole is refused. A job still running gives the answers it has so far. " +

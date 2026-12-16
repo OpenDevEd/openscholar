@@ -295,6 +295,8 @@ async function run(app, site, release) {
   if (!agent || !AGENT_ID.test(agent) || !COMMANDS.includes(command)) {
     // The agent IDs set up here, for an agent that no longer knows its own. Only folder names are read.
     const ids = existsSync(home) ? readdirSync(home).filter((id) => AGENT_ID.test(id) && existsSync(join(home, id, "connection.json"))) : [];
+    // A command that only lacks its ID is told the one to add, where this machine has one connection.
+    if (!agent && COMMANDS.includes(command) && ids.length === 1) fail("Add --agent " + ids[0] + " to the command: that is the connection set up on this machine.");
     fail("Use one of " + COMMANDS.join(", ") + " with --agent <stable-agent-id>." + (ids.length ? " Set up on this machine: " + ids.join(", ") + "." : ""));
   }
   const root = join(home, agent);
@@ -391,7 +393,8 @@ async function run(app, site, release) {
         const pending = state.pending;
         if (command === "connect" && pending.until > Date.now()) {
           console.log(JSON.stringify({ approval: pending.verification_uri_complete,
-            code: pending.user_code, expires: new Date(pending.until).toISOString() }));
+            code: pending.user_code, expires: new Date(pending.until).toISOString(),
+            next: "Show the person the approval link and the code. Once they approve: node " + process.argv[1] + " wait --agent " + agent }));
           if (!values["no-browser"]) openBrowser(pending.verification_uri_complete);
           return;
         }

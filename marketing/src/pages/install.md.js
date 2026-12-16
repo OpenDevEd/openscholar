@@ -30,16 +30,20 @@ requests and keep credentials private, link to [the setup guide](${guide}).
        mv "$tmp" "$dir/agent.mjs"
 
 2. Use your stable agent ID (${agents.map(a => a.id).join(", ")} or a short lowercase
-   slug) for every command. Substitute your own name and ID below. If you support
-   installed skills, append --skills-dir with the absolute path to your user-level
-   skills directory. On remote hosts append --no-browser.
+   slug) for every command: it names this connection on this machine, so the
+   same ID finds it again in a later conversation. Substitute your own name and
+   ID below. If you support installed skills, append --skills-dir with the
+   absolute path to your user-level skills directory, so a later conversation
+   knows Openscholar is set up. On remote hosts append --no-browser.
 
        node ~/.openscholar/${folder}/agent.mjs connect --agent YOUR_ID --name "Your agent name"
 
 3. If workspaces are returned, you are connected. Otherwise **immediately show**
    the approval URL and code to the user. The URL is on ${new URL(connections).host},
    where they sign in to Openscholar. Ask them to check the code in their
-   browser and choose access. Start this command while they approve:
+   browser and choose access. They can also cap the credits you may spend a
+   month there, so say what the task is likely to need. Start this command
+   while they approve:
 
        node ~/.openscholar/${folder}/agent.mjs wait --agent YOUR_ID
 
