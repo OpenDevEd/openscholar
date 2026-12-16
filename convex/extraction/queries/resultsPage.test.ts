@@ -442,4 +442,20 @@ describe("listJobResults", () => {
     });
     await expect(t.action(internal.extraction.exports.fileForAccess, { userId: other.userId, workspaceId: other.workspaceId, jobId, format: "csv" })).rejects.toThrow(/No extraction job you can read has that ID/);
   });
+
+  it("refuses a connection's file of a search that matches more papers than a search lists", async () => {
+    const t = convexTest(schema);
+    const { jobId } = await seedJobWithProjectionCorpus(t);
+    const { userId, workspaceId } = await t.run(async (ctx) => {
+      const job = (await ctx.db.get("extractionJobs", jobId))!;
+      // With the 59 seeded, more papers say "generic" than a search reads.
+      for (let i = 61; i <= 1_030; i += 1) await ctx.db.insert("extractionPapers", { jobId, ...paperOf(`oa:${i}`), title: `Paper ${i}`, processable: true, status: "completed", sortTitle: `paper ${i}`, hasErrors: false, hasPdfSource: false, questionAnswerTokens: [], searchText: `paper ${i} generic corpus text` });
+      return { userId: job.createdBy, workspaceId: job.workspaceId };
+    });
+    const asked = { userId, workspaceId, jobId, format: "csv" as const };
+    // A file of the first 1,024 would end with no word of the rest.
+    await expect(t.action(internal.extraction.exports.fileForAccess, { ...asked, filters: { ...DEFAULT_FILTERS, searchQuery: "generic" } })).rejects.toThrow(/matches more papers than a search can list/);
+    // A search it can list whole is written as before.
+    expect(await t.action(internal.extraction.exports.fileForAccess, { ...asked, filters: { ...DEFAULT_FILTERS, searchQuery: "rare search" } })).toMatchObject({ papers: 1 });
+  });
 });

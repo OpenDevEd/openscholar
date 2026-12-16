@@ -21,7 +21,7 @@ const FILE_PAPERS = 100;
 const PAPERS = {
   csv: { type: "text/csv", of: (out: Taken, papers: Paper[]) => papersCsv(out, papers) },
   ris: { type: "application/x-research-info-systems", of: (_: Taken, papers: Paper[]) => risOf(papers) },
-  bib: { type: "application/x-bibtex", of: (_: Taken, papers: Paper[]) => bibOf(papers) },
+  bib: { type: "application/x-bibtex", of: (_: Taken, papers: Paper[]) => bibOf(papers, true) },
 };
 /** The papers a file holds, in its name, as the Export page names them. */
 const GROUP_FILE: Record<Result, string> = { include: "included", maybe: "maybe", exclude: "excluded", conflict: "in-conflict", waiting: "waiting" };
@@ -39,6 +39,7 @@ export const fileForAccess = forConnections(
       "With nothing more a file is of every paper. `result` keeps the papers that stand one way (include, maybe, exclude, conflict or waiting). For papers, `reviewer` keeps the ones that reviewer has voted on, and `voted` with it the ones they voted one way, such as their own includes. " +
       "For votes, `reviewer` keeps that reviewer's rows alone, the papers they have yet to vote on among them. A reviewer is named by the `id` screening/view:get lists them under. " +
       `A file of papers or votes holds up to ${FILE_PAPERS} papers and comes with \`papers\`, how many: \`next\` then says there is more, and the same call with \`from\` set to it writes a file of what follows. ` +
+      "A BibTeX entry's key is its first author, its year and the paper's ID, so files put together never give two papers one key. " +
       "A vote the person may not see yet is left out of every file, as it is on the pages. screening/sending:sendFiles emails files like these to someone.",
   },
   internalAction({

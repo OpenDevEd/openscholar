@@ -28,7 +28,7 @@ export const fileForAccess = forConnections(
       "`format` is csv (a row a paper, with a group of columns for each question: the answer, its status, its confidence, the model's reasoning and the quotes it rests on), json (the job, its questions, and each paper with every answer) " +
       "or xlsx (an Excel workbook with sheets for the results, the questions, the job, every quoted piece of evidence and a summary by question). " +
       "`metadata`, `confidence`, `reasoning` and `citations` are each in unless set false: the papers' authors, abstract, venue and access details, the confidence scores, the models' reasoning, and the quoted evidence. " +
-      "The papers are narrowed and ordered as extraction/queries:listJobResults narrows them, by the same `filters` and `sortBy`: with neither it is every paper, in the order they were added. A job still running gives the answers it has so far. " +
+      "The papers are narrowed and ordered as extraction/queries:listJobResults narrows them, by the same `filters` and `sortBy`: with neither it is every paper, in the order they were added. A search too broad to list whole is refused. A job still running gives the answers it has so far. " +
       `A file holds up to ${RESULTS_PAGE_SIZE_MAX} papers: \`next\` then says there is more, and the same call with \`from\` set to it writes a file of what follows.`,
   },
   internalAction({
@@ -48,6 +48,9 @@ export const fileForAccess = forConnections(
       const of = { userId, workspaceId, jobId };
       const details = await ctx.runQuery(internal.extraction.queries.getJobDetailsForAssistant, of);
       if (details.status !== "ok") throw createError("NOT_FOUND", "No extraction job you can read has that ID. extraction/queries:listJobs lists them.");
+      // A search lists only so many matches (./queries/results.ts): a file of one that matched more would end early and say nothing.
+      if (filters.searchQuery.trim() && (await ctx.runQuery(internal.extraction.queries.countJobResultsForAssistant, { ...of, filters })).searchCapped)
+        throw createError("VALIDATION_ERROR", "That search matches more papers than a search can list, so a file of them would miss some. Narrow the search, or leave it out and narrow by status, confidence or an answer.");
       const read = await ctx.runQuery(internal.extraction.queries.listJobResultsForAssistant, { ...of, filters, sortBy, paginationOpts: { cursor: from || null, numItems: RESULTS_PAGE_SIZE_MAX } });
       const { job } = details;
       const questions: Question[] = details.questions.map((one) => ({ key: one.key, question: one.question, type: one.type, description: one.description }));

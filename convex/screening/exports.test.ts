@@ -80,6 +80,9 @@ it("ends a file at what one read of the papers holds, and writes what follows fr
   const titles = [...`${first.body}\n${rest.body}`.matchAll(/title = \{(Paper \d+)\}/g)].map((match) => match[1]);
   expect(new Set(titles).size).toBe(101);
   expect(titles).toHaveLength(101);
+  // Each under a key of its own, though all share an author and a year: the files are made to be put together.
+  const keys = [...`${first.body}\n${rest.body}`.matchAll(/^@\w+\{([^,]+),/gm)].map((match) => match[1]);
+  expect(new Set(keys).size).toBe(101);
 });
 
 it("writes the flow diagram and the methods paragraph from the screening's own counts", async () => {

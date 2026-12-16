@@ -193,8 +193,12 @@ export const risOf = (papers: Paper[]) =>
     .join("\n\n");
 /** Text as a BibTeX field holds it: the signs BibTeX reads as its own are escaped, so an "&" in a journal's name or a brace in a title can't break the file. */
 const bibText = (text: string) => text.replace(/\\/g, "\\textbackslash{}").replace(/([&%$#_{}])/g, "\\$1");
-/** The same as BibTeX. A paper's key is its first author and year, with a letter where the file holds two alike. */
-export const bibOf = (papers: Paper[]) => {
+/**
+ * The same as BibTeX. A paper's key is its first author and year, with a letter where the file holds two alike. A file
+ * that is one of several put together afterwards (`inParts`: a connection's, convex/screening/exports.ts) can't count
+ * across the others, so there a key ends in the paper's own ID: no two files then give two papers one key.
+ */
+export const bibOf = (papers: Paper[], inParts = false) => {
   // Papers by the same first author in the same year take a, b, c, and after z the letters double.
   const used = new Map<string, number>();
   const letters = (n: number): string => (n < 26 ? String.fromCharCode(97 + n) : letters(Math.floor(n / 26) - 1) + String.fromCharCode(97 + (n % 26)));
@@ -207,7 +211,7 @@ export const bibOf = (papers: Paper[]) => {
       const words = [["title", paper.title], ["author", authorsOf(paper).join(" and ")], ...(paper.venue ? [[filedAs(paper).venue, paper.venue]] : []), ["abstract", paper.abstract]].map(([name, value]) => [name, bibText(value!)]);
       // An identifier is written as it is: a DOI's own signs are not text.
       const fields = [...words.slice(0, 2), ...(paper.year === undefined ? [] : [["year", String(paper.year)]]), ...words.slice(2), ...(doi ? [["doi", doi]] : []), ["paperid", paper.id]];
-      return `@${filedAs(paper).bib}{${base}${letters(n)},\n${fields.map(([name, value]) => `  ${name} = {${value}}`).join(",\n")}\n}`;
+      return `@${filedAs(paper).bib}{${base}${inParts ? `-${paper.id}` : letters(n)},\n${fields.map(([name, value]) => `  ${name} = {${value}}`).join(",\n")}\n}`;
     })
     .join("\n\n");
 };
